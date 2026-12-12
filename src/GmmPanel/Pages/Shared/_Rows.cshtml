@@ -41,7 +41,7 @@
     };
 }
 <div class="table-wrap scroll">
-    <table class="data@(board ? " board" : " fixed-cols")">
+    <table class="data@(board ? $" board cols-{columns.Count(c => c.Key != "place")}" : $" fit-cols cols-{columns.Count}{(details ? " with-acts" : "")}")">
         <thead><tr>
             @foreach (DataColumn column in columns)
             {
@@ -84,7 +84,7 @@
                             <td class="number @(column.Key == "place" ? "place-col" : "")">@value</td>
                             break;
                         default:
-                            <td class="one" title="@value">@value</td>
+                            <td class="one @(column.Key switch { "reason" => "col-long", "text" or "flags" => "col-long col-wide", _ => "" })" title="@value">@value</td>
                             break;
                     }
                 }

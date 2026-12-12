@@ -1626,8 +1626,8 @@ body.widget-body { margin: 0; padding: 8px; background: transparent; min-height:
 .data td.ticket-cell a:hover { color: var(--title); text-decoration: underline; }
 .data td.ticket-cell.one a { display: inline; }   /* One line now, not the two-line clamp */
 
-/* Phones: a list's row buttons stay in view at the right while the table scrolls under them */
-@media (max-width: 700px) {
+/* Narrow windows: a list's row buttons stay in view at the right while the table scrolls under them */
+@media (max-width: 1240px) {
 	.data td.acts { position: sticky; right: 0; z-index: 1; background: var(--sticky); box-shadow: -8px 0 10px -6px rgb(0 0 0 / calc(0.667 * var(--shadow))); }
 	.data thead th:last-child:empty { position: sticky; right: 0; }
 }
@@ -2048,20 +2048,39 @@ input[type="file"]:hover::file-selector-button { background: var(--button-hover)
 .audit-result { white-space: nowrap; color: var(--soft); }
 .audit-result.failed { color: var(--bad-text); font-weight: 600; }
 
-/* Columns that stay put: sorting or paging a list doesn't resize them (as GitHub's tables), so the short columns (times,
-   statuses, numbers, servers, the row's actions) have set widths and the text columns share the rest; a cell's long text
-   ends in "..." (its title has all of it). Phones scroll the table sideways instead of squeezing it. */
+/* Lists of people and records: each column is as wide as its content needs and they share the spare room, so nothing
+   scrolls until it really can't fit. Long text (a reason, a message, flags) counts up to a limit, then ends in "..."
+   (its title has all of it). When a table does scroll, the row's buttons stay in view (.acts, up to 1240px) */
+.table-wrap > table.data.fit-cols { width: 100%; min-width: 0; }
+.fit-cols th { white-space: nowrap; }
+.data.fit-cols td.one { max-width: 200px; }
+.data.fit-cols td.one.col-long { max-width: clamp(120px, 16vw, 320px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.data.fit-cols td.one.col-wide { max-width: clamp(120px, 22vw, 420px); }   /* A message or flags: few columns beside it */
+.fit-cols th.col-acts { width: 1%; }
+/* Wide windows: every column gets the same share of the spare room, so the gaps are even (a plain table gives the widest
+   column the most). Below that it stays a table: there's no spare room, and pinned buttons need one */
+@media (min-width: 1241px) {
+	@supports (grid-template-columns: subgrid) {
+		:is(.fit-cols, .board, .servers-table) { display: grid; grid-template-columns: repeat(var(--cols), auto); }
+		.fit-cols.with-acts { grid-template-columns: repeat(var(--cols), auto) max-content; }
+		.board { grid-template-columns: max-content repeat(var(--cols), auto); }   /* The place, then the rest */
+		.servers-table { grid-template-columns: repeat(5, auto) max-content; }
+		.servers-table.with-pick { grid-template-columns: max-content repeat(5, auto) max-content; }
+		:is(.fit-cols, .board, .servers-table) :is(thead, tbody, tr) { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+		:is(.fit-cols, .board, .servers-table) tr { align-items: center; border-bottom: 1px solid var(--line-soft); }
+		:is(.fit-cols, .board, .servers-table) thead tr { border-bottom-color: var(--line); }
+		:is(.fit-cols, .board, .servers-table) :is(th, td) { border-bottom: 0; min-width: 0; }
+		.data:is(.board, .servers-table) tr :is(th, td)[class] { width: auto !important; overflow-wrap: normal; hyphens: manual; }
+		.data.servers-table tr th.col-key-players { min-width: 170px; }
+		.data:is(.fit-cols, .board, .servers-table) tr:hover td { background: none; }
+		:is(.fit-cols, .board, .servers-table) tbody tr:hover { background: rgb(var(--ink) / 0.031); }
+	}
+}
+.cols-2 { --cols: 2; } .cols-3 { --cols: 3; } .cols-4 { --cols: 4; } .cols-5 { --cols: 5; } .cols-6 { --cols: 6; }
+.cols-7 { --cols: 7; } .cols-8 { --cols: 8; } .cols-9 { --cols: 9; } .cols-10 { --cols: 10; }
+/* All servers and the audit log: set widths, so sorting or paging doesn't move them; the text columns share the rest */
 table.fixed-cols { table-layout: fixed; width: 100%; }
-.table-wrap > table.data.fixed-cols { min-width: 960px; }   /* Below this the list scrolls sideways (actions pinned) instead of crushing its text columns */
 .table-wrap > table.data.fixed-cols.servers-table { min-width: 0; }   /* All servers drops columns as it narrows instead (below) */
-.fixed-cols th.col-time { width: 105px; }
-.fixed-cols th.col-status { width: 100px; }
-.fixed-cols th.col-number { width: 90px; }
-.fixed-cols th.col-steamid { width: 175px; }
-.fixed-cols th.col-acts { width: 100px; }
-.fixed-cols th.col-key-name { width: 18%; }
-.fixed-cols th.col-key-server, .fixed-cols th.col-key-where, .fixed-cols th.col-key-from, .fixed-cols th.col-key-admin,
-.fixed-cols th.col-key-by, .fixed-cols th.col-key-team, .fixed-cols th.col-key-length { width: 11%; }
 .fixed-cols td:not(.acts) { overflow: hidden; text-overflow: ellipsis; }
 /* The audit log: When, User, Server and Result set; Action takes the rest */
 .audit-table th.col-key-when { width: 110px; }
@@ -2117,7 +2136,8 @@ button.addr-copy:hover .ic, button.addr-copy:focus-visible .ic { opacity: 1; }
 .servers-table th.col-key-mode { width: 14%; }
 .servers-table th.col-key-players { width: 170px; }
 .servers-table th.col-addr { width: 190px; }
-.servers-table th.col-acts { width: 110px; }
+.servers-table th.col-acts { width: 124px; }
+:lang(ru) .servers-table th.col-acts, :lang(uk) .servers-table th.col-acts { width: 144px; }
 /* Admins: the Current column, a radio circle per row: filled in the accent on the server picked, empty to pick another */
 .servers-table th.col-pick { width: 84px; }
 .servers-table td.col-pick { padding-right: 0; }
