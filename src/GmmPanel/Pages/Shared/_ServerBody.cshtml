@@ -38,13 +38,11 @@
     };
 }
 @* One panel, like the admin menu: sections down the left (with the icons CS2-SimpleAdmin's menu uses), the chosen one on
-   the right. panel.js keeps the section across the 5-second refresh; the console's log and input are kept by hx-preserve.
-   data-map lets "Auto" pick the background for the map being played. *@
+   the right. panel.js keeps the section across the 5-second refresh; the console's log and input are kept by hx-preserve. *@
 @* translate="no": map, mode, cfg and cvar names read as another language to the browser, which then offers to translate
    a page the panel already shows in the viewer's language *@
 <div id="server-body" translate="no"
      data-post="@post"
-     data-map="@(s?.Map.Name ?? "")"
      data-tabkey="@(Model.IsAdmin ? "gmm.tab.admin" : "gmm.tab")"
      hx-get="@Model.Address?handler=Live&amp;rev=@view.Revision"
      hx-trigger="every 5s, refresh from:body delay:700ms"

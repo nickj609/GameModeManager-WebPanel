@@ -7,21 +7,20 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace GmmPanel.Pages;
 
-// The dashboard: one card per server, for everyone (Connect). Manage shows where the viewer's admin flags allow it.
+// The main page: every server as a server browser like Steam's or BattleMetrics', sortable by any column (busiest first), with
+// a search, a mode filter and "With players", 25 a page. Staff get a button to what they may do on each.
 [EnableRateLimiting("public")]
 public class IndexModel : PanelPage
 {
     private readonly PanelStore _store;
     private readonly AgentRegistry _registry;
-    private readonly Backgrounds _backgrounds;
     private readonly History _history;
     private readonly Tickets _tickets;
     private readonly MapPictures _maps;
     private readonly SteamProfile _steam;
     private readonly UserPrefs _prefs;
-    private List<Background>? _own;
 
-    public IndexModel(PanelStore store, AgentRegistry registry, Backgrounds backgrounds, History history, Tickets tickets, MapPictures maps, SteamProfile steam, UserPrefs prefs)
+    public IndexModel(PanelStore store, AgentRegistry registry, History history, Tickets tickets, MapPictures maps, SteamProfile steam, UserPrefs prefs)
     {
         _prefs = prefs;
         _steam = steam;
@@ -30,22 +29,28 @@ public class IndexModel : PanelPage
         _history = history;
         _store = store;
         _registry = registry;
-        _backgrounds = backgrounds;
     }
 
     public List<ServerView> Servers { get; private set; } = new();
 
-    // The strip: every server while they fit (10); past that the 8 busiest and the picked one, in the strip's own steady
-    // order, with an "All servers" link to the full list (/servers)
-    public const int StripMax = 10;
-    // The All servers tab: when the strip can't show every server; always in development, to see it with a few servers
-    public bool ShowAllTab => Servers.Count > StripMax
-        || (HttpContext.RequestServices.GetService(typeof(IWebHostEnvironment)) as IWebHostEnvironment)?.EnvironmentName == "Development";
-    public int PlayingAll => Servers.Where(v => v.Online).Sum(v => v.Status?.Players ?? 0);
-    public List<ServerView> StripServers => Servers.Count <= StripMax ? Servers
-        : Servers.Where(v => v.Online).OrderByDescending(v => v.Status?.Players ?? 0).Take(8)
-            .Append(Spot).Where(v => v != null).Distinct().Cast<ServerView>()
-            .OrderBy(v => Servers.IndexOf(v)).ToList();
+    public const int PageSize = 25;
+    [BindProperty(SupportsGet = true)] public string Q { get; set; } = "";
+    [BindProperty(SupportsGet = true)] public string Mode { get; set; } = "";
+    [BindProperty(SupportsGet = true)] public bool On { get; set; }
+    [BindProperty(SupportsGet = true)] public string Sort { get; set; } = "";   // "key" or "-key"; "" busiest first
+    [BindProperty(SupportsGet = true)] public int P { get; set; } = 1;
+
+    public List<ServerView> Rows { get; private set; } = new();
+    public int Total { get; private set; }
+    public int All => Servers.Count;
+    public int Pages => Math.Max(1, (Total + PageSize - 1) / PageSize);
+    public List<string> Modes { get; private set; } = new();
+    // Staff: the button beside Connect, Manage or else Moderate. Both pages make that server the one staff pages work on
+    public Dictionary<string, (string Url, string Label)> StaffLinks { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public int Number(ServerView view) => _store.Current.Servers.FindIndex(s => s.Name == view.Name);   // For ids: a name can hold spaces
+
+    public string PageUrl(int page, string? sort = null) => $"/?q={Uri.EscapeDataString(Q)}&mode={Uri.EscapeDataString(Mode)}{(On ? "&on=true" : "")}&p={page}" +
+        ((sort ?? Sort) is { Length: > 0 } order ? $"&sort={Uri.EscapeDataString(order)}" : "");
     public Dictionary<string, Access> Rights { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     // The lines above the cards: one for everyone, one about the person signed in, one with what staff should look at.
@@ -68,66 +73,60 @@ public class IndexModel : PanelPage
     // Discord link (a community link with the Discord icon)
     public string? Discord => _store.Current.Links.FirstOrDefault(l => l.Icon == "discord")?.Url;
 
-    public async Task OnGetAsync(string? s)
+    public async Task OnGetAsync()
     {
         await LoadAsync();
-        Choose(s);
-        await SpotAsync();
+        List();
         await LinesAsync();
         await CommunityAsync();
     }
 
-    // The picker's chips, every 10 s
-    public async Task<IActionResult> OnGetListAsync(string? s)
+    // The list alone, every 10 s
+    public async Task<IActionResult> OnGetListAsync()
     {
         await LoadAsync();
-        Choose(s);
-        return Partial("_ServerStrip", this);
+        List();
+        return Partial("_ServerList", this);
     }
 
-    // The spotlight, when a chip is picked (and every 10 s): remembered for next time
-    public async Task<IActionResult> OnGetSpotAsync(string? s)
+    private void List()
     {
-        await LoadAsync();
-        Choose(s);
-        if (Spot != null)
-            Response.Cookies.Append("gmm.spot", Spot.Name, new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = Request.IsHttps, MaxAge = TimeSpan.FromDays(180), IsEssential = true });
-        await SpotAsync();
-        return Partial("_Spotlight", this);
+        Q = (Q ?? "").Trim();
+        Mode = Mode ?? "";
+        Sort = Sort is { Length: <= 12 } s && System.Text.RegularExpressions.Regex.IsMatch(s, "^-?[a-z]*$") ? s : "";
+        Modes = Servers.Select(v => v.Status?.Mode.Label).Where(m => !string.IsNullOrEmpty(m)).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList()!;
+        int Players(ServerView v) => v.Online ? v.Status?.Players ?? 0 : 0;
+        var rows = Servers
+            .Where(v => Q.Length == 0 || ServerNames.Label(v.Name).Contains(Q, StringComparison.OrdinalIgnoreCase) || v.Name.Contains(Q, StringComparison.OrdinalIgnoreCase)
+                || (v.Status?.Mode.Label ?? "").Contains(Q, StringComparison.OrdinalIgnoreCase) || (v.Status?.Map.Name ?? "").Contains(Q, StringComparison.OrdinalIgnoreCase)
+                || (v.Status?.Map.Label ?? "").Contains(Q, StringComparison.OrdinalIgnoreCase))
+            .Where(v => Mode.Length == 0 || string.Equals(v.Status?.Mode.Label, Mode, StringComparison.OrdinalIgnoreCase))
+            .Where(v => !On || Players(v) > 0);
+        bool desc = Sort.StartsWith('-');
+        rows = Sort.TrimStart('-') switch
+        {
+            "name" => desc ? rows.OrderByDescending(v => ServerNames.Label(v.Name), StringComparer.OrdinalIgnoreCase) : rows.OrderBy(v => ServerNames.Label(v.Name), StringComparer.OrdinalIgnoreCase),
+            "mode" => desc ? rows.OrderByDescending(v => v.Status?.Mode.Label ?? "") : rows.OrderBy(v => v.Status?.Mode.Label ?? ""),
+            "map" => desc ? rows.OrderByDescending(v => v.Status?.Map.Label ?? "") : rows.OrderBy(v => v.Status?.Map.Label ?? ""),
+            "players" when !desc => rows.OrderBy(v => Players(v)).ThenBy(v => v.Online ? 0 : 1),
+            // Busiest first; offline last; then by name, so the order holds still
+            _ => rows.OrderByDescending(v => Players(v)).ThenBy(v => v.Online ? 0 : 1).ThenBy(v => ServerNames.Label(v.Name), StringComparer.OrdinalIgnoreCase)
+        };
+        var list = rows.ToList();
+        Total = list.Count;
+        P = Math.Clamp(P, 1, Pages);
+        Rows = list.Skip((P - 1) * PageSize).Take(PageSize).ToList();
+        foreach (ServerView view in Rows)
+            if (Rights.TryGetValue(view.Name, out Access? access))
+            {
+                if (access.CanManage || access.CanAdminister)
+                    StaffLinks[view.Name] = ($"/servers/{Uri.EscapeDataString(view.Name)}{(access.CanManage ? "" : "/admin")}", "Manage");
+                else if (access.IsStaff)
+                    StaffLinks[view.Name] = ($"/moderate?server={Uri.EscapeDataString(view.Name)}", "Moderate");
+            }
     }
 
-    // ---------- The spotlight: one server, picked in the strip ----------
-
-    public ServerView? Spot { get; private set; }
-    public List<(DateTimeOffset At, int Players, int Max)> SpotDay { get; private set; } = new();
-    public Dictionary<string, DateTimeOffset> SpotSince { get; private set; } = new();
-    public (List<(string Country, int Players)> Countries, int Other, int Total)? SpotCountries { get; private set; }   // Player countries (Features: countries)
     public string? AvatarOf(string steamId) => _steam.KnownAvatar(steamId);
-
-    // Someone with a hidden profile has no name here, except for themselves and staff who read player history there
-    public bool IsHidden(string steamId) => _prefs.IsHidden(steamId) && Viewer?.SteamId != steamId
-        && !(Spot != null && Rights.TryGetValue(Spot.Name, out Access? access) && access.Has(PanelPermissions.Need("history")));
-
-    // The asked server, else the one picked last time, else the busiest online
-    private void Choose(string? asked)
-    {
-        string? wanted = asked ?? Request.Cookies["gmm.spot"];
-        Spot = Servers.FirstOrDefault(v => v.Name.Equals(wanted, StringComparison.OrdinalIgnoreCase))
-            ?? Servers.Where(v => v.Online).MaxBy(v => v.Status?.Players ?? 0) ?? Servers.FirstOrDefault();
-    }
-
-    private async Task SpotAsync()
-    {
-        if (Spot == null)
-            return;
-        SpotDay = Day(Spot.Name);
-        SpotSince = _history.OnlineOn(Spot.Name);
-        if (FeatureOn("countries"))
-            SpotCountries = _history.Countries(Spot.Name, DateTimeOffset.UtcNow.AddDays(-30));
-        // Steam pictures for who's on: asked in the background, a few at a time, so the page never waits on Steam
-        foreach (RosterEntry p in (Spot.Status?.Roster ?? new()).Where(p => _steam.KnownAvatar(p.SteamId) == null).Take(4))
-            _ = _steam.AvatarAsync(p.SteamId);
-    }
 
     // ---------- The community strip: signs of life across every server ----------
 
@@ -146,33 +145,13 @@ public class IndexModel : PanelPage
             await Task.WhenAny(Task.WhenAll(missing), Task.Delay(1500));
     }
 
-    // The owner's picture for a map: a still named after it (a video would play in every card, so stills only). Their own
-    // backgrounds are for staff; visitors get the gradient.
-    public string? ArtFor(string map)
-    {
-        // The map's own picture (data/maps), for everyone; then the owner's still, for people signed in
-        if (_maps.UrlFor(map) is string picture)
-            return picture;
-        if (Viewer == null)
-            return null;
-        _own ??= _backgrounds.Own();
-        return _own.FirstOrDefault(b => b.Kind == "still" && b.Map.Equals(map, StringComparison.OrdinalIgnoreCase))?.Url;
-    }
-
-    // The last 24 hours of player counts, for the card's graph and "peak today"
-    public List<(DateTimeOffset At, int Players, int Max)> Day(string server) => _history.Counts(server, DateTimeOffset.UtcNow.AddHours(-24));
-
-    public bool CanManage(string server) => Rights.TryGetValue(server, out Access? access) && (access.CanManage || access.CanAdminister);
+    public string? ArtFor(string? map) => _maps.UrlFor(map);
 
     private async Task LoadAsync()
     {
         Servers = _store.Current.Servers
             .Where(server => Viewer == null || Viewer.CanUse(server.Name))
             .Select(server => _registry.Get(server.Name))
-            // A steady order, like browser tabs (re-sorting by players every refresh would move the picked tab out of view):
-            // by name, offline servers last
-            .OrderBy(view => view.Online ? 0 : 1)
-            .ThenBy(view => view.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
         if (Viewer != null)
             foreach (ServerView view in Servers)

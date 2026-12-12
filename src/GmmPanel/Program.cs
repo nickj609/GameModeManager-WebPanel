@@ -175,7 +175,7 @@ builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(o
 
 builder.Services.AddRazorPages(options =>
 {
-    foreach (string page in new[] { "/SignIn", "/Denied", "/Error", "/Setup", "/Index", "/Bans", "/Stats", "/Appearance", "/ServerInfo", "/AllServers", "/Search", "/Privacy", "/Widget", "/Rules", "/PublicProfile" })
+    foreach (string page in new[] { "/SignIn", "/Denied", "/Error", "/Setup", "/Index", "/Bans", "/Stats", "/Appearance", "/ServerInfo", "/Search", "/Privacy", "/Widget", "/Rules", "/PublicProfile" })
         options.Conventions.AllowAnonymousToPage(page);
     options.Conventions.AuthorizeFolder("/Audit", "paneladmin");
     options.Conventions.AuthorizePage("/Site", "paneladmin");
@@ -279,6 +279,9 @@ app.UseWebSockets();
 app.Map("/agent", (HttpContext context, AgentHub hub) => hub.HandleAsync(context))
     .AllowAnonymous()
     .RequireRateLimiting("agent");
+
+// The old All servers page: now the main page. Its search and order still apply
+app.MapGet("/servers", (HttpContext context) => Results.LocalRedirect("/" + context.Request.QueryString)).AllowAnonymous();
 
 app.MapGet("/healthz", () => Results.Text("ok")).AllowAnonymous();
 

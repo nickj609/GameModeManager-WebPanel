@@ -308,55 +308,6 @@
         });
     }
 
-    // The dashboard's filter bar: hides cards by mode, map or "with players", and can group them by mode. Kept for this
-    // tab (sessionStorage) and applied again after each 10-second refresh.
-    function filterCards() {
-        var form = document.querySelector("[data-card-filter]");
-        if (!form) return;
-        var mode = form.elements.mode.value, withPlayers = form.elements.players.checked;
-        try { sessionStorage.setItem("gmm.filter", JSON.stringify({ mode: mode, players: withPlayers })); } catch (e) { }
-        // The All servers tab isn't a server: never filtered, picked or lit
-        document.querySelectorAll("#servers .chip-server:not(.chip-all)").forEach(function (chip) {
-            var count = chip.querySelector(".chip-count");
-            var empty = count && /^0\b/.test(count.textContent.trim());
-            chip.hidden = (mode && chip.dataset.mode !== mode) || (withPlayers && empty);
-        });
-        // The picked server filtered out: pick the first one left (the only one, when the filter leaves one), so the card
-        // below always matches a tab in view
-        var picked = document.querySelector("#servers .chip-server.on");
-        if (!picked || picked.hidden) {
-            var first = document.querySelector("#servers .chip-server:not([hidden]):not(.chip-all)");
-            if (first) {
-                first.click();
-                if (typeof showChip === "function") showChip(first, false);
-            }
-        }
-    }
-
-    // A picked chip lights up at once (the strip's next refresh agrees: the server remembers the pick)
-    document.addEventListener("click", function (event) {
-        var chip = event.target.closest && event.target.closest(".chip-server");
-        if (!chip || chip.classList.contains("chip-all")) return;
-        document.querySelectorAll(".chip-server.on").forEach(function (c) { c.classList.remove("on"); c.setAttribute("aria-selected", "false"); });
-        chip.classList.add("on");
-        chip.setAttribute("aria-selected", "true");
-        carouselState();
-    });
-
-    (function () {
-        var form = document.querySelector("[data-card-filter]");
-        if (!form) return;
-        try {
-            var saved = JSON.parse(sessionStorage.getItem("gmm.filter") || "null");
-            if (saved) {
-                form.elements.mode.value = saved.mode || "";
-                form.elements.players.checked = !!saved.players;
-            }
-        } catch (e) { }
-        form.addEventListener("change", function () { filterCards(); carousel(); var row = strip(); if (row) showChip(row.querySelector(".chip-server.on"), false); });
-        filterCards(); carousel();
-    })();
-
     // ---------- 2b. Questions ----------
 
     var dialog = document.getElementById("dlg");
@@ -586,11 +537,14 @@
         if (list) list.classList.remove("list-busy");
     });
 
-    // A player bar's fill (All servers): its share from data-fill, set through CSSOM (the CSP forbids style= attributes)
-    document.querySelectorAll("[data-fill]").forEach(function (bar) {
-        var share = Math.max(0, Math.min(100, Number(bar.getAttribute("data-fill")) || 0));
-        bar.style.width = share + "%";
-    });
+    // A player bar's fill (the server list): its share from data-fill, set through CSSOM (the CSP forbids style= attributes)
+    function fillBars() {
+        document.querySelectorAll("[data-fill]").forEach(function (bar) {
+            var share = Math.max(0, Math.min(100, Number(bar.getAttribute("data-fill")) || 0));
+            bar.style.width = share + "%";
+        });
+    }
+    fillBars();
 
     // A list's appeal or report row opens its ticket; a link, button or field inside it keeps its own job
     document.addEventListener("click", function (event) {
@@ -671,9 +625,6 @@
         if (!page || !window.GmmLook) return;
         var look = window.GmmLook.read();
         var sliders = {
-            glass: { input: "look-glass", text: function (v) { return Math.round(v * 100) + "%"; } },
-            blur: { input: "look-blur", text: function (v) { return v + " px"; } },
-            bars: { input: "look-bars", text: function (v) { return Math.round(v * 100) + "%"; } },
             pstrength: { input: "look-pstrength", text: function (v) { return v; } },
             dim: { input: "look-dim", text: function (v) { return Math.round(v * 100) + "%"; } }
         };
@@ -807,49 +758,45 @@
     var choices = [];
     try { choices = JSON.parse(bg ? bg.dataset.backgrounds : "[]"); } catch (e) { choices = []; }
 
-    // Each viewer's own pick, else the site's (Site settings: motion on or off, the default background; "" = Auto).
+    // Motion: each viewer's own pick, else the site's (Site settings).
     // Without a pick, a device that asks for less motion gets a still backdrop
     var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var motion = load("gmm.motion") ? load("gmm.motion") === "on" : !calm && !(bg && bg.dataset.motion === "off");
-    var choice = load("gmm.bg") || (bg && bg.dataset.default) || "auto";
-    var shown = null;
+    // The page's kind: "map" (a server's pages: its map's scene), "pick" (Stats: the viewer's own pick, else the site's
+    // default) or "dust". Without a scene it's the lit room in the accent colour, with the dust
+    var scenery = document.documentElement.dataset.scenery || "";
+    var choice = load("gmm.bg") || "";
+    if (choice === "auto") choice = "";   // Older versions' "by map"
+    var shown;   // The scene on screen; null for the lit room
 
     function find(id) {
         for (var i = 0; i < choices.length; i++) if (choices[i].id === id) return choices[i];
         return null;
     }
 
-    // "Auto": like CS2's menu, the scene of the map being played: the background named after the map of the server on
-    // screen (Manage, the dashboard's picked server, a server's Details). A server whose map has no scene keeps the last
-    // map scene shown (gmm.bg.lastmap), else the last background picked by hand, else Dust II, else the first one
+    // Like CS2's menu, a server's page shows the scene of the map it's playing: the background named after it. Null: none
     function resolve() {
-        if (choice !== "auto") return find(choice) || find(bg.dataset.default || "") || find(bg.dataset.fallback || "") || choices[0];
-        var onScreen = document.querySelector("#server-body[data-map], .spot[data-map], .info-banner[data-map]");
-        // The server the page shows, else the one picked in the header (so Auto keeps its map on every page)
-        var map = ((onScreen && onScreen.dataset.map) || bg.dataset.map || "").toLowerCase();
-        if (map) {
-            for (var i = 0; i < choices.length; i++) {
-                if ((choices[i].map || "").toLowerCase() === map) {
-                    save("gmm.bg.lastmap", choices[i].id);
-                    return choices[i];
-                }
-            }
-        }
-        return find(load("gmm.bg.lastmap") || "") || find(load("gmm.bg.fallback") || "") || find(bg.dataset.fallback || "") || choices[0];
+        if (scenery === "pick") return find(choice) || find(bg.dataset.default || "");
+        if (scenery !== "map") return null;
+        var onScreen = document.querySelector(".info-banner[data-map]");
+        var map = ((onScreen && onScreen.dataset.map) || "").toLowerCase();
+        for (var i = 0; map && i < choices.length; i++) if ((choices[i].map || "").toLowerCase() === map) return choices[i];
+        return null;
     }
 
     function apply() {
-        if (!bg || choices.length === 0) return;
-        var next = resolve();
-        document.documentElement.classList.toggle("no-motion", !motion);
-        if (shown && next.id === shown.id) { syncVideo(); return; }
+        document.documentElement.classList.toggle("no-motion", !motion);   // On plain pages too: map tiles move as well
+        if (!bg) return;
+        var next = resolve(), kind = next ? next.kind : "";
+        if (shown !== undefined && (next && next.id) === (shown && shown.id)) { syncVideo(); return; }
         shown = next;
 
-        still.hidden = next.kind !== "still";
-        video.hidden = next.kind !== "video";
-        if (next.kind === "still") still.style.backgroundImage = 'url("' + next.url + '")';
-        save("gmm.bg.shown", next.kind === "still" ? next.url : "");   // appearance.js preloads it on the next page
-        if (next.kind === "video") {
+        bg.classList.toggle("has-scenes", !!next);
+        still.hidden = kind !== "still";
+        video.hidden = kind !== "video";
+        if (kind === "still") still.style.backgroundImage = 'url("' + next.url + '")';
+        save("gmm.bg.shown." + scenery, kind === "still" ? next.url : "");   // appearance.js preloads it on the next page like this
+        if (kind === "video") {
             video.src = next.url;
         } else {
             video.removeAttribute("src");
@@ -898,10 +845,13 @@
     function renderOptions() {
         if (!options) return;
         options.textContent = "";
-        options.appendChild(option("auto", "Auto", choice === "auto" && shown ? shown.name : "by map"));
-        choices.forEach(function (c) {
-            options.appendChild(option(c.id, c.name, c.kind === "video" ? "video" : c.scene ? "" : "yours"));
-        });
+        options.hidden = scenery !== "pick";   // Elsewhere the menu is only Motion
+        if (!options.hidden) {
+            options.appendChild(option("", t("Default")));
+            choices.forEach(function (c) {
+                options.appendChild(option(c.id, c.name, c.kind === "video" ? "video" : c.scene ? "" : "yours"));
+            });
+        }
         motionButton.setAttribute("aria-checked", motion ? "true" : "false");
         motionState.textContent = motion ? t("On") : t("Off");
         motionState.classList.toggle("on", motion);
@@ -932,8 +882,7 @@
             if (!item) return;
             choice = item.dataset.choice;
             save("gmm.bg", choice);
-            if (choice !== "auto") save("gmm.bg.fallback", choice);
-            shown = null;
+            shown = undefined;
             apply();
         });
         motionButton.addEventListener("click", function () {
@@ -1216,83 +1165,6 @@
         boxes.forEach(function (box) { box.checked = !all; });
     });
 
-    // ---------- The dashboard's server carousel: arrows page through the chips; the 10-second refresh keeps the place ----------
-
-    var stripAt = 0;
-    function strip() { return document.querySelector("[data-carousel] .strip"); }
-    var CHIP_MIN = 190, CHIP_GAP = 0;   // Tabs sit edge to edge (site.css)
-    // Whether the chips overflow, and if so a width that fits a whole number of them in the row (none cut off at the edge)
-    function carousel() {
-        var box = document.querySelector("[data-carousel]"), row = strip();
-        if (!box || !row) return;
-        var chips = Array.prototype.filter.call(row.querySelectorAll(".chip-server"), function (c) { return !c.hidden; });
-        // Room with the arrows hidden decides whether they're needed at all (less the pinned All servers tab, when it shares the row)
-        var pinned = box.querySelector(":scope > .chip-all");
-        var beside = pinned && pinned.offsetTop + pinned.offsetHeight > row.offsetTop;   // On a phone it has its own row above (site.css)
-        var room = box.clientWidth - (beside ? pinned.offsetWidth + 10 : 0);
-        var more = chips.length * 210 + (chips.length - 1) * CHIP_GAP > room + 1;
-        box.classList.toggle("overflow", more);
-        if (more) {
-            var width = row.clientWidth;
-            var fit = Math.max(1, Math.floor((width + CHIP_GAP) / (CHIP_MIN + CHIP_GAP)));
-            row.style.setProperty("--chip-w", ((width - (fit - 1) * CHIP_GAP) / fit) + "px");
-        } else {
-            row.style.removeProperty("--chip-w");
-        }
-        carouselState();
-    }
-    function carouselState() {
-        var box = document.querySelector("[data-carousel]"), row = strip();
-        if (!box || !row) return;
-        // Greyed at the first and last server
-        var chips = visibleChips(row);
-        var at = chips.findIndex(function (c) { return c.classList.contains("on"); });
-        box.querySelector(".prev").disabled = at <= 0;
-        box.querySelector(".next").disabled = at < 0 || at >= chips.length - 1;
-    }
-    // The arrows switch to the previous or next server, like moving between browser tabs; the row scrolls along when the
-    // new tab is off the page, so the tab picked is always the server shown below it
-    document.addEventListener("click", function (event) {
-        var button = event.target.closest("[data-car]");
-        var row = strip();
-        if (!button || !row) return;
-        var chips = visibleChips(row);
-        var at = chips.findIndex(function (c) { return c.classList.contains("on"); });
-        var next = chips[Math.min(chips.length - 1, Math.max(0, at + Number(button.dataset.car)))];
-        if (next && !next.classList.contains("on")) {
-            next.click();
-            showChip(next, true);
-        }
-        carouselState();
-    });
-    // The servers the arrows step through (the All servers tab is a link, not a server: the arrows skip it)
-    function visibleChips(row) {
-        return Array.prototype.filter.call(row.querySelectorAll(".chip-server:not(.chip-all)"), function (c) { return !c.hidden; });
-    }
-    // Scroll the row to the page holding a tab (the picked one, after a resize or a switch on a phone)
-    function showChip(chip, smooth) {
-        var row = strip();
-        if (!row || !chip) return;
-        var chips = Array.prototype.filter.call(row.querySelectorAll(".chip-server"), function (c) { return !c.hidden; });
-        var index = chips.indexOf(chip);
-        if (index < 0) return;
-        var step = chip.offsetWidth + CHIP_GAP;
-        var perPage = Math.max(1, Math.round((row.clientWidth + CHIP_GAP) / step));
-        var left = Math.floor(index / perPage) * perPage * step;
-        if (row.scrollLeft > chip.offsetLeft - chips[0].offsetLeft || row.scrollLeft + row.clientWidth < chip.offsetLeft - chips[0].offsetLeft + chip.offsetWidth)
-            row.scrollTo({ left: left, behavior: smooth ? "smooth" : "auto" });
-    }
-    document.addEventListener("scroll", function (event) {
-        if (event.target.classList && event.target.classList.contains("strip")) { stripAt = event.target.scrollLeft; carouselState(); }
-    }, true);
-    document.addEventListener("htmx:beforeSwap", function (event) {
-        if (event.target.id === "servers" && strip()) stripAt = strip().scrollLeft;
-    });
-    window.addEventListener("resize", function () {
-        carousel();
-        var row = strip();
-        if (row) showChip(row.querySelector(".chip-server.on"), false);
-    });
 
     // List rows' Actions menus: open (just the buttons) when wide, folded when narrow, matching the 900px rule in site.css
     var narrow = window.matchMedia("(max-width: 900px)");
@@ -1318,18 +1190,15 @@
     // ---------- Start, and after every refresh ----------
 
     document.addEventListener("htmx:afterSwap", function (event) {
-        if (event.target.id === "servers" && strip()) strip().scrollLeft = stripAt;
-        carousel();
         var toasts = document.getElementById("toasts");
         if (toasts && event.target === toasts) {
             while (toasts.children.length > 4) toasts.removeChild(toasts.firstElementChild);
         }
         if (document.getElementById("server-body")) showTab(load(tabKey()) || "");
         restoreControls();   // After the section is shown again: a hidden control can't take the focus
-        apply();  // The map, or the picked server, may have changed, which "Auto" follows
+        apply();  // The map may have changed, which a server's page follows
         showArt();
-        filterCards();
-        carousel();
+        fillBars();
     });
 
     // After htmx has set up the page (its DOMContentLoaded handler was added first), so a list's load-list is heard
@@ -1344,19 +1213,6 @@
     // A #section link on the same page (the bell, a note) switches the section without a reload
     window.addEventListener("hashchange", function () { var t = startTab(); if (t) showTab(t); });
     showArt();
-    carousel();
-    (function () {   // Start the carousel at the page with the picked server (after the chips are sized)
-        var row = strip(), on = row && row.querySelector(".chip-server.on");
-        if (!on) return;
-        var first = row.querySelector(".chip-server:not([hidden])");
-        var step = on.offsetWidth + CHIP_GAP;
-        var at = on.offsetLeft - first.offsetLeft;
-        if (at + on.offsetWidth > row.clientWidth) {
-            var perPage = Math.max(1, Math.round((row.clientWidth + CHIP_GAP) / step));
-            row.scrollLeft = stripAt = Math.floor(Math.round(at / step) / perPage) * perPage * step;
-        }
-        carouselState();
-    })();
     // Graph marks: a faint line and a label at each midnight (7 days) or every 6 hours (24 hours), in this viewer's own
     // time zone and language. Graph.cs leaves the times on the wrapper; positions are set here (the CSP allows that)
     function graphMarks() {

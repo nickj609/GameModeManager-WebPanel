@@ -1,6 +1,6 @@
 @model ServerChoices
 @* The admin's servers, as links that keep the page: the header's switcher and the menu both show this. With many, the
-   list stays short: the one picked plus the busiest online, by name, then All servers, where Manage picks any of them *@
+   list stays short: the one picked plus the busiest online, by name, then All servers (the main page), where Manage picks any of them *@
 @{
     const int Cap = 8;
     var all = Model.Servers;
@@ -20,7 +20,7 @@
 @if (all.Count > 1)
 {
     int playing = all.Sum(server => Math.Max(0, Players(server)));
-    <a role="menuitem" href="/servers" class="switcher-item switcher-all">
+    <a role="menuitem" href="/" class="switcher-item switcher-all">
         <span><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>@T("All servers")</span>
         <small>@F("{0} servers · {1} playing now", all.Count, playing)</small>
     </a>

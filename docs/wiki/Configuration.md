@@ -6,7 +6,7 @@ Site settings has one section at a time, picked in the menu on the left. A link 
 
 | Group | Section | What it sets |
 | --- | --- | --- |
-| Look | **Site look** | The site's name, a logo (PNG, JPEG, WebP or SVG, up to 512 KB; see [SVG logos](#svg-logos)), an optional smaller logo for the footer, a favicon (the browser tab's icon: PNG, ICO or SVG; the default is a white crosshair), the line under it, the footer text, the colours (accent, notifications, header and footer, panel, page; text on the accent adapts), a pattern, the corner rounding, the panel's and header's opacity and blur everyone starts with, the default language, and the background everyone starts with. |
+| Look | **Site look** | The site's name, a logo (PNG, JPEG, WebP or SVG, up to 512 KB; see [SVG logos](#svg-logos)), an optional smaller logo for the footer, a favicon (the browser tab's icon: PNG, ICO or SVG; the default is a white crosshair), the line under it, the footer text, the colours (accent, notifications, header and footer, panel, page; text on the accent adapts), a pattern, the corner rounding, the default language, and the background Stats starts with. |
 | Look | **Social links** | Icons in the footer and at the top of the phone menu (Discord, YouTube, Twitch ...). They open in a new tab and use the accent colour unless you give one its own. |
 | Look | **Menu links** | Up to 6 text links in the header, like Skins or VIP for other plugins' web panels, or a panel page like `/rules`. One or two show beside the pages; three or more, or a narrower window, go in one menu you name ("Community" by default). Each can open in a new tab and has an icon for the phone menu. |
 | Pictures | **Backgrounds** | Upload pictures or short WebM/MP4 videos (up to 25 MB), give each a display name, and choose whether visitors see your own backgrounds too. |
@@ -44,11 +44,9 @@ Each person can change the look for themselves on **Appearance** (in the account
 | --- | --- |
 | Theme | Dark or light. |
 | Colour and Notifications | Their own accent and notification colours instead of the site's. Text on the accent turns black or white, whichever is easier to read. |
-| Panel opacity and Blur behind the panel | How see-through the panel is over the background. |
-| Header and footer opacity | How see-through the header and footer are. |
 | Darken the background | 0 to 100%. |
-| Pattern on the panel and Pattern strength | None, dots, grid or diagonal lines. |
-| Background and Motion | Picked with the button in the bottom-right corner. Motion starts off for anyone whose system asks for less motion. |
+| Pattern on the panel and Pattern strength | None, dots, grid or diagonal lines, on pages with a background. |
+| Background and Motion | Picked with the button in the bottom-right corner: the background on Stats, motion on every page with a background. Motion starts off for anyone whose system asks for less motion. |
 
 # Features
 Turning a feature off hides its page, links and buttons. What's saved, like old reports or the rules, is kept.
@@ -64,7 +62,16 @@ Turning a feature off hides its page, links and buttons. What's saved, like old 
 | Status widget | The embeddable server card and `/status.json`. |
 
 # Backgrounds
-Behind the panel there's a scene, like CS2's main menu. Everyone sees the backgrounds, visitors included. Name a file after a map (`de_dust2.webm`) and **Auto** shows it while the selected server is on that map. Keep videos short and loop-friendly: every viewer's browser downloads them through the tunnel.
+Some pages have a scene behind the panel, like CS2's main menu:
+
+| Page | Background |
+| --- | --- |
+| A server's details | The map that server is on |
+| Stats | Each person's own pick, else the one set in **Site look** |
+| Player pages | Dust |
+| Every other page | None |
+
+**Dust** drifts through a room lit in the accent colour. It's also what shows when there's no picture for a map. Name a file after a map (`de_dust2.webm`) to show it while the server is on that map. Everyone sees the backgrounds, visitors included. Keep videos short and loop-friendly: every viewer's browser downloads them through the tunnel.
 
 ## CS2's map screenshots
 The panel ships none of the game's art. `tools/GameArt` takes it from an installed CS2 (your PC, or the game server's own install) and writes it into the data folder:

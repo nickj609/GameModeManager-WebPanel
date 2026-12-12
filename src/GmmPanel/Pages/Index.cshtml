@@ -3,15 +3,14 @@
 @inject SiteTheme Theme
 @{
     ViewData["Title"] = "Servers";
-    bool you = Model.Viewer != null && (Model.Me != null || Model.MyOpen.Count > 0);
     bool attention = Model.OpenAppeals > 0 || Model.OpenReports > 0;
 }
-@* Top to bottom: what staff need to do (only when there's something), the player's own strip, the community's numbers,
-   the servers, then signs of life and one card for whoever's looking. *@
+@* Top to bottom: what staff need to do (only when there's something), the community's numbers, every server, then your
+   stats and signs of life. A server's own page has who's on, its graphs and its map behind it. *@
 <div class="page-title">
     <div class="eyebrow">@Theme.Brand</div>
     <h1>@T("Servers")</h1>
-    <p>@T(Model.Viewer == null ? "Join a server from here, or sign in with Steam." : "An offline server shows what it last reported.")</p>
+    @if (Model.Viewer == null) { <p>@T("Join a server from here, or sign in with Steam.")</p> }
 </div>
 
 @* Staff: a heads-up only when something waits to be answered (reports, appeals), each part a link to where it's answered *@
@@ -26,24 +25,6 @@
     </div>
 }
 
-@* The player's own strip: who they are on the servers at a glance *@
-@if (you)
-{
-    <a class="me-strip" href="/profile">
-        @if (Model.MyAvatar != null) { <img class="avatar" src="@Model.MyAvatar" alt="" width="40" height="40" referrerpolicy="no-referrer"> }
-        else { <span class="avatar letter">@(Model.Viewer!.Name.Length > 0 ? char.ToUpperInvariant(Model.Viewer.Name[0]) : '?')</span> }
-        <span class="me-name">@Model.Viewer!.Name</span>
-        <span class="me-facts">
-            @if (Model.Me != null)
-            {
-                <span><small>@T("Played")</small><b>@Format.Hours(Model.MyPlayed)</b></span>
-                <span><small>@T(Model.MyServer != null ? "Playing" : "Last on")</small><b>@(Model.MyServer ?? Format.Ago(Model.Me.LastSeen))</b></span>
-            }
-            @foreach (var t in Model.MyOpen) { <span class="waiting"><small>@T(t.Kind == "appeal" ? "Your appeal" : "Your report")</small><b>@T("Waiting")</b></span> }
-        </span>
-    </a>
-}
-
 @* How busy the community is: one line for everyone *@
 <div class="stats-line"><svg class="ic" aria-hidden="true"><use href="#i-players"/></svg>
     <span>@F("{0} playing now", Model.Online)</span>
@@ -53,39 +34,46 @@
     @if (Model.OfflineNames.Count > 0) { <span class="stats-offline" title="@string.Join(", ", Model.OfflineNames.Select(GmmPanel.Data.ServerNames.Label))"><span class="ind bad">@F("{0} offline", Model.OfflineNames.Count)</span></span> }
 </div>
 
-@* The server tabs (one per server, by name; a mode filter once there are several modes), then the picked server *@
-@{ var modes = Model.Servers.Select(v => v.Status?.Mode.Label).Where(m => !string.IsNullOrEmpty(m)).Distinct().Order().ToList(); }
-@if (modes.Count > 1)
-{
-    <form class="card-filter" data-card-filter aria-label="@T("Find a server")">
-        <select name="mode" aria-label="@T("Mode")"><option value="">@T("Every mode")</option>@foreach (var m in modes) { <option value="@m">@m</option> }</select>
-        <label class="check"><input type="checkbox" name="players"> @T("With players")</label>
-    </form>
-}
-<div class="carousel" data-carousel>
-    <button type="button" class="car-btn prev" data-car="-1" aria-label="@T("Earlier servers")"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5"/></svg></button>
-    <div id="servers" hx-get="/?handler=List" hx-trigger="every 10s" hx-swap="innerHTML">
-        <partial name="_ServerStrip" model="Model" />
-    </div>
-    <button type="button" class="car-btn next" data-car="1" aria-label="@T("More servers")"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 16.5 12 9 19.5"/></svg></button>
-    @if (Model.ShowAllTab)
-    {
-        @* Every server, on the All servers page: a tab like the others, but outside the scrolling row, pinned past the arrows
-           behind a divider, so it stays in view and reads as its own thing (the arrows never reach it: it's only clicked) *@
-        <a class="chip-server chip-all" href="/servers">
-            <span class="chip-top">
-                <svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>
-                <b>@T("All servers")</b>
-            </span>
-        </a>
-    }
-</div>
-<div id="spot">
-    <partial name="_Spotlight" model="Model" />
+@* A plain GET form, like the audit log's: a search can be bookmarked or shared *@
+<form class="audit-export" method="get" action="/">
+    <span class="mod-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+        <input type="search" name="q" value="@Model.Q" maxlength="64" placeholder="@T("Search servers, modes or maps")" aria-label="@T("Search servers")"></span>
+    <select name="mode" aria-label="@T("Mode")">
+        <option value="">@T("Every mode")</option>
+        @foreach (string mode in Model.Modes) { <option value="@mode" selected="@(Model.Mode == mode)">@mode</option> }
+    </select>
+    <label class="check"><input type="checkbox" name="on" value="true" checked="@Model.On"> @T("With players")</label>
+    @if (Model.Sort.Length > 0) { <input type="hidden" name="sort" value="@Model.Sort"> }
+    <button type="submit" class="primary">@T("Search")</button>
+    @if (Model.Q.Length > 0 || Model.Mode.Length > 0 || Model.On) { <a class="button small" href="/">@T("Clear")</a> }
+</form>
+
+<div id="servers" hx-get="@Model.PageUrl(Model.P)&amp;handler=List" hx-trigger="every 10s" hx-swap="innerHTML">
+    <partial name="_ServerList" model="Model" />
 </div>
 
-@* Signs of life across every server, and one card for whoever's looking *@
+@* Your stats, then signs of life across every server *@
 <div class="community">
+    @if (Model.Viewer != null)
+    {
+        <a class="c-card me-card" href="/profile">
+            <div class="k">@T("Your stats")</div>
+            <div class="me-who">
+                @if (Model.MyAvatar != null) { <img class="avatar" src="@Model.MyAvatar" alt="" width="40" height="40" referrerpolicy="no-referrer"> }
+                else { <span class="avatar letter">@(Model.Viewer!.Name.Length > 0 ? char.ToUpperInvariant(Model.Viewer.Name[0]) : '?')</span> }
+                <span class="me-name">@Model.Viewer!.Name</span>
+            </div>
+            <div class="me-facts">
+                @if (Model.Me != null)
+                {
+                    <span><small>@T("Played")</small><b>@Format.Hours(Model.MyPlayed)</b></span>
+                    <span><small>@T(Model.MyServer != null ? "Playing" : "Last on")</small><b>@(Model.MyServer ?? Format.Ago(Model.Me.LastSeen))</b></span>
+                }
+                else { <span class="c-sub">@T("You haven't played here yet.")</span> }
+                @foreach (var t in Model.MyOpen) { <span class="waiting"><small>@T(t.Kind == "appeal" ? "Your appeal" : "Your report")</small><b>@T("Waiting")</b></span> }
+            </div>
+        </a>
+    }
     @if (Model.NewFaces.Count > 0)
     {
         <section class="c-card">

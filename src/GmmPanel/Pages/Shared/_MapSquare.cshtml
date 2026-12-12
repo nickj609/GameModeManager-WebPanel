@@ -1,5 +1,5 @@
 @model (string? Art, string Title)
-@* A server's map in a square (dashboard spotlight, Details, Manage): the owner's picture for it (data/maps), else the logo's
+@* A server's map in a square (Details, Manage): the owner's picture for it (data/maps), else the logo's
    white crosshair on a mid-grey gradient. panel.js sets the picture through CSSOM (the CSP forbids style=). *@
 <div class="spot-thumb card-art@(Model.Art == null ? " empty" : "")" data-art="@Model.Art" title="@Model.Title">
     @if (Model.Art == null)

@@ -47,24 +47,7 @@
         <input type="color" id="look-warn" aria-label="Warnings colour">
     </div>
 
-    <div class="group-title">Panel</div>
-    <div class="row look-row">
-        <label class="label" for="look-glass">Panel opacity <small>Lower lets more of the background through</small></label>
-        <input type="range" id="look-glass" min="0.4" max="1" step="0.02">
-        <output for="look-glass" id="look-glass-out"></output>
-    </div>
-    <div class="row look-row">
-        <label class="label" for="look-blur">Blur behind the panel</label>
-        <input type="range" id="look-blur" min="0" max="32" step="1">
-        <output for="look-blur" id="look-blur-out"></output>
-    </div>
-    <div class="row look-row">
-        <label class="label" for="look-bars">Header and footer opacity</label>
-        <input type="range" id="look-bars" min="0.4" max="1" step="0.02">
-        <output for="look-bars" id="look-bars-out"></output>
-    </div>
-
-    <div class="group-title">Pattern</div>
+    <div class="group-title">Pages with a background</div>
     <div class="row look-row">
         <label class="label" for="look-pattern">Pattern on the panel</label>
         <select id="look-pattern">
@@ -81,7 +64,6 @@
         <output for="look-pstrength" id="look-pstrength-out"></output>
     </div>
 
-    <div class="group-title">Background</div>
     <div class="row look-row">
         <label class="label" for="look-dim">Darken the background <small>0% shows it as it is</small></label>
         <input type="range" id="look-dim" min="0" max="1" step="0.05">
@@ -99,7 +81,7 @@
     </div>
 
     <div class="row">
-        <span class="label">Back to the panel's look <small>The site's theme, colours, opacity and blur</small></span>
+        <span class="label">Back to the panel's look <small>The site's theme, colours and pattern</small></span>
         <button type="button" id="look-reset">Reset</button>
     </div>
 </div>

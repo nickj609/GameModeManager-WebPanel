@@ -1,5 +1,5 @@
-// The viewer's look from the Appearance page: theme, accent colour, warnings colour, panel opacity and blur, header and footer
-// opacity, and how dark the backdrop is. Loaded in <head> without defer, so the saved look is set before the page first draws. Stored in
+// The viewer's look from the Appearance page: theme, accent colour, warnings colour, the panel's pattern, and how
+// dark the backdrop is. Loaded in <head> without defer, so the saved look is set before the page first draws. Stored in
 // this browser only (gmm.look); with nothing saved, or storage blocked, the site's look (theme.css: the Appearance
 // page's Site look, set by panel admins) and site.css apply.
 (function () {
@@ -7,7 +7,7 @@
 
     // The defaults are the site's look (this script runs after the stylesheets load, so theme.css is read here)
     // theme "" = the site's (Site settings: dark, light or auto, on <html data-site-theme>)
-    var defaults = { theme: "", accent: "#d4801a", warn: "#ef5350", glass: 0.88, blur: 16, bars: 0.94, dim: 0.05, pattern: "", pstrength: 6 };   // pattern "" = the site's (Site settings)
+    var defaults = { theme: "", accent: "#d4801a", warn: "#ef5350", dim: 0.05, pattern: "", pstrength: 6 };   // pattern "" = the site's (Site settings)
     try {
         var siteAccent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
         if (/^#[0-9a-fA-F]{6}$/.test(siteAccent)) defaults.accent = siteAccent;
@@ -16,17 +16,12 @@
         var css = getComputedStyle(document.documentElement);   // Site settings' starting look
         var siteDim = parseFloat(css.getPropertyValue("--dim"));
         if (siteDim >= 0 && siteDim <= 1) defaults.dim = siteDim;
-        var siteGlass = parseFloat(css.getPropertyValue("--glass"));
-        if (siteGlass >= 0.4 && siteGlass <= 1) defaults.glass = siteGlass;
-        var siteBlur = parseFloat(css.getPropertyValue("--blur"));
-        if (siteBlur >= 0 && siteBlur <= 32) defaults.blur = siteBlur;
-        var siteBars = parseFloat(css.getPropertyValue("--bar-alpha"));
-        if (siteBars >= 0.4 && siteBars <= 1) defaults.bars = siteBars;
     } catch (e) { }
-    // The background picture the last page showed (panel.js keeps it): asked for now, from the <head>, so it's usually
+    // The background picture the last page of this kind showed (panel.js keeps it; html data-scenery): asked for now, from the <head>, so it's usually
     // loaded and decoded by the first frame instead of being fetched only when the backdrop is drawn
     try {
-        var shown = window.localStorage.getItem("gmm.bg.shown");
+        var scenery = document.documentElement.getAttribute("data-scenery");
+        var shown = scenery && window.localStorage.getItem("gmm.bg.shown." + scenery);
         if (shown && /^\/media\/[^"'()\\]+$/.test(shown)) {
             var link = document.createElement("link");
             link.rel = "preload";
@@ -43,7 +38,7 @@
 
     // Older versions saved every value, the untouched ones at the built-in starting look: those are read as unset, so the
     // site's look (Site settings) applies to them again
-    var builtIn = { accent: "#d4801a", warn: "#ef5350", glass: 0.88, blur: 16, bars: 0.94, dim: 0.05, pattern: "", pstrength: 6 };
+    var builtIn = { accent: "#d4801a", warn: "#ef5350", dim: 0.05, pattern: "", pstrength: 6 };
     function stored() {
         var look = {};
         try { look = JSON.parse(window.localStorage.getItem(key) || "{}") || {}; } catch (e) { look = {}; }
@@ -59,8 +54,8 @@
     }
 
     function valid(look) {
-        return (look.theme === "" || look.theme === "dark" || look.theme === "light") && /^#[0-9a-fA-F]{6}$/.test(look.accent) && /^#[0-9a-fA-F]{6}$/.test(look.warn) && look.glass >= 0.4 && look.glass <= 1 && look.blur >= 0 && look.blur <= 32 &&
-            look.bars >= 0.4 && look.bars <= 1 && look.dim >= 0 && look.dim <= 1 &&
+        return (look.theme === "" || look.theme === "dark" || look.theme === "light") && /^#[0-9a-fA-F]{6}$/.test(look.accent) && /^#[0-9a-fA-F]{6}$/.test(look.warn) &&
+            look.dim >= 0 && look.dim <= 1 &&
             ["", "none", "dots", "grid", "lines"].indexOf(look.pattern) >= 0 && look.pstrength >= 1 && look.pstrength <= 20;
     }
 
@@ -129,9 +124,6 @@
         root.setProperty("--icon", shade(accent, surface, 3, toward, light ? 0.18 : 0.12));
         root.setProperty("--focus", shade(accent, surface, 3, toward, 0));
         root.setProperty("--warn", readable(look.warn, 0.15, light ? 0.75 : 1));
-        root.setProperty("--glass", String(look.glass));
-        root.setProperty("--blur", look.blur + "px");
-        root.setProperty("--bar-alpha", String(look.bars));
         root.setProperty("--dim", String(look.dim));
         // Their own pattern on the panel, over the site's (site.css :root[data-pattern])
         if (look.pattern) html.setAttribute("data-pattern", look.pattern); else html.removeAttribute("data-pattern");
@@ -158,7 +150,7 @@
         try { window.localStorage.removeItem(key); } catch (e) { }
         html.setAttribute("data-theme", theme());
         var root = html.style;
-        ["--accent", "--on-accent", "--accent-hover", "--accent-text", "--icon", "--focus", "--warn", "--glass", "--blur", "--bar-alpha", "--dim", "--pattern-a"]
+        ["--accent", "--on-accent", "--accent-hover", "--accent-text", "--icon", "--focus", "--warn", "--dim", "--pattern-a"]
             .forEach(function (name) { root.removeProperty(name); });
         html.removeAttribute("data-pattern");
     }

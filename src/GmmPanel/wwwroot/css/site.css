@@ -22,14 +22,11 @@
 	--accent-text: #e2a963;     /* Lighter, for small labels and links on dark */
 	--icon: #d98f35;            /* The admin menu's row icons */
 	--focus: #d4801a;           /* The keyboard's outline */
-	--glass: 0.88;              /* Panel opacity */
-	--blur: 16px;               /* Blur behind the panel */
-	--bar-alpha: 0.94;          /* Header and footer opacity: more solid than the panel, as the frame around it */
 	--dim: 0.05;                /* How dark the backdrop is: 0 the scene as it is, 1 darkest (Appearance) */
-	--glass-top: rgb(18 18 20 / calc(var(--glass) - 0.08));
-	--glass-low: rgb(8 8 10 / var(--glass));
+	--glass-top: rgb(18 18 20);
+	--glass-low: rgb(8 8 10);
 	/* Floating surfaces (menus, the drawer, toasts, dialogs): the panel's colour, nearly solid so they stay readable over
-	   the page whatever opacity a viewer picks on Appearance. Site settings' Panel colour sets them (SiteTheme.cs) */
+	   the page. Site settings' Panel colour sets them (SiteTheme.cs) */
 	--pop-top: rgb(22 22 25 / 0.97);
 	--pop-low: rgb(11 11 13 / 0.98);
 	--pop: linear-gradient(180deg, var(--pop-top), var(--pop-low));
@@ -40,7 +37,7 @@
 	--search: rgb(14 14 16 / 0.94);   /* The header's open search: nearly solid, so it shows on any header opacity */
 	--field-line: rgb(var(--ink) / 0.1);
 	--option: #141417;          /* A dropdown's open list: solid */
-	--bar: rgb(10 10 12 / var(--bar-alpha));
+	--bar: rgb(10 10 12);
 	--menu-card: rgb(30 30 34 / 0.98);   /* Menus from the header: a solid card a shade lighter than the header */
 	/* "A bit of the text's colour": faint tints, hovers and edges are rgb(var(--ink) / a), white here and black in light mode */
 	--ink: 255 255 255;
@@ -99,15 +96,15 @@
 	--bg-top: #e9e6e1;
 	--bg-mid: #dfd9d0;
 	--bg-low: #d3cabd;
-	--glass-top: rgb(252 252 253 / calc(var(--glass) - 0.08));
-	--glass-low: rgb(240 240 243 / var(--glass));
+	--glass-top: rgb(252 252 253);
+	--glass-low: rgb(240 240 243);
 	--pop-top: rgb(253 253 254 / 0.98);
 	--pop-low: rgb(244 244 247 / 0.98);
 	--notify: rgb(255 255 255);
 	--field: rgb(255 255 255 / 0.78);
 	--search: rgb(255 255 255 / 0.96);
 	--option: #fff;
-	--bar: rgb(250 250 251 / var(--bar-alpha));
+	--bar: rgb(250 250 251);
 	--menu-card: rgb(255 255 255 / 0.99);
 	--ink: 0 0 0;
 	--shadow: 0.28;
@@ -238,8 +235,6 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 	gap: 18px;
 	padding: 0 28px;
 	background: var(--bar);
-	-webkit-backdrop-filter: blur(14px) saturate(1.1);
-	backdrop-filter: blur(14px) saturate(1.1);
 }
 .site-top { top: 0; height: var(--top-height); border-bottom: 1px solid var(--line); box-shadow: 0 8px 30px rgb(0 0 0 / calc(0.502 * var(--shadow))); }
 .site-foot { bottom: 0; height: var(--foot-height); border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); gap: 22px; }
@@ -333,8 +328,6 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 	max-width: var(--page-w, clamp(1180px, 84vw, 1600px));
 	margin: 0 auto;
 	background: linear-gradient(180deg, var(--glass-top), var(--glass-low));
-	-webkit-backdrop-filter: blur(var(--blur)) saturate(1.1);
-	backdrop-filter: blur(var(--blur)) saturate(1.1);
 	border-radius: var(--radius);
 	box-shadow: 0 24px 70px rgb(0 0 0 / calc(0.753 * var(--shadow)));
 	overflow: hidden;
@@ -344,6 +337,13 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 .frame::before { left: 0; }
 .frame::after { right: 0; }
 .frame-body { padding: 24px 30px; }
+/* Pages without a background (all but the servers, stats and player pages): the panel is the page itself, so no edges, side
+   bars or pattern. A narrow page (sign in) keeps its card */
+:root[data-scenery=""] body { background: var(--glass-top); }
+:root[data-scenery=""] .frame { background: var(--glass-top) !important; box-shadow: none; border-radius: 0; }
+:root[data-scenery=""] .frame.narrow { border: 1px solid var(--line); border-radius: var(--radius); }
+:root[data-scenery=""] .frame::before, :root[data-scenery=""] .frame::after { content: none; }
+:root[data-scenery=""] .shell { padding-top: var(--top-height); padding-bottom: calc(var(--foot-height) + 24px); }
 
 .title-row { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
 .page-title { margin: 0 0 16px; }
@@ -1187,8 +1187,6 @@ textarea { resize: vertical; line-height: 1.45; width: 100%; }
 .rail-item .count { min-width: 22px; padding: 1px 7px; border-radius: 10px; background: var(--warn); color: #111; font-size: 12px; font-weight: 700; text-align: center; }
 
 /* Dashboard: filter bar, groups, the card's links and 24-hour graph */
-.card-filter { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: -4px 0 16px; }
-.card-filter select { min-width: 160px; }
 .check { display: inline-flex; align-items: center; gap: 7px; color: var(--soft); font-size: 14px; cursor: pointer; }
 .check input { accent-color: var(--accent); width: 16px; height: 16px; }
 .card[hidden] { display: none; }
@@ -1366,30 +1364,14 @@ img.logo-img { max-height: 40px; max-width: 220px; object-fit: contain; display:
 .chip:hover { background: var(--accent); color: var(--on-accent); }
 .map-thumb[hidden] { display: none; }
 
-/* Dashboard: the server picker (chips with a small graph) */
-.strip { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 10px; margin-bottom: 6px; scroll-snap-type: x proximity; }
-.chip-server { flex: 0 0 210px; display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 10px 12px 8px; min-height: 0; text-align: left;
-	border-radius: var(--radius); background: color-mix(in srgb, var(--accent) 6%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
-	color: var(--text); font-weight: 500; scroll-snap-align: start; box-shadow: none !important; transition: background 0.15s, border-color 0.15s; }
 /* Every card carries a little of the accent (no grey bubbles); the picked one the most */
-.chip-server:hover { background: color-mix(in srgb, var(--accent) 11%, transparent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
-.chip-server.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
-.chip-server[hidden] { display: none; }
-.chip-top { display: flex; align-items: center; gap: 8px; }
-.chip-top b { flex: 1; font-family: var(--font-title); font-size: 17px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--title); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chip-top .ind { margin: 0; }
-.chip-count { font-weight: 700; color: var(--title); }
-.chip-count small { font-size: 12px; color: var(--muted); font-weight: 500; }
-.chip-sub { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Dashboard: the spotlight */
 .spot { margin-bottom: 18px; }
 .spot-banner { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; min-height: 190px; padding: 18px 20px;
 	border-radius: var(--radius); overflow: hidden; background-size: cover; background-position: center; }
 .spot-banner > * { position: relative; z-index: 1; }
 .spot-title small { display: block; font-size: 13px; color: var(--soft); font-weight: 600; }
 .spot-title h2 { margin: 2px 0; font-family: var(--font-title); font-size: 38px; letter-spacing: 2px; text-transform: uppercase; color: var(--bright); text-shadow: 0 2px 12px #000; }
-.spot-map { color: var(--soft); font-size: 14px; text-shadow: 0 1px 6px #000; }
 .spot-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .spot-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 8px 28px; margin-top: 14px; }
 .live-list { display: flex; flex-direction: column; gap: 6px; max-height: 330px; overflow: auto; }
@@ -1431,26 +1413,9 @@ a.c-card:hover { background: var(--row-on); }
 /* The backdrop's dust, drawn by panel.js on a canvas in the tile (still when motion is off) */
 .thumb-dust { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .spot-thumb .thumb-cross { position: relative; z-index: 1; width: 28%; height: 28%; color: #fff; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.35)); }
-.spot-banner .spot-title h2, .spot-banner .spot-map { text-shadow: none; }
+.spot-banner .spot-title h2 { text-shadow: none; }
 @media (max-width: 860px) { .spot-thumb.card-art { width: 84px; height: 84px; } .spot-banner .spot-actions { width: 100%; } .spot-banner .spot-actions > .button { flex: 1; justify-content: center; } }
 
-/* The server carousel: no scrollbar; arrows on either side once the chips don't fit */
-.carousel { position: relative; display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
-.carousel #servers { flex: 1; min-width: 0; }
-.carousel .strip { padding-bottom: 2px; margin-bottom: 0; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-inline: 2px; }
-.carousel .strip::-webkit-scrollbar { display: none; }
-.carousel .chip-server { scroll-snap-align: start; }
-/* Cards share the row evenly (panel.js sets --chip-w) so none is ever cut off */
-.carousel.overflow .chip-server { flex-basis: var(--chip-w, 210px); }
-/* Bare arrows: a thin chevron, no box; the accent and a nudge outward on hover */
-.car-btn { display: none; flex: 0 0 auto; align-self: stretch; width: 30px; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent !important; box-shadow: none !important;
-	align-items: center; justify-content: center; color: var(--soft); transition: color 0.15s, opacity 0.15s; }
-.car-btn svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.15s; filter: drop-shadow(0 1px 2px rgb(0 0 0 / calc(0.667 * var(--shadow)))); }
-.car-btn:hover:not(:disabled) { color: var(--accent-text); }
-.car-btn.prev:hover:not(:disabled) svg { transform: translateX(-3px); }
-.car-btn.next:hover:not(:disabled) svg { transform: translateX(3px); }
-.carousel.overflow .car-btn { display: inline-flex; }
-.car-btn:disabled { opacity: 0.18; cursor: default; }
 /* A server's Details page: the dashboard's banner, with the server name as the page's heading */
 .crumbs { margin-bottom: 10px; }
 .info-banner { margin-bottom: 4px; }
@@ -1639,7 +1604,7 @@ body.widget-body { margin: 0; padding: 8px; background: transparent; min-height:
 .embed-buttons { display: inline-flex; gap: 6px; }
 .embed-code { margin: 0; padding: 8px 10px; border-radius: 4px; background: var(--code); border: 1px solid rgb(var(--ink) / 0.071); color: var(--code-text); font-family: var(--font-mono); font-size: 13px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
 
-/* ---------- Dashboard: staff heads-up, the player's strip, the call-to-action card ---------- */
+/* ---------- Dashboard: staff heads-up, the player's stats, the call-to-action card ---------- */
 .attention { display: flex; align-items: center; gap: 10px; padding: 10px 14px; margin: 0 0 16px; border-radius: var(--radius);
 	background: color-mix(in srgb, var(--warn) 12%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); color: var(--text); font-size: 14px; }
 .attention .ic { width: 18px; height: 18px; flex: 0 0 auto; color: var(--warn-text); }
@@ -1647,10 +1612,7 @@ body.widget-body { margin: 0; padding: 8px; background: transparent; min-height:
 .attention-items a { color: var(--title); font-weight: 600; text-decoration: none; word-spacing: 0.14em; }
 .attention-items a:hover { color: var(--warn-text); }
 
-.me-strip { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; margin: -2px 0 14px; border-radius: 4px; background: var(--row); color: inherit; text-decoration: none; border-left: 3px solid var(--accent); }
-.me-strip:hover { background: var(--row-on); }
-.me-strip .avatar { width: 40px; height: 40px; border-radius: 50%; }
-.me-strip .avatar.letter { display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
+.me-who { display: flex; align-items: center; gap: 12px; margin: 8px 0 10px; }
 .me-name { font-size: 17px; font-weight: 700; color: var(--title); margin-right: 8px; }
 .me-facts { display: flex; flex-wrap: wrap; gap: 6px 22px; flex: 1; }
 .me-facts > span { display: flex; flex-direction: column; line-height: 1.2; }
@@ -1667,29 +1629,8 @@ body.widget-body { margin: 0; padding: 8px; background: transparent; min-height:
 .stats-line .ic { width: 18px; height: 18px; flex: 0 0 auto; color: var(--icon); margin-right: 10px; }
 .stats-line > span + span::before { content: ""; display: inline-block; width: 1px; height: 13px; margin: 0 12px; vertical-align: -2px; background: var(--line); background: rgb(var(--ink) / 0.2); }
 
-/* ---------- Dashboard: the servers as browser tabs on top of the picked server's card ----------
-   The picked tab shares the card's surface and opens into it (an accent line on top, no line between them); the others are
-   flat, with thin dividers, so the row doesn't read as more bubbles */
-.carousel { align-items: stretch; margin-bottom: 0; gap: 0; --tab-face: color-mix(in srgb, var(--accent) 8%, rgb(var(--ink) / 0.05)); }
-.carousel .strip { gap: 0; padding: 0; scroll-padding-inline: 0; }
 /* Small corners (4px) and clipped, so the accent line on top runs straight (a big radius bends it) */
-.carousel .chip-server { position: relative; background: transparent; border: 0; border-radius: 4px 4px 0 0; overflow: hidden; padding: 11px 14px 9px; }
-.carousel .chip-server + .chip-server::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: rgb(var(--ink) / 0.102); }
-.carousel .chip-server:hover { background: rgb(var(--ink) / 0.031); border: 0; }
-.carousel .chip-server:hover::before, .carousel .chip-server:hover + .chip-server::before,
-.carousel .chip-server.on::before, .carousel .chip-server.on + .chip-server::before { opacity: 0; }
-.carousel .chip-server:not(.on) .chip-top b { color: var(--soft); }
-/* The picked tab and the card share one flat surface and side edges; the line under the row runs under the other tabs only */
-.carousel .chip-server:not(.on), .carousel .car-btn { border-bottom: 1px solid rgb(var(--ink) / 0.078); }
-.carousel .strip::after { content: ""; flex: 1 0 0; min-width: 0; border-bottom: 1px solid rgb(var(--ink) / 0.078); }
-.carousel .chip-server.on { background: var(--tab-face); border: 0; border-left: 1px solid rgb(var(--ink) / 0.063); border-right: 1px solid rgb(var(--ink) / 0.063); z-index: 1; }
-.carousel .chip-server.on::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--accent); }
 /* The card under the tabs: square on top, so the row reads as its tabs */
-.carousel + #spot .spot-banner { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; background: color-mix(in srgb, var(--accent) 8%, rgb(var(--ink) / 0.05)); }
-/* Both arrows together at the right end, like a browser's tab strip, so the first tab lines up with the card */
-.carousel .car-btn { align-self: stretch; width: 30px; }
-.carousel .car-btn.prev { order: 2; width: 36px; padding-left: 6px; }
-.carousel .car-btn.next { order: 3; }
 
 .mod-form label small { display: block; font-weight: 500; font-size: 13px; color: var(--muted); }
 select option, select optgroup { background: var(--option); color: var(--text); }   /* The open list: solid, as some systems draw a see-through field's list white */
@@ -1897,7 +1838,7 @@ img.flag { width: 20px; height: 15px; border-radius: 2px; flex: 0 0 auto; vertic
 .player img.flag { margin-left: -2px; }
 h1 img.flag { width: 30px; height: 22px; margin-left: 12px; vertical-align: 3px; border-radius: 3px; }
 /* A viewer's own pattern on the panel (Appearance), over the site's (theme.css); the same drawings as Site settings' */
-:root[data-pattern] .frame { background: var(--pattern-bg), linear-gradient(180deg, var(--glass-top), var(--glass-low)) !important; }
+:root:not([data-scenery=""])[data-pattern] .frame { background: var(--pattern-bg), linear-gradient(180deg, var(--glass-top), var(--glass-low)) !important; }
 :root[data-pattern="none"] { --pattern-bg: linear-gradient(transparent, transparent); }
 :root[data-pattern="dots"] { --pattern-bg: radial-gradient(rgb(var(--ink) / var(--pattern-a, 0.06)) 1px, transparent 1.6px) 0 0 / 16px 16px; }
 :root[data-pattern="grid"] { --pattern-bg: linear-gradient(rgb(var(--ink) / var(--pattern-a, 0.06)) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgb(var(--ink) / var(--pattern-a, 0.06)) 1px, transparent 1px) 0 0 / 24px 24px; }
@@ -2065,7 +2006,6 @@ input[type="file"]:hover::file-selector-button { background: var(--button-hover)
 		.fit-cols.with-acts { grid-template-columns: repeat(var(--cols), auto) max-content; }
 		.board { grid-template-columns: max-content repeat(var(--cols), auto); }   /* The place, then the rest */
 		.servers-table { grid-template-columns: repeat(5, auto) max-content; }
-		.servers-table.with-pick { grid-template-columns: max-content repeat(5, auto) max-content; }
 		:is(.fit-cols, .board, .servers-table) :is(thead, tbody, tr) { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
 		:is(.fit-cols, .board, .servers-table) tr { align-items: center; border-bottom: 1px solid var(--line-soft); }
 		:is(.fit-cols, .board, .servers-table) thead tr { border-bottom-color: var(--line); }
@@ -2080,7 +2020,7 @@ input[type="file"]:hover::file-selector-button { background: var(--button-hover)
 .cols-7 { --cols: 7; } .cols-8 { --cols: 8; } .cols-9 { --cols: 9; } .cols-10 { --cols: 10; }
 /* All servers and the audit log: set widths, so sorting or paging doesn't move them; the text columns share the rest */
 table.fixed-cols { table-layout: fixed; width: 100%; }
-.table-wrap > table.data.fixed-cols.servers-table { min-width: 0; }   /* All servers drops columns as it narrows instead (below) */
+.table-wrap > table.data.fixed-cols.servers-table { min-width: 0; }   /* The server list drops columns as it narrows instead (below) */
 .fixed-cols td:not(.acts) { overflow: hidden; text-overflow: ellipsis; }
 /* The audit log: When, User, Server and Result set; Action takes the rest */
 .audit-table th.col-key-when { width: 110px; }
@@ -2139,9 +2079,6 @@ button.addr-copy:hover .ic, button.addr-copy:focus-visible .ic { opacity: 1; }
 .servers-table th.col-acts { width: 124px; }
 :lang(ru) .servers-table th.col-acts, :lang(uk) .servers-table th.col-acts { width: 144px; }
 /* Admins: the Current column, a radio circle per row: filled in the accent on the server picked, empty to pick another */
-.servers-table th.col-pick { width: 84px; }
-.servers-table td.col-pick { padding-right: 0; }
-.servers-table .select-form { display: inline; margin: 0; }
 .servers-table .srv-sub { display: none; }
 /* Narrower windows: mode and map move under the server's name, then the address goes (it's on the server's page) */
 @media (max-width: 1200px) {
@@ -2154,18 +2091,20 @@ button.addr-copy:hover .ic, button.addr-copy:focus-visible .ic { opacity: 1; }
 /* Phones: the radio, the server (mode and map under it), players and Connect */
 @media (max-width: 700px) {
 	.table-wrap > table.servers-table { min-width: 0; }   /* Fits the phone: no sideways scroll */
-	.servers-table th.col-pick { width: 40px; font-size: 0; }   /* The radios explain themselves here; the title stays */
 	.servers-table th.col-key-players { width: 84px; }
 	.servers-table th.col-key-players, .servers-table td.col-key-players { padding-left: 4px; padding-right: 4px; }   /* The heading and its sort arrow fit (74px) */
-	.servers-table th.col-acts, .servers-table.with-pick th.col-acts { width: 92px; }
+	.servers-table th.col-acts { width: 92px; }
 	:lang(ru) .servers-table th.col-acts, :lang(uk) .servers-table th.col-acts { width: 112px; }   /* Their "Connect" is the longest */
 	.data.servers-table td.acts { position: static; background: none; box-shadow: none; padding-left: 4px; padding-right: 0; }   /* Not pinned: nothing scrolls under it */
 	.servers-table td.acts .button { margin-left: 0; min-height: 0; height: 28px; padding: 0 6px; font-size: 13px; }
 	.servers-table .players-track { display: none; }
 }
-.servers-table .pick { display: inline-block; vertical-align: middle; width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0 0 0 4px; border-radius: 50%; border: 2px solid var(--muted); background: none; box-shadow: none; cursor: pointer; transition: border-color 0.15s; }
-.servers-table button.pick:hover, .servers-table button.pick:focus-visible { border-color: var(--title); background: radial-gradient(circle, color-mix(in srgb, var(--title) 45%, transparent) 0 3px, transparent 4px); }
-.servers-table .pick.on { border-color: var(--title); background: radial-gradient(circle, var(--title) 0 4px, transparent 5px); cursor: default; }   /* White ring and dot (dark in light mode) */
+/* Staff: a button to Manage or Moderate beside Connect. On a phone the row opens the server's page, which has it */
+@media (min-width: 701px) {
+	.servers-table.with-manage th.col-acts { width: 220px; }
+	:lang(ru) .servers-table.with-manage th.col-acts, :lang(uk) .servers-table.with-manage th.col-acts { width: 264px; }
+}
+@media (max-width: 700px) { .servers-table [id^="srv-staff-"] { display: none; } }
 .servers-table .server-name { color: var(--title); font-weight: 600; text-decoration: none; }
 .servers-table .server-name:hover { text-decoration: underline; }
 .servers-table td.acts { text-align: right; white-space: nowrap; }
@@ -2174,50 +2113,20 @@ button.addr-copy:hover .ic, button.addr-copy:focus-visible .ic { opacity: 1; }
 .players-track { flex: 1; max-width: 80px; height: 4px; border-radius: 2px; background: rgb(var(--ink) / 0.12); overflow: hidden; }
 .players-fill { display: block; height: 100%; width: 0; background: var(--accent); }
 .players-cell .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* The strip's All servers tab: a tab like the server tabs, its icon in the accent where they have a status dot */
-a.chip-server.chip-all { text-decoration: none; color: inherit; }
-.chip-all .chip-top .ic { width: 14px; height: 14px; flex: none; color: var(--accent-text); }
-/* The homepage card's quick look: Who's on across the width, and a link to the server's page for its history */
-.spot-grid.spot-glance { grid-template-columns: minmax(0, 1fr); }
-/* Pinned past the arrows, behind a divider: in view however the tabs scroll, and plainly not one of the servers */
-.carousel > .chip-all { flex: 0 0 190px; margin-left: 0; position: relative; order: 9; line-height: normal; }   /* A link, but the tabs are buttons: their line height, so it is exactly as tall and the strip still meets the card */   /* After both arrows */
-/* The divider midway between the arrows and the label (room on both sides; the strip's bottom line runs on unbroken under it), and
-   always shown: the server tabs hide their own dividers on hover, this one stays */
-.carousel > a.chip-all.chip-server::before, .carousel > a.chip-all.chip-server:hover::before { content: ""; position: absolute; left: 20px; top: 12px; bottom: 12px; width: 1px; background: var(--line); opacity: 1; }   /* Midway between the › and the label (measured) */
-.carousel > a.chip-all.chip-server { padding-left: 24px; }
-/* All servers reads as a link, not a server: one line centred in the tab's height, the name white and the icon in the
-   accent; under the mouse all of it turns to the accent (no tab background) */
-.carousel > .chip-all { justify-content: center; }
-.carousel > a.chip-all.chip-server .chip-top b { color: var(--title); transition: color 0.15s; }
-.carousel > a.chip-all.chip-server:hover { background: transparent; }
-.carousel > a.chip-all.chip-server:hover .chip-top b, .carousel > a.chip-all.chip-server:hover .ic { color: var(--accent-text); }
-/* The icon one shade in both states (only the name changes on hover); the label centred in its space */
-.carousel > a.chip-all.chip-server .ic, .carousel > a.chip-all.chip-server:hover .ic { color: var(--accent-text); }
-.carousel > a.chip-all.chip-server .chip-top { justify-content: center; }
-.carousel > a.chip-all.chip-server .chip-top b { flex: none; }
-.carousel > a.chip-all.chip-server .chip-top .ic { width: 18px; height: 18px; }   /* A touch bigger than the tabs' status dots: it labels the link */
-/* Phones: All servers on its own row above, so the tabs have room for a name and still meet the card below */
-@media (max-width: 640px) {
-	.carousel { flex-wrap: wrap; }
-	.carousel #servers { flex-basis: 150px; }   /* More than 0, or it counts as fitting beside All servers */
-	.carousel > a.chip-all.chip-server { order: -1; flex: 0 0 100%; align-items: flex-end; padding: 8px 0; }
-	.carousel > a.chip-all.chip-server::before, .carousel > a.chip-all.chip-server:hover::before { display: none; }
-}
 
 /* ---------- Big enough to tap ---------- */
 .foot-link { display: inline-flex; align-items: center; min-height: 24px; }
 a.live-name, a.server-name, a.public-open { line-height: 24px; }
 input[type="range"] { min-height: 24px; }
 /* These keep their size, with a taller invisible area to press */
-.th-sort, button.addr-copy, .servers-table .pick { position: relative; }
-.th-sort::before, button.addr-copy::before, .servers-table .pick::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 24px; transform: translateY(-50%); }
-.servers-table .pick::before { left: -5px; right: -5px; }
+.th-sort, button.addr-copy { position: relative; }
+.th-sort::before, button.addr-copy::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 24px; transform: translateY(-50%); }
 @media (max-width: 640px), (pointer: coarse) {
 	body button:not(.switch):not(.swatch):not(.pick):not(.th-sort):not(.addr-copy):not(.copy-id), body a.button, body .servers-table td.acts .button, body .profile-buttons .button,
 	body select, body .foot-lang select, body .audit-export select,
 	body input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) { min-height: 40px; }
 	body button.con-tool, body button.plugin-act, body button.thumb-delete, body .head-link, body .menu-button, body button.drawer-close, body button.quiet { min-width: 40px; min-height: 40px; }
-	.seg a, .logo, .foot-brand, .chip-all { min-height: 40px; }
+	.seg a, .logo, .foot-brand { min-height: 40px; }
 	.foot-link { display: block; min-width: 40px; text-align: center; line-height: 40px; overflow: hidden; text-overflow: ellipsis; }   /* The language always fits */
 	.data .player { min-height: 40px; }
 	a.live-name, a.server-name, a.public-open { line-height: 40px; }
@@ -2225,11 +2134,9 @@ input[type="range"] { min-height: 24px; }
 	a.public-open { display: inline-block; min-width: 40px; }
 	a.server-tag { min-height: 40px; }
 	.swatch { width: 40px; height: 40px; }
-	.carousel .car-btn, .carousel .car-btn.prev { width: 40px; padding: 0; }
 	label.tick > span { min-height: 40px; border-radius: 20px; }
 	.switch::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); }
-	.switch::before, .th-sort::before, button.addr-copy::before, .servers-table .pick::before { height: 40px; }
-	.servers-table .pick::before { left: -13px; right: -13px; }
+	.switch::before, .th-sort::before, button.addr-copy::before { height: 40px; }
 	.th-sort::before { left: -4px; right: -4px; }
 	.copy-id { position: relative; }
 	.copy-id::before { content: ""; position: absolute; inset: -8px; height: 40px; }
