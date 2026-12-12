@@ -424,7 +424,6 @@
   "{0} · {1} open": "{0} · {1} nyitott",
   "Sent {0}": "Elküldve: {0}",
   "Awaiting answer": "Válaszra vár",
-  "Copy address": "Cím másolása",
   "Copy {0}: paste it after connect in the game's console": "{0} másolása: illeszd be a connect után a játék konzoljába",
   "The maps played lately on all our servers, by time played.": "Az összes szerverünkön mostanában játszott pályák, játékidő szerint.",
   "Map": "Pálya",
@@ -438,5 +437,10 @@
   "Search servers, modes or maps": "Szerverek, módok vagy pályák keresése",
   "page {0} of {1}": "{0}. oldal / {1}",
   "{0} in all": "összesen {0}",
-  "{0} servers · {1} playing now": "{0} szerver · most {1} játszik"
+  "{0} servers · {1} playing now": "{0} szerver · most {1} játszik",
+  "Address": "Cím",
+  "Selected": "Kiválasztva",
+  "Current": "Aktuális",
+  "Select {0}": "{0} kiválasztása",
+  "Manage, Admin and Moderate work on this server": "A Kezelés, Admin és Moderálás ezen a szerveren dolgozik"
 }

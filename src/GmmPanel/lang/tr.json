@@ -424,7 +424,6 @@
   "{0} · {1} open": "{0} · {1} açık",
   "Sent {0}": "Gönderildi: {0}",
   "Awaiting answer": "Yanıt bekliyor",
-  "Copy address": "Adresi kopyala",
   "Copy {0}: paste it after connect in the game's console": "{0} kopyala: oyun konsolunda connect'ten sonra yapıştır",
   "The maps played lately on all our servers, by time played.": "Tüm sunucularımızda son zamanlarda oynanan haritalar, oynama süresine göre.",
   "Map": "Harita",
@@ -438,5 +437,10 @@
   "Search servers, modes or maps": "Sunucu, mod veya harita ara",
   "page {0} of {1}": "sayfa {0} / {1}",
   "{0} in all": "toplam {0}",
-  "{0} servers · {1} playing now": "{0} sunucu · şu an {1} oyuncu"
+  "{0} servers · {1} playing now": "{0} sunucu · şu an {1} oyuncu",
+  "Address": "Adres",
+  "Selected": "Seçili",
+  "Current": "Geçerli",
+  "Select {0}": "{0} seç",
+  "Manage, Admin and Moderate work on this server": "Yönet, Admin ve Moderasyon bu sunucuda çalışır"
 }

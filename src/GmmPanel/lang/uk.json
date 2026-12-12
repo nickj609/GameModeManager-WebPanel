@@ -424,7 +424,6 @@
   "{0} · {1} open": "{0} · відкритих: {1}",
   "Sent {0}": "Надіслано {0}",
   "Awaiting answer": "Чекають відповіді",
-  "Copy address": "Копіювати адресу",
   "Copy {0}: paste it after connect in the game's console": "Копіювати {0}: вставте після connect у консолі гри",
   "The maps played lately on all our servers, by time played.": "Мапи, зіграні нещодавно на всіх наших серверах, за часом гри.",
   "Map": "Мапа",
@@ -438,5 +437,10 @@
   "Search servers, modes or maps": "Пошук серверів, режимів або мап",
   "page {0} of {1}": "сторінка {0} з {1}",
   "{0} in all": "усього {0}",
-  "{0} servers · {1} playing now": "Серверів: {0} · зараз грають: {1}"
+  "{0} servers · {1} playing now": "Серверів: {0} · зараз грають: {1}",
+  "Address": "Адреса",
+  "Selected": "Вибрано",
+  "Current": "Поточний",
+  "Select {0}": "Вибрати {0}",
+  "Manage, Admin and Moderate work on this server": "Керування, Адмін і Модерація працюють із цим сервером"
 }

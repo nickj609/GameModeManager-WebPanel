@@ -424,7 +424,6 @@
   "{0} · {1} open": "{0} · {1} 条未处理",
   "Sent {0}": "发送于{0}",
   "Awaiting answer": "等待回复",
-  "Copy address": "复制地址",
   "Copy {0}: paste it after connect in the game's console": "复制 {0}：在游戏控制台的 connect 后粘贴",
   "The maps played lately on all our servers, by time played.": "最近在我们所有服务器上游玩的地图，按游玩时长排列。",
   "Map": "地图",
@@ -438,5 +437,10 @@
   "Search servers, modes or maps": "搜索服务器、模式或地图",
   "page {0} of {1}": "第 {0} 页，共 {1} 页",
   "{0} in all": "共 {0} 个",
-  "{0} servers · {1} playing now": "{0} 台服务器 · {1} 人正在游戏"
+  "{0} servers · {1} playing now": "{0} 台服务器 · {1} 人正在游戏",
+  "Address": "地址",
+  "Selected": "已选择",
+  "Current": "当前",
+  "Select {0}": "选择 {0}",
+  "Manage, Admin and Moderate work on this server": "管理、管理员和审核作用于此服务器"
 }

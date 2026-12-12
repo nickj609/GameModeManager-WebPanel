@@ -72,13 +72,13 @@
                 <span>@F("{0} / {1} players", view.Online ? s.Players : 0, s.MaxPlayers)</span>
             </div>
         }
+        @* The address to paste into the console (steam:// links do nothing without Steam, on a phone say): click to copy *@
+        @if (address != null) { <button type="button" class="addr-copy" data-copy-text="@address" title="@F("Copy {0}: paste it after connect in the game's console", address)"><span class="mono">@address</span><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }
     </div>
     <div class="spot-actions">
         @if (address != null)
         {
             <a class="button primary" href="steam://connect/@address" title="@F("Opens CS2 and joins {0}", address)"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</a>
-            @* The address to paste into the console (steam:// links do nothing without Steam, on a phone say) *@
-            <button type="button" class="button copy-address" data-copy-text="@address" title="@F("Copy {0}: paste it after connect in the game's console", address)" aria-label="@T("Copy address")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
         }
         else
         {

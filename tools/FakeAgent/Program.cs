@@ -29,7 +29,8 @@ JsonNode message = JsonNode.Parse(sample)!;
 JsonObject status = message["status"]!.AsObject();
 if (fakeMode != null) { status["mode"] = new JsonObject { ["name"] = fakeMode, ["displayName"] = fakeMode }; }
 if (fakeMap != null) { status["map"] = new JsonObject { ["name"] = fakeMap, ["displayName"] = fakeMap }; }
-if (fakeHost != null) { status["server"]!["hostname"] = fakeHost; status["server"]!["address"] = null; }
+// Each stand-in server gets its own example address (documentation range), so Connect and the address show in dev
+if (fakeHost != null) { status["server"]!["hostname"] = fakeHost; status["server"]!["address"] = $"203.0.113.10:{27015 + name.Sum(c => c) % 40}"; }
 if (fakeMax > 0) { status["maxPlayers"] = fakeMax; }
 
 // Players come and go, and some chat, so the panel's player history, graphs and chat log fill up

@@ -273,12 +273,29 @@
             @if (staff && selected != null)
             {
                 <div class="drawer-group">Server · @online of @mine.Count online</div>
-                <partial name="_ServerChoices" model="@(new ServerChoices(mine, selected, SwitchTo))" />
+                @* The server picked, as one row; with more, it opens the list (as the header's switcher does) *@
+                ServerView? current = Registry.Find(selected);
+                string currentInfo = current?.Status is { } cs ? $"{cs.Map.Label} · {cs.Players}/{cs.MaxPlayers}" : "no status";
+                @if (mine.Count > 1)
+                {
+                    <details class="drawer-server">
+                        <summary class="switcher-item on">
+                            <span class="ind @(current?.Online == true ? "ok" : "bad")">@Label(selected)</span>
+                            <small>@currentInfo</small>
+                            <svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg>
+                        </summary>
+                        <div class="drawer-server-list"><partial name="_ServerChoices" model="@(new ServerChoices(mine, selected, SwitchTo))" /></div>
+                    </details>
+                }
+                else
+                {
+                    <partial name="_ServerChoices" model="@(new ServerChoices(mine, selected, SwitchTo))" />
+                }
             }
             @* The community's links (Panel page), as buttons, last: the pages come first, as in other sites' menus *@
             @if (links.Count > 0)
             {
-                <div class="drawer-links">@for (int i = 0; i < links.Count; i++) { var link = links[i]; <a class="head-link link-@i" href="@link.Url" target="_blank" rel="noopener noreferrer" title="@link.Label"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg><span>@T(link.Label)</span></a> }</div>
+                <div class="drawer-links">@for (int i = 0; i < links.Count; i++) { var link = links[i]; <a class="head-link link-@i" href="@link.Url" target="_blank" rel="noopener noreferrer" title="@link.Label"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg><span class="sr">@T(link.Label)</span></a> }</div>
             }
         </div>
         @if (me != null)

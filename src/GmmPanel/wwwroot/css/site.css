@@ -491,7 +491,7 @@ button, .button {
 }
 button:hover, .button:hover { background: var(--button-hover); text-decoration: none; }
 /* A faint top highlight, so grey buttons stand off the glass without an outline */
-button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout),
+button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick):not(.swatch),
 a.button:not(.primary):not(.danger) { box-shadow: inset 0 1px 0 rgb(var(--ink) / 0.102), 0 1px 2px rgb(0 0 0 / calc(0.4 * var(--shadow))); }
 button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 button.primary { background: var(--accent); color: #fff; }
@@ -871,6 +871,18 @@ button.danger-solid:hover { background: color-mix(in srgb, var(--bad) 85%, #fff)
 .switcher-item:hover { background: var(--row-on); text-decoration: none; }
 .switcher-item.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 5px 0 0 5px; background: var(--accent); }
 .switcher-item small { color: var(--muted); font-size: 12px; padding-left: 16px; }
+/* The last row opens All servers, where Manage picks any server */
+.switcher-all span { display: flex; align-items: center; gap: 6px; color: var(--title); font-weight: 600; }
+.switcher-all .ic { color: var(--accent-text); }
+.switcher-all .ic { width: 14px; height: 14px; }
+.switcher-all small { padding-left: 20px; }
+/* The phone menu: the server picked as one row, opening the list under it */
+.drawer-server summary { list-style: none; cursor: pointer; padding-right: 36px; }
+.drawer-server summary::-webkit-details-marker { display: none; }
+.drawer-server summary .caret { position: absolute; right: 12px; top: 50%; width: 14px; height: 14px; margin-top: -7px; color: var(--muted); transition: transform 0.15s; }
+.drawer-server[open] summary .caret { transform: rotate(180deg); }
+.drawer-server-list { padding: 3px 0 0 12px; }
+.drawer-server-list .switcher-item.on { display: none; }   /* Already the row above */
 .top-nav { overflow: hidden; }
 /* The owner's menu links: one or two as page links (.nav-extra); three or more, or a narrower window, in one menu */
 .nav-menu { position: relative; align-self: stretch; display: flex; }
@@ -930,6 +942,8 @@ button.danger-solid:hover { background: color-mix(in srgb, var(--bad) 85%, #fff)
 .plugin-act .ic { width: 17px; height: 17px; margin: 0; }
 .plugin-act:hover { color: var(--accent); }
 .plugin-act.unload:hover { color: var(--bad); }
+.plugin-act.load:hover { color: var(--ok); }   /* Hover colours by meaning: Load green, Reload the accent, Unload red */
+.plugin-act:disabled:hover { color: var(--muted); }
 .plugin-act:disabled { opacity: 0.4; cursor: default; color: var(--muted); }
 .plugin-site { margin-left: 6px; color: var(--muted); vertical-align: -2px; }
 .plugin-site:hover { color: var(--accent); }
@@ -943,17 +957,21 @@ button.danger-solid:hover { background: color-mix(in srgb, var(--bad) 85%, #fff)
 .mod-search input { width: 100%; font-family: var(--font); font-size: 15px; color: var(--text); background: var(--field); border: 1px solid var(--field-line); border-radius: 5px; padding: 7px 9px 7px 34px; }
 .data td.steamid, .data td.number { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .data td.steamid a { color: var(--soft); }
-.data .player { display: inline-flex; align-items: center; gap: 9px; min-width: 0; max-width: 260px; color: var(--title); text-decoration: none; }
+.data .player { display: inline-flex; align-items: center; gap: 9px; min-width: 0; max-width: min(260px, 100%); vertical-align: middle; color: var(--title); text-decoration: none; }
 .data a.player:hover .player-name { text-decoration: underline; }
-.data .player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.data .player-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.data .player > .avatar, .data .player > .flag, .data .player > img.flag { flex: none; }   /* Only the name shortens ("…") in a narrow column; the picture and flag stay whole */
 .data tr:hover td { background: rgb(var(--ink) / 0.031); }
 .data td.acts { white-space: nowrap; text-align: right; }
 .data td.acts form { display: inline; }
 .data td { vertical-align: middle; }
-/* Leaderboards: fixed, even columns (the place narrow) */
+/* Leaderboards: the player or map takes the room left; the numbers sit close together */
 .data.board { table-layout: fixed; width: 100%; }
 .data.board th.place-col { width: 48px; }
-@media (max-width: 860px) { .data.board th.place-col { width: 30px; } }
+.data.board th.col-number:not(.place-col) { width: 12%; }
+.data.board th.col-time { width: 18%; }
+.data.board th { overflow-wrap: anywhere; hyphens: auto; }   /* A long translated heading breaks instead of running into the next one */
+@media (max-width: 860px) { .data.board th.place-col { width: 30px; } .data.board th.col-number:not(.place-col) { width: 14%; } }
 /* Row buttons: in a row when wide; under 900px several fold into an Actions menu that opens in the row (panel.js) */
 .acts-menu > summary { display: none; list-style: none; gap: 4px; align-items: center; }
 .acts-menu > summary::-webkit-details-marker { display: none; }
@@ -1049,14 +1067,14 @@ button.danger-solid:hover { background: color-mix(in srgb, var(--bad) 85%, #fff)
 .drawer-who small { font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; opacity: 0.85; }
 .drawer-close { color: var(--admin-text); padding: 6px; }
 .drawer-close .ic { width: 22px; height: 22px; }
-.drawer-body { flex: 1; max-height: none; padding: 6px 14px 14px; }
+.drawer-body { flex: 1; max-height: none; padding: 6px 14px 14px; position: relative; }   /* Holds hidden labels (.sr), so they don't stretch the menu itself */
 .drawer-group { font-size: 11px; letter-spacing: 2px; color: var(--accent-text); text-transform: uppercase; font-weight: 600; margin: 16px 6px 8px; }
 .drawer-link { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; margin-bottom: 3px; border-radius: 5px; background: var(--row); color: var(--text); font-size: 16px; font-weight: 600; }
 .drawer-link .ic { width: 20px; height: 20px; color: var(--icon); }
 .drawer-link:hover { background: var(--row-on); text-decoration: none; }
 .drawer-link.on::before, .drawer-link:hover::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 5px 0 0 5px; background: var(--accent); }
 .drawer-foot { padding: 14px; border-top: 1px solid var(--line); }
-.drawer-foot button { width: 100%; height: 42px; }
+.drawer-foot button, .drawer-foot a.button { width: 100%; height: 42px; justify-content: center; }
 
 /* A plugin GameModeManager works with */
 .gmm-uses { display: flex !important; align-items: center; gap: 5px; color: var(--soft) !important; }
@@ -1111,6 +1129,8 @@ button.danger-solid:hover { background: color-mix(in srgb, var(--bad) 85%, #fff)
 .drawer-head { background: transparent; color: var(--text); border-bottom: 1px solid var(--line); }
 .drawer-who small { color: var(--muted); opacity: 1; }
 .drawer-close { color: var(--soft); }
+/* Close turns red under the mouse, like Sign out */
+button.quiet.drawer-close:hover, button.quiet.drawer-close:focus-visible { color: var(--bad); background: transparent; }
 .drawer { border-left: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
 
 /* Four pages, the server and the account fit from about 1225 px; below 1240, the menu */
@@ -1240,8 +1260,10 @@ img.avatar.big { width: 56px; height: 56px; }
 .profile-card dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
 .profile-card a { color: var(--accent-text); }
 .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
-.drawer-links { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-.drawer-links .head-link { width: auto; height: 36px; padding: 0 10px; gap: 8px; font-size: 14px; border-radius: 6px; background: rgb(var(--ink) / 0.051); }
+.drawer-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 10px; padding-top: 16px; border-top: 1px solid var(--line); }   /* Apart from the last group by a line */
+.drawer-links .head-link { width: 40px; height: 40px; padding: 0; justify-content: center; background: none; box-shadow: none; }   /* Plain icons, like the footer: the name is the title and for screen readers */
+.drawer-links .head-link .ic { width: 22px; height: 22px; }
+.drawer-links .head-link:hover { background: none; color: var(--title); }
 .discord-name { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; margin: 4px 0 16px; }
 .discord-name label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; letter-spacing: 1.2px; color: var(--accent-text); text-transform: uppercase; font-weight: 600; }
 .discord-name input { text-transform: none; letter-spacing: 0; width: 220px; }
@@ -1285,7 +1307,7 @@ img.avatar.huge { width: 96px; height: 96px; border-radius: 10px; box-shadow: 0 
 /* The phone menu's search: always open, full width, results under it */
 .search.drawer-search { width: 100%; padding: 0 10px; margin: 0 0 12px; justify-content: flex-start; cursor: text; }
 .search.drawer-search input { width: 100%; opacity: 1; }
-.search.drawer-search .search-results { left: 0; right: 0; width: auto; }
+.search.drawer-search .search-results { left: 0; right: 0; width: auto; background: var(--menu-card); border-color: rgb(var(--ink) / 0.14); }   /* As the desktop search pop-up */
 
 /* Appearance: the Site look form */
 .look-part { margin-top: 26px; }
@@ -1736,7 +1758,7 @@ a.live-name { color: inherit; text-decoration: none; } a.live-name:hover { color
 :root[data-theme="light"] .con-field:focus-within { border-color: color-mix(in srgb, var(--accent) 70%, transparent); }
 :root[data-theme="light"] .con-key { border-color: rgb(0 0 0 / 0.16); }
 /* Grey buttons: a soft shadow instead of the dark look's top highlight */
-:root[data-theme="light"] button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout),
+:root[data-theme="light"] button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick):not(.swatch),
 :root[data-theme="light"] a.button:not(.primary):not(.danger),
 :root[data-theme="light"] button.danger { box-shadow: 0 1px 2px rgb(0 0 0 / 0.16), inset 0 0 0 1px rgb(0 0 0 / 0.08); }
 :root[data-theme="light"] .switch:not(.on)::after { box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); }
@@ -2022,7 +2044,9 @@ input[type="file"]:hover::file-selector-button { background: var(--button-hover)
 /* Columns that stay put: sorting or paging a list doesn't resize them (as GitHub's tables), so the short columns (times,
    statuses, numbers, servers, the row's actions) have set widths and the text columns share the rest; a cell's long text
    ends in "..." (its title has all of it). Phones scroll the table sideways instead of squeezing it. */
-table.fixed-cols { table-layout: fixed; width: 100%; min-width: 760px; }
+table.fixed-cols { table-layout: fixed; width: 100%; }
+.table-wrap > table.data.fixed-cols { min-width: 960px; }   /* Below this the list scrolls sideways (actions pinned) instead of crushing its text columns */
+.table-wrap > table.data.fixed-cols.servers-table { min-width: 0; }   /* All servers drops columns as it narrows instead (below) */
 .fixed-cols th.col-time { width: 105px; }
 .fixed-cols th.col-status { width: 100px; }
 .fixed-cols th.col-number { width: 90px; }
@@ -2065,8 +2089,13 @@ table.fixed-cols { table-layout: fixed; width: 100%; min-width: 760px; }
 .drawer-foot button.signout:hover { color: #fff; background: var(--bad); }
 .drawer-foot button.signout:hover .ic { color: #fff; }
 /* Copy address: a square button beside Connect, the same height */
-.copy-address { padding-left: 0; padding-right: 0; width: 40px; justify-content: center; }
-.copy-address .ic { margin: 0; width: 16px; height: 16px; }
+/* A server's address as text: click it to copy (to paste after connect in the game's console) */
+button.addr-copy { display: inline-flex; align-items: center; gap: 6px; width: auto; min-height: 0; margin: 6px 0 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--muted); font-size: 13px; letter-spacing: 0; text-transform: none; cursor: pointer; transition: color 0.15s; }
+button.addr-copy .ic { width: 14px; height: 14px; margin: 0; opacity: 0.7; }
+button.addr-copy:hover, button.addr-copy:focus-visible { background: none; color: var(--accent-text); }
+button.addr-copy:hover .ic, button.addr-copy:focus-visible .ic { opacity: 1; }
+.spot-title button.addr-copy { display: flex; width: fit-content; }
+.servers-table button.addr-copy { margin: 0; }
 
 /* A list's export links, beside its count */
 .list-export { margin-left: 12px; color: var(--muted); font-size: 12px; }
@@ -2077,10 +2106,38 @@ table.fixed-cols { table-layout: fixed; width: 100%; min-width: 760px; }
 .data td.map-cell .map-log-pic { vertical-align: middle; margin-right: 10px; }
 .data td.map-cell b { vertical-align: middle; color: var(--title); }
 /* All servers: name, mode, map, players and the row's Connect; the players as a bar and a count */
-.servers-table th.col-key-name { width: 26%; }
-.servers-table th.col-key-mode { width: 16%; }
+.servers-table th.col-key-name { width: 20%; }
+.servers-table th.col-key-mode { width: 14%; }
 .servers-table th.col-key-players { width: 170px; }
-.servers-table th.col-acts { width: 140px; }
+.servers-table th.col-addr { width: 190px; }
+.servers-table th.col-acts { width: 110px; }
+/* Admins: the Current column, a radio circle per row: filled in the accent on the server picked, empty to pick another */
+.servers-table th.col-pick { width: 84px; }
+.servers-table td.col-pick { padding-right: 0; }
+.servers-table .select-form { display: inline; margin: 0; }
+.servers-table .srv-sub { display: none; }
+/* Narrower windows: mode and map move under the server's name, then the address goes (it's on the server's page) */
+@media (max-width: 1200px) {
+	.servers-table .col-key-mode, .servers-table .col-key-map { display: none; }
+	.servers-table th.col-key-name { width: auto; }
+	.servers-table .srv-sub { display: block; margin: 2px 0 0 16px; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.servers-table td.one:first-of-type, .servers-table td:has(> .ind) { white-space: normal; }
+}
+@media (max-width: 900px) { .servers-table .col-addr { display: none; } }
+/* Phones: the radio, the server (mode and map under it), players and Connect */
+@media (max-width: 700px) {
+	.table-wrap > table.servers-table { min-width: 0; }   /* Fits the phone: no sideways scroll */
+	.servers-table th.col-pick { width: 40px; font-size: 0; }   /* The radios explain themselves here; the title stays */
+	.servers-table th.col-key-players { width: 84px; }
+	.servers-table th.col-key-players, .servers-table td.col-key-players { padding-left: 4px; padding-right: 4px; }   /* The heading and its sort arrow fit (74px) */
+	.servers-table th.col-acts, .servers-table.with-pick th.col-acts { width: 84px; }
+	.data.servers-table td.acts { position: static; background: none; box-shadow: none; padding-left: 4px; padding-right: 0; }   /* Not pinned: nothing scrolls under it */
+	.servers-table td.acts .button { margin-left: 0; min-height: 0; height: 28px; padding: 0 9px; font-size: 11px; letter-spacing: 1px; }
+	.servers-table .players-track { display: none; }
+}
+.servers-table .pick { display: inline-block; vertical-align: middle; width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0 0 0 4px; border-radius: 50%; border: 2px solid var(--muted); background: none; box-shadow: none; cursor: pointer; transition: border-color 0.15s; }
+.servers-table button.pick:hover, .servers-table button.pick:focus-visible { border-color: var(--title); background: radial-gradient(circle, color-mix(in srgb, var(--title) 45%, transparent) 0 3px, transparent 4px); }
+.servers-table .pick.on { border-color: var(--title); background: radial-gradient(circle, var(--title) 0 4px, transparent 5px); cursor: default; }   /* White ring and dot (dark in light mode) */
 .servers-table .server-name { color: var(--title); font-weight: 600; letter-spacing: 0.5px; text-decoration: none; }
 .servers-table .server-name:hover { text-decoration: underline; }
 .servers-table td.acts { text-align: right; white-space: nowrap; }

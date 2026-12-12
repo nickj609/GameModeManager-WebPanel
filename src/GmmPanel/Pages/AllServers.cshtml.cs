@@ -33,10 +33,12 @@ public class AllServersModel : PanelPage
     public int Playing { get; private set; }
     public int Pages => Math.Max(1, (Total + PageSize - 1) / PageSize);
     public List<string> Modes { get; private set; } = new();
+    public HashSet<string> Manageable { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public string? Current { get; private set; }
 
     public string? ArtFor(string? map) => _maps.UrlFor(map);
 
-    public void OnGet()
+    public async Task OnGetAsync()
     {
         Q = (Q ?? "").Trim();
         Mode = Mode ?? "";
@@ -67,6 +69,23 @@ public class AllServersModel : PanelPage
         Total = list.Count;
         P = Math.Clamp(P, 1, Pages);
         Rows = list.Skip((P - 1) * PageSize).Take(PageSize).ToList();
+        // Staff: Select on the servers they can manage, to make it the header's server (Selection); the current one says so
+        if (Viewer != null)
+        {
+            Current = Selection.Get(HttpContext, Viewer, _store);
+            foreach (ServerView view in Rows)
+                if (await AccessAsync(view.Name) is { } access && (access.CanManage || access.CanAdminister))
+                    Manageable.Add(view.Name);
+        }
+    }
+
+    // Select: makes a server the header's (Manage, Admin and Moderate work on it), if the viewer can manage it; stays on the list
+    public async Task<IActionResult> OnPostSelectAsync(string server, string? back)
+    {
+        if (Viewer != null && _store.Current.Servers.Any(s => s.Name.Equals(server, StringComparison.OrdinalIgnoreCase))
+            && await AccessAsync(server) is { } access && (access.CanManage || access.CanAdminister))
+            Selection.Set(HttpContext, server);
+        return LocalRedirect(back is { Length: > 0 } b && b.StartsWith("/servers") && !b.StartsWith("//") ? b : "/servers");
     }
 
     public string PageUrl(int page, string? sort = null) => $"/servers?q={Uri.EscapeDataString(Q)}&mode={Uri.EscapeDataString(Mode)}{(On ? "&on=true" : "")}&p={page}" +

@@ -424,7 +424,6 @@
   "{0} · {1} open": "{0} · {1} abiertos",
   "Sent {0}": "Enviado {0}",
   "Awaiting answer": "Esperando respuesta",
-  "Copy address": "Copiar dirección",
   "Copy {0}: paste it after connect in the game's console": "Copiar {0}: pégalo tras connect en la consola del juego",
   "The maps played lately on all our servers, by time played.": "Los mapas jugados últimamente en todos nuestros servidores, por tiempo jugado.",
   "Map": "Mapa",
@@ -438,5 +437,10 @@
   "Search servers, modes or maps": "Buscar servidores, modos o mapas",
   "page {0} of {1}": "página {0} de {1}",
   "{0} in all": "{0} en total",
-  "{0} servers · {1} playing now": "{0} servidores · {1} jugando ahora"
+  "{0} servers · {1} playing now": "{0} servidores · {1} jugando ahora",
+  "Address": "Dirección",
+  "Selected": "Elegido",
+  "Current": "Actual",
+  "Select {0}": "Elegir {0}",
+  "Manage, Admin and Moderate work on this server": "Gestionar, Admin y Moderar usan este servidor"
 }

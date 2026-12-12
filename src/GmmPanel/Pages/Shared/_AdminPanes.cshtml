@@ -116,7 +116,7 @@
                             <input type="hidden" name="command" value="plugin">
                             <input type="hidden" name="plugin" value="@plugin.Name">
                             <input type="hidden" name="action" value="@verb">
-                            <button type="submit" class="plugin-act @(verb == "unload" ? "unload" : "")" title="@label" aria-label="@label @plugin.Name" @(live ? "" : "disabled")
+                            <button type="submit" class="plugin-act @(verb == "unload" ? "unload" : verb == "load" ? "load" : "")" title="@label" aria-label="@label @plugin.Name" @(live ? "" : "disabled")
                                     data-confirm="@(question.Length > 0 ? question : null)" data-confirm-title="@label @plugin.Name?" data-confirm-yes="@label" data-confirm-danger="@(verb == "unload" ? "true" : null)"><svg class="ic" aria-hidden="true"><use href="#i-@icon"/></svg></button>
                         </form>
                     }
