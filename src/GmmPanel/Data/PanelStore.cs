@@ -66,10 +66,14 @@ public sealed class SiteLook
     public static bool IsColour(string? value) => value is { Length: 7 } && value[0] == '#' && value[1..].All(Uri.IsHexDigit);
 
     // The dark look's text is light, so the colours under it must stay dark enough to read it on; the surface colours are
-    // for the dark look only (light mode has its own palette). The accent is in both: dark enough for white button text,
-    // and, while the dark look can show, light enough to see on it. The heads-up colour: bright enough on dark, and not so
-    // pale that it vanishes on light (light mode darkens it for words). Brightness as WCAG's relative luminance (0 to 1).
-    public const double MaxSurface = 0.06, MaxAccent = 0.30, MinAccent = 0.03, MinWarn = 0.15, MaxWarnLight = 0.75;
+    // for the dark look only (light mode has its own palette). The accent is in both: light enough to see on the dark look
+    // (text on it adapts: OnAccent). The heads-up colour: bright enough on dark, and not so pale that it vanishes on light
+    // (light mode darkens it for words). Brightness as WCAG's relative luminance (0 to 1).
+    public const double MaxSurface = 0.06, MinAccent = 0.03, MinWarn = 0.15, MaxWarnLight = 0.75;
+
+    public const string DefaultAccent = "#d4801a";
+    // The hardest surface to read on in each theme: a row under the mouse
+    public const string DarkSurface = "#26262b", LightSurface = "#e6e6ea";
 
     public static double Luminance(string hex)
     {
@@ -81,6 +85,38 @@ public sealed class SiteLook
         return 0.2126 * Channel(1) + 0.7152 * Channel(3) + 0.0722 * Channel(5);
     }
 
+    public static double Contrast(string a, string b)
+    {
+        double x = Luminance(a), y = Luminance(b);
+        return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
+    }
+
+    // The colours that follow from the accent: the same sums as appearance.js, which does them for a viewer's own accent.
+    // Text on it: near-black or white, whichever reads better. Not #111: on a mid-bright accent neither would reach 4.5:1
+    public static string OnAccent(string accent) => Contrast(accent, "#050505") >= Contrast(accent, "#ffffff") ? "#050505" : "#ffffff";
+
+    // A main button under the mouse: away from its text, so it only gets easier to read
+    public static string AccentHover(string accent) => Mix(accent, OnAccent(accent) == "#050505" ? 255 : 0, 0.18);
+
+    // The colour lightened or darkened by start (0 to 1), then further until it has that contrast on the surface
+    public static string Shade(string hex, string surface, double min, bool lighter, double start)
+    {
+        string shade = Mix(hex, lighter ? 255 : 0, start);
+        for (int step = 1; Contrast(shade, surface) < min && start + step * 0.04 < 1; step++)
+            shade = Mix(hex, lighter ? 255 : 0, start + step * 0.04);
+        return shade;
+    }
+
+    private static string Mix(string hex, int toward, double share)
+    {
+        string Channel(int i)
+        {
+            int c = Convert.ToInt32(hex.Substring(i, 2), 16);
+            return ((int)Math.Floor(c + (toward - c) * share + 0.5)).ToString("x2");   // Rounds as JavaScript does
+        }
+        return "#" + Channel(1) + Channel(3) + Channel(5);
+    }
+
     // Why a colour can't be used for that part of the site, or null. Whatever the site's theme, each viewer can pick either
     // one on Appearance, so a colour both themes use must suit both.
     public static string? ColourProblem(string field, string? hex)
@@ -90,7 +126,6 @@ public sealed class SiteLook
         double l = Luminance(hex!);
         return field switch
         {
-            "accent" when l > MaxAccent => "That accent is too light: white text on buttons wouldn't show. Pick a deeper colour.",
             "accent" when l < MinAccent => "That accent is too dark to see on the dark panel. Pick a brighter colour.",
             "warn" when l < MinWarn => "That notifications colour is too dark to read on the dark panel. Pick a brighter colour.",
             "warn" when l > MaxWarnLight => "That notifications colour is too pale to see on the light panel. Pick a deeper colour.",

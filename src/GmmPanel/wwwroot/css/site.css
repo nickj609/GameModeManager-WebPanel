@@ -15,7 +15,13 @@
 	--bg-mid: #1c1712;
 	--bg-low: #2a2016;
 	/* The Appearance page (appearance.js) changes these five per viewer; everything else follows from them */
-	--accent: #d4801a;          /* Orange, as deep as white button text needs */
+	--accent: #d4801a;          /* Orange */
+	/* What follows from the accent: these are the default's; theme.css (SiteTheme.cs) and appearance.js work them out for any other */
+	--on-accent: #050505;       /* Text on the accent: near-black or white, whichever reads better */
+	--accent-hover: #dc9743;
+	--accent-text: #e2a963;     /* Lighter, for small labels and links on dark */
+	--icon: #d98f35;            /* The admin menu's row icons */
+	--focus: #d4801a;           /* The keyboard's outline */
 	--glass: 0.88;              /* Panel opacity */
 	--blur: 16px;               /* Blur behind the panel */
 	--bar-alpha: 0.94;          /* Header and footer opacity: more solid than the panel, as the frame around it */
@@ -52,11 +58,8 @@
 	--code: #00000047;          /* Code boxes: a light dark tint, never black */
 	--code-text: #e2e2e6;
 	--sticky: color-mix(in srgb, #0e0e10 94%, transparent);   /* Row buttons pinned over a table on phones */
-	--accent-hover: color-mix(in srgb, var(--accent) 82%, white);
-	--accent-text: color-mix(in srgb, var(--accent) 68%, white);   /* Lighter, for small labels and links on dark */
 	--admin: var(--accent);       /* Pop-up and menu headers: the site colour itself, so they stand out over the darkened page */
-	--admin-text: #fff;
-	--icon: color-mix(in srgb, var(--accent) 88%, white);         /* The admin menu's row icons */
+	--admin-text: var(--on-accent);
 	--ok: #5fbf6a;
 	--warn: #ef5350;            /* A light red, for heads-up states (the bell, reports, notes, pauses) */
 	--warn-text: var(--warn);   /* The heads-up colour as words (darker in light mode) */
@@ -68,7 +71,7 @@
 	--button-text: #fff;
 	--danger: color-mix(in srgb, var(--bad) 24%, #101012);   /* Risky buttons: red, as on every common site (the accent is for main actions) */
 	--danger-text: #ffb4ad;
-	--knob: #d8d8dc;            /* A switch's knob while off (white when on, in both themes) */
+	--knob: #d8d8dc;            /* A switch's knob while off (--on-accent when on) */
 	--chip: rgb(14 14 16 / 0.78);   /* The round background button over the backdrop */
 	--chip-on: rgb(30 30 34 / 0.9);
 	--chip-text: #e6e6e8;
@@ -88,7 +91,7 @@
 
 /* Light mode: <html data-theme="light">, set before the first paint by appearance.js (the site's choice in Site settings,
    or the viewer's on Appearance). The same intentions as the dark look: a frosted panel over the scene
-   over the same dark grade as the dark look (the scenes are shot for it), near-solid menus, solid notifications that stand out, white text on the accent. The
+   over the same dark grade as the dark look (the scenes are shot for it), near-solid menus, solid notifications that stand out. The
    owner's surface colours (Site settings) are for the dark look only; the accent and the heads-up colour apply to both. */
 :root[data-theme="light"] {
 	--bg-top: #e9e6e1;
@@ -120,9 +123,9 @@
 	--code: rgb(0 0 0 / 0.05);
 	--code-text: #26262b;
 	--sticky: color-mix(in srgb, #f4f4f6 96%, transparent);
-	--accent-hover: color-mix(in srgb, var(--accent) 86%, black);
-	--accent-text: color-mix(in srgb, var(--accent) 70%, black);   /* Darker, for small labels and links on light */
-	--icon: color-mix(in srgb, var(--accent) 82%, black);
+	--accent-text: #945a12;     /* Darker, for small labels and links on light */
+	--icon: #ae6915;
+	--focus: #bb7117;
 	--ok: #2f9a44;
 	--warn-text: color-mix(in srgb, var(--warn) 62%, black);
 	--bad: #cf3a30;
@@ -494,7 +497,7 @@ button:hover, .button:hover { background: var(--button-hover); text-decoration: 
 button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick):not(.swatch),
 a.button:not(.primary):not(.danger) { box-shadow: inset 0 1px 0 rgb(var(--ink) / 0.102), 0 1px 2px rgb(0 0 0 / calc(0.4 * var(--shadow))); }
 button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-button.primary { background: var(--accent); color: #fff; }
+button.primary { background: var(--accent); color: var(--on-accent); }
 button.primary:hover { background: var(--accent-hover); }
 /* Risky ones: a red tint, solid red under the mouse; they always ask first */
 button.danger { background: var(--danger); color: var(--danger-text); }
@@ -543,7 +546,7 @@ select, input[type="text"], input[type="url"], textarea, .con-form input {
 	transition: left 0.12s;
 }
 .switch.on { background: var(--accent); }
-.switch.on::after { left: 23px; background: #fff; }
+.switch.on::after { left: 23px; background: var(--on-accent); }
 .switch:hover { background: rgb(var(--ink) / 0.22); }
 .switch.on:hover { background: var(--accent-hover); }
 .state { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; min-width: 48px; text-align: right; font-weight: 600; }
@@ -559,7 +562,7 @@ select, input[type="text"], input[type="url"], textarea, .con-form input {
 	border-radius: var(--radius);
 	margin-bottom: 16px;
 	background: #b3201f2b;
-	color: var(--admin-text);
+	color: var(--bright);
 	font-size: 15px;
 }
 .banner .ic { color: var(--bad); }
@@ -909,8 +912,8 @@ button.danger-solid:hover { background: color-mix(in srgb, var(--bad) 85%, #fff)
 .seg a { display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px; border-radius: 4px; color: var(--soft); font-size: 13px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
 .seg a .ic { width: 17px; height: 17px; color: var(--icon); }
 .seg a:hover { background: rgb(var(--ink) / 0.071); color: var(--bright); text-decoration: none; }
-.seg a.on { background: var(--accent); color: #fff; }
-.seg a.on .ic { color: #fff; }
+.seg a.on { background: var(--accent); color: var(--on-accent); }
+.seg a.on .ic { color: var(--on-accent); }
 
 /* ---------- Dashboard: a card per server ---------- */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
@@ -927,7 +930,7 @@ button.danger-solid:hover { background: color-mix(in srgb, var(--bad) 85%, #fff)
 }
 .card-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, rgba(8, 8, 10, 0.88)); }
 .card-art video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.button.primary { background: var(--accent); color: #fff; }
+.button.primary { background: var(--accent); color: var(--on-accent); }
 .button.primary:hover { background: var(--accent-hover); }
 .button.disabled { opacity: 0.38; pointer-events: none; }
 .addr { padding: 4px 8px; border-radius: 4px; background: var(--code); }
@@ -1160,7 +1163,7 @@ button.quiet.drawer-close:hover, button.quiet.drawer-close:focus-visible { color
 .steps li { flex: 1; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 5px; background: var(--row); color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: 0.5px; }
 .steps li span { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: rgb(var(--ink) / 0.078); font-size: 12px; flex: none; }
 .steps li.on { color: var(--bright); background: var(--row-on); }
-.steps li.on span { background: var(--accent); color: #fff; }
+.steps li.on span { background: var(--accent); color: var(--on-accent); }
 .steps li.done { color: var(--soft); }
 .steps li.done span { background: color-mix(in srgb, var(--ok) 70%, black); color: #fff; }
 .setup-form { display: flex; flex-direction: column; gap: 12px; margin: 6px 0 14px; }
@@ -1370,7 +1373,7 @@ img.logo-img { max-height: 40px; max-width: 220px; object-fit: contain; display:
 	color: #fff; background: none !important; box-shadow: none !important; text-shadow: 0 1px 3px rgb(0 0 0 / 0.8), 0 0 8px rgb(0 0 0 / 0.5); }
 .thumb-delete:hover { color: #ff5a4f; }
 .chip { padding: 2px 8px; margin: 2px 4px 2px 0; font-size: 12px; border-radius: 10px; background: var(--row-on); color: var(--soft); text-transform: none; letter-spacing: 0; font-weight: 500; min-height: 0; }
-.chip:hover { background: var(--accent); color: #fff; }
+.chip:hover { background: var(--accent); color: var(--on-accent); }
 .map-thumb[hidden] { display: none; }
 
 /* Dashboard: the server picker (chips with a small graph) */

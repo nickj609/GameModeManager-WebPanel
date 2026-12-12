@@ -64,9 +64,9 @@
             ["", "none", "dots", "grid", "lines"].indexOf(look.pattern) >= 0 && look.pstrength >= 1 && look.pstrength <= 20;
     }
 
-    // A viewer's accent is kept deep enough for white button text and, in the dark look, bright enough to see; the
-    // notifications colour bright enough to read on dark, or deep enough not to vanish on light. A colour outside that is
-    // nudged towards black or white until it fits (the limits of SiteLook.ColourProblem on the server, for this theme)
+    // A viewer's accent is kept bright enough to see in the dark look (text on it adapts); the notifications colour bright
+    // enough to read on dark, or deep enough not to vanish on light. A colour outside that is nudged towards black or white
+    // until it fits (the limits of SiteLook.ColourProblem on the server, for this theme)
     function luminance(hex) {
         function ch(i) { var c = parseInt(hex.substr(i, 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
         return 0.2126 * ch(1) + 0.7152 * ch(3) + 0.0722 * ch(5);
@@ -77,6 +77,17 @@
             var c = parseInt(hex.substr(i, 2), 16);
             out += ("0" + Math.round(c + (toward - c) * share).toString(16)).slice(-2);
         }
+        return out;
+    }
+    // What follows from the accent: the same sums as SiteLook on the server (OnAccent, AccentHover, Shade)
+    function contrast(a, b) {
+        var x = luminance(a), y = luminance(b);
+        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+    }
+    function onAccent(hex) { return contrast(hex, "#050505") >= contrast(hex, "#ffffff") ? "#050505" : "#ffffff"; }
+    function shade(hex, surface, min, toward, start) {
+        var out = mix(hex, toward, start);
+        for (var step = 1; contrast(out, surface) < min && start + step * 0.04 < 1; step++) out = mix(hex, toward, start + step * 0.04);
         return out;
     }
     function readable(hex, min, max) {
@@ -102,14 +113,21 @@
     }
     function applyTheme() {
         html.setAttribute("data-theme", theme());
-        if (saved()) apply(read());   // The colours' limits depend on the theme
+        if (saved() || html.style.getPropertyValue("--accent")) apply(read());   // The colours depend on the theme
     }
 
     function apply(look) {
         if (!valid(look)) look = defaults;
         var root = html.style;
         var light = theme() === "light";
-        root.setProperty("--accent", readable(look.accent, light ? 0 : 0.03, 0.30));
+        var accent = readable(look.accent, light ? 0 : 0.03, 1), on = onAccent(accent);
+        var surface = light ? "#e6e6ea" : "#26262b", toward = light ? 0 : 255;
+        root.setProperty("--accent", accent);
+        root.setProperty("--on-accent", on);
+        root.setProperty("--accent-hover", mix(accent, on === "#050505" ? 255 : 0, 0.18));
+        root.setProperty("--accent-text", shade(accent, surface, 4.5, toward, light ? 0.30 : 0.32));
+        root.setProperty("--icon", shade(accent, surface, 3, toward, light ? 0.18 : 0.12));
+        root.setProperty("--focus", shade(accent, surface, 3, toward, 0));
         root.setProperty("--warn", readable(look.warn, 0.15, light ? 0.75 : 1));
         root.setProperty("--glass", String(look.glass));
         root.setProperty("--blur", look.blur + "px");
@@ -140,7 +158,8 @@
         try { window.localStorage.removeItem(key); } catch (e) { }
         html.setAttribute("data-theme", theme());
         var root = html.style;
-        ["--accent", "--warn", "--glass", "--blur", "--bar-alpha", "--dim", "--pattern-a"].forEach(function (name) { root.removeProperty(name); });
+        ["--accent", "--on-accent", "--accent-hover", "--accent-text", "--icon", "--focus", "--warn", "--glass", "--blur", "--bar-alpha", "--dim", "--pattern-a"]
+            .forEach(function (name) { root.removeProperty(name); });
         html.removeAttribute("data-pattern");
     }
 

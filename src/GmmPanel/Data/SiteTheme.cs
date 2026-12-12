@@ -86,6 +86,9 @@ public sealed class SiteTheme
             css.Append($"\t--warn: {look.Warn};\n");
         if (Use("accent", look.Accent))
             css.Append($"\t--accent: {look.Accent};\n");
+        // What follows from the accent: text on it and its hover here, its readable shades per theme below
+        string accent = Use("accent", look.Accent) ? look.Accent : SiteLook.DefaultAccent;
+        css.Append($"\t--on-accent: {SiteLook.OnAccent(accent)};\n\t--accent-hover: {SiteLook.AccentHover(accent)};\n");
         int radius = Math.Clamp(look.Radius, 0, 16);
         if (radius != 8)
             css.Append($"\t--radius: {radius}px;\n");
@@ -96,7 +99,8 @@ public sealed class SiteTheme
         css.Append($"\t--blur: {Math.Clamp(look.PanelBlur, 0, 32)}px;\n");
         css.Append($"\t--bar-alpha: {(Math.Clamp(look.BarOpacity, 40, 100) / 100.0).ToString("0.00", CultureInfo.InvariantCulture)};\n");
         // The surfaces are for the dark look only: light mode keeps its own palette (site.css), so its dark text stays readable
-        css.Append("}\n:root:not([data-theme=\"light\"]) {\n");
+        css.Append("}\n:root[data-theme=\"light\"] {\n" + Shades(accent, SiteLook.LightSurface, false, 0.30, 0.18));
+        css.Append("}\n:root:not([data-theme=\"light\"]) {\n" + Shades(accent, SiteLook.DarkSurface, true, 0.32, 0.12));
         if (Use("bars", look.Bars))
             css.Append($"\t--bar: rgb({Rgb(look.Bars)} / var(--bar-alpha));\n");
         if (Use("panel", look.Panel))
@@ -128,6 +132,11 @@ public sealed class SiteTheme
             css.Append($".frame, .site-top, .site-foot {{ background-image: none; }}\n.frame {{ background: {pattern}, linear-gradient(180deg, var(--glass-top), var(--glass-low)); }}\n");
         return css.ToString();
     }
+
+    // The accent as words, as an icon and as the keyboard's outline, readable on that theme's surfaces
+    private static string Shades(string accent, string surface, bool lighter, double text, double icon) =>
+        $"\t--accent-text: {SiteLook.Shade(accent, surface, 4.5, lighter, text)};\n\t--icon: {SiteLook.Shade(accent, surface, 3, lighter, icon)};\n"
+        + $"\t--focus: {SiteLook.Shade(accent, surface, 3, lighter, 0)};\n";
 
     // "r g b" for rgb(), darkened by a factor (the panel's lower half)
     private static string Rgb(string hex, double factor = 1.0)
