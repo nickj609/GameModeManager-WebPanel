@@ -2198,10 +2198,11 @@ input[type="range"] { min-height: 24px; }
 	body input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) { min-height: 40px; }
 	body button.con-tool, body button.plugin-act, body button.thumb-delete, body .head-link, body .menu-button, body button.drawer-close, body button.quiet { min-width: 40px; min-height: 40px; }
 	.seg a, .logo, .foot-brand, .chip-all { min-height: 40px; }
-	.foot-link { display: block; min-width: 0; line-height: 40px; overflow: hidden; text-overflow: ellipsis; }   /* The language always fits */
+	.foot-link { display: block; min-width: 40px; text-align: center; line-height: 40px; overflow: hidden; text-overflow: ellipsis; }   /* The language always fits */
 	.data .player { min-height: 40px; }
 	a.live-name, a.server-name, a.public-open { line-height: 40px; }
 	a.server-name, a.server-tag { min-width: 40px; }
+	a.public-open { display: inline-block; min-width: 40px; }
 	a.server-tag { min-height: 40px; }
 	.swatch { width: 40px; height: 40px; }
 	.carousel .car-btn, .carousel .car-btn.prev { width: 40px; padding: 0; }
@@ -2209,6 +2210,7 @@ input[type="range"] { min-height: 24px; }
 	.switch::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); }
 	.switch::before, .th-sort::before, button.addr-copy::before, .servers-table .pick::before { height: 40px; }
 	.servers-table .pick::before { left: -13px; right: -13px; }
+	.th-sort::before { left: -4px; right: -4px; }
 	.copy-id { position: relative; }
 	.copy-id::before { content: ""; position: absolute; inset: -8px; height: 40px; }
 }

@@ -6,7 +6,7 @@ Site settings has one section at a time, picked in the menu on the left. A link 
 
 | Group | Section | What it sets |
 | --- | --- | --- |
-| Look | **Site look** | The site's name, a logo (PNG, JPEG, WebP or SVG, up to 512 KB; see [SVG logos](#svg-logos)), an optional smaller logo for the footer, a favicon (the browser tab's icon: PNG, ICO or SVG; the default is a white crosshair), the line under it, the footer text, the colours (accent, notifications, header and footer, panel, page), a pattern, the corner rounding, the panel's and header's opacity and blur everyone starts with, the default language, and the background everyone starts with. |
+| Look | **Site look** | The site's name, a logo (PNG, JPEG, WebP or SVG, up to 512 KB; see [SVG logos](#svg-logos)), an optional smaller logo for the footer, a favicon (the browser tab's icon: PNG, ICO or SVG; the default is a white crosshair), the line under it, the footer text, the colours (accent, notifications, header and footer, panel, page; text on the accent adapts), a pattern, the corner rounding, the panel's and header's opacity and blur everyone starts with, the default language, and the background everyone starts with. |
 | Look | **Social links** | Icons in the footer and at the top of the phone menu (Discord, YouTube, Twitch ...). They open in a new tab and use the accent colour unless you give one its own. |
 | Look | **Menu links** | Up to 6 text links in the header, like Skins or VIP for other plugins' web panels, or a panel page like `/rules`. One or two show beside the pages; three or more, or a narrower window, go in one menu you name ("Community" by default). Each can open in a new tab and has an icon for the phone menu. |
 | Pictures | **Backgrounds** | Upload pictures or short WebM/MP4 videos (up to 25 MB), give each a display name, and choose whether visitors see your own backgrounds too. |
@@ -43,7 +43,7 @@ Each person can change the look for themselves on **Appearance** (in the account
 | Setting | |
 | --- | --- |
 | Theme | Dark or light. |
-| Colour and Notifications | Their own accent and notification colours instead of the site's. |
+| Colour and Notifications | Their own accent and notification colours instead of the site's. Text on the accent turns black or white, whichever is easier to read. |
 | Panel opacity and Blur behind the panel | How see-through the panel is over the background. |
 | Header and footer opacity | How see-through the header and footer are. |
 | Darken the background | 0 to 100%. |
