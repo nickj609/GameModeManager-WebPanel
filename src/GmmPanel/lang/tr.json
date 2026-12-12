@@ -442,5 +442,11 @@
   "Selected": "Seçili",
   "Current": "Geçerli",
   "Select {0}": "{0} seç",
-  "Manage, Admin and Moderate work on this server": "Yönet, Admin ve Moderasyon bu sunucuda çalışır"
+  "Manage, Admin and Moderate work on this server": "Yönet, Admin ve Moderasyon bu sunucuda çalışır",
+  "Change to {0}?": "{0} olarak değiştirilsin mi?",
+  "Change now": "Şimdi değiştir",
+  "{0} player moves now.": "{0} oyuncu şimdi geçiyor.",
+  "{0} players move now.": "{0} oyuncu şimdi geçiyor.",
+  "nobody is playing.": "kimse oynamıyor.",
+  "The map changes too.": "Harita da değişir."
 }

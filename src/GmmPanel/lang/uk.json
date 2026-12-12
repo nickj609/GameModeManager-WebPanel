@@ -442,5 +442,11 @@
   "Selected": "Вибрано",
   "Current": "Поточний",
   "Select {0}": "Вибрати {0}",
-  "Manage, Admin and Moderate work on this server": "Керування, Адмін і Модерація працюють із цим сервером"
+  "Manage, Admin and Moderate work on this server": "Керування, Адмін і Модерація працюють із цим сервером",
+  "Change to {0}?": "Змінити на {0}?",
+  "Change now": "Змінити зараз",
+  "{0} player moves now.": "Зараз перейдуть гравці: {0}.",
+  "{0} players move now.": "Зараз перейдуть гравці: {0}.",
+  "nobody is playing.": "ніхто не грає.",
+  "The map changes too.": "Карта теж зміниться."
 }

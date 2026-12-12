@@ -883,7 +883,8 @@ button.danger-solid:hover { background: color-mix(in srgb, var(--bad) 85%, #fff)
 .drawer-server[open] summary .caret { transform: rotate(180deg); }
 .drawer-server-list { padding: 3px 0 0 12px; }
 .drawer-server-list .switcher-item.on { display: none; }   /* Already the row above */
-.top-nav { overflow: hidden; }
+.top-nav { min-width: 0; }
+.top-nav a { flex: none; }
 /* The owner's menu links: one or two as page links (.nav-extra); three or more, or a narrower window, in one menu */
 .nav-menu { position: relative; align-self: stretch; display: flex; }
 .nav-menu.fold-only { display: none; }
@@ -1143,6 +1144,16 @@ button.quiet.drawer-close:hover, button.quiet.drawer-close:focus-visible { color
 	.site-top .bell-slot { margin-left: auto; margin-right: 0; }   /* Nothing else pushes it right here: it sits by the menu button */
 	.site-top .bell-slot ~ .menu-button { margin-left: -2px; }
 }
+/* The same steps when the pages don't fit at a wider size: long names, more links, another language (fitHeader in panel.js) */
+.site-top.nav-short .logo-sub { display: none; }
+.site-top.nav-fold nav a.nav-extra { display: none; }
+.site-top.nav-fold .nav-menu.fold-only { display: flex; }
+.site-top.nav-tight nav a, .site-top.nav-tight .nav-menu summary { padding: 0 10px; letter-spacing: 0.8px; }
+.site-top.nav-tight .switcher-name { max-width: 120px; }
+.site-top.nav-drawer .bar-wide { display: none; }
+.site-top.nav-drawer .bar-narrow { display: inline-flex; }
+.site-top.nav-drawer .bell-slot { margin-left: auto; margin-right: 0; }
+.site-top.nav-drawer .bell-slot ~ .menu-button { margin-left: -2px; }
 
 /* ---------- Setup wizard, Panel page, public pages, roles ---------- */
 .steps { display: flex; gap: 6px; list-style: none; padding: 0; margin: 0 0 18px; counter-reset: none; }
@@ -2168,3 +2179,10 @@ a.chip-server.chip-all { text-decoration: none; color: inherit; }
 .carousel > a.chip-all.chip-server .chip-top { justify-content: center; }
 .carousel > a.chip-all.chip-server .chip-top b { flex: none; }
 .carousel > a.chip-all.chip-server .chip-top .ic { width: 18px; height: 18px; }   /* A touch bigger than the tabs' status dots: it labels the link */
+/* Phones: All servers on its own row above, so the tabs have room for a name and still meet the card below */
+@media (max-width: 640px) {
+	.carousel { flex-wrap: wrap; }
+	.carousel #servers { flex-basis: 150px; }   /* More than 0, or it counts as fitting beside All servers */
+	.carousel > a.chip-all.chip-server { order: -1; flex: 0 0 100%; align-items: flex-end; padding: 8px 0; }
+	.carousel > a.chip-all.chip-server::before, .carousel > a.chip-all.chip-server:hover::before { display: none; }
+}

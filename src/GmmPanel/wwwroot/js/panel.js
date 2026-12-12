@@ -1,6 +1,7 @@
 // The panel's only script besides htmx. No inline scripts anywhere, so the Content-Security-Policy can forbid them.
 //  1. Send the antiforgery token with every htmx request, and show refused requests as toasts.
 //  2. The server page's sections (the rail on the left), kept across the 5-second refresh.
+//  2a. What's picked but not sent, and the focus, kept across that refresh.
 //  2b. Questions in the in-game menus' style instead of the browser's confirm(): a button's data-confirm asks first, a
 //      setting that turns on sv_cheats warns, and after a setting change GameModeManager's follow-up is asked
 //      ("Changes need a match restart", "Changes apply next round").
@@ -85,6 +86,90 @@
         });
     }
 
+    // ---------- 2a. A live update keeps what's picked but not sent ----------
+
+    // Manage is redrawn whenever the server's status changes. What someone picked or typed and hasn't sent yet, and where
+    // the focus is, carry over to the new page: otherwise "Change now" would run on the old map again.
+    var unsent = {};     // controlKey -> the value, or ticked or not
+    var focused = null;  // The control to focus after the swap under way: { key, start, end }
+    var CONTROLS = "a[href], button, input, select, textarea, summary";
+
+    function serverBody() { return document.getElementById("server-body"); }
+
+    // What names a control on both the old and the new page: its section, its form's hidden fields (which setting it is),
+    // and its own name or text. Left out: what panel.js adds to a form, and a switch's next state (it flips when sent).
+    function controlKey(el) {
+        if (el.id) return "#" + el.id;
+        var pane = el.closest(".pane");
+        var parts = [pane ? pane.dataset.pane : "", el.tagName, el.getAttribute("name") || "", el.dataset.tab || ""];
+        if (el.form) el.form.querySelectorAll('input[type="hidden"]').forEach(function (input) {
+            if (!input.hasAttribute("data-submitter") && !/^(on|confirm|__RequestVerificationToken)$/.test(input.name))
+                parts.push(input.name + "=" + input.value);
+        });
+        if (el.type === "radio") parts.push(el.value);
+        if (/^(A|BUTTON|SUMMARY)$/.test(el.tagName)) parts.push(el.getAttribute("value") || "", el.textContent.trim());
+        return parts.join("|");
+    }
+
+    function ticks(el) { return el.type === "checkbox" || el.type === "radio"; }
+
+    // Capture, so a field that sends itself on change is noted before its request forgets it again
+    ["input", "change"].forEach(function (name) {
+        document.addEventListener(name, function (event) {
+            var el = event.target, body = serverBody();
+            if (!body || !body.contains(el) || !el.matches("input, select, textarea") || el.type === "hidden" || el.hasAttribute("hx-preserve")) return;
+            unsent[controlKey(el)] = ticks(el) ? el.checked : el.value;
+        }, true);
+    });
+
+    // Sent: from here on the field shows what the server says, a refusal included
+    document.addEventListener("htmx:beforeRequest", function (event) {
+        var form = event.detail.elt, body = serverBody();
+        if (!form || form.tagName !== "FORM" || !body || !body.contains(form)) return;
+        Array.prototype.forEach.call(form.elements, function (el) { delete unsent[controlKey(el)]; });
+    });
+
+    // An open question or dropdown: the update waits (the page keeps its old revision, so the next poll brings it)
+    function holdSwap() {
+        var question = document.getElementById("dlg");
+        if (question && question.open || serverBody().querySelector(".rail.open")) return true;   // .rail.open: the phone's section picker
+        try { return !!serverBody().querySelector("select:open"); } catch (e) { return false; }   // Older browsers don't know :open
+    }
+
+    function keepControls() {
+        var el = document.activeElement;
+        focused = null;
+        if (!el || !serverBody().contains(el)) return;
+        focused = { key: controlKey(el) };
+        try { focused.start = el.selectionStart; focused.end = el.selectionEnd; } catch (e) { }   // Only text fields have a caret
+    }
+
+    function restoreControls() {
+        var body = serverBody(), found = null;
+        if (!body) return;
+        var want = focused;
+        focused = null;
+        body.querySelectorAll(CONTROLS).forEach(function (el) {
+            var key = controlKey(el);
+            if (Object.prototype.hasOwnProperty.call(unsent, key) && !el.hasAttribute("hx-preserve") && el.type !== "hidden") {
+                var value = unsent[key];
+                if (ticks(el)) el.checked = value;
+                else if (el.tagName !== "SELECT" || Array.prototype.some.call(el.options, function (o) { return o.value === value; })) el.value = value;
+                else delete unsent[key];   // The map or mode picked is gone: the current one shows
+            }
+            if (want && !found && key === want.key) found = el;
+        });
+        if (!found) return;
+        found.focus({ preventScroll: true });
+        if (want.start != null) try { found.setSelectionRange(want.start, want.end); } catch (e) { }
+    }
+
+    document.addEventListener("htmx:beforeSwap", function (event) {
+        if (!event.detail.shouldSwap || event.detail.target !== serverBody() || !serverBody()) return;
+        if (holdSwap()) event.detail.shouldSwap = false;
+        else keepControls();
+    });
+
     // On a phone the rail folds into a picker: a button showing the open section (its icon, name and any count) that drops
     // the list down. The button is added here, so the pages' rails stay plain lists.
     function railToggle(rail) {
@@ -156,6 +241,28 @@
         });
     });
 
+    // The header's pages never get cut off: while they don't fit, the next step is added (site.css), ending with only the menu button
+    var fitting = 0;
+    function fitHeader() {
+        fitting = 0;
+        var bar = document.querySelector(".site-top"), nav = bar && bar.querySelector(".top-nav");
+        if (!nav) return;
+        function fits() { return nav.scrollWidth <= nav.clientWidth + 1; }   // Hidden (a narrow window) measures 0: it fits
+        var steps = ["nav-short", "nav-fold", "nav-tight"];
+        bar.classList.remove("nav-short", "nav-fold", "nav-tight", "nav-drawer");
+        for (var i = 0; i < steps.length && !fits(); i++) bar.classList.add(steps[i]);
+        if (fits()) return;
+        bar.classList.remove("nav-short", "nav-fold", "nav-tight");
+        bar.classList.add("nav-drawer");
+    }
+    function fitSoon() { if (!fitting) fitting = requestAnimationFrame(fitHeader); }
+    fitHeader();
+    window.addEventListener("resize", fitSoon);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSoon);
+    document.addEventListener("htmx:afterSettle", function (event) {
+        if (event.target.closest && event.target.closest(".site-top")) fitSoon();   // The bell arrives after the page
+    });
+
     // The menu (from the right): a modal dialog, so Escape and the focus work on their own; a click on the dimmed page closes it
     (function () {
         var drawer = document.getElementById("drawer");
@@ -211,7 +318,7 @@
         // The All servers tab isn't a server: never filtered, picked or lit
         document.querySelectorAll("#servers .chip-server:not(.chip-all)").forEach(function (chip) {
             var count = chip.querySelector(".chip-count");
-            var empty = count && /^0/.test(count.textContent.trim());
+            var empty = count && /^0\b/.test(count.textContent.trim());
             chip.hidden = (mode && chip.dataset.mode !== mode) || (withPlayers && empty);
         });
         // The picked server filtered out: pick the first one left (the only one, when the filter leaves one), so the card
@@ -342,6 +449,11 @@
         var title = submitter && submitter.dataset.confirmTitle;
         var yes = submitter && submitter.dataset.confirmYes;
         var danger = submitter && submitter.dataset.confirmDanger === "true";
+
+        // data-confirm-from="map": the title's {0} is what's picked in that field, so the question names it
+        var source = submitter && submitter.dataset.confirmFrom && form.elements[submitter.dataset.confirmFrom];
+        var option = source && source.options && source.options[source.selectedIndex];
+        if (option && title) title = title.split("{0}").join(option.dataset.label || option.textContent.trim());
 
         if (!question && form && form.dataset && form.dataset.cheatsCheck) {
             var chosen = form.querySelector("select option:checked");
@@ -695,8 +807,10 @@
     var choices = [];
     try { choices = JSON.parse(bg ? bg.dataset.backgrounds : "[]"); } catch (e) { choices = []; }
 
-    // Each viewer's own pick, else the site's (Site settings: motion on or off, the default background; "" = Auto)
-    var motion = load("gmm.motion") ? load("gmm.motion") === "on" : bg ? bg.dataset.motion !== "off" : true;
+    // Each viewer's own pick, else the site's (Site settings: motion on or off, the default background; "" = Auto).
+    // Without a pick, a device that asks for less motion gets a still backdrop
+    var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var motion = load("gmm.motion") ? load("gmm.motion") === "on" : !calm && !(bg && bg.dataset.motion === "off");
     var choice = load("gmm.bg") || (bg && bg.dataset.default) || "auto";
     var shown = null;
 
@@ -1112,9 +1226,10 @@
         var box = document.querySelector("[data-carousel]"), row = strip();
         if (!box || !row) return;
         var chips = Array.prototype.filter.call(row.querySelectorAll(".chip-server"), function (c) { return !c.hidden; });
-        // Room with the arrows hidden decides whether they're needed at all (less the pinned All servers tab, when there)
+        // Room with the arrows hidden decides whether they're needed at all (less the pinned All servers tab, when it shares the row)
         var pinned = box.querySelector(":scope > .chip-all");
-        var room = box.clientWidth - (pinned ? pinned.offsetWidth + 10 : 0);
+        var beside = pinned && pinned.offsetTop + pinned.offsetHeight > row.offsetTop;   // On a phone it has its own row above (site.css)
+        var room = box.clientWidth - (beside ? pinned.offsetWidth + 10 : 0);
         var more = chips.length * 210 + (chips.length - 1) * CHIP_GAP > room + 1;
         box.classList.toggle("overflow", more);
         if (more) {
@@ -1210,7 +1325,8 @@
             while (toasts.children.length > 4) toasts.removeChild(toasts.firstElementChild);
         }
         if (document.getElementById("server-body")) showTab(load(tabKey()) || "");
-        apply();   // The map, or the picked server, may have changed, which "Auto" follows
+        restoreControls();   // After the section is shown again: a hidden control can't take the focus
+        apply();  // The map, or the picked server, may have changed, which "Auto" follows
         showArt();
         filterCards();
         carousel();

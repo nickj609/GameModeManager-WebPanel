@@ -442,5 +442,11 @@
   "Selected": "已选择",
   "Current": "当前",
   "Select {0}": "选择 {0}",
-  "Manage, Admin and Moderate work on this server": "管理、管理员和审核作用于此服务器"
+  "Manage, Admin and Moderate work on this server": "管理、管理员和审核作用于此服务器",
+  "Change to {0}?": "切换到 {0}？",
+  "Change now": "立即切换",
+  "{0} player moves now.": "{0} 名玩家将立即转移。",
+  "{0} players move now.": "{0} 名玩家将立即转移。",
+  "nobody is playing.": "当前无人在玩。",
+  "The map changes too.": "地图也会更换。"
 }
