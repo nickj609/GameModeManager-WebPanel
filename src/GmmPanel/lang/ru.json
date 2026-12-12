@@ -424,7 +424,6 @@
   "{0} · {1} open": "{0} · открытых: {1}",
   "Sent {0}": "Отправлено {0}",
   "Awaiting answer": "Ждут ответа",
-  "Copy address": "Копировать адрес",
   "Copy {0}: paste it after connect in the game's console": "Копировать {0}: вставьте после connect в консоли игры",
   "The maps played lately on all our servers, by time played.": "Карты, сыгранные недавно на всех наших серверах, по времени игры.",
   "Map": "Карта",
@@ -438,5 +437,10 @@
   "Search servers, modes or maps": "Поиск серверов, режимов или карт",
   "page {0} of {1}": "страница {0} из {1}",
   "{0} in all": "всего {0}",
-  "{0} servers · {1} playing now": "Серверов: {0} · сейчас играют: {1}"
+  "{0} servers · {1} playing now": "Серверов: {0} · сейчас играют: {1}",
+  "Address": "Адрес",
+  "Selected": "Выбран",
+  "Current": "Текущий",
+  "Select {0}": "Выбрать {0}",
+  "Manage, Admin and Moderate work on this server": "Управление, Админ и Модерация работают с этим сервером"
 }

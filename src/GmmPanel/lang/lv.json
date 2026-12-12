@@ -424,7 +424,6 @@
   "{0} · {1} open": "{0} · {1} atvērti",
   "Sent {0}": "Nosūtīts {0}",
   "Awaiting answer": "Gaida atbildi",
-  "Copy address": "Kopēt adresi",
   "Copy {0}: paste it after connect in the game's console": "Kopēt {0}: ielīmē pēc connect spēles konsolē",
   "The maps played lately on all our servers, by time played.": "Pēdējā laikā spēlētās kartes visos mūsu serveros, pēc spēles laika.",
   "Map": "Karte",
@@ -438,5 +437,10 @@
   "Search servers, modes or maps": "Meklēt serverus, režīmus vai kartes",
   "page {0} of {1}": "{0}. lapa no {1}",
   "{0} in all": "kopā {0}",
-  "{0} servers · {1} playing now": "{0} serveri · {1} spēlē tagad"
+  "{0} servers · {1} playing now": "{0} serveri · {1} spēlē tagad",
+  "Address": "Adrese",
+  "Selected": "Izvēlēts",
+  "Current": "Pašreizējais",
+  "Select {0}": "Izvēlēties {0}",
+  "Manage, Admin and Moderate work on this server": "Pārvaldīt, Admin un Moderēt strādā ar šo serveri"
 }

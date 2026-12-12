@@ -424,7 +424,6 @@
   "{0} · {1} open": "{0} · {1} open",
   "Sent {0}": "Sent {0}",
   "Awaiting answer": "Awaiting answer",
-  "Copy address": "Copy address",
   "Copy {0}: paste it after connect in the game's console": "Copy {0}: paste it after connect in the game's console",
   "The maps played lately on all our servers, by time played.": "The maps played lately on all our servers, by time played.",
   "Map": "Map",
@@ -438,5 +437,10 @@
   "Search servers, modes or maps": "Search servers, modes or maps",
   "page {0} of {1}": "page {0} of {1}",
   "{0} in all": "{0} in all",
-  "{0} servers · {1} playing now": "{0} servers · {1} playing now"
+  "{0} servers · {1} playing now": "{0} servers · {1} playing now",
+  "Address": "Address",
+  "Selected": "Selected",
+  "Current": "Current",
+  "Select {0}": "Select {0}",
+  "Manage, Admin and Moderate work on this server": "Manage, Admin and Moderate work on this server"
 }
