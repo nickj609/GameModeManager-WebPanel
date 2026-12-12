@@ -142,7 +142,6 @@ else
                                 if (pickLength) { values.Remove("minutes"); }
                                 if (values.Values.Any(string.IsNullOrEmpty) || (values.ContainsKey("steamid") && !CommandCatalog.IsSteamId(steamId!))) { continue; }
                                 string who = row.GetValueOrDefault("name") is { Length: > 0 } rowName ? rowName : row.GetValueOrDefault("group") ?? steamId ?? "";
-                                bool danger = action.Id is "ban" or "kick";
                                 <form class="row-act" hx-post="/moderate?handler=Moderate&amp;server=@q" hx-target="#toasts" hx-swap="beforeend">
                                     <input type="hidden" name="source" value="@Model.Source?.Id">
                                     <input type="hidden" name="list" value="@list?.Id">
@@ -151,12 +150,12 @@ else
                                     @if (pickLength)
                                     {
                                         // The question asks how long: its buttons are the lengths (panel.js)
-                                        <button type="submit" class="small danger" data-confirm="@action.Label @who@(steamId != null ? $" ({steamId})" : ""). How long?" data-confirm-title="@action.Label for how long?" data-confirm-danger="true"
+                                        <button type="submit" class="small @(action.Risky ? "danger" : "")" data-confirm="@action.Label @who@(steamId != null ? $" ({steamId})" : ""). How long?" data-confirm-title="@action.Label for how long?" data-confirm-danger="@(action.Risky ? "true" : "false")"
                                                 data-confirm-choose="minutes" data-choices="60=1 hour|1440=1 day|10080=1 week|43200=30 days|0=Permanent">@action.Label</button>
                                     }
                                     else
                                     {
-                                        <button type="submit" class="small @(danger ? "danger" : "")" data-confirm="@action.Label: @who@(steamId != null ? $" ({steamId})" : "")." data-confirm-title="@action.Label?" data-confirm-yes="@action.Label" data-confirm-danger="@(danger ? "true" : "false")">@action.Label</button>
+                                        <button type="submit" class="small @(action.Risky ? "danger" : "")" data-confirm="@action.Label: @who@(steamId != null ? $" ({steamId})" : "")." data-confirm-title="@action.Label?" data-confirm-yes="@action.Label" data-confirm-danger="@(action.Risky ? "true" : "false")">@action.Label</button>
                                     }
                                 </form>
                             }

@@ -78,11 +78,11 @@ else
                     <td class="acts">
                         @if (address != null)
                         {
-                            <a class="button small primary" href="steam://connect/@address" title="@F("Opens CS2 and joins {0}", address)">@T("Connect")</a>
+                            <a class="button small" href="steam://connect/@address" title="@F("Opens CS2 and joins {0}", address)">@T("Connect")</a>
                         }
                         else
                         {
-                            <span class="button small primary disabled" title="@T(view.Online ? "The server didn't report its public address" : "The server is offline")">@T("Connect")</span>
+                            <span class="button small disabled" title="@T(view.Online ? "The server didn't report its public address" : "The server is offline")">@T("Connect")</span>
                         }
                     </td>
                 </tr>

@@ -290,7 +290,7 @@
 <div class="group-title">Menu name</div>
 <form method="post" asp-page-handler="MenuName" class="inline-form">
     <input type="text" name="name" maxlength="20" value="@Model.Data.MenuName" placeholder="Community" aria-label="Menu name">
-    <button type="submit" class="primary">Save</button>
+    <button type="submit">Save</button>
 </form>
 <p class="note">Used when there are three or more links, on narrow screens, and in the phone menu.</p>
 </section>
@@ -360,7 +360,7 @@
         {
             <form method="post" asp-page-handler="RemoveAdmin">
                 <input type="hidden" name="steamId" value="@admin.SteamId">
-                <button type="submit" class="small" data-confirm="@admin.Name stops being a panel admin. Their admin flags on the servers still count." data-confirm-title="Remove @admin.Name?" data-confirm-yes="Remove" data-confirm-danger="true">Remove</button>
+                <button type="submit" class="small danger" data-confirm="@admin.Name stops being a panel admin. Their admin flags on the servers still count." data-confirm-title="Remove @admin.Name?" data-confirm-yes="Remove" data-confirm-danger="true">Remove</button>
             </form>
         }
     </div>
@@ -428,7 +428,7 @@
 <form method="post" asp-page-handler="AgentUrl" class="mod-form">
     <label>Where game servers connect <small>Moved domains? Change it, then paste each server's new Settings</small>
         <input type="text" name="url" maxlength="200" value="@Model.Data.AgentUrl" placeholder="@Model.AgentUrl"></label>
-    <button type="submit" class="primary">Save</button>
+    <button type="submit">Save</button>
 </form>
 
 </section>
@@ -498,7 +498,7 @@
     </div>
     <div class="buttons">
         <button type="submit" class="primary">Save</button>
-        <button type="submit" name="clean" value="1" data-confirm="Records older than these are deleted now. This can't be undone." data-confirm-title="Clean up now?" data-confirm-yes="Clean up" data-confirm-danger="true">Save and clean up now</button>
+        <button type="submit" name="clean" value="1" class="danger" data-confirm="Records older than these are deleted now. This can't be undone." data-confirm-title="Clean up now?" data-confirm-yes="Clean up" data-confirm-danger="true">Save and clean up now</button>
     </div>
 </form>
 

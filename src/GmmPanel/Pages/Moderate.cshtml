@@ -100,8 +100,8 @@
                                             case "immunity": <label>Immunity<input type="text" name="immunity" inputmode="numeric" maxlength="6" value="10" required></label> break;
                                         }
                                     }
-                                    @{ string verb = choice ? "Apply" : action.Label; }
-                                    <button type="submit" class="primary" data-confirm="@(choice ? string.Join(", ", same.Select(a => a.Label)) : action.Label): @f.Source.Name runs it on @Label(server), and its database is shared by its servers." data-confirm-title="@verb?" data-confirm-yes="@verb">@verb</button>
+                                    @{ string verb = choice ? "Apply" : action.Label; bool risky = same.Any(a => a.Risky); }
+                                    <button type="submit" class="@(risky ? "danger" : "primary")" data-confirm="@(choice ? string.Join(", ", same.Select(a => a.Label)) : action.Label): @f.Source.Name runs it on @Label(server), and its database is shared by its servers." data-confirm-title="@verb?" data-confirm-yes="@verb" data-confirm-danger="@(risky ? "true" : "false")">@verb</button>
                                 </form>
                             }
                             <form class="mod-tools" hx-get="@listUrl" hx-target="#@target" hx-swap="innerHTML" hx-trigger="input delay:450ms, submit">

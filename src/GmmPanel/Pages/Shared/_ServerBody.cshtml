@@ -433,7 +433,7 @@
                                         <option value="@mode" selected="@(mode == s.Warmup.Mode)">@mode</option>
                                     }
                                 </select>
-                                <button type="submit" name="command" value="start_warmup" class="primary" @(warmupOff == "" && !s.Warmup.Running ? "" : "disabled")>Start now</button>
+                                <button type="submit" name="command" value="start_warmup" class="@(s.Warmup.Running ? "" : "primary")" @(warmupOff == "" && !s.Warmup.Running ? "" : "disabled")>Start now</button>
                                 <button type="submit" name="command" value="schedule_warmup" @warmupOff>Schedule</button>
                             </div>
                         </form>
@@ -538,7 +538,7 @@
                         <div class="row">
                             <span class="label">Start the match <small>Starts without waiting for everyone to ready</small></span>
                             <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend"><input type="hidden" name="action" value="start">
-                                <button type="submit" name="command" value="matchzy" class="primary" @(live && !mz.Live ? "" : "disabled")
+                                <button type="submit" name="command" value="matchzy" class="@(mz.Live ? "" : "primary")" @(live && !mz.Live ? "" : "disabled")
                                         data-confirm="MatchZy starts the match now." data-confirm-title="Start the match?" data-confirm-yes="Start">Start</button></form>
                         </div>
                         @if (mz.Veto)
