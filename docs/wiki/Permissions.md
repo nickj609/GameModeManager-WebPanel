@@ -12,7 +12,9 @@
 
 Anyone who can read a list on Moderate can also export it (CSV or JSON, up to 2,000 rows); each export is in the audit log.
 
-Admin flags come from each server: CounterStrikeSharp's `admins.json` and `admin_groups.json`, and CS2-SimpleAdmin's admins. GameModeManager tells the panel the flags of whoever signs in, and checks them again before it runs anything.
+Admin flags come from each server: CounterStrikeSharp's `admins.json` and `admin_groups.json`, and CS2-SimpleAdmin's admins. GameModeManager tells the panel the flags of whoever signs in, and the panel checks them before each command. As in game, staff can't kick, ban, mute or warn an admin with a higher immunity. They also can't lift their own punishment, or open their own appeal or a report about themselves. While a server is offline, its last answer counts for up to 12 hours.
+
+A panel admin can be limited to some servers (**Site settings → Panel admins → Servers**). They can do everything on those, but can't open Site settings or the audit log, and on other servers they see what a player sees.
 
 # Panel Permissions
 **Site settings → Permissions** sets the flag each part of the panel needs. These are the defaults:

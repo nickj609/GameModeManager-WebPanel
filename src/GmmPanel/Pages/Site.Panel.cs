@@ -151,12 +151,14 @@ public partial class SiteModel
             return Done("Only servers on this page can be listed.", failed: true);
 
         PanelData data = _store.LoadForEdit();
+        if (limited.Count > 0 && steamId == Admin.SteamId)
+            return Done("You can't limit yourself. Another panel admin can.", failed: true);
         data.Admins.RemoveAll(a => a.SteamId == steamId);
         data.Admins.Add(new AdminEntry { SteamId = steamId, Name = name, Role = Roles.Admin, Servers = limited });
         _store.Save(data);
         _access.Forget(steamId);
         _audit.Write(Admin.Audit, $"panel admin add {name} ({steamId})", null, true, limited.Count == 0 ? "every server" : string.Join(", ", limited));
-        return Done($"{name} is a panel admin.");
+        return Done(limited.Count == 0 ? $"{name} is a panel admin." : $"{name} is an admin on {string.Join(", ", limited)}.");
     }
 
     public IActionResult OnPostRemoveAdmin(string? steamId)
@@ -174,7 +176,7 @@ public partial class SiteModel
         return Done($"{entry.Name} is no longer a panel admin. Their servers' admin flags still count.");
     }
 
-    // A new server (add), or a new token for one already on the list (the old token stops working at its next connect)
+    // A new server (add), or a new token for one already on the list (the old token stops working and its link closes)
     public IActionResult OnPostToken(string? server, bool add, string? label)
     {
         label = (label ?? "").Trim();

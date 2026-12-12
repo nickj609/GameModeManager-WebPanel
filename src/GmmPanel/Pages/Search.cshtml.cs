@@ -72,7 +72,7 @@ public class SearchModel : PanelPage
 
         // Players the panel has seen: staff with the player history flag
         if (Viewer != null && access.Has(PanelPermissions.Need("history")) && Query.Length >= 2)
-            foreach (var player in _history.Players(Query, 1, 6).Rows)
+            foreach (var player in _history.Players(Query, 1, 6, await ServersWithAsync(PanelPermissions.Need("history"))).Rows)
                 Hits.Add(new($"/players/{player.SteamId}", player.Name, $"Player · {player.SteamId}", "teamplayer"));
 
         return Partial("_SearchResults", this);

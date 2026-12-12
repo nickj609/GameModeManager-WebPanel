@@ -165,6 +165,8 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("signin", context => PerAddress(context, 10));
     options.AddPolicy("agent", context => PerAddress(context, 12));
     options.AddPolicy("public", context => PerAddress(context, 90));
+    // Pictures and videos: one page asks for many, and a video asks again as it plays
+    options.AddPolicy("files", context => PerAddress(context, 600));
 });
 
 // Pages are UTF-8: let every script through as itself (Cyrillic, Chinese ...) instead of &#x...; codes. Still HTML-encoded.
@@ -186,6 +188,10 @@ var app = builder.Build();
 
 if (app.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(panel["DevSignInAs"]))
     app.Logger.LogWarning("Development sign-in is on for {SteamId}. It only answers requests from this machine that didn't come through Cloudflare. Never run Development behind the tunnel.", panel["DevSignInAs"]);
+
+// Steam sends people back to the address they came on, so only the panel's own names should be answered
+if (!app.Environment.IsDevelopment() && builder.Configuration["AllowedHosts"] is null or "" or "*")
+    app.Logger.LogWarning("AllowedHosts isn't set: the panel answers to any host name. Set it to the panel's own (and the agents') host names, like panel.example.com;agent.example.com.");
 
 app.UseForwardedHeaders();
 
@@ -321,7 +327,7 @@ app.MapGet("/branding/{name}", (string name, SiteTheme theme, HttpContext contex
     if (name.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
         context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
     return Results.File(path, SiteTheme.ContentType(name));
-}).AllowAnonymous();
+}).AllowAnonymous().RequireRateLimiting("files");
 
 // Map pictures (data/maps), for everyone: Workshop previews, public anyway
 // Connect from a link (Discord's Connect button can't open steam:// itself): straight to the game
@@ -335,7 +341,7 @@ app.MapGet("/maps/{name}", (string name, MapPictures maps, HttpContext context) 
         return Results.NotFound();
     context.Response.Headers.CacheControl = "public, max-age=86400";
     return Results.File(file.Value.Path, file.Value.Type);
-}).AllowAnonymous();
+}).AllowAnonymous().RequireRateLimiting("files");
 
 app.MapGet("/media/{name}", (string name, Backgrounds backgrounds, HttpContext context) =>
 {
@@ -345,7 +351,7 @@ app.MapGet("/media/{name}", (string name, Backgrounds backgrounds, HttpContext c
         return Results.NotFound();
     context.Response.Headers.CacheControl = "public, max-age=86400";
     return Results.File(file.Value.Path, file.Value.Type, enableRangeProcessing: true);
-}).AllowAnonymous();
+}).AllowAnonymous().RequireRateLimiting("files");
 
 app.MapRazorPages();
 

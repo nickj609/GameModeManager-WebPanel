@@ -117,11 +117,12 @@ else
                 <div class="live-list">
                 @foreach (RosterEntry p in roster.OrderBy(p => p.Team).ThenByDescending(p => p.Score).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase))
                 {
-                    string? avatar = Model.AvatarOf(p.SteamId);
+                    bool hidden = Model.IsHidden(p.SteamId);
+                    string? avatar = hidden ? null : Model.AvatarOf(p.SteamId);
                     <div class="live-row">
                         @if (avatar != null) { <img class="avatar small" src="@avatar" alt="" width="28" height="28" referrerpolicy="no-referrer"> }
-                        else { <span class="avatar small letter">@(p.Name.Length > 0 ? char.ToUpperInvariant(p.Name[0]) : '?')</span> }
-                        <span class="live-name">@if (Model.Staff) { <a href="/players/@p.SteamId">@p.Name</a> } else { <a href="/u/@p.SteamId">@p.Name</a> }</span>
+                        else { <span class="avatar small letter">@(!hidden && p.Name.Length > 0 ? char.ToUpperInvariant(p.Name[0]) : '?')</span> }
+                        <span class="live-name">@if (Model.Staff) { <a href="/players/@p.SteamId">@p.Name</a> } else if (hidden) { @T("Hidden") } else { <a href="/u/@p.SteamId">@p.Name</a> }</span>
                         @if (board) { <span class="live-stat" title="@T("Kills") / @T("Deaths")">@p.Kills / @p.Deaths</span><span class="live-stat score" title="@T("Score")">@p.Score</span><span class="live-stat ping" title="@T("Ping")">@p.Ping ms</span> } else { <span class="live-time">@(Model.Since.TryGetValue(p.SteamId, out DateTimeOffset since) ? Format.Span(now - since) : "")</span> }
                         <span class="team team-@p.Team.ToLowerInvariant()">@p.Team</span>
                     </div>

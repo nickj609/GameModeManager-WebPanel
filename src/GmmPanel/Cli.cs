@@ -103,7 +103,7 @@ public static class Cli
         Console.WriteLine();
         Console.WriteLine(token);
         Console.WriteLine();
-        Console.WriteLine("Put it in GameModeManager's panel-secrets.json on that server as \"Token\". A connected server keeps its link until it reconnects.");
+        Console.WriteLine("Put it in GameModeManager's panel-secrets.json on that server as \"Token\". A server connected with the old token is cut off within a minute.");
         return 0;
     }
 

@@ -15,14 +15,18 @@ public sealed class AgentConnection
     private readonly SemaphoreSlim _sendLock = new(1, 1);
     private readonly ConcurrentDictionary<string, TaskCompletionSource<CommandResult>> _pending = new();
 
-    public AgentConnection(string server, WebSocket socket, HelloMessage hello)
+    public AgentConnection(string server, WebSocket socket, HelloMessage hello, string tokenHash)
     {
+        TokenHash = tokenHash;
         Server = server;
         _socket = socket;
         Hello = hello;
     }
 
     public string Server { get; }
+
+    // The token this link signed in with (its hash): once panel.json has another, or the server is gone, the link ends
+    public string TokenHash { get; }
 
     // Where the agent connected from (cloudflared passes the real address): the Connect fallback when the server reports none
     public System.Net.IPAddress? RemoteAddress { get; set; }

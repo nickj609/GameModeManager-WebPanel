@@ -24,7 +24,22 @@ public sealed class AgentHub
         _registry = registry;
         _audit = audit;
         _logger = logger;
+        // A removed server, or one with a new token: its link ends now, not at its next connect
+        _store.Changed += CloseRevoked;
     }
+
+    private void CloseRevoked()
+    {
+        foreach (ServerView view in _registry.All())
+            if (view.Connection is { } connection && !StillValid(connection))
+            {
+                _logger.LogInformation("Agent {Server}: its token was replaced or it was removed; the link is closed", connection.Server);
+                connection.Abort();
+            }
+    }
+
+    private bool StillValid(AgentConnection connection) => _store.Current.Servers.Any(s =>
+        s.Name.Equals(connection.Server, StringComparison.OrdinalIgnoreCase) && s.TokenHash.Equals(connection.TokenHash, StringComparison.OrdinalIgnoreCase));
 
     public async Task HandleAsync(HttpContext context)
     {
@@ -68,7 +83,7 @@ public sealed class AgentHub
             return;
         }
 
-        var connection = new AgentConnection(server.Name, socket, hello) { RemoteAddress = context.Connection.RemoteIpAddress };
+        var connection = new AgentConnection(server.Name, socket, hello, server.TokenHash) { RemoteAddress = context.Connection.RemoteIpAddress };
         // A server reconnecting while the panel still has its old link (the network cut it without a close, so the panel
         // only notices after the keep-alive timeout) gets in at once: the old link is dropped, the server stays online
         if (_registry.Claim(server.Name, connection) is { } stale)
@@ -76,6 +91,9 @@ public sealed class AgentHub
             _logger.LogInformation("Agent {Server} reconnected; its previous link is closed", server.Name);
             stale.Abort();
         }
+        // The token may have been replaced while this link was saying hello
+        if (!StillValid(connection))
+            connection.Abort();
 
         _logger.LogInformation("Agent {Server} connected from {From}: GameModeManager {Gmm}, CounterStrikeSharp {Css}",
             server.Name, from, hello.GmmVersion, hello.CssVersion);
@@ -142,6 +160,9 @@ public sealed class AgentHub
         {
             string? text = await AgentConnection.ReceiveTextAsync(socket, stopping);
             if (text == null)
+                return;
+            // Also seen here (a status comes every 30 s): a token replaced or a server removed from the command line
+            if (!StillValid(connection))
                 return;
 
             using JsonDocument document = JsonDocument.Parse(text);

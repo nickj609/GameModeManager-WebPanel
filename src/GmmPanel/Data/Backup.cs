@@ -70,12 +70,22 @@ public sealed class Backup
 
             // What's there now, in case the restore was a mistake
             using (FileStream before = File.Create(Path.Combine(root, $"before-restore-{DateTime.Now:yyyyMMdd-HHmmss}.zip")))
-                Write(before, history: true, media: true, secrets: true);
+                Write(before, history: true, media: true, secrets: take.Any(t => t.Entry.FullName == Secret));   // The webhook only if it's about to be replaced
 
             foreach (var (entry, full) in take)
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(full)!);
                 entry.ExtractToFile(full + ".tmp", overwrite: true);
+                // An SVG from a zip is cleaned as an uploaded one is; one that isn't a drawing is left out
+                if (full.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (SvgLogo.Clean(File.ReadAllBytes(full + ".tmp")) is not { } clean)
+                    {
+                        File.Delete(full + ".tmp");
+                        continue;
+                    }
+                    File.WriteAllText(full + ".tmp", clean);
+                }
                 File.Move(full + ".tmp", full, overwrite: true);
                 restored++;
             }

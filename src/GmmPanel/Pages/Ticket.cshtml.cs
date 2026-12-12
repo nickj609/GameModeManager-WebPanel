@@ -62,7 +62,7 @@ public class TicketModel : PanelPage
         {
             ChatBefore = _history.Chat(Ticket.Server, Ticket.TargetSteamId, "", 1, 200).Rows
                 .Where(l => l.At <= Ticket.Created.AddMinutes(1)).Take(10).Reverse().ToList();
-            Others = _tickets.ReportsAbout(Ticket.TargetSteamId, Ticket.Id);
+            Others = _tickets.ReportsAbout(Ticket.TargetSteamId, Ticket.Id, await ServersWithAsync(PanelPermissions.Need("reports")));
         }
         return Page();
     }
@@ -144,7 +144,8 @@ public class TicketModel : PanelPage
         // The same answer for their other open reports, when asked
         if (Report && others)
         {
-            int closed = _tickets.CloseOthers(Ticket.TargetSteamId, Ticket.Id, Admin.Name, $"Closed with the report from {(Ticket.Name.Length > 0 ? Ticket.Name : Ticket.SteamId)} ({Ticket.Id}).");
+            int closed = _tickets.CloseOthers(Ticket.TargetSteamId, Ticket.Id, Admin.Name, $"Closed with the report from {(Ticket.Name.Length > 0 ? Ticket.Name : Ticket.SteamId)} ({Ticket.Id}).",
+                await ServersWithAsync(PanelPermissions.Need("reports")));
             if (closed > 0)
                 done += closed == 1 ? " 1 other report on them is closed too." : $" {closed} other reports on them are closed too.";
         }
@@ -193,6 +194,9 @@ public class TicketModel : PanelPage
         bool ownServer = Report && _store.Current.Servers.Any(s => s.Name.Equals(ticket.Server, StringComparison.OrdinalIgnoreCase));
         Server = ownServer ? ticket.Server : Selection.Get(HttpContext, Admin, _store);
         if (ownServer && !Admin.CanUse(ticket.Server))
+            return false;
+        // Nobody handles one about themselves, or their own appeal: other staff do (panel admins have nobody above them)
+        if (Ticket.TargetSteamId == Admin.SteamId && !Admin.IsPanelAdmin)
             return false;
         Access access = await AccessAsync(Server);
         if (!access.Has(PanelPermissions.Need(Report ? "reports" : "appeals")))

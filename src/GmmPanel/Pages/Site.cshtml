@@ -347,7 +347,7 @@
 
 </section>
 <section class="pane" data-pane="admins"><div class="pane-head"><span class="crumb">People</span><h2>Panel admins</h2></div>
-<p class="note">Panel admins can do everything. Everyone else gets what their admin flags allow on each server.</p>
+<p class="note">Panel admins can do everything. One limited to some servers can do everything on those, but can't open Site settings or the audit log. Everyone else gets what their admin flags allow on each server.</p>
 @foreach (AdminEntry admin in Model.Data.Admins.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase))
 {
     <div class="row">

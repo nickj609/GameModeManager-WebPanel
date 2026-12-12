@@ -20,7 +20,10 @@ public sealed class PanelUser
     public string SteamId { get; }
     private string SteamName { get; }
     public string Name => Entry != null && !string.IsNullOrWhiteSpace(Entry.Name) ? Entry.Name : SteamName;
-    public bool IsPanelAdmin => Entry != null;
+    // Only an admin for every server is a panel admin: Site settings, the audit log and every server's records. One limited
+    // to some servers (AdminEntry.Servers) may do everything on those, and is a player everywhere else.
+    public bool IsPanelAdmin => Entry is { Servers.Count: 0 };
+    public bool IsServerAdmin(string server) => Entry?.CanUse(server) == true;
     public string Role => IsPanelAdmin ? Roles.Admin : Roles.Player;
     public string Audit => $"{Name}{_suffix} ({SteamId})";
 

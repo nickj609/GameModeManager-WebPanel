@@ -101,10 +101,10 @@ public sealed class Tickets
     }
 
     // A player's other reports (newest first), for the report page
-    public List<Ticket> ReportsAbout(string targetSteamId, string exceptId)
+    public List<Ticket> ReportsAbout(string targetSteamId, string exceptId, Func<string, bool>? allow)
     {
         lock (_lock)
-            return _tickets.Where(t => t.Kind == "report" && t.TargetSteamId == targetSteamId && t.Id != exceptId)
+            return _tickets.Where(t => t.Kind == "report" && t.TargetSteamId == targetSteamId && t.Id != exceptId && allow?.Invoke(t.Server) != false)
                 .OrderByDescending(t => t.Created).Select(Copy).ToList();
     }
 
@@ -168,12 +168,13 @@ public sealed class Tickets
         }
     }
 
+    // allow: the servers whose reports the viewer may answer (null: all)
     // Answering one report can close the player's other open ones with it (the same answer, noted as such)
-    public int CloseOthers(string targetSteamId, string exceptId, string by, string note)
+    public int CloseOthers(string targetSteamId, string exceptId, string by, string note, Func<string, bool>? allow)
     {
         lock (_lock)
         {
-            var others = _tickets.Where(t => t.Kind == "report" && t.TargetSteamId == targetSteamId && t.Id != exceptId && t.Status == "OPEN").ToList();
+            var others = _tickets.Where(t => t.Kind == "report" && t.TargetSteamId == targetSteamId && t.Id != exceptId && t.Status == "OPEN" && allow?.Invoke(t.Server) != false).ToList();
             foreach (Ticket t in others)
             {
                 t.Status = "CLOSED";
