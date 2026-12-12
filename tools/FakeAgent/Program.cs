@@ -478,7 +478,7 @@ async Task<string?> Receive()
     page = new
     {
         columns = new[] { new { key = "flags", label = "Flags", kind = "text" }, new { key = "groups", label = "Groups", kind = "text" } },
-        rows = new[] { new Dictionary<string, string?> { ["flags"] = admin.Flags, ["groups"] = admin.Groups, ["immunity"] = "0" } },
+        rows = new[] { new Dictionary<string, string?> { ["flags"] = admin.Flags, ["groups"] = admin.Groups, ["immunity"] = steamId switch { "76561198000000002" => "50", "76561198000000001" => "10", _ => "0" } } },
         page = 1, pageSize = 1, total = 1
     };
     return (true, "", null);

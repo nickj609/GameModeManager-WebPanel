@@ -260,20 +260,21 @@ public sealed class History : IDisposable
     }
 
     // The week's most played, and the people seen for the first time since a time (newest first)
-    public List<(PlayerRecord Player, long Seconds)> TopThisWeek(int count)
+    // hidden: people whose profile is hidden; they're counted but never named
+    public List<(PlayerRecord Player, long Seconds)> TopThisWeek(int count, Func<string, bool> hidden)
     {
         List<PlayerRecord> all;
         lock (_lock)
-            all = _players.Values.Where(p => p.LastSeen >= StartOfWeek(DateTimeOffset.UtcNow)).Select(Copy).ToList();
+            all = _players.Values.Where(p => p.LastSeen >= StartOfWeek(DateTimeOffset.UtcNow) && !hidden(p.SteamId)).Select(Copy).ToList();
         return all.Select(p => (p, WeekSeconds(p))).Where(x => x.Item2 > 0).OrderByDescending(x => x.Item2).Take(count).ToList();
     }
 
-    public (int Count, List<PlayerRecord> Latest) NewSince(DateTimeOffset since, int count)
+    public (int Count, List<PlayerRecord> Latest) NewSince(DateTimeOffset since, int count, Func<string, bool> hidden)
     {
         lock (_lock)
         {
             var fresh = _players.Values.Where(p => p.FirstSeen >= since).OrderByDescending(p => p.FirstSeen).ToList();
-            return (fresh.Count, fresh.Take(count).Select(Copy).ToList());
+            return (fresh.Count, fresh.Where(p => !hidden(p.SteamId)).Take(count).Select(Copy).ToList());
         }
     }
 

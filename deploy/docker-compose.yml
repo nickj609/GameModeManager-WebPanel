@@ -27,9 +27,10 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
 
-  # Cloudflare ships fixes often; "latest" plus the weekly pull keeps it current
+  # Cloudflare ships fixes often; "latest" plus the weekly pull keeps it current. To choose when it updates instead, set
+  # CLOUDFLARED_VERSION in .env (like 2026.12.0), and raise it yourself from then on
   cloudflared:
-    image: cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared:${CLOUDFLARED_VERSION:-latest}
     restart: unless-stopped
     command: tunnel --no-autoupdate run
     environment:

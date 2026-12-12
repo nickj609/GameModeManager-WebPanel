@@ -117,6 +117,7 @@ Cloudflare Tunnel is the easiest way to run the panel at home, but it isn't requ
 1. **An https address**, with WebSockets passed through: game servers connect to `wss://<address>/agent`.
 2. **A folder or volume that stays** for its `data` (settings, sign-in keys, records). In Docker that's `/data`.
 3. **A proxy it trusts.** Whatever handles https in front of the panel has to tell it the visit was https (the usual `X-Forwarded-Proto` header). The panel trusts a proxy on the same machine; for any other, add its address or range to `Panel:TrustedProxies` (in Docker, `Panel__TrustedProxies__0=10.0.0.0/8`). Without this, the panel answers "400 Bad Request" on purpose, so sign-in cookies never travel unencrypted.
+4. **Its own host name.** Set `AllowedHosts` in `appsettings.json` (or as an environment variable) to the addresses people and game servers use, separated by semicolons: `panel.example.com;agent.example.com`. The panel then refuses any other name, so nobody can send Steam sign-ins through theirs. The Docker Compose setup above does this already.
 
 <details>
 <summary>A server with Caddy</summary>

@@ -7,6 +7,7 @@ namespace GmmPanel.Pages;
 // Every server, for communities with more than the homepage's strip shows: a server browser like Steam's or BattleMetrics',
 // sortable by any column (players first), with a search, a mode filter and "With players", 25 a page. Each row opens the
 // server's own page; Connect and Copy address sit at its end.
+[Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("public")]
 public class AllServersModel : PanelPage
 {
     public const int PageSize = 25;

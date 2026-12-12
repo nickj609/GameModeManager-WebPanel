@@ -137,6 +137,6 @@ Yes. GameModeManager connects out to the panel through Cloudflare, like a browse
 <summary>Can players hide their profile?</summary>
 <br>
 
-Yes, on **My profile**. A hidden profile only says that it's private. Staff still see everything on the player's staff page. The owner can turn public profiles off for everyone under **Site settings → Features**.
+Yes, on **My profile**. A hidden profile only says that it's private, and the panel's public pages don't show your name: live player lists show **Hidden**. On the server itself, and in the list signed-in players pick from to report someone, your name still shows. Staff still see everything on the player's staff page. The owner can turn public profiles off for everyone under **Site settings → Features**.
 
 </details>

@@ -26,12 +26,12 @@ public sealed class PublicData
     };
 
     private readonly AgentRegistry _registry;
-    private readonly IMemoryCache _cache;
+    // Its own cache with a limit: visitors choose the search words, so it mustn't grow with them
+    private readonly MemoryCache _cache = new(new MemoryCacheOptions { SizeLimit = 1000 });
 
-    public PublicData(AgentRegistry registry, IMemoryCache cache)
+    public PublicData(AgentRegistry registry)
     {
         _registry = registry;
-        _cache = cache;
     }
 
     // Whether any connected server can show this list now
@@ -82,7 +82,7 @@ public sealed class PublicData
                 }
             };
         }
-        _cache.Set(key, result, TimeSpan.FromSeconds(result.Ok ? 60 : 10));
+        _cache.Set(key, result, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(result.Ok ? 60 : 10) });
         return result;
     }
 

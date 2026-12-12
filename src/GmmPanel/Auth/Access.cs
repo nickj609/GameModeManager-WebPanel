@@ -27,8 +27,9 @@ public sealed class Access
 {
     public static readonly Access Visitor = new(false, false, new HashSet<string>(), new List<string>());
 
-    public Access(bool signedIn, bool panelAdmin, HashSet<string> flags, List<string> groups)
+    public Access(bool signedIn, bool panelAdmin, HashSet<string> flags, List<string> groups, int immunity = 0)
     {
+        Immunity = immunity;
         SignedIn = signedIn;
         PanelAdmin = panelAdmin;
         Flags = flags;
@@ -39,6 +40,7 @@ public sealed class Access
     public bool PanelAdmin { get; }
     public IReadOnlySet<string> Flags { get; }
     public IReadOnlyList<string> Groups { get; }
+    public int Immunity { get; }   // On that server: admins can't act on someone with a higher one
 
     // A flag, or its domain's root (@css/root covers every @css/ flag), as CounterStrikeSharp decides it
     public bool Has(string flag)
@@ -123,16 +125,20 @@ public sealed class AccessService
     {
         if (user == null)
             return Access.Visitor;
-        if (user.IsPanelAdmin)
-            return Full(user, server);
+        if (server == null ? user.IsPanelAdmin : user.IsServerAdmin(server))
+            return Full;
         if (server == null)
             return new Access(true, false, new(), new());
         if (_cache.TryGetValue(Key(server, user.SteamId), out Access? known) && known != null)
             return known;
 
-        Access found = await AskAsync(user, server) ?? Stale(user, server) ?? new Access(true, false, new(), new());
+        // Only the server's own answer starts the 12 hours: an old one doesn't renew itself, so someone whose admin rights
+        // were taken away keeps them 12 hours at most while their server can't be asked
+        Access? asked = await AskAsync(user, server);
+        if (asked != null)
+            _cache.Set(Key(server, user.SteamId) + ":last", asked, TimeSpan.FromHours(12));
+        Access found = asked ?? Stale(user, server) ?? new Access(true, false, new(), new());
         _cache.Set(Key(server, user.SteamId), found, Fresh);
-        _cache.Set(Key(server, user.SteamId) + ":last", found, TimeSpan.FromHours(12));
         return found;
     }
 
@@ -141,8 +147,8 @@ public sealed class AccessService
     {
         if (user == null)
             return Access.Visitor;
-        if (user.IsPanelAdmin)
-            return Full(user, server);
+        if (server == null ? user.IsPanelAdmin : user.IsServerAdmin(server))
+            return Full;
         if (server != null && _cache.TryGetValue(Key(server, user.SteamId), out Access? known) && known != null)
             return known;
         return Stale(user, server) ?? new Access(true, false, new(), new());
@@ -158,8 +164,7 @@ public sealed class AccessService
         }
     }
 
-    private Access Full(PanelUser user, string? server) =>
-        server == null || user.CanUse(server) ? new Access(true, true, new(), new()) : new Access(true, false, new(), new());
+    private static Access Full => new(true, true, new(), new());
 
     private Access? Stale(PanelUser user, string? server) =>
         server != null && _cache.TryGetValue(Key(server, user.SteamId) + ":last", out Access? last) ? last : null;
@@ -180,8 +185,17 @@ public sealed class AccessService
         var row = who.Data?.Rows.FirstOrDefault();
         var flags = Split(row?.GetValueOrDefault("flags"));
         var groups = Split(row?.GetValueOrDefault("groups")).ToList();
-        return new Access(true, false, flags, groups);
+        return new Access(true, false, flags, groups, Number(row?.GetValueOrDefault("immunity")));
     }
+
+    // Someone's immunity on a server, asked now. Null when the server can't say.
+    public static async Task<int?> ImmunityAsync(AgentConnection connection, string steamId, PanelUser asking)
+    {
+        CommandResult who = await connection.RunAsync("whois", new() { ["steamid"] = steamId }, asking.SteamId, asking.Name);
+        return who.Ok && who.Data?.Rows.FirstOrDefault() is { } row ? Number(row.GetValueOrDefault("immunity")) : null;
+    }
+
+    private static int Number(string? text) => int.TryParse(text, out int number) ? number : 0;
 
     private static HashSet<string> Split(string? text) =>
         (text ?? "").Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);

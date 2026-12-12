@@ -131,7 +131,8 @@ public sealed class ServerEntry
 }
 
 // Panel admins: everyone in panel.json's list (made by the setup wizard, the Panel page or `gmmpanel admin add`). They can do
-// everything, even while every server is offline, and only they see the panel's own settings and audit log. Everyone else
+// everything, even while every server is offline, and only they see the panel's own settings and audit log. One limited to
+// some servers (Servers) may do everything on those, but sees neither the settings nor the audit log. Everyone else
 // is a player whose rights on each server come from that server's own admin flags and groups (Auth/Access.cs).
 // "owner" is still read from older panel.json files: it's the same as "admin".
 public static class Roles
@@ -212,7 +213,11 @@ public sealed class PanelStore
             File.Move(temp, _path, overwrite: true);
             _checkedAt = DateTime.MinValue;
         }
+        Changed?.Invoke();
     }
+
+    // After this process saved panel.json (the command line's changes are seen when Current next rereads it)
+    public event Action? Changed;
 
     public PanelData LoadForEdit()
     {

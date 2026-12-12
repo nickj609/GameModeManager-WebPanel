@@ -28,11 +28,11 @@ jobs:
       major: ${{ steps.version.outputs.major }}
       runtime: ${{ steps.version.outputs.runtime }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: '10.0.x'
 
@@ -69,7 +69,7 @@ jobs:
           done
           (cd out && sha256sum *.zip > SHA256SUMS.txt)
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: panel
           path: out/
@@ -81,24 +81,32 @@ jobs:
     permissions:
       contents: write
       packages: write
+      id-token: write        # With attestations: signs where the files and the image were built (gh attestation verify)
+      attestations: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: panel
           path: out/
 
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
 
+      - name: Attest the files
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: out/*.zip
+
       - name: Docker image
-        uses: docker/build-push-action@v7
+        id: image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64
@@ -108,6 +116,12 @@ jobs:
             ghcr.io/${{ github.repository_owner }}/gmm-webpanel:${{ needs.build.outputs.version }}
             ghcr.io/${{ github.repository_owner }}/gmm-webpanel:${{ needs.build.outputs.major }}
             ghcr.io/${{ github.repository_owner }}/gmm-webpanel:latest
+
+      - name: Attest the image
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-name: ghcr.io/${{ github.repository_owner }}/gmm-webpanel
+          subject-digest: ${{ steps.image.outputs.digest }}
 
       - name: Release
         env:

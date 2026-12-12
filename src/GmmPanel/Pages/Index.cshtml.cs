@@ -18,10 +18,12 @@ public class IndexModel : PanelPage
     private readonly Tickets _tickets;
     private readonly MapPictures _maps;
     private readonly SteamProfile _steam;
+    private readonly UserPrefs _prefs;
     private List<Background>? _own;
 
-    public IndexModel(PanelStore store, AgentRegistry registry, Backgrounds backgrounds, History history, Tickets tickets, MapPictures maps, SteamProfile steam)
+    public IndexModel(PanelStore store, AgentRegistry registry, Backgrounds backgrounds, History history, Tickets tickets, MapPictures maps, SteamProfile steam, UserPrefs prefs)
     {
+        _prefs = prefs;
         _steam = steam;
         _maps = maps;
         _tickets = tickets;
@@ -102,6 +104,10 @@ public class IndexModel : PanelPage
     public (List<(string Country, int Players)> Countries, int Other, int Total)? SpotCountries { get; private set; }   // Player countries (Features: countries)
     public string? AvatarOf(string steamId) => _steam.KnownAvatar(steamId);
 
+    // Someone with a hidden profile has no name here, except for themselves and staff who read player history there
+    public bool IsHidden(string steamId) => _prefs.IsHidden(steamId) && Viewer?.SteamId != steamId
+        && !(Spot != null && Rights.TryGetValue(Spot.Name, out Access? access) && access.Has(PanelPermissions.Need("history")));
+
     // The asked server, else the one picked last time, else the busiest online
     private void Choose(string? asked)
     {
@@ -130,8 +136,8 @@ public class IndexModel : PanelPage
 
     private async Task CommunityAsync()
     {
-        NewFaces = _history.NewSince(DateTimeOffset.UtcNow.AddDays(-7), 8);
-        Regulars = _history.TopThisWeek(3);
+        NewFaces = _history.NewSince(DateTimeOffset.UtcNow.AddDays(-7), 8, _prefs.IsHidden);
+        Regulars = _history.TopThisWeek(3, _prefs.IsHidden);
         // Their Steam pictures: the ones not known yet are asked for, and the page waits at most 1.5 s for them (the rest
         // show next time; Steam's answers are kept 6 hours)
         var missing = NewFaces.Latest.Select(p => p.SteamId).Concat(Regulars.Select(r => r.Player.SteamId))

@@ -17,9 +17,11 @@ public class ServerInfoModel : PanelPage
     private readonly History _history;
     private readonly MapPictures _maps;
     private readonly SteamProfile _steam;
+    private readonly UserPrefs _prefs;
 
-    public ServerInfoModel(PanelStore store, AgentRegistry registry, History history, MapPictures maps, SteamProfile steam)
+    public ServerInfoModel(PanelStore store, AgentRegistry registry, History history, MapPictures maps, SteamProfile steam, UserPrefs prefs)
     {
+        _prefs = prefs;
         _store = store;
         _registry = registry;
         _history = history;
@@ -41,6 +43,9 @@ public class ServerInfoModel : PanelPage
     public (List<(string Country, int Players)> Countries, int Other, int Total)? Countries { get; private set; }   // Player countries (Features: countries)
     public List<History.MapPlay> Maps { get; private set; } = new();   // The last maps played, the current one first
     public string? AvatarOf(string steamId) => _steam.KnownAvatar(steamId);
+
+    // Someone with a hidden profile has no name here, except for themselves and staff who read player history
+    public bool IsHidden(string steamId) => _prefs.IsHidden(steamId) && !Staff && Viewer?.SteamId != steamId;
 
     public async Task<IActionResult> OnGetAsync()
     {

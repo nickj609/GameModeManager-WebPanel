@@ -98,8 +98,9 @@ public static class CommandCatalog
         ["freeze"] = new((s, a) => a.GetValueOrDefault("on") is "true" or "false" ? null : "Choose on or off."),
 
         // The answers to a setting's follow-up question: they name the changed settings in chat, as in game
-        ["end_round"] = new((s, a) => s.Rounds.CanEndRound ? null : "Ending this round would end the match."),
-        ["restart_match"] = new((s, a) => null),
+        ["end_round"] = new((s, a) => TextProblem(a.GetValueOrDefault("settings"), 128, "The setting", allowEmpty: true)
+            ?? (s.Rounds.CanEndRound ? null : "Ending this round would end the match.")),
+        ["restart_match"] = new((s, a) => TextProblem(a.GetValueOrDefault("settings"), 128, "The setting", allowEmpty: true)),
 
         // Rotation
         ["set_rotation"] = new((s, a) => RotationKeys.TryGetValue(a.GetValueOrDefault("key") ?? "", out var valid) && valid(s.Rotation, a.GetValueOrDefault("value") ?? "")
@@ -117,8 +118,9 @@ public static class CommandCatalog
                 return "Type a command.";
             if (line.Length > 512 || line.Contains('\n') || line.Contains('\r'))
                 return "One command, up to 512 characters.";
-            string first = line.Split(' ', ';')[0].ToLowerInvariant();
-            if (ConsoleBlocked.Contains(first) || line.Contains("rcon_password", StringComparison.OrdinalIgnoreCase))
+            // Anywhere in the line, as ; runs several commands. This stops slips, not someone set on it: the console flag is
+            // full control of the server (it can run cfg files and aliases)
+            if (line.Split(new[] { ' ', ';', '"', '\t' }).Any(word => ConsoleBlocked.Contains(word.ToLowerInvariant())) || line.Contains("rcon_password", StringComparison.OrdinalIgnoreCase))
                 return "The panel doesn't send commands that show or change the server's passwords.";
             return s.Console.Available ? null : s.Console.Reason ?? "The console isn't available on this server.";
         }),
@@ -231,7 +233,7 @@ public static class CommandCatalog
         return null;
     }
 
-    public static bool Exists(string name) => Commands.ContainsKey(name);
+    public static bool Exists(string? name) => name != null && Commands.ContainsKey(name);
 
 
     public static string? Check(string name, StatusSnapshot status, Dictionary<string, string> args) =>
@@ -343,7 +345,27 @@ public sealed class CommandService
         string? refused = CommandCatalog.Check(name, view.Status, args);
         if (refused != null)
             return new CommandResult(false, refused);
+        if (name == "moderate" && !access.PanelAdmin && await TargetProblemAsync(connection, user, access, args) is string protectedTarget)
+            return new CommandResult(false, protectedTarget);
 
         return await connection.RunAsync(name, args, user.SteamId, user.Name);
+    }
+
+    private static readonly HashSet<string> Punishments = new() { "ban", "mute", "gag", "silence", "warn", "kick" };
+    private static readonly HashSet<string> Pardons = new() { "unban", "unmute", "ungag", "unsilence" };
+
+    // The game runs these as the server console, which no immunity stops, so it's checked here, as in game: nobody acts on an
+    // admin with a higher immunity. And nobody lifts their own punishment. Panel admins may do both.
+    private static async Task<string?> TargetProblemAsync(AgentConnection connection, PanelUser user, Access access, Dictionary<string, string> args)
+    {
+        string action = args.GetValueOrDefault("action") ?? "", target = args.GetValueOrDefault("steamid") ?? "";
+        if (Pardons.Contains(action) && target == user.SteamId)
+            return "You can't lift your own punishment. Another admin can.";
+        if (!Punishments.Contains(action) || target == user.SteamId)
+            return null;
+        int? immunity = await AccessService.ImmunityAsync(connection, target, user);
+        return immunity == null ? "The server couldn't say whether they're an admin. Try again."
+            : immunity > access.Immunity ? "They're an admin with a higher immunity than yours."
+            : null;
     }
 }

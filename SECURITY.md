@@ -22,13 +22,14 @@ We appreciate your help in keeping the GameModeManager Panel secure!
 
 ## How the panel is built to be safe
 - **No open ports.** The panel and GameModeManager both connect *out* to Cloudflare. Nothing on your home network or the game host listens to the internet, and RCON is never reached from outside.
-- **Steam sign-in.** No passwords are stored. Panel admins are listed in `panel.json`; everyone else gets only what their admin flags allow on each server, checked again on the game server.
+- **Steam sign-in.** No passwords are stored. Panel admins are listed in `panel.json`; everyone else gets only what their admin flags allow on each server, which the panel asks that server for.
+- **The panel is trusted.** A game server checks that a command is valid, not who sent it, so anyone who takes over the panel controls every server connected to it. Keep it updated, keep panel admins few, and set `Panel.Console` to `false` in GameModeManager.json on servers that don't need the web console.
 - **Each game server has its own token**, stored only as a hash. For an extra lock, game servers can get their own address behind a Cloudflare Access service token that browsers can't pass.
 - **A strict Content Security Policy** (no inline scripts or styles) and anti-forgery checks on every form.
 - **An audit log** of every sign-in, refusal and command.
 
 ### Additional Information
 > [!CAUTION]
-> Keep the panel's `data` folder private (`chmod 700` on Linux) and never put `panel-secrets.json` in git. Anyone with a server's token (and the Cloudflare service token, if you use one) can pose as that server. If one leaks, make a new token in **Site settings → Servers** and a new service token in Cloudflare.
+> Keep the panel's `data` folder private (`chmod 700` on Linux) and never put `panel-secrets.json` in git. Anyone with a server's token (and the Cloudflare service token, if you use one) can pose as that server. If one leaks, make a new token in **Site settings → Servers** (that also closes the old token's connection) and a new service token in Cloudflare.
 
 Never run the panel in Development mode behind the tunnel: its sign-in button skips Steam.
