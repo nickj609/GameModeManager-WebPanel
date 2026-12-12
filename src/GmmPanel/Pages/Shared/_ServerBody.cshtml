@@ -26,6 +26,9 @@
         .ToList();
     var events = view.Events;
 
+    // Who a change of map or mode moves, for its confirmation
+    string moves = s == null ? "" : $"{Label(view.Name)}: {(s.Players > 0 ? N(s.Players, "{0} player moves now.", "{0} players move now.") : T("nobody is playing."))}";
+
     string Applies(string applies) => applies switch
     {
         "round" => "Applies next round",
@@ -163,11 +166,11 @@
                             <select name="map" aria-label="Map" @disabled>
                                 @foreach (NamedItem map in maps)
                                 {
-                                    <option value="@map.Name" selected="@(map.Name == s.Map.Name)">@map.Label@(currentMode?.Maps.Contains(map.Name) == true ? "" : " (other mode)")</option>
+                                    <option value="@map.Name" selected="@(map.Name == s.Map.Name)" data-label="@map.Label">@map.Label@(currentMode?.Maps.Contains(map.Name) == true ? "" : " (other mode)")</option>
                                 }
                             </select>
                             <button type="submit" name="command" value="change_map" class="primary" @disabled
-                                    data-confirm="Players are moved to the new map straight away." data-confirm-title="Change the map now?" data-confirm-yes="Change now">Change now</button>
+                                    data-confirm="@moves" data-confirm-title="@T("Change to {0}?")" data-confirm-from="map" data-confirm-yes="@T("Change now")">@T("Change now")</button>
                             <button type="submit" name="command" value="set_next_map" @disabled>Set next</button>
                             <button type="submit" name="command" value="start_vote" @(live && s.Votes.CanStart ? "" : "disabled") title="@(s.Votes.Unavailable ?? "Players vote yes or no on this map")">Vote</button>
                         </div>
@@ -201,11 +204,11 @@
                             <select name="mode" aria-label="Mode" @disabled>
                                 @foreach (ModeInfo mode in s.Modes)
                                 {
-                                    <option value="@mode.Name" selected="@(mode.Name == s.Mode.Name)">@mode.Label</option>
+                                    <option value="@mode.Name" selected="@(mode.Name == s.Mode.Name)" data-label="@mode.Label">@mode.Label</option>
                                 }
                             </select>
                             <button type="submit" name="command" value="change_mode" class="primary" @disabled
-                                    data-confirm="The mode and the map change straight away." data-confirm-title="Change the mode now?" data-confirm-yes="Change now">Change now</button>
+                                    data-confirm="@moves @T("The map changes too.")" data-confirm-title="@T("Change to {0}?")" data-confirm-from="mode" data-confirm-yes="@T("Change now")">@T("Change now")</button>
                             <button type="submit" name="command" value="set_next_mode" @disabled>Set next</button>
                             <button type="submit" name="command" value="start_vote" @(live && s.Votes.CanStart ? "" : "disabled") title="@(s.Votes.Unavailable ?? "Players vote yes or no on this mode")">Vote</button>
                         </div>

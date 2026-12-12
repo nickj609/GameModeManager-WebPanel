@@ -442,5 +442,11 @@
   "Selected": "Kiválasztva",
   "Current": "Aktuális",
   "Select {0}": "{0} kiválasztása",
-  "Manage, Admin and Moderate work on this server": "A Kezelés, Admin és Moderálás ezen a szerveren dolgozik"
+  "Manage, Admin and Moderate work on this server": "A Kezelés, Admin és Moderálás ezen a szerveren dolgozik",
+  "Change to {0}?": "Váltás erre: {0}?",
+  "Change now": "Váltás most",
+  "{0} player moves now.": "{0} játékos most átkerül.",
+  "{0} players move now.": "{0} játékos most átkerül.",
+  "nobody is playing.": "senki sem játszik.",
+  "The map changes too.": "A pálya is változik."
 }

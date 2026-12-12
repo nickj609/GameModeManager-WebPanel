@@ -442,5 +442,11 @@
   "Selected": "Izvēlēts",
   "Current": "Pašreizējais",
   "Select {0}": "Izvēlēties {0}",
-  "Manage, Admin and Moderate work on this server": "Pārvaldīt, Admin un Moderēt strādā ar šo serveri"
+  "Manage, Admin and Moderate work on this server": "Pārvaldīt, Admin un Moderēt strādā ar šo serveri",
+  "Change to {0}?": "Mainīt uz {0}?",
+  "Change now": "Mainīt tagad",
+  "{0} player moves now.": "Tagad pāriet spēlētāji: {0}.",
+  "{0} players move now.": "Tagad pāriet spēlētāji: {0}.",
+  "nobody is playing.": "neviens nespēlē.",
+  "The map changes too.": "Mainās arī karte."
 }

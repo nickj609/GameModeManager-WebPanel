@@ -442,5 +442,11 @@
   "Selected": "Wybrany",
   "Current": "Bieżący",
   "Select {0}": "Wybierz {0}",
-  "Manage, Admin and Moderate work on this server": "Zarządzaj, Admin i Moderuj działają na tym serwerze"
+  "Manage, Admin and Moderate work on this server": "Zarządzaj, Admin i Moderuj działają na tym serwerze",
+  "Change to {0}?": "Zmienić na {0}?",
+  "Change now": "Zmień teraz",
+  "{0} player moves now.": "Teraz przejdą gracze: {0}.",
+  "{0} players move now.": "Teraz przejdą gracze: {0}.",
+  "nobody is playing.": "nikt nie gra.",
+  "The map changes too.": "Zmieni się też mapa."
 }

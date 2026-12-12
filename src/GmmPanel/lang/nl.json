@@ -442,5 +442,11 @@
   "Selected": "Gekozen",
   "Current": "Huidig",
   "Select {0}": "{0} kiezen",
-  "Manage, Admin and Moderate work on this server": "Beheren, Admin en Modereren werken op deze server"
+  "Manage, Admin and Moderate work on this server": "Beheren, Admin en Modereren werken op deze server",
+  "Change to {0}?": "Wisselen naar {0}?",
+  "Change now": "Nu wisselen",
+  "{0} player moves now.": "{0} speler gaat nu mee.",
+  "{0} players move now.": "{0} spelers gaan nu mee.",
+  "nobody is playing.": "er speelt niemand.",
+  "The map changes too.": "De map verandert ook."
 }
