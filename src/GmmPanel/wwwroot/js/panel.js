@@ -1,6 +1,6 @@
 // The panel's only script besides htmx. No inline scripts anywhere, so the Content-Security-Policy can forbid them.
 //  1. Send the antiforgery token with every htmx request, and show refused requests as toasts.
-//  2. The server page's sections (the rail on the left), kept across the 5-second refresh.
+//  2. The staff pages' sections (the sidebar, or tabs), kept across the 5-second refresh.
 //  2a. What's picked but not sent, and the focus, kept across that refresh.
 //  2b. Questions in the in-game menus' style instead of the browser's confirm(): a button's data-confirm asks first, a
 //      setting that turns on sv_cheats warns, and after a setting change GameModeManager's follow-up is asked
@@ -155,7 +155,7 @@
     // An open question or dropdown: the update waits (the page keeps its old revision, so the next poll brings it)
     function holdSwap() {
         var question = document.getElementById("dlg");
-        if (question && question.open || serverBody().querySelector(".rail.open")) return true;   // .rail.open: the phone's section picker
+        if (question && question.open) return true;
         try { return !!serverBody().querySelector("select:open"); } catch (e) { return false; }   // Older browsers don't know :open
     }
 

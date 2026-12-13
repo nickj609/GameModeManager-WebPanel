@@ -345,9 +345,7 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 :root[data-scenery=""] .frame::before, :root[data-scenery=""] .frame::after { content: none; }
 :root[data-scenery=""] .shell { padding-top: var(--top-height); padding-bottom: calc(var(--foot-height) + 24px); }
 
-.title-row { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
 .page-title { margin: 0 0 16px; }
-.title-row .page-title { margin: 0; }
 /* Every page's label above its title, a trail (Servers › Manage game) or one word (Rules): in the accent, as in the
    game's menus; a trail's links in the same colour, brighter on hover */
 .eyebrow { font-size: 13px; color: var(--accent-text); font-weight: 600; }
@@ -1759,7 +1757,6 @@ label.check.feature-check > span { display: flex; flex-direction: column; gap: 3
 label.check.feature-check b { color: var(--title); font-size: 14px; font-weight: 600; }
 label.check.feature-check small { color: var(--muted); font-size: 13px; line-height: 1.4; font-weight: 500; }
 img.foot-logo { height: 22px; max-width: 160px; object-fit: contain; display: block; }   /* The owner's logo picture, small */
-/* A server's page: the crumbs, and Game | Server at the right (the header has one Server item for both) */
 /* Site settings → Backgrounds: each one's display name beside it */
 .bg-row .bg-rename { display: flex; gap: 6px; align-items: center; margin-left: auto; }
 .bg-row .bg-rename input { width: 200px; }
