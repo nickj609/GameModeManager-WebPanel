@@ -1,7 +1,9 @@
 @page "/u/{steamId}"
 @model PublicProfileModel
 @{
-    ViewData["Scenery"] = "dust";
+    // The background they picked on My profile, else the dust
+    ViewData["Scenery"] = Model.Background != null ? "player" : "dust";
+    ViewData["PlayerBackground"] = Model.Background;
     ViewData["Title"] = Model.Hidden ? T("Private profile") : Model.Name;
     // The link preview: their play time, with their Steam picture
     if (!Model.Hidden && Model.Record != null) ViewData["Description"] = Format.Hours(Model.Played);

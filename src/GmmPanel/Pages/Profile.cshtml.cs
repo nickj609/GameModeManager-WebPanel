@@ -26,9 +26,11 @@ public class ProfileModel : PanelPage
     private readonly Discord _discord;
     private readonly AuditLog _audit;
     private readonly UserPrefs _prefs;
+    private readonly Backgrounds _backgrounds;
 
-    public ProfileModel(PublicData data, PanelStore store, Tickets tickets, History history, Discord discord, AuditLog audit, UserPrefs prefs)
+    public ProfileModel(PublicData data, PanelStore store, Tickets tickets, History history, Discord discord, AuditLog audit, UserPrefs prefs, Backgrounds backgrounds)
     {
+        _backgrounds = backgrounds;
         _prefs = prefs;
         _data = data;
         _store = store;
@@ -74,6 +76,21 @@ public class ProfileModel : PanelPage
         TempData["Sent"] = hide ? T("Your public profile is hidden.") : T("Your public profile is visible again.");
         return RedirectToPage();
     }
+
+    // What's behind their public profile: one of the panel's backgrounds, or null for the dust
+    public List<Background> BackgroundChoices => _backgrounds.Own();
+    public Background? Background => _backgrounds.Get(_prefs.Background(Admin.SteamId));
+
+    public IActionResult OnPostBackground(string? background)
+    {
+        background ??= "";
+        if (background.Length > 0 && _backgrounds.Get(background) == null)
+            return BadRequest();
+        _prefs.SetBackground(Admin.SteamId, background);
+        TempData["Sent"] = T("Profile background saved.");
+        return RedirectToPage();
+    }
+
     public string? Avatar { get; private set; }
 
     // Their Discord username, shown on their profile card (and to staff on their player page). Empty removes it.

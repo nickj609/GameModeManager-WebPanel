@@ -119,7 +119,7 @@ Everything is in the `data` folder next to the program. Keep it private (`chmod 
 | `tickets.json` | Ban appeals and player reports, with staff's comments | 365 days after they're answered |
 | `logs/` | The panel's own log, one file a day | 14 days |
 | `discord.json` | The Discord webhook and what to post | Always |
-| `users.json` | What people set about themselves (their Discord username, a hidden profile) | Always |
+| `users.json` | What people set about themselves (their Discord username, a hidden profile, a profile background) | Always |
 | `backgrounds/`, `maps/`, `branding/` | Your backgrounds, map pictures and logo | Always |
 
 Visitors see only the graphs and who's on now (names, no SteamIDs). The **Privacy** page, linked in the footer, tells players what's kept about them, using your Retention settings.

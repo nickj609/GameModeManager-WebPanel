@@ -817,6 +817,7 @@
     // Like CS2's menu, a server's page shows the scene of the map it's playing: the background named after it. Null: none
     function resolve() {
         if (scenery === "pick") return find(choice) || find(bg.dataset.default || "");
+        if (scenery === "player") return choices[0] || null;   // A profile: the one its player picked
         if (scenery !== "map") return null;
         var onScreen = document.querySelector(".info-banner[data-map]");
         var map = ((onScreen && onScreen.dataset.map) || "").toLowerCase();
@@ -835,7 +836,7 @@
         still.hidden = kind !== "still";
         video.hidden = kind !== "video";
         if (kind === "still") still.style.backgroundImage = 'url("' + next.url + '")';
-        save("gmm.bg.shown." + scenery, kind === "still" ? next.url : "");   // appearance.js preloads it on the next page like this
+        if (scenery !== "player") save("gmm.bg.shown." + scenery, kind === "still" ? next.url : "");   // appearance.js preloads it on the next page like this
         if (kind === "video") {
             video.src = next.url;
         } else {

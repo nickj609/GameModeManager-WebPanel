@@ -16,9 +16,11 @@ public class PublicProfileModel : PanelPage
     private readonly History _history;
     private readonly SteamProfile _steam;
     private readonly UserPrefs _prefs;
+    private readonly Backgrounds _backgrounds;
 
-    public PublicProfileModel(History history, SteamProfile steam, UserPrefs prefs)
+    public PublicProfileModel(History history, SteamProfile steam, UserPrefs prefs, Backgrounds backgrounds)
     {
+        _backgrounds = backgrounds;
         _history = history;
         _steam = steam;
         _prefs = prefs;
@@ -31,6 +33,7 @@ public class PublicProfileModel : PanelPage
     public string Name { get; private set; } = "";
     public string? Avatar { get; private set; }
     public bool Hidden { get; private set; }
+    public Background? Background { get; private set; }   // Their pick from My profile; null: the dust
     public bool Own => Viewer?.SteamId == SteamId;
     public (string Server, DateTimeOffset Since)? Online { get; private set; }
     public long Played { get; private set; }
@@ -56,6 +59,7 @@ public class PublicProfileModel : PanelPage
         if (Hidden)
             return Page();
 
+        Background = _backgrounds.Get(_prefs.Background(SteamId));
         Online = _history.OnlineNow(SteamId);
         if (Record != null)
         {

@@ -451,5 +451,9 @@
   "Vote running": "Идёт голосование",
   "Staff notes": "Заметки команды",
   "Only staff see these": "Видны только команде",
-  "Recent chat": "Недавний чат"
+  "Recent chat": "Недавний чат",
+  "Profile background": "Фон профиля",
+  "Change": "Изменить",
+  "Profile background saved.": "Фон профиля сохранён.",
+  "Everyone sees it on your public profile.": "Его видят все в вашем публичном профиле."
 }

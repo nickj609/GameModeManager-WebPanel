@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace GmmPanel.Data;
 
 // What people set about themselves (data/users.json, by SteamID): their Discord username, shown on their profile card and,
-// for staff, on their player page; and whether their public profile (/u/<steamid>) is hidden. Nobody else can change them.
+// for staff, on their player page; whether their public profile (/u/<steamid>) is hidden, and the background everyone sees on it. Nobody else can change them.
 public sealed class UserPrefs
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
@@ -28,7 +28,17 @@ public sealed class UserPrefs
     {
         public string Discord { get; set; } = "";
         public bool Hidden { get; set; }        // Their public profile shows only that it's private (staff still see everything)
+        public string Background { get; set; } = "";   // Behind their public profile: a Background's Id; empty is the dust
     }
+
+    // The background they picked, or empty. The picture may be gone since: look it up before showing it
+    public string Background(string steamId)
+    {
+        lock (_lock)
+            return _users.TryGetValue(steamId, out Prefs? prefs) ? prefs.Background : "";
+    }
+
+    public void SetBackground(string steamId, string id) => Change(steamId, prefs => prefs.Background = id);
 
     public bool IsHidden(string steamId)
     {
@@ -58,7 +68,7 @@ public sealed class UserPrefs
             if (!_users.TryGetValue(steamId, out Prefs? prefs))
                 _users[steamId] = prefs = new Prefs();
             change(prefs);
-            if (prefs.Discord.Length == 0 && !prefs.Hidden)
+            if (prefs.Discord.Length == 0 && !prefs.Hidden && prefs.Background.Length == 0)
                 _users.Remove(steamId);
             File.WriteAllText(_path + ".tmp", JsonSerializer.Serialize(_users, Json));
             File.Move(_path + ".tmp", _path, overwrite: true);

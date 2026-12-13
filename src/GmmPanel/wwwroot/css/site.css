@@ -487,7 +487,7 @@ button, .button {
 }
 button:hover, .button:hover { background: var(--button-hover); text-decoration: none; }
 /* A faint top highlight, so grey buttons stand off the glass without an outline */
-button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.tab):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick):not(.swatch),
+button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.tab):not(.scene-pick):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick):not(.swatch),
 a.button:not(.primary):not(.danger) { box-shadow: inset 0 1px 0 rgb(var(--ink) / 0.102), 0 1px 2px rgb(0 0 0 / calc(0.4 * var(--shadow))); }
 button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible, summary:focus-visible,
 [tabindex]:not(main):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -1702,7 +1702,7 @@ a.live-name { color: inherit; text-decoration: none; } a.live-name:hover { color
 :root[data-theme="light"] .con-field:focus-within { border-color: var(--focus); }
 :root[data-theme="light"] .con-key { border-color: rgb(0 0 0 / 0.16); }
 /* Grey buttons: a soft shadow instead of the dark look's top highlight */
-:root[data-theme="light"] button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.tab):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick):not(.swatch),
+:root[data-theme="light"] button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.tab):not(.scene-pick):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick):not(.swatch),
 :root[data-theme="light"] a.button:not(.primary):not(.danger),
 :root[data-theme="light"] button.danger { box-shadow: 0 1px 2px rgb(0 0 0 / 0.16), inset 0 0 0 1px rgb(0 0 0 / 0.08); }
 :root[data-theme="light"] .switch:not(.on)::after { box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); }
@@ -2197,3 +2197,12 @@ input[type="range"] { min-height: 24px; }
 	.staff .me-tiles .stat-tile b { font-size: 18px; white-space: nowrap; }
 }
 .server-tag { display: inline-flex; align-items: center; }
+/* My profile → Profile background: the pictures to choose from */
+.scene-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; max-height: min(60vh, 520px); padding: 16px 20px; overflow-y: auto; }
+.scene-pick { display: flex; flex-direction: column; gap: 4px; padding: 4px; border: 2px solid transparent; border-radius: 6px; background: var(--row); color: var(--text); font-size: 14px; text-align: left; cursor: pointer; }
+.scene-pick:hover { background: var(--row-on); color: var(--title); }
+.scene-pick[aria-pressed="true"] { border-color: var(--accent); color: var(--bright); }
+.scene-pick > span:last-child { padding: 0 4px 4px; overflow-wrap: anywhere; }
+.scene-pic { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; background: var(--row); pointer-events: none; }
+.scene-pic.dust { background: radial-gradient(circle at 70% 20%, color-mix(in srgb, var(--accent) 45%, #14110d), #0c0b0a 75%); }
+@media (max-width: 480px) { .scene-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; } }

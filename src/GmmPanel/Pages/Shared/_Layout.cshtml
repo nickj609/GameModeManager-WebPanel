@@ -19,12 +19,17 @@
     string path = Context.Request.Path.Value ?? "/";
     string title = ViewData["Title"] as string ?? "Servers";
     bool narrow = ViewData["Narrow"] as bool? == true;
-    // The background, for pages that ask for one: "map" (the server's map), "pick" (the viewer's own) or "dust". Others are plain
+    // The background, for pages that ask for one: "map" (the server's map), "pick" (the viewer's own), "player" (the one a player picked for their profile) or "dust". Others are plain
     string? scenery = ViewData["Scenery"] as string;
     // Changes with every build, so browsers fetch the new stylesheet and script after an update
     string Build = typeof(Program).Assembly.ManifestModule.ModuleVersionId.ToString("N")[..8];
     // CS2's menu scenes for everyone; the owner's other files for signed-in people, or everyone with Site settings' option
-    var backgrounds = scenery is null or "dust" ? new() : BackgroundFiles.Own().ToList();
+    var backgrounds = scenery switch
+    {
+        null or "dust" => new List<Background>(),
+        "player" => ViewData["PlayerBackground"] is Background theirs ? new() { theirs } : new(),
+        _ => BackgroundFiles.Own()
+    };
     string backgroundJson = JsonSerializer.Serialize(backgrounds, new JsonSerializerOptions(JsonSerializerDefaults.Web));
     var mine = me == null ? new List<ServerEntry>() : Store.Current.Servers.Where(server => me.CanUse(server.Name)).ToList();
     int online = mine.Count(server => Registry.Find(server.Name)?.Online == true);

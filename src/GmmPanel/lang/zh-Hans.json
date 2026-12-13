@@ -451,5 +451,9 @@
   "Vote running": "投票进行中",
   "Staff notes": "管理备注",
   "Only staff see these": "仅管理人员可见",
-  "Recent chat": "最近聊天"
+  "Recent chat": "最近聊天",
+  "Profile background": "个人资料背景",
+  "Change": "更改",
+  "Profile background saved.": "个人资料背景已保存。",
+  "Everyone sees it on your public profile.": "所有人都能在你的公开资料中看到。"
 }
