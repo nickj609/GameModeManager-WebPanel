@@ -445,5 +445,8 @@
   "You haven't played here yet.": "Você ainda não jogou aqui.",
   "Tools": "Ferramentas",
   "Switch server": "Trocar de servidor",
-  "{0} open": "{0} abertos"
+  "{0} open": "{0} abertos",
+  "Paused": "Pausado",
+  "Pauses next round": "Pausa na próxima rodada",
+  "Vote running": "Votação em andamento"
 }

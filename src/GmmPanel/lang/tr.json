@@ -445,5 +445,8 @@
   "You haven't played here yet.": "Burada henüz oynamadın.",
   "Tools": "Araçlar",
   "Switch server": "Sunucu değiştir",
-  "{0} open": "{0} açık"
+  "{0} open": "{0} açık",
+  "Paused": "Duraklatıldı",
+  "Pauses next round": "Sonraki rauntta duraklar",
+  "Vote running": "Oylama sürüyor"
 }

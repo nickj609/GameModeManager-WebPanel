@@ -445,5 +445,8 @@
   "You haven't played here yet.": "Вы здесь ещё не играли.",
   "Tools": "Инструменты",
   "Switch server": "Сменить сервер",
-  "{0} open": "Открыто: {0}"
+  "{0} open": "Открыто: {0}",
+  "Paused": "Пауза",
+  "Pauses next round": "Пауза в следующем раунде",
+  "Vote running": "Идёт голосование"
 }

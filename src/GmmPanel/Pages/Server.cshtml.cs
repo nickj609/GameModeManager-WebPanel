@@ -15,14 +15,12 @@ public class ServerModel : PanelPage
     private readonly PanelStore _store;
     private readonly AgentRegistry _registry;
     private readonly CommandService _commands;
-    private readonly MapPictures _maps;
 
-    public ServerModel(PanelStore store, AgentRegistry registry, CommandService commands, MapPictures maps)
+    public ServerModel(PanelStore store, AgentRegistry registry, CommandService commands)
     {
         _store = store;
         _registry = registry;
         _commands = commands;
-        _maps = maps;
     }
 
     [BindProperty(SupportsGet = true)]
@@ -37,9 +35,6 @@ public class ServerModel : PanelPage
     public string Address => $"/servers/{Uri.EscapeDataString(View.Name)}{(IsAdmin ? "/admin" : "")}";
 
     public ServerView View { get; private set; } = null!;
-
-    // The map's picture for the header's square (data/maps), else null (the crosshair)
-    public string? ArtFor(string map) => _maps.UrlFor(map);
 
     // The viewer's admin flags on this server: which sections and rows the page shows
     public Access Access { get; private set; } = Access.Visitor;

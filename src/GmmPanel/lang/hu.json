@@ -445,5 +445,8 @@
   "You haven't played here yet.": "Még nem játszottál itt.",
   "Tools": "Eszközök",
   "Switch server": "Szerver váltása",
-  "{0} open": "{0} nyitott"
+  "{0} open": "{0} nyitott",
+  "Paused": "Szünetel",
+  "Pauses next round": "Szünet a következő körben",
+  "Vote running": "Szavazás folyik"
 }

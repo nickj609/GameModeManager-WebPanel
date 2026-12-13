@@ -445,5 +445,8 @@
   "You haven't played here yet.": "You haven't played here yet.",
   "Tools": "Tools",
   "Switch server": "Switch server",
-  "{0} open": "{0} open"
+  "{0} open": "{0} open",
+  "Paused": "Paused",
+  "Pauses next round": "Pauses next round",
+  "Vote running": "Vote running"
 }

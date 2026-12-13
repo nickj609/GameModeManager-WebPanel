@@ -445,5 +445,8 @@
   "You haven't played here yet.": "Je hebt hier nog niet gespeeld.",
   "Tools": "Hulpmiddelen",
   "Switch server": "Andere server",
-  "{0} open": "{0} open"
+  "{0} open": "{0} open",
+  "Paused": "Gepauzeerd",
+  "Pauses next round": "Pauze volgende ronde",
+  "Vote running": "Stemming bezig"
 }

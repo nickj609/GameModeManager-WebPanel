@@ -445,5 +445,8 @@
   "You haven't played here yet.": "你还没有在这里玩过。",
   "Tools": "工具",
   "Switch server": "切换服务器",
-  "{0} open": "{0} 个待处理"
+  "{0} open": "{0} 个待处理",
+  "Paused": "已暂停",
+  "Pauses next round": "下回合暂停",
+  "Vote running": "投票进行中"
 }

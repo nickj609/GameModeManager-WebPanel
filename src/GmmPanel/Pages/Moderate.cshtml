@@ -9,13 +9,6 @@
     // Writes the viewer's flags allow (the plugins' own command flags)
 }
 <div id="mod-body" data-tabkey="gmm.tab.mod">
-    <div class="title-row">
-        <div class="page-title">
-            <div class="eyebrow"><a href="/">@T("Servers")</a> &rsaquo; @T("Moderate")</div>
-            <h1>@T("Moderate")</h1>
-        </div>
-    </div>
-
     @if (Model.View == null)
     {
         <p class="note">No servers yet.</p>
@@ -32,10 +25,6 @@
         {
             <p class="note">@Label(server)'s GameModeManager is too old for this panel: update it.</p>
         }
-        else
-        {
-            <p class="note">The lists come from each plugin's own database, and changes use its own commands. Every change is in the audit log.</p>
-        }
         <div class="manage one">
             <div class="panes">
                 @foreach (var tab in Model.Shown)
@@ -43,7 +32,7 @@
                     var found = Model.Find(tab);
                     <section class="pane @(tab.Id == "bans" ? "on" : "")" data-pane="@tab.Id" data-load="@(found is { Source.Available: true, List: not null } ? "1" : null)">
                         @* The server's own lists say whose database they read (the panel's own lists cover every server) *@
-                        <div class="pane-head"><span class="crumb">@tab.Group &rsaquo; @(found?.Source.Name ?? Label(server))@(found is { } src && src.Source.Id != GmmPanel.Data.PanelLists.Id ? $" · {Label(server)}" : "")</span><h2>@tab.Label</h2></div>
+                        <div class="pane-head"><h1>@T(tab.Label)</h1><span class="crumb">@(found?.Source.Name ?? Label(server))@(found is { } src && src.Source.Id != GmmPanel.Data.PanelLists.Id ? $" · {Label(server)}" : "")</span></div>
                         @if (found is not { } f || f.List == null)
                         {
                             <div class="empty">@(found is { } nf && !nf.Source.Available ? nf.Source.Reason ?? $"{nf.Source.Name}'s data can't be read." : !Model.View.Online ? $"{Label(server)} isn't connected: this list comes back when it is." : tab.Empty)</div>

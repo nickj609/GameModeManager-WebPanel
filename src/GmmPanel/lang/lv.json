@@ -445,5 +445,8 @@
   "You haven't played here yet.": "Tu šeit vēl neesi spēlējis.",
   "Tools": "Rīki",
   "Switch server": "Mainīt serveri",
-  "{0} open": "{0} atvērti"
+  "{0} open": "{0} atvērti",
+  "Paused": "Pauzēts",
+  "Pauses next round": "Pauze nākamajā raundā",
+  "Vote running": "Notiek balsojums"
 }

@@ -438,7 +438,7 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 .pane.on { display: block; }
 .pane-head { margin: 0 0 12px; }
 .pane-head .crumb { font-size: 13px; color: var(--muted); }
-.pane-head h2 { margin: 2px 0 0; font-family: var(--font-title); font-size: 26px; font-weight: 700; color: var(--title); }
+.pane-head h1, .pane-head h2 { margin: 2px 0 0; font-family: var(--font-title); font-size: 26px; font-weight: 700; color: var(--title); }
 .group-title { font-size: 13px; color: var(--accent-text); font-weight: 600; margin: 16px 0 6px; }
 .danger-zone { margin-top: 18px; padding-top: 4px; border-top: 1px solid color-mix(in srgb, var(--bad) 30%, transparent); }
 .foot { color: var(--muted); font-size: 13px; margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
@@ -1935,7 +1935,7 @@ th[aria-sort="ascending"] .th-sort .ic { transform: rotate(180deg); }
 /* The staff player page: the SteamID on its own line under the name */
 .profile-id { display: flex; align-items: center; gap: 2px; margin: -2px 0 8px; color: var(--muted); font-size: 13px; }
 /* Manage: the offline banner sits 20px under the server card, like the other major blocks */
-.info-banner + .banner, .info-banner + .note { margin-top: 20px; }
+.info-banner + .banner, .server-bar + .banner, .server-bar + .note, .info-banner + .note { margin-top: 20px; }
 /* Tasks: one form, not a box per group of fields (the boxes are the settings rows' look elsewhere) */
 .task-form .site-grid { background: none; padding: 0; }
 .task-form .site-grid + .site-grid { margin-top: 16px; }
@@ -2169,4 +2169,11 @@ input[type="range"] { min-height: 24px; }
 	.staff .frame-body { padding: 20px 0 20px 28px; }
 	.staff .staff-links.in-drawer { display: none; }
 }
+/* The server on its pages, in one line: what it's doing now. On phones without the buttons (the menu and the server's page have them) */
+.server-bar, .server-facts { display: flex; align-items: center; gap: 4px 16px; }
+.server-facts { flex: 1; min-width: 0; flex-wrap: wrap; }
+.server-bar { min-height: 44px; padding: 6px 12px; border-radius: 5px; background: var(--row); color: var(--soft); font-size: 14px; }
+.server-name { font-weight: 600; color: var(--bright); }
+.server-bar-actions { display: flex; gap: 8px; }
+@media (max-width: 640px) { .server-bar-actions { display: none; } }
 @media (min-width: 2200px) { .staff .staff-side { height: calc(100vh / 1.06 - var(--top-height) - var(--foot-height)); } }

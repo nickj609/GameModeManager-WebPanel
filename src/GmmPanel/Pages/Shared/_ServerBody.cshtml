@@ -36,46 +36,31 @@
      hx-trigger="every 5s, refresh from:body delay:700ms"
      hx-swap="outerHTML">
 
-    @* The header, as on Details: the map in a square, the server and what it's doing, then Connect and Details together *@
-    <div class="spot-banner info-banner">
-        <partial name="_MapSquare" model="@((s == null ? null : Model.ArtFor(s.Map.Name), s?.Map.Label ?? ""))" />
-        <div class="spot-title">
-            <small><span class="ind @(view.Online ? "ok" : "bad")">@(view.Online ? $"Online for {Format.Span(DateTimeOffset.UtcNow - (view.OnlineSince ?? DateTimeOffset.UtcNow))}" : "Offline")</span></small>
-            <h1>@Label(view.Name)</h1>
-            @if (s?.Server?.Hostname is { Length: > 0 } host) { <div class="info-host">@host</div> }
-            @if (s != null)
-            {
-                @* The same on Manage Game and Manage Server: what the server is doing now *@
-                <div class="facts">
-                    <span><b>@s.Mode.Label</b></span>
-                    <span>@s.Map.Label@(s.NextMap != null ? $" · next {s.NextMap}" : "")</span>
-                    <span><b>@s.Players</b> / @s.MaxPlayers players</span>
-                </div>
-                <div class="facts">
-                    @switch (s.Rounds.Pause)
-                    {
-                        case "Paused": <span class="ind bad">Paused</span> break;
-                        case "Pending": <span class="ind warn">Pauses next round</span> break;
-                        default: <span class="ind ok">Match running</span> break;
-                    }
-                    @if (s.Warmup.Running) { <span class="ind warn">Warmup</span> }
-                    @if (s.VoteInProgress) { <span class="ind warn">Vote running</span> }
-                </div>
-            }
-            @* The address to paste into the console: click to copy *@
-            @if (view.Online && view.ConnectAddress is { } shown) { <button type="button" class="addr-copy" data-copy-text="@shown" title="@F("Copy {0}: paste it after connect in the game's console", shown)"><span class="mono">@shown</span><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }
+    @* One line: the server and what it's doing now. Its host name and address are on Details *@
+    <div class="server-bar">
+        <div class="server-facts">
+        <b class="server-name"><span class="ind @(view.Online ? "ok" : "bad")" title="@T(view.Online ? "Online" : "Offline")">@Label(view.Name)</span></b>
+        @if (s != null)
+        {
+            <span>@s.Mode.Label</span>
+            <span>@s.Map.Label@(s.NextMap != null ? $" · {F("next {0}", s.NextMap)}" : "")</span>
+            <span>@F("{0} / {1} players", s.Players, s.MaxPlayers)</span>
+            @if (s.Rounds.Pause == "Paused") { <span class="ind bad">@T("Paused")</span> }
+            else if (s.Rounds.Pause == "Pending") { <span class="ind warn">@T("Pauses next round")</span> }
+            @if (s.Warmup.Running) { <span class="ind warn">@T("Warmup")</span> }
+            @if (s.VoteInProgress) { <span class="ind warn">@T("Vote running")</span> }
+        }
         </div>
-        <div class="spot-actions">
-            @* As on the dashboard card: Connect is always there, greyed out with the reason when it can't join *@
+        <div class="server-bar-actions">
             @if (view.Online && view.ConnectAddress is { } address)
             {
-                <a class="button primary" href="steam://connect/@address" title="@F("Opens CS2 and joins {0}", address)"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</a>
+                <a class="button small" href="steam://connect/@address" title="@F("Opens CS2 and joins {0}", address)">@T("Connect")</a>
             }
             else
             {
-                <span class="button primary disabled" title="@T(view.Online ? "The server didn't report its public address" : "The server is offline")"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</span>
+                <span class="button small disabled" title="@T(view.Online ? "The server didn't report its public address" : "The server is offline")">@T("Connect")</span>
             }
-            <a class="button" href="/server/@Uri.EscapeDataString(view.Name)"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>@T("Details")</a>
+            <a class="button small" href="/server/@Uri.EscapeDataString(view.Name)">@T("Details")</a>
         </div>
     </div>
 
@@ -83,12 +68,13 @@
     {
         <div class="banner">
             <svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg>
-            <span>@(view.OfflineSince == null ? "This server hasn't connected since the panel started." : $"Not connected since {Format.Ago(view.OfflineSince)}. Showing what it last reported; the controls come back when it reconnects.")</span>
+            <span>@(view.OfflineSince == null ? "This server hasn't connected since the panel started." : $"Disconnected {Format.Ago(view.OfflineSince)}. Showing what it last reported; the controls come back when it reconnects.")</span>
         </div>
     }
 
     @if (s == null)
     {
+        <div class="pane-head"><h1>@Label(view.Name)</h1></div>
         <p class="note">Turn on <code>Panel.Enabled</code> in its GameModeManager config and add its token to <code>panel-secrets.json</code>.</p>
     }
     else
@@ -105,7 +91,7 @@
                 @if (Allowed("maps"))
                 {
                 <section class="pane on" data-pane="maps">
-                    <div class="pane-head"><h2>Maps</h2></div>
+                    <div class="pane-head"><h1>@T("Maps")</h1></div>
                     <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                         <input type="hidden" name="kind" value="map">
                         <div class="row stack">
@@ -143,7 +129,7 @@
                 @if (Allowed("modes"))
                 {
                 <section class="pane" data-pane="modes">
-                    <div class="pane-head"><h2>Modes</h2></div>
+                    <div class="pane-head"><h1>@T("Modes")</h1></div>
                     <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                         <input type="hidden" name="kind" value="mode">
                         <div class="row stack">
@@ -175,7 +161,7 @@
                 @if (Allowed("settings"))
                 {
                 <section class="pane" data-pane="settings">
-                    <div class="pane-head"><h2>Settings</h2></div>
+                    <div class="pane-head"><h1>@T("Settings")</h1></div>
                     @if (s.Settings.Count == 0 && s.ValueSettings.Count == 0)
                     {
                         <div class="empty">No settings on this server.</div>
@@ -247,7 +233,7 @@
                 @if (Allowed("rounds"))
                 {
                 <section class="pane" data-pane="rounds">
-                    <div class="pane-head"><h2>Rounds</h2></div>
+                    <div class="pane-head"><h1>@T("Rounds")</h1></div>
                     <div class="row">
                         <span class="label">@(s.Rounds.MatchZyLive ? "Pause (through MatchZy)" : "Pause the match")
                             <small>@(s.Rounds.Pause == "Pending" ? "Waiting for freeze time" : "Starts in freeze time")</small></span>
@@ -323,7 +309,7 @@
                 @if (Allowed("actions"))
                 {
                 <section class="pane" data-pane="actions">
-                    <div class="pane-head"><h2>Actions</h2></div>
+                    <div class="pane-head"><h1>@T("Actions")</h1></div>
                     @if (s.Actions.Count == 0)
                     {
                         <div class="empty">No action cfgs on this server.</div>
@@ -353,7 +339,7 @@
                 @if (Allowed("warmup"))
                 {
                 <section class="pane" data-pane="warmup">
-                    <div class="pane-head"><h2>Warmup</h2></div>
+                    <div class="pane-head"><h1>@T("Warmup")</h1></div>
                     @if (!s.Warmup.Enabled)
                     {
                         <div class="empty">Warmup is turned off in GameModeManager's config.</div>
@@ -400,7 +386,7 @@
                 @if (Allowed("rotation"))
                 {
                 <section class="pane" data-pane="rotation">
-                    <div class="pane-head"><h2>Rotation</h2></div>
+                    <div class="pane-head"><h1>@T("Rotation")</h1></div>
                     <p class="note">Changes here last until the server restarts. GameModeManager.json keeps the defaults.</p>
                     @{
                         var toggles = new (string Key, string Label, string Hint, bool On)[]
@@ -472,7 +458,7 @@
                     @if (Allowed("matchzy"))
                     {
                     <section class="pane" data-pane="matchzy">
-                        <div class="pane-head"><h2>MatchZy</h2></div>
+                        <div class="pane-head"><h1>@T("MatchZy")</h1></div>
                         <div class="ind-row">
                             @if (mz.Live) { <span class="ind ok">Match live</span> }
                             else if (mz.Practice) { <span class="ind warn">Practice</span> }
@@ -552,7 +538,7 @@
                 @if (Allowed("events"))
                 {
                 <section class="pane" data-pane="events">
-                    <div class="pane-head"><h2>Recent events</h2></div>
+                    <div class="pane-head"><h1>@T("Recent events")</h1></div>
                     @if (events.Count == 0)
                     {
                         <div class="empty">Nothing yet. Mode changes, votes, settings and warmups show here.</div>
@@ -574,7 +560,7 @@
                 @if (Model.IsAdmin && Allowed("console"))
                 {
                     <section class="pane" data-pane="console">
-                        <div class="pane-head"><h2>Console</h2></div>
+                        <div class="pane-head"><h1>@T("Console")</h1></div>
                         @if (!s.Console.Available)
                         {
                             <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@(s.Console.Reason ?? "The console isn't available on this server.")</span></div>

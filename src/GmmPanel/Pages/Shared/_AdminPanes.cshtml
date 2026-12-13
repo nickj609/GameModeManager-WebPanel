@@ -13,7 +13,7 @@
 
 @* ---------- Server ---------- *@
 <section class="pane on" data-pane="server">
-    <div class="pane-head"><h2>Server</h2></div>
+    <div class="pane-head"><h1>@T("Server")</h1></div>
     @if (s.Server == null)
     {
         <div class="empty">@Outdated</div>
@@ -62,7 +62,7 @@
     var others = s.Integrations.Where(i => s.Plugins == null || !s.Plugins.Any(p => IntegrationFor(p) == i)).ToList();
 }
 <section class="pane" data-pane="plugins">
-    <div class="pane-head"><h2>Plugins</h2></div>
+    <div class="pane-head"><h1>@T("Plugins")</h1></div>
     @if (s.Plugins == null)
     {
         <div class="empty">@Outdated</div>

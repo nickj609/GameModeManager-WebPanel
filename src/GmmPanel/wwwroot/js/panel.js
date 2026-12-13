@@ -99,7 +99,7 @@
             link.classList.toggle("on", on);
             if (on) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
         });
-        if (location.hash !== "#" + name) history.replaceState(history.state, "", location.pathname + "#" + name);
+        if (location.hash !== "#" + name) window.history.replaceState(window.history.state, "", location.pathname + "#" + name);
     }
 
     // ---------- 2a. A live update keeps what's picked but not sent ----------
@@ -1215,6 +1215,8 @@
             while (toasts.children.length > 4) toasts.removeChild(toasts.firstElementChild);
         }
         if (document.getElementById("server-body")) showTab(openTab || load(tabKey()) || "");
+        // Its first report since the panel started: the sidebar was drawn without this server's sections, so draw the page again
+        if (document.getElementById("server-body") && openTab && document.getElementById("staff-side") && !document.querySelector("#staff-side .side-link.on")) location.reload();
         restoreControls();   // After the section is shown again: a hidden control can't take the focus
         apply();  // The map may have changed, which a server's page follows
         showArt();
