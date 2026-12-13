@@ -175,7 +175,7 @@ builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(o
 
 builder.Services.AddRazorPages(options =>
 {
-    foreach (string page in new[] { "/SignIn", "/Denied", "/Error", "/Setup", "/Index", "/Bans", "/Stats", "/Appearance", "/ServerInfo", "/Search", "/Privacy", "/Widget", "/Rules", "/PublicProfile" })
+    foreach (string page in new[] { "/SignIn", "/Denied", "/Error", "/Setup", "/Index", "/Bans", "/Stats", "/ServerInfo", "/Search", "/Privacy", "/Widget", "/Rules", "/PublicProfile" })
         options.Conventions.AllowAnonymousToPage(page);
     options.Conventions.AuthorizeFolder("/Audit", "paneladmin");
     options.Conventions.AuthorizePage("/Site", "paneladmin");
@@ -287,6 +287,8 @@ app.MapGet("/servers", (HttpContext context) => Results.LocalRedirect("/" + cont
 app.MapGet("/bans", (HttpContext context) => Results.LocalRedirect("/stats" + (context.Request.Query.ContainsKey("show")
     ? context.Request.QueryString : context.Request.QueryString.Add("show", "bans")))).AllowAnonymous();
 
+app.MapGet("/appearance", () => Results.LocalRedirect("/")).AllowAnonymous();   // Its theme and motion are in the account menu now
+
 app.MapGet("/healthz", () => Results.Text("ok")).AllowAnonymous();
 
 // Every server's public status as JSON, for a Discord bot or a website: what the public dashboard shows, nothing more.
@@ -316,7 +318,7 @@ app.MapGet("/status.json", (PanelStore panelStore, GmmPanel.Agents.AgentRegistry
 }).AllowAnonymous().RequireRateLimiting("public");
 
 // The owner's own backgrounds (data/backgrounds), for signed-in admins only. Range requests let videos seek and loop.
-// The site look as a stylesheet, and its logo picture (Appearance page), for everyone
+// The site look as a stylesheet, and its logo picture (Site settings), for everyone
 app.MapGet("/theme.css", (SiteTheme theme, HttpContext context) =>
 {
     context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";

@@ -101,13 +101,29 @@
     // Back, bookmarks and shared links open it
     function sideLinks(name) {
         if (!name || !document.getElementById("staff-side") || !(document.getElementById("server-body") || document.getElementById("mod-body"))) return;
-        document.querySelectorAll(".staff-links a[data-section]").forEach(function (link) {
+        document.querySelectorAll(".staff-links a[data-section], .page-tabs a[data-section]").forEach(function (link) {
             var on = link.dataset.section === name && link.pathname === location.pathname;
+            // Overview's link stands for its tabs too, on this server
+            if (!on && link.dataset.also) on = link.dataset.also.split(" ").indexOf(name) >= 0 && location.pathname.indexOf(link.pathname) === 0;
+            if (on && !link.classList.contains("on") && link.closest(".side-fold")) link.closest(".side-fold").open = true;   // Newly lit: its group opens
             link.classList.toggle("on", on);
             if (on) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
         });
         if (location.hash !== "#" + name) window.history.replaceState(window.history.state, "", location.pathname + "#" + name);
     }
+
+    // The sidebar's groups fold. Which are open is kept in this browser, by name, for both copies (the menu has one too)
+    var folds = {};
+    try { folds = JSON.parse(load("gmm.fold") || "{}") || {}; } catch (e) { folds = {}; }
+    document.querySelectorAll(".side-fold").forEach(function (group) {
+        var name = group.dataset.fold;
+        if (Object.prototype.hasOwnProperty.call(folds, name)) group.open = folds[name] || !!group.querySelector(".on");
+        group.querySelector("summary").addEventListener("click", function () {
+            folds[name] = !group.open;   // The click comes before the change
+            save("gmm.fold", JSON.stringify(folds));
+            document.querySelectorAll(".side-fold").forEach(function (twin) { if (twin !== group && twin.dataset.fold === name) twin.open = folds[name]; });
+        });
+    });
 
     // ---------- 2a. A live update keeps what's picked but not sent ----------
 
@@ -244,7 +260,7 @@
             var rail = item.closest(".rail");
             if (rail) railOpen(rail, false);
         }
-        // The header's server switcher and account menu close on a click anywhere else
+        // The sidebar's server list and the header's menus close on a click anywhere else
         ["switcher", "account", "nav-menu"].forEach(function (id) {
             var menu = document.getElementById(id);
             if (menu && menu.open && !event.target.closest("#" + id)) menu.open = false;
@@ -658,60 +674,45 @@
         event.returnValue = "";
     });
 
-    // ---------- 2d. Appearance page ----------
+    // ---------- 2d. The look: each person's theme, and Site settings' preview ----------
 
+    // The theme, in the account menu, the menu and the footer (_LookPicks): every copy shows the same pick
     (function () {
-        var page = document.getElementById("look");
-        if (!page || !window.GmmLook) return;
-        var look = window.GmmLook.read();
-        var sliders = {
-            pstrength: { input: "look-pstrength", text: function (v) { return v; } },
-            dim: { input: "look-dim", text: function (v) { return Math.round(v * 100) + "%"; } }
-        };
+        var picks = document.querySelectorAll("[data-look-theme]");
+        if (!window.GmmLook) return;
+        function show() { picks.forEach(function (select) { select.value = window.GmmLook.pick(); }); }
+        picks.forEach(function (select) {
+            select.addEventListener("change", function () { window.GmmLook.save(select.value); show(); });
+        });
+        show();
+    })();
 
+    // Site settings, Site look: the colours, pattern and darkness show as they're picked. The surfaces are the dark theme's
+    (function () {
+        var scene = document.getElementById("look-scene");
+        var form = scene && scene.closest("form");
+        if (!form) return;
+        function picked(name) { return /^#[0-9a-fA-F]{6}$/.test(form.elements[name].value) ? form.elements[name].value : ""; }
+        function colour(name) { return picked(name) || form.elements[name].placeholder; }
         function show() {
-            Object.keys(sliders).forEach(function (name) {
-                document.getElementById(sliders[name].input).value = look[name];
-                document.getElementById(sliders[name].input + "-out").textContent = sliders[name].text(look[name]);
-            });
-            document.getElementById("look-accent").value = look.accent;
-            var themePick = document.getElementById("look-theme");
-            if (themePick) themePick.value = look.theme || "";
-            var patternPick = document.getElementById("look-pattern");
-            if (patternPick) patternPick.value = look.pattern || "";
-            var warn = document.getElementById("look-warn");
-            if (warn) warn.value = look.warn;
-            page.querySelectorAll(".swatch").forEach(function (swatch) {
-                swatch.setAttribute("aria-pressed", swatch.dataset.accent.toLowerCase() === look.accent.toLowerCase() ? "true" : "false");
-            });
+            var dark = document.documentElement.dataset.theme !== "light";
+            scene.dataset.pattern = form.elements.pattern.value;
+            scene.style.setProperty("--pattern-a", String(form.elements.patternStrength.value / 100));
+            scene.style.setProperty("--dim", String(form.elements.dim.value / 100));
+            scene.style.setProperty("--radius", form.elements.radius.value + "px");
+            scene.style.setProperty("--accent", colour("accent"));
+            if (dark) {
+                // Either one left empty follows the other
+                scene.style.setProperty("--page-panel", picked("panel") || picked("solid") || "#17171a");
+                document.documentElement.style.setProperty("--page-solid", picked("solid") || picked("panel") || "#17171a");
+            } else {
+                scene.style.removeProperty("--page-panel");
+                document.documentElement.style.removeProperty("--page-solid");
+            }
         }
-
-        function change(name, value) {
-            look[name] = value;
-            window.GmmLook.save(look);
-            show();
-        }
-
-        Object.keys(sliders).forEach(function (name) {
-            document.getElementById(sliders[name].input).addEventListener("input", function (event) {
-                change(name, parseFloat(event.target.value));
-            });
-        });
-        page.querySelectorAll(".swatch").forEach(function (swatch) {
-            swatch.addEventListener("click", function () { change("accent", swatch.dataset.accent); });
-        });
-        document.getElementById("look-accent").addEventListener("input", function (event) { change("accent", event.target.value); });
-        var warnInput = document.getElementById("look-warn");
-        if (warnInput) warnInput.addEventListener("input", function (event) { change("warn", event.target.value); });
-        var themeInput = document.getElementById("look-theme");
-        if (themeInput) themeInput.addEventListener("change", function (event) { change("theme", event.target.value); });
-        var patternInput = document.getElementById("look-pattern");
-        if (patternInput) patternInput.addEventListener("change", function (event) { change("pattern", event.target.value); });
-        document.getElementById("look-reset").addEventListener("click", function () {
-            window.GmmLook.reset();
-            look = window.GmmLook.read();
-            show();
-        });
+        // After the colour picker has filled in its code
+        ["input", "change"].forEach(function (name) { form.addEventListener(name, function () { setTimeout(show, 0); }); });
+        document.addEventListener("change", function (event) { if (event.target.matches("[data-look-theme]")) setTimeout(show, 0); });
         show();
     })();
 
@@ -862,8 +863,6 @@
     var button = document.getElementById("bg-button");
     var menu = document.getElementById("bg-menu");
     var options = document.getElementById("bg-options");
-    var motionButton = document.getElementById("bg-motion");
-    var motionState = document.getElementById("bg-motion-state");
 
     function option(id, name, note) {
         var item = document.createElement("button");
@@ -886,16 +885,10 @@
     function renderOptions() {
         if (!options) return;
         options.textContent = "";
-        options.hidden = scenery !== "pick";   // Elsewhere the menu is only Motion
-        if (!options.hidden) {
-            options.appendChild(option("", t("Default")));
-            choices.forEach(function (c) {
-                options.appendChild(option(c.id, c.name, c.kind === "video" ? "video" : c.scene ? "" : "yours"));
-            });
-        }
-        motionButton.setAttribute("aria-checked", motion ? "true" : "false");
-        motionState.textContent = motion ? t("On") : t("Off");
-        motionState.classList.toggle("on", motion);
+        options.appendChild(option("", t("Default")));
+        choices.forEach(function (c) {
+            options.appendChild(option(c.id, c.name, c.kind === "video" ? "video" : c.scene ? "" : "yours"));
+        });
     }
 
     if (button && menu) {
@@ -926,14 +919,26 @@
             shown = undefined;
             apply();
         });
-        motionButton.addEventListener("click", function () {
+    }
+
+    // Motion, beside the theme (_LookPicks)
+    var motionSwitches = document.querySelectorAll("[data-look-motion]");
+    function showMotion() {
+        motionSwitches.forEach(function (one) {
+            one.classList.toggle("on", motion);
+            one.setAttribute("aria-checked", motion ? "true" : "false");
+        });
+    }
+    motionSwitches.forEach(function (one) {
+        one.addEventListener("click", function () {
             motion = !motion;
             save("gmm.motion", motion ? "on" : "off");
             apply();
-            renderOptions();
-            dust.toggle();
+            showMotion();
+            if (bg) dust.toggle();
         });
-    }
+    });
+    showMotion();
 
     // ---------- Dust drifting through the light ----------
 
@@ -972,6 +977,9 @@
             last = now;
             var w = window.innerWidth, h = window.innerHeight;
             context.clearRect(0, 0, w, h);
+            // Warm on a dark scene, white and stronger in the light theme's daylit room
+            var day = document.documentElement.getAttribute("data-theme") === "light" && !(bg && bg.classList.contains("has-scenes"));
+            var colour = day ? "rgba(255, 255, 255, " : "rgba(255, 214, 160, ", strength = day ? 1.7 : 1;
             for (var i = 0; i < motes.length; i++) {
                 var m = motes[i];
                 m.t += dt * 0.6;
@@ -981,11 +989,10 @@
                 if (m.y < -10) m.y = h + 10;
                 if (m.y > h + 10) m.y = -10;
                 context.beginPath();
-                context.fillStyle = "rgba(255, 214, 160, " + (m.a * (0.75 + Math.sin(m.t * 1.7) * 0.25)).toFixed(3) + ")";
+                context.fillStyle = colour + (m.a * strength * (0.75 + Math.sin(m.t * 1.7) * 0.25)).toFixed(3) + ")";
                 context.arc(m.x, m.y, m.r, 0, Math.PI * 2);
                 context.fill();
             }
-            drawTiles(dt);
             window.requestAnimationFrame(frame);
         }
 
@@ -1009,62 +1016,9 @@
             document.addEventListener("visibilitychange", function () { if (document.hidden) stop(); else start(); });
         }
 
-        // The same dust in the map tiles without a picture: a canvas in each, motes like the backdrop's at the tile's scale
-        var tiles = [];
-        function tileMotes(w, h) {
-            var list = [];
-            for (var i = 0; i < 14; i++) {
-                list.push({ x: Math.random() * w, y: Math.random() * h, r: 0.4 + Math.random() * 1.1, vx: 1.5 + Math.random() * 4,
-                    vy: -1 + Math.random() * 2, a: 0.12 + Math.random() * 0.4, t: Math.random() * Math.PI * 2 });
-            }
-            return list;
-        }
-        function findTiles() {
-            Array.prototype.forEach.call(document.querySelectorAll(".spot-thumb.empty"), function (tile) {
-                if (tile.querySelector(".thumb-dust")) return;
-                var c = document.createElement("canvas");
-                c.className = "thumb-dust";
-                c.setAttribute("aria-hidden", "true");
-                tile.insertBefore(c, tile.firstChild);
-            });
-            tiles = Array.prototype.slice.call(document.querySelectorAll(".thumb-dust")).map(function (c) {
-                var ratio = Math.min(window.devicePixelRatio || 1, 2), w = c.clientWidth || 132, h = c.clientHeight || 132;
-                if (!c.motes) {
-                    c.width = Math.floor(w * ratio);
-                    c.height = Math.floor(h * ratio);
-                    c.getContext("2d").setTransform(ratio, 0, 0, ratio, 0, 0);
-                    c.motes = tileMotes(w, h);
-                }
-                return { canvas: c, w: w, h: h };
-            });
-            drawTiles(0);   // Drawn once, so the dust shows (still) when motion is off
-        }
-        function drawTiles(dt) {
-            for (var i = 0; i < tiles.length; i++) {
-                var tile = tiles[i], ctx = tile.canvas.getContext("2d");
-                ctx.clearRect(0, 0, tile.w, tile.h);
-                for (var j = 0; j < tile.canvas.motes.length; j++) {
-                    var m = tile.canvas.motes[j];
-                    m.t += dt * 0.6;
-                    m.x += (m.vx + Math.sin(m.t) * 1.5) * dt;
-                    m.y += (m.vy + Math.cos(m.t * 0.8)) * dt;
-                    if (m.x > tile.w + 4) m.x = -4;
-                    if (m.y < -4) m.y = tile.h + 4;
-                    if (m.y > tile.h + 4) m.y = -4;
-                    ctx.beginPath();
-                    ctx.fillStyle = "rgba(255, 214, 160, " + (m.a * (0.75 + Math.sin(m.t * 1.7) * 0.25)).toFixed(3) + ")";
-                    ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-            }
-        }
-        findTiles();
-        document.addEventListener("htmx:afterSettle", findTiles);
-
         return {
             start: start,
-            toggle: function () { if (motion) start(); else stop(); },
-            tiles: drawTiles
+            toggle: function () { if (motion) start(); else stop(); }
         };
     })();
 
@@ -1121,7 +1075,7 @@
         text.addEventListener("input", function () { if (/^#[0-9a-fA-F]{6}$/.test(text.value)) picker.value = text.value; });
     });
 
-    // Appearance: filter the map pictures by name; a missing map's chip fills the upload form's map name
+    // Site settings: filter the map pictures by name; a missing map's chip fills the upload form's map name
     (function () {
         var filter = document.querySelector("[data-map-filter]");
         if (filter) filter.addEventListener("input", function () {
@@ -1185,7 +1139,7 @@
         if (elt && elt.classList && elt.classList.contains("bell-slot") && elt.querySelector("details[data-bell][open]")) event.preventDefault();
     });
 
-    // Esc closes an open header menu (bell, account, server switcher) and puts the focus back on its button
+    // Esc closes an open header menu (bell, account) or the sidebar's server list and puts the focus back on its button
     document.addEventListener("keydown", function (event) {
         if (event.key !== "Escape") return;
         document.querySelectorAll("header details[open]").forEach(function (menu) {

@@ -22,13 +22,33 @@
         <div class="side-switcher one"><span class="side-server"><span class="ind @(view?.Online == true ? "ok" : "bad")"><span class="switcher-name">@Label(picked)</span></span><small>@info</small></span></div>
     }
 }
-<nav class="@(Model.Drawer ? "staff-links in-drawer" : "staff-links")" aria-label="@T("Staff")">
+@{
+    // The groups fold; panel.js remembers which, and opens the one with the page on screen. To start with the daily ones are
+    // open, or all of them when there are only a few sections
+    bool few = Model.Groups.Sum(g => g.Items.Count) <= 14;
+    void Link(StaffMenu.Item item)
+    {
+        <a class="@(Model.Drawer ? "drawer-link" : "side-link") @(item.Id == Model.Lit ? "on" : "")" href="@item.Href" data-section="@item.Id" data-also="@(item.Also.Length > 0 ? item.Also : null)" aria-current="@(item.Id == Model.Lit ? "page" : null)"><svg class="ic" aria-hidden="true"><use href="#i-@item.Icon"/></svg><span>@T(item.Label)</span>@if (item.Open > 0) { <b class="count" title="@F("{0} open", item.Open)">@item.Open</b> }</a>
+    }
+}
+<nav class="@(Model.Drawer ? "staff-links in-drawer" : "staff-links")" aria-label="@T("Admin")">
+    @{ bool? scope = null; }
     @foreach (var group in Model.Groups)
     {
-        <div class="@(Model.Drawer ? "drawer-group" : "side-group")">@T(group.Label)</div>
-        @foreach (var item in group.Items)
+        if (scope != group.Everywhere)
         {
-            <a class="@(Model.Drawer ? "drawer-link" : "side-link") @(item.Id == Model.Lit ? "on" : "")" href="@item.Href" data-section="@item.Id" aria-current="@(item.Id == Model.Lit ? "page" : null)"><svg class="ic" aria-hidden="true"><use href="#i-@item.Icon"/></svg><span>@T(item.Label)</span>@if (item.Open > 0) { <b class="count" title="@F("{0} open", item.Open)">@item.Open</b> }</a>
+            scope = group.Everywhere;
+            <div class="side-scope">@T(group.Everywhere ? "All servers" : "This server")</div>
         }
+        if (group.Label.Length == 0)
+        {
+            foreach (var item in group.Items) { Link(item); }
+            continue;
+        }
+        int open = group.Items.Sum(item => item.Open);
+        <details class="side-fold" data-fold="@group.Label" open="@(few || group.Label is "Game" or "Moderation" || group.Items.Any(item => item.Id == Model.Lit))">
+            <summary class="@(Model.Drawer ? "drawer-group" : "side-group")"><span>@T(group.Label)</span>@if (open > 0) { <b class="count" title="@F("{0} open", open)">@open</b> }<svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg></summary>
+            @foreach (var item in group.Items) { Link(item); }
+        </details>
     }
 </nav>

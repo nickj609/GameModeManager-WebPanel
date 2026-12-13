@@ -10,14 +10,13 @@ namespace GmmPanel.Pages;
 public static class StaffMenu
 {
     // Id is the section's name on its page (its pane); Href ends in it, so a section has its own address
-    public sealed record Item(string Id, string Label, string Icon, string Href, int Open = 0);
-    public sealed record Group(string Label, List<Item> Items);
+    public sealed record Item(string Id, string Label, string Icon, string Href, int Open = 0, string Also = "");   // Also: other sections this link stands for (tabs on its page)
+    public sealed record Group(string Label, List<Item> Items, bool Everywhere = false);   // No label: its links stand on their own. Everywhere: covers all the servers, not the chosen one
 
     private static readonly (string Id, string Label, string Icon)[] Game =
     {
         ("maps", "Maps", "random"), ("modes", "Modes", "trophy"), ("settings", "Settings", "check"), ("rounds", "Rounds", "replay"),
-        ("actions", "Actions", "fast"), ("warmup", "Warmup", "timer"), ("rotation", "Rotation", "refresh"), ("matchzy", "MatchZy", "star"),
-        ("events", "Recent events", "list")
+        ("actions", "Actions", "fast"), ("rotation", "Rotation", "refresh"), ("matchzy", "MatchZy", "star")
     };
 
     private static readonly (string Id, string Label, string Icon)[] Server =
@@ -38,7 +37,7 @@ public static class StaffMenu
         _ => true
     };
 
-    // The groups with something in them. A server that never reported has no Game or Server sections to open
+    // The groups with something in them: the chosen server's, then those that cover every server. A server that never reported has no Game or Server sections to open
     public static List<Group> Groups(PanelUser me, Access a, ServerView? view, Tickets tickets)
     {
         var groups = new List<Group>();
@@ -49,27 +48,81 @@ public static class StaffMenu
             List<Item> Sections((string Id, string Label, string Icon)[] all, string page) => all
                 .Where(x => Allowed(x.Id, a, s) && (x.Id != "matchzy" || s.MatchZy != null))
                 .Select(x => new Item(x.Id, x.Label, x.Icon, $"{page}#{x.Id}")).ToList();
+            // On its own at the top, without a heading: the overview, with the server's own sections as tabs on it
+            var tabs = Tabs(a, view);
+            if (tabs.Count > 0)
+                groups.Add(new("", new() { tabs[0] with { Also = string.Join(' ', tabs.Skip(1).Select(tab => tab.Id)) } }));
             if (a.CanManage)
                 groups.Add(new("Game", Sections(Game, manage)));
-            if (a.CanAdminister)
-                groups.Add(new("Server", Sections(Server, manage + "/admin")));
         }
         if (view != null && a.IsStaff)
-            groups.AddRange(ModerateModel.ShownTo(a, ModerateModel.SourcesOf(view)).GroupBy(tab => tab.Group)
-                .Select(g => new Group(g.Key, g.Select(tab => new Item(tab.Id, tab.Label, tab.Icon, $"/moderate#{tab.Id}", OpenCount(tickets, tab.Id))).ToList())));
+        {
+            // The panel's own lists cover every server; the rest are read from the chosen one
+            var lists = ModerateModel.ShownTo(a, ModerateModel.SourcesOf(view)).ToLookup(tab => tab.Lists.Any(list => list.Source == PanelLists.Id));
+            List<Group> Grouped(bool everywhere) => lists[everywhere].GroupBy(tab => everywhere && tab.Group == "Moderation" ? "" : tab.Group == "Admins" ? "Moderation" : tab.Group)
+                .Select(g => new Group(g.Key, Paired(g.ToList(), tickets), everywhere)).ToList();
+            groups.AddRange(Grouped(false));
+            groups.AddRange(Grouped(true));
+        }
         var tools = new List<Item>();
         if (a.IsStaff && (a.CanManage || a.CanAdminister))
             tools.Add(new("tasks", "Tasks", "clock", "/tasks"));
         if (me.IsPanelAdmin)
             tools.Add(new("audit", "Audit log", "shield", "/audit"));
-        groups.Add(new("Tools", tools));
+        groups.Add(new("Tools", tools, true));
         return groups.Where(g => g.Items.Count > 0).ToList();
+    }
+
+    // Two lists that share one link, with tabs on their page (Moderate)
+    private static readonly (string First, string Second, string Label)[] Pairs = { ("appeals", "reports", "Appeals & reports"), ("admins", "groups", "Server admins") };
+
+    // The tabs above a list that shares its link, for those shown; none when it's on its own
+    public static List<Item> PairOf(string id, IEnumerable<ModerateModel.Tab> shown, Tickets tickets)
+    {
+        var pair = Pairs.FirstOrDefault(p => p.First == id || p.Second == id);
+        var tabs = shown.Where(tab => tab.Id == pair.First || tab.Id == pair.Second).Select(tab => Link(tab, tickets)).ToList();
+        return tabs.Count > 1 ? tabs : new List<Item>();
+    }
+
+    private static Item Link(ModerateModel.Tab tab, Tickets tickets) => new(tab.Id, tab.Label, tab.Icon, $"/moderate#{tab.Id}", OpenCount(tickets, tab.Id));
+
+    // The lists' links, a pair as one: it opens the list with something waiting, else the first
+    private static List<Item> Paired(List<ModerateModel.Tab> tabs, Tickets tickets)
+    {
+        var items = new List<Item>();
+        foreach (ModerateModel.Tab tab in tabs)
+        {
+            var pair = PairOf(tab.Id, tabs, tickets);
+            if (pair.Count == 0)
+                items.Add(Link(tab, tickets));
+            else if (pair[0].Id == tab.Id)
+            {
+                Item opens = pair[0].Open == 0 && pair[1].Open > 0 ? pair[1] : pair[0];
+                items.Add(opens with { Label = Pairs.First(p => p.First == tab.Id).Label, Icon = tab.Icon, Open = pair.Sum(x => x.Open), Also = pair.First(x => x != opens).Id });
+            }
+        }
+        return items;
+    }
+
+    // The tabs across the top of the overview and the server's own sections: what's on, then the server itself (hostname and
+    // team names, plugins, console), which is a page of its own
+    public static List<Item> Tabs(Access a, ServerView view)
+    {
+        string page = $"/servers/{Uri.EscapeDataString(view.Name)}";
+        var tabs = new List<Item>();
+        if (view.Status == null)
+            return tabs;
+        if (a.CanManage)
+            tabs.Add(new("overview", "Overview", "list", $"{page}#overview"));
+        if (a.CanAdminister)
+            tabs.AddRange(Server.Where(x => Allowed(x.Id, a, view.Status)).Select(x => new Item(x.Id, x.Label, x.Icon, $"{page}/admin#{x.Id}")));
+        return tabs;
     }
 
     // Open appeals and reports, beside their names
     private static int OpenCount(Tickets tickets, string tab) => tab switch { "appeals" => tickets.Open("appeal"), "reports" => tickets.Open("report"), _ => 0 };
 
-    // Where the header's Staff link goes: the first page they may open
-    public static string Home(Access a, string server) => a.CanManage ? $"/servers/{Uri.EscapeDataString(server)}"
+    // Where the header's Admin link goes: the overview, else the first page they may open
+    public static string Home(Access a, string server) => a.CanManage ? $"/servers/{Uri.EscapeDataString(server)}#overview"
         : a.CanAdminister ? $"/servers/{Uri.EscapeDataString(server)}/admin" : "/moderate";
 }

@@ -1,5 +1,6 @@
 @page "/moderate"
 @model ModerateModel
+@inject GmmPanel.Data.Tickets TicketList
 @{
     ViewData["Title"] = "Moderate";
     ViewData["Staff"] = true;
@@ -31,6 +32,12 @@
                 {
                     var found = Model.Find(tab);
                     <section class="pane @(tab.Id == "bans" ? "on" : "")" data-pane="@tab.Id" data-load="@(found is { Source.Available: true, List: not null } ? "1" : null)">
+                        @if (StaffMenu.PairOf(tab.Id, Model.Shown, TicketList) is { Count: > 0 } pair)
+                        {
+                            <nav class="page-tabs" aria-label="@T(tab.Label)">
+                                @foreach (var item in pair) { <a class="tab @(item.Id == tab.Id ? "on" : "")" href="@item.Href" data-section="@item.Id">@T(item.Label)@if (item.Open > 0) { <b class="count" title="@F("{0} open", item.Open)">@item.Open</b> }</a> }
+                            </nav>
+                        }
                         @* The server's own lists say whose database they read (the panel's own lists cover every server) *@
                         <div class="pane-head"><h1>@T(tab.Label)</h1><span class="crumb">@(found?.Source.Name ?? Label(server))@(found is { } src && src.Source.Id != GmmPanel.Data.PanelLists.Id ? $" · {Label(server)}" : "")</span></div>
                         @if (found is not { } f || f.List == null)

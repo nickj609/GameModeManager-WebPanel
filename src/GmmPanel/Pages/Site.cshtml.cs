@@ -7,7 +7,7 @@ namespace GmmPanel.Pages;
 
 // Site settings (panel admins): the site's look for everyone (name, logo, footer, colours, pattern, default language),
 // backgrounds, map pictures, the community links and features; and (Site.Panel.cs) the panel admins, permissions,
-// servers, Discord, retention and backups. Each person's own look is on Appearance.
+// servers, Discord, retention and backups. Each person's own theme and motion are in the account menu.
 // Restoring a backup can be big (pictures, backgrounds): up to Backup.MaxRestoreBytes on this page
 [RequestSizeLimit(Backup.MaxRestoreBytes)]
 [RequestFormLimits(MultipartBodyLengthLimit = Backup.MaxRestoreBytes)]
@@ -91,14 +91,15 @@ public partial class SiteModel : PanelPage
             data.Site = new SiteLook();
             return Saved(data, "The site look is back to the panel's own.");
         }
+        string solid = Request.Form["solid"].ToString();
         foreach (var (value, what, max) in new[] { (name, "The site name", 40), (sub, "The line under the logo", 40), (footer, "The footer text", 120) })
             if (CommandCatalog.TextProblem(value, max, what, allowEmpty: true) is string bad)
                 return Fail(bad);
-        foreach (string? colour in new[] { accent, warn, bars, panel, page, notify })
+        foreach (string? colour in new[] { accent, warn, bars, solid, panel, page, notify })
             if (!string.IsNullOrEmpty(colour) && !SiteLook.IsColour(colour))
                 return Fail("Colours look like #d83a30.");
         // Colours the light text wouldn't show on are refused, so the site can't be made unreadable
-        foreach (var (field, colour) in new[] { ("accent", accent), ("warn", warn), ("bars", bars), ("panel", panel), ("page", page), ("notify", notify) })
+        foreach (var (field, colour) in new[] { ("accent", accent), ("warn", warn), ("bars", bars), ("solid", solid), ("panel", panel), ("page", page), ("notify", notify) })
             if (SiteLook.ColourProblem(field, colour) is string unreadable)
                 return Fail(unreadable);
 
@@ -109,6 +110,7 @@ public partial class SiteModel : PanelPage
         site.Accent = accent ?? "";
         site.Warn = warn ?? "";
         site.Bars = bars ?? "";
+        site.Solid = solid;
         site.Panel = panel ?? "";
         site.Page = page ?? "";
         site.Notify = notify ?? "";

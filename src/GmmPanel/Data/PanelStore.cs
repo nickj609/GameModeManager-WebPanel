@@ -33,7 +33,7 @@ public sealed class AdminEntry
 }
 
 // The site's own look, for everyone: name, logo, footer, colours and a pattern. Empty or null keeps the built-in default.
-// Each viewer can still change accent, opacity and blur for themselves on the Appearance page.
+// Each viewer can still pick the theme and switch motion off for themselves (the account menu, or the footer).
 public sealed class SiteLook
 {
     public string Name { get; set; } = "";          // The tab title and the text logo (when there's no logo picture)
@@ -45,17 +45,18 @@ public sealed class SiteLook
     public string Accent { get; set; } = "";        // #rrggbb
     public string Warn { get; set; } = "";          // #rrggbb: heads-up states (reports, notes, pauses); "" = orange
     public string Bars { get; set; } = "";          // Header and footer
-    public string Panel { get; set; } = "";         // The main panel
+    public string Solid { get; set; } = "";         // Pages without a background; "" = the panel's colour when that's set, else the built-in
+    public string Panel { get; set; } = "";         // The panel on pages with a background
     public string Page { get; set; } = "";          // Behind everything (shows round the backdrop scene's edges and while it loads)
     public string Notify { get; set; } = "";        // Pop-ups: the toasts and the bell's list; "" = charcoal
-    public string Pattern { get; set; } = "none";   // none, dots, grid, lines
+    public string Pattern { get; set; } = "dots";   // none, dots, grid, lines
     public int PatternStrength { get; set; } = 6;    // 1 to 20 (percent)
     public int Radius { get; set; } = 8;            // Corner rounding, 0 to 16 px
     public string Background { get; set; } = "";   // Stats' background: "" = the dust in the accent colour, or "own:<file>"; each person can pick another
     public bool Motion { get; set; } = true;        // The backdrop's slow drift and dust, on or off to start with; each person can switch it
-    public int Dim { get; set; } = 5;               // How dark the backdrop starts, 0 to 100 percent; each person can change it on Appearance
+    public int Dim { get; set; } = 5;               // How dark the backdrop starts, 0 to 100 percent
     public string Language { get; set; } = "";      // The default language (lang/<code>.json); "" = each browser's own
-    public string Theme { get; set; } = "dark";     // dark, light, or auto (each visitor's device); a viewer can pick their own on Appearance
+    public string Theme { get; set; } = "dark";     // dark, light, or auto (each visitor's device); a viewer can pick their own
 
     public static readonly string[] Patterns = { "none", "dots", "grid", "lines" };
     public static readonly string[] Themes = { "dark", "light", "auto" };
@@ -88,7 +89,7 @@ public sealed class SiteLook
         return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
     }
 
-    // The colours that follow from the accent: the same sums as appearance.js, which does them for a viewer's own accent.
+    // The colours that follow from the accent.
     // Text on it: near-black or white, whichever reads better. Not #111: on a mid-bright accent neither would reach 4.5:1
     public static string OnAccent(string accent) => Contrast(accent, "#050505") >= Contrast(accent, "#ffffff") ? "#050505" : "#ffffff";
 
@@ -109,13 +110,13 @@ public sealed class SiteLook
         string Channel(int i)
         {
             int c = Convert.ToInt32(hex.Substring(i, 2), 16);
-            return ((int)Math.Floor(c + (toward - c) * share + 0.5)).ToString("x2");   // Rounds as JavaScript does
+            return ((int)Math.Floor(c + (toward - c) * share + 0.5)).ToString("x2");   // Half up
         }
         return "#" + Channel(1) + Channel(3) + Channel(5);
     }
 
     // Why a colour can't be used for that part of the site, or null. Whatever the site's theme, each viewer can pick either
-    // one on Appearance, so a colour both themes use must suit both.
+    // one, so a colour both themes use must suit both.
     public static string? ColourProblem(string field, string? hex)
     {
         if (!IsColour(hex))
@@ -126,7 +127,7 @@ public sealed class SiteLook
             "accent" when l < MinAccent => "That accent is too dark to see on the dark panel. Pick a brighter colour.",
             "warn" when l < MinWarn => "That notifications colour is too dark to read on the dark panel. Pick a brighter colour.",
             "warn" when l > MaxWarnLight => "That notifications colour is too pale to see on the light panel. Pick a deeper colour.",
-            "bars" or "panel" or "page" or "notify" when l > MaxSurface => "Header, panel, page and pop-up colours are for the dark look and must be dark: its text is light and wouldn't show on that.",
+            "bars" or "solid" or "panel" or "page" or "notify" when l > MaxSurface => "Header, panel, page and pop-up colours are for the dark look and must be dark: its text is light and wouldn't show on that.",
             _ => null
         };
     }

@@ -7,7 +7,7 @@
 | **Visitors** | Not signed in | The servers, who's on, the graphs, Stats (with bans and mutes), Rules and public profiles (each one only if its [feature](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#features) is on). |
 | **Players** | Signed in through Steam, with no admin flags | Also My profile: their bans, mutes and warnings, and their own appeals and reports. |
 | **VIPs** | `@css/vip` (or only `@css/reservation`) | The same as players, with a VIP tag. These flags are perks, not staff powers. |
-| **Staff** | Any other admin flag on a server | **Staff** in the header: one sidebar with the game, the server, moderation and players, limited to what their flags allow on that server. Reports, the chat log, who's on and player history show only the servers they have flags on. |
+| **Staff** | Any other admin flag on a server | **Admin** in the header: one sidebar with the game, the server, moderation and players, limited to what their flags allow on that server. Reports, the chat log, who's on and player history show only the servers they have flags on. |
 | **Panel admins** | Listed under **Site settings → Panel admins** | Everything, on every server, including Site settings and the audit log. |
 
 Anyone who can read a list on Moderate can also export it (CSV or JSON, up to 2,000 rows); each export is in the audit log.

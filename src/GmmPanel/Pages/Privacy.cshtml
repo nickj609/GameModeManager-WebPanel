@@ -36,6 +36,7 @@
     <ul>
         <li><b>@T("Reports and appeals:")</b> @(keep.TicketDays > 0 ? F("what you write, who it's about, and staff's answer. Kept {0} days after they're answered.", keep.TicketDays) : T("what you write, who it's about, and staff's answer. Kept until the panel's owner deletes them."))</li>
         <li><b>@T("Your Discord name,")</b> @T("if you add it on My profile, so staff can reach you. Remove it there at any time.")</li>
+        <li><b>@T("Your profile background,")</b> @T("if you pick one on My profile. Everyone sees it on your public profile.")</li>
     </ul>
 
     <h2>@T("Staff actions")</h2>
@@ -45,7 +46,7 @@
     <p>@T("Bans and mutes belong to CS2-SimpleAdmin on the servers, not to the panel. The panel only shows them. Bans are public so everyone can see the servers are kept fair.")</p>
 
     <h2>@T("In your browser")</h2>
-    <p>@T("The panel remembers a few choices on your own device: your background and colours, the server you picked on the dashboard, and your language. Only the picked server and the language are cookies. There are no ads, trackers or analytics.")</p>
+    <p>@T("The panel remembers a few choices on your own device: your background and theme, the server staff last opened, and your language. Only the picked server and the language are cookies. There are no ads, trackers or analytics.")</p>
 
     <h2>@T("Questions, or to have your data removed")</h2>
     <p>@F("Ask {0}'s staff.", site)@if (discord != null) { <text> <a href="@discord.Url" target="_blank" rel="noopener noreferrer">@T("Our Discord")</a>.</text> }

@@ -5,11 +5,11 @@
     var look = Model.Look;
 }
 @* The panel admins' settings: the site's look, pictures, links and features for everyone, then the panel itself (admins,
-   permissions, servers, Discord, retention, backup). Each person's own look in their browser is on Appearance. *@
+   permissions, servers, Discord, retention, backup). Each person's own theme and motion are in the account menu. *@
 <div class="page-title">
     <div class="eyebrow">Panel</div>
     <h1>Site settings</h1>
-    <p>What everyone sees, and how the panel runs. Your own look is on <a href="/appearance">Appearance</a>.</p>
+    <p>What everyone sees, and how the panel runs.</p>
 </div>
 @if (Model.Message != null && Model.NewToken == null)
 {
@@ -92,29 +92,35 @@
             <p class="note wide-note">An SVG takes the theme's colours: <code>currentColor</code> is the text colour and <code>class="accent"</code> the accent.</p>
         </div>
     </div>
-    <div class="site-grid colours">
-        @foreach (var (field, label, value, fallback) in new[]
+    @{
+        // A colour: the picker and its code; empty is the panel's own (panel.js keeps the two in step)
+        void Colour(string field, string label, string value, string fallback, string? hint = null)
         {
-            ("accent", "Accent", look.Accent, "#d4801a"), ("warn", "Notifications", look.Warn, "#ef5350"), ("bars", "Header and footer", look.Bars, "#0a0a0c"),
-            ("panel", "Panel", look.Panel, "#121214"), ("page", "Page behind", look.Page, "#121110"), ("notify", "Pop-ups", look.Notify, "#101013")
-        })
-        {
-            <label class="colour">@label
+            <label class="colour">@label @if (hint != null) { <small>@hint</small> }
                 <span><input type="color" value="@(value.Length > 0 ? value : fallback)" data-colour-for="@field">
                 <input type="text" name="@field" value="@value" maxlength="7" placeholder="@fallback" title="Empty: @fallback, the panel's own" spellcheck="false" pattern="#[0-9a-fA-F]{6}"></span></label>
         }
-    </div>
-    <p class="note">These colours are for the dark theme, so keep them dark; light mode uses only the accent and notifications colours. Unreadable colours aren't saved.</p>
-    <div class="site-grid">
+    }
+    <div class="group-title">Every page</div>
+    <div class="site-grid colours">
         <label>Theme <small>Each person can pick their own</small><select name="theme">
             @foreach (var (value, text) in new[] { ("dark", "Dark"), ("light", "Light"), ("auto", "Follow each visitor's device") })
             { <option value="@value" selected="@(SiteLook.ThemeOf(look.Theme) == value)">@text</option> }
         </select></label>
-        <label>Pattern <small>On pages with a background</small><select name="pattern">
+        <label>Corner rounding <small>0 (square) to 16</small><input type="range" name="radius" min="0" max="16" value="@look.Radius"></label>
+        @{ Colour("accent", "Accent", look.Accent, "#d4801a"); Colour("warn", "Notifications", look.Warn, "#ef5350"); Colour("bars", "Header and footer", look.Bars, "#0a0a0c"); Colour("notify", "Pop-ups", look.Notify, "#101013"); }
+    </div>
+    <div class="group-title">Solid pages <small>Servers, Admin, My profile, Rules and the rest</small></div>
+    <div class="site-grid colours">
+        @{ Colour("solid", "Background", look.Solid, look.Panel.Length > 0 ? look.Panel : "#17171a"); }
+    </div>
+    <div class="group-title">Pages with a background <small>Server details, Stats and player profiles</small></div>
+    <div class="site-grid colours">
+        @{ Colour("panel", "Panel", look.Panel, look.Solid.Length > 0 ? look.Solid : "#17171a"); Colour("page", "Behind the picture", look.Page, "#121110"); }
+        <label>Pattern on the panel<select name="pattern">
             @foreach (string p in SiteLook.Patterns) { <option value="@p" selected="@(look.Pattern == p)">@(p switch { "none" => "None", "dots" => "Dots", "grid" => "Grid", _ => "Diagonal lines" })</option> }
         </select></label>
         <label>Pattern strength <small>1 (faint) to 20</small><input type="range" name="patternStrength" min="1" max="20" value="@look.PatternStrength"></label>
-        <label>Corner rounding <small>0 (square) to 16</small><input type="range" name="radius" min="0" max="16" value="@look.Radius"></label>
         <label>Stats background <small>Each person can pick another. Server pages show their map</small><select name="background">
             <option value="" selected="@(look.Background.Length == 0)">Dust</option>
             @foreach (var b in Model.OwnBackgrounds) { <option value="@b.Id" selected="@(look.Background == b.Id)">@b.Name@(b.Scene ? "" : " (yours)")</option> }
@@ -122,6 +128,14 @@
         <label>Darken the background <small>0% shows the scene as it is</small><span class="range-row"><input type="range" name="dim" min="0" max="100" step="5" value="@look.Dim" data-percent="dim-out"><output id="dim-out">@look.Dim%</output></span></label>
         <label class="check"><input type="checkbox" name="motion" value="true" checked="@look.Motion"> Background motion</label>
     </div>
+    @* The panel, pattern and darkness as they're set, before saving (panel.js): this page is a solid one *@
+    @{ var sample = Model.OwnBackgrounds.FirstOrDefault(b => b.Kind == "still" && b.Id == look.Background) ?? Model.OwnBackgrounds.FirstOrDefault(b => b.Kind == "still"); }
+    <div class="look-scene" id="look-scene" aria-hidden="true">
+        @if (sample != null) { <img src="@sample.Url" alt=""> }
+        <div class="bg-shade"></div>
+        <div class="look-panel"><b>Server</b>Map and players</div>
+    </div>
+    <p class="note">Background, panel, header and pop-up colours are for the dark theme, so keep them dark; light has its own. Unreadable colours aren't saved.</p>
     <div class="site-grid">
         <label>Default language <small>For anyone who hasn't picked one</small><select name="language">
             <option value="" selected="@(look.Language.Length == 0)">Auto</option>

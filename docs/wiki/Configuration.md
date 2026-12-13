@@ -45,7 +45,7 @@ Each person can change the look for themselves on **Appearance** (in the account
 | Theme | Dark or light. |
 | Colour and Notifications | Their own accent and notification colours instead of the site's. Text on the accent turns black or white, whichever is easier to read. |
 | Darken the background | 0 to 100%. |
-| Pattern on the panel and Pattern strength | None, dots, grid or diagonal lines, on pages with a background. |
+| Pattern on the panel and Pattern strength | None, dots (the default), grid or diagonal lines, on pages with a background. Not shown on phones. |
 | Background and Motion | Picked with the button in the bottom-right corner: the background on Stats, motion on every page with a background. Motion starts off for anyone whose system asks for less motion. |
 
 # Features

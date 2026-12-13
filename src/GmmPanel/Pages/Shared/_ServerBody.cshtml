@@ -1,4 +1,6 @@
 @model ServerModel
+@inject Tickets TicketList
+@inject MapPictures MapArt
 @{
     ServerView view = Model.View;
     StatusSnapshot? s = view.Status;
@@ -36,7 +38,42 @@
      hx-trigger="every 5s, refresh from:body delay:700ms"
      hx-swap="outerHTML">
 
-    @* One line: the server and what it's doing now. Its host name and address are on Details *@
+    @* The server, as on its own page: the map in a square, its name and what it's playing. Above the tabs, so it stays put from
+       one to the next. Only there: Maps, Modes and the rest have the one line below (site.css) *@
+    @if (s != null)
+    {
+        <div class="spot-banner info-banner">
+            <partial name="_MapSquare" model="@((MapArt.UrlFor(s.Map.Name), s.Map.Label))" />
+            <div class="spot-title">
+                <h1>@Label(view.Name)</h1>
+                @if (s.Server?.Hostname is { Length: > 0 } host) { <div class="info-host">@host</div> }
+                <div class="facts">
+                    @if (!view.Online) { <span class="ind bad">@T("Offline")</span> }
+                    <span class="@(view.Online ? "ind ok" : "")" title="@(view.Online ? T("Online") : null)"><b>@s.Mode.Label</b></span>
+                    <span>@s.Map.Label@(s.NextMap != null ? $" · {F("next {0}", s.NextMap)}" : "")</span>
+                    <span>@F("{0} / {1} players", view.Online ? s.Players : 0, s.MaxPlayers)</span>
+                    @if (s.Rounds.Pause == "Paused") { <span class="ind bad">@T("Paused")</span> }
+                    else if (s.Rounds.Pause == "Pending") { <span class="ind warn">@T("Pauses next round")</span> }
+                    @if (s.Warmup.Running) { <span class="ind warn">@T("Warmup")</span> }
+                    @if (s.VoteInProgress) { <span class="ind warn">@T("Vote running")</span> }
+                </div>
+            </div>
+            <div class="spot-actions">
+                @if (view.Online && view.ConnectAddress is { } join) { <a class="button" href="steam://connect/@join" title="@F("Opens CS2 and joins {0}", join)"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</a> }
+                <a class="button" href="/server/@Uri.EscapeDataString(view.Name)"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>@T("Details")</a>
+            </div>
+        </div>
+    }
+    @* Overview and the server's own sections; not on Maps, Modes and the rest (site.css) *@
+    @if (StaffMenu.Tabs(a, view) is { Count: > 1 } tabs)
+    {
+        <nav class="page-tabs" aria-label="@T("Server")">
+            @foreach (var tab in tabs) { <a class="tab" href="@tab.Href" data-section="@tab.Id">@T(tab.Label)</a> }
+        </nav>
+    }
+
+    @* One line: which server this is and what it's doing now, where the sidebar that names it is hidden (site.css). Not on Overview
+       and its tabs, which have the banner *@
     <div class="server-bar">
         <div class="server-facts">
         <b class="server-name"><span class="ind @(view.Online ? "ok" : "bad")" title="@T(view.Online ? "Online" : "Offline")">@Label(view.Name)</span></b>
@@ -50,17 +87,6 @@
             @if (s.Warmup.Running) { <span class="ind warn">@T("Warmup")</span> }
             @if (s.VoteInProgress) { <span class="ind warn">@T("Vote running")</span> }
         }
-        </div>
-        <div class="server-bar-actions">
-            @if (view.Online && view.ConnectAddress is { } address)
-            {
-                <a class="button small" href="steam://connect/@address" title="@F("Opens CS2 and joins {0}", address)">@T("Connect")</a>
-            }
-            else
-            {
-                <span class="button small disabled" title="@T(view.Online ? "The server didn't report its public address" : "The server is offline")">@T("Connect")</span>
-            }
-            <a class="button small" href="/server/@Uri.EscapeDataString(view.Name)">@T("Details")</a>
         </div>
     </div>
 
@@ -87,11 +113,93 @@
                 }
                 else
                 {
+                @* ---------- Overview: what's on, what's waiting, and the few things done most ---------- *@
+                <section class="pane on" data-pane="overview">
+                    @{
+                        // Appeals and reports waiting, for those who may open them (the sidebar's rules)
+                        var lists = ModerateModel.ShownTo(a, ModerateModel.SourcesOf(view)).Select(tab => tab.Id).ToHashSet();
+                        int reports = TicketList.Open("report"), appeals = TicketList.Open("appeal");
+                        bool rounds = Allowed("rounds"), warmup = Allowed("warmup"), random = Allowed("maps");
+                        string warmupReady = live && s.Warmup.Unavailable == null ? "" : "disabled";
+                    }
+                    @if (lists.Contains("reports") || lists.Contains("appeals"))
+                    {
+                    <div class="stat-tiles overview-tiles">
+                        @if (lists.Contains("reports")) { <a class="stat-tile @(reports > 0 ? "warn" : "")" href="/moderate#reports"><small>@T("Open reports")</small><b>@reports</b></a> }
+                        @if (lists.Contains("appeals")) { <a class="stat-tile @(appeals > 0 ? "warn" : "")" href="/moderate#appeals"><small>@T("Open appeals")</small><b>@appeals</b></a> }
+                    </div>
+                    }
+                    @if (rounds || random)
+                    {
+                        <div class="group-title">@T("Quick actions")</div>
+                        <div class="quick-actions">
+                            @if (rounds)
+                            {
+                                <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
+                                    @switch (s.Rounds.Pause)
+                                    {
+                                        case "Running": <button type="submit" name="command" value="pause" @(live && !s.Rounds.PauseUnavailable ? "" : "disabled") title="@(s.Rounds.PauseUnavailable ? "Not in warmup or during a timeout" : null)">@T("Pause")</button> break;
+                                        case "Pending": <button type="submit" name="command" value="cancel_pause" @disabled>@T("Cancel pause")</button> break;
+                                        default: <button type="submit" name="command" value="unpause" class="primary" @disabled>@T("Unpause")</button> break;
+                                    }
+                                </form>
+                            }
+                            @if (random)
+                            {
+                                <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
+                                    <button type="submit" name="command" value="random_map" @disabled
+                                            data-confirm="@moves" data-confirm-title="@T("Change to a random map?")" data-confirm-yes="@T("Change now")">@T("Random map")</button>
+                                </form>
+                            }
+                        </div>
+                    }
+                    @if (warmup)
+                    {
+                        <div class="group-title">@T("Warmup")</div>
+                        if (!s.Warmup.Enabled)
+                        {
+                            <p class="note">@T("Warmup is turned off in GameModeManager's config.")</p>
+                        }
+                        else
+                        {
+                            if (s.Warmup.Unavailable != null) { <p class="note">@s.Warmup.Unavailable</p> }
+                            <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
+                                <div class="row stack">
+                                    <span class="label">@T("Warmup mode") <small>@T(s.Warmup.Scheduled && !s.Warmup.Running ? "Scheduled for the next map" : "Start it now, or with the next map")</small></span>
+                                    <select name="mode" aria-label="@T("Warmup mode")" @warmupReady>
+                                        @foreach (string mode in s.Warmup.Modes)
+                                        {
+                                            <option value="@mode" selected="@(mode == s.Warmup.Mode)">@mode</option>
+                                        }
+                                    </select>
+                                    @if (s.Warmup.Running) { <button type="submit" name="command" value="end_warmup" class="primary" @warmupReady>@T("End warmup")</button> }
+                                    else { <button type="submit" name="command" value="start_warmup" @warmupReady>@T("Start warmup")</button> }
+                                    <button type="submit" name="command" value="schedule_warmup" @warmupReady>@T("Schedule")</button>
+                                </div>
+                            </form>
+                        }
+                    }
+                    <div class="group-title">@T("Recent events")</div>
+                    @if (events.Count == 0)
+                    {
+                        <div class="empty">@T("Nothing yet. Mode changes, votes, settings and warmups show here.")</div>
+                    }
+                    else
+                    {
+                        <div class="table-wrap scroll"><table>
+                            @foreach (EventMessage item in events)
+                            {
+                                <tr><td class="time">@Format.Ago(item.At)</td><td>@item.Text</td></tr>
+                            }
+                        </table></div>
+                    }
+                </section>
+
                 @* ---------- Maps ---------- *@
                 @if (Allowed("maps"))
                 {
-                <section class="pane on" data-pane="maps">
-                    <div class="pane-head"><h1>@T("Maps")</h1></div>
+                <section class="pane" data-pane="maps">
+                    <div class="pane-head"><h1>@T("Maps")</h1><span class="crumb now-on">@s.Map.Label@(s.NextMap != null ? $" · {F("next {0}", s.NextMap)}" : "")</span></div>
                     <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                         <input type="hidden" name="kind" value="map">
                         <div class="row stack">
@@ -335,53 +443,6 @@
                 </section>
                 }
 
-                @* ---------- Warmup ---------- *@
-                @if (Allowed("warmup"))
-                {
-                <section class="pane" data-pane="warmup">
-                    <div class="pane-head"><h1>@T("Warmup")</h1></div>
-                    @if (!s.Warmup.Enabled)
-                    {
-                        <div class="empty">Warmup is turned off in GameModeManager's config.</div>
-                    }
-                    else
-                    {
-                        <div class="row"><span class="label">Now</span>
-                            @if (s.Warmup.Running) { <span class="ind warn">Running</span> }
-                            else if (s.Warmup.Scheduled) { <span class="ind warn">Scheduled</span> }
-                            else { <span class="ind off">Off</span> }
-                            @if (s.Warmup.Mode != null) { <span class="muted">@s.Warmup.Mode</span> }
-                        </div>
-                        @if (s.Warmup.Unavailable != null)
-                        {
-                            <p class="note">@s.Warmup.Unavailable</p>
-                        }
-                        string warmupOff = live && s.Warmup.Unavailable == null ? "" : "disabled";
-                        <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
-                            <div class="row stack">
-                                <span class="label">Warmup mode <small>Start it now, or at the start of the next map</small></span>
-                                <select name="mode" aria-label="Warmup mode" @warmupOff>
-                                    @foreach (string mode in s.Warmup.Modes)
-                                    {
-                                        <option value="@mode" selected="@(mode == s.Warmup.Mode)">@mode</option>
-                                    }
-                                </select>
-                                <button type="submit" name="command" value="start_warmup" class="@(s.Warmup.Running ? "" : "primary")" @(warmupOff == "" && !s.Warmup.Running ? "" : "disabled")>Start now</button>
-                                <button type="submit" name="command" value="schedule_warmup" @warmupOff>Schedule</button>
-                            </div>
-                        </form>
-                        @if (s.Warmup.Running)
-                        {
-                            <div class="row"><span class="label">End the warmup now</span>
-                                <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
-                                    <button type="submit" name="command" value="end_warmup" class="primary" @warmupOff>End warmup</button>
-                                </form>
-                            </div>
-                        }
-                    }
-                </section>
-                }
-
                 @* ---------- Rotation ---------- *@
                 @if (Allowed("rotation"))
                 {
@@ -532,27 +593,6 @@
                         }
                     </section>
                     }
-                }
-
-                @* ---------- Events ---------- *@
-                @if (Allowed("events"))
-                {
-                <section class="pane" data-pane="events">
-                    <div class="pane-head"><h1>@T("Recent events")</h1></div>
-                    @if (events.Count == 0)
-                    {
-                        <div class="empty">Nothing yet. Mode changes, votes, settings and warmups show here.</div>
-                    }
-                    else
-                    {
-                        <div class="table-wrap scroll"><table>
-                            @foreach (EventMessage item in events)
-                            {
-                                <tr><td class="time">@Format.Ago(item.At)</td><td>@item.Text</td></tr>
-                            }
-                        </table></div>
-                    }
-                </section>
                 }
                 }
 

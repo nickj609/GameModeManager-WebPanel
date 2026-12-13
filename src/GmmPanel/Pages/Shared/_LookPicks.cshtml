@@ -1,0 +1,12 @@
+@* Each person's own theme and motion, kept in their browser (appearance.js, panel.js): in the account menu, the phone menu and,
+   for visitors, the footer *@
+<div class="look-picks">
+    <label><svg class="ic" aria-hidden="true"><use href="#i-theme"/></svg><span>@T("Theme")</span>
+        <select data-look-theme>
+            <option value="">@T("Default")</option>
+            <option value="dark">@T("Dark")</option>
+            <option value="light">@T("Light")</option>
+        </select>
+    </label>
+    <span class="look-motion"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span aria-hidden="true">@T("Motion")</span><button type="button" class="switch" role="switch" data-look-motion aria-checked="true" aria-label="@T("Motion")"></button></span>
+</div>

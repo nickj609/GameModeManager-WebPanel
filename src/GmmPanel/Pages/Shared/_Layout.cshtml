@@ -32,8 +32,7 @@
     };
     string backgroundJson = JsonSerializer.Serialize(backgrounds, new JsonSerializerOptions(JsonSerializerDefaults.Web));
     var mine = me == null ? new List<ServerEntry>() : Store.Current.Servers.Where(server => me.CanUse(server.Name)).ToList();
-    int online = mine.Count(server => Registry.Find(server.Name)?.Online == true);
-    // The selected server (header switcher) and what the viewer may do there, as the page found it
+    // The server their staff pages show and what the viewer may do there, as the page found it
     string? selected = me == null ? null : GmmPanel.Pages.Selection.Get(Context, me, Store);
     // A staff page draws the sidebar, so it asks; other pages read what's already known
     bool staffPage = ViewData["Staff"] as bool? == true && me != null;
@@ -68,7 +67,7 @@
     if (staff && selected != null)
     {
         // One link for every staff page: their sections are in the sidebar there
-        main.Add((GmmPanel.Pages.StaffMenu.Home(access, selected), "Staff", "shield", staffPage));
+        main.Add((GmmPanel.Pages.StaffMenu.Home(access, selected), "Admin", "shield", staffPage));
     }
     // The leaderboards with bans and mutes, for everyone, staff too (Moderate has the staff lists); named after what's left when the boards are off
     if (bans || stats) main.Add(("/stats", stats ? "Stats" : "Bans", stats ? "stats" : "gavel", path.StartsWith("/stats")));
@@ -80,7 +79,6 @@
     {
         account.Add(("/site", "Site settings", "settings", path.StartsWith("/site") || path.StartsWith("/setup")));
     }
-    account.Add(("/appearance", "Appearance", "settings", path.StartsWith("/appearance")));
     // The sidebar: the servers they're staff on, and the picked one's sections
     StaffSide? side = null;
     if (staffPage)
@@ -99,7 +97,7 @@
 }
 <!doctype html>
 @{ string siteTheme = SiteLook.ThemeOf(Store.Current.Site.Theme); }
-@* appearance.js settles data-theme before the first paint: the viewer's pick on Appearance, else the site's (auto = the device) *@
+@* appearance.js settles data-theme before the first paint: the viewer's pick (_LookPicks), else the site's (auto = the device) *@
 <html lang="@Lang.Current" translate="no" data-site-theme="@siteTheme" data-theme="@(siteTheme == "light" ? "light" : "dark")" data-scenery="@scenery" class="@(side != null ? "staff" : null)">
 <head>
     <meta charset="utf-8">
@@ -157,28 +155,10 @@
     </div>
     }
 
-    @* The bar, fixed to the top: the server and the main pages while there's room, then the account (or Sign in). Below
-       1240 px only the menu button, and the menu from the right has everything. *@
+    @* The bar, fixed to the top: the main pages while there's room, then the account (or Sign in). Below
+       1040 px only the menu button, and the menu from the right has everything. *@
     <header class="site-top">
         <partial name="_Logo" />
-        @* On staff pages the sidebar has the servers *@
-        @if (staff && selected != null && side == null)
-        {
-            bool selectedOnline = Registry.Find(selected)?.Online == true;
-            <details class="switcher bar-wide" id="switcher">
-                <summary title="@T("Switch server")">
-                    <span class="ind @(selectedOnline ? "ok" : "bad")"><span class="switcher-name">@Label(selected)</span></span>
-                    @if (mine.Count > 1) { <svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg> }
-                </summary>
-                @if (mine.Count > 1)
-                {
-                    <div class="switcher-menu scroll" role="menu">
-                        <div class="switcher-title">Servers · @online of @mine.Count online</div>
-                        <partial name="_ServerChoices" model="@(new ServerChoices(mine, selected, SwitchTo))" />
-                    </div>
-                }
-            </details>
-        }
         <nav class="top-nav bar-wide" aria-label="Pages">
             @foreach (var link in main)
             {
@@ -236,6 +216,7 @@
                     {
                         <a role="menuitem" class="drawer-link @(link.On ? "on" : "")" href="@link.Href"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg>@T(link.Label)</a>
                     }
+                    <partial name="_LookPicks" />
                     <form method="post" asp-page="/SignIn" asp-page-handler="SignOut">
                         @* A plain item in red at the end, as GitHub and Discord show it: not the orange of a page's main action *@
                         <button type="submit" role="menuitem" class="drawer-link menu-signout"><svg class="ic" aria-hidden="true"><use href="#i-signout"/></svg>@T("Sign out")</button>
@@ -263,14 +244,34 @@
             <button type="button" class="quiet drawer-close" id="drawer-close" title="@T("Close")"><svg class="ic" aria-hidden="true"><use href="#i-no"/></svg><span class="sr">@T("Close")</span></button>
         </div>
         <div class="drawer-body scroll">
-            @* Search, as in the bar (which hides it below 1240 px) *@
+            @* Search, as in the bar (which hides it below 1040 px) *@
             <div class="search drawer-search">
                 <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
                 <input type="search" name="q" placeholder="@T("Search pages, servers, players")" autocomplete="off" spellcheck="false" maxlength="64" aria-label="@T("Search")"
                        hx-get="/search" hx-trigger="input changed delay:250ms, focus" hx-target="#drawer-search-results" hx-swap="innerHTML">
                 <div class="search-results" id="drawer-search-results" role="listbox"></div>
             </div>
-            @* Where the sidebar doesn't fit, its sections are here, first *@
+            @* Where the sidebar doesn't fit: the server picked as one row, which opens the list of the others, then its sections *@
+            @if (side?.Servers is { Selected: { } picked } servers)
+            {
+                <div class="drawer-group">@T("Server")</div>
+                @if (servers.Servers.Count > 1)
+                {
+                    ServerView? current = Registry.Find(picked);
+                    <details class="drawer-server">
+                        <summary class="switcher-item on">
+                            <span class="ind @(current?.Online == true ? "ok" : "bad")">@Label(picked)</span>
+                            <small>@(current?.Status is { } cs ? $"{cs.Map.Label} · {cs.Players}/{cs.MaxPlayers}" : T("No status yet"))</small>
+                            <svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg>
+                        </summary>
+                        <div class="drawer-server-list"><partial name="_ServerChoices" model="servers" /></div>
+                    </details>
+                }
+                else
+                {
+                    <partial name="_ServerChoices" model="servers" />
+                }
+            }
             @if (side != null) { <partial name="_StaffSide" model="side with { Drawer = true }" /> }
             <div class="drawer-group">@T("Pages")</div>
             @foreach (var link in main)
@@ -299,28 +300,7 @@
             {
                 <a class="drawer-link @(link.On ? "on" : "")" href="@link.Href"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg>@T(link.Label)</a>
             }
-            @if (staff && selected != null)
-            {
-                <div class="drawer-group">Server · @online of @mine.Count online</div>
-                @* The server picked, as one row; with more, it opens the list (as the header's switcher does) *@
-                ServerView? current = Registry.Find(selected);
-                string currentInfo = current?.Status is { } cs ? $"{cs.Map.Label} · {cs.Players}/{cs.MaxPlayers}" : "no status";
-                @if (mine.Count > 1)
-                {
-                    <details class="drawer-server">
-                        <summary class="switcher-item on">
-                            <span class="ind @(current?.Online == true ? "ok" : "bad")">@Label(selected)</span>
-                            <small>@currentInfo</small>
-                            <svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg>
-                        </summary>
-                        <div class="drawer-server-list"><partial name="_ServerChoices" model="@(new ServerChoices(side?.Servers.Servers ?? mine, selected, SwitchTo))" /></div>
-                    </details>
-                }
-                else
-                {
-                    <partial name="_ServerChoices" model="@(new ServerChoices(mine, selected, SwitchTo))" />
-                }
-            }
+            <partial name="_LookPicks" />
             @* The community's links (Panel page), as buttons, last: the pages come first, as in other sites' menus *@
             @if (links.Count > 0)
             {
@@ -349,17 +329,13 @@
         </main>
     </div>
 
-    @* Over the backdrop, bottom right, like the main menu's corner buttons *@
-    @if (scenery != null)
+    @* Over the backdrop, bottom right, like the main menu's corner buttons: Stats' own pick *@
+    @if (scenery == "pick")
     {
     <div class="bg-picker">
         <div class="bg-menu" id="bg-menu" hidden>
             <div class="bg-menu-title">@T("Background")</div>
             <div id="bg-options" role="listbox" aria-label="Background"></div>
-            <div class="bg-menu-sep"></div>
-            <button type="button" class="bg-option" id="bg-motion" role="switch" aria-checked="true">
-                <span>@T("Motion")</span><span class="state on" id="bg-motion-state">On</span>
-            </button>
             @if (me?.IsPanelAdmin == true) { <div class="bg-credit">CS2's menu scenery comes from tools/GameArt; add your own in the panel's data/backgrounds folder.</div> }
         </div>
         <button type="button" class="bg-button" id="bg-button" aria-expanded="false" aria-controls="bg-menu" title="@T("Background")">
@@ -389,6 +365,8 @@
             @if (Store.Current.Rules.Length > 0 && Features.On(Store.Current, "rules")) { <a class="foot-link" href="/rules">@T("Rules")</a> }
             <a class="foot-link" href="/privacy">@T("Privacy")</a>
         </nav>
+        @* Signed in, these are in the account menu; on narrow windows in the menu *@
+        @if (me == null) { <partial name="_LookPicks" /> }
         @* The language: the browser's own until someone picks one here (a cookie, /lang in Program.cs) *@
         <form class="foot-lang" method="post" action="/lang">
             <input type="hidden" name="back" value="@(Context.Request.Path + Context.Request.QueryString)">

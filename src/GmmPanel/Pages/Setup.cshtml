@@ -91,7 +91,7 @@
                 <option value="" selected="@(look.Language.Length == 0)">Auto</option>
                 @foreach (var (code, langName) in Lang.Languages) { <option value="@code" selected="@(look.Language == code)">@langName</option> }
             </select></label>
-            @foreach (var (field, value) in new[] { ("sub", look.Sub), ("footer", look.Footer), ("warn", look.Warn), ("bars", look.Bars), ("panel", look.Panel), ("page", look.Page), ("pattern", look.Pattern), ("patternStrength", look.PatternStrength.ToString()), ("radius", look.Radius.ToString()), ("background", look.Background), ("dim", look.Dim.ToString()), ("motion", look.Motion ? "true" : "") })
+            @foreach (var (field, value) in new[] { ("sub", look.Sub), ("footer", look.Footer), ("warn", look.Warn), ("bars", look.Bars), ("solid", look.Solid), ("panel", look.Panel), ("page", look.Page), ("pattern", look.Pattern), ("patternStrength", look.PatternStrength.ToString()), ("radius", look.Radius.ToString()), ("background", look.Background), ("dim", look.Dim.ToString()), ("motion", look.Motion ? "true" : "") })
             {
                 <input type="hidden" name="@field" value="@value">
             }

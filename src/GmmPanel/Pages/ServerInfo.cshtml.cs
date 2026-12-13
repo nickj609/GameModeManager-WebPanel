@@ -54,7 +54,7 @@ public class ServerInfoModel : PanelPage
             return NotFound();
         View = _registry.Get(entry.Name);
         Week = _history.Counts(View.Name, DateTimeOffset.UtcNow.AddDays(-7));
-        Maps = _history.RecentMaps(View.Name, 10);
+        Maps = _history.RecentMaps(View.Name, 8);
         if (FeatureOn("countries"))
             Countries = _history.Countries(View.Name, DateTimeOffset.UtcNow.AddDays(-30));
         Since = _history.OnlineOn(View.Name);

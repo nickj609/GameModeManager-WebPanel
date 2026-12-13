@@ -15,18 +15,20 @@
     string? address = view.Online ? view.ConnectAddress : null;
     var roster = view.Online ? s?.Roster ?? new() : new();
     string? art = s == null ? null : Model.ArtFor(s.Map.Name);
-    bool known = Model.Maps.Count > 0 || Model.Week.Count > 1;
-    // Player counts and recent maps: the panel's own history, so shown even before the server reports again. The graphs go
-    // on the right; the recent maps under Who's on, so the two columns are about as long
+    // The same places whatever is on: who's on beside the recent maps, then the two graphs side by side, then the countries.
+    // The recent maps are about as many as the players (4 to 8), so neither list leaves much of a gap beside the other. Maps and graphs are the panel's own history, so they show even before the
+    // server reports again
     void Graphs()
     {
             <section>
                 <div class="group-title">@T("Last 24 hours") <small>@F("peak {0}", peakDay)</small></div>
                 @if (day.Count > 1) { @Graph.Players(day, now.AddHours(-24), now, 600, 100, "graph", F("Players over the last 24 hours, peak {0}", peakDay)) }
-                else { <div class="empty">@T("Not enough history yet: the panel samples every 5 minutes.")</div> }
+                else { <div class="empty graph-empty">@T("Not enough history yet: the panel samples every 5 minutes.")</div> }
+            </section>
+            <section>
                 <div class="group-title">@T("Last 7 days") <small>@F("peak {0}", peakWeek)</small></div>
                 @if (Model.Week.Count > 1) { @Graph.Players(Model.Week, now.AddDays(-7), now, 600, 100, "graph", F("Players over the last 7 days, peak {0}", peakWeek)) }
-                else { <div class="empty">@T("Not enough history yet.")</div> }
+                else { <div class="empty graph-empty">@T("Not enough history yet.")</div> }
             </section>
     }
     void RecentMaps()
@@ -40,7 +42,7 @@
                 else
                 {
                     <div class="map-log">
-                        @foreach (var play in Model.Maps)
+                        @foreach (var play in Model.Maps.Take(Math.Clamp(roster.Count, 4, 8)))
                         {
                             string? pic = Model.ArtFor(play.Map);
                             <div class="map-log-row">
@@ -62,17 +64,18 @@
 <div class="spot-banner info-banner" data-map="@(s?.Map.Name ?? "")">
     <partial name="_MapSquare" model="@((art, s?.Map.Label ?? ""))" />
     <div class="spot-title">
-        <small><span class="ind @(view.Online ? "ok" : "bad")">@(view.Online ? F("Online for {0}", Format.Span(now - (view.OnlineSince ?? now))) : T("Offline"))</span></small>
         <h1>@Label(view.Name)</h1>
         @if (s?.Server?.Hostname is { Length: > 0 } host) { <div class="info-host">@host</div> }
-        @if (s != null)
-        {
-            <div class="facts">
-                <span><b>@s.Mode.Label</b></span>
+        <div class="facts">
+            @if (!view.Online) { <span class="ind bad">@T("Offline")</span> }
+            @if (s != null)
+            {
+                <span class="@(view.Online ? "ind ok" : "")"><b>@s.Mode.Label</b></span>
                 <span>@s.Map.Label@(s.NextMap != null ? " · " + F("next {0}", s.NextMap) : "")</span>
                 <span>@F("{0} / {1} players", view.Online ? s.Players : 0, s.MaxPlayers)</span>
-            </div>
-        }
+            }
+            @if (view.Online) { <span class="up">@F("Online for {0}", Format.Span(now - (view.OnlineSince ?? now)))</span> }
+        </div>
         @* The address to paste into the console (steam:// links do nothing without Steam, on a phone say): click to copy *@
         @if (address != null) { <button type="button" class="addr-copy" data-copy-text="@address" title="@F("Copy {0}: paste it after connect in the game's console", address)"><span class="mono">@address</span><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }
     </div>
@@ -93,22 +96,12 @@
     </div>
 </div>
 
-@if (s == null)
-{
-    <p class="note">@T("This server hasn't reported in since the panel started.")</p>
-    @if (known)
-    {
-        <div class="spot-grid history-only">@{ Graphs(); }<section>@{ RecentMaps(); }</section></div>
-    }
-}
-else
-{
-    <div class="spot-grid">
+<div class="info-lists">
         <section class="spot-live">
-            <div class="group-title">@T("Who's on") <small>@roster.Count / @s.MaxPlayers</small></div>
+            <div class="group-title">@T("Who's on") @if (s != null) { <small>@roster.Count / @s.MaxPlayers</small> }</div>
             @if (roster.Count == 0)
             {
-                <div class="empty">@T(view.Online ? "Nobody right now. Be the first." : "The server is offline.")</div>
+                <div class="empty">@T(s == null ? "This server hasn't reported in since the panel started." : view.Online ? "Nobody right now. Be the first." : "The server is offline.")</div>
             }
             else
             {
@@ -130,9 +123,8 @@ else
                 }
                 </div>
             }
-            @{ RecentMaps(); }
         </section>
-        @{ Graphs(); }
-    </div>
-    @if (Model.Countries is { } countries) { <partial name="_Countries" model="countries" /> }
-}
+        <section>@{ RecentMaps(); }</section>
+</div>
+<div class="info-graphs">@{ Graphs(); }</div>
+@if (Model.Countries is { } countries) { <partial name="_Countries" model="countries" /> }

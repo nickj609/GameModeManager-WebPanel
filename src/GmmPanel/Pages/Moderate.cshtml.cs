@@ -58,7 +58,7 @@ public class ModerateModel : PanelPage
 
     public ServerView? View { get; private set; }
 
-    // The server the lists are read through (the header's switcher)
+    // The server the lists are read through (picked in the sidebar)
     public string? Server => View?.Name;
 
     // The server's lists, its own ("This server": the Panel page's flags apply) and the panel's

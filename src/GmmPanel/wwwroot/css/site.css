@@ -14,17 +14,17 @@
 	--bg-top: #121110;
 	--bg-mid: #1c1712;
 	--bg-low: #2a2016;
-	/* The Appearance page (appearance.js) changes these five per viewer; everything else follows from them */
+	/* Site settings changes these; everything else follows from them */
 	--accent: #d4801a;          /* Orange */
-	/* What follows from the accent: these are the default's; theme.css (SiteTheme.cs) and appearance.js work them out for any other */
+	/* What follows from the accent: these are the default's; theme.css (SiteTheme.cs) works them out for any other */
 	--on-accent: #050505;       /* Text on the accent: near-black or white, whichever reads better */
 	--accent-hover: #dc9743;
 	--accent-text: #e2a963;     /* Lighter, for small labels and links on dark */
 	--icon: #d98f35;            /* The admin menu's row icons */
 	--focus: #d4801a;           /* The keyboard's outline */
-	--dim: 0.05;                /* How dark the backdrop is: 0 the scene as it is, 1 darkest (Appearance) */
-	--glass-top: rgb(18 18 20);
-	--glass-low: rgb(8 8 10);
+	--dim: 0.05;                /* How dark the backdrop is: 0 the scene as it is, 1 darkest (Site settings) */
+	--page-panel: var(--page-solid);   /* The panel over a background: the same, unless the site gives it its own (Panel) */
+	--page-solid: #17171a;      /* Pages without a background (Site settings: Solid pages) */
 	/* Floating surfaces (menus, the drawer, toasts, dialogs): the panel's colour, nearly solid so they stay readable over
 	   the page. Site settings' Panel colour sets them (SiteTheme.cs) */
 	--pop-top: rgb(22 22 25 / 0.97);
@@ -89,28 +89,27 @@
 }
 
 /* Light mode: <html data-theme="light">, set before the first paint by appearance.js (the site's choice in Site settings,
-   or the viewer's on Appearance). The same intentions as the dark look: a frosted panel over the scene
+   or the viewer's own pick). The same intentions as the dark look: a frosted panel over the scene
    over the same dark grade as the dark look (the scenes are shot for it), near-solid menus, solid notifications that stand out. The
    owner's surface colours (Site settings) are for the dark look only; the accent and the heads-up colour apply to both. */
 :root[data-theme="light"] {
 	--bg-top: #e9e6e1;
 	--bg-mid: #dfd9d0;
 	--bg-low: #d3cabd;
-	--glass-top: rgb(252 252 253);
-	--glass-low: rgb(240 240 243);
-	--pop-top: rgb(253 253 254 / 0.98);
-	--pop-low: rgb(244 244 247 / 0.98);
-	--notify: rgb(255 255 255);
-	--field: rgb(255 255 255 / 0.78);
+	--page-solid: #e6e4e1;      /* One warm family: grey page, off-white rows and header, white only for fields */
+	--pop-top: rgb(234 232 229 / 0.98);
+	--pop-low: rgb(228 226 222 / 0.98);
+	--notify: #f5f4f2;
+	--field: #fff;
 	--search: rgb(255 255 255 / 0.96);
 	--option: #fff;
-	--bar: rgb(250 250 251);
-	--menu-card: rgb(255 255 255 / 0.99);
+	--bar: #f5f4f2;
+	--menu-card: #e6e4e1;
 	--ink: 0 0 0;
 	--shadow: 0.28;
 	--line: rgb(0 0 0 / 0.11);
 	--line-soft: rgb(0 0 0 / 0.07);
-	--row: rgb(0 0 0 / 0.04);
+	--row: #f5f4f2;
 	--row-on: rgb(0 0 0 / 0.08);
 	--field-line: rgb(0 0 0 / 0.16);
 	--text: #1e1e22;
@@ -121,8 +120,8 @@
 	--warm: #4d4338;
 	--code: rgb(0 0 0 / 0.05);
 	--code-text: #26262b;
-	--sticky: color-mix(in srgb, #f4f4f6 96%, transparent);
-	--accent-text: #945a12;     /* Darker, for small labels and links on light */
+	--sticky: color-mix(in srgb, #e6e4e1 96%, transparent);
+	--accent-text: #895311;     /* Darker, for small labels and links on light */
 	--icon: #ae6915;
 	--focus: #bb7117;
 	--ok: #1f7431;
@@ -130,13 +129,13 @@
 	--bad: #cf3a30;
 	--bad-text: #b3261e;
 	--off: #7a7a81;
-	--button: #dedee4;
-	--button-hover: #cfcfd7;
+	--button: rgb(0 0 0 / 0.1);       /* See-through, so it is always a darker tone of what is behind it */
+	--button-hover: rgb(0 0 0 / 0.16);
 	--button-text: #1e1e22;
 	--danger: color-mix(in srgb, var(--bad) 13%, #fff);
 	--danger-text: var(--bad-text);
 	--knob: #fff;
-	--chip: rgb(252 252 253 / 0.85);
+	--chip: rgb(245 244 242 / 0.88);
 	--chip-on: rgb(255 255 255 / 0.95);
 	--chip-text: #2a2a30;
 	color-scheme: light;
@@ -172,8 +171,7 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 	inset: 0;
 	z-index: 0;
 	overflow: hidden;
-	/* No picture: a room lit in the accent colour, a glow from the top right corner (and a faint one top left) that shows past the panel, darker sides and bottom, so the dust has light
-	   to catch. Light mode is the same room, brighter */
+	/* No picture: a room lit in the accent colour, a glow from the top right corner (and a faint one top left) that shows past the panel, darker sides and bottom, so the dust has light to catch */
 	--bg-glow: color-mix(in srgb, var(--accent) 50%, transparent);
 	--bg-base: color-mix(in srgb, var(--accent) 14%, #17140f);
 	--bg-corner: rgb(0 0 0 / 0.8);
@@ -186,11 +184,12 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 /* With pictures, what's behind the picture is dark: a page's first frame can draw before the picture is decoded, and a
    dark frame reads as the scene's edges, where the lit room would flash */
 .bg.has-scenes { background: #0b0a09; }
-:root[data-theme="light"] .bg {
-	--bg-glow: color-mix(in srgb, var(--accent) 60%, transparent);
-	--bg-base: color-mix(in srgb, var(--accent) 20%, #4f4740);
-	--bg-corner: rgb(0 0 0 / 0.62);
+/* Light: the same room with greys for its blacks, tinted with the accent or they look flat. A picture keeps its own shading */
+:root[data-theme="light"] .bg:not(.has-scenes) {
+	--bg-base: color-mix(in srgb, var(--accent) 8%, #c4c2bf);
+	--bg-corner: color-mix(in srgb, color-mix(in srgb, var(--accent) 12%, #6a6865) 80%, transparent);
 }
+:root[data-theme="light"] .bg:not(.has-scenes) .bg-shade, :root[data-theme="light"] .bg:not(.has-scenes)::after { opacity: 0; }
 .bg-still {
 	position: absolute;
 	inset: -6%;
@@ -282,7 +281,7 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 .logo-name { display: inline-flex; align-items: center; }
 /* The crosshair O: the size of a capital, sitting on the baseline like the letters beside it */
 .logo-name { font-family: var(--font-title); font-weight: 700; font-size: 26px; letter-spacing: 2.5px; }
-.logo-io { color: var(--accent); letter-spacing: 1px; margin-left: 1px; }
+.logo-io { color: var(--focus); letter-spacing: 1px; margin-left: 1px; }
 .logo-sub {
 	align-self: stretch;
 	display: flex;
@@ -327,7 +326,7 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 	position: relative;
 	max-width: var(--page-w, clamp(1180px, 84vw, 1600px));
 	margin: 0 auto;
-	background: linear-gradient(180deg, var(--glass-top), var(--glass-low));
+	background: var(--page-panel);
 	border-radius: var(--radius);
 	box-shadow: 0 24px 70px rgb(0 0 0 / calc(0.753 * var(--shadow)));
 	overflow: hidden;
@@ -339,8 +338,8 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 .frame-body { padding: 24px 30px; }
 /* Pages without a background (all but the servers, stats and player pages): the panel is the page itself, so no edges, side
    bars or pattern. A narrow page (sign in) keeps its card */
-:root[data-scenery=""] body { background: var(--glass-top); }
-:root[data-scenery=""] .frame { background: var(--glass-top) !important; box-shadow: none; border-radius: 0; }
+:root[data-scenery=""] body { background: var(--page-solid); }
+:root[data-scenery=""] .frame { background: var(--page-solid) !important; box-shadow: none; border-radius: 0; }
 :root[data-scenery=""] .frame.narrow { border: 1px solid var(--line); border-radius: var(--radius); }
 :root[data-scenery=""] .frame::before, :root[data-scenery=""] .frame::after { content: none; }
 :root[data-scenery=""] .shell { padding-top: var(--top-height); padding-bottom: calc(var(--foot-height) + 24px); }
@@ -487,7 +486,7 @@ button, .button {
 }
 button:hover, .button:hover { background: var(--button-hover); text-decoration: none; }
 /* A faint top highlight, so grey buttons stand off the glass without an outline */
-button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.tab):not(.scene-pick):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick):not(.swatch),
+button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.tab):not(.scene-pick):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick),
 a.button:not(.primary):not(.danger) { box-shadow: inset 0 1px 0 rgb(var(--ink) / 0.102), 0 1px 2px rgb(0 0 0 / calc(0.4 * var(--shadow))); }
 button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible, summary:focus-visible,
 [tabindex]:not(main):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -764,6 +763,7 @@ button.danger-solid:hover { background: var(--bad-solid-hover); }
 	.shell { padding: var(--top-height) 0 var(--foot-height); }
 	.frame { border-radius: 0; min-height: calc(100vh - var(--top-height) - var(--foot-height)); }
 	.bg-picker { display: none; }
+	.frame::before, .frame::after { content: none; }   /* No background beside it, so no edges to mark */
 	.frame.narrow { margin-top: 0; }
 	.site-top, .site-foot { padding: 0 12px; gap: 8px; }
 
@@ -788,30 +788,18 @@ button.danger-solid:hover { background: var(--bad-solid-hover); }
 	@keyframes toast-out { to { opacity: 0; visibility: hidden; } }
 }
 
-/* Backdrop dimming, from the Appearance page */
+/* Backdrop dimming, from Site settings */
 .bg::after { content: ""; position: absolute; inset: 0; background: #050506; opacity: max(0, calc((var(--dim) - 0.5) * 1.4)); pointer-events: none; }
 
-/* ---------- Appearance page ---------- */
-.look-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.look-row .label { flex: 1 1 220px; }
-.look-row input[type="range"] { flex: 1 1 220px; accent-color: var(--accent); }
-.look-row output { min-width: 52px; text-align: right; color: var(--soft); font-variant-numeric: tabular-nums; }
-.swatches { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.swatch { width: 34px; height: 34px; padding: 0; border-radius: 50%; box-shadow: inset 0 0 0 2px rgb(0 0 0 / calc(0.333 * var(--shadow))); }
-.swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bright), inset 0 0 0 2px rgb(0 0 0 / calc(0.333 * var(--shadow))); }
-.swatch.s-red { background: #d83a30; }
-.swatch.s-orange { background: #d4801a; }
-.swatch.s-gold { background: #d9b44a; }
-.swatch.s-green { background: #4caf6a; }
-.swatch.s-teal { background: #2fb3a4; }
-.swatch.s-blue { background: #3b82f6; }
-.swatch.s-purple { background: #8b5cf6; }
-.swatch.s-pink { background: #e0569b; }
-.swatch:hover { background-image: linear-gradient(#ffffff22, #ffffff22); }
-.look-row input[type="color"] { width: 44px; height: 34px; padding: 0; border: 0; background: transparent; cursor: pointer; }
-.look-preview { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+/* ---------- Site settings: the look's preview ---------- */
+.look-scene { position: relative; isolation: isolate; height: 180px; margin-top: 4px; border-radius: 5px; overflow: hidden; background: radial-gradient(circle at 70% 20%, color-mix(in srgb, var(--accent) 45%, #14110d), #0c0b0a 75%); }
+.look-scene > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.look-scene > .bg-shade { z-index: 1; }
+.look-scene::after { content: ""; position: absolute; inset: 0; z-index: 1; background: #050506; opacity: max(0, calc((var(--dim) - 0.5) * 1.4)); }
+.look-panel { position: absolute; inset: 24px 15% 0; z-index: 2; padding: 16px 20px; border-radius: var(--radius) var(--radius) 0 0; border-inline: 4px solid var(--accent); background: var(--page-panel); }
+.look-panel b { display: block; font-family: var(--font-title); font-size: 26px; color: var(--title); }
+@media (max-width: 640px) { .look-panel { inset-inline: 24px; } }
 
-/* The header's gear (Appearance) */
 .who button.small .ic { width: 17px; height: 17px; }
 
 /* Sign out: the same height as the gear beside it, text and icon centred */
@@ -827,7 +815,7 @@ button.danger-solid:hover { background: var(--bad-solid-hover); }
 	scrollbar-color: rgb(var(--ink) / 0.251) transparent;
 }
 
-/* ---------- Header: the server switcher ---------- */
+/* ---------- The staff pages' server list (sidebar and phone menu) ---------- */
 .switcher { position: relative; margin-left: 10px; }
 .switcher summary {
 	list-style: none;
@@ -858,29 +846,23 @@ button.danger-solid:hover { background: var(--bad-solid-hover); }
 	box-shadow: 0 16px 40px rgb(0 0 0 / calc(0.69 * var(--shadow)));
 	z-index: 8;
 }
-.switcher-title { font-size: 13px; color: var(--accent-text); font-weight: 600; margin: 2px 6px 8px; }
 .switcher-item { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; margin-bottom: 3px; border-radius: 5px; background: var(--row); color: var(--text); }
 .switcher-item:hover { background: var(--row-on); text-decoration: none; }
 .switcher-item.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 5px 0 0 5px; background: var(--accent); }
 .switcher-item small { color: var(--muted); font-size: 13px; padding-left: 16px; }
-/* The last row opens All servers, where Manage picks any server */
-.switcher-all span { display: flex; align-items: center; gap: 6px; color: var(--title); font-weight: 600; }
-.switcher-all .ic { color: var(--accent-text); }
-.switcher-all .ic { width: 14px; height: 14px; }
-.switcher-all small { padding-left: 20px; }
 /* The phone menu: the server picked as one row, opening the list under it */
 .drawer-server summary { list-style: none; cursor: pointer; padding-right: 36px; }
 .drawer-server summary::-webkit-details-marker { display: none; }
 .drawer-server summary .caret { position: absolute; right: 12px; top: 50%; width: 14px; height: 14px; margin-top: -7px; color: var(--muted); transition: transform 0.15s; }
 .drawer-server[open] summary .caret { transform: rotate(180deg); }
-.drawer-server-list { padding: 3px 0 0 12px; }
+.drawer-server-list { max-height: 50vh; overflow-y: auto; padding: 3px 0 0 12px; }
 .drawer-server-list .switcher-item.on { display: none; }   /* Already the row above */
 .top-nav { min-width: 0; }
 .top-nav a { flex: none; }
 /* The owner's menu links: one or two as page links (.nav-extra); three or more, or a narrower window, in one menu */
 .nav-menu { position: relative; align-self: stretch; display: flex; }
 .nav-menu.fold-only { display: none; }
-@media (max-width: 1400px) {
+@media (max-width: 1180px) {
 	.site-top nav a.nav-extra { display: none; }
 	.nav-menu.fold-only { display: flex; }
 }
@@ -990,18 +972,11 @@ button.danger-solid:hover { background: var(--bad-solid-hover); }
 .rail-group:first-child { margin-top: 2px; }
 .loading { color: var(--muted); font-size: 14px; padding: 10px 2px; }
 
-@media (max-width: 1180px) {
-	.switcher-name { max-width: 110px; }
-}
-
 @media (max-width: 860px) {
 	.rail-group { display: none; }
 }
 
 @media (max-width: 640px) {
-	.switcher { margin-left: 0; }
-	.switcher summary { padding: 0 6px; height: 32px; }
-	.switcher-name { font-size: 15px; max-width: 90px; }
 	.site-top { gap: 6px; }
 
 	.seg { margin-left: 0; width: 100%; }
@@ -1114,8 +1089,12 @@ button.danger-solid:hover { background: var(--bad-solid-hover); }
 	box-shadow: 0 16px 40px rgb(0 0 0 / calc(0.69 * var(--shadow)));
 	z-index: 8;
 }
+/* Every bar the same height, 4px apart, Sign out a little apart */
+.account-menu .drawer-link, .account-menu .look-picks label, .account-menu .look-motion { min-height: 44px; margin: 0; font-size: 16px; }
+.account-menu .drawer-link + .drawer-link, .account-menu .look-picks { margin: 4px 0 0; }
 .account-menu form { margin-top: 8px; }
-.account-menu button { width: 100%; }
+.account-menu .menu-signout:hover { background: var(--bad-solid); color: #fff; }
+.account-menu .menu-signout:hover .ic { color: inherit; }
 
 /* The menu's top: black like the rest of it, the accent only as a thin line */
 .drawer-head { background: transparent; color: var(--text); border-bottom: 1px solid var(--line); }
@@ -1123,13 +1102,13 @@ button.danger-solid:hover { background: var(--bad-solid-hover); }
 .drawer-close { color: var(--soft); }
 /* Close turns red under the mouse, like Sign out */
 button.quiet.drawer-close:hover, button.quiet.drawer-close:focus-visible { color: var(--bad); background: transparent; }
-.drawer { border-left: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+.drawer { border-left: 1px solid var(--line); }
 
-/* Four pages, the server and the account fit from about 1225 px; below 1240, the menu */
+/* The pages and the account fit from about 1000 px; below 1040, the menu */
 @media (max-width: 1400px) {
 	.logo-sub { display: none; }
 }
-@media (max-width: 1240px) {
+@media (max-width: 1040px) {
 	.site-top .bar-wide { display: none; }
 	.site-top .bar-narrow { display: inline-flex; }
 	.site-top .bell-slot { margin-left: auto; margin-right: 0; }   /* Nothing else pushes it right here: it sits by the menu button */
@@ -1140,7 +1119,6 @@ button.quiet.drawer-close:hover, button.quiet.drawer-close:focus-visible { color
 .site-top.nav-fold nav a.nav-extra { display: none; }
 .site-top.nav-fold .nav-menu.fold-only { display: flex; }
 .site-top.nav-tight nav a, .site-top.nav-tight .nav-menu summary { padding: 0 10px; font-size: 13px; }
-.site-top.nav-tight .switcher-name { max-width: 120px; }
 .site-top.nav-drawer .bar-wide { display: none; }
 .site-top.nav-drawer .bar-narrow { display: inline-flex; }
 .site-top.nav-drawer .bell-slot { margin-left: auto; margin-right: 0; }
@@ -1252,7 +1230,7 @@ svg.graph .area { fill: color-mix(in srgb, var(--accent) 18%, transparent); stro
 img.avatar { width: 34px; height: 34px; border-radius: 6px; object-fit: cover; flex: 0 0 auto; }
 img.avatar.big { width: 56px; height: 56px; }
 .drawer-head img.avatar { width: 40px; height: 40px; }
-.profile-card { display: grid; grid-template-columns: auto 1fr; gap: 10px 12px; align-items: center; padding: 10px 10px 12px; margin-bottom: 6px; border-bottom: 1px solid var(--line-soft); }
+.profile-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: center; padding: 8px 8px 12px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
 .profile-card b { display: block; color: var(--title); font-size: 16px; margin-bottom: 3px; }
 .profile-card .role-tag { margin: 0 4px 0 0; }
 .profile-card dl { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 13px; }
@@ -1301,8 +1279,6 @@ img.avatar.huge { width: 96px; height: 96px; border-radius: 10px; box-shadow: 0 
 .profile-head .discord-name { margin: 14px 0 0; }
 
 /* The phone menu's Sign out: at the bottom, quiet (an outline), so it's there but doesn't shout */
-.drawer-foot .signout { width: 100%; justify-content: center; background: transparent; border: 1px solid rgb(var(--ink) / 0.18); color: var(--soft); }
-.drawer-foot .signout:hover { border-color: var(--accent); color: var(--title); background: rgb(var(--ink) / 0.051); }
 
 /* The phone menu's search: always open, full width, results under it */
 .search.drawer-search { width: 100%; padding: 0 10px; margin: 0 0 12px; justify-content: flex-start; cursor: text; }
@@ -1311,8 +1287,7 @@ img.avatar.huge { width: 96px; height: 96px; border-radius: 10px; box-shadow: 0 
 .search.drawer-search:focus-within { border-color: var(--focus); box-shadow: 0 0 0 1px var(--focus); }
 .search.drawer-search .search-results { left: 0; right: 0; width: auto; background: var(--menu-card); border-color: rgb(var(--ink) / 0.14); }   /* As the desktop search pop-up */
 
-/* Appearance: the Site look form */
-.look-part { margin-top: 26px; }
+/* Site settings: the Site look form */
 .site-form { display: flex; flex-direction: column; gap: 14px; margin-bottom: 10px; }
 .site-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 16px; align-items: end; padding: 12px 14px; border-radius: var(--radius); background: var(--row); }
 .site-grid label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--accent-text); font-weight: 600; }
@@ -1345,7 +1320,7 @@ img.logo-img { max-height: 40px; max-width: 220px; object-fit: contain; display:
 .upload-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 14px; }
 .site-grid label.check { flex-direction: row; align-items: center; font-weight: 500; font-size: 14px; color: var(--soft); align-self: center; }
 
-/* Appearance: map pictures as thumbnails */
+/* Site settings: map pictures as thumbnails */
 .map-grid-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 8px; }
 .group-sub { font-size: 13px; color: var(--accent-text); font-weight: 600; }
 .map-filter { width: 200px; }
@@ -1365,14 +1340,29 @@ img.logo-img { max-height: 40px; max-width: 220px; object-fit: contain; display:
 
 /* Every card carries a little of the accent (no grey bubbles); the picked one the most */
 
-.spot { margin-bottom: 18px; }
-.spot-banner { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; min-height: 190px; padding: 18px 20px;
-	border-radius: var(--radius); overflow: hidden; background-size: cover; background-position: center; }
-.spot-banner > * { position: relative; z-index: 1; }
-.spot-title small { display: block; font-size: 13px; color: var(--soft); font-weight: 600; }
-.spot-title h2 { margin: 2px 0; font-family: var(--font-title); font-size: 38px; letter-spacing: 2px; text-transform: uppercase; color: var(--bright); text-shadow: 0 2px 12px #000; }
 .spot-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.spot-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 8px 28px; margin-top: 14px; }
+/* A server's page: two lists side by side, both as tall as the longer one, up to eight rows (then they scroll); then two graphs */
+.info-lists, .info-graphs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 28px; margin-top: 20px; }
+/* One gap all the way down: 20px, a line, 20px (the banner has the first line) */
+.info-graphs, .info-graphs + .countries { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line-soft); }
+.info-lists .group-title, .info-graphs + .countries > .group-title { margin-top: 0; }
+.info-lists > section { display: flex; flex-direction: column; max-height: 402px; }
+.info-lists .group-title { flex: none; }
+.info-lists .live-list, .info-lists .map-log { flex: 0 1 auto; min-height: 0; max-height: none; overflow-y: auto; }
+.info-lists .live-row, .info-lists .map-log-row { flex: none; min-height: 42px; }
+.info-lists .empty, .graph-empty { display: flex; align-items: center; justify-content: center; flex: 1; padding: 12px; text-align: center; }
+.graph-empty { min-height: 113px; }
+/* Each graph in its own tile, or the two side by side read as one */
+.info-graphs > section { padding: 12px 16px; border-radius: 6px; background: var(--row); }
+.info-graphs .group-title { margin-top: 0; }
+.info-graphs .graph-wrap { margin-bottom: 0; }
+@media (max-width: 860px) {
+	.info-lists, .info-graphs { grid-template-columns: minmax(0, 1fr); }
+	.info-lists > section { max-height: none; }
+	.info-lists .live-list { max-height: 378px; }
+	.info-lists .empty { min-height: 72px; }
+	.info-graphs { gap: 12px; }
+}
 .live-list { display: flex; flex-direction: column; gap: 6px; max-height: 330px; overflow: auto; }
 .live-row, .reg-row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 6px; background: var(--row); min-width: 0; }
 .live-name { flex: 1; min-width: 0; color: var(--title); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1390,29 +1380,17 @@ a.c-card:hover { background: var(--row-on); }
 .c-card .reg-row { margin-top: 6px; background: transparent; padding: 3px 0; }
 .faces { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 
-@media (max-width: 860px) {
-	.spot-grid { grid-template-columns: 1fr; }
-	.spot-title h2 { font-size: 30px; }
-}
-/* The banner is a soft gradient in the site's colour; the map's picture sits in a square on the left, so any picture fits */
-.spot-banner { align-items: center; justify-content: flex-start; min-height: 0; padding: 16px;
-	background:
-		radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 65%),
-		linear-gradient(120deg, rgb(var(--ink) / 0.071), rgb(var(--ink) / 0.02) 60%, transparent); border: 1px solid rgb(var(--ink) / 0.063); }
+/* A server's banner (Details, Overview): its map in a square, its name and what it's playing, the buttons. Nothing around it:
+   the page is the panel */
+.spot-banner { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-bottom: 20px; border-bottom: 1px solid var(--line-soft); }
 .spot-banner .spot-title { flex: 1; min-width: 200px; }
-.spot-thumb.card-art { flex: 0 0 auto; width: 132px; height: 132px; aspect-ratio: 1; border-radius: calc(var(--radius) - 2px); overflow: hidden;
-	display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 20px rgb(0 0 0 / calc(0.533 * var(--shadow))); }
+.spot-thumb.card-art { flex: 0 0 auto; width: 112px; height: 112px; aspect-ratio: 1; border-radius: calc(var(--radius) - 2px); overflow: hidden;
+	display: flex; align-items: center; justify-content: center; }
 .spot-thumb.card-art::after { display: none; }
-/* No picture: the backdrop's colours (as dim as it looks beside the panel) as one smooth diagonal, lit from the top right */
-.spot-thumb.empty { background: linear-gradient(225deg, color-mix(in srgb, var(--accent) 50%, #17140f) 0%,
-	color-mix(in srgb, var(--accent) 20%, #17140f) 50%, color-mix(in srgb, var(--accent) 6%, #060504) 100%); }
-/* Light mode's backdrop is a brighter room: the tile follows it */
-:root[data-theme="light"] .spot-thumb.empty { background: linear-gradient(225deg, color-mix(in srgb, var(--accent) 58%, #4f4740) 0%,
-	color-mix(in srgb, var(--accent) 22%, #4f4740) 50%, color-mix(in srgb, var(--accent) 8%, #1c1814) 100%); }
-/* The backdrop's dust, drawn by panel.js on a canvas in the tile (still when motion is off) */
-.thumb-dust { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.spot-thumb .thumb-cross { position: relative; z-index: 1; width: 28%; height: 28%; color: #fff; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.35)); }
-.spot-banner .spot-title h2 { text-shadow: none; }
+/* No picture: the crosshair on the site's colour */
+.spot-thumb.empty { background: color-mix(in srgb, var(--accent) 24%, #17140f); }
+:root[data-theme="light"] .spot-thumb.empty { background: color-mix(in srgb, var(--accent) 45%, #6b6257); }
+.spot-thumb .thumb-cross { width: 28%; height: 28%; color: #fff; }
 @media (max-width: 860px) { .spot-thumb.card-art { width: 84px; height: 84px; } .spot-banner .spot-actions { width: 100%; } .spot-banner .spot-actions > .button { flex: 1; justify-content: center; } }
 
 /* A server's Details page: the dashboard's banner, with the server name as the page's heading */
@@ -1420,11 +1398,11 @@ a.c-card:hover { background: var(--row-on); }
 .info-banner { margin-bottom: 4px; }
 /* Manage and Server Administration: the same 20px under the server card as above the footer line */
 #server-body .manage { margin-top: 20px; }
-.info-banner h1 { margin: 2px 0; font-family: var(--font-title); font-size: 36px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--bright); }
-.info-banner .spot-title small .ind { font-size: 13px; }
+.info-banner h1 { margin: 0; font-family: var(--font-title); font-size: 36px; line-height: 1.15; letter-spacing: 0.5px; color: var(--bright); }
 .info-host { color: var(--soft); font-size: 14px; }
 .facts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; color: var(--soft); font-size: 14px; }
 .facts b { color: var(--title); }
+.facts .up { color: var(--muted); }
 @media (max-width: 860px) { .info-banner h1 { font-size: 28px; } }
 
 .version-warn { display: block; color: var(--warn-text); }
@@ -1702,7 +1680,7 @@ a.live-name { color: inherit; text-decoration: none; } a.live-name:hover { color
 :root[data-theme="light"] .con-field:focus-within { border-color: var(--focus); }
 :root[data-theme="light"] .con-key { border-color: rgb(0 0 0 / 0.16); }
 /* Grey buttons: a soft shadow instead of the dark look's top highlight */
-:root[data-theme="light"] button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.tab):not(.scene-pick):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick):not(.swatch),
+:root[data-theme="light"] button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.tab):not(.scene-pick):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick),
 :root[data-theme="light"] a.button:not(.primary):not(.danger),
 :root[data-theme="light"] button.danger { box-shadow: 0 1px 2px rgb(0 0 0 / 0.16), inset 0 0 0 1px rgb(0 0 0 / 0.08); }
 :root[data-theme="light"] .switch:not(.on)::after { box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); }
@@ -1711,14 +1689,14 @@ a.live-name { color: inherit; text-decoration: none; } a.live-name:hover { color
 :root[data-theme="light"] .drawer::backdrop { background: rgb(30 30 34 / 0.35); }
 :root[data-theme="light"] .dlg::backdrop { background: rgb(30 30 34 / 0.28); }
 :root[data-theme="light"] .team-ct { color: #2f6fae; }
-:root[data-theme="light"] .team-t { color: #a8691a; }
-:root[data-theme="light"] .role-tag.admin { color: #b3261e; }
+:root[data-theme="light"] .team-t { color: #87520f; }
+:root[data-theme="light"] .role-tag.admin { color: #8f1c16; }
 :root[data-theme="light"] .role-tag.moderator { color: #a3560f; }
 :root[data-theme="light"] .role-tag.player { color: #23629f; }
 :root[data-theme="light"] .role-tag.vip { color: #6a3fc4; }
-:root[data-theme="light"] .account-role.admin { color: #c0322a; }
-:root[data-theme="light"] .account-role.moderator { color: #b0600f; }
-:root[data-theme="light"] .account-role.player { color: #2a6db0; }
+:root[data-theme="light"] .account-role.admin { color: #ab2a23; }
+:root[data-theme="light"] .account-role.moderator { color: #8f4d0b; }
+:root[data-theme="light"] .account-role.player { color: #235f9c; }
 :root[data-theme="light"] .account-role.vip { color: #7247d1; }
 :root[data-theme="light"] .ind.ok::before, :root[data-theme="light"] .ind.warn::before, :root[data-theme="light"] .ind.bad::before { box-shadow: none; }
 
@@ -1819,8 +1797,8 @@ img.foot-logo { height: 22px; max-width: 160px; object-fit: contain; display: bl
 .country-list .country-name { color: var(--title); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .country-list .other .country-name { color: var(--muted); }
 .country-list b { text-align: right; font-variant-numeric: tabular-nums; color: var(--soft); font-weight: 600; }
-.country-list progress { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border: 0; border-radius: 4px; background: var(--row); overflow: hidden; }
-.country-list progress::-webkit-progress-bar { background: var(--row); border-radius: 4px; }
+.country-list progress { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border: 0; border-radius: 4px; background: rgb(var(--ink) / 0.1); overflow: hidden; }
+.country-list progress::-webkit-progress-bar { background: rgb(var(--ink) / 0.1); border-radius: 4px; }
 .country-list progress::-webkit-progress-value { background: var(--accent); border-radius: 4px; }
 .country-list progress::-moz-progress-bar { background: var(--accent); border-radius: 4px; }
 .country-list .other progress::-webkit-progress-value { background: rgb(var(--ink) / 0.3); }
@@ -1831,12 +1809,12 @@ img.foot-logo { height: 22px; max-width: 160px; object-fit: contain; display: bl
 img.flag { width: 20px; height: 15px; border-radius: 2px; flex: 0 0 auto; vertical-align: -2px; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15); object-fit: cover; }
 .player img.flag { margin-left: -2px; }
 h1 img.flag { width: 30px; height: 22px; margin-left: 12px; vertical-align: 3px; border-radius: 3px; }
-/* A viewer's own pattern on the panel (Appearance), over the site's (theme.css); the same drawings as Site settings' */
-:root:not([data-scenery=""])[data-pattern] .frame { background: var(--pattern-bg), linear-gradient(180deg, var(--glass-top), var(--glass-low)) !important; }
-:root[data-pattern="none"] { --pattern-bg: linear-gradient(transparent, transparent); }
-:root[data-pattern="dots"] { --pattern-bg: radial-gradient(rgb(var(--ink) / var(--pattern-a, 0.06)) 1px, transparent 1.6px) 0 0 / 16px 16px; }
-:root[data-pattern="grid"] { --pattern-bg: linear-gradient(rgb(var(--ink) / var(--pattern-a, 0.06)) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgb(var(--ink) / var(--pattern-a, 0.06)) 1px, transparent 1px) 0 0 / 24px 24px; }
-:root[data-pattern="lines"] { --pattern-bg: repeating-linear-gradient(135deg, rgb(var(--ink) / var(--pattern-a, 0.06)) 0 1px, transparent 1px 12px); }
+/* Site settings' preview of the panel's pattern: the same drawings as theme.css (SiteTheme.cs) */
+.look-scene .look-panel { background: var(--pattern-bg), var(--page-panel); }
+.look-scene[data-pattern="none"] { --pattern-bg: linear-gradient(transparent, transparent); }
+.look-scene[data-pattern="dots"] { --pattern-bg: radial-gradient(rgb(var(--ink) / var(--pattern-a, 0.06)) 1px, transparent 1.6px) 0 0 / 16px 16px; }
+.look-scene[data-pattern="grid"] { --pattern-bg: linear-gradient(rgb(var(--ink) / var(--pattern-a, 0.06)) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgb(var(--ink) / var(--pattern-a, 0.06)) 1px, transparent 1px) 0 0 / 24px 24px; }
+.look-scene[data-pattern="lines"] { --pattern-bg: repeating-linear-gradient(135deg, rgb(var(--ink) / var(--pattern-a, 0.06)) 0 1px, transparent 1px 12px); }
 .range-row { display: flex; align-items: center; gap: 10px; }
 .range-row input[type="range"] { flex: 1; min-width: 0; }
 .range-row output { min-width: 40px; text-align: right; color: var(--title); font-variant-numeric: tabular-nums; }
@@ -1874,7 +1852,6 @@ h1 img.flag { width: 30px; height: 22px; margin-left: 12px; vertical-align: 3px;
 	box-shadow: 0 12px 32px rgb(0 0 0 / calc(0.45 * var(--shadow))); -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 .account-menu { top: calc(100% + (var(--top-height) - 38px) / 2 + 6px); }
-.switcher-menu { top: calc(100% + (var(--top-height) - 36px) / 2 + 6px); }
 .nav-menu-list { top: calc(100% + 7px); }
 /* The bell's list opens and looks like the other header menus (toasts keep the notification colour) */
 .bell-list { top: calc(100% + (var(--top-height) - 34px) / 2 + 6px); background: var(--menu-card); border: 1px solid rgb(var(--ink) / 0.12); box-shadow: 0 12px 32px rgb(0 0 0 / calc(0.45 * var(--shadow))); }
@@ -1946,7 +1923,6 @@ input[type="file"]:hover::file-selector-button { background: var(--button-hover)
 .player-servers { margin: 0 0 10px; }
 .player-servers .server-tag { padding: 4px 10px; font-size: 13px; }
 /* A server that hasn't reported since the panel started: only its history, the full width */
-.spot-grid.history-only { grid-template-columns: minmax(0, 1fr); }
 /* The dashboard's offline count: a status in the facts line, in its weight and colour (only the dot is red) */
 .stats-offline .ind { font-size: 14px; font-weight: 500; color: var(--soft); gap: 6px; }
 /* Spacing, measured across the pages (2026-11-21): every page card ends 24px under its last block (the frame's own
@@ -1956,7 +1932,6 @@ input[type="file"]:hover::file-selector-button { background: var(--button-hover)
 #main > :last-child:not(dialog), #main > :only-child > :last-child:not(dialog), #main > :only-child > :last-child > :last-child:not(dialog) { margin-bottom: 0; }
 .page-title + .group-title { margin-top: 0; }
 #jobs > .group-title:first-child { margin-top: 24px; }   /* Tasks: Scheduled is its own section under the form */
-.note + .spot-grid { margin-top: 16px; }
 /* Lists: placeholder rows until the first page arrives, and a dimmed list while the next one loads */
 .list-skeleton { display: grid; gap: 8px; padding: 8px 0; }
 .skel-row { height: 34px; border-radius: 4px; background: linear-gradient(90deg, rgb(var(--ink) / 0.05) 0%, rgb(var(--ink) / 0.1) 50%, rgb(var(--ink) / 0.05) 100%); background-size: 200% 100%; animation: skel 1.4s ease-in-out infinite; }
@@ -2025,8 +2000,10 @@ table.fixed-cols { table-layout: fixed; width: 100%; }
 /* The account menu's Sign out: a menu item like the others above it, in red */
 .menu-signout { justify-content: flex-start; width: 100%; border: 0; cursor: pointer; font-family: var(--font); color: var(--bad-text); box-shadow: none; }
 .menu-signout .ic { color: var(--bad-text); }
-.menu-signout:hover { background: var(--row-on); color: var(--bad-text); }
-.menu-signout:hover::before { background: var(--bad); }
+/* The phone menu's Sign out: a button at the foot, full red under the pointer */
+.drawer-foot button.signout { border: 0; background: var(--row); box-shadow: none; color: var(--bad-text); }
+.drawer-foot button.signout .ic { color: inherit; }
+.drawer-foot button.signout:hover, .drawer-foot button.signout:active { background: var(--bad-solid); color: #fff; }
 
 /* Setup's steps: the current one named, the others as numbered dots (their names on hover and for screen readers) */
 .steps li:not(.on) { flex: none; padding: 8px; }
@@ -2044,10 +2021,6 @@ table.fixed-cols { table-layout: fixed; width: 100%; }
 .map-log-pic.none .ic { width: 14px; height: 14px; color: #fff; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35)); }   /* White, as on the server card */
 .live-head .team { font-size: 12px; font-weight: 600; color: var(--muted); }
 /* The phone menu's Sign out: red like the account menu's */
-.drawer-foot button.signout { color: var(--bad-text); border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
-.drawer-foot button.signout .ic { color: var(--bad-text); }
-.drawer-foot button.signout:hover { color: #fff; background: var(--bad-solid); }
-.drawer-foot button.signout:hover .ic { color: #fff; }
 /* Copy address: a square button beside Connect, the same height */
 /* A server's address as text: click it to copy (to paste after connect in the game's console) */
 button.addr-copy { display: inline-flex; align-items: center; gap: 6px; width: auto; min-height: 0; margin: 6px 0 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--muted); font-size: 13px; cursor: pointer; transition: color 0.15s; }
@@ -2116,7 +2089,7 @@ input[type="range"] { min-height: 24px; }
 .th-sort, button.addr-copy { position: relative; }
 .th-sort::before, button.addr-copy::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 24px; transform: translateY(-50%); }
 @media (max-width: 640px), (pointer: coarse) {
-	body button:not(.switch):not(.swatch):not(.pick):not(.th-sort):not(.addr-copy):not(.copy-id), body a.button, body .servers-table td.acts .button, body .profile-buttons .button,
+	body button:not(.switch):not(.pick):not(.th-sort):not(.addr-copy):not(.copy-id), body a.button, body .servers-table td.acts .button, body .profile-buttons .button,
 	body select, body .foot-lang select, body .audit-export select,
 	body input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) { min-height: 40px; }
 	body button.con-tool, body button.plugin-act, body button.thumb-delete, body .head-link, body .menu-button, body button.drawer-close, body button.quiet { min-width: 40px; min-height: 40px; }
@@ -2127,7 +2100,6 @@ input[type="range"] { min-height: 24px; }
 	a.server-name, a.server-tag { min-width: 40px; }
 	a.public-open { display: inline-block; min-width: 40px; }
 	a.server-tag { min-height: 40px; }
-	.swatch { width: 40px; height: 40px; }
 	label.tick > span { min-height: 40px; border-radius: 20px; }
 	.switch::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); }
 	.switch::before, .th-sort::before, button.addr-copy::before { height: 40px; }
@@ -2166,25 +2138,25 @@ input[type="range"] { min-height: 24px; }
 	.staff .frame-body { padding: 20px 0 20px 28px; }
 	.staff .staff-links.in-drawer { display: none; }
 }
-/* The server on its pages, in one line: what it's doing now. On phones without the buttons (the menu and the server's page have them) */
+/* The server on its pages, in one line, where the sidebar that names it is hidden. Maps says what's on beside its title instead */
 .server-bar, .server-facts { display: flex; align-items: center; gap: 4px 16px; }
 .server-facts { flex: 1; min-width: 0; flex-wrap: wrap; }
 .server-bar { min-height: 44px; padding: 6px 12px; border-radius: 5px; background: var(--row); color: var(--soft); font-size: 14px; }
 .server-name { font-weight: 600; color: var(--bright); }
-.server-bar-actions { display: flex; gap: 8px; }
-@media (max-width: 640px) { .server-bar-actions { display: none; } }
+@media (min-width: 1000px) { .staff .server-bar { display: none; } #server-body .server-bar + .manage { margin-top: 0; } }
+@media (max-width: 999px) { .now-on { display: none; } }
 @media (min-width: 2200px) { .staff .staff-side { height: calc(100vh / 1.06 - var(--top-height) - var(--foot-height)); } }
 /* Every staff page's title is one size, its picture small, so the work starts high on the page */
 .staff .page-title h1, .staff .profile-who h1 { font-size: 26px; }
 .staff .avatar.huge { width: 64px; height: 64px; }
 .staff .avatar.huge.letter { font-size: 28px; }
 /* Tabs across a page (a player's sections); on phones they scroll sideways */
-.tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--line-soft); overflow-x: auto; scrollbar-width: none; }
-.tabs > .tab { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 4px 4px 0 0; background: none; box-shadow: none; color: var(--soft); font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; }
-.tabs > .tab:hover { background: var(--row); color: var(--title); }
-.tabs > .tab.on { color: var(--bright); box-shadow: inset 0 -3px 0 var(--accent); }
-.tabs > .tab:focus-visible { outline-offset: -2px; }
-.tabs .count { min-width: 22px; padding: 1px 7px; border-radius: 10px; background: var(--warn); color: #111; font-size: 12px; font-weight: 700; text-align: center; }
+.tabs, .page-tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--line-soft); overflow-x: auto; scrollbar-width: none; }
+.tabs > .tab, .page-tabs > .tab { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 4px 4px 0 0; background: none; box-shadow: none; color: var(--soft); font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.tabs > .tab:hover, .page-tabs > .tab:hover { background: var(--row); color: var(--title); }
+.tabs > .tab.on, .page-tabs > .tab.on { color: var(--bright); box-shadow: inset 0 -3px 0 var(--accent); }
+.tabs > .tab:focus-visible, .page-tabs > .tab:focus-visible { outline-offset: -2px; }
+.tabs .count, .page-tabs .count { min-width: 22px; padding: 1px 7px; border-radius: 10px; background: var(--warn); color: #111; font-size: 12px; font-weight: 700; text-align: center; }
 /* A player for staff: who they are with Act beside it, then the numbers in one row, so the tabs are in view */
 .staff .profile-head { flex-wrap: nowrap; align-items: flex-start; gap: 16px; }
 .staff .profile-who { min-width: 0; }
@@ -2205,4 +2177,43 @@ input[type="range"] { min-height: 24px; }
 .scene-pick > span:last-child { padding: 0 4px 4px; overflow-wrap: anywhere; }
 .scene-pic { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; background: var(--row); pointer-events: none; }
 .scene-pic.dust { background: radial-gradient(circle at 70% 20%, color-mix(in srgb, var(--accent) 45%, #14110d), #0c0b0a 75%); }
+:root[data-theme="light"] .look-scene, :root[data-theme="light"] .scene-pic.dust { background: radial-gradient(circle at 70% 20%, color-mix(in srgb, var(--accent) 45%, #c4c2bf), #8a8885 75%); }
 @media (max-width: 480px) { .scene-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; } }
+/* Theme and motion (_LookPicks): rows in the account menu and the phone menu, in one line in the footer */
+.look-picks { display: flex; flex-direction: column; gap: 4px; margin: 4px 0; }
+.look-picks label, .look-motion { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 0 12px; border-radius: 5px; background: var(--row); color: var(--text); font-size: 15px; font-weight: 600; }
+.look-picks .ic { width: 20px; height: 20px; color: var(--icon); }
+.look-picks label > span, .look-motion > span { flex: 1; }
+.look-picks select { width: auto; min-height: 32px; height: 32px; }
+.site-foot .look-picks { flex-direction: row; gap: 16px; margin: 0; }
+.site-foot .look-picks .ic { display: none; }
+.site-foot .look-picks label, .site-foot .look-motion { min-height: 0; padding: 0; gap: 6px; background: none; color: var(--muted); font-size: 13px; font-weight: 500; }
+.site-foot .look-picks select { height: 26px; min-height: 0; padding: 0 22px 0 4px; border: 0; background-color: transparent; color: var(--soft); font: 500 13px var(--font); field-sizing: content; }
+@media (max-width: 1040px) { .site-foot .look-picks { display: none; } }
+/* The Admin sidebar's groups fold; folded, a group still counts what's waiting in it */
+.side-fold > summary { display: flex; align-items: center; gap: 8px; min-height: 28px; border-radius: 4px; cursor: pointer; list-style: none; }
+.side-fold > summary::-webkit-details-marker { display: none; }
+.side-fold > summary > span { flex: 1; min-width: 0; }
+.side-fold > summary .caret { width: 12px; height: 12px; color: var(--muted); transform: rotate(-90deg); }
+.side-fold[open] > summary .caret { transform: none; }
+.side-fold[open] > summary .count { display: none; }
+.side-fold > summary:hover { color: var(--title); }
+.side-fold > summary.side-group { margin: 8px 0 2px; padding: 0 12px; }
+.side-fold > summary.drawer-group { min-height: 40px; margin: 8px 0 4px; padding: 0 12px; }
+/* What the links under it cover: the chosen server, or all of them */
+.side-scope { margin: 12px 12px 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.staff-links > :not(:first-child).side-scope { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line-soft); }
+.overview-tiles { margin-top: 12px; }
+#server-body:has(.pane:is([data-pane="overview"], [data-pane="server"], [data-pane="plugins"], [data-pane="console"]).on) > .server-bar { display: none; }
+/* Overview's tabs are links (two pages share them): only beside the sections they name */
+.page-tabs > .tab { text-decoration: none; }
+#server-body:not(:has(.pane:is([data-pane="overview"], [data-pane="server"], [data-pane="plugins"], [data-pane="console"]).on)) > :is(.page-tabs, .spot-banner) { display: none; }
+.spot-banner:has(+ .page-tabs) { padding-bottom: 0; border-bottom: 0; }
+.spot-banner + .page-tabs { margin-top: 12px; }
+/* On a phone the buttons are on Overview only, so the console keeps its room */
+@media (max-width: 640px) { #server-body:not(:has(.pane[data-pane="overview"].on)) > .spot-banner .spot-actions { display: none; } }
+/* The open tab is the heading: kept for screen readers */
+#server-body .pane:is([data-pane="server"], [data-pane="plugins"], [data-pane="console"]) > .pane-head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+a.stat-tile { color: inherit; text-decoration: none; }
+a.stat-tile:hover { background: var(--row-on); }
+.quick-actions { display: flex; flex-wrap: wrap; gap: 8px; }
