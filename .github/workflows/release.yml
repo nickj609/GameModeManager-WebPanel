@@ -36,6 +36,15 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      # GitHub's machines have newer .NET versions too, and the newest is used unless told otherwise: build with .NET 10's
+      # own SDK, so the files carry its newest runtime
+      - name: Use .NET 10
+        run: |
+          sdk=$(dotnet --list-sdks | awk '{print $1}' | grep '^10\.' | sort -V | tail -1)
+          if [ -z "$sdk" ]; then echo "No .NET 10 SDK here"; exit 1; fi
+          echo "{\"sdk\":{\"version\":\"$sdk\",\"rollForward\":\"disable\"}}" > global.json
+          dotnet --version
+
       - name: Version
         id: version
         env:
@@ -49,7 +58,8 @@ jobs:
             version="$major.$minor.$((patch + 1))"
           fi
           if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "Bad version: $version"; exit 1; fi
-          runtime=$(dotnet --list-runtimes | grep Microsoft.AspNetCore.App | awk '{print $2}' | sort -V | tail -1)
+          runtime=$(dotnet --list-runtimes | awk '$1 == "Microsoft.AspNetCore.App" && $2 ~ /^10\./ {print $2}' | sort -V | tail -1)
+          if [ -z "$runtime" ]; then echo "No ASP.NET Core 10 runtime here"; exit 1; fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "major=${version%%.*}" >> "$GITHUB_OUTPUT"
           echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
