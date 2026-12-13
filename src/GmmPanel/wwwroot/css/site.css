@@ -1171,6 +1171,7 @@ button.quiet.drawer-close:hover, button.quiet.drawer-close:focus-visible { color
 .dev-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .dev-row input { width: 200px; font-family: var(--font-mono); }
 .public-tabs { margin: 0 0 12px; }
+@media (max-width: 640px) { .seg.public-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .seg.public-tabs a { text-align: center; justify-content: center; } }   /* Six lists: two rows */
 .sign-in { margin-left: auto; height: 36px; }
 .role-tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 4px; background: rgb(var(--ink) / 0.078); color: var(--soft); font-size: 12px; font-weight: 600; }
 .account .role-tag { height: 18px; padding: 0 6px; font-size: 12px; }
@@ -1759,10 +1760,6 @@ label.check.feature-check b { color: var(--title); font-size: 14px; font-weight:
 label.check.feature-check small { color: var(--muted); font-size: 13px; line-height: 1.4; font-weight: 500; }
 img.foot-logo { height: 22px; max-width: 160px; object-fit: contain; display: block; }   /* The owner's logo picture, small */
 /* A server's page: the crumbs, and Game | Server at the right (the header has one Server item for both) */
-.server-head-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-.server-head-row .crumbs { margin-bottom: 0; }
-.server-switch { margin-left: auto; }
-@media (max-width: 640px) { .server-head-row { flex-wrap: wrap; } .server-switch { width: 100%; } }
 /* Site settings → Backgrounds: each one's display name beside it */
 .bg-row .bg-rename { display: flex; gap: 6px; align-items: center; margin-left: auto; }
 .bg-row .bg-rename input { width: 200px; }
@@ -2141,3 +2138,35 @@ input[type="range"] { min-height: 24px; }
 	.copy-id { position: relative; }
 	.copy-id::before { content: ""; position: absolute; inset: -8px; height: 40px; }
 }
+
+/* ---------- Staff pages: every section in a sidebar beside the page (_StaffSide) ----------
+   In the same column as the header and the footer. It stays in view and scrolls on its own; below 1000 px its sections are in
+   the menu instead */
+.manage.one { grid-template-columns: minmax(0, 1fr); }
+.staff-side { display: none; }
+.side-group { font-size: 13px; color: var(--accent-text); font-weight: 600; margin: 16px 12px 4px; }
+.side-link { position: relative; display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 12px; border-radius: 4px; color: var(--soft); font-size: 15px; }
+.side-link .ic { width: 18px; height: 18px; color: var(--icon); }
+.side-link > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-link:hover { background: var(--row); color: var(--title); text-decoration: none; }
+.side-link.on { background: rgb(var(--ink) / 0.071); color: var(--bright); }
+.side-link.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 2px; background: var(--accent); }
+.staff-links .count { flex: 0 0 auto; min-width: 22px; padding: 1px 7px; border-radius: 10px; background: var(--warn); color: #111; font-size: 12px; font-weight: 700; text-align: center; }
+.staff-links .drawer-link > span { flex: 1; }
+/* The server on top: its name, then its mode and players; with more than one, a list to switch */
+.side-switcher { margin: 0; }
+.side-switcher summary, .side-switcher.one { display: flex; align-items: center; gap: 8px; width: 100%; height: auto; padding: 8px 12px; border-radius: 5px; background: var(--row); }
+.side-server { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.side-server .ind { min-width: 0; }
+.side-server .switcher-name { max-width: none; }
+.side-server small { padding-left: 16px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-switcher .switcher-menu { position: static; width: auto; min-width: 0; max-height: 320px; margin-top: 4px; padding: 4px; box-shadow: none; }
+@media (min-width: 1000px) {
+	.staff .shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); align-items: start; max-width: calc(var(--page-w) + 48px); margin: 0 auto; }
+	.staff .staff-side { display: block; position: sticky; top: var(--top-height); height: calc(100vh - var(--top-height) - var(--foot-height)); max-height: none; overflow-y: auto;
+		padding: 20px 12px 20px 4px; border-right: 1px solid var(--line-soft); }
+	.staff .frame { width: 100%; max-width: none; overflow: visible; }
+	.staff .frame-body { padding: 20px 0 20px 28px; }
+	.staff .staff-links.in-drawer { display: none; }
+}
+@media (min-width: 2200px) { .staff .staff-side { height: calc(100vh / 1.06 - var(--top-height) - var(--foot-height)); } }

@@ -442,5 +442,8 @@
   "nobody is playing.": "personne ne joue.",
   "The map changes too.": "La carte change aussi.",
   "Default": "Par défaut",
-  "You haven't played here yet.": "Tu n'as pas encore joué ici."
+  "You haven't played here yet.": "Tu n'as pas encore joué ici.",
+  "Tools": "Outils",
+  "Switch server": "Changer de serveur",
+  "{0} open": "{0} ouverts"
 }

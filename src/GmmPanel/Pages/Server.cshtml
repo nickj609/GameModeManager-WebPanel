@@ -1,6 +1,7 @@
 @page "/servers/{name}/{section:regex(^admin$)?}"
 @model ServerModel
 @{
+    ViewData["Staff"] = true;
     ViewData["Title"] = Model.IsAdmin ? $"{Label(Model.View.Name)} · Manage Server" : $"{Label(Model.View.Name)} · Manage Game";
 }
 <partial name="_ServerBody" model="Model" />

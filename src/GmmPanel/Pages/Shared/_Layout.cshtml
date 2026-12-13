@@ -11,6 +11,7 @@
 @inject SteamProfile Steam
 @inject UserPrefs Prefs
 @inject SiteTheme Theme
+@inject Tickets TicketList
 @{
     // Who's looking: null for a visitor; a panel admin or a player (whose rights come from each server's admin flags)
     PanelUser? me = User.Identity?.IsAuthenticated == true ? PanelUser.From(User, Store) : null;
@@ -29,16 +30,29 @@
     int online = mine.Count(server => Registry.Find(server.Name)?.Online == true);
     // The selected server (header switcher) and what the viewer may do there, as the page found it
     string? selected = me == null ? null : GmmPanel.Pages.Selection.Get(Context, me, Store);
-    Access access = AccessRights.Cached(me, selected);
+    // A staff page draws the sidebar, so it asks; other pages read what's already known
+    bool staffPage = ViewData["Staff"] as bool? == true && me != null;
+    Access access = staffPage ? await AccessRights.ForAsync(me, selected) : AccessRights.Cached(me, selected);
+    // Not staff on the server they last opened, but on another of these: that one, so a moderator of one server keeps their pages
+    if (me != null && !access.IsStaff)
+    {
+        foreach (string other in mine.Select(server => server.Name).Where(name => name != selected))
+        {
+            Access there = staffPage ? await AccessRights.ForAsync(me, other) : AccessRights.Cached(me, other);
+            if (!there.IsStaff) continue;
+            (selected, access) = (other, there);
+            GmmPanel.Pages.Selection.Set(Context, other);
+            break;
+        }
+    }
     bool staff = access.IsStaff;
-    string selectedPath = selected == null ? "/" : $"/servers/{Uri.EscapeDataString(selected)}";
     bool onAdmin = path.EndsWith("/admin", StringComparison.OrdinalIgnoreCase);
     bool onServer = path.StartsWith("/servers/", StringComparison.OrdinalIgnoreCase);
     bool onModerate = path.StartsWith("/moderate", StringComparison.OrdinalIgnoreCase);
     bool bans = PublicLists.Offers("simpleadmin", "bans");
     bool stats = Store.Current.Servers.Count > 0 && Features.On(Store.Current, "playtime");   // Stats: the panel's own play-time boards
-    // Switching keeps the page: Manage, Admin or Moderate of the other server
-    string SwitchTo(string server) => onModerate
+    // Switching keeps the page: Manage, Admin or Moderate of the other server; a ticket opens Moderate, for that server's lists
+    string SwitchTo(string server) => onModerate || path.StartsWith("/tickets/", StringComparison.OrdinalIgnoreCase)
         ? $"/moderate?server={Uri.EscapeDataString(server)}"
         : onServer ? $"/servers/{Uri.EscapeDataString(server)}{(onAdmin ? "/admin" : "")}" : $"{path}?server={Uri.EscapeDataString(server)}";
 
@@ -48,26 +62,29 @@
     main.Add(("/", "Servers", "list", path == "/"));
     if (staff && selected != null)
     {
-        // One "Manage" item for Manage Game and Manage Server (a switch on the page moves between them)
-        if (access.CanManage || access.CanAdminister) main.Add((access.CanManage ? selectedPath : selectedPath + "/admin", "Manage", "crosshair", onServer));
-        main.Add(("/moderate", "Moderate", "ban", onModerate));
+        // One link for every staff page: their sections are in the sidebar there
+        main.Add((GmmPanel.Pages.StaffMenu.Home(access, selected), "Staff", "shield", staffPage));
     }
-    // Bans and Stats are in the bar for everyone, staff too (Moderate has the staff lists; these are the public ones)
-    var publicPages = main;
-    if (bans) publicPages.Add(("/bans", "Bans", "gavel", path.StartsWith("/bans")));
-    if (stats) publicPages.Add(("/stats", "Stats", "stats", path.StartsWith("/stats")));
+    // The leaderboards with bans and mutes, for everyone, staff too (Moderate has the staff lists); named after what's left when the boards are off
+    if (bans || stats) main.Add(("/stats", stats ? "Stats" : "Bans", stats ? "stats" : "gavel", path.StartsWith("/stats")));
     var account = new List<(string Href, string Label, string Icon, bool On)>();
     if (me != null) account.Add(("/profile", "My profile", "teamplayer", path.StartsWith("/profile")));
     // Players report from here; staff act on Moderate instead, so they don't get it
     if (me != null && !staff) account.Add(("/report", "Report a player", "flag", path.StartsWith("/report")));
-    // Tasks: one thing on several servers, now or on a schedule (the page checks each server's flags); in this menu, not the bar
-    if (staff && (access.CanManage || access.CanAdminister)) account.Add(("/tasks", "Tasks", "clock", path.StartsWith("/tasks")));
     if (me?.IsPanelAdmin == true)
     {
-        account.Add(("/audit", "Audit log", "shield", path.StartsWith("/audit")));
         account.Add(("/site", "Site settings", "settings", path.StartsWith("/site") || path.StartsWith("/setup")));
     }
     account.Add(("/appearance", "Appearance", "settings", path.StartsWith("/appearance")));
+    // The sidebar: the servers they're staff on, and the picked one's sections
+    StaffSide? side = null;
+    if (staffPage)
+    {
+        var theirs = new List<ServerEntry>();
+        foreach (var server in mine)
+            if (server.Name == selected || (await AccessRights.ForAsync(me, server.Name)).IsStaff) theirs.Add(server);
+        side = new StaffSide(new ServerChoices(theirs, selected, SwitchTo), GmmPanel.Pages.StaffMenu.Groups(me!, access, selected == null ? null : Registry.Find(selected), TicketList), ViewData["StaffItem"] as string);
+    }
     // Their Steam picture (a link to Steam's own image server), their Discord name, and the community's links
     string? avatar = me == null ? null : await Steam.AvatarAsync(me.SteamId);
     string? discord = me == null ? null : Prefs.Discord(me.SteamId);
@@ -78,7 +95,7 @@
 <!doctype html>
 @{ string siteTheme = SiteLook.ThemeOf(Store.Current.Site.Theme); }
 @* appearance.js settles data-theme before the first paint: the viewer's pick on Appearance, else the site's (auto = the device) *@
-<html lang="@Lang.Current" translate="no" data-site-theme="@siteTheme" data-theme="@(siteTheme == "light" ? "light" : "dark")" data-scenery="@scenery">
+<html lang="@Lang.Current" translate="no" data-site-theme="@siteTheme" data-theme="@(siteTheme == "light" ? "light" : "dark")" data-scenery="@scenery" class="@(side != null ? "staff" : null)">
 <head>
     <meta charset="utf-8">
     @* The panel has its own languages; short labels and map names made browsers guess French and offer to translate *@
@@ -139,7 +156,8 @@
        1240 px only the menu button, and the menu from the right has everything. *@
     <header class="site-top">
         <partial name="_Logo" />
-        @if (staff && selected != null)
+        @* On staff pages the sidebar has the servers *@
+        @if (staff && selected != null && side == null)
         {
             bool selectedOnline = Registry.Find(selected)?.Online == true;
             <details class="switcher bar-wide" id="switcher">
@@ -247,6 +265,8 @@
                        hx-get="/search" hx-trigger="input changed delay:250ms, focus" hx-target="#drawer-search-results" hx-swap="innerHTML">
                 <div class="search-results" id="drawer-search-results" role="listbox"></div>
             </div>
+            @* Where the sidebar doesn't fit, its sections are here, first *@
+            @if (side != null) { <partial name="_StaffSide" model="side with { Drawer = true }" /> }
             <div class="drawer-group">@T("Pages")</div>
             @foreach (var link in main)
             {
@@ -288,7 +308,7 @@
                             <small>@currentInfo</small>
                             <svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg>
                         </summary>
-                        <div class="drawer-server-list"><partial name="_ServerChoices" model="@(new ServerChoices(mine, selected, SwitchTo))" /></div>
+                        <div class="drawer-server-list"><partial name="_ServerChoices" model="@(new ServerChoices(side?.Servers.Servers ?? mine, selected, SwitchTo))" /></div>
                     </details>
                 }
                 else
@@ -316,6 +336,7 @@
 
 
     <div class="shell">
+        @if (side != null) { <aside class="staff-side scroll" id="staff-side"><partial name="_StaffSide" model="side" /></aside> }
         <main class="frame @(narrow ? "narrow" : "")" id="main" tabindex="-1">
             <div class="frame-body">
                 @RenderBody()

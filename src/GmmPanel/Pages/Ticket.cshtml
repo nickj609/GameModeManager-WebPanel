@@ -5,6 +5,8 @@
     string kind = Model.Report ? T("Report") : T("Appeal");
     string target = t.TargetName.Length > 0 ? t.TargetName : t.TargetSteamId;
     ViewData["Title"] = $"{kind}: {target}";
+    ViewData["Staff"] = true;
+    ViewData["StaffItem"] = Model.Report ? "reports" : "appeals";
     string self = $"/tickets/{t.Id}";
     string statusClass = t.Status switch { "OPEN" => "warn", "ACCEPTED" => "ok", _ => "off" };
     string statusText = T(t.Status switch { "OPEN" => "Open", "ACCEPTED" => "Accepted", "REJECTED" => "Rejected", _ => "Closed" });

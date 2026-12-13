@@ -442,5 +442,8 @@
   "nobody is playing.": "ніхто не грає.",
   "The map changes too.": "Карта теж зміниться.",
   "Default": "За замовчуванням",
-  "You haven't played here yet.": "Ви тут ще не грали."
+  "You haven't played here yet.": "Ви тут ще не грали.",
+  "Tools": "Інструменти",
+  "Switch server": "Змінити сервер",
+  "{0} open": "Відкрито: {0}"
 }

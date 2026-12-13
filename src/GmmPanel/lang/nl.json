@@ -442,5 +442,8 @@
   "nobody is playing.": "er speelt niemand.",
   "The map changes too.": "De map verandert ook.",
   "Default": "Standaard",
-  "You haven't played here yet.": "Je hebt hier nog niet gespeeld."
+  "You haven't played here yet.": "Je hebt hier nog niet gespeeld.",
+  "Tools": "Hulpmiddelen",
+  "Switch server": "Andere server",
+  "{0} open": "{0} open"
 }

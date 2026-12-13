@@ -4,6 +4,8 @@
 @{
     var r = Model.Record;
     ViewData["Title"] = r?.Name ?? Model.SteamId;
+    ViewData["Staff"] = true;
+    ViewData["StaffItem"] = "seen";
     string self = $"/players/{Model.SteamId}";
     int bans = Model.Active("Bans"), mutes = Model.Active("Mutes & gags"), warns = Model.Active("Warnings");
     int open = Model.About.Count(t => t.Status == "OPEN");

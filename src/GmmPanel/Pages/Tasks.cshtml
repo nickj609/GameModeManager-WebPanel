@@ -2,6 +2,8 @@
 @model TasksModel
 @{
     ViewData["Title"] = "Tasks";
+    ViewData["Staff"] = true;
+    ViewData["StaffItem"] = "tasks";
     string[] dayNames = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
     int[] dayValues = { 1, 2, 3, 4, 5, 6, 0 };
 }

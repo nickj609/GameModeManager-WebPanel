@@ -5,7 +5,7 @@ using GmmPanel.Protocol;
 namespace GmmPanel.Pages;
 
 // Leaderboards, for everyone: the panel's own boards from player history: most played of all time, this week, and the
-// newest players. Players who hide their public profile are left off.
+// newest players, then CS2-SimpleAdmin's bans and mutes. Players who hide their public profile are left off the boards.
 public class StatsModel : PublicListModel
 {
     private const int PageSize = 25;
@@ -25,12 +25,14 @@ public class StatsModel : PublicListModel
         ("played", PanelSource, "played", "Most played"),
         ("week", PanelSource, "week", "This week"),
         ("newest", PanelSource, "newest", "Newest"),
-        ("maps", PanelSource, "maps", "Maps")
+        ("maps", PanelSource, "maps", "Maps"),
+        ("bans", "simpleadmin", "bans", "Bans"),
+        ("mutes", "simpleadmin", "mutes", "Mutes & gags")
     };
 
     public override string Path => "/stats";
 
-    // The play-time boards switched off (Site settings, Features): the page isn't offered
+    // The play-time boards switched off (Site settings, Features): only bans and mutes are left
     protected override bool PanelListsOn => FeatureOn("playtime");
 
     // The line under the title, for the board shown
@@ -38,6 +40,7 @@ public class StatsModel : PublicListModel
     {
         "played" => "Hours played on all our servers, since the panel started counting.",
         "week" => "Hours played this week (from Monday).",
+        "bans" or "mutes" => "From CS2-SimpleAdmin, shared by every server. Think a ban is wrong? Ask an admin on the server's Discord.",
         "maps" => "The maps played lately on all our servers, by time played.",
         _ => "The latest players to join our servers."
     };

@@ -65,11 +65,13 @@ public class ModerateModel : PanelPage
     public List<DataSource> Sources { get; private set; } = new();
 
     // A tab's list: the first of its candidates that's installed (available or not), so its reason can be shown
-    public (DataSource Source, DataList? List)? Find(Tab tab)
+    public (DataSource Source, DataList? List)? Find(Tab tab) => Find(tab, Sources);
+
+    private static (DataSource Source, DataList? List)? Find(Tab tab, List<DataSource> sources)
     {
         foreach (var (sourceId, listId) in tab.Lists)
         {
-            DataSource? source = Sources.FirstOrDefault(d => d.Id == sourceId);
+            DataSource? source = sources.FirstOrDefault(d => d.Id == sourceId);
             if (source == null)
                 continue;
             DataList? list = source.Lists.FirstOrDefault(l => l.Id == listId);
@@ -84,14 +86,13 @@ public class ModerateModel : PanelPage
 
     // Moderation tabs show (with why they're empty) unless the viewer's flags rule the list out; the others only when their
     // list exists and the flags allow reading it
-    public IEnumerable<Tab> Shown => Tabs.Where(tab => Find(tab) is { } found
-        ? found.List == null || Access.Has(found.List.Flag)
-        : tab.Group == "Moderation" && Access.IsStaff);
+    public IEnumerable<Tab> Shown => ShownTo(Access, Sources);
+
+    public static IEnumerable<Tab> ShownTo(Access access, List<DataSource> sources) => Tabs.Where(tab => Find(tab, sources) is { } found
+        ? found.List == null || access.Has(found.List.Flag)
+        : tab.Group == "Moderation" && access.IsStaff);
 
     public bool CanDo(DataAction action) => Access.Has(action.Flag);
-
-    // Open appeals and reports, for the rail
-    public int OpenCount(string tab) => tab switch { "appeals" => _tickets.Open("appeal"), "reports" => _tickets.Open("report"), _ => 0 };
 
     // Filled for the _DataTable partial
     public DataSource? Source { get; private set; }
@@ -270,15 +271,21 @@ public class ModerateModel : PanelPage
         string? server = Selection.Get(HttpContext, Admin, _store);
         View = server == null ? null : _registry.Get(server);
         Access = await AccessAsync(server);
-        var data = View?.Status?.Data ?? new();
+        Sources = SourcesOf(View);
+        return View != null;
+    }
+
+    // Every list a server offers staff: its own, CS2-SimpleAdmin's and the panel's
+    public static List<DataSource> SourcesOf(ServerView? view)
+    {
+        var data = view?.Status?.Data ?? new();
         DataSource? simpleAdmin = data.FirstOrDefault(d => d.Id == "simpleadmin" && d.Available);
         // The server's own lists and CS2-SimpleAdmin's (an older GameModeManager may still report other plugins: left out)
-        Sources = data.Where(source => source.Id is "server" or "simpleadmin").Select(source => WithPanelFlags(source, simpleAdmin))
+        return data.Where(source => source.Id is "server" or "simpleadmin").Select(source => WithPanelFlags(source, simpleAdmin))
             // Offline: the server's own lists say why they're empty; the panel's own (reports, chat, history) still work
-            .Select(source => View is { Online: false } ? new DataSource { Id = source.Id, Name = source.Name, Available = false, Lists = source.Lists,
-                Reason = $"{ServerNames.Label(View.Name)} isn't connected: this list comes back when it is." } : source)
+            .Select(source => view is { Online: false } ? new DataSource { Id = source.Id, Name = source.Name, Available = false, Lists = source.Lists,
+                Reason = $"{ServerNames.Label(view.Name)} isn't connected: this list comes back when it is." } : source)
             .Append(PanelLists.Source()).ToList();
-        return View != null;
     }
 
     // "This server"'s lists use the Panel page's flags (live players, kick, server admins), as CommandFlags does

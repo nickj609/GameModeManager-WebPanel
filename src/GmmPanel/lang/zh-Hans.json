@@ -442,5 +442,8 @@
   "nobody is playing.": "当前无人在玩。",
   "The map changes too.": "地图也会更换。",
   "Default": "默认",
-  "You haven't played here yet.": "你还没有在这里玩过。"
+  "You haven't played here yet.": "你还没有在这里玩过。",
+  "Tools": "工具",
+  "Switch server": "切换服务器",
+  "{0} open": "{0} 个待处理"
 }

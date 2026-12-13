@@ -4,7 +4,7 @@
 # Who Can Do What
 | Who | How they get it | What they see |
 | --- | --- | --- |
-| **Visitors** | Not signed in | The servers, who's on, the graphs, Bans, Stats, Rules and public profiles (each one only if its [feature](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#features) is on). |
+| **Visitors** | Not signed in | The servers, who's on, the graphs, Stats (with bans and mutes), Rules and public profiles (each one only if its [feature](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#features) is on). |
 | **Players** | Signed in through Steam, with no admin flags | Also My profile: their bans, mutes and warnings, and their own appeals and reports. |
 | **VIPs** | `@css/vip` (or only `@css/reservation`) | The same as players, with a VIP tag. These flags are perks, not staff powers. |
 | **Staff** | Any other admin flag on a server | Manage, Moderate and each player's page, limited to what their flags allow on that server. Reports, the chat log, who's on and player history show only the servers they have flags on. |

@@ -4,18 +4,7 @@
     StatusSnapshot? s = view.Status;
     bool live = view.Online && s != null;
     Access a = Model.Access;
-    // Each section needs the flag its in-game page needs (GameModeManager's admin menus); a section with rows of their own
-    // (settings, actions) shows when any of its rows is allowed
-    bool Allowed(string pane) => pane switch
-    {
-        "maps" or "modes" => a.Has(PanelPermissions.Need("maps")),
-        "settings" => s != null && (s.Settings.Any(x => a.Has(x.Flag)) || s.ValueSettings.Any(x => a.Has(x.Flag))),
-        "rounds" => s != null && a.Has(s.Rounds.Flag),
-        "actions" => s != null && (s.Actions.Count == 0 ? a.Has(Flags.Cvar) : s.Actions.Any(x => a.Has(x.Flag))),
-        "warmup" or "rotation" or "server" or "matchzy" or "console" => a.Has(PanelPermissions.Need(pane)),
-        "plugins" => a.CanAdminister,
-        _ => true
-    };
+    bool Allowed(string pane) => StaffMenu.Allowed(pane, a, s);   // The sidebar's rules
     string post = $"/servers/{Uri.EscapeDataString(view.Name)}?handler=Command";
     string disabled = live ? "" : "disabled";
     ModeInfo? currentMode = s?.Modes.FirstOrDefault(mode => mode.Name == s.Mode.Name);
@@ -37,8 +26,7 @@
         _ => "Applies now"
     };
 }
-@* One panel, like the admin menu: sections down the left (with the icons CS2-SimpleAdmin's menu uses), the chosen one on
-   the right. panel.js keeps the section across the 5-second refresh; the console's log and input are kept by hx-preserve. *@
+@* One panel, like the admin menu: the sections are in the sidebar (_StaffSide), the chosen one here. panel.js keeps the section across the 5-second refresh; the console's log and input are kept by hx-preserve. *@
 @* translate="no": map, mode, cfg and cvar names read as another language to the browser, which then offers to translate
    a page the panel already shows in the viewer's language *@
 <div id="server-body" translate="no"
@@ -48,19 +36,7 @@
      hx-trigger="every 5s, refresh from:body delay:700ms"
      hx-swap="outerHTML">
 
-    @* The header, as on the dashboard and Details: the map in a square, the server and what it's doing, then Connect and
-       Details together *@
-    @* One "Server" page in the header: this switch moves between managing the game and the server, when both are allowed *@
-    <div class="server-head-row">
-        <div class="eyebrow crumbs"><a href="/">@T("Servers")</a> &rsaquo; @T(Model.IsAdmin ? "Manage Server" : "Manage Game")</div>
-        @if (Model.Access.CanManage && Model.Access.CanAdminister)
-        {
-            <nav class="seg server-switch" aria-label="Manage">
-                <a href="@Model.PagePath(false)" class="@(Model.IsAdmin ? "" : "on")" aria-current="@(Model.IsAdmin ? null : "page")"><svg class="ic" aria-hidden="true"><use href="#i-crosshair"/></svg>@T("Game")</a>
-                <a href="@Model.PagePath(true)" class="@(Model.IsAdmin ? "on" : "")" aria-current="@(Model.IsAdmin ? "page" : null)"><svg class="ic" aria-hidden="true"><use href="#i-server"/></svg>@T("Server")</a>
-            </nav>
-        }
-    </div>
+    @* The header, as on Details: the map in a square, the server and what it's doing, then Connect and Details together *@
     <div class="spot-banner info-banner">
         <partial name="_MapSquare" model="@((s == null ? null : Model.ArtFor(s.Map.Name), s?.Map.Label ?? ""))" />
         <div class="spot-title">
@@ -117,34 +93,7 @@
     }
     else
     {
-        <div class="manage">
-            <nav class="rail" aria-label="Sections">
-                @if (Model.IsAdmin)
-                {
-                @if (Allowed("server")) { <button type="button" class="rail-item on" data-tab="server"><svg class="ic"><use href="#i-settings"/></svg><span>@T("Server")</span><u>&rsaquo;</u></button> }
-                @if (Allowed("plugins")) { <button type="button" class="rail-item" data-tab="plugins"><svg class="ic"><use href="#i-plugins"/></svg><span>@T("Plugins")</span><u>&rsaquo;</u></button> }
-                @if (true)
-                {
-                    @if (Allowed("console")) { <button type="button" class="rail-item" data-tab="console"><svg class="ic"><use href="#i-terminal"/></svg><span>@T("Console")</span><u>&rsaquo;</u></button> }
-                }
-                }
-                else
-                {
-                @if (Allowed("maps")) { <button type="button" class="rail-item on" data-tab="maps"><svg class="ic"><use href="#i-random"/></svg><span>@T("Maps")</span><u>&rsaquo;</u></button> }
-                @if (Allowed("modes")) { <button type="button" class="rail-item" data-tab="modes"><svg class="ic"><use href="#i-trophy"/></svg><span>@T("Modes")</span><u>&rsaquo;</u></button> }
-                @if (Allowed("settings")) { <button type="button" class="rail-item" data-tab="settings"><svg class="ic"><use href="#i-check"/></svg><span>@T("Settings")</span><u>&rsaquo;</u></button> }
-                @if (Allowed("rounds")) { <button type="button" class="rail-item" data-tab="rounds"><svg class="ic"><use href="#i-replay"/></svg><span>@T("Rounds")</span><u>&rsaquo;</u></button> }
-                @if (Allowed("actions")) { <button type="button" class="rail-item" data-tab="actions"><svg class="ic"><use href="#i-fast"/></svg><span>@T("Actions")</span><u>&rsaquo;</u></button> }
-                @if (Allowed("warmup")) { <button type="button" class="rail-item" data-tab="warmup"><svg class="ic"><use href="#i-timer"/></svg><span>@T("Warmup")</span><u>&rsaquo;</u></button> }
-                @if (Allowed("rotation")) { <button type="button" class="rail-item" data-tab="rotation"><svg class="ic"><use href="#i-refresh"/></svg><span>@T("Rotation")</span><u>&rsaquo;</u></button> }
-                @if (s.MatchZy != null)
-                {
-                    @if (Allowed("matchzy")) { <button type="button" class="rail-item" data-tab="matchzy"><svg class="ic"><use href="#i-star"/></svg><span>@T("MatchZy")</span><u>&rsaquo;</u></button> }
-                }
-                @if (Allowed("events")) { <button type="button" class="rail-item" data-tab="events"><svg class="ic"><use href="#i-list"/></svg><span>@T("Recent events")</span><u>&rsaquo;</u></button> }
-                }
-            </nav>
-
+        <div class="manage one">
             <div class="panes">
                 @if (Model.IsAdmin)
                 {

@@ -2,6 +2,7 @@
 @model ModerateModel
 @{
     ViewData["Title"] = "Moderate";
+    ViewData["Staff"] = true;
     StatusSnapshot? s = Model.View?.Status;
     string server = Model.Server ?? "";
     string q = Uri.EscapeDataString(server);
@@ -35,18 +36,7 @@
         {
             <p class="note">The lists come from each plugin's own database, and changes use its own commands. Every change is in the audit log.</p>
         }
-        <div class="manage">
-            <nav class="rail" aria-label="Sections">
-                @foreach (var group in Model.Shown.GroupBy(tab => tab.Group))
-                {
-                    <div class="rail-group">@T(group.Key)</div>
-                    @foreach (var tab in group)
-                    {
-                        int open = Model.OpenCount(tab.Id);
-                        <button type="button" class="rail-item @(tab.Id == "bans" ? "on" : "")" data-tab="@tab.Id"><svg class="ic"><use href="#i-@tab.Icon"/></svg><span>@T(tab.Label)</span>@if (open > 0) { <b class="count" title="@open open">@open</b> }<u>&rsaquo;</u></button>
-                    }
-                }
-            </nav>
+        <div class="manage one">
             <div class="panes">
                 @foreach (var tab in Model.Shown)
                 {

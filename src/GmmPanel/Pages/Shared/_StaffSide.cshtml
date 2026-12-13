@@ -1,0 +1,34 @@
+@using GmmPanel.Agents
+@inject AgentRegistry Registry
+@model StaffSide
+@* Every staff section, as links with an address of their own (#maps). Twice on a page: beside it, and in the menu on narrow
+   windows. Outside #server-body, so the 5-second refresh never touches it. *@
+@if (!Model.Drawer && Model.Servers.Selected is { } picked)
+{
+    ServerView? view = Registry.Find(picked);
+    string info = view?.Status is { } s ? $"{s.Mode.Label} · {s.Players}/{s.MaxPlayers}" : T("No status yet");
+    @if (Model.Servers.Servers.Count > 1)
+    {
+        <details class="switcher side-switcher" id="switcher">
+            <summary title="@T("Switch server")">
+                <span class="side-server"><span class="ind @(view?.Online == true ? "ok" : "bad")"><span class="switcher-name">@Label(picked)</span></span><small>@info</small></span>
+                <svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg>
+            </summary>
+            <div class="switcher-menu scroll" role="menu"><partial name="_ServerChoices" model="Model.Servers" /></div>
+        </details>
+    }
+    else
+    {
+        <div class="side-switcher one"><span class="side-server"><span class="ind @(view?.Online == true ? "ok" : "bad")"><span class="switcher-name">@Label(picked)</span></span><small>@info</small></span></div>
+    }
+}
+<nav class="@(Model.Drawer ? "staff-links in-drawer" : "staff-links")" aria-label="@T("Staff")">
+    @foreach (var group in Model.Groups)
+    {
+        <div class="@(Model.Drawer ? "drawer-group" : "side-group")">@T(group.Label)</div>
+        @foreach (var item in group.Items)
+        {
+            <a class="@(Model.Drawer ? "drawer-link" : "side-link") @(item.Id == Model.Lit ? "on" : "")" href="@item.Href" data-section="@item.Id" aria-current="@(item.Id == Model.Lit ? "page" : null)"><svg class="ic" aria-hidden="true"><use href="#i-@item.Icon"/></svg><span>@T(item.Label)</span>@if (item.Open > 0) { <b class="count" title="@F("{0} open", item.Open)">@item.Open</b> }</a>
+        }
+    }
+</nav>

@@ -62,6 +62,8 @@
         return body && body.dataset.tabkey ? body.dataset.tabkey : "gmm.tab";
     }
 
+    var openTab = "";   // This page's open section, so another tab of the browser can't change it at the next refresh
+
     function showTab(name) {
         var body = tabBody();
         if (!body) return;
@@ -69,6 +71,8 @@
         var found = false;
         panes.forEach(function (pane) { if (pane.dataset.pane === name) found = true; });
         if (!found) name = panes.length ? panes[0].dataset.pane : "";
+        openTab = name;
+        sideLinks(name);
         body.querySelectorAll(".rail-item").forEach(function (item) {
             var on = item.dataset.tab === name;
             item.classList.toggle("on", on);
@@ -84,6 +88,18 @@
                 window.htmx.trigger(pane.querySelector("[data-list]") || pane, "load-list");
             }
         });
+    }
+
+    // The sidebar's links (and the same ones in the menu): the open section's is lit, and the address names the section, so
+    // Back, bookmarks and shared links open it
+    function sideLinks(name) {
+        if (!name || !document.getElementById("staff-side") || !(document.getElementById("server-body") || document.getElementById("mod-body"))) return;
+        document.querySelectorAll(".staff-links a[data-section]").forEach(function (link) {
+            var on = link.dataset.section === name && link.pathname === location.pathname;
+            link.classList.toggle("on", on);
+            if (on) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
+        });
+        if (location.hash !== "#" + name) history.replaceState(history.state, "", location.pathname + "#" + name);
     }
 
     // ---------- 2a. A live update keeps what's picked but not sent ----------
@@ -276,7 +292,11 @@
             if (on) on.focus({ focusVisible: false });
         });
         drawer.addEventListener("close", function () { open.setAttribute("aria-expanded", "false"); open.focus(); });
-        drawer.addEventListener("click", function (event) { if (event.target === drawer) shut(); });
+        // A section of this page opens behind the menu: shut it
+        drawer.addEventListener("click", function (event) {
+            var link = event.target.closest("a[data-section]");
+            if (event.target === drawer || (link && link.pathname === location.pathname)) shut();
+        });
         document.getElementById("drawer-close").addEventListener("click", shut);
     })();
 
@@ -1194,7 +1214,7 @@
         if (toasts && event.target === toasts) {
             while (toasts.children.length > 4) toasts.removeChild(toasts.firstElementChild);
         }
-        if (document.getElementById("server-body")) showTab(load(tabKey()) || "");
+        if (document.getElementById("server-body")) showTab(openTab || load(tabKey()) || "");
         restoreControls();   // After the section is shown again: a hidden control can't take the focus
         apply();  // The map may have changed, which a server's page follows
         showArt();
@@ -1206,12 +1226,17 @@
     function startTab() {
         var wanted = location.hash.slice(1);
         var body = tabBody();
-        if (wanted && body && body.querySelector('[data-tab="' + CSS.escape(wanted) + '"]')) { save(tabKey(), wanted); return wanted; }
+        if (wanted && body && body.querySelector('.pane[data-pane="' + CSS.escape(wanted) + '"]')) { save(tabKey(), wanted); return wanted; }
         return load(tabKey()) || "";
     }
     document.addEventListener("DOMContentLoaded", function () { showTab(startTab()); });
     // A #section link on the same page (the bell, a note) switches the section without a reload
-    window.addEventListener("hashchange", function () { var t = startTab(); if (t) showTab(t); });
+    window.addEventListener("hashchange", function () {
+        var t = startTab();
+        if (!t) return;
+        showTab(t);
+        if (document.getElementById("staff-side")) window.scrollTo(0, 0);
+    });
     showArt();
     // Graph marks: a faint line and a label at each midnight (7 days) or every 6 hours (24 hours), in this viewer's own
     // time zone and language. Graph.cs leaves the times on the wrapper; positions are set here (the CSP allows that)
