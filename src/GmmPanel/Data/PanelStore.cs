@@ -33,7 +33,7 @@ public sealed class AdminEntry
 }
 
 // The site's own look, for everyone: name, logo, footer, colours and a pattern. Empty or null keeps the built-in default.
-// Each viewer can still change accent, opacity and blur for themselves on the Appearance page.
+// Each viewer can still pick the theme and switch motion off for themselves (the account menu, or the footer).
 public sealed class SiteLook
 {
     public string Name { get; set; } = "";          // The tab title and the text logo (when there's no logo picture)
@@ -45,20 +45,19 @@ public sealed class SiteLook
     public string Accent { get; set; } = "";        // #rrggbb
     public string Warn { get; set; } = "";          // #rrggbb: heads-up states (reports, notes, pauses); "" = orange
     public string Bars { get; set; } = "";          // Header and footer
-    public string Panel { get; set; } = "";         // The main panel
+    public string Solid { get; set; } = "";         // Pages without a background; "" = the panel's colour when that's set, else the built-in
+    public string Panel { get; set; } = "";         // The panel on pages with a background
     public string Page { get; set; } = "";          // Behind everything (shows round the backdrop scene's edges and while it loads)
     public string Notify { get; set; } = "";        // Pop-ups: the toasts and the bell's list; "" = charcoal
-    public string Pattern { get; set; } = "none";   // none, dots, grid, lines
+    public string Pattern { get; set; } = "dots";   // none, dots, grid, lines
     public int PatternStrength { get; set; } = 6;    // 1 to 20 (percent)
     public int Radius { get; set; } = 8;            // Corner rounding, 0 to 16 px
-    public string Background { get; set; } = "";   // The default background: "" = Auto (the map being played, else Dust II), or "own:<file>"; each person can pick another
+    public string Background { get; set; } = "";   // Behind every framed page: "" = the dust in the accent colour, or "own:<file>"; each person can pick another
+    public bool ServerMaps { get; set; } = true;    // A server's page shows its map's scene; off = the background above
     public bool Motion { get; set; } = true;        // The backdrop's slow drift and dust, on or off to start with; each person can switch it
-    public int PanelOpacity { get; set; } = 88;     // Defaults for everyone, 40 to 100 percent; each person can change them on Appearance
-    public int PanelBlur { get; set; } = 16;        // px, 0 to 32
-    public int BarOpacity { get; set; } = 94;       // Header and footer, 40 to 100 percent
-    public int Dim { get; set; } = 5;               // How dark the backdrop starts, 0 to 100 percent; each person can change it on Appearance
+    public int Dim { get; set; } = 5;               // How dark the backdrop starts, 0 to 100 percent
     public string Language { get; set; } = "";      // The default language (lang/<code>.json); "" = each browser's own
-    public string Theme { get; set; } = "dark";     // dark, light, or auto (each visitor's device); a viewer can pick their own on Appearance
+    public string Theme { get; set; } = "dark";     // dark, light, or auto (each visitor's device); a viewer can pick their own
 
     public static readonly string[] Patterns = { "none", "dots", "grid", "lines" };
     public static readonly string[] Themes = { "dark", "light", "auto" };
@@ -66,10 +65,14 @@ public sealed class SiteLook
     public static bool IsColour(string? value) => value is { Length: 7 } && value[0] == '#' && value[1..].All(Uri.IsHexDigit);
 
     // The dark look's text is light, so the colours under it must stay dark enough to read it on; the surface colours are
-    // for the dark look only (light mode has its own palette). The accent is in both: dark enough for white button text,
-    // and, while the dark look can show, light enough to see on it. The heads-up colour: bright enough on dark, and not so
-    // pale that it vanishes on light (light mode darkens it for words). Brightness as WCAG's relative luminance (0 to 1).
-    public const double MaxSurface = 0.06, MaxAccent = 0.30, MinAccent = 0.03, MinWarn = 0.15, MaxWarnLight = 0.75;
+    // for the dark look only (light mode has its own palette). The accent is in both: light enough to see on the dark look
+    // (text on it adapts: OnAccent). The heads-up colour: bright enough on dark, and not so pale that it vanishes on light
+    // (light mode darkens it for words). Brightness as WCAG's relative luminance (0 to 1).
+    public const double MaxSurface = 0.06, MinAccent = 0.03, MinWarn = 0.15, MaxWarnLight = 0.75;
+
+    public const string DefaultAccent = "#d4801a";
+    // The hardest surface to read on in each theme: a row under the mouse
+    public const string DarkSurface = "#26262b", LightSurface = "#e6e6ea";
 
     public static double Luminance(string hex)
     {
@@ -81,8 +84,40 @@ public sealed class SiteLook
         return 0.2126 * Channel(1) + 0.7152 * Channel(3) + 0.0722 * Channel(5);
     }
 
+    public static double Contrast(string a, string b)
+    {
+        double x = Luminance(a), y = Luminance(b);
+        return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
+    }
+
+    // The colours that follow from the accent.
+    // Text on it: near-black or white, whichever reads better. Not #111: on a mid-bright accent neither would reach 4.5:1
+    public static string OnAccent(string accent) => Contrast(accent, "#050505") >= Contrast(accent, "#ffffff") ? "#050505" : "#ffffff";
+
+    // A main button under the mouse: away from its text, so it only gets easier to read
+    public static string AccentHover(string accent) => Mix(accent, OnAccent(accent) == "#050505" ? 255 : 0, 0.18);
+
+    // The colour lightened or darkened by start (0 to 1), then further until it has that contrast on the surface
+    public static string Shade(string hex, string surface, double min, bool lighter, double start)
+    {
+        string shade = Mix(hex, lighter ? 255 : 0, start);
+        for (int step = 1; Contrast(shade, surface) < min && start + step * 0.04 < 1; step++)
+            shade = Mix(hex, lighter ? 255 : 0, start + step * 0.04);
+        return shade;
+    }
+
+    private static string Mix(string hex, int toward, double share)
+    {
+        string Channel(int i)
+        {
+            int c = Convert.ToInt32(hex.Substring(i, 2), 16);
+            return ((int)Math.Floor(c + (toward - c) * share + 0.5)).ToString("x2");   // Half up
+        }
+        return "#" + Channel(1) + Channel(3) + Channel(5);
+    }
+
     // Why a colour can't be used for that part of the site, or null. Whatever the site's theme, each viewer can pick either
-    // one on Appearance, so a colour both themes use must suit both.
+    // one, so a colour both themes use must suit both.
     public static string? ColourProblem(string field, string? hex)
     {
         if (!IsColour(hex))
@@ -90,11 +125,10 @@ public sealed class SiteLook
         double l = Luminance(hex!);
         return field switch
         {
-            "accent" when l > MaxAccent => "That accent is too light: white text on buttons wouldn't show. Pick a deeper colour.",
             "accent" when l < MinAccent => "That accent is too dark to see on the dark panel. Pick a brighter colour.",
             "warn" when l < MinWarn => "That notifications colour is too dark to read on the dark panel. Pick a brighter colour.",
             "warn" when l > MaxWarnLight => "That notifications colour is too pale to see on the light panel. Pick a deeper colour.",
-            "bars" or "panel" or "page" or "notify" when l > MaxSurface => "Header, panel, page and pop-up colours are for the dark look and must be dark: its text is light and wouldn't show on that.",
+            "bars" or "solid" or "panel" or "page" or "notify" when l > MaxSurface => "Header, panel, page and pop-up colours are for the dark look and must be dark: its text is light and wouldn't show on that.",
             _ => null
         };
     }

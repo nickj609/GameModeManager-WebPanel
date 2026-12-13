@@ -31,9 +31,8 @@ So name them however reads best; the panel keeps them apart.
 <summary>I have a lot of servers. Do they all fit on the home page?</summary>
 <br>
 
-The home page's tabs show up to 10 servers. With more, they show the 8 busiest online servers plus the one you're looking at,
-and an **All servers** tab at the end opens `/servers`: every server with its mode, map and players, a search, a mode
-filter, sorting and a Connect button.
+Yes. The home page lists every server with its mode, map and players, 25 a page and busiest first, with a search, a mode
+filter, sorting and a Connect button. A server's name opens its own page: who's on, graphs and recent maps.
 
 </details>
 
@@ -56,10 +55,10 @@ If you get it through your https address too, the panel doesn't trust the proxy 
 </details>
 
 <details>
-<summary>A staff member can't see Manage or Moderate. Why?</summary>
+<summary>A staff member can't see Admin in the header. Why?</summary>
 <br>
 
-The panel gives them what their admin flags give them **on the server picked in the header**. Check that:
+The panel gives them what their admin flags give them **on the server picked at the top of the Admin sidebar**. Check that:
 
 - They have the flag on that server (`admins.json`, `admin_groups.json` or CS2-SimpleAdmin).
 - The server is online, because GameModeManager is what tells the panel their flags.
@@ -89,7 +88,7 @@ The console needs `Panel.Console` turned on in GameModeManager, and the server s
 <summary>Why are Bans, Mutes and Warnings empty?</summary>
 <br>
 
-They come from [CS2-SimpleAdmin](https://github.com/daffyyyy/CS2-SimpleAdmin)'s database, which GameModeManager reads. Install CS2-SimpleAdmin on the server picked in the header and check that it's loaded. Bans and mutes go through CS2-SimpleAdmin's own commands, so its Discord posts and in-game messages work as usual.
+They come from [CS2-SimpleAdmin](https://github.com/daffyyyy/CS2-SimpleAdmin)'s database, which GameModeManager reads. Install CS2-SimpleAdmin on the server picked at the top of the Admin sidebar and check that it's loaded. Bans and mutes go through CS2-SimpleAdmin's own commands, so its Discord posts and in-game messages work as usual.
 
 </details>
 
@@ -97,7 +96,7 @@ They come from [CS2-SimpleAdmin](https://github.com/daffyyyy/CS2-SimpleAdmin)'s 
 <summary>Why can't I warn a player who's offline?</summary>
 <br>
 
-CS2-SimpleAdmin's `css_warn` only works on a player who is on the server. The panel offers **Warn** while they're on the server picked in the header. Bans, mutes and gags work offline, by SteamID.
+CS2-SimpleAdmin's `css_warn` only works on a player who is on the server. The panel offers **Warn** while they're on the server picked at the top of the Admin sidebar. Bans, mutes and gags work offline, by SteamID.
 
 </details>
 

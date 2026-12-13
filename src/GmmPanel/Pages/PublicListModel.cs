@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace GmmPanel.Pages;
 
-// A public list (anyone, signed in or not): Bans shows CS2-SimpleAdmin's bans and mutes, Stats the panel's own play-time boards. Fewer
+// A public list (anyone, signed in or not): CS2-SimpleAdmin's bans and mutes, and the panel's own play-time boards. Fewer
 // columns than Moderate (no admin names), read through PublicData's cache.
 [EnableRateLimiting("public")]
 public abstract class PublicListModel : PanelPage
@@ -42,6 +42,10 @@ public abstract class PublicListModel : PanelPage
 
     // A list the panel keeps itself (Stats: play time from player history), one page of it
     protected virtual DataPage? PanelList(string list, string search, int page) => null;
+
+    // Bans and mutes (the rest are the boards)
+    public bool ShowsBans => Current.Source == "simpleadmin";
+
     public CommandResult? Result { get; private set; }
 
     public string ListUrl(string? show = null, int? page = null, string? search = null) =>
@@ -84,17 +88,4 @@ public abstract class PublicListModel : PanelPage
         if (missing.Count > 0)
             await Task.WhenAny(Task.WhenAll(missing), Task.Delay(1500));
     }
-}
-
-public class BansModel : PublicListModel
-{
-    public BansModel(PublicData data) : base(data) { }
-
-    public override (string Id, string Source, string List, string Label)[] Lists { get; } =
-    {
-        ("bans", "simpleadmin", "bans", "Bans"),
-        ("mutes", "simpleadmin", "mutes", "Mutes & gags")
-    };
-
-    public override string Path => "/bans";
 }

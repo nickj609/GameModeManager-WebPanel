@@ -216,6 +216,11 @@ public sealed class DataAction
     public string Flag { get; set; } = "@css/root";     // The admin flag the plugin's own command needs (css_addban: @css/ban)
     public List<string> Fields { get; set; } = new(); // steamid, minutes, reason, group, amount
     public Dictionary<string, string> When { get; set; } = new();   // Row actions: only on rows with these values (status=ACTIVE)
+
+    // Takes someone off the server or takes their rights away: a red button with a red answer, not the main colour.
+    // "sa-": the same actions on the panel's own Server admins and Admin groups lists (Moderate.cshtml.cs)
+    [JsonIgnore]
+    public bool Risky => Id is "ban" or "kick" or "removeadmin" or "removegroup" or "sa-removeadmin" or "sa-removegroup";
 }
 
 public class NamedItem

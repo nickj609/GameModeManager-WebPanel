@@ -7,7 +7,7 @@ namespace GmmPanel.Pages;
 
 // Site settings (panel admins): the site's look for everyone (name, logo, footer, colours, pattern, default language),
 // backgrounds, map pictures, the community links and features; and (Site.Panel.cs) the panel admins, permissions,
-// servers, Discord, retention and backups. Each person's own look is on Appearance.
+// servers, Discord, retention and backups. Each person's own theme and motion are in the account menu.
 // Restoring a backup can be big (pictures, backgrounds): up to Backup.MaxRestoreBytes on this page
 [RequestSizeLimit(Backup.MaxRestoreBytes)]
 [RequestFormLimits(MultipartBodyLengthLimit = Backup.MaxRestoreBytes)]
@@ -85,20 +85,21 @@ public partial class SiteModel : PanelPage
         PanelData data = _store.LoadForEdit();
         if (reset)
         {
-            RemoveLogo(data.Site.Logo);
-            RemoveLogo(data.Site.FooterLogo);
-            RemoveLogo(data.Site.Favicon);
-            data.Site = new SiteLook();
-            return Saved(data, "The site look is back to the panel's own.");
+            // Colours, pattern and backgrounds only: the name, texts, language and pictures are the community's own, and a
+            // deleted logo can't be brought back (each picture has its own Remove it)
+            SiteLook was = data.Site;
+            data.Site = new SiteLook { Name = was.Name, Sub = was.Sub, Footer = was.Footer, Logo = was.Logo, FooterLogo = was.FooterLogo, Favicon = was.Favicon, Language = was.Language };
+            return Saved(data, "Colours and background are back to the panel's own.", audit: "site look reset");
         }
+        string solid = Request.Form["solid"].ToString();
         foreach (var (value, what, max) in new[] { (name, "The site name", 40), (sub, "The line under the logo", 40), (footer, "The footer text", 120) })
             if (CommandCatalog.TextProblem(value, max, what, allowEmpty: true) is string bad)
                 return Fail(bad);
-        foreach (string? colour in new[] { accent, warn, bars, panel, page, notify })
+        foreach (string? colour in new[] { accent, warn, bars, solid, panel, page, notify })
             if (!string.IsNullOrEmpty(colour) && !SiteLook.IsColour(colour))
                 return Fail("Colours look like #d83a30.");
         // Colours the light text wouldn't show on are refused, so the site can't be made unreadable
-        foreach (var (field, colour) in new[] { ("accent", accent), ("warn", warn), ("bars", bars), ("panel", panel), ("page", page), ("notify", notify) })
+        foreach (var (field, colour) in new[] { ("accent", accent), ("warn", warn), ("bars", bars), ("solid", solid), ("panel", panel), ("page", page), ("notify", notify) })
             if (SiteLook.ColourProblem(field, colour) is string unreadable)
                 return Fail(unreadable);
 
@@ -109,6 +110,7 @@ public partial class SiteModel : PanelPage
         site.Accent = accent ?? "";
         site.Warn = warn ?? "";
         site.Bars = bars ?? "";
+        site.Solid = solid;
         site.Panel = panel ?? "";
         site.Page = page ?? "";
         site.Notify = notify ?? "";
@@ -119,10 +121,8 @@ public partial class SiteModel : PanelPage
         string background = Request.Form["background"].ToString();
         site.Background = OwnBackgrounds.Any(b => b.Id == background) ? background : "";
         site.Motion = Request.Form["motion"] == "true";
+        site.ServerMaps = Request.Form["serverMaps"] == "true";
         site.Dim = int.TryParse(Request.Form["dim"], out int dim) ? Math.Clamp(dim, 0, 100) : 5;
-        site.PanelOpacity = int.TryParse(Request.Form["panelOpacity"], out int panelOpacity) ? Math.Clamp(panelOpacity, 40, 100) : 88;
-        site.PanelBlur = int.TryParse(Request.Form["panelBlur"], out int panelBlur) ? Math.Clamp(panelBlur, 0, 32) : 16;
-        site.BarOpacity = int.TryParse(Request.Form["barOpacity"], out int barOpacity) ? Math.Clamp(barOpacity, 40, 100) : 94;
         string language = Request.Form["language"].ToString();
         site.Language = Lang.Languages.Any(l => l.Code == language) ? language : "";
 

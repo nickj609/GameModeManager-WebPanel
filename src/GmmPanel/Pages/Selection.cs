@@ -3,7 +3,7 @@ using GmmPanel.Data;
 
 namespace GmmPanel.Pages;
 
-// The server shown in the header's switcher: the one in the address, else the last one opened (a cookie), else the first.
+// The server the staff pages show: the one in the address, else the last one opened (a cookie), else the first.
 // The cookie only names a server; it's checked against the admin's servers on every read.
 public static class Selection
 {

@@ -4,14 +4,24 @@
 @{
     var r = Model.Record;
     ViewData["Title"] = r?.Name ?? Model.SteamId;
+    ViewData["Staff"] = true;
+    ViewData["StaffItem"] = "seen";
     string self = $"/players/{Model.SteamId}";
     int bans = Model.Active("Bans"), mutes = Model.Active("Mutes & gags"), warns = Model.Active("Warnings");
     int open = Model.About.Count(t => t.Status == "OPEN");
+    // The sections: name, label and what's active or open in it
+    var tabs = new List<(string Id, string Label, int Count)> { ("notes", "Staff notes", Model.Notes.Count) };
+    tabs.AddRange(Model.Sanctions.Select(s => (Pane(s.Label), s.Label, Model.Active(s.Label))));
+    if (Model.About.Count > 0) tabs.Add(("tickets", "Appeals & reports", open));
+    if (Model.Chat != null) tabs.Add(("chat", "Recent chat", 0));
+
+    // An old date without its time (that's in the tile's title)
+    string Day(DateTimeOffset at) => Format.Ago(at) is var text && text.LastIndexOf(' ') is > 0 and var gap && text[gap..].Contains(':') ? text[..gap] : text;
     string Pane(string label) => label.ToLowerInvariant().Replace(" & ", "-");
 }
 @* Everything about one player for staff, laid out like My profile: who they are with what to do beside it (Act), the
-   numbers, then one section at a time: staff notes, their CS2-SimpleAdmin record, appeals and reports, recent chat *@
-<div class="eyebrow crumbs"><a href="/moderate">@T("Moderate")</a> &rsaquo; @T("Player")</div>
+   numbers, then one tab at a time: staff notes, their CS2-SimpleAdmin record, appeals and reports, recent chat *@
+<div class="eyebrow crumbs"><a href="/moderate#seen">&lsaquo; @T("Player history")</a></div>
 <div class="me-head">
     <div class="profile-head">
         @if (Model.Avatar != null) { <img class="avatar huge" src="@Model.Avatar" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
@@ -74,7 +84,7 @@
     @if (r != null)
     {
         <div class="stat-tile"><small>Visits</small><b>@r.Sessions.ToString("N0")</b></div>
-        <div class="stat-tile"><small>First seen</small><b>@Format.Ago(r.FirstSeen)</b></div>
+        <div class="stat-tile"><small>First seen</small><b title="@Format.Time(r.FirstSeen)">@Day(r.FirstSeen)</b></div>
     }
     @if (Model.Sanctions.Any(s => s.Label == "Bans")) { <div class="stat-tile @(bans > 0 ? "bad" : "")"><small>Active bans</small><b>@bans</b></div> }
     @if (Model.Sanctions.Any(s => s.Label == "Mutes & gags")) { <div class="stat-tile @(mutes > 0 ? "bad" : "")"><small>Active mutes</small><b>@mutes</b></div> }
@@ -83,28 +93,17 @@
 </div>
 
 <div class="tab-body me-body" data-tabkey="gmm.tab.player">
-    <div class="manage">
-        <nav class="rail" aria-label="Sections">
-            <button type="button" class="rail-item" data-tab="notes"><svg class="ic"><use href="#i-list"/></svg><span>Staff notes</span>@if (Model.Notes.Count > 0) { <span class="count">@Model.Notes.Count</span> }<u>&rsaquo;</u></button>
-            @foreach (var (label, _) in Model.Sanctions)
-            {
-                int count = Model.Active(label);
-                string icon = label switch { "Bans" => "ban", "Mutes & gags" => "mute", _ => "gavel" };
-                <button type="button" class="rail-item" data-tab="@Pane(label)"><svg class="ic"><use href="#i-@icon"/></svg><span>@label</span>@if (count > 0) { <span class="count">@count</span> }<u>&rsaquo;</u></button>
-            }
-            @if (Model.About.Count > 0)
-            {
-                <button type="button" class="rail-item" data-tab="tickets"><svg class="ic"><use href="#i-appeal"/></svg><span>Appeals &amp; reports</span>@if (open > 0) { <span class="count">@open</span> }<u>&rsaquo;</u></button>
-            }
-            @if (Model.Chat != null)
-            {
-                <button type="button" class="rail-item" data-tab="chat"><svg class="ic"><use href="#i-chat"/></svg><span>Recent chat</span><u>&rsaquo;</u></button>
-            }
-        </nav>
-        <div class="panes">
+    @* Tabs, as the staff sections are in the sidebar: the arrow keys move between them (panel.js) *@
+    <div class="tabs" role="tablist" aria-label="@T("Player")">
+        @foreach (var (id, label, count) in tabs)
+        {
+            <button type="button" class="tab" role="tab" id="tab-@id" aria-controls="pane-@id" aria-selected="false" tabindex="-1" data-tab="@id">@T(label)@if (count > 0) { <span class="count">@count</span> }</button>
+        }
+    </div>
+    <div class="panes">
             @* Staff's private notes: the player never sees them *@
-            <section class="pane" data-pane="notes">
-                <div class="pane-head"><h2>Staff notes</h2><span class="crumb">Only staff see these</span></div>
+            <section class="pane" data-pane="notes" id="pane-notes" role="tabpanel" aria-labelledby="tab-notes">
+                <p class="note">@T("Only staff see these")</p>
                 @if (Model.Notes.Count == 0) { <div class="empty">No notes yet.</div> }
                 @foreach (var n in Model.Notes)
                 {
@@ -127,8 +126,7 @@
 
             @foreach (var (label, result) in Model.Sanctions)
             {
-                <section class="pane" data-pane="@Pane(label)">
-                    <div class="pane-head"><h2>@label</h2></div>
+                <section class="pane" data-pane="@Pane(label)" id="pane-@Pane(label)" role="tabpanel" aria-labelledby="tab-@Pane(label)">
                     @if (!result.Ok || result.Data == null)
                     {
                         <div class="empty">@result.Message</div>
@@ -146,8 +144,7 @@
 
             @if (Model.About.Count > 0)
             {
-                <section class="pane" data-pane="tickets">
-                    <div class="pane-head"><h2>Appeals &amp; reports</h2></div>
+                <section class="pane" data-pane="tickets" id="pane-tickets" role="tabpanel" aria-labelledby="tab-tickets">
                     @foreach (var t in Model.About)
                     {
                         <div class="row">
@@ -161,8 +158,7 @@
 
             @if (Model.Chat != null)
             {
-                <section class="pane" data-pane="chat">
-                    <div class="pane-head"><h2>Recent chat</h2></div>
+                <section class="pane" data-pane="chat" id="pane-chat" role="tabpanel" aria-labelledby="tab-chat">
                     @if (Model.Chat.Count == 0)
                     {
                         <div class="empty">@(PanelData.Current.Retention.ChatDays > 0 ? $"Nothing in the last {PanelData.Current.Retention.ChatDays} days." : "Nothing logged.")</div>
@@ -173,6 +169,5 @@
                     }
                 </section>
             }
-        </div>
     </div>
 </div>

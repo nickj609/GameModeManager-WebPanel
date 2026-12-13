@@ -47,9 +47,10 @@ public class SearchModel : PanelPage
         {
             if (access.CanManage) pages.Add(new($"/servers/{Uri.EscapeDataString(server)}", "Manage Game", $"Page · {server}", "crosshair"));
             if (access.CanAdminister) pages.Add(new($"/servers/{Uri.EscapeDataString(server)}/admin", "Manage Server", $"Page · {server}", "server"));
+            if (access.CanManage) pages.Add(new($"/servers/{Uri.EscapeDataString(server)}#overview", "Admin", $"Overview · {server}", "shield"));
             pages.Add(new("/moderate", "Moderate", "Bans, mutes, appeals, reports, chat, admins", "ban"));
         }
-        if (_data.Offers("simpleadmin", "bans")) pages.Add(new("/bans", "Bans", "Page", "gavel"));
+        if (_data.Offers("simpleadmin", "bans")) pages.Add(new("/stats?show=bans", "Bans", "Page", "gavel"));
         if (_store.Current.Servers.Count > 0 && Features.On(_store.Current, "playtime")) pages.Add(new("/stats", "Stats", "Page", "stats"));
         if (Viewer != null) pages.Add(new("/profile", "My profile", "Appeals, reports, Discord", "teamplayer"));
         if (Viewer?.IsPanelAdmin == true)
@@ -57,7 +58,6 @@ public class SearchModel : PanelPage
             pages.Add(new("/audit", "Audit log", "Page", "shield"));
             pages.Add(new("/site", "Site settings", "Look, backgrounds, features, admins, servers, Discord, backup", "settings"));
         }
-        pages.Add(new("/appearance", "Appearance", "Page", "settings"));
         Hits.AddRange(pages.Where(p => Match(p.Label) || Match(p.Detail)).Take(4));
 
         // Servers, by name, hostname, mode or map

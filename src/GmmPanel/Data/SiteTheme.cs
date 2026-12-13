@@ -79,31 +79,35 @@ public sealed class SiteTheme
     public string Css()
     {
         SiteLook look = Look;
-        var css = new StringBuilder("/* The site look, from the Appearance page */\n:root {\n");
+        var css = new StringBuilder("/* The site look, from Site settings */\n:root {\n");
         // A colour saved before the readability check (SiteLook.ColourProblem) that fails it is left out: the default shows
         bool Use(string field, string value) => SiteLook.IsColour(value) && SiteLook.ColourProblem(field, value) == null;
         if (Use("warn", look.Warn))
             css.Append($"\t--warn: {look.Warn};\n");
         if (Use("accent", look.Accent))
             css.Append($"\t--accent: {look.Accent};\n");
+        // What follows from the accent: text on it and its hover here, its readable shades per theme below
+        string accent = Use("accent", look.Accent) ? look.Accent : SiteLook.DefaultAccent;
+        css.Append($"\t--on-accent: {SiteLook.OnAccent(accent)};\n\t--accent-hover: {SiteLook.AccentHover(accent)};\n");
         int radius = Math.Clamp(look.Radius, 0, 16);
         if (radius != 8)
             css.Append($"\t--radius: {radius}px;\n");
-        // The backdrop's darkness to start with; appearance.js reads it as the default for each viewer's slider
+        // How dark the backdrop is
         css.Append($"\t--dim: {(Math.Clamp(look.Dim, 0, 100) / 100.0).ToString("0.00", CultureInfo.InvariantCulture)};\n");
-        // The see-through look everyone starts with; appearance.js reads these as each viewer's defaults
-        css.Append($"\t--glass: {(Math.Clamp(look.PanelOpacity, 40, 100) / 100.0).ToString("0.00", CultureInfo.InvariantCulture)};\n");
-        css.Append($"\t--blur: {Math.Clamp(look.PanelBlur, 0, 32)}px;\n");
-        css.Append($"\t--bar-alpha: {(Math.Clamp(look.BarOpacity, 40, 100) / 100.0).ToString("0.00", CultureInfo.InvariantCulture)};\n");
         // The surfaces are for the dark look only: light mode keeps its own palette (site.css), so its dark text stays readable
-        css.Append("}\n:root:not([data-theme=\"light\"]) {\n");
+        css.Append("}\n:root[data-theme=\"light\"] {\n" + Shades(accent, SiteLook.LightSurface, false, 0.30, 0.18));
+        css.Append("}\n:root:not([data-theme=\"light\"]) {\n" + Shades(accent, SiteLook.DarkSurface, true, 0.32, 0.12));
         if (Use("bars", look.Bars))
-            css.Append($"\t--bar: rgb({Rgb(look.Bars)} / var(--bar-alpha));\n");
+            css.Append($"\t--bar: rgb({Rgb(look.Bars)});\n");
         if (Use("panel", look.Panel))
-            css.Append($"\t--glass-top: rgb({Rgb(look.Panel, 1.0)} / calc(var(--glass) - 0.08));\n\t--glass-low: rgb({Rgb(look.Panel, 0.55)} / var(--glass));\n"
+            css.Append($"\t--page-panel: {look.Panel};\n"
                 // Menus, the drawer, toasts and dialogs: nearly solid, so the colour is toned down towards a neutral dark grey
                 // to look like the see-through body does over the dark backdrop (a solid navy reads far bluer than the panel)
                 + $"\t--pop-top: rgb({Toned(look.Panel, 22, 0.55)} / 0.97);\n\t--pop-low: rgb({Toned(look.Panel, 11, 0.55)} / 0.98);\n");
+        // Pages without a background: their own colour, else the panel's, which they had before the two were set apart
+        string solid = Use("solid", look.Solid) ? look.Solid : Use("panel", look.Panel) ? look.Panel : "";
+        if (solid.Length > 0)
+            css.Append($"\t--page-solid: {solid};\n");
         if (Use("notify", look.Notify))
             css.Append($"\t--notify: {look.Notify};\n");   // Pop-ups: the toasts and the bell's list
         if (Use("page", look.Page))
@@ -124,10 +128,17 @@ public sealed class SiteTheme
         for (int i = 0; i < links.Count; i++)
             if (SiteLook.IsColour(links[i].Color))
                 css.Append($".link-{i} {{ color: {links[i].Color} !important; }}\n");
+        // Not on a phone, where the panel fills the screen with no background beside it (site.css drops the side bars there too)
         if (pattern != null)
-            css.Append($".frame, .site-top, .site-foot {{ background-image: none; }}\n.frame {{ background: {pattern}, linear-gradient(180deg, var(--glass-top), var(--glass-low)); }}\n");
+            css.Append($".frame, .site-top, .site-foot {{ background-image: none; }}\n@media (min-width: 641px) {{ .frame {{ background: {pattern}, var(--page-panel); }} }}\n");
         return css.ToString();
     }
+
+    // The accent as words, as an icon and as the keyboard's outline, readable on that theme's surfaces. On light the words get a
+    // little more, since tiles there are darker than the surface
+    private static string Shades(string accent, string surface, bool lighter, double text, double icon) =>
+        $"\t--accent-text: {SiteLook.Shade(accent, surface, lighter ? 4.5 : 5, lighter, text)};\n\t--icon: {SiteLook.Shade(accent, surface, 3, lighter, icon)};\n"
+        + $"\t--focus: {SiteLook.Shade(accent, surface, 3, lighter, 0)};\n";
 
     // "r g b" for rgb(), darkened by a factor (the panel's lower half)
     private static string Rgb(string hex, double factor = 1.0)

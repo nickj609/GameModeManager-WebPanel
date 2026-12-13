@@ -73,6 +73,9 @@ public sealed class Backgrounds
             .ToList();
     }
 
+    // One of them by its Id, or null when it isn't (or is no longer) in the folder
+    public Background? Get(string id) => id.Length == 0 ? null : Own().FirstOrDefault(b => b.Id == id);
+
     // The owner's display name for a file, or null
     public string? DisplayName(string file) =>
         _store.Current.BackgroundNames.FirstOrDefault(n => n.Key.Equals(file, StringComparison.OrdinalIgnoreCase)).Value is { Length: > 0 } name ? name : null;

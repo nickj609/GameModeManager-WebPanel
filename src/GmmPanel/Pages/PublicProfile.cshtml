@@ -1,6 +1,9 @@
 @page "/u/{steamId}"
 @model PublicProfileModel
 @{
+    // The background they picked on My profile, else the site's
+    ViewData["Scenery"] = Model.Background != null ? "player" : "pick";
+    ViewData["PlayerBackground"] = Model.Background;
     ViewData["Title"] = Model.Hidden ? T("Private profile") : Model.Name;
     // The link preview: their play time, with their Steam picture
     if (!Model.Hidden && Model.Record != null) ViewData["Description"] = Format.Hours(Model.Played);
@@ -30,7 +33,7 @@
             <a class="button small" href="https://steamcommunity.com/profiles/@Model.SteamId" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg>Steam</a>
             <a class="button small" href="https://leetify.com/app/profile/@Model.SteamId" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg>Leetify</a>
             @if (Model.Viewer != null && !Model.Own && Model.FeatureOn("reports")) { <a class="button small" href="/report?steamId=@Model.SteamId"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>@T("Report")</a> }
-            @if (Model.StaffLink) { <a class="button small" href="/players/@Model.SteamId"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>@T("Staff view")</a> }
+            @if (Model.StaffLink) { <a class="button small" href="/players/@Model.SteamId"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>@T("Admin view")</a> }
         </div>
     </div>
 </div>

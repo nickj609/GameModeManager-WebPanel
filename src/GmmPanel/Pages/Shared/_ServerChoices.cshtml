@@ -1,28 +1,12 @@
+@inject AgentRegistry Registry
 @model ServerChoices
-@* The admin's servers, as links that keep the page: the header's switcher and the menu both show this. With many, the
-   list stays short: the one picked plus the busiest online, by name, then All servers, where Manage picks any of them *@
-@{
-    const int Cap = 8;
-    var all = Model.Servers;
-    int Players(ServerEntry server) => Registry.Find(server.Name) is { Online: true, Status: { } st } ? st.Players : -1;
-    var shown = all.Count <= Cap ? all
-        : all.Where(server => server.Name == Model.Selected)
-            .Concat(all.Where(server => server.Name != Model.Selected).OrderByDescending(Players).Take(Cap - 1)).ToList();
-}
-@foreach (var server in shown.OrderBy(server => Label(server.Name), StringComparer.OrdinalIgnoreCase))
+@* The admin's servers, all of them by name, as links that keep the page: the Admin sidebar and the menu both show this, in a
+   list that scrolls *@
+@foreach (var server in Model.Servers.OrderBy(server => Label(server.Name), StringComparer.OrdinalIgnoreCase))
 {
     ServerView? view = Registry.Find(server.Name);
     <a role="menuitem" href="@Model.Link(server.Name)" class="switcher-item @(server.Name == Model.Selected ? "on" : "")">
         <span class="ind @(view?.Online == true ? "ok" : "bad")">@Label(server.Name)</span>
-        <small>@(view?.Status is { } st ? $"{st.Map.Label} · {st.Players}/{st.MaxPlayers}" : "no status")</small>
+        <small>@(view?.Status is { } st ? $"{st.Map.Label} · {st.Players}/{st.MaxPlayers}" : T("No status yet"))</small>
     </a>
 }
-@if (all.Count > 1)
-{
-    int playing = all.Sum(server => Math.Max(0, Players(server)));
-    <a role="menuitem" href="/servers" class="switcher-item switcher-all">
-        <span><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>@T("All servers")</span>
-        <small>@F("{0} servers · {1} playing now", all.Count, playing)</small>
-    </a>
-}
-@inject AgentRegistry Registry

@@ -4,13 +4,13 @@
 # Who Can Do What
 | Who | How they get it | What they see |
 | --- | --- | --- |
-| **Visitors** | Not signed in | The servers, who's on, the graphs, Bans, Stats, Rules and public profiles (each one only if its [feature](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#features) is on). |
+| **Visitors** | Not signed in | The servers, who's on, the graphs, Stats (with bans and mutes), Rules and public profiles (each one only if its [feature](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#features) is on). |
 | **Players** | Signed in through Steam, with no admin flags | Also My profile: their bans, mutes and warnings, and their own appeals and reports. |
 | **VIPs** | `@css/vip` (or only `@css/reservation`) | The same as players, with a VIP tag. These flags are perks, not staff powers. |
-| **Staff** | Any other admin flag on a server | Manage, Moderate and each player's page, limited to what their flags allow on that server. Reports, the chat log, who's on and player history show only the servers they have flags on. |
+| **Staff** | Any other admin flag on a server | **Admin** in the header. Its sidebar has the server picked at the top (its overview, game and moderation), then what covers all servers (appeals, reports, players and tools), limited to what their flags allow. Reports, the chat log, who's on and player history show only the servers they have flags on. |
 | **Panel admins** | Listed under **Site settings → Panel admins** | Everything, on every server, including Site settings and the audit log. |
 
-Anyone who can read a list on Moderate can also export it (CSV or JSON, up to 2,000 rows); each export is in the audit log.
+Anyone who can read a list in Admin can also export it (CSV or JSON, up to 2,000 rows); each export is in the audit log.
 
 Admin flags come from each server: CounterStrikeSharp's `admins.json` and `admin_groups.json`, and CS2-SimpleAdmin's admins. GameModeManager tells the panel the flags of whoever signs in, and the panel checks them before each command. As in game, staff can't kick, ban, mute or warn an admin with a higher immunity. They also can't lift their own punishment, or open their own appeal or a report about themselves. While a server is offline, its last answer counts for up to 12 hours.
 
@@ -21,20 +21,20 @@ A panel admin can be limited to some servers (**Site settings → Panel admins �
 
 | Part | Default flag | Where |
 | --- | --- | --- |
-| Maps, modes and votes | `@css/changemap` | Manage: change, set next, random, start a vote |
-| Warmup | `@css/cvar` | Manage: start, schedule and end warmups |
-| Rotation | `@css/cvar` | Manage: map and mode rotation, RTV |
-| Hostname and team names | `@css/cvar` | Admin: the Server section |
-| Load, unload and reload plugins | `@css/root` | Admin: the Plugins section's buttons |
-| Console | `@css/rcon` | Admin: the server's console |
-| MatchZy | `@css/config` | Manage: MatchZy's commands |
-| Live players | `@css/generic` | Moderate: who's on, with score and ping |
-| Kick | `@css/kick` | Moderate: Kick on the live players list |
-| Chat log | `@css/chat` | Moderate: what players said |
-| Player history | `@css/generic` | Moderate: everyone seen, and each player's page |
-| Ban appeals | `@css/unban` | Moderate: read, accept (unban) and reject appeals |
-| Player reports | `@css/kick` | Moderate: read, claim and close reports, and kick the reported player |
-| Server admins | `@css/generic` | Moderate: CounterStrikeSharp's admins and groups, read only |
+| Maps, modes and votes | `@css/changemap` | Admin: Maps and Modes; Random map on Overview |
+| Warmup | `@css/cvar` | Admin: Overview, to start, schedule and end warmups |
+| Rotation | `@css/cvar` | Admin: Rotation, for maps, modes and RTV |
+| Hostname and team names | `@css/cvar` | Admin: Overview's Server tab |
+| Load, unload and reload plugins | `@css/root` | Admin: the buttons on Overview's Plugins tab |
+| Console | `@css/rcon` | Admin: Overview's Console tab |
+| MatchZy | `@css/config` | Admin: MatchZy |
+| Live players | `@css/generic` | Admin: Who's on, with score and ping |
+| Kick | `@css/kick` | Admin: Kick on Who's on |
+| Chat log | `@css/chat` | Admin: Chat log |
+| Player history | `@css/generic` | Admin: Player history, and each player's page |
+| Ban appeals | `@css/unban` | Admin: Appeals & reports, to read, accept (unban) and reject appeals |
+| Player reports | `@css/kick` | Admin: Appeals & reports, to read, claim and close reports, and kick the reported player |
+| Server admins | `@css/generic` | Admin: Server admins, CounterStrikeSharp's admins and groups, read only |
 
 # Set by the Server
 Some flags aren't in Permissions, because the server decides them, the same as in game:

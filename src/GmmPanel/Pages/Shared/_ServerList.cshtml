@@ -1,0 +1,64 @@
+@model IndexModel
+@* The servers on this page of the list, busiest first. Asked for again every 10 s, with the same search, order and page; the
+   ids keep the keyboard's place when it's swapped *@
+@if (Model.Rows.Count == 0)
+{
+    <div class="empty">@(Model.All == 0 ? T("No servers yet.") : T("Nothing matches."))</div>
+}
+else
+{
+    <div class="table-wrap scroll">
+        <table class="data fixed-cols servers-table@(Model.StaffLinks.Count > 0 ? " with-manage" : "")">
+            <thead><tr>
+                @* Every column sorts the whole list: again flips it; Players starts busiest first *@
+                @foreach (var (key, label) in new[] { ("name", "Server"), ("mode", "Mode"), ("map", "Map"), ("players", "Players") })
+                {
+                    bool now = Model.Sort.TrimStart('-') == key || (Model.Sort.Length == 0 && key == "players");
+                    bool desc = now && (Model.Sort.StartsWith('-') || Model.Sort.Length == 0);
+                    string next = now ? (desc ? key : "-" + key) : (key == "players" ? "-players" : key);
+                    <th class="col-key-@key" aria-sort="@(now ? (desc ? "descending" : "ascending") : null)"><a class="th-sort @(now ? "on" : "")" id="sort-@key" href="@Model.PageUrl(1, next)">@T(label)<svg class="ic" aria-hidden="true"><use href="#i-caret"/></svg></a></th>
+                }
+                <th class="col-addr">@T("Address")</th>
+                <th class="col-acts"><span class="sr">@T("Connect")</span></th>
+            </tr></thead>
+            <tbody>
+            @foreach (ServerView view in Model.Rows)
+            {
+                StatusSnapshot? s = view.Status;
+                int players = view.Online ? s?.Players ?? 0 : 0;
+                int max = s?.MaxPlayers ?? 0;
+                string? address = view.Online ? view.ConnectAddress : null;
+                string? pic = Model.ArtFor(s?.Map.Name);
+                @* The row opens the server's page (panel.js row-link); its links and buttons keep their own job *@
+                <tr class="row-link" data-href="/server/@Uri.EscapeDataString(view.Name)">
+                    <td class="one" title="@Label(view.Name)"><span class="ind @(view.Online ? "ok" : "bad")"><a class="server-name" id="srv-@Model.Number(view)" href="/server/@Uri.EscapeDataString(view.Name)">@Label(view.Name)</a></span>@if (s != null) {<small class="srv-sub">@s.Mode.Label · @s.Map.Label</small>}</td>
+                    <td class="one col-key-mode" title="@(s?.Mode.Label)">@(s?.Mode.Label ?? T("No status yet"))</td>
+                    <td class="map-cell col-key-map" title="@(s?.Map.Label)">@if (s != null) { @if (pic != null) {<img class="map-log-pic" src="@pic" alt="" loading="lazy">} else {<span class="map-log-pic none"><svg class="ic" aria-hidden="true"><use href="#i-logo-cross"/></svg></span>}<span>@s.Map.Label</span> }</td>
+                    <td class="col-key-players"><span class="players-cell"><span class="players-track"><span class="players-fill" data-fill="@(max > 0 ? Math.Round(players * 100.0 / max) : 0)"></span></span><span class="num">@players / @max</span></span></td>
+                    <td class="col-addr">@if (address != null) { <button type="button" class="addr-copy" data-copy-text="@address" title="@F("Copy {0}: paste it after connect in the game's console", address)"><span class="mono">@address</span><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }</td>
+                    <td class="acts">
+                        @* Staff: straight to what they may do there *@
+                        @if (Model.StaffLinks.TryGetValue(view.Name, out var staff)) { <a class="button small" id="srv-staff-@Model.Number(view)" href="@staff.Url">@T(staff.Label)</a> }
+                        @if (address != null)
+                        {
+                            <a class="button small primary" id="srv-go-@Model.Number(view)" href="steam://connect/@address" title="@F("Opens CS2 and joins {0}", address)">@T("Connect")</a>
+                        }
+                        else
+                        {
+                            <span class="button small disabled" title="@T(view.Online ? "The server didn't report its public address" : "The server is offline")">@T("Connect")</span>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="pager">
+        <span>@F("{0} in all", Model.Total)@(Model.Pages > 1 ? " · " + F("page {0} of {1}", Model.P, Model.Pages) : "")</span>
+        @if (Model.Pages > 1)
+        {
+            @if (Model.P > 1) { <a class="button small" href="@Model.PageUrl(Model.P - 1)">@T("Previous")</a> } else { <span class="button small disabled">@T("Previous")</span> }
+            @if (Model.P < Model.Pages) { <a class="button small" href="@Model.PageUrl(Model.P + 1)">@T("Next")</a> } else { <span class="button small disabled">@T("Next")</span> }
+        }
+    </div>
+}

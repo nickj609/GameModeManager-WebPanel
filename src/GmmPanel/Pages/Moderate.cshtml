@@ -1,20 +1,15 @@
 @page "/moderate"
 @model ModerateModel
+@inject GmmPanel.Data.Tickets TicketList
 @{
     ViewData["Title"] = "Moderate";
+    ViewData["Staff"] = true;
     StatusSnapshot? s = Model.View?.Status;
     string server = Model.Server ?? "";
     string q = Uri.EscapeDataString(server);
     // Writes the viewer's flags allow (the plugins' own command flags)
 }
 <div id="mod-body" data-tabkey="gmm.tab.mod">
-    <div class="title-row">
-        <div class="page-title">
-            <div class="eyebrow"><a href="/">@T("Servers")</a> &rsaquo; @T("Moderate")</div>
-            <h1>@T("Moderate")</h1>
-        </div>
-    </div>
-
     @if (Model.View == null)
     {
         <p class="note">No servers yet.</p>
@@ -31,29 +26,20 @@
         {
             <p class="note">@Label(server)'s GameModeManager is too old for this panel: update it.</p>
         }
-        else
-        {
-            <p class="note">The lists come from each plugin's own database, and changes use its own commands. Every change is in the audit log.</p>
-        }
-        <div class="manage">
-            <nav class="rail" aria-label="Sections">
-                @foreach (var group in Model.Shown.GroupBy(tab => tab.Group))
-                {
-                    <div class="rail-group">@T(group.Key)</div>
-                    @foreach (var tab in group)
-                    {
-                        int open = Model.OpenCount(tab.Id);
-                        <button type="button" class="rail-item @(tab.Id == "bans" ? "on" : "")" data-tab="@tab.Id"><svg class="ic"><use href="#i-@tab.Icon"/></svg><span>@T(tab.Label)</span>@if (open > 0) { <b class="count" title="@open open">@open</b> }<u>&rsaquo;</u></button>
-                    }
-                }
-            </nav>
+        <div class="manage one">
             <div class="panes">
                 @foreach (var tab in Model.Shown)
                 {
                     var found = Model.Find(tab);
                     <section class="pane @(tab.Id == "bans" ? "on" : "")" data-pane="@tab.Id" data-load="@(found is { Source.Available: true, List: not null } ? "1" : null)">
+                        @if (StaffMenu.PairOf(tab.Id, Model.Shown, TicketList) is { Count: > 0 } pair)
+                        {
+                            <nav class="page-tabs" aria-label="@T(tab.Label)">
+                                @foreach (var item in pair) { <a class="tab @(item.Id == tab.Id ? "on" : "")" href="@item.Href" data-section="@item.Id">@T(item.Label)@if (item.Open > 0) { <b class="count" title="@F("{0} open", item.Open)">@item.Open</b> }</a> }
+                            </nav>
+                        }
                         @* The server's own lists say whose database they read (the panel's own lists cover every server) *@
-                        <div class="pane-head"><span class="crumb">@tab.Group &rsaquo; @(found?.Source.Name ?? Label(server))@(found is { } src && src.Source.Id != GmmPanel.Data.PanelLists.Id ? $" · {Label(server)}" : "")</span><h2>@tab.Label</h2></div>
+                        <div class="pane-head"><h1>@T(tab.Label)</h1><span class="crumb">@(found?.Source.Name ?? Label(server))@(found is { } src && src.Source.Id != GmmPanel.Data.PanelLists.Id ? $" · {Label(server)}" : "")</span></div>
                         @if (found is not { } f || f.List == null)
                         {
                             <div class="empty">@(found is { } nf && !nf.Source.Available ? nf.Source.Reason ?? $"{nf.Source.Name}'s data can't be read." : !Model.View.Online ? $"{Label(server)} isn't connected: this list comes back when it is." : tab.Empty)</div>
@@ -100,8 +86,8 @@
                                             case "immunity": <label>Immunity<input type="text" name="immunity" inputmode="numeric" maxlength="6" value="10" required></label> break;
                                         }
                                     }
-                                    @{ string verb = choice ? "Apply" : action.Label; }
-                                    <button type="submit" class="primary" data-confirm="@(choice ? string.Join(", ", same.Select(a => a.Label)) : action.Label): @f.Source.Name runs it on @Label(server), and its database is shared by its servers." data-confirm-title="@verb?" data-confirm-yes="@verb">@verb</button>
+                                    @{ string verb = choice ? "Apply" : action.Label; bool risky = same.Any(a => a.Risky); }
+                                    <button type="submit" class="@(risky ? "danger" : "primary")" data-confirm="@(choice ? string.Join(", ", same.Select(a => a.Label)) : action.Label): @f.Source.Name runs it on @Label(server), and its database is shared by its servers." data-confirm-title="@verb?" data-confirm-yes="@verb" data-confirm-danger="@(risky ? "true" : "false")">@verb</button>
                                 </form>
                             }
                             <form class="mod-tools" hx-get="@listUrl" hx-target="#@target" hx-swap="innerHTML" hx-trigger="input delay:450ms, submit">

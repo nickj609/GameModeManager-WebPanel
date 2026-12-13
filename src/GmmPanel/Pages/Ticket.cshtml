@@ -5,13 +5,15 @@
     string kind = Model.Report ? T("Report") : T("Appeal");
     string target = t.TargetName.Length > 0 ? t.TargetName : t.TargetSteamId;
     ViewData["Title"] = $"{kind}: {target}";
+    ViewData["Staff"] = true;
+    ViewData["StaffItem"] = Model.Report ? "reports" : "appeals";
     string self = $"/tickets/{t.Id}";
     string statusClass = t.Status switch { "OPEN" => "warn", "ACCEPTED" => "ok", _ => "off" };
     string statusText = T(t.Status switch { "OPEN" => "Open", "ACCEPTED" => "Accepted", "REJECTED" => "Rejected", _ => "Closed" });
     string writer = Model.Report ? T("the reporter") : T("the player");
 }
 @* One appeal or report: what was said, the answer, and staff's comments *@
-<div class="eyebrow crumbs"><a href="/moderate#@(Model.Report ? "reports" : "appeals")">@T("Moderate")</a> &rsaquo; @(Model.Report ? T("Reports") : T("Appeals"))</div>
+<div class="eyebrow crumbs"><a href="/moderate#@(Model.Report ? "reports" : "appeals")">&lsaquo; @(Model.Report ? T("Reports") : T("Appeals"))</a></div>
 <div class="profile-head">
     @if (Model.TargetAvatar != null) { <img class="avatar huge" src="@Model.TargetAvatar" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
     else { <span class="avatar huge letter">@((target.Length > 0 ? target : "?")[..1].ToUpperInvariant())</span> }

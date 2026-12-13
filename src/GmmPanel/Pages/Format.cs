@@ -31,6 +31,9 @@ public static class Format
         return F("in {0} days", (int)wait.TotalDays);
     }
 
+    // CS2-SimpleAdmin's MUTE (voice), GAG (chat) and SILENCE (both) as words
+    public static string Sanction(string? type) => type?.ToUpperInvariant() switch { "MUTE" => T("Mute"), "GAG" => T("Gag"), "SILENCE" => T("Mute and gag"), _ => type ?? "" };
+
     // A time from a plugin's own database ("yyyy-MM-dd HH:mm", in a time zone the panel can't know, so never "ago"):
     // short, as "Nov 13, 18:38" in the page's language, with the year when it isn't this year. Anything else as it came.
     public static string Short(string? value)

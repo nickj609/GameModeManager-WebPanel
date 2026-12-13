@@ -1,14 +1,13 @@
-@model PublicListModel
+@model StatsModel
 @* A public page: its lists as tabs (only those a server can fill), a search, and the table (refreshed by htmx when searching
    or paging) *@
 @{
-    var stats = Model as StatsModel;
     var shown = Model.Lists.Where(Model.Offered).ToList();
 }
 <div class="page-title">
-    <div class="eyebrow">@T(stats != null ? "Stats" : "Bans")</div>
-    <h1>@T(stats != null ? "Leaderboards" : "Bans and mutes")</h1>
-    <p>@T(stats != null ? stats.Note : "From CS2-SimpleAdmin, shared by every server. Think a ban is wrong? Ask an admin on the server's Discord.")</p>
+    <div class="eyebrow">@T("Stats")</div>
+    <h1>@T(Model.ShowsBans ? "Bans and mutes" : "Leaderboards")</h1>
+    <p>@T(Model.Note)</p>
 </div>
 @if (shown.Count > 1)
 {

@@ -175,7 +175,7 @@ builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(o
 
 builder.Services.AddRazorPages(options =>
 {
-    foreach (string page in new[] { "/SignIn", "/Denied", "/Error", "/Setup", "/Index", "/Bans", "/Stats", "/Appearance", "/ServerInfo", "/AllServers", "/Search", "/Privacy", "/Widget", "/Rules", "/PublicProfile" })
+    foreach (string page in new[] { "/SignIn", "/Denied", "/Error", "/Setup", "/Index", "/Bans", "/Stats", "/ServerInfo", "/Search", "/Privacy", "/Widget", "/Rules", "/PublicProfile" })
         options.Conventions.AllowAnonymousToPage(page);
     options.Conventions.AuthorizeFolder("/Audit", "paneladmin");
     options.Conventions.AuthorizePage("/Site", "paneladmin");
@@ -280,6 +280,15 @@ app.Map("/agent", (HttpContext context, AgentHub hub) => hub.HandleAsync(context
     .AllowAnonymous()
     .RequireRateLimiting("agent");
 
+// The old All servers page: now the main page. Its search and order still apply
+app.MapGet("/servers", (HttpContext context) => Results.LocalRedirect("/" + context.Request.QueryString)).AllowAnonymous();
+
+// The old Bans page: now a part of Stats. Its list (?show=mutes) and search still apply
+app.MapGet("/bans", (HttpContext context) => Results.LocalRedirect("/stats" + (context.Request.Query.ContainsKey("show")
+    ? context.Request.QueryString : context.Request.QueryString.Add("show", "bans")))).AllowAnonymous();
+
+app.MapGet("/appearance", () => Results.LocalRedirect("/")).AllowAnonymous();   // Its theme and motion are in the account menu now
+
 app.MapGet("/healthz", () => Results.Text("ok")).AllowAnonymous();
 
 // Every server's public status as JSON, for a Discord bot or a website: what the public dashboard shows, nothing more.
@@ -309,7 +318,7 @@ app.MapGet("/status.json", (PanelStore panelStore, GmmPanel.Agents.AgentRegistry
 }).AllowAnonymous().RequireRateLimiting("public");
 
 // The owner's own backgrounds (data/backgrounds), for signed-in admins only. Range requests let videos seek and loop.
-// The site look as a stylesheet, and its logo picture (Appearance page), for everyone
+// The site look as a stylesheet, and its logo picture (Site settings), for everyone
 app.MapGet("/theme.css", (SiteTheme theme, HttpContext context) =>
 {
     context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
