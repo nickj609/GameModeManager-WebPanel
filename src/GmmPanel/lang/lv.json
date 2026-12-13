@@ -475,5 +475,10 @@
   "Start it now, or with the next map": "Sākt tagad vai ar nākamo karti",
   "Scheduled for the next map": "Ieplānots nākamajai kartei",
   "Schedule": "Ieplānot",
-  "Warmup is turned off in GameModeManager's config.": "Iesildīšanās ir izslēgta GameModeManager konfigurācijā."
+  "Warmup is turned off in GameModeManager's config.": "Iesildīšanās ir izslēgta GameModeManager konfigurācijā.",
+  "Mute": "Apklusināšana",
+  "Gag": "Čata liegums",
+  "Mute and gag": "Apklusināšana un čata liegums",
+  "Players, last 7 days": "Spēlētāji, pēdējās 7 dienas",
+  "Top maps this week": "Nedēļas populārākās kartes"
 }

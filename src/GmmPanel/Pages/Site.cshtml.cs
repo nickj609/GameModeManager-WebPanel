@@ -85,11 +85,11 @@ public partial class SiteModel : PanelPage
         PanelData data = _store.LoadForEdit();
         if (reset)
         {
-            RemoveLogo(data.Site.Logo);
-            RemoveLogo(data.Site.FooterLogo);
-            RemoveLogo(data.Site.Favicon);
-            data.Site = new SiteLook();
-            return Saved(data, "The site look is back to the panel's own.");
+            // Colours, pattern and backgrounds only: the name, texts, language and pictures are the community's own, and a
+            // deleted logo can't be brought back (each picture has its own Remove it)
+            SiteLook was = data.Site;
+            data.Site = new SiteLook { Name = was.Name, Sub = was.Sub, Footer = was.Footer, Logo = was.Logo, FooterLogo = was.FooterLogo, Favicon = was.Favicon, Language = was.Language };
+            return Saved(data, "Colours and background are back to the panel's own.", audit: "site look reset");
         }
         string solid = Request.Form["solid"].ToString();
         foreach (var (value, what, max) in new[] { (name, "The site name", 40), (sub, "The line under the logo", 40), (footer, "The footer text", 120) })
@@ -121,6 +121,7 @@ public partial class SiteModel : PanelPage
         string background = Request.Form["background"].ToString();
         site.Background = OwnBackgrounds.Any(b => b.Id == background) ? background : "";
         site.Motion = Request.Form["motion"] == "true";
+        site.ServerMaps = Request.Form["serverMaps"] == "true";
         site.Dim = int.TryParse(Request.Form["dim"], out int dim) ? Math.Clamp(dim, 0, 100) : 5;
         string language = Request.Form["language"].ToString();
         site.Language = Lang.Languages.Any(l => l.Code == language) ? language : "";

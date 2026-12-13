@@ -475,5 +475,10 @@
   "Start it now, or with the next map": "Почати зараз або з наступною мапою",
   "Scheduled for the next map": "Заплановано на наступну мапу",
   "Schedule": "Запланувати",
-  "Warmup is turned off in GameModeManager's config.": "Розминку вимкнено в конфігурації GameModeManager."
+  "Warmup is turned off in GameModeManager's config.": "Розминку вимкнено в конфігурації GameModeManager.",
+  "Mute": "Мут",
+  "Gag": "Заборона чату",
+  "Mute and gag": "Мут і заборона чату",
+  "Players, last 7 days": "Гравці за 7 днів",
+  "Top maps this week": "Найпопулярніші карти тижня"
 }

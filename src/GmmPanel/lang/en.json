@@ -475,5 +475,10 @@
   "Start it now, or with the next map": "Start it now, or with the next map",
   "Scheduled for the next map": "Scheduled for the next map",
   "Schedule": "Schedule",
-  "Warmup is turned off in GameModeManager's config.": "Warmup is turned off in GameModeManager's config."
+  "Warmup is turned off in GameModeManager's config.": "Warmup is turned off in GameModeManager's config.",
+  "Mute": "Mute",
+  "Gag": "Gag",
+  "Mute and gag": "Mute and gag",
+  "Players, last 7 days": "Players, last 7 days",
+  "Top maps this week": "Top maps this week"
 }

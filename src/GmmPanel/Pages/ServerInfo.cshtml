@@ -4,7 +4,7 @@
     ServerView view = Model.View;
     StatusSnapshot? s = view.Status;
     ViewData["Title"] = Label(view.Name);
-    ViewData["Scenery"] = "map";
+    ViewData["Scenery"] = Store?.Current.Site.ServerMaps != false ? "map" : "pick";
     // The link preview: what it's playing and who's on, with the map's picture
     if (s != null) ViewData["Description"] = $"{s.Mode.Label} · {s.Map.Label} · {s.Players}/{s.MaxPlayers}";
     if (s != null && Model.ArtFor(s.Map.Name) is string preview) ViewData["Image"] = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}{preview}";

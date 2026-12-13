@@ -11,7 +11,7 @@ Tired of joining the server just to change the map?
 The GameModeManager Panel gives your community a home page and your staff the in-game admin menus in a browser:
 
 - **Everything the in-game menus do:** change the map or mode now or next, start votes, turn settings on and off, run actions, pause, replay rounds, warmup and rotation, with the same questions and warnings as in game.
-- **A home page for your community:** every server with its map, players and a Connect button, and a searchable list of all of them for big communities. Each server's player graphs, recent maps and countries, leaderboards for players and maps, bans, rules and each player's public profile.
+- **A home page for your community:** every server with its map, players and a Connect button, and a searchable list of all of them for big communities. Each server's player graphs, recent maps and countries, leaderboards for players and maps, bans, rules and each player's public profile. The last week's players and top maps across all servers show under the list.
 - **Moderation with [CS2-SimpleAdmin](https://github.com/daffyyyy/CS2-SimpleAdmin):** bans, mutes, gags and warnings, the chat log, player history and staff notes. Player reports have a reason, the reported player's chat and other reports, and a claim so two staff don't answer the same one. Lists sort, filter by server and time, and export to CSV or JSON.
 - **Steam sign-in and your own admin flags:** staff get exactly what their flags give them in game, on each server. Panel admins get everything.
 - **No open ports and no RCON over the internet:** GameModeManager connects *out* to the panel, so it works on hosts that only give you game ports, and with a Cloudflare Tunnel your home network opens no ports either.
@@ -22,15 +22,20 @@ The GameModeManager Panel gives your community a home page and your staff the in
 Please drop a ⭐ star in the repository
 
 ## Pictures
-| Manage a server | Moderate |
+| Admin | Moderation |
 | :-: | :-: |
-| ![Manage page](docs/images/manage.png) | ![Moderate page](docs/images/moderate.png) |
-| Maps, modes, settings, rounds, actions, warmup, rotation and MatchZy, on the server picked in the header. Admins also get the server's console, hostname and plugins. | CS2-SimpleAdmin's bans, mutes and warnings, who's on, the chat log, player history, and ban appeals and reports, sortable and exportable. |
+| ![Admin overview](docs/images/manage.png) | ![Bans list](docs/images/moderate.png) |
+| A server's overview: its map, open reports and appeals, quick actions, warmup and recent events. The sidebar has maps, modes, settings, rounds, actions, rotation and MatchZy, and admins get tabs for the hostname, plugins and console. | CS2-SimpleAdmin's bans, mutes and warnings, who's on, the chat log, player history, and ban appeals and reports, sortable and exportable. |
 
 | A player | Stats |
 | :-: | :-: |
 | ![Player page](docs/images/player.png) | ![Stats page](docs/images/stats.png) |
-| Everything about one player for staff: their numbers, staff notes, sanctions, appeals and reports, and recent chat, with ban, mute, gag and warn in one place. | Leaderboards for everyone: most played, this week and newest players, and the maps played most. |
+| Everything about one player for staff: their numbers, staff notes, sanctions, appeals and reports, and recent chat, with ban, mute, gag and warn in one place. | Leaderboards for everyone: most played, this week and newest players, the maps played most, and bans and mutes. |
+
+| A server's page | The light theme |
+| :-: | :-: |
+| ![Server page](docs/images/server.png) | ![The light theme](docs/images/light.png) |
+| Who's on, recent maps, player graphs for the last day and week, and the players' countries. | Everyone picks dark or light for themselves. |
 
 ![Site settings](docs/images/site-settings.png)
 

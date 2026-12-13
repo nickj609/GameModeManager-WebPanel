@@ -121,7 +121,7 @@ else
                                 <td class="number">@value</td>
                                 break;
                             default:
-                                <td class="one @(column.Key switch { "reason" => "col-long", "text" or "flags" => "col-long col-wide", _ => "" })" title="@value">@value</td>
+                                <td class="one @(column.Key switch { "reason" => "col-long", "text" or "flags" => "col-long col-wide", _ => "" })" title="@value">@(column.Key == "type" ? Format.Sanction(value) : value)</td>
                                 break;
                         }
                     }

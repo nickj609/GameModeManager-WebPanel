@@ -475,5 +475,10 @@
   "Start it now, or with the next map": "立即开始，或在下一张地图开始",
   "Scheduled for the next map": "已安排在下一张地图",
   "Schedule": "安排",
-  "Warmup is turned off in GameModeManager's config.": "GameModeManager 的配置中已关闭热身。"
+  "Warmup is turned off in GameModeManager's config.": "GameModeManager 的配置中已关闭热身。",
+  "Mute": "禁言",
+  "Gag": "禁止聊天",
+  "Mute and gag": "禁言和禁止聊天",
+  "Players, last 7 days": "最近 7 天的玩家",
+  "Top maps this week": "本周热门地图"
 }

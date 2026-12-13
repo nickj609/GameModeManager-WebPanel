@@ -168,6 +168,18 @@ public sealed class History : IDisposable
             .ToList();
     }
 
+    // The Servers page: the maps these servers played most since a time. Only plays someone was there for, so an empty
+    // server's map doesn't win by standing still
+    public List<MapTotal> TopMaps(IEnumerable<string> servers, DateTimeOffset since, int count)
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        return servers.SelectMany(server => RecentMaps(server, KeepMaps * 2))
+            .Where(p => p.Peak > 0 && (p.End ?? now) > since)
+            .GroupBy(p => p.Map, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new MapTotal(g.Key, g.First().Label, (long)g.Sum(p => ((p.End ?? now) - (p.Start > since ? p.Start : since)).TotalSeconds), g.Count(), g.Max(p => p.Peak), g.Max(p => p.End ?? now)))
+            .OrderByDescending(m => m.Seconds).ThenBy(m => m.Map, StringComparer.OrdinalIgnoreCase).Take(count).ToList();
+    }
+
     public void OnOffline(string server)
     {
         lock (_lock)

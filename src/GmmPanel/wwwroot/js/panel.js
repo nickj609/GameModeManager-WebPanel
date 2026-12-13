@@ -803,8 +803,8 @@
     // Without a pick, a device that asks for less motion gets a still backdrop
     var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var motion = load("gmm.motion") ? load("gmm.motion") === "on" : !calm && !(bg && bg.dataset.motion === "off");
-    // The page's kind: "map" (a server's pages: its map's scene), "pick" (Stats: the viewer's own pick, else the site's
-    // default) or "dust". Without a scene it's the lit room in the accent colour, with the dust
+    // The page's kind: "map" (a server's pages: its map's scene), "pick" (the viewer's own pick, else the site's
+    // default) or "player". Without a scene it's the lit room in the accent colour, with the dust
     var scenery = document.documentElement.dataset.scenery || "";
     var choice = load("gmm.bg") || "";
     if (choice === "auto") choice = "";   // Older versions' "by map"
@@ -817,13 +817,13 @@
 
     // Like CS2's menu, a server's page shows the scene of the map it's playing: the background named after it. Null: none
     function resolve() {
-        if (scenery === "pick") return find(choice) || find(bg.dataset.default || "");
+        var own = find(choice) || find(bg.dataset.default || "");
         if (scenery === "player") return choices[0] || null;   // A profile: the one its player picked
-        if (scenery !== "map") return null;
+        if (scenery !== "map") return own;
         var onScreen = document.querySelector(".info-banner[data-map]");
         var map = ((onScreen && onScreen.dataset.map) || "").toLowerCase();
         for (var i = 0; map && i < choices.length; i++) if ((choices[i].map || "").toLowerCase() === map) return choices[i];
-        return null;
+        return own;
     }
 
     function apply() {

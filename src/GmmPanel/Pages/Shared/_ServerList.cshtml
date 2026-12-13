@@ -41,7 +41,7 @@ else
                         @if (Model.StaffLinks.TryGetValue(view.Name, out var staff)) { <a class="button small" id="srv-staff-@Model.Number(view)" href="@staff.Url">@T(staff.Label)</a> }
                         @if (address != null)
                         {
-                            <a class="button small" id="srv-go-@Model.Number(view)" href="steam://connect/@address" title="@F("Opens CS2 and joins {0}", address)">@T("Connect")</a>
+                            <a class="button small primary" id="srv-go-@Model.Number(view)" href="steam://connect/@address" title="@F("Opens CS2 and joins {0}", address)">@T("Connect")</a>
                         }
                         else
                         {

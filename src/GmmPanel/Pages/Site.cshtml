@@ -110,23 +110,24 @@
         <label>Corner rounding <small>0 (square) to 16</small><input type="range" name="radius" min="0" max="16" value="@look.Radius"></label>
         @{ Colour("accent", "Accent", look.Accent, "#d4801a"); Colour("warn", "Notifications", look.Warn, "#ef5350"); Colour("bars", "Header and footer", look.Bars, "#0a0a0c"); Colour("notify", "Pop-ups", look.Notify, "#101013"); }
     </div>
-    <div class="group-title">Solid pages <small>Servers, Admin, My profile, Rules and the rest</small></div>
+    <div class="group-title">Solid pages <small>Servers, Admin, My profile, Privacy and the rest</small></div>
     <div class="site-grid colours">
         @{ Colour("solid", "Background", look.Solid, look.Panel.Length > 0 ? look.Panel : "#17171a"); }
     </div>
-    <div class="group-title">Pages with a background <small>Server details, Stats and player profiles</small></div>
+    <div class="group-title">Pages with a background <small>Server details, Stats, player profiles, Rules, reports and sign in</small></div>
     <div class="site-grid colours">
         @{ Colour("panel", "Panel", look.Panel, look.Solid.Length > 0 ? look.Solid : "#17171a"); Colour("page", "Behind the picture", look.Page, "#121110"); }
         <label>Pattern on the panel<select name="pattern">
             @foreach (string p in SiteLook.Patterns) { <option value="@p" selected="@(look.Pattern == p)">@(p switch { "none" => "None", "dots" => "Dots", "grid" => "Grid", _ => "Diagonal lines" })</option> }
         </select></label>
         <label>Pattern strength <small>1 (faint) to 20</small><input type="range" name="patternStrength" min="1" max="20" value="@look.PatternStrength"></label>
-        <label>Stats background <small>Each person can pick another. Server pages show their map</small><select name="background">
+        <label>Background <small>Each person can pick another</small><select name="background">
             <option value="" selected="@(look.Background.Length == 0)">Dust</option>
             @foreach (var b in Model.OwnBackgrounds) { <option value="@b.Id" selected="@(look.Background == b.Id)">@b.Name@(b.Scene ? "" : " (yours)")</option> }
         </select></label>
         <label>Darken the background <small>0% shows the scene as it is</small><span class="range-row"><input type="range" name="dim" min="0" max="100" step="5" value="@look.Dim" data-percent="dim-out"><output id="dim-out">@look.Dim%</output></span></label>
         <label class="check"><input type="checkbox" name="motion" value="true" checked="@look.Motion"> Background motion</label>
+        <label class="check"><input type="checkbox" name="serverMaps" value="true" checked="@look.ServerMaps"> Server pages show their map</label>
     </div>
     @* The panel, pattern and darkness as they're set, before saving (panel.js): this page is a solid one *@
     @{ var sample = Model.OwnBackgrounds.FirstOrDefault(b => b.Kind == "still" && b.Id == look.Background) ?? Model.OwnBackgrounds.FirstOrDefault(b => b.Kind == "still"); }
@@ -144,7 +145,7 @@
     </div>
     <div class="buttons">
         <button type="submit" class="primary">Save the site look</button>
-        <button type="submit" name="reset" value="true" class="danger" data-confirm="The name, logo, footer, colours and pattern go back to the panel's own." data-confirm-title="Reset the site look?" data-confirm-yes="Reset" data-confirm-danger="true">Reset to default</button>
+        <button type="submit" name="reset" value="true" class="danger" data-confirm="The theme, colours, pattern and background go back to the panel's own. Your name and logos stay." data-confirm-title="Reset the colours?" data-confirm-yes="Reset" data-confirm-danger="true">Reset colours</button>
     </div>
 </form>
 

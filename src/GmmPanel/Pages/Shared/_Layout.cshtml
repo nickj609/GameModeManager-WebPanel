@@ -19,14 +19,14 @@
     string path = Context.Request.Path.Value ?? "/";
     string title = ViewData["Title"] as string ?? "Servers";
     bool narrow = ViewData["Narrow"] as bool? == true;
-    // The background, for pages that ask for one: "map" (the server's map), "pick" (the viewer's own), "player" (the one a player picked for their profile) or "dust". Others are plain
-    string? scenery = ViewData["Scenery"] as string;
+    // The background, for pages that ask for one: "map" (the server's map), "pick" (the viewer's own, else the site's) or "player" (the one a player picked for their profile). Others are plain
+    string? scenery = ViewData["Scenery"] as string ?? (narrow ? "pick" : null);   // A small card (sign in, setup, report) has the site's
     // Changes with every build, so browsers fetch the new stylesheet and script after an update
     string Build = typeof(Program).Assembly.ManifestModule.ModuleVersionId.ToString("N")[..8];
     // CS2's menu scenes for everyone; the owner's other files for signed-in people, or everyone with Site settings' option
     var backgrounds = scenery switch
     {
-        null or "dust" => new List<Background>(),
+        null => new List<Background>(),
         "player" => ViewData["PlayerBackground"] is Background theirs ? new() { theirs } : new(),
         _ => BackgroundFiles.Own()
     };
@@ -329,8 +329,8 @@
         </main>
     </div>
 
-    @* Over the backdrop, bottom right, like the main menu's corner buttons: Stats' own pick *@
-    @if (scenery == "pick")
+    @* Over the backdrop, bottom right, like the main menu's corner buttons: the viewer's own pick; not on small cards and profiles *@
+    @if (scenery == "pick" && !narrow && !path.StartsWith("/u/", StringComparison.OrdinalIgnoreCase))
     {
     <div class="bg-picker">
         <div class="bg-menu" id="bg-menu" hidden>

@@ -475,5 +475,10 @@
   "Start it now, or with the next map": "Şimdi veya sonraki haritayla başlat",
   "Scheduled for the next map": "Sonraki harita için planlandı",
   "Schedule": "Planla",
-  "Warmup is turned off in GameModeManager's config.": "Isınma, GameModeManager yapılandırmasında kapalı."
+  "Warmup is turned off in GameModeManager's config.": "Isınma, GameModeManager yapılandırmasında kapalı.",
+  "Mute": "Susturma",
+  "Gag": "Sohbet engeli",
+  "Mute and gag": "Susturma ve sohbet engeli",
+  "Players, last 7 days": "Oyuncular, son 7 gün",
+  "Top maps this week": "Haftanın en çok oynanan haritaları"
 }

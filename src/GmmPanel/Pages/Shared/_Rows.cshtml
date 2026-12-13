@@ -25,13 +25,14 @@
         : History.Player(id)?.Name is { Length: > 0 } seen ? seen
         : Steam.KnownName(id) ?? id;
     string Status(string? value) => string.IsNullOrEmpty(value) ? "" : T(value[..1].ToUpperInvariant() + value[1..].ToLowerInvariant());
+    string Shown(DataColumn c, string? value) => c.Kind == "status" ? Status(value) : c.Kind == "time" ? Format.Short(value) : c.Key == "type" ? Format.Sanction(value) : value ?? "";
     string Record(Dictionary<string, string?> row) => System.Text.Json.JsonSerializer.Serialize(new
     {
         title = Title(row.GetValueOrDefault("name"), steamKey.Length > 0 ? row.GetValueOrDefault(steamKey) : null),
         steamid = steamKey.Length > 0 ? row.GetValueOrDefault(steamKey) : null,
         // The name and SteamID are in the pop-up's head; a status comes with its colour (the dot, as in the table)
-        rows = Model.Columns.Where(c => c.Key != "name" && c.Key != steamKey)
-            .Select(c => new[] { T(c.Label), c.Kind == "status" ? Status(row.GetValueOrDefault(c.Key)) : row.GetValueOrDefault(c.Key) ?? "", c.Kind == "status" ? StatusClass(row.GetValueOrDefault(c.Key)) : "" })
+        rows = Model.Columns.Where(c => c.Key != "name" && c.Key != steamKey).OrderByDescending(c => c.Kind == "status")   // The status first
+            .Select(c => new[] { T(c.Label), Shown(c, row.GetValueOrDefault(c.Key)), c.Kind == "status" ? StatusClass(row.GetValueOrDefault(c.Key)) : "" })
     });
     static string StatusClass(string? value) => (value ?? "").ToUpperInvariant() switch
     {
@@ -84,7 +85,7 @@
                             <td class="number @(column.Key == "place" ? "place-col" : "")">@value</td>
                             break;
                         default:
-                            <td class="one @(column.Key switch { "reason" => "col-long", "text" or "flags" => "col-long col-wide", _ => "" })" title="@value">@value</td>
+                            <td class="one @(column.Key switch { "reason" => "col-long", "text" or "flags" => "col-long col-wide", _ => "" })" title="@value">@(column.Key == "type" ? Format.Sanction(value) : value)</td>
                             break;
                     }
                 }

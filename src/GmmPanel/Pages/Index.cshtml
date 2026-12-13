@@ -44,13 +44,47 @@
     </select>
     <label class="check"><input type="checkbox" name="on" value="true" checked="@Model.On"> @T("With players")</label>
     @if (Model.Sort.Length > 0) { <input type="hidden" name="sort" value="@Model.Sort"> }
-    <button type="submit" class="primary">@T("Search")</button>
+    <button type="submit">@T("Search")</button>
     @if (Model.Q.Length > 0 || Model.Mode.Length > 0 || Model.On) { <a class="button small" href="/">@T("Clear")</a> }
 </form>
 
 <div id="servers" hx-get="@Model.PageUrl(Model.P)&amp;handler=List" hx-trigger="every 10s" hx-swap="innerHTML">
     <partial name="_ServerList" model="Model" />
 </div>
+
+@* The last week on all the servers: how many were playing, and the maps they played most. Not shown while nobody has played *@
+@if (Model.Everyone.Any(e => e.Players > 0) || Model.TopMaps.Count > 0)
+{
+    DateTimeOffset now = DateTimeOffset.UtcNow;
+    int peak = Model.Everyone.Count == 0 ? 0 : Model.Everyone.Max(e => e.Players);
+    <div class="info-graphs home-week">
+        @if (Model.Everyone.Count > 1 && peak > 0)
+        {
+            <section>
+                <div class="group-title">@T("Players, last 7 days") <small>@F("peak {0}", peak)</small></div>
+                @Graph.Players(Model.Everyone, now.AddDays(-7), now, 600, 100, "graph", F("Players over the last 7 days, peak {0}", peak))
+            </section>
+        }
+        @if (Model.TopMaps.Count > 0)
+        {
+            <section>
+                <div class="group-title">@T("Top maps this week")</div>
+                <div class="map-log">
+                    @foreach (var map in Model.TopMaps)
+                    {
+                        string? pic = Model.ArtFor(map.Map);
+                        <div class="map-log-row">
+                            @if (pic != null) { <img class="map-log-pic" src="@pic" alt="" loading="lazy"> } else { <span class="map-log-pic none"><svg class="ic" aria-hidden="true"><use href="#i-logo-cross"/></svg></span> }
+                            <span class="map-log-name"><b>@map.Label</b></span>
+                            <span class="map-log-when" title="@T("Played")">@Format.Hours(map.Seconds)</span>
+                            <span class="map-log-peak" title="@T("Most players at once")">@F("peak {0}", map.Peak)</span>
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+}
 
 @* Your stats, then signs of life across every server *@
 <div class="community">

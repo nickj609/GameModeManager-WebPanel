@@ -145,6 +145,10 @@ public class IndexModel : PanelPage
             await Task.WhenAny(Task.WhenAll(missing), Task.Delay(1500));
     }
 
+    // Under the list: everyone playing over the last week, all servers added up, and the maps they played most
+    public List<(DateTimeOffset At, int Players, int Max)> Everyone { get; private set; } = new();
+    public List<History.MapTotal> TopMaps { get; private set; } = new();
+
     public string? ArtFor(string? map) => _maps.UrlFor(map);
 
     private async Task LoadAsync()
@@ -170,13 +174,23 @@ public class IndexModel : PanelPage
         // The three busiest hours in a row over the last week, every server added up, in the panel's own time
         var byHour = new double[24];
         var samples = new int[24];
+        // For the graph: each server's average in every 10 minutes, added up (servers report at different moments)
+        const long Slot = 600;
+        var together = new SortedDictionary<long, double>();
         foreach (ServerView server in Servers)
-            foreach (var (at, players, _) in _history.Counts(server.Name, now.AddDays(-7)))
+        {
+            var counts = _history.Counts(server.Name, now.AddDays(-7));
+            foreach (var slot in counts.GroupBy(c => c.At.ToUnixTimeSeconds() / Slot))
+                together[slot.Key] = together.GetValueOrDefault(slot.Key) + slot.Average(c => c.Players);
+            foreach (var (at, players, _) in counts)
             {
                 int hour = at.ToLocalTime().Hour;
                 byHour[hour] += players;
                 samples[hour]++;
             }
+        }
+        Everyone = together.Select(t => (DateTimeOffset.FromUnixTimeSeconds(t.Key * Slot + Slot / 2), (int)Math.Round(t.Value), 0)).ToList();
+        TopMaps = _history.TopMaps(Servers.Select(s => s.Name), now.AddDays(-7), 5);
         if (samples.Sum() >= 24 * 6)
         {
             double Avg(int h) => samples[h % 24] == 0 ? 0 : byHour[h % 24] / samples[h % 24];

@@ -475,5 +475,10 @@
   "Start it now, or with the next map": "Inícialo ahora o con el próximo mapa",
   "Scheduled for the next map": "Programado para el próximo mapa",
   "Schedule": "Programar",
-  "Warmup is turned off in GameModeManager's config.": "El calentamiento está desactivado en la configuración de GameModeManager."
+  "Warmup is turned off in GameModeManager's config.": "El calentamiento está desactivado en la configuración de GameModeManager.",
+  "Mute": "Silencio",
+  "Gag": "Bloqueo de chat",
+  "Mute and gag": "Silencio y bloqueo de chat",
+  "Players, last 7 days": "Jugadores, últimos 7 días",
+  "Top maps this week": "Mapas más jugados esta semana"
 }

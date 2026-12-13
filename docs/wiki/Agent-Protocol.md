@@ -157,14 +157,14 @@ pages and the plugins' commands ask for:
 
 | Panel | Needs |
 | --- | --- |
-| Manage: Maps, Modes, votes | `@css/changemap` |
-| Manage: Settings, Actions | each row's own flag (`settings[].flag`, `valueSettings[].flag`, `actions[].flag`; a cfg's `// permission:`, else `@css/cvar`) |
-| Manage: Warmup, Rotation; Admin: hostname, team names | `@css/cvar` |
-| Manage: Rounds (pause, timeouts, replay, freeze) | `rounds.flag` (`Actions.RoundsPermission`, default `@css/generic`) |
-| Manage: MatchZy | `@css/config` |
+| Admin: Maps, Modes, votes | `@css/changemap` |
+| Admin: Settings, Actions | each row's own flag (`settings[].flag`, `valueSettings[].flag`, `actions[].flag`; a cfg's `// permission:`, else `@css/cvar`) |
+| Admin: Warmup, Rotation, hostname, team names | `@css/cvar` |
+| Admin: Rounds (pause, timeouts, replay, freeze) | `rounds.flag` (`Actions.RoundsPermission`, default `@css/generic`) |
+| Admin: MatchZy | `@css/config` |
 | Admin: Console | `@css/rcon` |
 | Admin: load, unload, reload plugins | `@css/root` |
-| Moderate | each list's and action's `flag` |
+| Admin: moderation lists | each list's and action's `flag` |
 
 A flag's domain root counts for all of it (`@css/root` covers every `@css/` flag), as in CounterStrikeSharp. Status items
 `settings[].flag`, `valueSettings[].flag`, `actions[].flag` and `rounds.flag` were added with this; an older agent leaves

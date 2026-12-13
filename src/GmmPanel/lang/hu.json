@@ -475,5 +475,10 @@
   "Start it now, or with the next map": "Indítás most vagy a következő pályával",
   "Scheduled for the next map": "A következő pályára ütemezve",
   "Schedule": "Ütemezés",
-  "Warmup is turned off in GameModeManager's config.": "A bemelegítés ki van kapcsolva a GameModeManager beállításaiban."
+  "Warmup is turned off in GameModeManager's config.": "A bemelegítés ki van kapcsolva a GameModeManager beállításaiban.",
+  "Mute": "Némítás",
+  "Gag": "Chattiltás",
+  "Mute and gag": "Némítás és chattiltás",
+  "Players, last 7 days": "Játékosok, elmúlt 7 nap",
+  "Top maps this week": "A hét legjátszottabb pályái"
 }

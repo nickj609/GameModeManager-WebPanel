@@ -6,11 +6,11 @@ Site settings has one section at a time, picked in the menu on the left. A link 
 
 | Group | Section | What it sets |
 | --- | --- | --- |
-| Look | **Site look** | The site's name, a logo (PNG, JPEG, WebP or SVG, up to 512 KB; see [SVG logos](#svg-logos)), an optional smaller logo for the footer, a favicon (the browser tab's icon: PNG, ICO or SVG; the default is a white crosshair), the line under it, the footer text, the colours (accent, notifications, header and footer, panel, page; text on the accent adapts), a pattern, the corner rounding, the default language, and the background Stats starts with. |
+| Look | **Site look** | The site's name, a logo (PNG, JPEG, WebP or SVG, up to 512 KB; see [SVG logos](#svg-logos)), an optional smaller logo for the footer, a favicon (the browser tab's icon: PNG, ICO or SVG; the default is a white crosshair), the line under it, the footer text, the theme people start with, the corner rounding, the default language, and the [colours and background](#colours-and-background). |
 | Look | **Social links** | Icons in the footer and at the top of the phone menu (Discord, YouTube, Twitch ...). They open in a new tab and use the accent colour unless you give one its own. |
 | Look | **Menu links** | Up to 6 text links in the header, like Skins or VIP for other plugins' web panels, or a panel page like `/rules`. One or two show beside the pages; three or more, or a narrower window, go in one menu you name ("Community" by default). Each can open in a new tab and has an icon for the phone menu. |
 | Pictures | **Backgrounds** | Upload pictures or short WebM/MP4 videos (up to 25 MB), give each a display name, and choose whether visitors see your own backgrounds too. |
-| Pictures | **Map pictures** | The squares on the server cards: one picture per map (up to 2 MB), named after the map. |
+| Pictures | **Map pictures** | The map squares on server pages, recent maps and the Admin overview: one picture per map (up to 2 MB), named after the map. |
 | Features | **Features** | Switch off parts of the panel you don't want. See [Features](#features). |
 | Features | **Rules** | Your server rules, shown on the Rules page and the report form. |
 | Features | **Status widget** | An embeddable server card for your website, and `/status.json` for bots. |
@@ -25,7 +25,7 @@ Site settings has one section at a time, picked in the menu on the left. A link 
 An SVG logo is drawn inside the page instead of as a picture, so it follows the theme, in the header and the footer:
 
 - `fill="currentColor"` (or `stroke="currentColor"`) is the text colour: white in the dark theme, black in the light one.
-- `class="accent"` fills a shape with the accent colour, and `class="accent-stroke"` outlines it with it, including each viewer's own accent from Appearance.
+- `class="accent"` fills a shape with the accent colour, and `class="accent-stroke"` outlines it with it.
 - Any other colour stays as it is.
 
 ```svg
@@ -37,16 +37,31 @@ An SVG logo is drawn inside the page instead of as a picture, so it follows the 
 
 The panel keeps only the shapes and text: scripts, event handlers, styles, embedded pictures and links to other files are removed when you upload it. Text can use the panel's own fonts, Barlow and Barlow Condensed.
 
-# Appearance
-Each person can change the look for themselves on **Appearance** (in the account menu). It's kept in their browser, starts from the site look, and **Back to the panel's look** undoes it:
+# Colours and Background
+**Site settings → Site look** sets these for everyone:
+
+| Part | Setting | What it colours |
+| --- | --- | --- |
+| Every page | Accent | Buttons, links, icons and the panel's side bars. Text on it turns black or white, whichever is easier to read. |
+| Every page | Notifications, Header and footer, Pop-ups | Those parts. |
+| Solid pages | Background | Pages with nothing behind them: Servers, Admin, My profile, Privacy and the rest. |
+| Pages with a background | Panel | The panel over the scene on a server's details, Stats, Rules, player profiles, reports and sign in. Empty, it's the same as the solid pages. |
+| Pages with a background | Behind the picture | What shows before the scene loads. |
+| Pages with a background | Pattern on the panel, Pattern strength | None, dots (the default), grid or diagonal lines. Not shown on phones. |
+| Pages with a background | Background, Darken the background, Background motion | The scene behind all these pages, how dark scenes are, and whether they move. |
+| Pages with a background | Server pages show their map | On (the default), a server's page shows its map. Off, it has the same background as the rest. |
+
+The light theme follows the accent, but keeps its own greys: the other colours are for the dark theme. A colour that would make text hard to read isn't saved.
+
+# Theme and Motion
+Each person picks these for themselves, and their browser remembers them. They're in the account menu, in the menu on phones, and in the footer for visitors:
 
 | Setting | |
 | --- | --- |
-| Theme | Dark or light. |
-| Colour and Notifications | Their own accent and notification colours instead of the site's. Text on the accent turns black or white, whichever is easier to read. |
-| Darken the background | 0 to 100%. |
-| Pattern on the panel and Pattern strength | None, dots (the default), grid or diagonal lines, on pages with a background. Not shown on phones. |
-| Background and Motion | Picked with the button in the bottom-right corner: the background on Stats, motion on every page with a background. Motion starts off for anyone whose system asks for less motion. |
+| Theme | Default (the site's), dark or light. |
+| Motion | Whether backgrounds move. It starts off for anyone whose system asks for less motion. |
+
+The button in the bottom-right corner of Stats and Rules picks their own background for these pages. Players choose the background of their public profile on **My profile**.
 
 # Features
 Turning a feature off hides its page, links and buttons. What's saved, like old reports or the rules, is kept.
@@ -54,8 +69,8 @@ Turning a feature off hides its page, links and buttons. What's saved, like old 
 | Feature | What it is |
 | --- | --- |
 | Public profiles | Each player's page (`/u/...`), linked from names everywhere. Players can still hide theirs. |
-| Player reports | Signed-in players report others; staff answer them under Moderate. |
-| Ban appeals | Banned players appeal on My profile; staff answer them under Moderate. Accepting an appeal unbans through CS2-SimpleAdmin. |
+| Player reports | Signed-in players report others; staff answer them under **Admin → Appeals & reports**. |
+| Ban appeals | Banned players appeal on My profile; staff answer them under **Admin → Appeals & reports**. Accepting an appeal unbans through CS2-SimpleAdmin. |
 | Rules page | The rules from the Rules section, linked in the footer and on the report form. |
 | Play-time leaderboards | Most played, This week and Newest on Stats. |
 | Player countries | A world map and the top countries on each server's page and on Stats. GameModeManager sends each player's country, never their IP. |
@@ -66,12 +81,14 @@ Some pages have a scene behind the panel, like CS2's main menu:
 
 | Page | Background |
 | --- | --- |
-| A server's details | The map that server is on |
-| Stats | Each person's own pick, else the one set in **Site look** |
-| Player pages | Dust |
+| A server's details | The map that server is on, or the site background with **Server pages show their map** off |
+| Public profiles | The player's own pick, else the site background |
+| Stats, Rules, reports, sign in, setup | The site background |
 | Every other page | None |
 
-**Dust** drifts through a room lit in the accent colour. It's also what shows when there's no picture for a map. Name a file after a map (`de_dust2.webm`) to show it while the server is on that map. Everyone sees the backgrounds, visitors included. Keep videos short and loop-friendly: every viewer's browser downloads them through the tunnel.
+The site background is the one set in **Site look**: dust unless you choose a picture or video. Each person can pick another for themselves.
+
+**Dust** drifts through a room lit in the accent colour, grey in the light theme. A map with no picture shows the site background. Name a file after a map (`de_dust2.webm`) to show it while the server is on that map. Everyone sees the backgrounds, visitors included. Keep videos short and loop-friendly: every viewer's browser downloads them through the tunnel.
 
 ## CS2's map screenshots
 The panel ships none of the game's art. `tools/GameArt` takes it from an installed CS2 (your PC, or the game server's own install) and writes it into the data folder:

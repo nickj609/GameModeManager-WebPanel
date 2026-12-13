@@ -52,7 +52,8 @@ public sealed class SiteLook
     public string Pattern { get; set; } = "dots";   // none, dots, grid, lines
     public int PatternStrength { get; set; } = 6;    // 1 to 20 (percent)
     public int Radius { get; set; } = 8;            // Corner rounding, 0 to 16 px
-    public string Background { get; set; } = "";   // Stats' background: "" = the dust in the accent colour, or "own:<file>"; each person can pick another
+    public string Background { get; set; } = "";   // Behind every framed page: "" = the dust in the accent colour, or "own:<file>"; each person can pick another
+    public bool ServerMaps { get; set; } = true;    // A server's page shows its map's scene; off = the background above
     public bool Motion { get; set; } = true;        // The backdrop's slow drift and dust, on or off to start with; each person can switch it
     public int Dim { get; set; } = 5;               // How dark the backdrop starts, 0 to 100 percent
     public string Language { get; set; } = "";      // The default language (lang/<code>.json); "" = each browser's own
