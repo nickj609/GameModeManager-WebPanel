@@ -489,7 +489,7 @@ button, .button {
 }
 button:hover, .button:hover { background: var(--button-hover); text-decoration: none; }
 /* A faint top highlight, so grey buttons stand off the glass without an outline */
-button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick):not(.swatch),
+button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.tab):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick):not(.swatch),
 a.button:not(.primary):not(.danger) { box-shadow: inset 0 1px 0 rgb(var(--ink) / 0.102), 0 1px 2px rgb(0 0 0 / calc(0.4 * var(--shadow))); }
 button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible, summary:focus-visible,
 [tabindex]:not(main):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -1704,7 +1704,7 @@ a.live-name { color: inherit; text-decoration: none; } a.live-name:hover { color
 :root[data-theme="light"] .con-field:focus-within { border-color: var(--focus); }
 :root[data-theme="light"] .con-key { border-color: rgb(0 0 0 / 0.16); }
 /* Grey buttons: a soft shadow instead of the dark look's top highlight */
-:root[data-theme="light"] button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick):not(.swatch),
+:root[data-theme="light"] button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.tab):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick):not(.swatch),
 :root[data-theme="light"] a.button:not(.primary):not(.danger),
 :root[data-theme="light"] button.danger { box-shadow: 0 1px 2px rgb(0 0 0 / 0.16), inset 0 0 0 1px rgb(0 0 0 / 0.08); }
 :root[data-theme="light"] .switch:not(.on)::after { box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); }
@@ -2177,3 +2177,26 @@ input[type="range"] { min-height: 24px; }
 .server-bar-actions { display: flex; gap: 8px; }
 @media (max-width: 640px) { .server-bar-actions { display: none; } }
 @media (min-width: 2200px) { .staff .staff-side { height: calc(100vh / 1.06 - var(--top-height) - var(--foot-height)); } }
+/* Every staff page's title is one size, its picture small, so the work starts high on the page */
+.staff .page-title h1, .staff .profile-who h1 { font-size: 26px; }
+.staff .avatar.huge { width: 64px; height: 64px; }
+.staff .avatar.huge.letter { font-size: 28px; }
+/* Tabs across a page (a player's sections); on phones they scroll sideways */
+.tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--line-soft); overflow-x: auto; scrollbar-width: none; }
+.tabs > .tab { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 4px 4px 0 0; background: none; box-shadow: none; color: var(--soft); font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.tabs > .tab:hover { background: var(--row); color: var(--title); }
+.tabs > .tab.on { color: var(--bright); box-shadow: inset 0 -3px 0 var(--accent); }
+.tabs > .tab:focus-visible { outline-offset: -2px; }
+.tabs .count { min-width: 22px; padding: 1px 7px; border-radius: 10px; background: var(--warn); color: #111; font-size: 12px; font-weight: 700; text-align: center; }
+/* A player for staff: who they are with Act beside it, then the numbers in one row, so the tabs are in view */
+.staff .profile-head { flex-wrap: nowrap; align-items: flex-start; gap: 16px; }
+.staff .profile-who { min-width: 0; }
+@media (min-width: 1000px) {
+	.staff .me-head { flex-wrap: nowrap; gap: 24px; }
+	.staff .me-head .profile-head { flex: 1; min-width: 0; }
+	.staff .player-act { flex: 0 0 325px; }
+	.staff .me-tiles { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 16px 0; }
+	.staff .me-tiles .stat-tile { padding: 8px 12px; }
+	.staff .me-tiles .stat-tile b { font-size: 18px; white-space: nowrap; }
+}
+.server-tag { display: inline-flex; align-items: center; }

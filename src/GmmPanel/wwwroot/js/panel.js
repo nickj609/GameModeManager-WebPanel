@@ -79,6 +79,13 @@
             item.setAttribute("aria-current", on ? "true" : "false");
             if (on) railLabel(item);
         });
+        body.querySelectorAll(".tabs > .tab").forEach(function (tab) {
+            var on = tab.dataset.tab === name;
+            tab.classList.toggle("on", on);
+            tab.setAttribute("aria-selected", on ? "true" : "false");
+            tab.tabIndex = on ? 0 : -1;   // Tab goes to the open one; the arrow keys move between them
+            if (on) tab.parentElement.scrollLeft = tab.offsetLeft - (tab.parentElement.clientWidth - tab.offsetWidth) / 2;   // On a phone: in view
+        });
         panes.forEach(function (pane) {
             var on = pane.dataset.pane === name;
             pane.classList.toggle("on", on);
@@ -230,7 +237,7 @@
         var toggle = event.target.closest(".rail-toggle");
         if (toggle) railOpen(toggle.parentElement, !toggle.parentElement.classList.contains("open"));
         document.querySelectorAll(".rail.open").forEach(function (rail) { if (!rail.contains(event.target)) railOpen(rail, false); });
-        var item = event.target.closest(".rail-item");
+        var item = event.target.closest(".rail-item, .tabs > .tab");
         if (item) {
             save(tabKey(), item.dataset.tab);
             showTab(item.dataset.tab);
@@ -255,6 +262,19 @@
             var menu = document.getElementById(id);
             if (menu && menu.open) menu.open = false;
         });
+    });
+
+    // Tabs by keyboard: left and right (with the ends joined), Home and End
+    document.addEventListener("keydown", function (event) {
+        var tab = event.target.closest && event.target.closest(".tabs > .tab");
+        if (!tab || event.altKey || event.ctrlKey || event.metaKey) return;
+        var all = Array.prototype.slice.call(tab.parentElement.querySelectorAll(".tab")), at = all.indexOf(tab);
+        var to = { ArrowRight: (at + 1) % all.length, ArrowLeft: (at + all.length - 1) % all.length, Home: 0, End: all.length - 1 }[event.key];
+        if (to === undefined) return;
+        event.preventDefault();
+        save(tabKey(), all[to].dataset.tab);
+        showTab(all[to].dataset.tab);
+        all[to].focus();
     });
 
     // The header's pages never get cut off: while they don't fit, the next step is added (site.css), ending with only the menu button

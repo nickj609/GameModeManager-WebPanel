@@ -448,5 +448,8 @@
   "{0} open": "{0} açık",
   "Paused": "Duraklatıldı",
   "Pauses next round": "Sonraki rauntta duraklar",
-  "Vote running": "Oylama sürüyor"
+  "Vote running": "Oylama sürüyor",
+  "Staff notes": "Ekip notları",
+  "Only staff see these": "Yalnızca ekip görür",
+  "Recent chat": "Son sohbet"
 }

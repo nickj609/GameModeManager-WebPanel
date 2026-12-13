@@ -448,5 +448,8 @@
   "{0} open": "{0} nyitott",
   "Paused": "Szünetel",
   "Pauses next round": "Szünet a következő körben",
-  "Vote running": "Szavazás folyik"
+  "Vote running": "Szavazás folyik",
+  "Staff notes": "Stábjegyzetek",
+  "Only staff see these": "Csak a stáb látja",
+  "Recent chat": "Legutóbbi chat"
 }

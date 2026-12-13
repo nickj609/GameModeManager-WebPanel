@@ -448,5 +448,8 @@
   "{0} open": "{0} open",
   "Paused": "Gepauzeerd",
   "Pauses next round": "Pauze volgende ronde",
-  "Vote running": "Stemming bezig"
+  "Vote running": "Stemming bezig",
+  "Staff notes": "Stafnotities",
+  "Only staff see these": "Alleen zichtbaar voor staf",
+  "Recent chat": "Recente chat"
 }

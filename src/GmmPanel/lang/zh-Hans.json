@@ -448,5 +448,8 @@
   "{0} open": "{0} 个待处理",
   "Paused": "已暂停",
   "Pauses next round": "下回合暂停",
-  "Vote running": "投票进行中"
+  "Vote running": "投票进行中",
+  "Staff notes": "管理备注",
+  "Only staff see these": "仅管理人员可见",
+  "Recent chat": "最近聊天"
 }

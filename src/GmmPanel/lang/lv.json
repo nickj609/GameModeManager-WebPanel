@@ -448,5 +448,8 @@
   "{0} open": "{0} atvērti",
   "Paused": "Pauzēts",
   "Pauses next round": "Pauze nākamajā raundā",
-  "Vote running": "Notiek balsojums"
+  "Vote running": "Notiek balsojums",
+  "Staff notes": "Komandas piezīmes",
+  "Only staff see these": "Redz tikai komanda",
+  "Recent chat": "Nesenā tērzēšana"
 }

@@ -448,5 +448,8 @@
   "{0} open": "{0} abiertos",
   "Paused": "En pausa",
   "Pauses next round": "Pausa en la próxima ronda",
-  "Vote running": "Votación en curso"
+  "Vote running": "Votación en curso",
+  "Staff notes": "Notas del equipo",
+  "Only staff see these": "Solo las ve el equipo",
+  "Recent chat": "Chat reciente"
 }

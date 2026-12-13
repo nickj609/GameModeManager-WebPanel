@@ -448,5 +448,8 @@
   "{0} open": "Відкрито: {0}",
   "Paused": "Пауза",
   "Pauses next round": "Пауза в наступному раунді",
-  "Vote running": "Триває голосування"
+  "Vote running": "Триває голосування",
+  "Staff notes": "Нотатки команди",
+  "Only staff see these": "Бачить лише команда",
+  "Recent chat": "Недавній чат"
 }
