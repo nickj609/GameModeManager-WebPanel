@@ -9,7 +9,7 @@ namespace GmmPanel.Pages;
 // A player's public profile, for anyone (/u/<SteamID64>): their Steam picture and name, where they are now, and how much
 // they've played and where. Only what's public already (the dashboard, Stats and
 // the scoreboard show the same things); staff's notes, chat and sanctions stay on the staff player page. A player can hide
-// theirs on My profile, and then the page says only that it's private.
+// theirs on My profile, and then the page says only that it's private. They see all of it themselves, marked where others don't.
 [EnableRateLimiting("public")]
 public class PublicProfileModel : PanelPage
 {
@@ -17,9 +17,13 @@ public class PublicProfileModel : PanelPage
     private readonly SteamProfile _steam;
     private readonly UserPrefs _prefs;
     private readonly Backgrounds _backgrounds;
+    private readonly GmmPanel.Agents.Ranks _ranks;
+    private readonly Loadouts _loadouts;
 
-    public PublicProfileModel(History history, SteamProfile steam, UserPrefs prefs, Backgrounds backgrounds)
+    public PublicProfileModel(History history, SteamProfile steam, UserPrefs prefs, Backgrounds backgrounds, GmmPanel.Agents.Ranks ranks, Loadouts loadouts)
     {
+        _loadouts = loadouts;
+        _ranks = ranks;
         _backgrounds = backgrounds;
         _history = history;
         _steam = steam;
@@ -33,11 +37,18 @@ public class PublicProfileModel : PanelPage
     public string Name { get; private set; } = "";
     public string? Avatar { get; private set; }
     public bool Hidden { get; private set; }
+    public bool Shows(string part) => !Hidden && (Own || _prefs.PartOn(SteamId, part));   // Their own page has everything
+    public bool HiddenPart(string part) => Own && (Closed || !_prefs.PartOn(SteamId, part));   // Left out for everyone else, and marked so
+    public bool Closed => _prefs.IsHidden(SteamId);
     public Background? Background { get; private set; }   // Their pick from My profile; null: the dust
     public bool Own => Viewer?.SteamId == SteamId;
     public (string Server, DateTimeOffset Since)? Online { get; private set; }
     public long Played { get; private set; }
+    public GmmPanel.Agents.Ranks.Standing? Rank { get; private set; }
+    public List<GmmPanel.Agents.Ranks.Mission> Completed { get; private set; } = new();
+    public List<GmmPanel.Agents.Ranks.Mission>? Today { get; private set; }   // Only on your own
     public long PlayedThisWeek { get; private set; }
+    public List<Loadouts.Loadout> Saved { get; private set; } = new();   // The loadouts they saved on Skins
 
     // Staff with the player history flag somewhere get a link to the full staff page
     public bool StaffLink { get; private set; }
@@ -46,9 +57,9 @@ public class PublicProfileModel : PanelPage
     {
         if (!CommandCatalog.IsSteamId(SteamId))
             return NotFound();
-        // Public profiles switched off (Site settings, Features): their Steam page instead
+        // Public profiles switched off (Site settings, Features): no page, and nothing links here
         if (!Features.On(HttpContext.RequestServices.GetRequiredService<PanelStore>().Current, "profiles"))
-            return Redirect($"https://steamcommunity.com/profiles/{SteamId}");
+            return NotFound();
         Record = _history.Player(SteamId);
         Hidden = _prefs.IsHidden(SteamId) && !Own;
         Avatar = await _steam.AvatarAsync(SteamId);
@@ -60,14 +71,24 @@ public class PublicProfileModel : PanelPage
             return Page();
 
         Background = _backgrounds.Get(_prefs.Background(SteamId));
-        Online = _history.OnlineNow(SteamId);
+        if (Shows("servers"))
+            Online = _history.OnlineNow(SteamId);
         if (Record != null)
         {
             Played = _history.Seconds(Record);
             PlayedThisWeek = _history.WeekSeconds(Record);
         }
-        // Nobody we know: never seen on a server
-        if (Record == null)
+        Rank = await _ranks.OfAsync(SteamId);
+        if (Rank is { HasMissions: true } && Shows("ranks"))
+        {
+            Completed = await _ranks.CompletedAsync(SteamId);
+            if (Own)
+                Today = await _ranks.MissionsAsync(SteamId);
+        }
+        if (FeatureOn("skins") && Shows("loadouts"))
+            Saved = _loadouts.Of(SteamId);
+        // Nobody we know: never seen on a server, by the panel or by K4-System (which may have been there first)
+        if (Record == null && Rank == null && Saved.Count == 0)
             Response.StatusCode = 404;
         return Page();
     }

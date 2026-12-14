@@ -4,7 +4,7 @@
 //  2a. What's picked but not sent, and the focus, kept across that refresh.
 //  2b. Questions in the in-game menus' style instead of the browser's confirm(): a button's data-confirm asks first, a
 //      setting that turns on sv_cheats warns, and after a setting change GameModeManager's follow-up is asked
-//      ("Changes need a match restart", "Changes apply next round").
+//      ("Setting changed", "Apply it sooner").
 //  2c. The console: history with the arrow keys, the log kept scrolled to the bottom.
 //  3. The backdrop: a slowly turning panorama or the owner's video, dust in the light, and the picker in the corner.
 (function () {
@@ -14,6 +14,9 @@
     var I18N = {};
     try { I18N = JSON.parse((document.querySelector('meta[name="i18n"]') || {}).content || "{}"); } catch (e) { }
     function t(english) { return I18N[english] || english; }
+
+    // This script's ?v=<build>, for the ones it loads itself, so an update never runs with an old copy
+    var build = ((document.currentScript || {}).src || "").split("?")[1] || "";
 
     // Browser storage can be missing or throw (private windows, blocked site data); the page works without it
     function load(key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } }
@@ -97,7 +100,7 @@
         });
     }
 
-    // The sidebar's links (and the same ones in the menu): the open section's is lit, and the address names the section, so
+    // The sidebar's links: the open section's is lit, and the address names the section, so
     // Back, bookmarks and shared links open it
     function sideLinks(name) {
         if (!name || !document.getElementById("staff-side") || !(document.getElementById("server-body") || document.getElementById("mod-body"))) return;
@@ -109,26 +112,72 @@
             link.classList.toggle("on", on);
             if (on) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
         });
+        // The same on a narrow window: the menu's category, and its list on the page with the open section picked
+        document.querySelectorAll(".staff-cats a").forEach(function (link) {
+            link.classList.toggle("on", link.dataset.sections.split(" ").indexOf(name) >= 0);
+        });
+        document.querySelectorAll('select[data-go="section"]').forEach(function (list) {
+            var open = Array.prototype.find.call(list.options, function (option) {
+                return option.dataset.section === name || (option.dataset.also || "").split(" ").indexOf(name) >= 0;
+            });
+            list.parentElement.hidden = !open;
+            if (!open) return;
+            open.selected = true;
+            list.parentElement.querySelector("span").textContent = open.dataset.name;
+            list.parentElement.querySelector("use").setAttribute("href", "#i-" + open.dataset.icon);
+        });
         if (location.hash !== "#" + name) window.history.replaceState(window.history.state, "", location.pathname + "#" + name);
     }
 
-    // The sidebar's groups fold. Which are open is kept in this browser, by name, for both copies (the menu has one too)
+    document.addEventListener("change", function (event) {
+        if (event.target.matches("select[data-go]")) location.href = event.target.value;
+    });
+    // Back to a page the browser kept: its lists name that page again, not the one picked
+    window.addEventListener("pageshow", function (event) {
+        if (!event.persisted) return;
+        document.querySelectorAll("select[data-go]").forEach(function (list) {
+            Array.prototype.forEach.call(list.options, function (option) { if (option.defaultSelected) option.selected = true; });
+        });
+        sideLinks(openTab);
+    });
+
+    // The sidebar's groups fold. What someone folds or opens is kept in this browser, by name
     var folds = {};
-    try { folds = JSON.parse(load("gmm.fold") || "{}") || {}; } catch (e) { folds = {}; }
+    try { folds = JSON.parse(load("gmm.folds") || "{}") || {}; } catch (e) { folds = {}; }
     document.querySelectorAll(".side-fold").forEach(function (group) {
         var name = group.dataset.fold;
         if (Object.prototype.hasOwnProperty.call(folds, name)) group.open = folds[name] || !!group.querySelector(".on");
         group.querySelector("summary").addEventListener("click", function () {
             folds[name] = !group.open;   // The click comes before the change
-            save("gmm.fold", JSON.stringify(folds));
-            document.querySelectorAll(".side-fold").forEach(function (twin) { if (twin !== group && twin.dataset.fold === name) twin.open = folds[name]; });
+            save("gmm.folds", JSON.stringify(folds));
         });
     });
+    // Beside the page every group is open; when the window is too short for them all, the last ones fold. Never the first, the one with
+    // the page on screen, nor one someone opened
+    function fitFolds() {
+        var side = document.getElementById("staff-side");
+        if (!side || !side.clientHeight) return;
+        var picking = !!side.querySelector(".side-switcher[open]");   // The server list is open: any group but the page's may fold meanwhile
+        var free = Array.prototype.filter.call(side.querySelectorAll(".side-fold"), function (group) {
+            var kept = Object.prototype.hasOwnProperty.call(folds, group.dataset.fold);
+            group.open = !kept || folds[group.dataset.fold] || !!group.querySelector(".on");
+            return picking || !kept;
+        });
+        var first = picking ? null : side.querySelector(".side-fold");
+        for (var i = free.length - 1; i >= 0 && side.scrollHeight > side.clientHeight; i--)
+            if (free[i] !== first && !free[i].querySelector(".on")) free[i].open = false;
+    }
+    fitFolds();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitFolds);
+    window.addEventListener("resize", fitFolds);
+    // The server list takes room from the groups while it's open
+    var servers = document.querySelector("#staff-side .side-switcher");
+    if (servers) servers.addEventListener("toggle", fitFolds);
 
     // ---------- 2a. A live update keeps what's picked but not sent ----------
 
     // Manage is redrawn whenever the server's status changes. What someone picked or typed and hasn't sent yet, and where
-    // the focus is, carry over to the new page: otherwise "Change now" would run on the old map again.
+    // the focus is, carry over to the new page: otherwise "Change" would run on the old map again.
     var unsent = {};     // controlKey -> the value, or ticked or not
     var focused = null;  // The control to focus after the swap under way: { key, start, end }
     var CONTROLS = "a[href], button, input, select, textarea, summary";
@@ -167,6 +216,17 @@
         if (!form || form.tagName !== "FORM" || !body || !body.contains(form)) return;
         Array.prototype.forEach.call(form.elements, function (el) { delete unsent[controlKey(el)]; });
     });
+
+    // Set waits for another value than the setting has now (data-now); one the server can't read can always be set
+    function setButtons() {
+        document.querySelectorAll("select[data-now]").forEach(function (select) {
+            var button = select.form.querySelector('button[value="set_value"]');
+            if (button && !select.disabled) button.disabled = select.value === select.dataset.now;
+        });
+    }
+    document.addEventListener("change", setButtons);
+    window.addEventListener("pageshow", setButtons);
+    setButtons();
 
     // An open question or dropdown: the update waits (the page keeps its old revision, so the next poll brings it)
     function holdSwap() {
@@ -261,7 +321,7 @@
             if (rail) railOpen(rail, false);
         }
         // The sidebar's server list and the header's menus close on a click anywhere else
-        ["switcher", "account", "nav-menu"].forEach(function (id) {
+        ["switcher", "account", "nav-menu", "loadout-more"].forEach(function (id) {
             var menu = document.getElementById(id);
             if (menu && menu.open && !event.target.closest("#" + id)) menu.open = false;
         });
@@ -274,7 +334,7 @@
             var button = rail.querySelector(":scope > .rail-toggle");
             if (button) button.focus();
         });
-        ["switcher", "account", "nav-menu"].forEach(function (id) {
+        ["switcher", "account", "nav-menu", "loadout-more"].forEach(function (id) {
             var menu = document.getElementById(id);
             if (menu && menu.open) menu.open = false;
         });
@@ -330,7 +390,7 @@
         drawer.addEventListener("close", function () { open.setAttribute("aria-expanded", "false"); open.focus(); });
         // A section of this page opens behind the menu: shut it
         drawer.addEventListener("click", function (event) {
-            var link = event.target.closest("a[data-section]");
+            var link = event.target.closest(".staff-cats a");
             if (event.target === drawer || (link && link.pathname === location.pathname)) shut();
         });
         document.getElementById("drawer-close").addEventListener("click", shut);
@@ -368,18 +428,52 @@
 
     var dialog = document.getElementById("dlg");
 
-    // choices: [{ label, kind: "go" | "danger" | "cancel", run }]. Escape or a click outside is the last (cancel) choice.
+    // choices: [{ label, kind: "go" | "danger" | "cancel" | "wait", run }]. Escape or a click outside is the last (cancel) choice;
+    // "wait" is that too, but the usual answer (green) when the others in the list are extra
     // One answer and Cancel: both as buttons at the bottom right, like any pop-up. Several answers (a setting's follow-up
     // question): a list of them, as in game, and Cancel at the bottom right.
-    function ask(title, text, choices) {
+    // from: the button that asks; with data-receipt ("label|credits" lines, the total last) the pop-up shows the item and the sum
+    // facts: [["server", "Servers", "Arena, Surf"], ...] (icon, label, value) under the text
+    function ask(title, text, choices, from, facts) {
         if (!dialog || !dialog.showModal) return;
         document.getElementById("dlg-title").textContent = title;
         document.getElementById("dlg-text").textContent = text || "";
+        var sums = document.getElementById("dlg-sums"), picture = document.getElementById("dlg-picture");
+        sums.textContent = "";
+        picture.textContent = "";
+        sums.hidden = picture.hidden = !(from && from.dataset.receipt);
+        sums.className = facts ? "dlg-facts" : "receipt";
+        (facts || []).forEach(function (fact) {
+            var row = document.createElement("div"), what = document.createElement("dt"), value = document.createElement("dd");
+            what.innerHTML = '<svg class="ic" aria-hidden="true"><use/></svg>';
+            what.querySelector("use").setAttribute("href", "#i-" + fact[0]);
+            what.append(fact[1]);
+            value.textContent = fact[2];
+            row.append(what, value);
+            sums.appendChild(row);
+        });
+        if (facts) sums.hidden = false;
+        else if (!sums.hidden) {
+            from.dataset.receipt.split("\n").forEach(function (line, i, lines) {
+                var parts = line.split("|"), row = document.createElement("div"), what = document.createElement("dt"), amount = document.createElement("dd");
+                what.textContent = parts[0];
+                if (i === lines.length - 1) amount.innerHTML = '<svg class="ic coin" aria-hidden="true"><use href="#i-coin"/></svg>';
+                amount.appendChild(document.createTextNode(parts[1]));
+                row.className = parts[1].charAt(0) === "+" ? "plus" : parts[1].charAt(0) === "−" ? "minus" : "";
+                row.appendChild(what);
+                row.appendChild(amount);
+                sums.appendChild(row);
+            });
+            var good = from.closest(".good");
+            good.querySelectorAll(".good-art, .good-chat").forEach(function (art) { picture.appendChild(art.cloneNode(true)); });
+            picture.hidden = !picture.firstChild;
+        }
         var list = document.getElementById("dlg-choices");
         var actions = document.getElementById("dlg-actions");
         list.textContent = "";
         actions.textContent = "";
-        var answers = choices.filter(function (c) { return c.kind !== "cancel"; });
+        var answers = choices.filter(function (c) { return c.kind !== "cancel" && c.kind !== "wait"; });
+        var wait = choices.filter(function (c) { return c.kind === "wait"; })[0];
         var cancels = choices.filter(function (c) { return c.kind === "cancel"; });
         function make(choice, className) {
             var button = document.createElement("button");
@@ -392,16 +486,17 @@
             });
             return button;
         }
-        var single = answers.length === 1;
+        var single = answers.length === 1 && !wait;
         cancels.forEach(function (c) { actions.appendChild(make(c, "small dlg-cancel")); });
         if (single)
-            actions.appendChild(make(answers[0], "small " + (answers[0].kind === "danger" ? "danger-solid" : "primary")));
+            actions.appendChild(make(answers[0], "small " + (answers[0].kind === "danger" ? "danger-solid" : "primary yes-solid")));
         else
             answers.forEach(function (c) { list.appendChild(make(c, "dlg-choice " + (c.kind || "go"))); });
+        if (wait) actions.appendChild(make(wait, "small primary yes-solid"));
         list.hidden = single;
         actions.hidden = actions.children.length === 0;
         dialog.showModal();
-        var first = (single ? actions.lastElementChild : list.querySelector("button"));
+        var first = (single || wait ? actions.lastElementChild : list.querySelector("button"));
         if (first) first.focus();
     }
 
@@ -409,19 +504,97 @@
         dialog.addEventListener("click", function (event) { if (event.target === dialog) dialog.close(); });
     }
 
+    // data-ask="name" on a form's button: a pop-up asks for that field (data-ask-title, -label, -value, -max, -yes),
+    // then the form goes with it (a loadout's name, a message to a player)
+    document.addEventListener("submit", function (event) {
+        var form = event.target, submitter = event.submitter;
+        if (form.hasAttribute("hx-post") || !submitter || !submitter.dataset.ask || !dialog || !dialog.showModal) return;
+        if (form.dataset.asked) { delete form.dataset.asked; return; }
+        event.preventDefault();
+        askField(form, submitter, function () {
+            form.dataset.asked = "1";
+            form.requestSubmit(submitter);
+        });
+    });
+
+    function askField(form, submitter, send) {
+        var label = document.createElement("label"), input = document.createElement("input");
+        function go() {
+            var field = form.querySelector("input[data-asked-field]") || document.createElement("input");
+            field.type = "hidden";
+            field.setAttribute("data-asked-field", "");
+            field.name = submitter.dataset.ask;
+            field.value = input.value.trim();
+            form.appendChild(field);
+            send();
+        }
+        ask(submitter.dataset.askTitle, "", [{ label: submitter.dataset.askYes, kind: "go", run: go }, { label: t("Cancel"), kind: "cancel" }]);
+        var list = document.getElementById("dlg-choices"), yes = document.getElementById("dlg-actions").lastElementChild;
+        label.className = "dlg-field";
+        label.textContent = submitter.dataset.askLabel;
+        input.type = "text";
+        input.maxLength = +submitter.dataset.askMax || 100;
+        input.value = submitter.dataset.askValue || "";
+        label.appendChild(input);
+        list.appendChild(label);
+        list.hidden = false;
+        function check() { yes.disabled = !input.value.trim(); }
+        input.addEventListener("input", check);
+        input.addEventListener("keydown", function (key) { if (key.key === "Enter" && !key.isComposing) { key.preventDefault(); yes.click(); } });
+        check();
+        input.select();
+        input.focus();
+    }
+
     // Plain (non-htmx) forms: a submit button's data-confirm asks first too (the Panel page's Remove buttons)
     document.addEventListener("submit", function (event) {
         var form = event.target;
         var submitter = event.submitter;
-        if (form.hasAttribute("hx-post") || form.hasAttribute("hx-get") || !submitter || !submitter.dataset.confirm) return;
+        if (form.hasAttribute("hx-post") || form.hasAttribute("hx-get") || !submitter || !(submitter.dataset.confirm || submitter.dataset.receipt)) return;
         if (form.dataset.confirmed) { delete form.dataset.confirmed; return; }
         event.preventDefault();
-        ask(submitter.dataset.confirmTitle || "Are you sure?", submitter.dataset.confirm, [
-            { label: submitter.dataset.confirmYes || "Yes", kind: submitter.dataset.confirmDanger === "true" ? "danger" : "go",
-              run: function () { form.dataset.confirmed = "1"; form.requestSubmit(submitter); } },
-            { label: t("Cancel"), kind: "cancel" }
-        ]);
+        function go() { form.dataset.confirmed = "1"; form.requestSubmit(submitter); }
+        var answers = [{ label: submitter.dataset.confirmYes || "Yes", kind: submitter.dataset.confirmDanger === "true" ? "danger" : "go", run: go }];
+        // data-confirm-also: a second way to say yes, which also sends data-confirm-also-name=true (a loadout's "Save it first")
+        if (submitter.dataset.confirmAlso)
+            answers.unshift({ label: submitter.dataset.confirmAlso, kind: "go", run: function () {
+                var also = document.createElement("input");
+                also.type = "hidden";
+                also.name = submitter.dataset.confirmAlsoName;
+                also.value = "true";
+                form.appendChild(also);
+                go();
+            } });
+        ask(submitter.dataset.confirmTitle || "Are you sure?", submitter.dataset.confirm, answers.concat({ label: t("Cancel"), kind: "cancel" }), submitter);
     });
+
+    // data-confirm-facts="server|Server|Arena\nrandom|Map|aim_map → {0}" (icon, label, value): the pop-up's lines. {0} is what's picked in data-confirm-from's field
+    // and {map} the map that goes with it; a line with nothing to say is left out, and "X → X" is just X
+    function pickFacts(lines, option) {
+        return lines.split("\n").map(function (line) {
+            var parts = line.split("|"), value = parts.slice(2).join("|")
+                .split("{0}").join(option ? option.dataset.label || option.textContent.trim() : "")
+                .split("{map}").join(option && option.dataset.map || "");
+            var sides = value.split(" → ");
+            return [parts[0], parts[1], sides.length === 2 && sides[0] === sides[1] ? sides[0] : value];
+        }).filter(function (fact) { return fact[1] && fact[2]; });
+    }
+
+    // What Run now is about to do: the task as its list names it, where, and the two ticks. Null when no server is
+    // ticked: the panel's own answer says so
+    function taskFacts(form) {
+        var fields = form.elements, text = function (field) { return field.options ? field.options[field.selectedIndex].text.trim() : field.value.trim(); };
+        var task = text(fields.kind), every = fields.kind.value === "sayall";
+        var picked = Array.prototype.map.call(form.querySelectorAll("#task-fields select, #task-fields input[type='text']"), text).filter(Boolean).join(": ");
+        var boxes = form.querySelectorAll("input[name='servers']"), on = form.querySelectorAll("input[name='servers']:checked");
+        if (!every && !on.length) return null;
+        var icons = { mode: "trophy", nextmode: "trophy", map: "random", setting: "check", rotation: "refresh", action: "fast", say: "chat", sayall: "chat", console: "terminal" };
+        var facts = [["list", "Task", task]];
+        if (picked) facts.push([icons[fields.kind.value] || "list", fields.target ? "Setting" : fields.text ? "Message" : fields.line ? "Command" : form.querySelector("#task-fields label").firstChild.textContent.trim(), picked]);
+        facts.push(["server", "Servers", every || on.length === boxes.length ? "All servers" : Array.prototype.map.call(on, function (box) { return box.dataset.name; }).join(", ")]);
+        if (fields.onlyPlayers.checked) facts.push(["teamplayer", "Skips", "Empty servers"]);
+        return facts;
+    }
 
     // The server page's command address, for follow-up commands
     function send(command, values) {
@@ -452,6 +625,12 @@
             kept.value = submitter.value;
         }
 
+        if (submitter && submitter.dataset.ask && dialog && dialog.showModal) {
+            event.preventDefault();
+            askField(form, submitter, function () { event.detail.issueRequest(true); });
+            return;
+        }
+
         var question = submitter && submitter.dataset.confirm;
         var title = submitter && submitter.dataset.confirmTitle;
         var yes = submitter && submitter.dataset.confirmYes;
@@ -477,6 +656,14 @@
             }
         }
 
+        var facts = null;
+        if (submitter && submitter.hasAttribute("data-confirm-task")) {
+            facts = taskFacts(form);
+            if (!facts) return;
+        } else if (submitter && submitter.dataset.confirmFacts) {
+            facts = pickFacts(submitter.dataset.confirmFacts, option);
+        }
+
         // A task with "Also save in GameModeManager.json" ticked: say what that does to the file first (Run now and Schedule)
         if (form && form.querySelector && form.querySelector('input[name="save"]:checked')) {
             question = t("It also writes the change into GameModeManager.json on each ticked server, so it lasts after a restart. The file's comments go; a copy from before the panel's first change is kept as GameModeManager.json.before-panel.bak. A deploy that uploads its own GameModeManager.json replaces it.");
@@ -485,7 +672,7 @@
             danger = false;
         }
 
-        if (!question) return;
+        if (!question && !facts) return;
         event.preventDefault();
 
         // data-confirm-choose="minutes" with data-choices="60=1 hour|1440=1 day|...": the question's buttons are the
@@ -511,25 +698,39 @@
         ask(title || t("Are you sure?"), question, [
             { label: yes || t("Yes"), kind: danger ? "danger" : "go", run: function () { event.detail.issueRequest(true); } },
             { label: t("Cancel"), kind: "cancel" }
-        ]);
+        ], null, facts);
     });
 
     // GameModeManager's follow-up after a setting change, the same choices its menus give
     document.body.addEventListener("followup", function (event) {
         var f = event.detail && (event.detail.kind ? event.detail : event.detail.value);
         if (!f) return;
+        // The setting is saved already: what changed, when it applies, how to apply it sooner, and Undo, which sets the old value
+        // again (not offered when the server couldn't say what it was). Its value was allowed before, so cheats aren't asked about
+        var undo = f.from && f.from !== f.to ? [{ label: t("Undo"), kind: "cancel", run: function () {
+            var back = { setting: f.setting, undo: "true", confirm: "true" };
+            if (f.command === "set_setting") back.on = f.from === "On" ? "true" : "false";
+            else back.value = f.from;
+            send(f.command, back);
+        } }] : [];
+        var facts = [["check", f.settings, (f.from && f.from !== f.to ? t(f.from) + " → " : "") + t(f.to || "")], ["clock", t("Applies"), t(f.kind === "restart" ? "After a restart" : "Next round")]];
         if (f.kind === "restart") {
-            ask(t("Changes need a match restart"), t("{0} applies after the match restarts.").replace("{0}", f.settings), [
+            ask(t("Setting changed"), "", undo.concat([
                 { label: t("Restart now"), kind: "go", run: function () { send("restart_match", { settings: f.settings }); } },
                 { label: t("Restart later"), kind: "cancel" }
-            ]);
+            ]), null, facts);
         } else if (f.kind === "round") {
-            var choices = [];
+            var choices = undo.slice();
             if (f.canReplay) choices.push({ label: t("Replay round"), kind: "go", run: function () { send("replay_round"); } });
             if (f.canEndRound) choices.push({ label: t("End round"), kind: "go", run: function () { send("end_round", { settings: f.settings }); } });
             choices.push({ label: t("Restart match"), kind: "go", run: function () { send("restart_match", { settings: f.settings }); } });
-            choices.push({ label: t("Next round"), kind: "cancel" });
-            ask(t("Changes apply next round"), t("{0} applies from the next round.").replace("{0}", f.settings), choices);
+            choices.push({ label: t("Wait"), kind: "wait" });
+            ask(t("Setting changed"), "", choices, null, facts);
+            // Over the choices: only "Restart match" is left when the round can't be replayed or ended
+            var or = document.createElement("div");
+            or.className = "dlg-or";
+            or.textContent = t("Apply it sooner");
+            document.getElementById("dlg-choices").prepend(or);
         }
     });
 
@@ -676,18 +877,20 @@
 
     // ---------- 2d. The look: each person's theme, and Site settings' preview ----------
 
-    // The theme, in the account menu, the menu and the footer (_LookPicks): every copy shows the same pick
+    // The theme button in the header
     (function () {
         var picks = document.querySelectorAll("[data-look-theme]");
         if (!window.GmmLook) return;
-        function show() { picks.forEach(function (select) { select.value = window.GmmLook.pick(); }); }
-        picks.forEach(function (select) {
-            select.addEventListener("change", function () { window.GmmLook.save(select.value); show(); });
-        });
+        function show() {
+            var dark = document.documentElement.dataset.theme !== "light";
+            picks.forEach(function (one) { one.setAttribute("aria-checked", dark ? "true" : "false"); });
+        }
+        picks.forEach(function (one) { one.addEventListener("click", window.GmmLook.flip); });
+        document.addEventListener("gmm-theme", show);   // Pressed here, or the system changed
         show();
     })();
 
-    // Site settings, Site look: the colours, pattern and darkness show as they're picked. The surfaces are the dark theme's
+    // Site settings, Appearance: the colours, pattern and darkness show as they're picked. The surfaces are the dark theme's
     (function () {
         var scene = document.getElementById("look-scene");
         var form = scene && scene.closest("form");
@@ -712,7 +915,7 @@
         }
         // After the colour picker has filled in its code
         ["input", "change"].forEach(function (name) { form.addEventListener(name, function () { setTimeout(show, 0); }); });
-        document.addEventListener("change", function (event) { if (event.target.matches("[data-look-theme]")) setTimeout(show, 0); });
+        document.addEventListener("gmm-theme", show);
         show();
     })();
 
@@ -752,7 +955,8 @@
                 list.appendChild(value);
             });
             var id = /^7656119\d{10}$/.test(record.steamid || "") ? record.steamid : null;
-            profile.hidden = steam.hidden = leetify.hidden = !id;
+            steam.hidden = leetify.hidden = !id;
+            profile.hidden = !id || !!profile.dataset.off;   // Off: no public profiles on this site
             if (id) {
                 profile.href = "/u/" + id;
                 steam.href = "https://steamcommunity.com/profiles/" + id;
@@ -911,7 +1115,7 @@
                 button.focus();
             }
         });
-        options.addEventListener("click", function (event) {
+        if (options) options.addEventListener("click", function (event) {
             var item = event.target.closest(".bg-option");
             if (!item) return;
             choice = item.dataset.choice;
@@ -921,7 +1125,7 @@
         });
     }
 
-    // Motion, beside the theme (_LookPicks)
+    // Motion (_LookPicks), in the background menu
     var motionSwitches = document.querySelectorAll("[data-look-motion]");
     function showMotion() {
         motionSwitches.forEach(function (one) {
@@ -977,9 +1181,10 @@
             last = now;
             var w = window.innerWidth, h = window.innerHeight;
             context.clearRect(0, 0, w, h);
-            // Warm on a dark scene, white and stronger in the light theme's daylit room
+            // Warm on a dark scene. In the light theme's daylit room white, more solid and a little larger: on a pale page a
+            // faint speck doesn't show
             var day = document.documentElement.getAttribute("data-theme") === "light" && !(bg && bg.classList.contains("has-scenes"));
-            var colour = day ? "rgba(255, 255, 255, " : "rgba(255, 214, 160, ", strength = day ? 1.7 : 1;
+            var colour = day ? "rgba(255, 255, 255, " : "rgba(255, 214, 160, ";
             for (var i = 0; i < motes.length; i++) {
                 var m = motes[i];
                 m.t += dt * 0.6;
@@ -988,9 +1193,10 @@
                 if (m.x > w + 10) m.x = -10;
                 if (m.y < -10) m.y = h + 10;
                 if (m.y > h + 10) m.y = -10;
+                var alpha = (day ? 0.5 + m.a : m.a) * (0.75 + Math.sin(m.t * 1.7) * 0.25), r = day ? m.r * 1.2 : m.r;
                 context.beginPath();
-                context.fillStyle = colour + (m.a * strength * (0.75 + Math.sin(m.t * 1.7) * 0.25)).toFixed(3) + ")";
-                context.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+                context.fillStyle = colour + alpha.toFixed(3) + ")";
+                context.arc(m.x, m.y, r, 0, Math.PI * 2);
                 context.fill();
             }
             window.requestAnimationFrame(frame);
@@ -1022,6 +1228,203 @@
         };
     })();
 
+    // ---------- Skins: the preview follows the pick, the wear slider follows its number, and 3D loads when it's opened ----------
+
+    (function () {
+        var form = document.getElementById("skin-form");
+        if (!form) return;
+        var image = document.getElementById("skin-image"), name = document.getElementById("skin-name"), plain = image.src;
+        var slide = document.getElementById("skin-slide"), wear = form.elements.wear, grade = document.getElementById("skin-grade");
+        var mode = document.getElementById("skin-mode"), room = document.getElementById("skin-3d"), note = document.getElementById("skin-note");
+        var deep = false, viewer = null, changed = false, shape = null;
+
+        function picked() { return form.querySelector("input[name='paint']:checked"); }
+
+        // The game's own steps between its names for wear
+        function showWear() {
+            var value = Math.min(1, Math.max(0, parseFloat(wear.value) || 0));
+            slide.value = value;
+            grade.textContent = slide.dataset.grades.split("|")[[0.07, 0.15, 0.38, 0.45].filter(function (step) { return value >= step; }).length];
+            if (shape) shape.wear(value);
+        }
+        slide.hidden = false;
+        slide.addEventListener("input", function () { wear.value = slide.value; showWear(); });
+        wear.addEventListener("input", showWear);
+        showWear();
+
+        function flat(text) {
+            room.hidden = true;
+            image.hidden = false;
+            note.textContent = text;
+        }
+        function show() {
+            var pick = picked(), card = pick && pick.closest(".skin"), picture = card && card.querySelector("img");
+            if (card) name.textContent = card.querySelector("b").textContent;
+            image.src = picture ? picture.src : plain;
+            if (!mode) return;
+            if (!deep) { flat(""); return; }
+            var flags = pick ? pick.dataset.flags : "0";
+            if (!flags) { flat(note.dataset.none); return; }
+            note.textContent = note.dataset.loading;
+            if (!viewer) viewer = import("/js/skins3d.js?" + build).then(function (code) { return code.create(room, form.dataset.source, form.dataset.model, form.dataset.cloth === "true"); });
+            viewer.then(async function (view) {
+                if (!await view.show(pick ? +pick.value : 0, +flags) || !deep || picked() !== pick) return;
+                image.hidden = true;
+                room.hidden = false;
+                view.fit();
+                shape = view;
+                showWear();
+                note.textContent = note.dataset.about;
+            }).catch(function () {
+                if (!room.firstChild) viewer = null;   // Never opened: the next try starts again
+                if (deep && picked() === pick) flat(note.dataset.failed);
+            });
+        }
+        if (mode && form.dataset.model) {
+            mode.hidden = false;
+            mode.addEventListener("click", function (event) {
+                var button = event.target.closest("button");
+                if (!button) return;
+                deep = button.dataset.mode === "3d";
+                mode.querySelectorAll("button").forEach(function (one) {
+                    one.classList.toggle("on", one === button);
+                    one.setAttribute("aria-pressed", one === button ? "true" : "false");
+                });
+                show();
+            });
+        }
+
+        // Stickers and the charm: a click on a slot opens the pop-up to pick, adjust or remove what's in it. A sticker's value
+        // is id;x;y;wear;scale;rotation, a charm's id;x;y;z;seed, as SkinExtras.cs has them
+        var slots = (function () {
+            var box = document.getElementById("skin-slots"), popup = document.getElementById("extra-dlg");
+            if (!box || !popup) return null;
+            var stickers = form.elements.stickers, charm = form.elements.charm, have = {}, at = null, asked = 0, timer = 0;
+            var grid = document.getElementById("extra-grid"), search = document.getElementById("extra-search"), now = document.getElementById("extra-now");
+
+            function read(json) { try { return JSON.parse(json || "null"); } catch (e) { return null; } }
+            function load(list, one) {
+                have = {};
+                (read(list) || []).forEach(function (sticker, slot) { if (sticker) have[slot] = sticker; });
+                if (read(one)) have.charm = read(one);
+                draw();
+            }
+            function draw() {
+                stickers.value = [0, 1, 2, 3, 4].map(function (slot) { return have[slot] ? have[slot].value : ""; }).join("|");
+                charm.value = have.charm ? have.charm.value : "";
+                box.querySelectorAll(".slot").forEach(function (button) {
+                    var extra = have[button.dataset.slot];
+                    var label = button.dataset.slot === "charm" ? box.dataset.charm : box.dataset.sticker + " " + (+button.dataset.slot + 1);
+                    button.textContent = extra ? "" : "+";
+                    button.title = extra ? label + ": " + extra.name : label;
+                    button.setAttribute("aria-label", button.title);
+                    if (extra) {
+                        var picture = document.createElement("img");
+                        picture.src = extra.image;
+                        picture.alt = "";
+                        button.appendChild(picture);
+                    }
+                });
+            }
+            function detail() {
+                var extra = have[at], kind = at === "charm" ? "charm" : "sticker";
+                document.getElementById("extra-title").textContent = kind === "charm" ? box.dataset.charm : box.dataset.sticker + " " + (+at + 1);
+                document.getElementById("extra-remove").hidden = !extra;
+                document.getElementById("extra-all").hidden = !extra || kind === "charm";
+                now.hidden = !extra;
+                if (extra) {
+                    var parts = extra.value.split(";");
+                    now.querySelector("img").src = extra.image;
+                    now.querySelectorAll("[data-for]").forEach(function (part) { part.hidden = part.dataset.for !== kind; });
+                    now.querySelectorAll("[data-for='" + kind + "'] input").forEach(function (input) {
+                        input.value = parts[+input.dataset.part];
+                        input.nextElementSibling.textContent = +parts[+input.dataset.part];
+                    });
+                }
+                var id = extra ? extra.value.split(";")[0] : "";
+                grid.querySelectorAll(".extra").forEach(function (button) { button.classList.toggle("on", button.dataset.id === id); });
+            }
+            // The list comes a page at a time; only the latest question's answer is used
+            function find(from) {
+                var turn = ++asked;
+                fetch(box.dataset.url + "&kind=" + (at === "charm" ? "charm" : "sticker") + "&from=" + from + "&search=" + encodeURIComponent(search.value.trim())).then(function (answer) {
+                    if (!answer.ok) throw new Error();
+                    return answer.text();
+                }).then(function (html) {
+                    if (turn !== asked) return;
+                    var more = grid.querySelector(".extra-more");
+                    if (from === 1) { grid.textContent = ""; grid.scrollTop = 0; } else if (more) more.remove();
+                    grid.insertAdjacentHTML("beforeend", html);
+                    detail();
+                }).catch(function () {
+                    var more = grid.querySelector(".extra-more");
+                    if (turn !== asked) return;
+                    if (from === 1) grid.textContent = grid.dataset.failed; else if (more) more.disabled = false;
+                });
+            }
+            function edited() { changed = true; draw(); detail(); }
+
+            box.addEventListener("click", function (event) {
+                var button = event.target.closest(".slot");
+                if (!button) return;
+                at = button.dataset.slot;
+                search.value = "";
+                grid.textContent = "";
+                detail();
+                popup.showModal();
+                find(1);
+            });
+            search.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(function () { find(1); }, 300); });
+            grid.addEventListener("click", function (event) {
+                var more = event.target.closest(".extra-more"), pick = event.target.closest(".extra");
+                if (more) { more.disabled = true; find(+more.dataset.from); return; }
+                if (!pick) return;
+                // Another one in a filled slot keeps where the last one was
+                var rest = have[at] ? have[at].value.split(";").slice(1) : at === "charm" ? [0, 0, 0, 0] : [0, 0, 0, 1, 0];
+                have[at] = { value: [pick.dataset.id].concat(rest).join(";"), name: pick.dataset.name, image: pick.dataset.image };
+                edited();
+            });
+            now.addEventListener("input", function (event) {
+                var parts = have[at].value.split(";");
+                parts[+event.target.dataset.part] = event.target.value;
+                have[at].value = parts.join(";");
+                edited();
+            });
+            document.getElementById("extra-remove").addEventListener("click", function () { delete have[at]; edited(); });
+            document.getElementById("extra-all").addEventListener("click", function () {
+                [0, 1, 2, 3, 4].forEach(function (slot) { if (slot !== +at) have[slot] = Object.assign({}, have[at]); });
+                edited();
+            });
+            document.getElementById("extra-done").addEventListener("click", function () { popup.close(); });
+            popup.addEventListener("click", function (event) { if (event.target === popup) popup.close(); });
+            load(stickers.dataset.state, charm.dataset.state);
+            return { load: load };
+        })();
+
+        // Another team shows what that team has, unless something was already changed for it
+        form.addEventListener("change", function (event) {
+            var input = event.target;
+            if (input.name === "paint") show();
+            if (input.name !== "team") { changed = true; return; }
+            if (changed || !input.dataset.paint) return;
+            var own = form.querySelector("input[name='paint'][value='" + input.dataset.paint + "']");
+            if (own) own.checked = true;
+            wear.value = input.dataset.wear;
+            form.elements.seed.value = input.dataset.seed;
+            if (form.elements.nametag) form.elements.nametag.value = input.dataset.nametag;
+            if (form.elements.stattrak) form.elements.stattrak.checked = input.dataset.stattrak === "true";
+            if (slots) slots.load(input.dataset.stickers, input.dataset.charm);
+            showWear();
+            show();
+        });
+    })();
+
+    // On a phone the weapon kinds, and loadouts, scroll sideways: start at the shown one
+    (function () {
+        var on = document.querySelector(".skin-group.on, .loadout.on");
+        if (on) on.parentNode.scrollLeft = on.offsetLeft - (on.parentNode.clientWidth - on.offsetWidth) / 2;
+    })();
+
     // Search in the middle of the screen: the header's icon, Ctrl+K or / opens it; Escape or a click outside closes it
     (function () {
         var dialog = document.getElementById("search-dlg");
@@ -1045,7 +1448,7 @@
         box.addEventListener("keydown", function (event) {
             // A search box's first Escape only clears its text: here it closes the pop-up straight away
             if (event.key === "Escape") { event.preventDefault(); dialog.close(); return; }
-            // Up and Down pick a result (the first is picked as results arrive); Enter opens the picked one
+            // Up and Down pick a result; Enter opens the picked one, or the first when none is
             var hits = [].slice.call(document.querySelectorAll("#search-results .search-hit"));
             var at = hits.findIndex(function (h) { return h.classList.contains("on"); });
             if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -1060,14 +1463,14 @@
                 if (pick) { event.preventDefault(); location.href = pick.getAttribute("href"); }
             }
         });
-        document.addEventListener("htmx:afterSwap", function (event) {
-            if (event.target.id !== "search-results") return;
-            var first = event.target.querySelector(".search-hit");
-            if (first) first.classList.add("on");
+        // The mouse takes over from the arrow keys, so two results are never marked at once
+        dialog.addEventListener("mousemove", function (event) {
+            var hit = event.target.closest(".search-hit"), on = dialog.querySelector(".search-hit.on");
+            if (hit && on && on !== hit) on.classList.remove("on");
         });
     })();
 
-    // The Site look's colour pickers fill the text box next to them (empty text = the default colour)
+    // Appearance's colour pickers fill the text box next to them (empty text = the default colour)
     document.querySelectorAll("[data-colour-for]").forEach(function (picker) {
         var text = picker.form && picker.form.elements[picker.dataset.colourFor];
         if (!text) return;
@@ -1080,12 +1483,24 @@
         var filter = document.querySelector("[data-map-filter]");
         if (filter) filter.addEventListener("input", function () {
             var q = filter.value.trim().toLowerCase();
-            document.querySelectorAll(".map-thumb").forEach(function (t) { t.hidden = q !== "" && t.dataset.name.indexOf(q) < 0; });
+            document.querySelectorAll(".map-thumb, .skin").forEach(function (t) { t.hidden = q !== "" && t.dataset.name.indexOf(q) < 0; });
         });
         // A slider that shows its value as a percentage beside it (Site settings: Darken the background)
         document.querySelectorAll("input[type='range'][data-percent]").forEach(function (range) {
             var out = document.getElementById(range.dataset.percent);
             if (out) range.addEventListener("input", function () { out.textContent = range.value + (range.dataset.unit || "%"); });
+        });
+        // An icon for the line being written (Site settings, Pages): "[heart] " at its start, after "## "; another one replaces it
+        document.querySelectorAll("[data-insert-icon]").forEach(function (button) {
+            button.addEventListener("click", function () {
+                var box = document.getElementById(button.dataset.into), at = box.selectionStart;
+                var start = box.value.lastIndexOf("\n", at - 1) + 1, end = box.value.indexOf("\n", at);
+                if (at === 0) start = 0;
+                if (end < 0) end = box.value.length;
+                var parts = /^(#+\s*|[-*]\s+)?(?:\[[a-z]+\](?!\()\s*)?(.*)$/.exec(box.value.slice(start, end));
+                box.setRangeText((parts[1] || "") + "[" + button.dataset.insertIcon + "] " + parts[2], start, end, "end");
+                box.focus();
+            });
         });
         document.querySelectorAll("[data-fill-map]").forEach(function (chip) {
             chip.addEventListener("click", function () {
@@ -1149,17 +1564,39 @@
         });
     });
 
-    // ---------- "All" beside a group of checkboxes (Tasks' servers): ticks them all, or clears them when all are ticked ----------
-
-    document.addEventListener("click", function (event) {
-        var button = event.target.closest("[data-check-all]");
-        if (!button) return;
-        var form = button.closest("form");
-        var boxes = form ? Array.prototype.slice.call(form.querySelectorAll('input[name="' + button.dataset.checkAll + '"]')) : [];
-        var all = boxes.every(function (box) { return box.checked; });
-        boxes.forEach(function (box) { box.checked = !all; });
+    // ---------- A dropdown that takes several (Tasks' servers): the field says which, and "All" ticks or clears them ----------
+    function multiPick(pick) {
+        var boxes = Array.prototype.slice.call(pick.querySelectorAll("input[name]"));
+        var on = boxes.filter(function (box) { return box.checked; });
+        var all = pick.querySelector("[data-check-all]");
+        if (all) {
+            all.checked = on.length === boxes.length;
+            all.indeterminate = on.length > 0 && on.length < boxes.length;
+        }
+        // Up to two by name, else how many
+        var text = pick.querySelector("[data-picked]");
+        text.textContent = on.length === 0 ? text.dataset.none
+            : on.length <= 2 ? on.map(function (box) { return box.dataset.name; }).join(", ")
+            : on.length === boxes.length ? text.dataset.all : on.length + " of " + boxes.length + " servers";
+    }
+    document.addEventListener("change", function (event) {
+        var pick = event.target.closest("[data-multi-pick]");
+        if (!pick) return;
+        if (event.target.matches("[data-check-all]"))
+            pick.querySelectorAll("input[name]").forEach(function (box) { box.checked = event.target.checked; });
+        multiPick(pick);
     });
-
+    // Firefox and the Back button bring the ticks back without a change
+    window.addEventListener("pageshow", function () { document.querySelectorAll("[data-multi-pick]").forEach(multiPick); });
+    document.addEventListener("click", function (event) {
+        document.querySelectorAll("[data-multi-pick][open]").forEach(function (pick) { if (!pick.contains(event.target)) pick.open = false; });
+    });
+    document.addEventListener("keydown", function (event) {
+        var pick = event.key === "Escape" ? document.querySelector("[data-multi-pick][open]") : null;
+        if (!pick) return;
+        pick.open = false;
+        pick.querySelector("summary").focus();
+    });
 
     // List rows' Actions menus: open (just the buttons) when wide, folded when narrow, matching the 900px rule in site.css
     var narrow = window.matchMedia("(max-width: 900px)");
@@ -1193,6 +1630,7 @@
         // Its first report since the panel started: the sidebar was drawn without this server's sections, so draw the page again
         if (document.getElementById("server-body") && openTab && document.getElementById("staff-side") && !document.querySelector("#staff-side .side-link.on")) location.reload();
         restoreControls();   // After the section is shown again: a hidden control can't take the focus
+        setButtons();        // For the value it kept
         apply();  // The map may have changed, which a server's page follows
         showArt();
         fillBars();
@@ -1253,9 +1691,10 @@
             var pick = button.form && button.form.querySelector("select[name='" + button.dataset.actFrom + "']");
             if (!pick || pick.dataset.actBound) return;
             pick.dataset.actBound = "1";
+            var question = button.dataset.confirm;
             var name = function () {
                 var option = pick.options[pick.selectedIndex];
-                var text = option ? option.text.trim() : "";
+                var text = option ? option.dataset.yes || option.text.trim() : "";   // "Kick", not "Kick (from Arena)"
                 if (!text) return;
                 button.textContent = text;
                 button.dataset.confirmTitle = text + "?";
@@ -1272,11 +1711,17 @@
                 button.classList.toggle("danger", !calm);
                 button.classList.toggle("primary", calm);
                 button.dataset.confirmDanger = calm ? "false" : "true";
+                // A message is typed and sent: no "Message?" in between
+                if (option.dataset.askFirst === "false") delete button.dataset.confirm;
+                else if (question) button.dataset.confirm = question;
             };
             pick.addEventListener("change", name);
             name();
         });
     }
+    document.body.addEventListener("messageSent", function () {
+        document.querySelectorAll(".act-form input[name='text']").forEach(function (input) { input.value = ""; });
+    });
     document.addEventListener("htmx:afterSettle", actLabels);
     actLabels();
     document.addEventListener("htmx:afterSettle", graphMarks);

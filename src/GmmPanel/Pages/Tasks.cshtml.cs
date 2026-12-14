@@ -33,8 +33,18 @@ public class TasksModel : PanelPage
     public List<NamedItem> Maps { get; private set; } = new();
     public List<NamedItem> Settings { get; private set; } = new();
     public List<NamedItem> Actions { get; private set; } = new();
-    public List<(string Value, string Label)> Rotation { get; private set; } = new();
-    public List<(string Value, string Label)> Values { get; private set; } = new();
+    private List<(string Key, string Label, List<(string Value, string Label)> Choices)> Rotation { get; set; } = new();
+    private List<ValueSettingInfo> ValueSettings { get; set; } = new();
+    // "Change setting": every setting, as "on:name" (on or off) or "value:name" (its own values), and the one picked. "Set
+    // rotation": the Rotation page's rows, as "rotation:key"
+    public List<(string Value, string Label)> Targets { get; private set; } = new();
+    public string Target { get; private set; } = "";
+    public List<(string Value, string Label)> Choices(string target) => target.StartsWith("rotation:")
+        ? Rotation.FirstOrDefault(r => r.Key == target["rotation:".Length..]).Choices ?? new()
+        : target.StartsWith("value:")
+        ? ValueSettings.FirstOrDefault(v => v.Name == target["value:".Length..])?.Choices.Select(c => (c, c)).ToList() ?? new()
+        : new() { ("true", "On"), ("false", "Off") };
+    private bool _everyServer;   // "Message all servers"
     public List<Jobs.Job> List { get; private set; } = new();
     public List<TaskRunner.ServerResult>? Results { get; private set; }
     public string? Problem { get; private set; }
@@ -48,11 +58,14 @@ public class TasksModel : PanelPage
     }
 
     // The fields for the chosen kind of task
-    public async Task<IActionResult> OnGetFieldsAsync(string? kind)
+    public async Task<IActionResult> OnGetFieldsAsync(string? kind, string? target)
     {
         if (!await LoadAsync())
             return Forbid();
-        Kind = TaskKinds.Find(kind)?.Id ?? "mode";
+        Kind = TaskKinds.Menu.Any(k => k.Id == kind) ? kind! : "mode";
+        Offer(Kind);
+        if (Targets.Any(t => t.Value == target))
+            Target = target!;
         return Partial("_TaskFields", this);
     }
 
@@ -80,7 +93,7 @@ public class TasksModel : PanelPage
         }
         var job = new Jobs.Job
         {
-            Kind = kind!.Id, Fields = fields, Servers = servers, When = Request.Form["when"].ToString(),
+            Kind = kind!.Id, Fields = fields, Servers = _everyServer && Admin.IsPanelAdmin ? new() : servers, When = Request.Form["when"].ToString(),
             OnlyWithPlayers = Request.Form["onlyPlayers"] == "true", BySteamId = Admin.SteamId, ByName = Admin.Name
         };
         switch (job.When)
@@ -146,38 +159,39 @@ public class TasksModel : PanelPage
     // The maker, or a panel admin
     public bool CanChange(Jobs.Job job) => job.BySteamId == Admin.SteamId || Admin.IsPanelAdmin;
 
-    public string ServersText(Jobs.Job job) => job.Servers.Count == 0 ? "Every server" : string.Join(", ", job.Servers);
+    // The names of up to three, else how many (the names are the cell's tooltip)
+    public string ServersText(Jobs.Job job) => job.Servers.Count switch { 0 => "Every server", > 3 => $"{job.Servers.Count} servers", _ => string.Join(", ", job.Servers.Select(ServerNames.Label)) };
 
     // The kind, fields and servers from the form; null when they're fine
     private string? Read(out TaskKinds.Kind? kind, out Dictionary<string, string> fields, out List<string> servers)
     {
-        kind = TaskKinds.Find(Request.Form["kind"]);
+        string chosen = Request.Form["kind"].ToString(), target = Request.Form["target"].ToString(), value = Request.Form["value"].ToString();
+        _everyServer = chosen == "sayall";
+        Offer(chosen);
+        bool hasValues = chosen == "setting" && target.StartsWith("value:");
+        kind = TaskKinds.Find(_everyServer ? "say" : hasValues ? "value" : chosen);
         fields = new();
         servers = new();
         if (kind == null)
             return "Choose what to do.";
         foreach (string field in kind.Fields)
             fields[field] = Request.Form[field].ToString().Trim();
-        if (kind.Id == "value")
+        if (chosen is "setting" or "rotation")
         {
-            string pickedValue = fields.GetValueOrDefault("pick") ?? "";
-            if (Values.FirstOrDefault(v => v.Value == pickedValue).Label is string valueLabel)
-                fields["pickLabel"] = valueLabel;
-            else
+            var picked = Targets.FirstOrDefault(t => t.Value == target);
+            var choice = Choices(target).FirstOrDefault(v => v.Value == value);
+            if (picked.Value == null || choice.Value == null)
                 return "Choose a setting and its value.";
-        }
-        if (kind.Id == "rotation")
-        {
-            if (Request.Form["save"] == "true")
-                fields["save"] = "true";
-            string picked = fields.GetValueOrDefault("rotation") ?? "";
-            if (Rotation.FirstOrDefault(r => r.Value == picked).Label is string rotationLabel)
-                fields["rotationLabel"] = rotationLabel;
+            string name = target[(target.IndexOf(':') + 1)..];
+            if (chosen == "rotation")
+                (fields["rotation"], fields["rotationLabel"]) = ($"{name}|{value}", $"{picked.Label}: {choice.Label}");
+            else if (hasValues)
+                (fields["pick"], fields["pickLabel"]) = ($"{name}|{value}", $"{picked.Label}: {choice.Label}");
             else
-                return "Choose a rotation setting.";
+                (fields["setting"], fields["on"]) = (name, value);
         }
-        if (kind.Id == "setting" && fields.GetValueOrDefault("on") == "")
-            fields["on"] = "true";
+        if (kind.Id == "rotation" && Request.Form["save"] == "true")
+            fields["save"] = "true";
         if (TaskKinds.Problem(kind, fields) is string problem)
             return problem;
         // Labels, for the list and the audit
@@ -186,7 +200,7 @@ public class TasksModel : PanelPage
         if (fields.GetValueOrDefault("action") is { } action && Actions.FirstOrDefault(a => a.Name == action) is { } a1) fields["actionLabel"] = a1.Label;
 
         var mine = Servers.Select(s => s.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        servers = Request.Form["servers"].OfType<string>().Where(mine.Contains).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        servers = _everyServer ? mine.ToList() : Request.Form["servers"].OfType<string>().Where(mine.Contains).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (servers.Count == 0)
             return "Tick at least one server.";
         return null;
@@ -210,12 +224,18 @@ public class TasksModel : PanelPage
         Settings = Union(statuses.SelectMany(s => s.Settings));
         Actions = Union(statuses.SelectMany(s => s.Actions));
         Rotation = TaskKinds.RotationChoices(statuses.FirstOrDefault()?.Rotation ?? new RotationInfo());
-        // Value settings and their choices, between the servers: "setting|value" and "Label: value"
-        Values = statuses.SelectMany(s => s.ValueSettings).GroupBy(v => v.Name).Select(g => g.First())
-            .OrderBy(v => v.Label, StringComparer.OrdinalIgnoreCase)
-            .SelectMany(v => v.Choices.Select(c => ($"{v.Name}|{c}", $"{v.Label}: {c}"))).ToList();
+        ValueSettings = statuses.SelectMany(s => s.ValueSettings).GroupBy(v => v.Name).Select(g => g.First()).ToList();
         List = Visible();
         return true;
+    }
+
+    // What the second field offers for "Change setting" and "Set rotation"
+    private void Offer(string kind)
+    {
+        Targets = kind == "rotation" ? Rotation.Select(r => (Value: $"rotation:{r.Key}", r.Label)).ToList()
+            : Settings.Select(s => (Value: $"on:{s.Name}", s.Label)).Concat(ValueSettings.Select(v => (Value: $"value:{v.Name}", v.Label)))
+            .OrderBy(t => t.Label, StringComparer.OrdinalIgnoreCase).ToList();
+        Target = Targets.FirstOrDefault().Value ?? "";
     }
 
     // Panel admins see every task; others see their own

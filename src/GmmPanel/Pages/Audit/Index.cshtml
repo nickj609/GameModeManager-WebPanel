@@ -5,10 +5,8 @@
     ViewData["Staff"] = true;
     ViewData["StaffItem"] = "audit";
 }
-<div class="page-title">
-    <h1>Audit log</h1>
-    <p>Every sign-in, refusal and command, newest first. Kept as set in <a href="/site#retention">Retention</a>.</p>
-</div>
+<partial name="_AllServersTabs" model="@("audit")" />
+<p class="tab-note">Every sign-in, refusal and command, newest first. Kept as set in <a href="/site#retention">Retention</a>.</p>
 
 @* Filters: a plain GET form, so a search can be bookmarked or shared with another panel admin *@
 <form class="audit-export" method="get" action="/audit">
@@ -71,7 +69,7 @@
                     @* The name, linked to the player; the SteamID on hover *@
                     <td class="audit-user">@if (who.Success) { <a href="/players/@who.Groups[2].Value" title="@who.Groups[2].Value"><b>@who.Groups[1].Value</b></a> } else { <b>@entry.Who</b> }</td>
                     <td class="audit-action"><b>@action.Title</b>@if (action.Code != null) { <code>@action.Code</code> }@if (entry.Detail.Length > 0) { <small>@entry.Detail</small> }</td>
-                    <td>@(entry.Server ?? "–")</td>
+                    <td class="audit-server@(entry.Server == null ? " none" : "")">@(entry.Server ?? "–")</td>
                     @* Every row says how it went, in words (red when it failed) *@
                     <td class="audit-result @(entry.Ok ? "" : "failed")">@(entry.Ok ? "Success" : "Failure")</td>
                 </tr>

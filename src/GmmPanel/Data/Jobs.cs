@@ -20,14 +20,19 @@ public static class TaskKinds
         new("mode", "Change mode", "change_mode", new[] { "mode" }),
         new("nextmode", "Set next mode", "set_next_mode", new[] { "mode" }),
         new("map", "Change map", "change_map", new[] { "map" }),
-        new("setting", "Turn a setting on or off", "set_setting", new[] { "setting", "on" }),
-        new("value", "Set a setting's value", "set_value", new[] { "pick" }),
-        new("action", "Run an action", "run_action", new[] { "action" }),
-        new("rotation", "Change a rotation setting", "set_rotation", new[] { "rotation" }),
-        new("restart", "Restart the match", "restart_match", Array.Empty<string>()),
-        new("say", "Message in chat", "console", new[] { "text" }),
-        new("console", "Console command", "console", new[] { "line" })
+        new("setting", "Change setting", "set_setting", new[] { "setting", "on" }),
+        new("value", "Change setting", "set_value", new[] { "pick" }),
+        new("action", "Run action", "run_action", new[] { "action" }),
+        new("rotation", "Set rotation", "set_rotation", new[] { "rotation" }),
+        new("restart", "Restart match", "restart_match", Array.Empty<string>()),
+        new("say", "Send message", "console", new[] { "text" }),
+        new("console", "Run command", "console", new[] { "line" })
     };
+
+    // The list to pick from. "setting" covers "value" too, as the setting picked says which it is, and "sayall" is a "say" to every
+    // server: Tasks turns both into the kinds above, so a scheduled task is always one of those
+    public static readonly (string Id, string Label)[] Menu = All.Where(k => k.Id != "value")
+        .SelectMany(k => k.Id == "say" ? new[] { (k.Id, k.Label), ("sayall", "Message all servers") } : new[] { (k.Id, k.Label) }).ToArray();
 
     public static Kind? Find(string? id) => All.FirstOrDefault(k => k.Id == id);
 
@@ -50,20 +55,21 @@ public static class TaskKinds
         return args;
     }
 
-    // The rotation choices a task offers, as "key|value" and its label (the Rotation page's rows)
-    public static List<(string Value, string Label)> RotationChoices(RotationInfo r)
+    // The Rotation page's rows a task offers: the key, its label and what it can be set to
+    public static List<(string Key, string Label, List<(string Value, string Label)> Choices)> RotationChoices(RotationInfo r)
     {
-        var list = new List<(string, string)>();
-        foreach (var (key, label) in new[] { ("maps", "Map rotation"), ("modes", "Mode rotation"), ("rtv", "RTV and nominate"), ("whenEmpty", "Rotate when empty"), ("countSkipped", "Count skipped maps") })
+        List<(string, string)> onOff = new() { ("true", "On"), ("false", "Off") };
+        return new()
         {
-            list.Add(($"{key}|true", $"{label}: on"));
-            list.Add(($"{key}|false", $"{label}: off"));
-        }
-        list.Add(("modeVote|random", "Mode change: random"));
-        list.Add(("modeVote|vote", "Mode change: vote"));
-        list.AddRange(r.IntervalChoices.Select(n => ($"interval|{n}", $"Change mode every {n} map{(n == 1 ? "" : "s")}")));
-        list.AddRange(r.EmptyChoices.Select(n => ($"emptyMinutes|{n}", $"Rotate after {n} min empty")));
-        return list;
+            ("maps", "Map rotation", onOff),
+            ("modes", "Mode rotation", onOff),
+            ("modeVote", "Next mode", new() { ("random", "Random"), ("vote", "Vote") }),
+            ("interval", "Change mode every", r.IntervalChoices.Select(n => (n.ToString(), $"{n} map{(n == 1 ? "" : "s")}")).ToList()),
+            ("countSkipped", "Count skipped maps", onOff),
+            ("rtv", "RTV and nominate", onOff),
+            ("whenEmpty", "Rotate when empty", onOff),
+            ("emptyMinutes", "Empty server wait", r.EmptyChoices.Select(n => (n.ToString(), $"{n} min")).ToList())
+        };
     }
 
     // What's wrong with the fields before anything is sent (each server checks the rest)

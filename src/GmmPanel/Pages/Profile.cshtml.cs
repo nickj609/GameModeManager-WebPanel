@@ -27,9 +27,15 @@ public class ProfileModel : PanelPage
     private readonly AuditLog _audit;
     private readonly UserPrefs _prefs;
     private readonly Backgrounds _backgrounds;
+    private readonly Vips _vips;
+    private readonly Ranks _ranks;
+    private readonly Loadouts _loadouts;
 
-    public ProfileModel(PublicData data, PanelStore store, Tickets tickets, History history, Discord discord, AuditLog audit, UserPrefs prefs, Backgrounds backgrounds)
+    public ProfileModel(PublicData data, PanelStore store, Tickets tickets, History history, Discord discord, AuditLog audit, UserPrefs prefs, Backgrounds backgrounds, Vips vips, Ranks ranks, Loadouts loadouts)
     {
+        _loadouts = loadouts;
+        _ranks = ranks;
+        _vips = vips;
         _backgrounds = backgrounds;
         _prefs = prefs;
         _data = data;
@@ -43,6 +49,10 @@ public class ProfileModel : PanelPage
     public List<(string Label, CommandResult Result)> Sections { get; } = new();
     public List<(string Server, Access Access)> Servers { get; } = new();
     public List<Tickets.Ticket> Mine { get; private set; } = new();
+    public List<(Vips.Vip Vip, List<string> Servers)> MyVips { get; private set; } = new();
+    public Ranks.Standing? MyRank { get; private set; }
+    public List<Ranks.Mission>? MyMissions { get; private set; }   // Null: no missions to show
+    public List<Loadouts.Loadout> Saved => FeatureOn("skins") ? _loadouts.Of(Admin.SteamId) : new();   // The loadouts they saved on Skins
     public bool Banned { get; private set; }
     public string? Message { get; private set; }
     public bool MessageOk { get; private set; }
@@ -74,6 +84,21 @@ public class ProfileModel : PanelPage
     {
         _prefs.SetHidden(Admin.SteamId, hide);
         TempData["Sent"] = hide ? T("Your public profile is hidden.") : T("Your public profile is visible again.");
+        return RedirectToPage();
+    }
+
+    // What their public profile shows: each part they can leave out, unless the panel doesn't have it at all
+    public List<(string Id, string Label, bool On)> ProfileParts => UserPrefs.Parts
+        .Where(p => p.Id switch { "country" => FeatureOn("countries"), "ranks" => FeatureOn("ranks"), "loadouts" => FeatureOn("skins"), _ => true })
+        .Select(p => (p.Id, p.Label, _prefs.PartOn(Admin.SteamId, p.Id))).ToList();
+
+    public IActionResult OnPostParts(string[]? show)
+    {
+        // A part that isn't offered now keeps what was picked for it
+        var offered = ProfileParts.Select(p => p.Id).ToHashSet();
+        _prefs.SetHiddenParts(Admin.SteamId, UserPrefs.Parts.Select(p => p.Id)
+            .Where(id => offered.Contains(id) ? show?.Contains(id) != true : !_prefs.PartOn(Admin.SteamId, id)).ToList());
+        TempData["Sent"] = T("Your public profile is updated.");
         return RedirectToPage();
     }
 
@@ -175,6 +200,10 @@ public class ProfileModel : PanelPage
         Banned = Sections.Any(s => s.Label == "Bans" && s.Result.Data?.Rows.Any(r => string.Equals(r.GetValueOrDefault("status"), "ACTIVE", StringComparison.OrdinalIgnoreCase)) == true);
         foreach (ServerEntry server in _store.Current.Servers.Where(s => Admin.CanUse(s.Name)).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase))
             Servers.Add((server.Name, await AccessAsync(server.Name)));
+        MyVips = await _vips.OfAsync(Admin);
+        MyRank = await _ranks.OfAsync(Admin.SteamId);
+        if (MyRank is { HasMissions: true })
+            MyMissions = await _ranks.MissionsAsync(Admin.SteamId);
         Avatar = await HttpContext.RequestServices.GetRequiredService<SteamProfile>().AvatarAsync(Admin.SteamId);
         Mine = _tickets.By(Admin.SteamId).Where(t => t.SteamId == Admin.SteamId).ToList();
         if (_history.Player(Admin.SteamId) is { } me)

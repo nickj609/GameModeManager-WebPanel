@@ -1,0 +1,4 @@
+@model StatusSnapshot
+@* The map being played and the one after it, each with its icon: the server's page and Manage's banner. The server cards are plain text, as there are many at once *@
+<span class="map-now" title="@T("Map")"><svg class="ic" aria-hidden="true"><use href="#i-random"/></svg>@Model.Map.Label</span>
+@if (Model.NextMap != null) { <span class="map-next" role="img" aria-label="@F("next {0}", Model.NextMap)" title="@F("next {0}", Model.NextMap)"><svg class="ic" aria-hidden="true"><use href="#i-fast"/></svg>@Model.NextMap</span> }

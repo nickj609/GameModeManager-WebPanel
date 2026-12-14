@@ -2,36 +2,21 @@
 @model IndexModel
 @inject SiteTheme Theme
 @{
-    ViewData["Title"] = "Servers";
-    bool attention = Model.OpenAppeals > 0 || Model.OpenReports > 0;
+    ViewData["Title"] = SitePages.Title("servers", "Servers");
 }
-@* Top to bottom: what staff need to do (only when there's something), the community's numbers, every server, then your
+@* No notices here: those are the bell's. Top to bottom: the community's numbers, every server, then your
    stats and signs of life. A server's own page has who's on, its graphs and its map behind it. *@
 <div class="page-title">
     <div class="eyebrow">@Theme.Brand</div>
-    <h1>@T("Servers")</h1>
-    @if (Model.Viewer == null) { <p>@T("Join a server from here, or sign in with Steam.")</p> }
+    <h1>@SitePages.Title("servers", T("Servers"))</h1>
+    @if (SitePages.About("servers", Model.Viewer == null ? T("Join a server from here, or sign in with Steam.") : "") is { Length: > 0 } about) { <p>@about</p> }
 </div>
-
-@* Staff: a heads-up only when something waits to be answered (reports, appeals), each part a link to where it's answered *@
-@if (attention)
-{
-    <div class="attention" role="status">
-        <svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg>
-        <span class="attention-items">
-            @if (Model.OpenReports > 0) { <a href="/moderate#reports">@N(Model.OpenReports, "{0} open report", "{0} open reports")</a> }
-            @if (Model.OpenAppeals > 0) { <a href="/moderate#appeals">@N(Model.OpenAppeals, "{0} open appeal", "{0} open appeals")</a> }
-        </span>
-    </div>
-}
 
 @* How busy the community is: one line for everyone *@
 <div class="stats-line"><svg class="ic" aria-hidden="true"><use href="#i-players"/></svg>
     <span>@F("{0} playing now", Model.Online)</span>
     @if (Model.Week > 0) { <span>@F("{0} different players this week", Model.Week)</span> }
     @if (Model.BusyHours != null) { <span>@F("Peak hours {0}", Model.BusyHours)</span> }
-    @* Staff: which servers aren't connected is status, not a to-do, so it sits here (red dot, names on hover), not in the strip above *@
-    @if (Model.OfflineNames.Count > 0) { <span class="stats-offline" title="@string.Join(", ", Model.OfflineNames.Select(GmmPanel.Data.ServerNames.Label))"><span class="ind bad">@F("{0} offline", Model.OfflineNames.Count)</span></span> }
 </div>
 
 @* A plain GET form, like the audit log's: a search can be bookmarked or shared *@
@@ -104,7 +89,6 @@
                     <span><small>@T(Model.MyServer != null ? "Playing" : "Last on")</small><b>@(Model.MyServer ?? Format.Ago(Model.Me.LastSeen))</b></span>
                 }
                 else { <span class="c-sub">@T("You haven't played here yet.")</span> }
-                @foreach (var t in Model.MyOpen) { <span class="waiting"><small>@T(t.Kind == "appeal" ? "Your appeal" : "Your report")</small><b>@T("Waiting")</b></span> }
             </div>
         </a>
     }
@@ -113,7 +97,7 @@
         <section class="c-card">
             <div class="k">@T("New this week")</div>
             <div class="v">@N(Model.NewFaces.Count, "{0} new player", "{0} new players")</div>
-            <div class="faces">@foreach (var p in Model.NewFaces.Latest) { var pic = Model.AvatarOf(p.SteamId); if (pic != null) { <a href="/u/@p.SteamId"><img class="avatar small" src="@pic" alt="@p.Name" title="@p.Name" referrerpolicy="no-referrer"></a> } else { <a href="/u/@p.SteamId" class="avatar small letter" title="@p.Name">@(p.Name.Length > 0 ? char.ToUpperInvariant(p.Name[0]) : '?')</a> } }</div>
+            <div class="faces">@foreach (var p in Model.NewFaces.Latest) { var pic = Model.AvatarOf(p.SteamId); if (pic != null) { <a href="@(Model.FeatureOn("profiles") ? "/u/" + p.SteamId : null)"><img class="avatar small" src="@pic" alt="@p.Name" title="@p.Name" referrerpolicy="no-referrer"></a> } else { <a href="@(Model.FeatureOn("profiles") ? "/u/" + p.SteamId : null)" class="avatar small letter" title="@p.Name">@(p.Name.Length > 0 ? char.ToUpperInvariant(p.Name[0]) : '?')</a> } }</div>
         </section>
     }
     @if (Model.Regulars.Count == 0 && Model.NewFaces.Count > 0)
@@ -131,7 +115,7 @@
             @foreach (var (p, seconds) in Model.Regulars)
             {
                 var regPic = Model.AvatarOf(p.SteamId);
-                <div class="reg-row">@if (regPic != null) { <img class="avatar small" src="@regPic" alt="" width="28" height="28" referrerpolicy="no-referrer"> } else { <span class="avatar small letter">@(p.Name.Length > 0 ? char.ToUpperInvariant(p.Name[0]) : '?')</span> }<a class="live-name" href="/u/@p.SteamId">@p.Name</a><span class="live-time">@Format.Hours(seconds)</span></div>
+                <div class="reg-row">@if (regPic != null) { <img class="avatar small" src="@regPic" alt="" width="28" height="28" referrerpolicy="no-referrer"> } else { <span class="avatar small letter">@(p.Name.Length > 0 ? char.ToUpperInvariant(p.Name[0]) : '?')</span> }<a class="live-name" href="@(Model.FeatureOn("profiles") ? "/u/" + p.SteamId : null)">@p.Name</a><span class="live-time">@Format.Hours(seconds)</span></div>
             }
         </section>
     }

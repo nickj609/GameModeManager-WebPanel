@@ -179,6 +179,7 @@ public static class CommandCatalog
                 {
                     "steamid" => IsSteamId(value) ? null : "Enter a SteamID64 (17 digits, starting 7656119).",
                     "minutes" => int.TryParse(value, out int minutes) && minutes is >= 0 and <= 5256000 ? null : "Enter the length in minutes (0 is permanent).",
+                    "text" => TextProblem(value, MaxMessage, "The message", allowEmpty: false),
                     "reason" => TextProblem(value, 128, "The reason", allowEmpty: true),
                     "group" => TextProblem(value, 32, "The group", allowEmpty: false),
                     "amount" => int.TryParse(value, out int amount) && amount is > -1000000 and < 1000000 && amount != 0 ? null : "Enter an amount other than 0.",
@@ -194,6 +195,12 @@ public static class CommandCatalog
             return null;
         }),
     };
+
+    public const int MaxMessage = 160;   // A private message to a player
+
+    // Whether a server offers Message on its players: an older GameModeManager, or one without CS2-SimpleAdmin, doesn't
+    public static bool CanMessage(ServerView? server) => server is { Online: true } && server.Status?.Data?.FirstOrDefault(d => d.Id == "server" && d.Available)?
+        .Lists.FirstOrDefault(l => l.Id == "players")?.Actions.Any(a => a.Id == "message") == true;
 
     private const string Outdated = "This server's GameModeManager is older than the panel: update it for this.";
 
@@ -271,7 +278,7 @@ public static class CommandFlags
         "plugin" => PanelPermissions.Need("plugins"),
         // This server's own lists (live players, CounterStrikeSharp's admins): the panel's areas, so they can be changed
         "query" when a.GetValueOrDefault("source") == "server" => a.GetValueOrDefault("list") == "players" ? PanelPermissions.Need("players") : PanelPermissions.Need("serveradmins"),
-        "moderate" when a.GetValueOrDefault("source") == "server" => PanelPermissions.Need("kick"),
+        "moderate" when a.GetValueOrDefault("source") == "server" => PanelPermissions.Need(a.GetValueOrDefault("action") == "message" ? "message" : "kick"),
         "query" => List(s, a)?.Flag ?? Flags.Root,
         "moderate" => List(s, a)?.Actions.FirstOrDefault(x => x.Id == a.GetValueOrDefault("action"))?.Flag ?? Flags.Root,
         _ => Flags.Root
@@ -288,11 +295,13 @@ public sealed class CommandService
     private readonly AccessService _access;
     private readonly Discord _discord;
     private readonly Notices _notices;
+    private readonly Vips _vips;
     private readonly PartitionedRateLimiter<string> _limiter = PartitionedRateLimiter.Create<string, string>(user =>
         RateLimitPartition.GetFixedWindowLimiter(user, _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 
-    public CommandService(AgentRegistry registry, AuditLog audit, AccessService access, Discord discord, Notices notices)
+    public CommandService(AgentRegistry registry, AuditLog audit, AccessService access, Discord discord, Notices notices, Vips vips)
     {
+        _vips = vips;
         _discord = discord;
         _notices = notices;
         _registry = registry;
@@ -303,32 +312,55 @@ public sealed class CommandService
     public async Task<CommandResult> RunAsync(PanelUser user, string server, string name, Dictionary<string, string> args)
     {
         string what = $"{name} {string.Join(" ", args.Where(arg => arg.Key != "confirm").Select(arg => $"{arg.Key}={arg.Value}"))}".Trim();
-        CommandResult result = await TryRunAsync(user, server, name, args);
+        bool vip = name == "moderate" && args.GetValueOrDefault("source") == Vips.Source;
+        CommandResult result = vip ? await EveryVipServerAsync(user, server, args) : await TryRunAsync(user, server, name, args);
         // Reading a list isn't logged (every page and search would be); a refused read is, as a refused command is
         if (name != "query" || !result.Ok)
             _audit.Write(user.Audit, what, server, result.Ok, result.Message);
         if (name != "query" && result.Ok)
         {
-            _discord.Action(user.Name, server, name, args);
+            // What's said to one player stays out of Discord; the audit log has it
+            if (name != "moderate" || args.GetValueOrDefault("action") != "message")
+                _discord.Action(user.Name, server, name, args);
             // A kick through the panel: the player hears about it in their bell (a kick in game leaves no record to read)
             if (name == "moderate" && args.GetValueOrDefault("action") == "kick" && args.GetValueOrDefault("steamid") is { } kicked)
                 _notices.Add(kicked, "kick", "You were kicked from {0}.", server, "/profile");
-            // Someone's admin rights changed: the panel asks their server again on their next click
-            if (name == "moderate" && args.GetValueOrDefault("list") is "admins" && args.GetValueOrDefault("steamid") is { } changed)
+            // Someone's admin rights or VIP changed: the panel asks their server again on their next click
+            if (name == "moderate" && args.GetValueOrDefault("list") is "admins" or Vips.ListId && args.GetValueOrDefault("steamid") is { } changed)
                 _access.Forget(changed);
         }
         return result;
     }
 
-    private async Task<CommandResult> TryRunAsync(PanelUser user, string server, string name, Dictionary<string, string> args)
+    // A VIP is a VIP on every server with VIPCore; what their group gives is each server's own (vip.json). The chosen server
+    // goes first and decides whether it worked, then the others where this person may do the same, one after another. Where
+    // servers share their VIPs (one database and ServerId) this writes the same thing again, and tells the one they're on.
+    private async Task<CommandResult> EveryVipServerAsync(PanelUser user, string server, Dictionary<string, string> args)
+    {
+        CommandResult first = await TryRunAsync(user, server, "moderate", args);
+        if (!first.Ok)
+            return first;
+        var missed = new List<string>();
+        foreach (ServerView view in _registry.All().Where(v => !v.Name.Equals(server, StringComparison.OrdinalIgnoreCase) && user.CanUse(v.Name)
+                     && v.Status?.Data?.Any(d => d.Id == Vips.Source) == true).OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase))
+            if (!view.Online || !(await TryRunAsync(user, view.Name, "moderate", args, counted: false)).Ok)
+                missed.Add(ServerNames.Label(view.Name));
+        return missed.Count == 0 ? new CommandResult(true, "Sent to every server with VIPCore. Check the list in a moment.")
+            : new CommandResult(true, $"Sent, but not to: {string.Join(", ", missed)} (offline, or without that VIP group). Servers that share VIPs get it anyway.");
+    }
+
+    // Not counted: the same command again on another server, already counted once
+    private async Task<CommandResult> TryRunAsync(PanelUser user, string server, string name, Dictionary<string, string> args, bool counted = true)
     {
         if (!user.CanUse(server))
             return new CommandResult(false, "You can't use this server.");
         if (!CommandCatalog.Exists(name))
             return new CommandResult(false, "Unknown command.");
+        if (args.GetValueOrDefault("source") == Vips.Source && !_vips.On)
+            return new CommandResult(false, "VIP is off in Site settings.");
 
-        using RateLimitLease lease = _limiter.AttemptAcquire(user.SteamId);
-        if (!lease.IsAcquired)
+        using RateLimitLease? lease = counted ? _limiter.AttemptAcquire(user.SteamId) : null;
+        if (lease is { IsAcquired: false })
             return new CommandResult(false, "Too many commands in a minute. Wait a moment.");
 
         ServerView? view = _registry.Find(server);

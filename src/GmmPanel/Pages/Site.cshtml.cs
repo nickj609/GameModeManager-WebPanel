@@ -17,9 +17,9 @@ public partial class SiteModel : PanelPage
     public sealed record Section(string Id, string Label, string Icon, string Group);
     public static readonly Section[] Sections =
     {
-        new("look", "Site look", "settings", "Look"), new("links", "Social links", "link", "Look"), new("menu", "Menu links", "list", "Look"),
-        new("backgrounds", "Backgrounds", "image", "Pictures"), new("maps", "Map pictures", "crosshair", "Pictures"),
-        new("integrations", "Features", "plugins", "Features"), new("rules", "Rules", "list", "Features"), new("widget", "Status widget", "server", "Features"),
+        new("look", "Appearance", "settings", "Site"), new("pages", "Pages", "edit", "Site"), new("menu", "Menu", "list", "Site"), new("links", "Social", "link", "Site"),
+        new("integrations", "Features", "plugins", "Site"), new("widget", "Widget", "server", "Site"),
+        new("backgrounds", "Backgrounds", "image", "Pictures"), new("maps", "Maps", "crosshair", "Pictures"),
         new("admins", "Panel admins", "shield", "People"), new("permissions", "Permissions", "list", "People"),
         new("servers", "Servers", "server", "Servers"), new("discord", "Discord", "discord", "Servers"),
         new("retention", "Retention", "clock", "Data"), new("backup", "Backup", "refresh", "Data")
@@ -151,7 +151,7 @@ public partial class SiteModel : PanelPage
                 default: site.Favicon = saved!; break;
             }
         }
-        return Saved(data, "Site look saved. Everyone sees it on their next page.");
+        return Saved(data, "Appearance saved. Everyone sees it on their next page.");
     }
 
     // A logo, footer logo or favicon into data/branding as <name>.<type>. PNG, JPEG or WebP as they are; an SVG only as its
@@ -293,6 +293,81 @@ public partial class SiteModel : PanelPage
         return Saved(data, $"{link.Label} is saved.", $"link edit {link.Label}", "links");
     }
 
+    // Pages: a page's own name, address, heading and description, where it's linked, and for some what's on it. An empty
+    // address follows the name
+    public IActionResult OnPostPage(string? id, string? label, string? slug, string? title, string? about, bool header, bool footer, bool newTab, string? text, string? link)
+    {
+        if (!Owner)
+            return LocalRedirect("/denied");
+        if (SitePages.All.FirstOrDefault(p => p.Id == id) is not { } page)
+            return Fail("That page isn't there any more.");
+        label = (label ?? "").Trim();
+        title = (title ?? "").Trim();
+        about = string.Join(' ', (about ?? "").Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        foreach (var (value, max, what) in new[] { (label, 20, "The name"), (title, 60, "The title"), (about, 300, "The description") })
+            if (value.Length > 0 && CommandCatalog.TextProblem(value, max, what, allowEmpty: false) is string bad)
+                return Fail(bad);
+        PanelData data = _store.LoadForEdit();
+        var routes = HttpContext.RequestServices.GetRequiredService<EndpointDataSource>();
+        string address = (slug ?? "").Trim().Trim('/').ToLowerInvariant();
+        if (page.Path == "/" || "/" + address == page.Path)
+            address = "";
+        else if (address.Length > 0)
+        {
+            if (!SitePages.IsSlug(address))
+                return Fail($"The address takes letters a to z, digits and dashes, up to {SitePages.MaxSlug}.");
+            if (SitePages.Taken(data, page.Id, address, routes))
+                return Fail($"/{address} is already a page here. Pick another address.");
+        }
+        else
+        {
+            // From the name; the built-in one when that isn't possible or is another page's
+            address = label.Length > 0 ? SitePages.SlugOf(label) : "";
+            if ("/" + address == page.Path || (address.Length > 0 && SitePages.Taken(data, page.Id, address, routes)))
+                address = "";
+        }
+        if (Write(page.Id, data, text, link) is { } wrong)
+            return Fail(wrong);
+        var own = new PageName { Label = label, Slug = address, Title = title, About = about, Header = header == page.Header ? null : header, Footer = footer == page.Footer ? null : footer, NewTab = newTab };
+        if (label.Length + address.Length + title.Length + about.Length == 0 && own.Header == null && own.Footer == null && !newTab)
+            data.Pages.Remove(page.Id);
+        else
+            data.Pages[page.Id] = own;
+        string hidden = page.Feature != null && !Features.On(data, page.Feature) ? " It shows once it's on in Features." : !SitePages.On(data, page) ? " It's empty, so it's hidden." : "";
+        return Saved(data, $"{(label.Length > 0 ? label : page.Label)} is saved: {SitePages.Href(data, page.Id)}.{hidden}", $"page {page.Id} {label} {SitePages.Href(data, page.Id)}", "pages");
+    }
+
+    public const int MaxRules = 8000;
+
+    // What the owner writes on a page: the rules, the VIP tiers with their payment link, or their own part of Privacy.
+    // Plain text, "## " starts a section. Returns what's wrong with it
+    private static string? Write(string page, PanelData data, string? text, string? link)
+    {
+        if (page is not ("rules" or "vip" or "privacy"))
+            return null;
+        string clean = (text ?? "").Replace("\r\n", "\n").Trim();
+        if (clean.Length > MaxRules)
+            return $"The text is up to {MaxRules:N0} characters.";
+        if (clean.Any(c => char.IsControl(c) && c != '\n'))
+            return "The text can't contain control characters.";
+        if (page == "rules")
+            data.Rules = clean;
+        else if (page == "privacy")
+            data.PrivacyText = clean;
+        else
+        {
+            if (clean.Split('\n').Select(line => line.Trim()).FirstOrDefault(line => VipModel.IsLinkLine(line) && VipModel.LinkOf(line) == null) is { } wrong)
+                return $"A tier's payment link starts with https://, like https://example.com/pay. This one doesn't work: {(wrong.Length > 80 ? wrong[..80] + "..." : wrong)}";
+            link = (link ?? "").Trim();
+            Uri? uri = VipModel.LinkOf(link);
+            if (link.Length > 0 && uri == null)
+                return "The payment link starts with https://, like https://example.com/pay.";
+            data.VipPerks = clean;
+            data.VipLink = uri?.ToString() ?? "";
+        }
+        return null;
+    }
+
     // Menu links: text links in the header to other web panels (skins, VIP, a store) or the panel's own pages.
     // index -1 adds one.
     public IActionResult OnPostMenuLink(int index, string? label, string? url, bool newTab, string? icon)
@@ -373,30 +448,13 @@ public partial class SiteModel : PanelPage
         if (!Owner)
             return LocalRedirect("/denied");
         PanelData data = _store.LoadForEdit();
-        // Switches for plugins the panel no longer reads (K4, VIPCore, cs2-store) are dropped
+        // Old switches for single plugins (K4, VIPCore, cs2-store) are dropped
         foreach (string old in data.Integrations.Keys.Where(k => !k.StartsWith("feature:")).ToList())
             data.Integrations.Remove(old);
         foreach (var (id, _, _) in Features.All)
             data.Integrations["feature:" + id] = Request.Form[$"feature-{id}"] == "true";
         string list = string.Join(", ", data.Integrations.Select(i => $"{i.Key} {(i.Value ? "on" : "off")}"));
         return Saved(data, "Features saved. Pages and links follow on everyone's next page.", $"features: {list}", "integrations");
-    }
-
-    // The server rules: plain text, one rule per line, "## " starts a section (shown on /rules, linked in the footer)
-    public const int MaxRules = 8000;
-
-    public IActionResult OnPostRules(string? rules)
-    {
-        if (!Owner)
-            return LocalRedirect("/denied");
-        string text = (rules ?? "").Replace("\r\n", "\n").Trim();
-        if (text.Length > MaxRules)
-            return Fail($"The rules are up to {MaxRules:N0} characters.");
-        if (text.Any(c => char.IsControl(c) && c != '\n'))
-            return Fail("The rules can't contain control characters.");
-        PanelData data = _store.LoadForEdit();
-        data.Rules = text;
-        return Saved(data, text.Length > 0 ? "Rules saved. They're on the Rules page, linked in the footer." : "Rules removed.", "rules", "rules");
     }
 
     private IActionResult Saved(PanelData data, string message, string? audit = null, string section = "look")

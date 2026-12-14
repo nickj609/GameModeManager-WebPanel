@@ -1,0 +1,239 @@
+@page "/skins"
+@model SkinsModel
+@{
+    ViewData["Title"] = SitePages.Title("skins", "Skins");
+    var picked = Model.Picked;
+    string Link(int weapon, string? team = null) => $"/skins?weapon={weapon}&team={team ?? Model.Side}";
+    string List(string? group, string? team = null) => $"/skins?team={team ?? Model.Side}{(group != null ? $"&group={group}" : null)}{(group == SkinsModel.Loadout && Model.Open != null ? $"&set={Model.Open.Id}" : null)}";
+}
+<div class="page-title skin-title">
+    @if (picked != null) { <a href="@List(Model.GroupOf(picked))">@T("All weapons")</a> }
+    <h1>@(picked?.Title ?? SitePages.Title("skins", T("Skins")))</h1>
+    @if (picked == null && Model.Shown != null)
+    {
+        <nav class="choices @(Model.OnLoadouts ? "narrow-only" : null)" aria-label="@T("Team")">
+            @foreach (var (team, label) in new[] { ("t", "T"), ("ct", "CT") })
+            {
+                <a href="@List(Model.OnLoadouts ? SkinsModel.Loadout : Model.Shown.Id, team)" class="@(Model.Side == team ? "on" : null)" aria-current="@(Model.Side == team ? "page" : null)">@label</a>
+            }
+        </nav>
+    }
+</div>
+@if (picked == null && SitePages.About("skins") is { Length: > 0 } about) { <p class="page-about">@about</p> }
+@if (Model.Sent != null) { <div class="banner ok" role="status"><svg class="ic" aria-hidden="true"><use href="#i-ok"/></svg><span>@Model.Sent</span></div> }
+@if (Model.Problem != null) { <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T(Model.Problem)</span></div> }
+@if (!Model.Offered)
+{
+    <p class="empty">@T("No connected server has skins right now.")</p>
+}
+else if (picked == null)
+{
+    if (Model.Shown != null)
+    {
+        <nav class="page-tabs" aria-label="@T("Skins")">
+            <a class="tab @(Model.OnLoadouts ? null : "on")" href="@List(null)" aria-current="@(Model.OnLoadouts ? null : "page")">@T("Weapons")</a>
+            <a class="tab @(Model.OnLoadouts ? "on" : null)" href="/skins?team=@Model.Side&amp;group=@SkinsModel.Loadout" aria-current="@(Model.OnLoadouts ? "page" : null)">@T("Loadouts")</a>
+        </nav>
+    }
+    if (Model.OnLoadouts)
+    {
+        var open = Model.Open;
+        var using_ = Model.Saved.FirstOrDefault(l => l.Same(Model.Now));
+        bool room = Model.Saved.Count < GmmPanel.Data.Loadouts.Max;
+        @* What's on now, then the saved ones: the open one's skins are below *@
+        <nav class="loadout-cards" aria-label="@T("Loadouts")">
+            @foreach (var (id, name, skins, used) in new[] { ((string?)null, T("On now"), Model.Now, false) }.Concat(Model.Saved.Select(l => ((string?)l.Id, l.Name, l.Skins, l == using_))))
+            {
+                <a class="loadout @(id == open?.Id ? "on" : null)" href="/skins?team=@Model.Side&amp;group=@SkinsModel.Loadout@(id != null ? $"&set={id}" : null)" aria-current="@(id == open?.Id ? "page" : null)">
+                    <span>@foreach (string face in SkinsModel.Faces(skins)) { <img src="@face" alt=""> }</span>
+                    <b>@name</b>
+                    <small>@(used ? T("In use") : F("Items: {0}", skins.Count))</small>
+                </a>
+            }
+        </nav>
+        @if (Model.OnProfile) { <p class="note">@T("Saved loadouts show on your public profile.") <a href="/u/@Model.Admin.SteamId#loadouts">@T("Open")</a></p> }
+        <form method="post" action="/skins?handler=Loadout" class="loadout-bar" asp-antiforgery="true">
+            <input type="hidden" name="id" value="@open?.Id">
+            <input type="hidden" name="team" value="@Model.Side">
+            <h2>@(open?.Name ?? T("On now"))</h2>
+            @if (open == null)
+            {
+                @if (using_ == null && Model.Now.Count > 0)
+                {
+                    <button type="submit" name="act" value="save" class="primary" disabled="@(!room)" title="@(room ? null : F("You can keep up to {0} loadouts.", GmmPanel.Data.Loadouts.Max))"
+                            data-ask="name" data-ask-title="@T("Save as loadout")" data-ask-label="@T("Loadout name")" data-ask-max="@GmmPanel.Data.Loadouts.MaxName" data-ask-yes="@T("Save")">@T("Save as loadout")</button>
+                }
+            }
+            else
+            {
+                @if (open != using_ && Model.NowSaved) { <button type="submit" name="act" value="apply" class="primary">@T("Apply")</button> }
+                else if (open != using_)
+                {
+                    <button type="submit" name="act" value="apply" class="primary" data-confirm-title="@F("Apply {0}?", open.Name)" data-confirm="@T("What you have on now isn't saved as a loadout.")"
+                            data-confirm-yes="@T("Apply")" data-confirm-also="@(room ? T("Save it first, then apply") : null)" data-confirm-also-name="keep">@T("Apply")</button>
+                }
+                <details class="loadout-more" id="loadout-more">
+                    <summary class="button" aria-label="@T("More")" title="@T("More")">⋯</summary>
+                    <div class="loadout-menu">
+                        <button type="submit" name="act" value="rename" data-ask="name" data-ask-title="@F("Rename {0}?", open.Name)" data-ask-label="@T("Loadout name")" data-ask-value="@open.Name" data-ask-max="@GmmPanel.Data.Loadouts.MaxName" data-ask-yes="@T("Rename")">@T("Rename")</button>
+                        @if (open != using_ && Model.Now.Count > 0)
+                        {
+                            <button type="submit" name="act" value="update" data-confirm-title="@F("Update {0}?", open.Name)" data-confirm="@T("It becomes what you have on now.")" data-confirm-yes="@T("Update")">@T("Update")</button>
+                        }
+                        <button type="submit" name="act" value="delete" class="danger" data-confirm-title="@F("Delete {0}?", open.Name)" data-confirm="@T("What you have on stays on.")" data-confirm-yes="@T("Delete")" data-confirm-danger="true">@T("Delete")</button>
+                    </div>
+                </details>
+            }
+        </form>
+        <div class="loadout-teams">
+            @foreach (var (team, label, other) in new[] { ("t", "T", "CT"), ("ct", "CT", "T") })
+            {
+                var weapons = open == null ? Model.Worn(team) : Model.Kept(team);
+                <section class="@(team == Model.Side ? "here" : null)" aria-label="@label">
+                    <form method="post" action="/skins?handler=Loadout" class="loadout-head" asp-antiforgery="true">
+                        <input type="hidden" name="team" value="@team">
+                        <h3>@label <small>@weapons.Count</small></h3>
+                        @if (open == null && weapons.Count > 0)
+                        {
+                            <button type="submit" name="act" value="copy" class="small" data-confirm-title="@F("Copy to {0}?", other)" data-confirm="@F("{0} gets the same skins. Weapons only {0} can buy stay as they are.", other)" data-confirm-yes="@T("Copy")">@F("Copy to {0}", other)</button>
+                            <button type="submit" name="act" value="reset" class="small" data-confirm-title="@F("Reset {0}?", label)" data-confirm="@T("Everything this team has on goes back to default.")" data-confirm-yes="@T("Reset")" data-confirm-danger="true">@T("Reset")</button>
+                        }
+                    </form>
+                    @if (weapons.Count == 0) { <p class="empty">@T("Nothing picked for this team yet.")</p> }
+                    <partial name="_SkinCards" model="@((weapons, team, open == null))" />
+                </section>
+            }
+        </div>
+    }
+    else if (Model.Shown is { } shown)
+    {
+        <nav class="skin-groups" aria-label="@T("Weapons")">
+            @foreach (var category in Model.Categories)
+            {
+                var face = category.Weapons.FirstOrDefault(w => Model.SideLook(w).On) ?? category.Weapons.FirstOrDefault();
+                string image = face == null ? "" : Model.SideLook(face) is { On: true, Image.Length: > 0 } has ? has.Image : face.Image;
+                <a class="skin-group @(category == shown ? "on" : null)" href="@List(category.Id)" aria-current="@(category == shown ? "page" : null)">
+                    <span>@if (image.Length > 0) { <img src="@image" alt=""> }</span>
+                    <b>@T(category.Title)</b>
+                    <small>@category.Weapons.Count</small>
+                </a>
+            }
+        </nav>
+        <partial name="_SkinCards" model="@((shown.Weapons, Model.Side, true))" />
+    }
+}
+else
+{
+    var now = Model.Current;
+    var mesh = GmmPanel.Data.Skins3d.For(picked.Id);
+    var worn = now.On ? Model.Finishes.FirstOrDefault(f => f.Paint == now.Paint) : null;
+    <form method="post" action="@Link(picked.Id)" class="skin-form" id="skin-form" asp-antiforgery="true" data-source="@GmmPanel.Data.Skins3d.Source" data-model="@mesh?.Name" data-cloth="@(picked.Kind == "gloves" ? "true" : null)">
+        <input type="hidden" name="weapon" value="@picked.Id">
+        <input type="hidden" name="side" value="@Model.Side">
+        <div class="skin-side">
+            @* What the picked skin looks like. The 3D view loads only when someone opens it (panel.js, skins3d.js) *@
+            <div class="skin-view">
+                <div class="skin-stage">
+                    <img id="skin-image" src="@(worn?.Image is { Length: > 0 } shown ? shown : picked.Image)" alt="">
+                    <div class="skin-3d" id="skin-3d" role="img" aria-label="@T("3D view: drag to turn")" hidden></div>
+                    @if (mesh != null)
+                    {
+                        <div class="choices skin-mode" id="skin-mode" role="group" aria-label="@T("View")" hidden>
+                            <button type="button" class="quiet on" data-mode="2d" aria-pressed="true">2D</button>
+                            <button type="button" class="quiet" data-mode="3d" aria-pressed="false">3D</button>
+                        </div>
+                        <p class="skin-note" id="skin-note" role="status" data-loading="@T("Loading")" data-none="@T("No 3D view for this skin.")" data-failed="@T("The 3D view didn't load.")" data-about="@T("Wear is approximate in 3D. Pattern, stickers and charms don't show.")"></p>
+                    }
+                </div>
+                <div class="skin-bar">
+                    <b id="skin-name">@(worn?.Name ?? T("Pick a skin"))</b>
+                    @if (picked.T.On || picked.Ct.On) { <button type="submit" name="remove" value="true" formnovalidate>@T("Remove")</button> }
+                    <button type="submit" class="primary">@T("Save")</button>
+                </div>
+            </div>
+            <div class="skin-options">
+                @if (picked.Kind == "agent")
+                {
+                    @* Each team has its own agents, so the other team is another list *@
+                    <input type="hidden" name="team" value="@Model.Side">
+                    <nav class="choices" aria-label="@T("Team")">
+                        @foreach (var (team, label) in new[] { ("t", "T"), ("ct", "CT") }) { <a href="@Link(picked.Id, team)" class="@(Model.Side == team ? "on" : null)" aria-current="@(Model.Side == team ? "page" : null)">@label</a> }
+                    </nav>
+                }
+                else
+                {
+                <div class="choices" role="radiogroup" aria-label="@T("Team")">
+                    @foreach (var (team, label, look) in new[] { ("both", T("Both teams"), picked.T == picked.Ct ? picked.T : null), ("t", "T", picked.T), ("ct", "CT", picked.Ct) })
+                    {
+                        <label><input type="radio" name="team" value="@team" checked="@(Model.Team == team)" data-paint="@(look is { On: true } ? look.Paint : null)" data-wear="@look?.Wear" data-seed="@look?.Seed" data-nametag="@look?.NameTag" data-stattrak="@(look?.StatTrak == true ? "true" : "")" data-stickers="@look?.Stickers" data-charm="@look?.Charm"><span>@label</span></label>
+                    }
+                </div>
+                }
+                <div class="skin-wear @(picked.Extra ? "gone" : null)">
+                    <label for="skin-wear">@T("Wear")</label><output id="skin-grade"></output>
+                    <input type="range" id="skin-slide" min="0" max="1" step="0.001" value="@now.Wear" aria-label="@T("Wear")" data-grades="@string.Join('|', SkinsModel.Grades.Select(T))" hidden>
+                    <input type="number" id="skin-wear" name="wear" min="0" max="1" step="any" value="@now.Wear">
+                </div>
+                <label class="@(picked.Extra ? "gone" : null)">@T("Pattern")<input type="number" name="seed" min="0" max="1000" step="1" value="@now.Seed"></label>
+                @if (picked.Kind != "gloves" && !picked.Extra)
+                {
+                    <label>@T("Name tag")<input type="text" name="nametag" maxlength="20" value="@now.NameTag"></label>
+                    <label class="check"><input type="checkbox" name="stattrak" value="true" checked="@now.StatTrak">StatTrak™</label>
+                }
+                @if (picked.Attaches)
+                {
+                    @* The slots are drawn by panel.js from what's in the two fields; a click opens the pop-up below *@
+                    <div class="skin-slots" id="skin-slots" data-url="/skins?handler=Extras" data-sticker="@T("Sticker")" data-charm="@T("Charm")">
+                        <input type="hidden" name="stickers" value="@SkinExtra.Values(now.On ? now.Stickers : null)" data-state="@(now.On ? now.Stickers : "[]")">
+                        <input type="hidden" name="charm" value="@(now.On ? SkinExtra.Charm(now.Charm)?.Value : "")" data-state="@(now.On ? now.Charm : "")">
+                        <div><span>@T("Stickers")</span><div>@for (int slot = 0; slot < 5; slot++) { <button type="button" class="slot" data-slot="@slot">+</button> }</div></div>
+                        <div><span>@T("Charm")</span><div><button type="button" class="slot" data-slot="charm">+</button></div></div>
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="skin-picks">
+        <input type="search" form="skin-search" class="map-filter" placeholder="@T("Search skins")" aria-label="@T("Search skins")" data-map-filter>
+        <div class="skin-grid" role="radiogroup" aria-label="@T("Skins")">
+            @foreach (var finish in Model.Finishes.Where(f => picked.Kind != "weapon" || f.Paint != 0))
+            {
+                <label class="skin" data-name="@finish.Name.ToLowerInvariant()">
+                    <input type="radio" name="paint" value="@finish.Paint" required checked="@(now.On && finish.Paint == now.Paint)" data-flags="@(mesh?.Paints.TryGetValue(finish.Paint.ToString(), out int flags) == true ? flags : null)">
+                    @if (finish.Image.Length > 0) { <img src="@finish.Image" alt="" loading="lazy"> }
+                    <b>@finish.Name</b>
+                </label>
+            }
+        </div>
+        </div>
+    </form>
+    @* The search box belongs to this empty form, so Enter there never saves a skin *@
+    <form id="skin-search" action="@Link(picked.Id)" hidden></form>
+    if (picked.Attaches)
+    {
+        <dialog class="dlg extra-dlg" id="extra-dlg" aria-labelledby="extra-title">
+            <div class="dlg-head" id="extra-title"></div>
+            <div class="extra-now" id="extra-now" hidden>
+                <img alt="">
+                <div data-for="sticker">
+                    @foreach (var (part, label, min, max, step) in new[] { (1, "Left / right", "-1", "1", "0.01"), (2, "Up / down", "-1", "1", "0.01"), (4, "Size", "0.1", "3", "0.05"), (5, "Rotation", "-180", "180", "1"), (3, "Wear", "0", "1", "0.01") })
+                    {
+                        <label><span>@T(label)</span><input type="range" min="@min" max="@max" step="@step" data-part="@part"><output></output></label>
+                    }
+                </div>
+                <div data-for="charm">
+                    @foreach (var (part, label, min, max, step) in new[] { (1, "Forward / back", "-20", "20", "0.1"), (2, "Left / right", "-20", "20", "0.1"), (3, "Up / down", "-20", "20", "0.1"), (4, "Pattern", "0", "100000", "1") })
+                    {
+                        <label><span>@T(label)</span><input type="range" min="@min" max="@max" step="@step" data-part="@part"><output></output></label>
+                    }
+                </div>
+            </div>
+            <div class="extra-search"><input type="search" id="extra-search" placeholder="@T("Search")" aria-label="@T("Search")" maxlength="60"></div>
+            <div class="extra-grid scroll" id="extra-grid" data-failed="@T("Couldn't load the list. Try again.")"></div>
+            <div class="details-links dlg-actions">
+                <button type="button" class="small" id="extra-remove">@T("Remove")</button>
+                <button type="button" class="small" id="extra-all">@T("Use in every slot")</button>
+                <button type="button" class="small primary" id="extra-done">@T("Done")</button>
+            </div>
+        </dialog>
+    }
+}

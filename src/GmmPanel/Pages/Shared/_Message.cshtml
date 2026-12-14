@@ -1,0 +1,20 @@
+@model GmmPanel.Pages.Message
+@* One message in a conversation: the writer's picture, then their name, when, and what they wrote *@
+<div class="msg">
+    <partial name="_Face" model="@((Model.SteamId, Model.Name))" />
+    <div class="msg-box">
+        <div class="msg-head">
+            @if (Model.Link) { <a href="/players/@Model.SteamId"><b>@Model.Name</b></a> } else { <b>@Model.Name</b> }
+            <span class="time" title="@Format.Time(Model.At)">@Format.Ago(Model.At)</span>
+            @if (Model.Tag != null) { <span class="ind @Model.TagClass">@Model.Tag</span> }
+            @if (Model.Delete is { } delete)
+            {
+                <form hx-post="@delete.Url" hx-target="#toasts" hx-swap="beforeend">
+                    <input type="hidden" name="id" value="@delete.Id">
+                    <button type="submit" class="small quiet" title="Delete this note" data-confirm="The note is deleted." data-confirm-title="Delete it?" data-confirm-yes="Delete" data-confirm-danger="true">Delete</button>
+                </form>
+            }
+        </div>
+        <div class="msg-text">@Model.Text</div>
+    </div>
+</div>

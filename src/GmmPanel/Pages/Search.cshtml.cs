@@ -42,7 +42,7 @@ public class SearchModel : PanelPage
         Access access = await AccessAsync(server);
 
         // Pages
-        var pages = new List<Hit> { new("/", "Servers", "Page", "list") };
+        var pages = new List<Hit> { new("/", SitePages.Label(_store.Current, "servers"), "Page", "list") };
         if (access.IsStaff && server != null)
         {
             if (access.CanManage) pages.Add(new($"/servers/{Uri.EscapeDataString(server)}", "Manage Game", $"Page · {server}", "crosshair"));
@@ -51,7 +51,13 @@ public class SearchModel : PanelPage
             pages.Add(new("/moderate", "Moderate", "Bans, mutes, appeals, reports, chat, admins", "ban"));
         }
         if (_data.Offers("simpleadmin", "bans")) pages.Add(new("/stats?show=bans", "Bans", "Page", "gavel"));
-        if (_store.Current.Servers.Count > 0 && Features.On(_store.Current, "playtime")) pages.Add(new("/stats", "Stats", "Page", "stats"));
+        if (_store.Current.Servers.Count > 0 && Features.On(_store.Current, "playtime")) pages.Add(new("/stats", SitePages.Label(_store.Current, "stats"), "Page", "stats"));
+        if (Viewer != null && FeatureOn("skins")) pages.Add(new("/skins", SitePages.Label(_store.Current, "skins"), "Page", "star"));
+        if (Viewer != null && FeatureOn("store")) pages.Add(new("/store", SitePages.Label(_store.Current, "store"), "Page", "store"));
+        if (VipModel.Offered(_store.Current)) pages.Add(new("/vip", SitePages.Label(_store.Current, "vip"), "Page", "trophy"));
+        foreach (string id in new[] { "report", "rules", "privacy" })
+            if (SitePages.Find(id) is { } page && (id != "report" || Viewer != null) && SitePages.On(_store.Current, page))
+                pages.Add(new(page.Path, SitePages.Label(_store.Current, id), "Page", page.Icon));
         if (Viewer != null) pages.Add(new("/profile", "My profile", "Appeals, reports, Discord", "teamplayer"));
         if (Viewer?.IsPanelAdmin == true)
         {

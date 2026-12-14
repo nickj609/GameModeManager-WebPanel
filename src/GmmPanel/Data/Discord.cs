@@ -164,7 +164,7 @@ public sealed class Discord
             map = info?.DefaultMap is { Length: > 0 } first ? first : info?.Maps.FirstOrDefault(m => Pictures?.UrlFor(m) != null);
         }
         bool now = name is "change_map" or "change_mode";
-        // Bans, mutes, gags and warns go through CS2-SimpleAdmin and count on every server: no server name or page.
+        // Bans, mutes, gags and warns (CS2-SimpleAdmin) and VIPs count on every server: no server name or page.
         // A kick or slay is on this server.
         bool everywhere = name == "moderate" && args.GetValueOrDefault("action") is not ("kick" or "slay");
         Post(new Card(title, Accent())
@@ -287,7 +287,8 @@ public sealed class Discord
                 {
                     "ban" => "Player banned", "unban" => "Player unbanned", "mute" => "Player muted", "unmute" => "Player unmuted",
                     "gag" => "Player gagged", "ungag" => "Player ungagged", "silence" => "Player silenced", "unsilence" => "Player unsilenced",
-                    "kick" => "Player kicked", "warn" => "Player warned", "slay" => "Player slain", _ => AuditText.Describe(what).Title
+                    "kick" => "Player kicked", "warn" => "Player warned", "slay" => "Player slain",
+                    "addvip" => "VIP added", "removevip" => "VIP removed", "setgroup" => "VIP group changed", "settime" => "VIP length changed", _ => AuditText.Describe(what).Title
                 };
                 string? id = Get("steamid");
                 string? player = Get("name") is { Length: > 0 } typed ? typed : id == null ? null : _services.GetService<SteamProfile>()?.KnownName(id) ?? id;

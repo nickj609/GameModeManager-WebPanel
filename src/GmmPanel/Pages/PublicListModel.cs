@@ -36,12 +36,15 @@ public abstract class PublicListModel : PanelPage
         : Lists.FirstOrDefault(Offered) is { Id: not null } first ? first : Lists[0];
 
     // A plugin's list when a connected server has it; the panel's own ("panel") always
-    public bool Offered((string Id, string Source, string List, string Label) list) => list.Source == PanelSource ? PanelListsOn : _data.Offers(list.Source, list.List);
+    public virtual bool Offered((string Id, string Source, string List, string Label) list) => list.Source == PanelSource ? PanelListsOn : _data.Offers(list.Source, list.List);
     protected virtual bool PanelListsOn => true;
     public const string PanelSource = "panel";
 
     // A list the panel keeps itself (Stats: play time from player history), one page of it
     protected virtual DataPage? PanelList(string list, string search, int page) => null;
+
+    // A list with its own reader (Stats: K4-System's ranks), or null to read it as the rest
+    protected virtual Task<CommandResult?> OwnListAsync(string search, int page) => Task.FromResult<CommandResult?>(null);
 
     // Bans and mutes (the rest are the boards)
     public bool ShowsBans => Current.Source == "simpleadmin";
@@ -69,7 +72,7 @@ public abstract class PublicListModel : PanelPage
         if (search.Length > 64 || search.Any(c => c is '"' or ';' or '\\' || char.IsControl(c)))
             search = "";
         int number = Math.Clamp(PageNumber, 1, 10000);
-        Result = Current.Source == PanelSource
+        Result = await OwnListAsync(search, number) is { } ranks ? ranks : Current.Source == PanelSource
             ? PanelList(Current.List, search, number) is { } own ? new CommandResult(true, "", Data: own) : new CommandResult(false, "That list isn't offered.")
             : await _data.PublicAsync(Current.Source, Current.List, number, search, Current.Source == "simpleadmin" ? "all" : "");
         await PicturesAsync();

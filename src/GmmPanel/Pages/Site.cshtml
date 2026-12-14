@@ -5,7 +5,7 @@
     var look = Model.Look;
 }
 @* The panel admins' settings: the site's look, pictures, links and features for everyone, then the panel itself (admins,
-   permissions, servers, Discord, retention, backup). Each person's own theme and motion are in the account menu. *@
+   permissions, servers, Discord, retention, backup). Each person's own theme is in the header, and motion in the background menu. *@
 <div class="page-title">
     <div class="eyebrow">Panel</div>
     <h1>Site settings</h1>
@@ -44,7 +44,7 @@
 <div class="tab-body" data-tabkey="gmm.tab.site">
     <div class="manage">
         <nav class="rail" aria-label="Sections">
-            @foreach (var group in SiteModel.Sections.GroupBy(s => s.Group))
+            @foreach (var group in SiteModel.Sections.Where(s => s.Id != "widget" || Model.FeatureOn("widget")).GroupBy(s => s.Group))
             {
                 <div class="rail-group">@group.Key</div>
                 @foreach (var s in group)
@@ -54,7 +54,7 @@
             }
         </nav>
         <div class="panes">
-<section class="pane" data-pane="look"><div class="pane-head"><span class="crumb">Look</span><h2>Site look</h2></div>
+<section class="pane" data-pane="look"><div class="pane-head"><span class="crumb">Site</span><h2>Appearance</h2></div>
 <form method="post" asp-page-handler="Site" enctype="multipart/form-data" class="site-form">
     <div class="site-grid">
         <label>Site name <small>The tab title, and the logo when there's no picture</small><input type="text" name="name" maxlength="40" value="@look.Name" placeholder="GameModeManager Panel"></label>
@@ -104,7 +104,7 @@
     <div class="group-title">Every page</div>
     <div class="site-grid colours">
         <label>Theme <small>Each person can pick their own</small><select name="theme">
-            @foreach (var (value, text) in new[] { ("dark", "Dark"), ("light", "Light"), ("auto", "Follow each visitor's device") })
+            @foreach (var (value, text) in new[] { ("auto", "System"), ("dark", "Dark"), ("light", "Light") })
             { <option value="@value" selected="@(SiteLook.ThemeOf(look.Theme) == value)">@text</option> }
         </select></label>
         <label>Corner rounding <small>0 (square) to 16</small><input type="range" name="radius" min="0" max="16" value="@look.Radius"></label>
@@ -188,7 +188,7 @@
     </div>
 }
 </section>
-<section class="pane" data-pane="maps"><div class="pane-head"><span class="crumb">Pictures</span><h2>Map pictures</h2></div>
+<section class="pane" data-pane="maps"><div class="pane-head"><span class="crumb">Pictures</span><h2>Maps</h2></div>
 <p class="note">Square pictures for the server cards, named after the map, up to 2 MB.</p>
 <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="mod-form">
     <input type="hidden" name="kind" value="map">
@@ -220,7 +220,7 @@
 </div>
 
 </section>
-<section class="pane" data-pane="links"><div class="pane-head"><span class="crumb">Look</span><h2>Social links</h2></div>
+<section class="pane" data-pane="links"><div class="pane-head"><span class="crumb">Site</span><h2>Social</h2></div>
 <p class="note">Icons in the footer and at the top of the phone menu. They open in a new tab.</p>
 @for (int i = 0; i < Model.Links.Count; i++)
 {
@@ -260,13 +260,80 @@
 
 @* The status widget and the JSON, for the community's website or a Discord bot *@
 </section>
-<section class="pane" data-pane="menu"><div class="pane-head"><span class="crumb">Look</span><h2>Menu links</h2></div>
-<p class="note">Text links in the header, like Skins or VIP. One or two show beside the pages; three or more go in one menu.</p>
+<section class="pane" data-pane="pages"><div class="pane-head"><span class="crumb">Site</span><h2>Pages</h2></div>
+<p class="note">Each page's name, address, title and text, and where it's linked. What you type shows as it is in every language; empty keeps the panel's own words.</p>
+@foreach (var entry in SitePages.All)
+{
+    var own = Model.Data.Pages.GetValueOrDefault(entry.Id) ?? new PageName();
+    bool off = entry.Feature != null && !Model.FeatureOn(entry.Feature);
+    bool header = SitePages.InHeader(Model.Data, entry), footer = SitePages.InFooter(Model.Data, entry);
+    string places = header && footer ? "header and footer" : header ? "header" : footer ? "footer" : "not linked";
+    if (own.NewTab) places += " · new tab";
+    <div class="row">
+        <span class="label">@(own.Label.Length > 0 ? own.Label : entry.Label) <small>@SitePages.Href(Model.Data, entry.Id)@(own.Label.Length > 0 && own.Label != entry.Label ? $" · {entry.Label}" : "") · @(off ? "off in Features" : !SitePages.On(Model.Data, entry) ? "empty, so hidden" : places)</small></span>
+        @if (SitePages.On(Model.Data, entry)) { <a class="button plugin-act" href="@SitePages.Href(Model.Data, entry.Id)" target="_blank" rel="noopener" title="Open in a new tab" aria-label="Open @entry.Label in a new tab"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg></a> }
+        <button type="button" class="plugin-act" data-dlg="page-dlg-@entry.Id" title="Edit" aria-label="Edit @entry.Label"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
+        <dialog class="dlg details-dlg ticket-dlg page-dlg" id="page-dlg-@entry.Id" aria-labelledby="page-dlg-@entry.Id-title">
+            <div class="dlg-head details-head"><span id="page-dlg-@entry.Id-title">@entry.Label</span></div>
+            <form method="post" asp-page-handler="Page" class="ticket-section site-grid menu-link-form" id="page-form-@entry.Id">
+                <input type="hidden" name="id" value="@entry.Id">
+                <label>Name <small>Empty for @entry.Label</small><input type="text" name="label" maxlength="20" value="@own.Label" placeholder="@entry.Label"></label>
+                @if (entry.Path != "/")
+                {
+                    <label>Address <small>Empty to match the name</small><input type="text" name="slug" maxlength="@(SitePages.MaxSlug + 1)" value="@(own.Slug == SitePages.SlugOf(own.Label) ? "" : own.Slug)" placeholder="@SitePages.Href(Model.Data, entry.Id)" spellcheck="false" autocapitalize="off"></label>
+                }
+                <label class="wide">Title <small>At the top of the page; empty to match the name</small><input type="text" name="title" maxlength="60" value="@own.Title" placeholder="@own.Label"></label>
+                <label class="wide">Description <small>Under the title and in link previews</small><textarea name="about" rows="2" maxlength="300">@own.About</textarea></label>
+                <div class="wide checks" role="group" aria-label="Show in"><span>Show in</span>
+                    <label class="check"><input type="checkbox" name="header" value="true" checked="@header"> Header</label>
+                    <label class="check"><input type="checkbox" name="footer" value="true" checked="@footer"> Footer</label>
+                    <label class="check"><input type="checkbox" name="newTab" value="true" checked="@own.NewTab"> Open in a new tab</label>
+                </div>
+                @if (entry.Id == "rules")
+                {
+                    <label class="wide">Rules <small>One per line; <code>## </code> starts a section. Empty hides the page</small>
+                        <textarea name="text" id="rules-text" rows="12" maxlength="@SiteModel.MaxRules" spellcheck="true" placeholder="## General&#10;[heart] Be respectful to other players.&#10;[ban] No cheats, scripts or exploits.&#10;## Chat&#10;No spam or advertising.">@Model.Store.Rules</textarea></label>
+                }
+                @if (entry.Id == "vip")
+                {
+                    <label class="wide">Tiers <small><code>## Name | price | description</code> starts a tier, then a perk per line: <code>Perk | explanation</code></small>
+                        <textarea name="text" id="vip-text" rows="12" maxlength="@SiteModel.MaxRules" spellcheck="true" placeholder="## Tier 1 | $5 a month&#10;Reserved slot | Join when the server is full&#10;Chat tag&#10;## Tier 2 | $10 a month&#10;Everything in Tier 1&#10;Extra health | 110 HP each round">@Model.Store.VipPerks</textarea></label>
+                }
+                @if (entry.Id == "privacy")
+                {
+                    <label class="wide">Your own text <small><code>## </code> starts a section. It goes above what the panel writes from your settings</small>
+                        <textarea name="text" id="privacy-text" rows="8" maxlength="@SiteModel.MaxRules" spellcheck="true">@Model.Store.PrivacyText</textarea></label>
+                }
+                @if (entry.Id is "rules" or "vip")
+                {
+                    <div class="wide icon-picks" role="group" aria-label="Icons"><small>Icon for the line you're on</small>
+                        @foreach (string icon in VipModel.Icons) { <button type="button" class="quiet" data-insert-icon="@icon" data-into="@(entry.Id)-text" title="@icon" aria-label="@icon"><svg class="ic" aria-hidden="true"><use href="#i-@icon"/></svg></button> }
+                    </div>
+                }
+                @if (entry.Id == "vip")
+                {
+                    <label class="wide">Payment link <small>For tiers without their own; a line with only an https:// address is that tier's</small>
+                        <input type="url" name="link" value="@Model.Store.VipLink" maxlength="300" placeholder="https://example.com/pay"></label>
+                    <p class="wide note">List tiers from lowest to highest and name them as VIPCore's groups: VIPs see which is theirs, and Upgrade or Downgrade on the others. Any payment site works. The panel takes no payments: buyers include their SteamID, and you add them under <b>Admin → VIPs</b>.</p>
+                }
+                @if (entry.Id is "rules" or "vip" or "privacy") { <p class="wide note">Markdown works: <code>**bold**</code>, <code>*italic*</code>, <code>[text](https://link)</code>.</p> }
+            </form>
+            <div class="details-links">
+                @if (SitePages.On(Model.Data, entry)) { <a class="button small" href="@SitePages.Href(Model.Data, entry.Id)" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg>Open page</a> }
+                <button type="button" class="small dlg-cancel" data-dlg-close>Cancel</button>
+                <button type="submit" class="small primary" form="page-form-@entry.Id">Save</button>
+            </div>
+        </dialog>
+    </div>
+}
+</section>
+<section class="pane" data-pane="menu"><div class="pane-head"><span class="crumb">Site</span><h2>Menu</h2></div>
+<p class="note">Your own links in the header. One or two show beside the pages; three or more go in one menu. The panel's own pages are under <b>Pages</b>.</p>
 @for (int m = 0; m < Model.Data.MenuLinks.Count; m++)
 {
     var item = Model.Data.MenuLinks[m];
     <div class="row">
-        <span class="label">@item.Label <small>@item.Url@(item.NewTab ? " · new tab" : "")</small></span>
+        <span class="label">@item.Label <small>@item.Url@(item.NewTab ? " · new tab" : "")@(!SitePages.Offered(Model.Data, item.Url) ? " · that page is off, so hidden" : SitePages.Doubled(Model.Data, item.Url) ? " · already in the header, so hidden" : "")</small></span>
         <button type="button" class="plugin-act" data-dlg="menu-dlg-@m" title="Edit" aria-label="Edit"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
         <dialog class="dlg details-dlg ticket-dlg" id="menu-dlg-@m" aria-labelledby="menu-dlg-@m-title">
             <div class="dlg-head details-head"><span id="menu-dlg-@m-title">@item.Label</span></div>
@@ -306,15 +373,7 @@
 </form>
 <p class="note">Used when there are three or more links, on narrow screens, and in the phone menu.</p>
 </section>
-<section class="pane" data-pane="rules"><div class="pane-head"><span class="crumb">Features</span><h2>Rules</h2></div>
-<p class="note">One rule per line; <code>## </code> starts a section. Markdown works: <code>**bold**</code>, <code>*italic*</code>, <code>[text](https://link)</code>. Leave it empty to hide the <a href="/rules">Rules</a> page.</p>
-<form method="post" asp-page-handler="Rules" class="site-form">
-    <div class="site-grid"><label class="wide">Rules <small>Up to @SiteModel.MaxRules.ToString("N0") characters</small>
-        <textarea name="rules" rows="14" maxlength="@SiteModel.MaxRules" spellcheck="true" placeholder="## General&#10;Be respectful to other players.&#10;No cheats, scripts or exploits.&#10;## Chat&#10;No spam or advertising.">@Model.Store.Rules</textarea></label></div>
-    <div class="buttons"><button type="submit" class="primary">Save rules</button></div>
-</form>
-</section>
-<section class="pane" data-pane="widget"><div class="pane-head"><span class="crumb">Features</span><h2>Status widget</h2></div>
+<section class="pane" data-pane="widget"><div class="pane-head"><span class="crumb">Site</span><h2>Widget</h2></div>
 <p class="note">A server card for your website, updated every minute. <code>/status.json</code> has every server's status for bots.</p>
 @{ string origin = $"{Request.Scheme}://{Request.Host}"; }
 @{ int n = 0; }
@@ -345,7 +404,7 @@
 
 @* Features: the panel's own pages and parts; off hides them everywhere *@
 </section>
-<section class="pane" data-pane="integrations"><div class="pane-head"><span class="crumb">Features</span><h2>Features</h2></div>
+<section class="pane" data-pane="integrations"><div class="pane-head"><span class="crumb">Site</span><h2>Features</h2></div>
 <p class="note">Turn off what you don't use: its pages and buttons disappear, and its data is kept.</p>
 <form method="post" asp-page-handler="Integrations" class="site-form">
     <div class="site-grid">
@@ -363,7 +422,7 @@
 @foreach (AdminEntry admin in Model.Data.Admins.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase))
 {
     <div class="row">
-        <span class="label">@admin.Name <small><a href="https://steamcommunity.com/profiles/@admin.SteamId" target="_blank" rel="noopener noreferrer">@admin.SteamId</a> · @(admin.Servers.Count == 0 ? "every server" : string.Join(", ", admin.Servers))</small></span>
+        <span class="label">@admin.Name <small><a href="/players/@admin.SteamId">@admin.SteamId</a> · @(admin.Servers.Count == 0 ? "every server" : string.Join(", ", admin.Servers))</small></span>
         @if (admin.SteamId == Model.Admin.SteamId)
         {
             <span class="state on">You</span>

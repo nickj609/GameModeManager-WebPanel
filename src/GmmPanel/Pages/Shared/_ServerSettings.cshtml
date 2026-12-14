@@ -1,0 +1,43 @@
+@model ServerModel
+@{
+    // Hostname, team names and the address: on Overview, and on the Admin page for someone without an Overview. Connecting is in
+    // the banner above
+    ServerView view = Model.View;
+    StatusSnapshot s = view.Status!;
+    string post = $"/servers/{Uri.EscapeDataString(view.Name)}?handler=Command";
+    string disabled = view.Online && s.Server != null && Model.Access.Has(PanelPermissions.Need("server")) ? "" : "disabled";
+    const string Outdated = "This server's GameModeManager is older than the panel: update it to see this.";
+}
+@if (s.Server == null)
+{
+    <div class="empty">@Outdated</div>
+}
+else
+{
+    <p class="note">Lasts until the server restarts or a cfg changes it.</p>
+    <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
+        <div class="row stack">
+            <span class="label">Hostname <small>The name in the server browser</small></span>
+            <input type="text" name="value" value="@s.Server.Hostname" maxlength="64" required aria-label="Hostname" @disabled>
+            <button type="submit" name="command" value="set_hostname" @disabled>Set</button>
+        </div>
+    </form>
+    @foreach (var team in new[] { (Key: "ct", Label: "CT team name", Value: s.Server.TeamCt), (Key: "t", Label: "T team name", Value: s.Server.TeamT) })
+    {
+        <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
+            <input type="hidden" name="team" value="@team.Key">
+            <div class="row stack">
+                <span class="label">@team.Label <small>@(team.Key == "ct" ? "mp_teamname_1" : "mp_teamname_2"). Empty shows the default</small></span>
+                <input type="text" name="value" value="@team.Value" maxlength="32" aria-label="@team.Label" placeholder="@(team.Key == "ct" ? "Counter-Terrorists" : "Terrorists")" @disabled>
+                <button type="submit" name="command" value="set_teamname" @disabled>Set</button>
+            </div>
+        </form>
+    }
+    <div class="row">
+        <span class="label">Connect address <small>@(view.ConnectAddress == null ? "Set Panel.PublicAddress in GameModeManager.json" : s.Server.Address == null ? "Guessed; set Panel.PublicAddress if it's wrong" : "What players type after connect")</small></span>
+        @if (view.ConnectAddress != null)
+        {
+            <button type="button" class="addr-copy" data-copy-text="@view.ConnectAddress" title="@F("Copy {0}: paste it after connect in the game's console", view.ConnectAddress)"><code class="addr">@view.ConnectAddress</code><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
+        }
+    </div>
+}

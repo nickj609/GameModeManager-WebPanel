@@ -8,7 +8,8 @@ namespace GmmPanel.Data;
 
 // A signed-in person's own notices, for the bell: a new ban, mute, gag or warning (from CS2-SimpleAdmin's records, however
 // it was given), one that ended or was lifted, a new role (or losing one), an appeal or report answered, and a kick
-// done through the panel (a kick in game leaves no record the panel can read). Checked when they open a page, at most every
+// done through the panel (a kick in game leaves no record the panel can read). Also a new VIP, one that ends soon or ended, a
+// higher rank, missions finished, a Store item that runs out soon, and a staff comment on what they wrote. Checked when they open a page, at most every
 // 2 minutes; the first check only notes where things stand, so nobody gets a pile of old news. data/notices.json.
 public sealed class Notices
 {
@@ -20,9 +21,17 @@ public sealed class Notices
     private readonly Dictionary<string, Person> _people;
     private readonly PublicData _data;
     private readonly Tickets _tickets;
+    private readonly PanelStore _store;
+    private readonly Vips _vips;
+    private readonly Ranks _ranks;
+    private readonly Stores _stores;
 
-    public Notices(PanelStore store, PublicData data, Tickets tickets)
+    public Notices(PanelStore store, PublicData data, Tickets tickets, Vips vips, Ranks ranks, Stores stores)
     {
+        _store = store;
+        _vips = vips;
+        _ranks = ranks;
+        _stores = stores;
         _path = Path.Combine(store.DataDirectory, "notices.json");
         _data = data;
         _tickets = tickets;
@@ -34,24 +43,39 @@ public sealed class Notices
         public DateTimeOffset? Checked { get; set; }
         public string Role { get; set; } = "";
         public Dictionary<string, string> Records { get; set; } = new();   // "bans|MUTE|<created>|<reason>" -> status
+        // Null until first read, which only notes where things stand
+        public Dictionary<string, KnownVip>? Vips { get; set; }   // By group
+        public int? Rank { get; set; }                             // Its number on the ladder, higher is better
+        public HashSet<string>? Missions { get; set; }             // Finished ones
+        public HashSet<string> Expiring { get; set; } = new();     // Store items they were told about: "<id>|<end>"
+        public DateTimeOffset? StoreChecked { get; set; }
         public List<Notice> Items { get; set; } = new();
     }
 
-    // Kind: ban, mute, warn, ended, role, ticket, kick. Text is in English and translated when shown (T), with Value
+    public sealed class KnownVip
+    {
+        public DateTimeOffset? Ends { get; set; }
+        public bool Told { get; set; }   // That it ends soon
+    }
+
+    // Kind: ban, mute, warn, ended, role, ticket, kick, vip, vipend, rank, mission, store. Text is in English and translated when shown (T), with Value
     // filled into its {0}.
     public sealed record Notice(string Id, DateTimeOffset At, string Kind, string Text, string Value, string Link, bool Read);
 
     public List<Notice> For(string steamId)
     {
         lock (_lock)
-            return _people.TryGetValue(steamId, out Person? p) ? p.Items.OrderByDescending(n => n.At).ToList() : new();
+            return _people.TryGetValue(steamId, out Person? p) ? p.Items.Where(Offered).OrderByDescending(n => n.At).ToList() : new();
     }
 
     public int Unread(string steamId)
     {
         lock (_lock)
-            return _people.TryGetValue(steamId, out Person? p) ? p.Items.Count(n => !n.Read) : 0;
+            return _people.TryGetValue(steamId, out Person? p) ? p.Items.Where(Offered).Count(n => !n.Read) : 0;
     }
+
+    // What a switched-off feature said stays out of the bell until it's back on
+    private bool Offered(Notice n) => n.Kind switch { "vip" or "vipend" => Features.On(_store.Current, "vip"), "rank" or "mission" => Features.On(_store.Current, "ranks"), "store" => Features.On(_store.Current, "store"), _ => true };
 
     public void MarkRead(string steamId)
     {
@@ -117,8 +141,34 @@ public sealed class Notices
             }
         }
 
+        // These read nothing while their feature is off
+        var vips = await _vips.OfAsync(user);
+        Ranks.Standing? rank = await _ranks.OfAsync(user.SteamId);
+        var missions = rank is { HasMissions: true } ? (await _ranks.MissionsAsync(user.SteamId)).Where(m => m.Done).ToList() : null;
+        var expiring = await ExpiringAsync(user, p);
+
         lock (_lock)
         {
+            CheckVips(p, vips);
+            if (int.TryParse(rank?.Number, out int number))
+            {
+                if (p.Rank is { } had && number > had)
+                    Push(p, "rank", "You ranked up to {0}.", rank!.Rank, "/profile");
+                p.Rank = number;
+            }
+            if (missions != null)
+            {
+                // Not by its words, which are in the language the page was read in
+                var done = missions.Select(m => (Mission: m, Key: $"{m.Difficulty}|{m.Target}|{m.Reward}|{m.Icon}|{m.Ends?.ToUnixTimeSeconds()}")).ToList();
+                if (p.Missions != null)
+                    foreach (var (mission, _) in done.Where(d => !p.Missions.Contains(d.Key)))
+                        Push(p, "mission", "Mission done: {0}", mission.Text, "/profile#missions");
+                p.Missions = done.Select(d => d.Key).ToHashSet();
+            }
+            foreach (var (key, name) in expiring)
+                if (p.Expiring.Add(key))
+                    Push(p, "store", "{0} from the store runs out soon.", name, "/store?show=mine");
+
             if (!first)
             {
                 foreach (var (key, r) in records)
@@ -152,10 +202,63 @@ public sealed class Notices
                     Push(p, "ticket", t.Kind == "appeal"
                         ? (t.Status == "ACCEPTED" ? "Your appeal was accepted." : "Your appeal was rejected.")
                         : "Your report was answered.", "", "/profile#tickets");
+            // A comment staff left on one for them to see, unless it came with the answer
+            if (!first)
+                foreach (var t in _tickets.By(user.SteamId).Where(t => t.SteamId == user.SteamId && !(t.HandledAt > since) && t.Comments.Any(c => c.Public && c.SteamId != user.SteamId && c.At > since)))
+                    Push(p, "ticket", t.Kind == "appeal" ? "Staff commented on your appeal." : "Staff commented on your report.", "", "/profile#tickets");
 
             p.Checked = DateTimeOffset.UtcNow;
             Save();
         }
+    }
+
+    // A server that's off can't say, so one that isn't reported is kept until its end has passed
+    private static void CheckVips(Person p, List<(Vips.Vip Vip, List<string> Servers)> now)
+    {
+        bool first = p.Vips == null;
+        var known = p.Vips ??= new();
+        foreach (var group in now.GroupBy(v => v.Vip.Group, StringComparer.OrdinalIgnoreCase))
+        {
+            // The longest, when servers differ
+            DateTimeOffset? ends = group.Any(v => v.Vip.Ends == null) ? null : group.Max(v => v.Vip.Ends);
+            if (!known.TryGetValue(group.Key, out KnownVip? had))
+            {
+                known[group.Key] = had = new KnownVip { Ends = ends };
+                if (!first)
+                    Push(p, "vip", "You're now {0} VIP.", group.Key, "/profile");
+            }
+            else if (had.Ends != ends)
+            {
+                if (had.Ends is { } before && (ends == null || ends > before))
+                    Push(p, "vip", "Your {0} VIP was extended.", group.Key, "/profile");
+                known[group.Key] = had = new KnownVip { Ends = ends };
+            }
+            if (!had.Told && ends is { } end && end - DateTimeOffset.UtcNow < TimeSpan.FromDays(3))
+            {
+                had.Told = true;
+                Push(p, "vipend", "Your {0} VIP ends soon.", group.Key, "/profile");
+            }
+        }
+        foreach (string gone in known.Where(v => v.Value.Ends <= DateTimeOffset.UtcNow).Select(v => v.Key).ToList())
+        {
+            known.Remove(gone);
+            Push(p, "vipend", "Your {0} VIP has ended.", gone, "/profile");
+        }
+    }
+
+    // Their Store items with under a day left, read at most once an hour
+    private async Task<List<(string Key, string Name)>> ExpiringAsync(PanelUser user, Person p)
+    {
+        if (!Features.On(_store.Current, "store") || DateTimeOffset.UtcNow - p.StoreChecked < TimeSpan.FromHours(1))
+            return new();
+        p.StoreChecked = DateTimeOffset.UtcNow;
+        var found = new List<(string, string)>();
+        long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        foreach (string server in _stores.Servers(user))
+            foreach (var row in (await _stores.ReadAsync(user, server)).Data?.Rows.Skip(1) ?? Enumerable.Empty<Dictionary<string, string?>>())
+                if (row.GetValueOrDefault("owned") is { Length: > 0 } && long.TryParse(row.GetValueOrDefault("until"), out long until) && until > now && until - now < 86400)
+                    found.Add(($"{row.GetValueOrDefault("id")}|{until}", row.GetValueOrDefault("name") ?? ""));
+        return found;
     }
 
     private static void Push(Person p, string kind, string text, string value, string link)

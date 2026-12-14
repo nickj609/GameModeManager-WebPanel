@@ -1,20 +1,39 @@
 @model StatsModel
+@inject PanelStore PanelData
 @* A public page: its lists as tabs (only those a server can fill), a search, and the table (refreshed by htmx when searching
-   or paging) *@
+   or paging). Lists under one tab are picked beside the search *@
 @{
-    var shown = Model.Lists.Where(Model.Offered).ToList();
+    var tabs = Model.Lists.Where(Model.Offered).GroupBy(StatsModel.Tab).ToList();
+    var under = tabs.FirstOrDefault(t => t.Key == StatsModel.Tab(Model.Current))?.ToList() ?? new();
 }
 <div class="page-title">
-    <div class="eyebrow">@T("Stats")</div>
-    <h1>@T(Model.ShowsBans ? "Bans and mutes" : "Leaderboards")</h1>
-    <p>@T(Model.Note)</p>
+    <div class="eyebrow">@SitePages.Label(PanelData.Current, "stats")</div>
+    <h1>@(Model.ShowsBans ? T("Bans and mutes") : SitePages.Title("stats", T("Leaderboards")))</h1>
+    <p>@(Model.ShowsBans ? T(Model.Note) : SitePages.About("stats", T(Model.Note)))</p>
 </div>
-@if (shown.Count > 1)
+@if (tabs.Count > 1)
 {
-    <nav class="seg public-tabs" aria-label="Lists">
-        @foreach (var list in shown)
+    string now = StatsModel.Tab(Model.Current);
+    <nav class="page-tabs pick-tabs" aria-label="@T("Stats")">
+        @foreach (var tab in tabs)
         {
-            <a href="@Model.ListUrl(list.Id, 1, "")" class="@(list.Id == Model.Current.Id ? "on" : "")">@T(list.Label)</a>
+            <a href="@Model.ListUrl(tab.First().Id, 1, "")" class="tab @(tab.Key == now ? "on" : null)" aria-current="@(tab.Key == now ? "page" : null)">@T(tab.Key)</a>
+        }
+    </nav>
+    @* The same on phones; the lists under one stay buttons, as there are three at most *@
+    <form method="get" action="@Model.Path" class="tab-pick">
+        <select name="show" aria-label="@T("Stats")" autocomplete="off" data-autosubmit>
+            @foreach (var tab in tabs) { <option value="@tab.First().Id" selected="@(tab.Key == now)">@T(tab.Key)</option> }
+        </select>
+    </form>
+}
+<div class="public-tools">
+@if (under.Count > 1)
+{
+    <nav class="seg" aria-label="@T(StatsModel.Tab(Model.Current))">
+        @foreach (var list in under)
+        {
+            <a href="@Model.ListUrl(list.Id, 1)" class="@(list.Id == Model.Current.Id ? "on" : "")">@T(list.Label)</a>
         }
     </nav>
 }
@@ -23,6 +42,7 @@
     <span class="mod-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
         <input type="search" name="q" value="@Model.Search" maxlength="64" placeholder="@(Model.Current.Id == "maps" ? T("Map name") : T("Name or SteamID64"))" aria-label="@T("Search")"></span>
 </form>
+</div>
 <div id="public-list">
     <partial name="_PublicTable" model="Model" />
 </div>
@@ -31,7 +51,7 @@
     <div class="dlg-head details-head"><span id="details-title"></span><small class="mono" id="details-sub"></small></div>
     <dl class="details-list" id="details-list"></dl>
     <div class="details-links">
-        <a class="button small" id="details-profile" href="#"><svg class="ic" aria-hidden="true"><use href="#i-teamplayer"/></svg>@T("Public profile")</a>
+        <a class="button small" id="details-profile" href="#" data-off="@(Model.FeatureOn("profiles") ? null : "true")"><svg class="ic" aria-hidden="true"><use href="#i-teamplayer"/></svg>@T("Public profile")</a>
         <a class="button small" id="details-steam" href="#" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg>Steam</a>
         <a class="button small" id="details-leetify" href="#" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg>Leetify</a>
         <button type="button" class="small" id="details-close">@T("Close")</button>

@@ -7,31 +7,34 @@
     string[] dayNames = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
     int[] dayValues = { 1, 2, 3, 4, 5, 6, 0 };
 }
-<div class="page-title">
-    <h1>@T("Tasks")</h1>
-    <p>Do one thing on several servers, now or on a schedule. Every run is in the audit log.</p>
-</div>
+<partial name="_AllServersTabs" model="@("tasks")" />
+<p class="tab-note">Do one thing on several servers, now or on a schedule. Every run is in the audit log.</p>
 
 @* What, where and when. The when's own fields show as it's picked (site.css, with :has) *@
 <form class="site-form task-form" hx-post="/tasks?handler=Run" hx-target="#task-results" hx-swap="innerHTML">
     <div class="site-grid">
         <label>What
             <select name="kind" hx-get="/tasks?handler=Fields" hx-target="#task-fields" hx-swap="innerHTML" hx-trigger="change">
-                @foreach (var kind in GmmPanel.Data.TaskKinds.All) { <option value="@kind.Id">@kind.Label</option> }
+                @foreach (var kind in GmmPanel.Data.TaskKinds.Menu) { <option value="@kind.Id">@kind.Label</option> }
             </select>
         </label>
         <div id="task-fields" class="task-fields"><partial name="_TaskFields" model="Model" /></div>
     </div>
 
-    <div class="site-grid">
-        <div class="wide task-servers">
-            <div class="task-label">Servers <button type="button" class="small quiet" data-check-all="servers">All</button></div>
-            <div class="server-ticks">
-                @foreach (var server in Model.Servers)
-                {
-                    <label class="tick"><input type="checkbox" name="servers" value="@server.Name"><span class="ind @(server.Online ? "ok" : "bad")">@Label(server.Name)</span></label>
-                }
-            </div>
+    <div class="site-grid task-where">
+        @* A dropdown that takes several: the field says what's ticked (panel.js), and its list scrolls *@
+        <div class="task-servers">
+            <div class="task-label">Servers</div>
+            <details id="task-servers" class="multi-pick" data-multi-pick>
+                <summary><span class="sr">Servers: </span><span data-picked data-none="Choose servers" data-all="All servers">Choose servers</span></summary>
+                <div class="multi-menu scroll">
+                    @if (Model.Servers.Count > 1) { <label class="check all"><input type="checkbox" data-check-all="servers"> All servers</label> }
+                    @foreach (var server in Model.Servers.OrderBy(server => Label(server.Name), StringComparer.OrdinalIgnoreCase))
+                    {
+                        <label class="check"><input type="checkbox" name="servers" value="@server.Name" data-name="@Label(server.Name)"><span class="ind @(server.Online ? "ok" : "bad")">@Label(server.Name)</span>@if (!server.Online) { <small>Offline</small> }</label>
+                    }
+                </div>
+            </details>
         </div>
     </div>
 
@@ -56,7 +59,7 @@
     </div>
 
     <div class="buttons">
-        <button type="submit" class="primary w-now-btn" data-confirm="It runs on every ticked server now." data-confirm-title="Run it now?" data-confirm-yes="Run now"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Run now</button>
+        <button type="submit" class="primary w-now-btn" data-confirm-task data-confirm-title="Run now?" data-confirm-yes="Run"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Run now</button>
         <button type="submit" class="primary w-later-btn" hx-post="/tasks?handler=Schedule" hx-target="#task-results"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Schedule it</button>
     </div>
 </form>

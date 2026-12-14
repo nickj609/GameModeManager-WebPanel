@@ -1,37 +1,47 @@
 @using GmmPanel.Agents
 @inject AgentRegistry Registry
+@inject MapPictures MapArt
 @model StaffSide
-@* Every staff section, as links with an address of their own (#maps). Twice on a page: beside it, and in the menu on narrow
-   windows. Outside #server-body, so the 5-second refresh never touches it. *@
-@if (!Model.Drawer && Model.Servers.Selected is { } picked)
+@* Every staff section, as links with an address of their own (#maps), beside the page. Narrow windows have
+   _StaffPick instead. Outside #server-body, so the 5-second refresh never touches it. *@
+@if (Model.Servers.Selected is { } picked)
 {
     ServerView? view = Registry.Find(picked);
-    string info = view?.Status is { } s ? $"{s.Mode.Label} · {s.Players}/{s.MaxPlayers}" : T("No status yet");
+    string info = view?.Status?.Map.Label ?? T("No status yet");
+    string full = view?.Status is { } s ? $"\u00a0· {(view.Online ? s.Players : 0)}/{s.MaxPlayers}" : "";   // Never cut short; a long map name is
+    @* All their servers, this one too: how many are connected (the others' names on hover), and who's playing on them *@
+    string[] on = T("{0} online").Split("{0}"), playing = T("{0} playing now").Split("{0}");   // Only the number is coloured, wherever the language puts it
+    var offline = Model.Servers.Servers.Select(server => server.Name).Where(name => Registry.Find(name)?.Online != true).ToList();
+    int players = Model.Servers.Servers.Sum(server => Registry.Find(server.Name) is { Online: true, Status: { } st } ? st.Players : 0);
     @if (Model.Servers.Servers.Count > 1)
     {
         <details class="switcher side-switcher" id="switcher">
             <summary title="@T("Switch server")">
-                <span class="side-server"><span class="ind @(view?.Online == true ? "ok" : "bad")"><span class="switcher-name">@Label(picked)</span></span><small>@info</small></span>
+                @if (view?.Status is { } m) { <partial name="_MapSquare" model="@((MapArt.UrlFor(m.Map.Name), m.Map.Label))" /> }
+                <span class="side-server"><span class="ind @(view?.Online == true ? "ok" : "bad")"><span class="switcher-name">@Label(picked)</span></span><small><span>@info</span>@full</small></span>
                 <svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg>
             </summary>
             <div class="switcher-menu scroll" role="menu"><partial name="_ServerChoices" model="Model.Servers" /></div>
         </details>
+        <div class="side-counts">
+            <span class="@(offline.Count > 0 ? "off" : "on")" title="@(offline.Count > 0 ? $"{T("Offline")}: {string.Join(", ", offline.Select(Label))}" : null)">@on[0]<b>@(Model.Servers.Servers.Count - offline.Count)/@Model.Servers.Servers.Count</b>@on[^1]</span>
+            <span>@playing[0]<b>@players</b>@playing[^1]</span>
+        </div>
     }
     else
     {
-        <div class="side-switcher one"><span class="side-server"><span class="ind @(view?.Online == true ? "ok" : "bad")"><span class="switcher-name">@Label(picked)</span></span><small>@info</small></span></div>
+        <div class="side-switcher one">@if (view?.Status is { } m) { <partial name="_MapSquare" model="@((MapArt.UrlFor(m.Map.Name), m.Map.Label))" /> }<span class="side-server"><span class="ind @(view?.Online == true ? "ok" : "bad")"><span class="switcher-name">@Label(picked)</span></span><small><span>@info</span>@full</small></span></div>
     }
 }
 @{
-    // The groups fold; panel.js remembers which, and opens the one with the page on screen. To start with the daily ones are
-    // open, or all of them when there are only a few sections
-    bool few = Model.Groups.Sum(g => g.Items.Count) <= 14;
+    // The groups fold: all open, and panel.js folds the last ones only while the window is too short for them. A group someone
+    // folds stays that way
     void Link(StaffMenu.Item item)
     {
-        <a class="@(Model.Drawer ? "drawer-link" : "side-link") @(item.Id == Model.Lit ? "on" : "")" href="@item.Href" data-section="@item.Id" data-also="@(item.Also.Length > 0 ? item.Also : null)" aria-current="@(item.Id == Model.Lit ? "page" : null)"><svg class="ic" aria-hidden="true"><use href="#i-@item.Icon"/></svg><span>@T(item.Label)</span>@if (item.Open > 0) { <b class="count" title="@F("{0} open", item.Open)">@item.Open</b> }</a>
+        <a class="side-link @(Model.IsLit(item) ? "on" : "")" href="@item.Href" data-section="@item.Id" data-also="@(item.Also.Length > 0 ? item.Also : null)" aria-current="@(Model.IsLit(item) ? "page" : null)"><svg class="ic" aria-hidden="true"><use href="#i-@item.Icon"/></svg><span>@T(item.Label)</span>@if (item.Open > 0) { <b class="count" title="@F("{0} open", item.Open)">@item.Open</b> }</a>
     }
 }
-<nav class="@(Model.Drawer ? "staff-links in-drawer" : "staff-links")" aria-label="@T("Admin")">
+<nav class="staff-links" aria-label="@T("Admin")">
     @{ bool? scope = null; }
     @foreach (var group in Model.Groups)
     {
@@ -46,8 +56,8 @@
             continue;
         }
         int open = group.Items.Sum(item => item.Open);
-        <details class="side-fold" data-fold="@group.Label" open="@(few || group.Label is "Game" or "Moderation" || group.Items.Any(item => item.Id == Model.Lit))">
-            <summary class="@(Model.Drawer ? "drawer-group" : "side-group")"><span>@T(group.Label)</span>@if (open > 0) { <b class="count" title="@F("{0} open", open)">@open</b> }<svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg></summary>
+        <details class="side-fold" data-fold="@group.Label" open>
+            <summary class="side-group"><span>@T(group.Label)</span>@if (open > 0) { <b class="count" title="@F("{0} open", open)">@open</b> }<svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg></summary>
             @foreach (var item in group.Items) { Link(item); }
         </details>
     }

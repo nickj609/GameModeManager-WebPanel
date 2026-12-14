@@ -4,25 +4,37 @@ using GmmPanel.Protocol;
 
 namespace GmmPanel.Pages;
 
-// Leaderboards, for everyone: the panel's own boards from player history: most played of all time, this week, and the
-// newest players, then CS2-SimpleAdmin's bans and mutes. Players who hide their public profile are left off the boards.
+// Leaderboards, for everyone: K4-System's ranks and missions, the panel's own play time (all time, this week, newest players)
+// and maps, then CS2-SimpleAdmin's bans and mutes. Lists about the same thing share a tab and are picked beside the search. Players who hide their public profile are left off the boards.
 public class StatsModel : PublicListModel
 {
     private const int PageSize = 25;
     private readonly History _history;
     private readonly UserPrefs _prefs;
     private readonly MapPictures _maps;
+    private readonly Ranks _ranks;
 
-    public StatsModel(PublicData data, History history, UserPrefs prefs, MapPictures maps) : base(data)
+    public StatsModel(PublicData data, History history, UserPrefs prefs, MapPictures maps, Ranks ranks) : base(data)
     {
+        _ranks = ranks;
+        var lists = new List<(string Id, string Source, string List, string Label)>();
+        if (ranks.Ready)
+            lists.Add(("ranks", Ranks.Source, "ranks", "Ranks"));
+        if (ranks.HasTop)
+            lists.Add(("missions", Ranks.Source, "top", "Missions"));
+        Lists = lists.Concat(Boards).ToArray();
         _maps = maps;
         _history = history;
         _prefs = prefs;
     }
 
-    public override (string Id, string Source, string List, string Label)[] Lists { get; } =
+    // K4-System's ranks first, when a server can show them
+    public bool ShowsRanks => Current.Source == Ranks.Source;
+
+    public override (string Id, string Source, string List, string Label)[] Lists { get; }
+    private static readonly (string Id, string Source, string List, string Label)[] Boards =
     {
-        ("played", PanelSource, "played", "Most played"),
+        ("played", PanelSource, "played", "All time"),
         ("week", PanelSource, "week", "This week"),
         ("newest", PanelSource, "newest", "Newest"),
         ("maps", PanelSource, "maps", "Maps"),
@@ -30,7 +42,33 @@ public class StatsModel : PublicListModel
         ("mutes", "simpleadmin", "mutes", "Mutes & gags")
     };
 
+    // The tab a list is under; one that's a tab by itself has its own name
+    public static string Tab((string Id, string Source, string List, string Label) list) => list.Id switch
+    {
+        "played" or "week" or "newest" => "Play time",
+        "bans" or "mutes" => "Bans and mutes",
+        _ => list.Label
+    };
+
     public override string Path => "/stats";
+
+    public override bool Offered((string Id, string Source, string List, string Label) list) => list.Source == Ranks.Source || base.Offered(list);
+
+    protected override async Task<CommandResult?> OwnListAsync(string search, int page)
+    {
+        if (!ShowsRanks)
+            return null;
+        CommandResult result = await _ranks.BoardAsync(Current.List, search, page);
+        return result.Data is not { } data ? result : result with
+        {
+            // Players who hide their profile are left out, and the places stay K4's own
+            Data = new DataPage
+            {
+                Columns = data.Columns, Page = data.Page, PageSize = data.PageSize, Total = data.Total,
+                Rows = data.Rows.Where(r => !_prefs.IsHidden(r.GetValueOrDefault("steamid") ?? "")).ToList()
+            }
+        };
+    }
 
     // The play-time boards switched off (Site settings, Features): only bans and mutes are left
     protected override bool PanelListsOn => FeatureOn("playtime");
@@ -38,6 +76,8 @@ public class StatsModel : PublicListModel
     // The line under the title, for the board shown
     public string Note => Current.Id switch
     {
+        "missions" => "Missions completed in the last 2 weeks.",
+        _ when ShowsRanks => "Points earned by playing on our servers.",
         "played" => "Hours played on all our servers, since the panel started counting.",
         "week" => "Hours played this week (from Monday).",
         "bans" or "mutes" => "From CS2-SimpleAdmin, shared by every server. Think a ban is wrong? Ask an admin on the server's Discord.",

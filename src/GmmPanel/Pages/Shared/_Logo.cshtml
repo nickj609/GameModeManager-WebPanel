@@ -4,7 +4,7 @@
     string sub = Theme.Look.Sub.Length > 0 ? Theme.Look.Sub : "GameModeManager";
     var (main, ending) = GmmPanel.Data.SiteTheme.Domain(Theme.Brand);
 }
-@* The site's logo (Site settings, Site look): its picture, else its name as text, a domain's ending ("Example.gg") in the
+@* The site's logo (Site settings, Appearance): its picture, else its name as text, a domain's ending ("Example.gg") in the
    accent colour. Until the owner names the site it's the placeholder Example.gg. *@
 <a href="/" class="logo" aria-label="@Theme.Brand, servers">
     @if (Theme.LogoSvg("logo") is { } svg) { <span class="logo-svg" aria-label="@Theme.Brand">@svg</span> }

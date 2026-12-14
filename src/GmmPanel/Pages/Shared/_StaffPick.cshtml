@@ -1,0 +1,42 @@
+@inject AgentRegistry Registry
+@model StaffSide
+@* Where the sidebar doesn't fit (phones, narrow windows), two lists at the top of every staff page. First the server, as a
+   card; then the open section's icon and name as the page's title, for the category's other sections (the menu has the
+   categories). All of those are here, as Moderate has several on one page: panel.js shows the one with the open section,
+   and goes to what's picked. The lists themselves lie invisible over the card and the title, so they're the phone's own *@
+@if (Model.Servers.Selected is { } picked && Registry.Find(picked) is { } view && Model.Lit is not ("all" or "tasks" or "audit" or "appeals" or "reports"))
+{
+    bool several = Model.Servers.Servers.Count > 1;
+    <div class="server-bar staff-server @(several ? "several" : "")">
+        <partial name="_ServerCard" model="(view, false)" />
+        @if (several)
+        {
+            <svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg>
+            <select aria-label="@T("Switch server")" autocomplete="off" data-go="server">
+                @foreach (var server in Model.Servers.Servers.OrderBy(server => Label(server.Name), StringComparer.OrdinalIgnoreCase))
+                {
+                    string offline = Registry.Find(server.Name)?.Online == true ? "" : $" · {T("Offline")}";
+                    <option value="@Model.Servers.Link(server.Name)" selected="@(server.Name == picked)">@Label(server.Name)@offline</option>
+                }
+            </select>
+        }
+    </div>
+}
+<div class="staff-pick">
+    @foreach (var group in Model.Categories.Where(group => group.Items.Count > 1))
+    {
+        var lit = group.Items.FirstOrDefault(Model.IsLit);
+        <label class="title-pick" hidden="@(lit == null)">
+            <svg class="ic" aria-hidden="true"><use href="#i-@((lit ?? group.Items[0]).Icon)"/></svg>
+            <span aria-hidden="true">@T((lit ?? group.Items[0]).Label)</span>
+            <svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg>
+            <select aria-label="@T(group.Label)" autocomplete="off" data-go="section">
+                @foreach (var item in group.Items)
+                {
+                    string open = item.Open > 0 ? $" ({item.Open})" : "";
+                    <option value="@item.Href" data-section="@item.Id" data-also="@(item.Also.Length > 0 ? item.Also : null)" data-icon="@item.Icon" data-name="@T(item.Label)" selected="@Model.IsLit(item)">@T(item.Label)@open</option>
+                }
+            </select>
+        </label>
+    }
+</div>

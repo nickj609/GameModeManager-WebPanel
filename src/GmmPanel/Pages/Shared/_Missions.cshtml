@@ -1,0 +1,9 @@
+@model (string Streak, List<GmmPanel.Agents.Ranks.Mission> Missions)
+@* A player's own missions: today's and the week's, from K4-System (My profile, and their public profile when it's theirs) *@
+@if (Model.Missions.Count == 0)
+{
+    <div class="empty">@T("Join a server to get today's missions.")</div>
+    return;
+}
+<partial name="_MissionCards" model="Model.Missions" />
+<p class="note">@F("Streak: {0}", Model.Streak)@(Model.Missions.FirstOrDefault(m => !m.Weekly)?.Ends is { } next ? " · " + F("New missions {0}", Format.In(next)) : ""). @T("Progress updates at the end of each round.")</p>

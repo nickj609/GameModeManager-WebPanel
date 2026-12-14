@@ -1,0 +1,12 @@
+@model GmmPanel.Protocol.DataPage
+@* A page of stickers or charms for the Skins pop-up (panel.js adds the next page after it) *@
+@if (Model.Total == 0) { <p class="empty">@T("Nothing found.")</p> }
+@foreach (var row in Model.Rows)
+{
+    string image = GmmPanel.Agents.Skins.Picture(row.GetValueOrDefault("image"));
+    <button type="button" class="extra" data-id="@row.GetValueOrDefault("id")" data-name="@row.GetValueOrDefault("name")" data-image="@image">
+        @if (image.Length > 0) { <img src="@image" alt="" loading="lazy"> }
+        <b>@row.GetValueOrDefault("name")</b>
+    </button>
+}
+@if (Model.Page * Model.PageSize < Model.Total) { <button type="button" class="extra-more" data-from="@(Model.Page + 1)">@T("Show more")</button> }

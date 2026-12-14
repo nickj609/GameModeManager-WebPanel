@@ -16,8 +16,9 @@ public static partial class AuditText
         (new(@"^link add (.+)$"), "Community link added: $1"),
         (new(@"^link remove (.+)$"), "Community link removed: $1"),
         (new(@"^rules$"), "Rules updated"),
-        (new(@"^(benefits|vip page)$"), "VIP page updated"),
-        (new(@"^site look$"), "Site look updated"),
+        (new(@"^(benefits|vip page)$"), "Perks page updated"),
+        (new(@"^site look$"), "Appearance updated"),
+        (new(@"^page (.+)$"), "Page updated: $1"),
         (new(@"^permissions$"), "Permissions updated"),
         (new(@"^retention$"), "Retention updated"),
         (new(@"^discord settings$"), "Discord settings updated"),
@@ -91,6 +92,11 @@ public static partial class AuditText
             "set_rotation" => new($"Rotation: {Get("key")} set to {Get("value")}", null),
             "run_action" => new($"Ran action {(Get("action").Length > 0 ? Get("action") : Get("name"))}", null),
             "matchzy" => new($"MatchZy: {Get("action")}", null),
+            "moderate" when Get("action") is "addvip" or "removevip" or "setgroup" or "settime" => new(
+                Get("action") switch { "addvip" => "VIP added: ", "removevip" => "VIP removed: ", "setgroup" => "VIP group changed: ", _ => "VIP length changed: " } + Get("steamid"),
+                extra.Length > 0 ? extra : null),
+            // All of the text, "=" and all: it's the last parameter
+            "moderate" when Get("action") == "message" => new($"Message sent to {Get("steamid")}", parameters.Split(" text=", 2) is [_, var text] ? text : null),
             "moderate" when Get("action").Length > 0 => new(
                 Capital(Get("action").Replace("sa-", "")) + (Get("steamid").Length > 0 ? $" {Get("steamid")}" : ""),
                 extra.Length > 0 ? extra : null),

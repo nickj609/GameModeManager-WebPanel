@@ -1,0 +1,6 @@
+@model (string? SteamId, string Name)
+@inject GmmPanel.Auth.SteamProfile Steam
+@* Who wrote a message: their Steam picture, or their initial; a shield for staff who aren't named *@
+@if (Model.SteamId == null) { <span class="face staff-face"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></span> }
+else if (Steam.KnownAvatar(Model.SteamId) is { } picture) { <img class="face" src="@picture" alt="" width="36" height="36" loading="lazy" referrerpolicy="no-referrer"> }
+else { <span class="face avatar letter">@(Model.Name.Length > 0 ? char.ToUpperInvariant(Model.Name[0]) : '?')</span> }

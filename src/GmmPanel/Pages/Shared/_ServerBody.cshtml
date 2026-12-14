@@ -17,8 +17,9 @@
         .ToList();
     var events = view.Events;
 
-    // Who a change of map or mode moves, for its confirmation
-    string moves = s == null ? "" : $"{Label(view.Name)}: {(s.Players > 0 ? N(s.Players, "{0} player moves now.", "{0} players move now.") : T("nobody is playing."))}";
+    // The lines of a change's pop-up: which server, what changes, and how many are playing
+    string Facts(string icon, string what, string value, string? more = null) =>
+        $"server|{T("Server")}|{Label(view.Name)}\n{icon}|{what}|{value}\n{more}\nteamplayer|{T("Players")}|{s?.Players}";
 
     string Applies(string applies) => applies switch
     {
@@ -45,13 +46,14 @@
         <div class="spot-banner info-banner">
             <partial name="_MapSquare" model="@((MapArt.UrlFor(s.Map.Name), s.Map.Label))" />
             <div class="spot-title">
-                <h1>@Label(view.Name)</h1>
+                <h1><span class="ind @(view.Online ? "ok" : "bad")" title="@T(view.Online ? "Online" : "Offline")">@Label(view.Name)</span></h1>
                 @if (s.Server?.Hostname is { Length: > 0 } host) { <div class="info-host">@host</div> }
                 <div class="facts">
-                    @if (!view.Online) { <span class="ind bad">@T("Offline")</span> }
-                    <span class="@(view.Online ? "ind ok" : "")" title="@(view.Online ? T("Online") : null)"><b>@s.Mode.Label</b></span>
-                    <span>@s.Map.Label@(s.NextMap != null ? $" · {F("next {0}", s.NextMap)}" : "")</span>
-                    <span>@F("{0} / {1} players", view.Online ? s.Players : 0, s.MaxPlayers)</span>
+                    @if (!view.Online) { <span>@T("Offline")</span> }
+                    @* The mode only when the server isn't named after it *@
+                    @if (s.Mode.Label != Label(view.Name)) { <span class="map-now" title="@T("Mode")"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>@s.Mode.Label</span> }
+                    <partial name="_MapNow" model="s" />
+                    <span class="server-count" role="img" aria-label="@F("{0} / {1} players", view.Online ? s.Players : 0, s.MaxPlayers)"><svg class="ic" aria-hidden="true"><use href="#i-teamplayer"/></svg><b>@(view.Online ? s.Players : 0)</b>/@s.MaxPlayers</span>
                     @if (s.Rounds.Pause == "Paused") { <span class="ind bad">@T("Paused")</span> }
                     else if (s.Rounds.Pause == "Pending") { <span class="ind warn">@T("Pauses next round")</span> }
                     @if (s.Warmup.Running) { <span class="ind warn">@T("Warmup")</span> }
@@ -71,24 +73,6 @@
             @foreach (var tab in tabs) { <a class="tab" href="@tab.Href" data-section="@tab.Id">@T(tab.Label)</a> }
         </nav>
     }
-
-    @* One line: which server this is and what it's doing now, where the sidebar that names it is hidden (site.css). Not on Overview
-       and its tabs, which have the banner *@
-    <div class="server-bar">
-        <div class="server-facts">
-        <b class="server-name"><span class="ind @(view.Online ? "ok" : "bad")" title="@T(view.Online ? "Online" : "Offline")">@Label(view.Name)</span></b>
-        @if (s != null)
-        {
-            <span>@s.Mode.Label</span>
-            <span>@s.Map.Label@(s.NextMap != null ? $" · {F("next {0}", s.NextMap)}" : "")</span>
-            <span>@F("{0} / {1} players", s.Players, s.MaxPlayers)</span>
-            @if (s.Rounds.Pause == "Paused") { <span class="ind bad">@T("Paused")</span> }
-            else if (s.Rounds.Pause == "Pending") { <span class="ind warn">@T("Pauses next round")</span> }
-            @if (s.Warmup.Running) { <span class="ind warn">@T("Warmup")</span> }
-            @if (s.VoteInProgress) { <span class="ind warn">@T("Vote running")</span> }
-        }
-        </div>
-    </div>
 
     @if (!view.Online)
     {
@@ -113,13 +97,13 @@
                 }
                 else
                 {
-                @* ---------- Overview: what's on, what's waiting, and the few things done most ---------- *@
+                @* ---------- Overview: what's waiting, the server's own names, warmup and what happened ---------- *@
                 <section class="pane on" data-pane="overview">
                     @{
                         // Appeals and reports waiting, for those who may open them (the sidebar's rules)
-                        var lists = ModerateModel.ShownTo(a, ModerateModel.SourcesOf(view)).Select(tab => tab.Id).ToHashSet();
+                        var lists = ModerateModel.ShownTo(a, ModerateModel.SourcesOf(view, vips: null)).Select(tab => tab.Id).ToHashSet();
                         int reports = TicketList.Open("report"), appeals = TicketList.Open("appeal");
-                        bool rounds = Allowed("rounds"), warmup = Allowed("warmup"), random = Allowed("maps");
+                        bool warmup = Allowed("warmup");
                         string warmupReady = live && s.Warmup.Unavailable == null ? "" : "disabled";
                     }
                     @if (lists.Contains("reports") || lists.Contains("appeals"))
@@ -129,29 +113,10 @@
                         @if (lists.Contains("appeals")) { <a class="stat-tile @(appeals > 0 ? "warn" : "")" href="/moderate#appeals"><small>@T("Open appeals")</small><b>@appeals</b></a> }
                     </div>
                     }
-                    @if (rounds || random)
+                    @if (Allowed("server"))
                     {
-                        <div class="group-title">@T("Quick actions")</div>
-                        <div class="quick-actions">
-                            @if (rounds)
-                            {
-                                <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
-                                    @switch (s.Rounds.Pause)
-                                    {
-                                        case "Running": <button type="submit" name="command" value="pause" @(live && !s.Rounds.PauseUnavailable ? "" : "disabled") title="@(s.Rounds.PauseUnavailable ? "Not in warmup or during a timeout" : null)">@T("Pause")</button> break;
-                                        case "Pending": <button type="submit" name="command" value="cancel_pause" @disabled>@T("Cancel pause")</button> break;
-                                        default: <button type="submit" name="command" value="unpause" class="primary" @disabled>@T("Unpause")</button> break;
-                                    }
-                                </form>
-                            }
-                            @if (random)
-                            {
-                                <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
-                                    <button type="submit" name="command" value="random_map" @disabled
-                                            data-confirm="@moves" data-confirm-title="@T("Change to a random map?")" data-confirm-yes="@T("Change now")">@T("Random map")</button>
-                                </form>
-                            }
-                        </div>
+                        <div class="group-title">@T("Server")</div>
+                        <partial name="_ServerSettings" model="Model" />
                     }
                     @if (warmup)
                     {
@@ -211,7 +176,7 @@
                                 }
                             </select>
                             <button type="submit" name="command" value="change_map" class="primary" @disabled
-                                    data-confirm="@moves" data-confirm-title="@T("Change to {0}?")" data-confirm-from="map" data-confirm-yes="@T("Change now")">@T("Change now")</button>
+                                    data-confirm-facts="@Facts("random", T("Map"), $"{s.Map.Label} → {{0}}")" data-confirm-title="@T("Change to {0}?")" data-confirm-from="map" data-confirm-yes="@T("Change")">@T("Change")</button>
                             <button type="submit" name="command" value="set_next_map" @disabled>Set next</button>
                             <button type="submit" name="command" value="start_vote" @(live && s.Votes.CanStart ? "" : "disabled") title="@(s.Votes.Unavailable ?? "Players vote yes or no on this map")">Vote</button>
                         </div>
@@ -220,7 +185,7 @@
                         <span class="label">Random map <small>A map from @s.Mode.Label's map groups</small></span>
                         <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                             <button type="submit" name="command" value="random_map" @disabled
-                                    data-confirm="GameModeManager picks a map from this mode and changes to it." data-confirm-title="Change to a random map?" data-confirm-yes="Change">Random</button>
+                                    data-confirm="GameModeManager picks a map from this mode and changes to it." data-confirm-facts="@Facts("random", T("Map"), s.Map.Label)" data-confirm-title="Change to a random map?" data-confirm-yes="Change">Random</button>
                         </form>
                     </div>
                     <div class="row">
@@ -245,11 +210,11 @@
                             <select name="mode" aria-label="Mode" @disabled>
                                 @foreach (ModeInfo mode in s.Modes)
                                 {
-                                    <option value="@mode.Name" selected="@(mode.Name == s.Mode.Name)" data-label="@mode.Label">@mode.Label</option>
+                                    <option value="@mode.Name" selected="@(mode.Name == s.Mode.Name)" data-label="@mode.Label" data-map="@(s.Maps.FirstOrDefault(m => m.Name.Equals(mode.DefaultMap, StringComparison.OrdinalIgnoreCase))?.Label ?? mode.DefaultMap)">@mode.Label</option>
                                 }
                             </select>
                             <button type="submit" name="command" value="change_mode" class="primary" @disabled
-                                    data-confirm="@moves @T("The map changes too.")" data-confirm-title="@T("Change to {0}?")" data-confirm-from="mode" data-confirm-yes="@T("Change now")">@T("Change now")</button>
+                                    data-confirm-facts="@Facts("trophy", T("Mode"), $"{s.Mode.Label} → {{0}}", $"random|{T("Map")}|{{map}}")" data-confirm-title="@T("Change to {0}?")" data-confirm-from="mode" data-confirm-yes="@T("Change")">@T("Change")</button>
                             <button type="submit" name="command" value="set_next_mode" @disabled>Set next</button>
                             <button type="submit" name="command" value="start_vote" @(live && s.Votes.CanStart ? "" : "disabled") title="@(s.Votes.Unavailable ?? "Players vote yes or no on this mode")">Vote</button>
                         </div>
@@ -258,7 +223,7 @@
                         <span class="label">Random mode</span>
                         <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                             <button type="submit" name="command" value="random_mode" @disabled
-                                    data-confirm="GameModeManager picks another mode and changes to it." data-confirm-title="Change to a random mode?" data-confirm-yes="Change">Random</button>
+                                    data-confirm="GameModeManager picks another mode and changes to it." data-confirm-facts="@Facts("trophy", T("Mode"), s.Mode.Label)" data-confirm-title="Change to a random mode?" data-confirm-yes="Change">Random</button>
                         </form>
                     </div>
                     <p class="note">A random mode vote is started in game, from the admin menu's Modes page.</p>
@@ -302,18 +267,17 @@
                             }
                             else
                             {
-                                @foreach (string choice in new[] { "true", "false" })
-                                {
-                                    bool cheatsHere = setting.Cheats && choice == "true";
-                                    <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
-                                        <input type="hidden" name="setting" value="@setting.Name">
-                                        <input type="hidden" name="on" value="@choice">
-                                        @if (cheatsHere) { <input type="hidden" name="confirm" value="true"> }
-                                        <button type="submit" name="command" value="set_setting" @disabled
-                                                data-confirm="@(cheatsHere ? $"{setting.Label} turns on sv_cheats: every player can use cheat commands like noclip and god mode until it's turned off." : null)"
-                                                data-confirm-title="Turn on sv_cheats?" data-confirm-yes="Turn it on" data-confirm-danger="true">@(choice == "true" ? "On" : "Off")</button>
-                                    </form>
-                                }
+                                @* Neither on nor off as far as the server can say: the same switch, halfway, and a click asks which *@
+                                string unsure = setting.State == "Mixed" ? "Only part of it is on now." : "The server can't tell if it's on now.";
+                                <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
+                                    <input type="hidden" name="setting" value="@setting.Name">
+                                    <input type="hidden" name="on" value="true">
+                                    @if (setting.Cheats) { <input type="hidden" name="confirm" value="true"> }
+                                    <button type="submit" name="command" value="set_setting" class="switch half" @disabled
+                                            aria-label="Turn @setting.Label on or off" aria-pressed="mixed"
+                                            data-confirm="@unsure@(setting.Cheats ? " On turns on sv_cheats: every player can use cheat commands like noclip and god mode until it's turned off." : "")"
+                                            data-confirm-title="@setting.Label" data-confirm-choose="on" data-choices="true=@T("On")|false=@T("Off")"></button>
+                                </form>
                             }
                         </div>
                     }
@@ -323,7 +287,7 @@
                             <input type="hidden" name="setting" value="@setting.Name">
                             <div class="row stack">
                                 <span class="label"><span>@setting.Label@if (setting.CheatChoices.Count > 0) {<svg class="ic cheats-flag" role="img" aria-label="@T("Turns on sv_cheats")"><title>@T("Turns on sv_cheats")</title><use href="#i-warning"/></svg>}</span> <small>Now: @(setting.Value ?? "can't tell") · @Applies(setting.Applies)</small></span>
-                                <select name="value" aria-label="@setting.Label" @disabled>
+                                <select name="value" aria-label="@setting.Label" data-now="@setting.Value" @disabled>
                                     @foreach (string choice in setting.Choices)
                                     {
                                         <option value="@choice" selected="@(choice == setting.Value)" data-cheats="@(setting.CheatChoices.Contains(choice) ? "true" : null)">@choice</option>
@@ -377,11 +341,11 @@
                         <span class="label">Replay <small>Round @s.Rounds.CurrentRound now. Scores and money go back too</small></span>
                         <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                             <button type="submit" name="command" value="replay_round" @(live && s.Rounds.Backups.Count >= 1 ? "" : "disabled")
-                                    data-confirm="The round starts again from its beginning." data-confirm-title="Replay this round?" data-confirm-yes="Replay">This round</button>
+                                    data-confirm="The round starts again from its beginning." data-confirm-facts="@Facts("replay", "Round", s.Rounds.CurrentRound.ToString())" data-confirm-title="Replay this round?" data-confirm-yes="Replay">This round</button>
                         </form>
                         <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                             <button type="submit" name="command" value="replay_last" @(live && s.Rounds.Backups.Count >= 2 ? "" : "disabled")
-                                    data-confirm="The match goes back to the start of the last round." data-confirm-title="Replay the last round?" data-confirm-yes="Replay">Last round</button>
+                                    data-confirm="The match goes back to the start of the last round." data-confirm-facts="@Facts("replay", "Round", s.Rounds.CurrentRound.ToString())" data-confirm-title="Replay the last round?" data-confirm-yes="Replay">Last round</button>
                         </form>
                     </div>
                     }
@@ -393,11 +357,11 @@
                                 <select name="round" aria-label="Round" @disabled>
                                     @foreach (int round in s.Rounds.Backups.OrderByDescending(r => r))
                                     {
-                                        <option value="@round">Round @round</option>
+                                        <option value="@round" data-label="@round">Round @round</option>
                                     }
                                 </select>
                                 <button type="submit" name="command" value="restore_round" @disabled
-                                        data-confirm="Scores and money go back to the start of that round." data-confirm-title="Go back to that round?" data-confirm-yes="Go back">Go back</button>
+                                        data-confirm="Scores and money go back to the start of that round." data-confirm-from="round" data-confirm-facts="@Facts("replay", "Round", $"{s.Rounds.CurrentRound} → {{0}}")" data-confirm-title="Go back to that round?" data-confirm-yes="Go back">Go back</button>
                             </div>
                         </form>
                     }
@@ -533,7 +497,7 @@
                             <span class="label">Start the match <small>Starts without waiting for everyone to ready</small></span>
                             <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend"><input type="hidden" name="action" value="start">
                                 <button type="submit" name="command" value="matchzy" class="@(mz.Live ? "" : "primary")" @(live && !mz.Live ? "" : "disabled")
-                                        data-confirm="MatchZy starts the match now." data-confirm-title="Start the match?" data-confirm-yes="Start">Start</button></form>
+                                        data-confirm="MatchZy starts the match now." data-confirm-facts="@Facts("random", T("Map"), s.Map.Label)" data-confirm-title="Start the match?" data-confirm-yes="Start">Start</button></form>
                         </div>
                         @if (mz.Veto)
                         {
@@ -581,13 +545,13 @@
                                 <span class="label">Restart the match</span>
                                 <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend"><input type="hidden" name="action" value="restart">
                                     <button type="submit" name="command" value="matchzy" class="danger" @(live && mz.Live ? "" : "disabled")
-                                            data-confirm="MatchZy restarts the match from the start." data-confirm-title="Restart the match?" data-confirm-yes="Restart" data-confirm-danger="true">Restart</button></form>
+                                            data-confirm="MatchZy restarts the match from the start." data-confirm-facts="@Facts("random", T("Map"), s.Map.Label)" data-confirm-title="Restart the match?" data-confirm-yes="Restart" data-confirm-danger="true">Restart</button></form>
                             </div>
                             <div class="row">
                                 <span class="label">End the match</span>
                                 <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend"><input type="hidden" name="action" value="end">
                                     <button type="submit" name="command" value="matchzy" class="danger" @(live && mz.Live ? "" : "disabled")
-                                            data-confirm="MatchZy ends the match now. Nobody wins it." data-confirm-title="End the match?" data-confirm-yes="End match" data-confirm-danger="true">End match</button></form>
+                                            data-confirm="MatchZy ends the match now. Nobody wins it." data-confirm-facts="@Facts("random", T("Map"), s.Map.Label)" data-confirm-title="End the match?" data-confirm-yes="End match" data-confirm-danger="true">End match</button></form>
                             </div>
                         </div>
                         }
@@ -638,3 +602,5 @@
         <div class="foot">GameModeManager @s.GmmVersion.Split('+')[0] · CounterStrikeSharp @s.CssVersion.Split('+')[0] · last change @Format.Ago(view.ChangedAt)</div>
     }
 </div>
+@* The card above the title (_StaffPick) is outside this, so the open list stays open: its live part comes along with a refresh *@
+@if (Context.Request.Headers.ContainsKey("HX-Request")) { <partial name="_ServerCard" model="(view, true)" /> }

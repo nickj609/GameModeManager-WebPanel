@@ -66,13 +66,16 @@ public class ServerModel : PanelPage
         if (await LoadAsync() is IActionResult refused)
             return refused;
 
-        CommandResult result = await _commands.RunAsync(Admin, View.Name, command, Args());
+        var args = Args();
+        var (from, to) = Change(command, args);
+        CommandResult result = await _commands.RunAsync(Admin, View.Name, command, args);
 
         // The server sends its new status right after the answer; have the page fetch it. A setting change that needs a
         // restart or applies next round asks the same question GameModeManager's menus ask (panel.js shows it).
         var events = new Dictionary<string, object> { ["refresh"] = true };
-        if (result.Ok && result.FollowUp != null)
-            events["followup"] = result.FollowUp;
+        // Not after its own Undo, or when it already had that value: there's nothing to ask
+        if (result.Ok && result.FollowUp != null && Request.Form["undo"] != "true" && (from == null || from != to))
+            events["followup"] = new { result.FollowUp.Kind, result.FollowUp.Settings, result.FollowUp.CanReplay, result.FollowUp.CanEndRound, from, to, command, setting = args.GetValueOrDefault("setting") };
         Response.Headers["HX-Trigger"] = JsonSerializer.Serialize(events, new JsonSerializerOptions(JsonSerializerDefaults.Web));
         return Partial("_Toast", result);
     }
@@ -85,6 +88,19 @@ public class ServerModel : PanelPage
         ConsoleLine = (line ?? "").Trim();
         ConsoleResult = await _commands.RunAsync(Admin, View.Name, "console", new Dictionary<string, string> { ["line"] = ConsoleLine });
         return Partial("_ConsoleEntry", this);
+    }
+
+    // A setting's value before the command and after it, for the pop-up that follows; null when there's nothing to say
+    private (string? From, string? To) Change(string command, Dictionary<string, string> args)
+    {
+        string? name = args.GetValueOrDefault("setting");
+        return command switch
+        {
+            "set_setting" => (View.Status?.Settings.FirstOrDefault(s => s.Name == name)?.State is "On" or "Off" ? View.Status.Settings.First(s => s.Name == name).State : null,
+                args.GetValueOrDefault("on") == "true" ? "On" : "Off"),
+            "set_value" => (View.Status?.ValueSettings.FirstOrDefault(s => s.Name == name)?.Value, args.GetValueOrDefault("value")),
+            _ => (null, null)
+        };
     }
 
     private Dictionary<string, string> Args()

@@ -1,5 +1,6 @@
 @page "/players/{steamId}"
 @model PlayerModel
+@inject GmmPanel.Auth.SteamProfile Faces
 @inject GmmPanel.Data.PanelStore PanelData
 @{
     var r = Model.Record;
@@ -10,6 +11,7 @@
     int bans = Model.Active("Bans"), mutes = Model.Active("Mutes & gags"), warns = Model.Active("Warnings");
     int open = Model.About.Count(t => t.Status == "OPEN");
     // The sections: name, label and what's active or open in it
+    await Message.LoadPicturesAsync(Faces, Model.Notes.Select(n => n.BySteamId).Append(Model.Admin.SteamId));
     var tabs = new List<(string Id, string Label, int Count)> { ("notes", "Staff notes", Model.Notes.Count) };
     tabs.AddRange(Model.Sanctions.Select(s => (Pane(s.Label), s.Label, Model.Active(s.Label))));
     if (Model.About.Count > 0) tabs.Add(("tickets", "Appeals & reports", open));
@@ -50,8 +52,8 @@
             </div>
         </div>
     </div>
-    @* What to do: CS2-SimpleAdmin's actions (through @Model.Server, its database is shared) and Kick where they are *@
-    @if (Model.Acts.Count > 0 || Model.CanKick)
+    @* What to do: CS2-SimpleAdmin's actions (through @Model.Server, its database is shared) and Kick and Message where they are *@
+    @if (Model.Acts.Count > 0 || Model.CanKick || Model.CanMessage)
     {
         <div class="me-settings player-act">
             <div class="public-label">Act</div>
@@ -59,13 +61,15 @@
                 <div class="act-row">
                     <select name="pick" aria-label="What">
                         @foreach (var a in Model.Acts) { <option value="@a.List:@a.Id" data-fields="@(a.Minutes ? "minutes reason" : "reason")">@a.Label</option> }
-                        @if (Model.CanKick) { <option value="kick" data-fields="reason">Kick (from @Model.Online!.Value.Server)</option> }
+                        @if (Model.CanKick) { <option value="kick" data-fields="reason" data-yes="Kick">Kick (from @Model.Online!.Value.Server)</option> }
+                        @if (Model.CanMessage) { <option value="message" data-fields="text" data-calm="true" data-ask-first="false">Message</option> }
                     </select>
                     <select name="minutes" aria-label="How long" data-field="minutes">
                         @foreach (var (m, label) in PlayerModel.Lengths) { <option value="@m" selected="@(m == 1440)">@label</option> }
                     </select>
                 </div>
                 <input type="text" name="reason" maxlength="128" placeholder="Reason: what they did" aria-label="Reason" data-field="reason">
+                @if (Model.CanMessage) { <input type="text" name="text" maxlength="@GmmPanel.Commands.CommandCatalog.MaxMessage" placeholder="Only they see it, in chat" aria-label="Message" data-field="text"> }
                 <button type="submit" class="danger" data-confirm="@(r?.Name ?? Model.SteamId) (@Model.SteamId)." data-confirm-title="Do it?" data-confirm-yes="Do it" data-confirm-danger="true" data-act-from="pick">Do it</button>
             </form>
         </div>
@@ -97,31 +101,26 @@
     <div class="tabs" role="tablist" aria-label="@T("Player")">
         @foreach (var (id, label, count) in tabs)
         {
-            <button type="button" class="tab" role="tab" id="tab-@id" aria-controls="pane-@id" aria-selected="false" tabindex="-1" data-tab="@id">@T(label)@if (count > 0) { <span class="count">@count</span> }</button>
+            <button type="button" class="tab" role="tab" id="tab-@id" aria-controls="pane-@id" aria-selected="false" tabindex="-1" data-tab="@id">@T(label)@if (count > 0) { <span class="count @(id is "notes" or "chat" ? "plain" : "")">@count</span> }</button>
         }
     </div>
     <div class="panes">
             @* Staff's private notes: the player never sees them *@
             <section class="pane" data-pane="notes" id="pane-notes" role="tabpanel" aria-labelledby="tab-notes">
-                <p class="note">@T("Only staff see these")</p>
                 @if (Model.Notes.Count == 0) { <div class="empty">No notes yet.</div> }
-                @foreach (var n in Model.Notes)
-                {
-                    <div class="note-row">
-                        <div><b>@n.ByName</b> <span class="time">@Format.Ago(n.At)</span><div class="note-text">@n.Text</div></div>
-                        @if (n.BySteamId == Model.Admin.SteamId || Model.PanelAdmin)
-                        {
-                            <form hx-post="@self?handler=DeleteNote" hx-target="#toasts" hx-swap="beforeend">
-                                <input type="hidden" name="id" value="@n.Id">
-                                <button type="submit" class="small quiet" title="Delete this note" data-confirm="The note is deleted." data-confirm-title="Delete it?" data-confirm-yes="Delete" data-confirm-danger="true">Delete</button>
-                            </form>
-                        }
-                    </div>
-                }
-                <form class="note-form" hx-post="@self?handler=Note" hx-target="#toasts" hx-swap="beforeend">
-                    <textarea name="text" rows="2" maxlength="@GmmPanel.Data.PlayerNotes.MaxText" minlength="2" required placeholder="Warned about mic spam, 13 Nov"></textarea>
-                    <button type="submit">Add note</button>
-                </form>
+                <div class="thread">
+                    @foreach (var n in Model.Notes)
+                    {
+                        <partial name="_Message" model="@(new Message(n.BySteamId, n.ByName, n.At, n.Text) { Delete = n.BySteamId == Model.Admin.SteamId || Model.PanelAdmin ? ($"{self}?handler=DeleteNote", n.Id) : null })" />
+                    }
+                    <form class="msg compose" hx-post="@self?handler=Note" hx-target="#toasts" hx-swap="beforeend">
+                        <partial name="_Face" model="@((Model.Admin.SteamId, Model.Admin.Name))" />
+                        <div class="msg-box">
+                            <textarea name="text" rows="3" maxlength="@GmmPanel.Data.PlayerNotes.MaxText" minlength="2" required aria-label="Note" placeholder="Warned about mic spam, 13 Nov"></textarea>
+                            <div class="compose-foot"><small>@T("Only staff see these")</small><button type="submit" class="small">Add note</button></div>
+                        </div>
+                    </form>
+                </div>
             </section>
 
             @foreach (var (label, result) in Model.Sanctions)

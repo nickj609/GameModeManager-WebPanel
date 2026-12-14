@@ -9,14 +9,18 @@ using Microsoft.AspNetCore.Mvc;
 namespace GmmPanel.Pages;
 
 // Moderate: bans, mutes, warnings, appeals and reports; who's on, the chat log and everyone seen; and the admin lists.
-// The panel has no database access: the selected server's GameModeManager reads CS2-SimpleAdmin's own database (allow-listed, read-only queries) and writes through the plugin's own
+// The panel has no database access: the selected server's GameModeManager reads CS2-SimpleAdmin's and VIPCore's own databases (allow-listed, read-only queries) and writes through the plugin's own
 // console commands. Appeals, reports, the chat log and player history are the panel's own (Data/PanelLists.cs).
 public class ModerateModel : PanelPage
 {
-    private static readonly string[] ArgNames = { "source", "list", "action", "steamid", "minutes", "reason", "group", "amount", "name", "flags", "immunity", "page", "search", "filter", "id", "where" };
+    private static readonly string[] ArgNames = { "source", "list", "action", "steamid", "minutes", "reason", "group", "amount", "name", "flags", "immunity", "text", "page", "search", "filter", "id", "where" };
 
     // The page's sections, and which lists can fill each, in order of preference
-    public sealed record Tab(string Id, string Label, string Icon, string Group, (string Source, string List)[] Lists, string Empty);
+    public sealed record Tab(string Id, string Label, string Icon, string Group, (string Source, string List)[] Lists, string Empty)
+    {
+        // Covers all the servers, not the chosen one
+        public bool Everywhere => Lists.Any(list => list.Source is PanelLists.Id or Vips.Source);
+    }
 
     public static readonly Tab[] Tabs =
     {
@@ -31,6 +35,8 @@ public class ModerateModel : PanelPage
         new("live", "Who's on", "players", "Players", new[] { (PanelLists.Id, "online") }, ""),
         new("chat", "Chat log", "chat", "Players", new[] { (PanelLists.Id, "chat") }, ""),
         new("seen", "Player history", "clock", "Players", new[] { (PanelLists.Id, "seen") }, ""),
+        // VIPCore's VIPs, for every server with it (Site settings, Features: VIP)
+        new(Vips.ListId, "VIPs", "star", "Players", new[] { (Vips.Source, Vips.ListId) }, ""),
         // CounterStrikeSharp's own lists (admins.json, admin_groups.json and CS2-SimpleAdmin's, which it loads into them), with
         // SimpleAdmin's add and remove when it's installed: one place for every admin
         new("admins", "Server admins", "shield", "Admins", new[] { ("server", "admins") }, ""),
@@ -44,9 +50,11 @@ public class ModerateModel : PanelPage
     private readonly Tickets _tickets;
     private readonly History _history;
     private readonly AuditLog _audit;
+    private readonly Vips _vips;
 
-    public ModerateModel(PanelStore store, AgentRegistry registry, CommandService commands, PanelLists lists, Tickets tickets, History history, AuditLog audit)
+    public ModerateModel(PanelStore store, AgentRegistry registry, CommandService commands, PanelLists lists, Tickets tickets, History history, AuditLog audit, Vips vips)
     {
+        _vips = vips;
         _audit = audit;
         _store = store;
         _registry = registry;
@@ -88,9 +96,12 @@ public class ModerateModel : PanelPage
     // list exists and the flags allow reading it
     public IEnumerable<Tab> Shown => ShownTo(Access, Sources);
 
-    public static IEnumerable<Tab> ShownTo(Access access, List<DataSource> sources) => Tabs.Where(tab => Find(tab, sources) is { } found
-        ? found.List == null || access.Has(found.List.Flag)
+    public static IEnumerable<Tab> ShownTo(Access access, List<DataSource> sources) => Tabs.Where(tab => !SwitchedOff(tab.Id)).Where(tab => Find(tab, sources) is { } found
+        ? found.List == null ? tab.Id != Vips.ListId || access.Has(Flags.Root) : access.Has(found.List.Flag)
         : tab.Group == "Moderation" && access.IsStaff);
+
+    // Site settings, Features: what was sent before is kept, and comes back with the switch
+    private static bool SwitchedOff(string tab) => tab is "reports" or "appeals" && ServerNames.Store is { } store && !Features.On(store.Current, tab);
 
     public bool CanDo(DataAction action) => Access.Has(action.Flag);
 
@@ -190,9 +201,13 @@ public class ModerateModel : PanelPage
         }
         else
         {
-            result = await _commands.RunAsync(Admin, View!.Name, "query", args);
+            result = await _commands.RunAsync(Admin, ServerFor(Source?.Id), "query", args);
             if (Source?.Id == "server" && List?.Id is "admins" or "groups" && result.Data != null)
                 await MarkSimpleAdminAsync(List.Id, result.Data);
+            // VIPs added while they were off the server have no name until they join: the panel may know it
+            if (Source?.Id == Vips.Source && result.Data != null)
+                foreach (var row in result.Data.Rows.Where(r => string.IsNullOrEmpty(r.GetValueOrDefault("name"))))
+                    row["name"] = _history.Player(row.GetValueOrDefault("steamid") ?? "")?.Name ?? "";
         }
         return result;
     }
@@ -239,13 +254,13 @@ public class ModerateModel : PanelPage
         }
         CommandResult result = args.GetValueOrDefault("source") == PanelLists.Id
             ? await AnswerAsync(args)
-            : await _commands.RunAsync(Admin, View!.Name, "moderate", args);
+            : await _commands.RunAsync(Admin, ServerFor(args.GetValueOrDefault("source")), "moderate", args);
         if (result.Ok)
             Response.Headers["HX-Trigger"] = JsonSerializer.Serialize(new { refreshList = true });
         return Partial("_Toast", result);
     }
 
-    // The panel's own lists' writes: only Kick from Who's on (appeals and reports are answered on their own page, Pages/Ticket)
+    // The panel's own lists' writes: only Kick and Message from Who's on (appeals and reports are answered on their own page, Pages/Ticket)
     private async Task<CommandResult> AnswerAsync(Dictionary<string, string> args)
     {
         if (args.GetValueOrDefault("list") != "online")
@@ -253,8 +268,10 @@ public class ModerateModel : PanelPage
         string where = args.GetValueOrDefault("where") ?? "";
         if (_store.Current.Servers.All(s => !s.Name.Equals(where, StringComparison.OrdinalIgnoreCase)))
             return new CommandResult(false, "That server isn't on the panel.");
-        return await _commands.RunAsync(Admin, where, "moderate",
-            new() { ["source"] = "server", ["list"] = "players", ["action"] = "kick", ["steamid"] = args.GetValueOrDefault("steamid") ?? "" });
+        var sent = new Dictionary<string, string> { ["source"] = "server", ["list"] = "players", ["action"] = "kick", ["steamid"] = args.GetValueOrDefault("steamid") ?? "" };
+        if (args.GetValueOrDefault("action") == "message")
+            (sent["action"], sent["text"]) = ("message", args.GetValueOrDefault("text") ?? "");
+        return await _commands.RunAsync(Admin, where, "moderate", sent);
     }
 
     private static Dictionary<string, string> Args(IEnumerable<KeyValuePair<string, Microsoft.Extensions.Primitives.StringValues>> values)
@@ -266,17 +283,23 @@ public class ModerateModel : PanelPage
         return args;
     }
 
+    // The server a list is read and changed through: VIPs may go through another one than the chosen
+    private string? _vipServer;
+    private string ServerFor(string? source) => source == Vips.Source && _vipServer != null ? _vipServer : View!.Name;
+
     private async Task<bool> LoadAsync()
     {
         string? server = Selection.Get(HttpContext, Admin, _store);
         View = server == null ? null : _registry.Get(server);
         Access = await AccessAsync(server);
-        Sources = SourcesOf(View);
+        var vips = _vips.Through(Admin, server);
+        _vipServer = vips?.Server;
+        Sources = SourcesOf(View, vips?.Data);
         return View != null;
     }
 
-    // Every list a server offers staff: its own, CS2-SimpleAdmin's and the panel's
-    public static List<DataSource> SourcesOf(ServerView? view)
+    // Every list a server offers staff: its own, CS2-SimpleAdmin's, the panel's, and VIPCore's (Vips.Through)
+    public static List<DataSource> SourcesOf(ServerView? view, DataSource? vips)
     {
         var data = view?.Status?.Data ?? new();
         DataSource? simpleAdmin = data.FirstOrDefault(d => d.Id == "simpleadmin" && d.Available);
@@ -285,7 +308,7 @@ public class ModerateModel : PanelPage
             // Offline: the server's own lists say why they're empty; the panel's own (reports, chat, history) still work
             .Select(source => view is { Online: false } ? new DataSource { Id = source.Id, Name = source.Name, Available = false, Lists = source.Lists,
                 Reason = $"{ServerNames.Label(view.Name)} isn't connected: this list comes back when it is." } : source)
-            .Append(PanelLists.Source()).ToList();
+            .Append(PanelLists.Source()).Concat(vips == null ? Array.Empty<DataSource>() : new[] { vips }).ToList();
     }
 
     // "This server"'s lists use the Panel page's flags (live players, kick, server admins), as CommandFlags does
@@ -304,7 +327,7 @@ public class ModerateModel : PanelPage
             {
                 Id = l.Id, Label = l.Label, Search = l.Search, Filters = l.Filters,
                 Flag = l.Id == "players" ? PanelPermissions.Need("players") : PanelPermissions.Need("serveradmins"),
-                Actions = l.Actions.Select(a => new DataAction { Id = a.Id, Label = a.Label, Row = a.Row, Fields = a.Fields, When = a.When, Flag = PanelPermissions.Need("kick") })
+                Actions = l.Actions.Select(a => new DataAction { Id = a.Id, Label = a.Label, Row = a.Row, Fields = a.Fields, When = a.When, Flag = PanelPermissions.Need(a.Id == "message" ? "message" : "kick") })
                     .Concat(l.Id is "admins" or "groups" ? SimpleAdminActions(l.Id) : new()).ToList()
             }).ToList()
         };

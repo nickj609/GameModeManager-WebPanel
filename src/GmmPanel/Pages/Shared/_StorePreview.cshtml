@@ -1,0 +1,81 @@
+@model (StoreModel.Item Item, string Player, string Id)
+@* What an item looks like, drawn here: cs2-store has no pictures. Colours are SVG attributes, as the site's rules allow no inline
+   style; StoreModel.Colour only gives an rgb(...) or a #rrggbb *@
+@{
+    var item = Model.Item;
+    string? colour = StoreModel.Colour(item);
+    bool random = item.Value == "random";
+    var tag = StoreModel.Tag(item);
+    string paint = random ? $"url(#{Model.Id}-any)" : colour ?? "currentColor";
+}
+@if (item.Type is "chatcolor" or "namecolor" or "chattag" or "scoretag")
+{
+    @* The game's chat (a name's tag, colour and words), or the scoreboard's row *@
+    <span class="good-chat" aria-hidden="true">
+        <svg viewBox="0 0 184 24"><text x="92" y="17" text-anchor="middle" fill="currentColor">@if (item.Type is "chattag" or "scoretag") {<tspan fill="@(tag.Colour ?? "currentColor")">@tag.Text </tspan>}<tspan class="@(item.Type == "namecolor" && colour != null ? null : "good-who")" fill="@(item.Type == "namecolor" ? colour : null)">@Model.Player</tspan>@if (item.Type != "scoretag") {<tspan>: </tspan><tspan fill="@(item.Type == "chatcolor" ? colour ?? "currentColor" : "currentColor")">gg wp</tspan>}</text></svg>
+    </span>
+}
+else if (item.Type is "trail" or "grenadetrail" or "tracer" or "smoke" or "coloredskin")
+{
+    <svg class="good-art @(colour == null && !random ? "plain" : null) @(item.Type == "smoke" ? "cloud" : null)" viewBox="10 0 220 120" aria-hidden="true">
+        <defs>
+            <linearGradient id="@(Model.Id)-any" gradientUnits="userSpaceOnUse" x1="30" y1="0" x2="210" y2="0">
+                <stop offset="0" stop-color="#ff4d4d"/><stop offset="0.25" stop-color="#ffb02e"/><stop offset="0.5" stop-color="#3ddc6b"/><stop offset="0.75" stop-color="#3d9bff"/><stop offset="1" stop-color="#b05cff"/>
+            </linearGradient>
+            <linearGradient id="@(Model.Id)-tail" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="200" y2="0"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient>
+            <mask id="@(Model.Id)-fade" maskUnits="userSpaceOnUse" x="-40" y="-60" width="320" height="240"><rect x="-40" y="-60" width="320" height="240" fill="url(#@(Model.Id)-tail)"/></mask>
+            <radialGradient id="@(Model.Id)-ball" cx="0.36" cy="0.3" r="0.75"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="0.45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.4"/></radialGradient>
+            <filter id="@(Model.Id)-soft" filterUnits="userSpaceOnUse" x="-20" y="-30" width="280" height="180"><feGaussianBlur stdDeviation="7"/></filter>
+            <filter id="@(Model.Id)-wide" filterUnits="userSpaceOnUse" x="-40" y="-60" width="320" height="240"><feGaussianBlur stdDeviation="13"/></filter>
+        </defs>
+        @switch (item.Type)
+        {
+            case "trail":
+                <g mask="url(#@(Model.Id)-fade)" fill="none" stroke="@paint" stroke-linecap="round">
+                    <path class="glow" d="M20 84C64 20 104 112 146 66S190 40 204 46" stroke-width="20" opacity="0.4" filter="url(#@(Model.Id)-soft)"/>
+                    <path class="halo" d="M20 84C64 20 104 112 146 66S190 40 204 46" stroke-width="20" opacity="0.3" filter="url(#@(Model.Id)-wide)"/>
+                    <path d="M20 84C64 20 104 112 146 66S190 40 204 46" stroke-width="7"/>
+                </g>
+                break;
+            case "grenadetrail":
+                <g mask="url(#@(Model.Id)-fade)" fill="none" stroke="@paint" stroke-linecap="round">
+                    <path class="glow" d="M24 98Q104 -6 200 66" stroke-width="18" opacity="0.4" filter="url(#@(Model.Id)-soft)"/>
+                    <path class="halo" d="M24 98Q104 -6 200 66" stroke-width="18" opacity="0.3" filter="url(#@(Model.Id)-wide)"/>
+                    <path d="M24 98Q104 -6 200 66" stroke-width="5" stroke-dasharray="1 11"/>
+                </g>
+                <circle cx="203" cy="69" r="9" fill="@paint"/>
+                break;
+            case "tracer":
+                <g mask="url(#@(Model.Id)-fade)" fill="@paint">
+                    <path class="glow" d="M20 80L212 37L212 45Z" opacity="0.6" filter="url(#@(Model.Id)-soft)"/>
+                    <path class="halo" d="M20 80L212 37L212 45Z" opacity="0.3" filter="url(#@(Model.Id)-wide)"/>
+                    <path d="M20 80L212 38L212 43Z"/>
+                </g>
+                break;
+            case "smoke":
+                @* Puffs that thin out from their middle: solid where they overlap, see-through well before the edge *@
+                <defs>
+                    <radialGradient id="@(Model.Id)-puff"><stop offset="0" stop-color="#fff" stop-opacity="0.75"/><stop offset="0.35" stop-color="#fff" stop-opacity="0.5"/><stop offset="0.7" stop-color="#fff" stop-opacity="0.15"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+                    <mask id="@(Model.Id)-cloud" maskUnits="userSpaceOnUse" x="0" y="-20" width="240" height="160">
+                        <g fill="url(#@(Model.Id)-puff)"><circle cx="78" cy="72" r="38"/><circle cx="118" cy="50" r="48"/><circle cx="163" cy="68" r="42"/><circle cx="122" cy="78" r="42"/><circle cx="98" cy="62" r="36"/><circle cx="143" cy="62" r="36"/></g>
+                    </mask>
+                </defs>
+                <rect x="0" y="-20" width="240" height="160" fill="@paint" opacity="0.65" mask="url(#@(Model.Id)-cloud)"/>
+                break;
+            default:
+                <ellipse class="shade" cx="120" cy="100" rx="34" ry="6" fill="#000" opacity="0.25" filter="url(#@(Model.Id)-soft)"/>
+                <circle cx="120" cy="58" r="34" fill="@paint"/>
+                <circle cx="120" cy="58" r="34" fill="url(#@(Model.Id)-ball)"/>
+                break;
+        }
+    </svg>
+}
+else if (item.Name.Contains("chicken", StringComparison.OrdinalIgnoreCase))
+{
+    <img class="good-art" src="/img/goods/chicken.svg" alt="">
+}
+else
+{
+    @* Another model of the server's own (wings ...): nothing to draw *@
+    <span class="good-word" aria-hidden="true">@T(StoreModel.TypeName(item.Type))</span>
+}

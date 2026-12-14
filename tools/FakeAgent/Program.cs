@@ -73,6 +73,30 @@ catch (WebSocketException exception)
     return 1;
 }
 
+var picks = new Dictionary<string, Dictionary<string, string>>();   // The Skins page: SteamID/team/weapon
+DescribeSkins(true);
+// K4-System: one set of ranks for all, but Retakes has its own, Test still uses SQLite and Surf doesn't have it
+JsonNode k4 = status["data"]!.AsArray().First(d => (string?)d!["id"] == "k4system")!;
+if (name == "Retakes")
+    k4["database"] = "0A1B2C3D4E5F-retakes_";
+else if (name == "Test")
+{
+    k4["available"] = false;
+    k4["database"] = null;
+    k4["lists"] = new JsonArray();
+    k4["reason"] = "K4-System keeps its data in SQLite. The panel needs \"type\": \"mysql\" under storage in k4-system.jsonc.";
+}
+else if (name == "Surf")
+    status["data"]!.AsArray().Remove(k4);
+// VIPCore's VIPs, kept in memory: one ends soon, one was added while off the server (no name yet). Surf doesn't have VIPCore
+var vips = new List<FakeVip>
+{
+    new("76561198000000003", "Dev Player", "Gold", DateTimeOffset.UtcNow.AddDays(12), DateTimeOffset.UtcNow.AddHours(-3)),
+    new("76561198001007919", "Sam", "Silver", DateTimeOffset.UtcNow.AddHours(20), DateTimeOffset.UtcNow.AddDays(-2)),
+    new("76561198001015838", "", "Silver", null, null)
+};
+if (name == "Surf")
+    status["data"]!.AsArray().Remove(status["data"]!.AsArray().First(d => (string?)d!["id"] == "vipcore"));
 await Send(new { type = "hello", protocol = 1, server = name, gmmVersion = "2.4.0", cssVersion = "1.0.379" });
 string? welcome = await Receive();
 Console.WriteLine($"Panel: {welcome}");
@@ -156,6 +180,10 @@ while (true)
         "query" => Query(given, out data),
         "moderate" => Moderate(given),
         "whois" => Whois(Arg("steamid"), out data),
+        "skins" => Skins((string)command["adminSteamId"]!, given, out data),
+        "store" => StorePage((string)command["adminSteamId"]!, out data),
+        "store_do" => StoreDo((string)command["adminSteamId"]!, Arg("action"), Arg("item")),
+        "skin_set" => SaveSkin((string)command["adminSteamId"]!, given, out output),
         _ => (false, "Unknown command.", null)
     };
 
@@ -307,12 +335,23 @@ object? FollowUpFor(JsonNode setting)
     return (true, reply, reply.TrimEnd('.'));
 }
 
+// As the agent does: WeaponPaints loaded or not. The stand-in called Surf has a database of its own, so the panel's warning shows
+void DescribeSkins(bool loaded)
+{
+    JsonNode source = status["data"]!.AsArray().First(d => (string?)d!["id"] == "weaponpaints")!;
+    source["available"] = loaded;
+    source["reason"] = loaded ? null : "WeaponPaints isn't loaded.";
+    source["database"] = loaded ? name == "Surf" ? "5F4E3D2C1B0A" : "0A1B2C3D4E5F" : null;
+}
+
 (bool, string, string?) Plugin(string action, string name)
 {
     JsonNode? plugin = status["plugins"]!.AsArray().FirstOrDefault(p => (string?)p!["name"] == name);
     if (plugin == null)
         return (false, "That plugin isn't on this server.", null);
     plugin["state"] = action == "unload" ? "unloaded" : "loaded";
+    if (plugin["name"]!.ToString() == "WeaponPaints")
+        DescribeSkins(action != "unload");
     return (true, $"css_plugins {action} {name}: done.", $"Plugin {name} {action}ed");
 }
 
@@ -396,6 +435,50 @@ List<Dictionary<string, string?>> SampleRows(string source, string list, out Lis
                 rows.Add(new() { ["name"] = names[(i + 5) % names.Length], ["steamid"] = Steam(i + 300), ["group"] = i == 0 ? "" : i < 3 ? "#admin" : "#moderator",
                     ["flags"] = i == 0 ? "@css/root" : "", ["immunity"] = i == 0 ? "100" : i < 3 ? "50" : "20", ["ends"] = i == 5 ? DateTime.UtcNow.AddDays(14).ToString("yyyy-MM-dd HH:mm") : "Never" });
             break;
+        case "k4system/ranks":
+        case "k4system/player":
+            // The sample player, then the rest, with points falling; Retakes' own ranks are fewer and lower
+            (string Title, int Points, int Number)[] ladder = { ("None", 0, 0), ("Silver I", 500, 1), ("Silver Elite", 7500, 5), ("Gold Nova I", 15000, 7), ("Master Guardian I", 35000, 11), ("Legendary Eagle", 70000, 15), ("Global Elite", 150000, 18) };
+            columns.AddRange(new[] { Col("place", "#", "number"), Col("name", "Player"), Col("steamid", "SteamID", "steamid"), Col("rank", "Rank"), Col("points", "Points", "number"), Col("lastseen", "Last seen", "time") });
+            for (int i = 0; i < (name == "Retakes" ? 9 : 64); i++)
+            {
+                int points = (name == "Retakes" ? 12000 : 163400) * 10 / (10 + i * 3);
+                int next = Array.FindIndex(ladder, l => l.Points > points);
+                rows.Add(new()
+                {
+                    ["place"] = (i + 1).ToString(), ["name"] = i == 4 ? "Dev Player" : i == 7 ? "Dev Owner" : names[i % names.Length] + (i >= names.Length ? (i / names.Length).ToString() : ""),
+                    ["steamid"] = i == 4 ? "76561198000000003" : i == 7 ? "76561198000000000" : Steam(i), ["rank"] = ladder.Last(l => l.Points <= points).Title, ["rank.no"] = ladder.Last(l => l.Points <= points).Number.ToString(), ["points"] = points.ToString("N0"), ["lastseen"] = When(i),
+                    ["next"] = next < 0 ? null : ladder[next].Title, ["togo"] = next < 0 ? null : (ladder[next].Points - points).ToString("N0"), ["streak"] = "4"
+                });
+            }
+            break;
+        case "k4system/missions":
+            columns.AddRange(new[] { Col("steamid", "SteamID", "steamid"), Col("difficulty", "Difficulty"), Col("mission", "Mission"), Col("progress", "Progress", "number"), Col("target", "Target", "number"), Col("reward", "Points", "number"), Col("done", "Done") });
+            DateTimeOffset day = new(DateTime.UtcNow.Date.AddDays(1), TimeSpan.Zero);
+            foreach (string who in new[] { "76561198000000000", "76561198000000003" })   // The sample owner and player
+            foreach (var (level, text, progress, target, reward, icon) in new[] { ("easy", "Get 15 kills", 15, 15, 150, "kill"), ("medium", "Earn 3 MVPs", 1, 3, 300, "stat_mvps"), ("hard", "Get 10 kills with the AWP", 3, 10, 600, "awp"), ("weekly", "Get 300 kills", 71, 300, 2500, "kill") })
+                rows.Add(new() { ["steamid"] = who, ["difficulty"] = level, ["mission"] = text, ["icon"] = icon, ["progress"] = progress.ToString(), ["target"] = target.ToString(), ["reward"] = reward.ToString(),
+                    ["done"] = progress >= target ? "yes" : "", ["ends.at"] = (level == "weekly" ? day.AddDays(3) : day).ToUnixTimeSeconds().ToString() });
+            break;
+        case "k4system/top":
+            columns.AddRange(new[] { Col("place", "#", "number"), Col("name", "Player"), Col("steamid", "SteamID", "steamid"), Col("completed", "Completed", "number"), Col("streak", "Streak", "number") });
+            for (int i = 0; i < 31; i++)
+                rows.Add(new() { ["place"] = (i + 1).ToString(), ["name"] = i == 2 ? "Dev Owner" : i == 5 ? "Dev Player" : names[i % names.Length] + (i >= names.Length ? (i / names.Length).ToString() : ""),
+                    ["steamid"] = i == 2 ? "76561198000000000" : i == 5 ? "76561198000000003" : Steam(i), ["completed"] = (40 - i).ToString(), ["streak"] = (i % 4 == 3 ? 0 : 13 - i / 3).ToString() });
+            break;
+        case "k4system/completed":
+            columns.AddRange(new[] { Col("steamid", "SteamID", "steamid"), Col("difficulty", "Difficulty"), Col("mission", "Mission"), Col("reward", "Points", "number"), Col("done", "Done") });
+            foreach (string who in new[] { "76561198000000000", "76561198000000003" })   // The sample owner and player
+            foreach (var (ago, level, text, reward, icon) in new[] { (0, "easy", "Get 15 kills", 150, "kill"), (1, "easy", "Win 5 rounds", 150, "trophy"), (1, "medium", "Get 8 headshot kills", 300, "kill_headshot"), (3, "hard", "Win 2 clutches", 600, "multipleenemieshere"), (6, "weekly", "Plant the bomb 25 times", 2500, "bomb_c4") })
+                rows.Add(new() { ["steamid"] = who, ["difficulty"] = level, ["mission"] = text, ["icon"] = icon, ["reward"] = reward.ToString(), ["done"] = "yes", ["day"] = DateTime.UtcNow.AddDays(-ago).ToString("yyyy-MM-dd") });
+            break;
+        case "vipcore/vips":
+            columns.AddRange(new[] { Col("name", "Player"), Col("steamid", "SteamID", "steamid"), Col("group", "Group"), Col("ends", "Ends", "time"), Col("visit", "Last visit", "time") });
+            string Moment(DateTimeOffset? at) => at?.UtcDateTime.ToString("yyyy-MM-dd HH:mm") ?? "Never";
+            foreach (FakeVip vip in vips.OrderBy(v => v.Ends ?? DateTimeOffset.MaxValue))
+                rows.Add(new() { ["name"] = vip.Name, ["steamid"] = vip.SteamId, ["group"] = vip.Group, ["ends"] = Moment(vip.Ends), ["ends.at"] = vip.Ends?.ToUnixTimeSeconds().ToString(),
+                    ["visit"] = Moment(vip.Visit), ["visit.at"] = vip.Visit?.ToUnixTimeSeconds().ToString() });
+            break;
         case "simpleadmin/groups":
             columns.AddRange(new[] { Col("group", "Group"), Col("immunity", "Immunity", "number"), Col("flags", "Flags"), Col("members", "Admins", "number") });
             rows.Add(new() { ["group"] = "#admin", ["immunity"] = "50", ["flags"] = "@css/ban @css/changemap @css/generic @css/kick @css/slay", ["members"] = "2" });
@@ -405,9 +488,441 @@ List<Dictionary<string, string?>> SampleRows(string source, string list, out Lis
     return rows;
 }
 
+// WeaponPaints, for the Skins page: a few of its items, and each player's picks kept in memory. Same rows as the real agent
+List<(string Kind, int Weapon, string Name, int Paint, string Finish, string File)> SkinItems() => new()
+{
+    ("weapon", 7, "AK-47", 0, "Default", "weapon_ak47"), ("weapon", 7, "AK-47", 1449, "AUTOEXEC", "weapon_ak47-1449"), ("weapon", 7, "AK-47", 1425, "Crane Flight", "weapon_ak47-1425"),
+    ("weapon", 7, "AK-47", 1207, "Searing Rage", "weapon_ak47-1207"),
+    ("weapon", 7, "AK-47", 113, "The Outsiders", "weapon_ak47-113"),
+    ("weapon", 7, "AK-47", 1171, "Inheritance", "weapon_ak47-1171"),
+    ("weapon", 7, "AK-47", 456, "Hydroponic", "weapon_ak47-456"),
+    ("weapon", 7, "AK-47", 394, "Cartel", "weapon_ak47-394"),
+    ("weapon", 7, "AK-47", 44, "Case Hardened", "weapon_ak47-44"),
+    ("weapon", 7, "AK-47", 941, "Phantom Disruptor", "weapon_ak47-941"),
+    ("weapon", 7, "AK-47", 600, "Neon Revolution", "weapon_ak47-600"),
+    ("weapon", 7, "AK-47", 959, "Legion of Anubis", "weapon_ak47-959"),
+    ("weapon", 7, "AK-47", 801, "Asiimov", "weapon_ak47-801"),
+    ("weapon", 7, "AK-47", 836, "Uncharted", "weapon_ak47-836"),
+    ("weapon", 7, "AK-47", 282, "Redline", "weapon_ak47-282"),
+    ("weapon", 7, "AK-47", 1143, "Ice Coaled", "weapon_ak47-1143"),
+    ("weapon", 7, "AK-47", 474, "Aquamarine Revenge", "weapon_ak47-474"),
+    ("weapon", 7, "AK-47", 422, "Elite Build", "weapon_ak47-422"),
+    ("weapon", 7, "AK-47", 1141, "Nightwish", "weapon_ak47-1141"),
+    ("weapon", 7, "AK-47", 506, "Point Disarray", "weapon_ak47-506"),
+    ("weapon", 7, "AK-47", 302, "Vulcan", "weapon_ak47-302"),
+    ("weapon", 7, "AK-47", 490, "Frontside Misty", "weapon_ak47-490"),
+    ("weapon", 7, "AK-47", 1221, "Head Shot", "weapon_ak47-1221"),
+    ("weapon", 7, "AK-47", 724, "Wild Lotus", "weapon_ak47-724"),
+    ("weapon", 7, "AK-47", 1018, "Panthera onca", "weapon_ak47-1018"),
+    ("weapon", 7, "AK-47", 707, "Neon Rider", "weapon_ak47-707"),
+    ("weapon", 7, "AK-47", 1004, "X-Ray", "weapon_ak47-1004"),
+    ("weapon", 13, "Galil AR", 0, "Default", "weapon_galilar"),
+    ("weapon", 13, "Galil AR", 246, "Amber Fade", "weapon_galilar-246"),
+    ("weapon", 13, "Galil AR", 460, "Aqua Terrace", "weapon_galilar-460"),
+    ("weapon", 13, "Galil AR", 216, "Blue Titanium", "weapon_galilar-216"),
+    ("weapon", 39, "SG 553", 0, "Default", "weapon_sg556"),
+    ("weapon", 39, "SG 553", 765, "Desert Blossom", "weapon_sg556-765"),
+    ("weapon", 39, "SG 553", 1022, "Lush Ruins", "weapon_sg556-1022"),
+    ("weapon", 39, "SG 553", 61, "Hypnotic", "weapon_sg556-61"),
+    ("weapon", 4, "Glock-18", 0, "Default", "weapon_glock"),
+    ("weapon", 4, "Glock-18", 38, "Fade", "weapon_glock-38"),
+    ("weapon", 4, "Glock-18", 694, "Moonrise", "weapon_glock-694"),
+    ("weapon", 4, "Glock-18", 799, "High Beam", "weapon_glock-799"),
+    ("weapon", 17, "MAC-10", 0, "Default", "weapon_mac10"),
+    ("weapon", 17, "MAC-10", 38, "Fade", "weapon_mac10-38"),
+    ("weapon", 17, "MAC-10", 246, "Amber Fade", "weapon_mac10-246"),
+    ("weapon", 17, "MAC-10", 651, "Last Dive", "weapon_mac10-651"),
+    ("weapon", 19, "P90", 0, "Default", "weapon_p90"),
+    ("weapon", 19, "P90", 1020, "Ancient Earth", "weapon_p90-1020"),
+    ("weapon", 19, "P90", 759, "Astral Jörmungandr", "weapon_p90-759"),
+    ("weapon", 19, "P90", 67, "Cold Blooded", "weapon_p90-67"),
+    ("weapon", 35, "Nova", 0, "Default", "weapon_nova"),
+    ("weapon", 35, "Nova", 298, "Army Sheen", "weapon_nova-298"),
+    ("weapon", 35, "Nova", 214, "Graphite", "weapon_nova-214"),
+    ("weapon", 35, "Nova", 248, "Red Quartz", "weapon_nova-248"),
+    ("weapon", 28, "Negev", 0, "Default", "weapon_negev"),
+    ("weapon", 28, "Negev", 298, "Army Sheen", "weapon_negev-298"),
+    ("weapon", 28, "Negev", 432, "Man-o'-war", "weapon_negev-432"),
+    ("weapon", 28, "Negev", 28, "Anodized Navy", "weapon_negev-28"),
+    ("weapon", 40, "SSG 08", 0, "Default", "weapon_ssg08"),
+    ("weapon", 40, "SSG 08", 253, "Acid Fade", "weapon_ssg08-253"),
+    ("weapon", 40, "SSG 08", 70, "Carbon Fiber", "weapon_ssg08-70"),
+    ("weapon", 40, "SSG 08", 996, "Threat Detected", "weapon_ssg08-996"),
+    ("weapon", 10, "FAMAS", 0, "Default", "weapon_famas"),
+    ("weapon", 10, "FAMAS", 1066, "Faulty Wiring", "weapon_famas-1066"),
+    ("weapon", 10, "FAMAS", 477, "Neural Net", "weapon_famas-477"),
+    ("weapon", 10, "FAMAS", 1053, "Meltdown", "weapon_famas-1053"),
+    ("weapon", 34, "MP9", 0, "Default", "weapon_mp9"),
+    ("weapon", 34, "MP9", 630, "Sand Scale", "weapon_mp9-630"),
+    ("weapon", 34, "MP9", 1094, "Mount Fuji", "weapon_mp9-1094"),
+    ("weapon", 34, "MP9", 448, "Pandora's Box", "weapon_mp9-448"),
+    ("weapon", 1, "Desert Eagle", 0, "Default", "weapon_deagle"),
+    ("weapon", 1, "Desert Eagle", 37, "Blaze", "weapon_deagle-37"),
+    ("weapon", 1, "Desert Eagle", 61, "Hypnotic", "weapon_deagle-61"),
+    ("weapon", 1, "Desert Eagle", 425, "Bronze Deco", "weapon_deagle-425"),
+    ("weapon", 9, "AWP", 0, "Default", "weapon_awp"),
+    ("weapon", 9, "AWP", 1026, "Fade", "weapon_awp-1026"),
+    ("weapon", 9, "AWP", 395, "Man-o'-war", "weapon_awp-395"),
+    ("weapon", 9, "AWP", 718, "PAW", "weapon_awp-718"),
+    ("weapon", 61, "USP-S", 0, "Default", "weapon_usp_silencer"),
+    ("weapon", 61, "USP-S", 818, "Purple DDPAT", "weapon_usp_silencer-818"),
+    ("weapon", 61, "USP-S", 221, "Serum", "weapon_usp_silencer-221"),
+    ("weapon", 61, "USP-S", 1027, "Target Acquired", "weapon_usp_silencer-1027"),
+    ("weapon", 16, "M4A4", 0, "Default", "weapon_m4a1"),
+    ("weapon", 16, "M4A4", 780, "Mainframe", "weapon_m4a1-780"),
+    ("weapon", 16, "M4A4", 471, "Daybreak", "weapon_m4a1-471"),
+    ("weapon", 16, "M4A4", 155, "Bullet Rain", "weapon_m4a1-155"),
+    ("knife", 507, "Karambit", 0, "Default", "weapon_knife_karambit"),
+    ("knife", 507, "Karambit", 38, "Fade", "weapon_knife_karambit-38"),
+    ("knife", 507, "Karambit", 417, "Doppler", "weapon_knife_karambit-417"),
+    ("knife", 507, "Karambit", 418, "Doppler", "weapon_knife_karambit-418"),
+    ("knife", 515, "Butterfly Knife", 0, "Default", "weapon_knife_butterfly"),
+    ("knife", 515, "Butterfly Knife", 38, "Fade", "weapon_knife_butterfly-38"),
+    ("knife", 515, "Butterfly Knife", 617, "Doppler", "weapon_knife_butterfly-617"),
+    ("knife", 515, "Butterfly Knife", 418, "Doppler", "weapon_knife_butterfly-418"),
+    ("gloves", 5032, "Hand Wraps", 10010, "Spruce DDPAT", "leather_handwraps-10010"),
+    ("gloves", 5032, "Hand Wraps", 10081, "Desert Shamagh", "leather_handwraps-10081"),
+    ("gloves", 5032, "Hand Wraps", 10036, "Badlands", "leather_handwraps-10036"),
+    ("gloves", 5032, "Hand Wraps", 10084, "CAUTION!", "leather_handwraps-10084"),
+    ("gloves", 5030, "Sport Gloves", 1405, "Violet Beadwork", "sporty_gloves-1405"),
+    ("gloves", 5030, "Sport Gloves", 1406, "Frosty", "sporty_gloves-1406"),
+    ("gloves", 5030, "Sport Gloves", 1407, "Blaze", "sporty_gloves-1407"),
+    ("gloves", 5030, "Sport Gloves", 1408, "Creme Pinstripe", "sporty_gloves-1408"),
+    ("agent", -1, "Agent", 4613, "Bloody Darryl The Strapped | The Professionals", "agent-4613"),
+    ("agent", -1, "Agent", 4619, "'Blueberries' Buckshot | NSWC SEAL", "agent-4619"),
+    ("agent", -1, "Agent", 4680, "'Two Times' McCoy | TACP Cavalry", "agent-4680"),
+    ("agent", -1, "Agent", 4711, "Cmdr. Mae 'Dead Cold' Jamison | SWAT", "agent-4711"),
+    ("agent", -1, "Agent", 4712, "1st Lieutenant Farlow | SWAT", "agent-4712"),
+    ("agent", -1, "Agent", 4713, "John 'Van Healen' Kask | SWAT", "agent-4713"),
+    ("agent", -1, "Agent", 4714, "Bio-Haz Specialist | SWAT", "agent-4714"),
+    ("agent", -1, "Agent", 4715, "Sergeant Bombson | SWAT", "agent-4715"),
+    ("agent", -1, "Agent", 4716, "Chem-Haz Specialist | SWAT", "agent-4716"),
+    ("agent", -1, "Agent", 4718, "Rezan the Redshirt | Sabre", "agent-4718"),
+    ("agent", -1, "Agent", 4726, "Sir Bloody Miami Darryl | The Professionals", "agent-4726"),
+    ("agent", -1, "Agent", 4727, "Safecracker Voltzmann | The Professionals", "agent-4727"),
+    ("agent", -1, "Agent", 4728, "Little Kev | The Professionals", "agent-4728"),
+    ("agent", -1, "Agent", 4730, "Getaway Sally | The Professionals", "agent-4730"),
+    ("agent", -1, "Agent", 4732, "Number K | The Professionals", "agent-4732"),
+    ("agent", -1, "Agent", 4733, "Sir Bloody Silent Darryl | The Professionals", "agent-4733"),
+    ("music", -2, "Music kit", 1, "Valve, Counter-Strike 2", "music_kit-1"),
+    ("music", -2, "Music kit", 2, "Valve, CS:GO", "music_kit-2"),
+    ("music", -2, "Music kit", 3, "Daniel Sadowski, Crimson Assault", "music_kit-3"),
+    ("music", -2, "Music kit", 4, "Noisia, Sharpened", "music_kit-4"),
+    ("music", -2, "Music kit", 5, "Robert Allaire, Insurgency", "music_kit-5"),
+    ("music", -2, "Music kit", 6, "Sean Murray, A*D*8", "music_kit-6"),
+    ("music", -2, "Music kit", 7, "Feed Me, High Noon", "music_kit-7"),
+    ("music", -2, "Music kit", 8, "Dren, Death's Head Demolition", "music_kit-8"),
+    ("music", -2, "Music kit", 9, "Austin Wintory, Desert Fire", "music_kit-9"),
+    ("music", -2, "Music kit", 10, "Sasha, LNOE", "music_kit-10"),
+    ("music", -2, "Music kit", 11, "Skog, Metal", "music_kit-11"),
+    ("music", -2, "Music kit", 12, "Midnight Riders, All I Want for Christmas", "music_kit-12"),
+    ("pin", -3, "Pin", 875, "Champion at DreamHack 2013", "collectible-875"),
+    ("pin", -3, "Pin", 876, "Finalist at DreamHack 2013", "collectible-876"),
+    ("pin", -3, "Pin", 877, "Semifinalist at DreamHack 2013", "collectible-877"),
+    ("pin", -3, "Pin", 878, "Quarterfinalist at DreamHack 2013", "collectible-878"),
+    ("pin", -3, "Pin", 879, "Champion at EMS One Katowice 2014", "collectible-879"),
+    ("pin", -3, "Pin", 880, "Finalist at EMS One Katowice 2014", "collectible-880"),
+    ("pin", -3, "Pin", 881, "Semifinalist at EMS One Katowice 2014", "collectible-881"),
+    ("pin", -3, "Pin", 882, "Quarterfinalist at EMS One Katowice 2014", "collectible-882"),
+    ("pin", -3, "Pin", 883, "Champion at ESL One Cologne 2014", "collectible-883"),
+    ("pin", -3, "Pin", 884, "Finalist at ESL One Cologne 2014", "collectible-884"),
+    ("pin", -3, "Pin", 885, "Semifinalist at ESL One Cologne 2014", "collectible-885"),
+    ("pin", -3, "Pin", 886, "Quarterfinalist at ESL One Cologne 2014", "collectible-886"),
+};
+
+List<(int Id, string Name)> StickerItems() => new()
+{
+    (1, "Shooter"),
+    (2, "Shooter (Foil)"),
+    (3, "Shooter Close"),
+    (4, "Shooter Close (Foil)"),
+    (5, "Blue Snowflake"),
+    (6, "Blue Snowflake (Foil)"),
+    (7, "Polar Bears"),
+    (8, "Polar Bears (Foil)"),
+    (9, "Mountain"),
+    (10, "Mountain (Foil)"),
+    (11, "Frosty the Hitman"),
+    (12, "Frosty the Hitman (Foil)"),
+    (13, "Lucky 13"),
+    (14, "Aces High"),
+    (15, "Aces High (Holo)"),
+    (16, "I Conquered"),
+    (17, "Seek & Destroy"),
+    (18, "Black Dog"),
+    (19, "Fearsome"),
+    (20, "Fearsome (Holo)"),
+    (21, "Cerberus"),
+    (22, "Easy Peasy"),
+    (23, "Luck Skill"),
+    (24, "Vigilance"),
+    (25, "Vigilance (Holo)"),
+    (26, "Lucky 13 (Foil)"),
+    (27, "Luck Skill (Foil)"),
+    (28, "Blacksite (Foil)"),
+    (31, "Bish (Holo)"),
+    (32, "Bash (Holo)"),
+    (33, "Bosh (Holo)"),
+    (34, "Banana"),
+    (35, "Bomb Code"),
+    (36, "Chicken Lover"),
+    (37, "Crown (Foil)"),
+    (38, "Good Game"),
+    (39, "Good Luck"),
+    (40, "Have Fun"),
+    (41, "Let's Roll-oll"),
+    (42, "Let's Roll-oll (Holo)"),
+    (43, "Metal"),
+    (44, "Nice Shot"),
+    (46, "Stupid Banana (Foil)"),
+    (47, "Welcome to the Clutch"),
+    (48, "3DMAX | Katowice 2014"),
+    (49, "3DMAX (Holo) | Katowice 2014"),
+    (50, "compLexity Gaming | Katowice 2014"),
+    (51, "compLexity Gaming (Holo) | Katowice 2014"),
+    (52, "Team Dignitas | Katowice 2014"),
+    (53, "Team Dignitas (Holo) | Katowice 2014"),
+    (55, "Fnatic | Katowice 2014"),
+    (56, "Fnatic (Holo) | Katowice 2014"),
+    (57, "HellRaisers | Katowice 2014"),
+    (58, "HellRaisers (Holo) | Katowice 2014"),
+    (59, "iBUYPOWER | Katowice 2014"),
+    (60, "iBUYPOWER (Holo) | Katowice 2014"),
+    (61, "Team LDLC.com | Katowice 2014"),
+    (62, "Team LDLC.com (Holo) | Katowice 2014"),
+    (63, "LGB eSports | Katowice 2014"),
+    (64, "LGB eSports (Holo) | Katowice 2014"),
+    (65, "mousesports | Katowice 2014"),
+    (66, "mousesports (Holo) | Katowice 2014"),
+    (67, "Clan-Mystik | Katowice 2014"),
+    (68, "Clan-Mystik (Holo) | Katowice 2014"),
+    (69, "Natus Vincere | Katowice 2014"),
+    (70, "Natus Vincere (Holo) | Katowice 2014"),
+    (71, "Ninjas in Pyjamas | Katowice 2014"),
+    (72, "Ninjas in Pyjamas (Holo) | Katowice 2014"),
+    (73, "Reason Gaming | Katowice 2014"),
+    (74, "Reason Gaming (Holo) | Katowice 2014"),
+    (75, "Titan | Katowice 2014"),
+    (76, "Titan (Holo) | Katowice 2014"),
+    (77, "Virtus.Pro | Katowice 2014"),
+    (78, "Virtus.Pro (Holo) | Katowice 2014"),
+    (79, "Vox Eminor | Katowice 2014"),
+    (80, "Vox Eminor (Holo) | Katowice 2014"),
+    (81, "ESL Wolf (Foil) | Katowice 2014"),
+    (82, "ESL Skull (Foil) | Katowice 2014"),
+    (83, "3DMAX (Foil) | Katowice 2014"),
+    (84, "compLexity Gaming (Foil) | Katowice 2014"),
+    (85, "Team Dignitas (Foil) | Katowice 2014"),
+    (86, "Fnatic (Foil) | Katowice 2014"),
+    (87, "HellRaisers (Foil) | Katowice 2014"),
+    (88, "iBUYPOWER (Foil) | Katowice 2014"),
+    (89, "Team LDLC.com (Foil) | Katowice 2014"),
+    (90, "LGB eSports (Foil) | Katowice 2014"),
+    (91, "mousesports (Foil) | Katowice 2014"),
+    (92, "Clan-Mystik (Foil) | Katowice 2014"),
+    (93, "Natus Vincere (Foil) | Katowice 2014"),
+    (94, "Ninjas in Pyjamas (Foil) | Katowice 2014"),
+    (95, "Reason Gaming (Foil) | Katowice 2014"),
+    (96, "Titan (Foil) | Katowice 2014"),
+    (97, "Virtus.Pro (Foil) | Katowice 2014"),
+    (98, "Vox Eminor (Foil) | Katowice 2014"),
+    (99, "Gold ESL Wolf (Foil) | Katowice 2014"),
+    (100, "Gold ESL Skull (Foil) | Katowice 2014"),
+    (101, "Backstab"),
+    (102, "King on the Field"),
+    (103, "Howling Dawn"),
+    (104, "Bomb Doge"),
+    (105, "Burn Them All"),
+    (106, "Harp of War (Holo)"),
+    (107, "Flammable (Foil)"),
+    (108, "Headhunter (Foil)"),
+    (109, "Llama Cannon"),
+    (110, "New Sheriff (Foil)"),
+    (111, "My Other Awp"),
+    (112, "Shave Master"),
+    (113, "Rising Skull"),
+    (114, "Sneaky Beaky Like"),
+    (115, "Swag (Foil)"),
+    (116, "Teamwork (Holo)"),
+    (117, "To B or not to B"),
+    (118, "Winged Defuser"),
+    (119, "Pocket BBQ"),
+    (120, "Death Comes"),
+    (121, "Rekt (Holo)"),
+    (122, "Cloud9 | Cologne 2014"),
+    (123, "Cloud9 (Holo) | Cologne 2014"),
+    (124, "Fnatic | Cologne 2014"),
+    (125, "Fnatic (Holo) | Cologne 2014"),
+    (126, "HellRaisers | Cologne 2014"),
+    (127, "HellRaisers (Holo) | Cologne 2014"),
+    (128, "Ninjas in Pyjamas | Cologne 2014"),
+    (129, "Ninjas in Pyjamas (Holo) | Cologne 2014"),
+    (130, "Team Dignitas | Cologne 2014"),
+    (131, "Team Dignitas (Holo) | Cologne 2014"),
+    (132, "Team LDLC.com | Cologne 2014"),
+    (133, "Team LDLC.com (Holo) | Cologne 2014"),
+    (134, "Virtus.Pro | Cologne 2014"),
+};
+
+List<(int Id, string Name)> CharmItems() => new()
+{
+    (1, "Lil' Ava"),
+    (2, "That's Bananas"),
+    (3, "Lil' Whiskers"),
+    (4, "Lil' Sandy"),
+    (5, "Chicken Lil'"),
+    (6, "Lil' Crass"),
+    (7, "Hot Howl"),
+    (8, "Big Kev"),
+    (9, "Lil' Monster"),
+    (10, "Hot Sauce"),
+    (11, "Diamond Dog"),
+    (12, "Pinch O' Salt"),
+    (13, "Diner Dog"),
+    (14, "Lil' Teacup"),
+    (15, "Lil' SAS"),
+    (16, "Hot Wurst"),
+    (17, "Baby's AK"),
+    (18, "Die-cast AK"),
+    (19, "Pocket AWP"),
+    (20, "Titeenium AWP"),
+};
+
+// What a pick's sticker or charm is, for the panel: its value as saved, its name and picture
+object? Attached(string? value, List<(int Id, string Name)> all, string file) =>
+    all.FirstOrDefault(i => i.Id.ToString() == value?.Split(';')[0]) is { Name: not null } found
+        ? new { value, name = found.Name, image = $"https://raw.githubusercontent.com/Nereziel/cs2-WeaponPaints/main/website/img/skins/{file}-{found.Id}.png" } : null;
+
+(bool, string, string?) Skins(string steamId, JsonObject a, out object? page)
+{
+    string Url(string file) => $"https://raw.githubusercontent.com/Nereziel/cs2-WeaponPaints/main/website/img/skins/{file}.png";
+    var rows = new List<Dictionary<string, string?>>();
+    if ((string?)a["view"] is "stickers" or "charms")
+    {
+        bool charms = (string?)a["view"] == "charms";
+        var found = (charms ? CharmItems() : StickerItems()).Where(i => i.Name.Contains((string?)a["search"] ?? "", StringComparison.OrdinalIgnoreCase)).ToList();
+        int at = int.Parse((string?)a["page"] ?? "1");
+        rows.AddRange(found.Skip((at - 1) * 60).Take(60).Select(i => new Dictionary<string, string?> { ["id"] = i.Id.ToString(), ["name"] = i.Name, ["image"] = Url((charms ? "keychain-" : "sticker-") + i.Id) }));
+        page = new { columns = Array.Empty<object>(), rows, page = at, pageSize = 60, total = found.Count };
+        return (true, "", null);
+    }
+    if ((string?)a["view"] == "items")
+        rows.AddRange(SkinItems().Where(i => i.Weapon.ToString() == (string?)a["weapon"]).Select(i => new Dictionary<string, string?> { ["paint"] = i.Paint.ToString(), ["name"] = i.Finish, ["image"] = Url(i.File), ["team"] = AgentTeam(i.Kind, i.Paint) }));
+    else
+        foreach (var weapon in SkinItems().GroupBy(i => i.Weapon))
+        {
+            var row = new Dictionary<string, string?> { ["kind"] = weapon.First().Kind, ["weapon"] = weapon.Key.ToString(), ["name"] = weapon.First().Name, ["image"] = Url(weapon.First().File) };
+            foreach (string team in new[] { "t", "ct" })
+            {
+                var pick = picks.GetValueOrDefault($"{steamId}/{team}/{weapon.Key}");
+                var item = weapon.FirstOrDefault(i => i.Paint.ToString() == pick?["paint"]);
+                row[$"{team}_on"] = pick != null ? "true" : "false";
+                row[$"{team}_paint"] = item.Paint.ToString();
+                row[$"{team}_finish"] = item.Finish ?? "";
+                row[$"{team}_image"] = item.File == null ? "" : Url(item.File);
+                foreach (var (key, none) in new[] { ("wear", "0.01"), ("seed", "0"), ("nametag", ""), ("stattrak", "false") })
+                    row[$"{team}_{key}"] = pick?[key] ?? none;
+                string[] put = (pick?.GetValueOrDefault("stickers") ?? "").Split('|');
+                row[$"{team}_stickers"] = JsonSerializer.Serialize(Enumerable.Range(0, 5).Select(s => Attached(put.ElementAtOrDefault(s), StickerItems(), "sticker")));
+                row[$"{team}_charm"] = Attached(pick?.GetValueOrDefault("charm"), CharmItems(), "keychain") is { } hung ? JsonSerializer.Serialize(hung) : "";
+            }
+            rows.Add(row);
+        }
+    page = new { columns = Array.Empty<object>(), rows, page = 1, pageSize = rows.Count, total = rows.Count };
+    return (rows.Count > 0, rows.Count > 0 ? "" : "That weapon isn't offered.", null);
+}
+
+// cs2-store: the first time, 2,500 credits and one trail. ...003 isn't on the server, ...004 is a VIP
+(bool, string, string?) StorePage(string steamId, out object? page)
+{
+    StoreBox box = Store.Of(steamId);
+    var rows = new List<Dictionary<string, string?>> { new() { ["credits"] = box.Credits.ToString(), ["here"] = Store.Away(steamId) ? "" : "yes", ["vip"] = Store.Away(steamId) ? "" : Store.Vip(steamId) ? "yes" : "no" } };
+    foreach (var (id, title, category, type, price, team, lasts, vip, value) in Store.Items)
+    {
+        bool free = id == "stowner" && steamId.EndsWith("000"), has = box.Items.ContainsKey(id);
+        if (id == "stowner" && !free)
+            continue;
+        rows.Add(new()
+        {
+            ["id"] = id, ["name"] = title, ["category"] = category, ["type"] = type, ["price"] = price.ToString(), ["team"] = team, ["lasts"] = lasts > 0 ? lasts.ToString() : "", ["viponly"] = vip ? "yes" : "", ["value"] = value,
+            ["owned"] = free ? "free" : has ? "yes" : "", ["on"] = box.On.Contains(id) ? "yes" : "", ["sell"] = has ? ((int)(price * 0.6)).ToString() : "",
+            ["until"] = has && lasts > 0 ? box.Items[id].AddSeconds(lasts).ToUnixTimeSeconds().ToString() : ""
+        });
+    }
+    page = new { columns = Array.Empty<object>(), rows, page = 1, pageSize = rows.Count, total = rows.Count - 1 };
+    return (true, "", null);
+}
+
+(bool, string, string?) StoreDo(string steamId, string action, string id)
+{
+    StoreBox box = Store.Of(steamId);
+    var item = Store.Items.FirstOrDefault(i => i.Id == id);
+    if (Store.Away(steamId)) return (false, "Join the server to use the store.", null);
+    if (item.Id == null) return (false, "That item isn't in the store.", null);
+    bool has = box.Items.ContainsKey(id) || (id == "stowner" && steamId.EndsWith("000"));
+    switch (action)
+    {
+        case "buy":
+            if (has) return (false, "You already have that.", null);
+            if (item.VipOnly && !Store.Vip(steamId)) return (false, "That item is only for VIPs.", null);
+            if (box.Credits < item.Price) return (false, "You don't have enough credits.", null);
+            box.Credits -= item.Price;
+            box.Items[id] = DateTimeOffset.UtcNow;
+            return (true, "Bought.", null);
+        case "equip":
+            if (!has) return (false, "You don't have that.", null);
+            if (item.Team == "T") return (false, "That item is for the other team.", null);
+            box.On.RemoveWhere(on => Store.Items.First(i => i.Id == on).Type == item.Type);
+            box.On.Add(id);
+            return (true, "Equipped.", null);
+        case "unequip":
+            box.On.Remove(id);
+            return (true, "Unequipped.", null);
+        case "sell":
+            if (!box.Items.Remove(id)) return (false, "You don't have that.", null);
+            box.On.Remove(id);
+            box.Credits += (int)(item.Price * 0.6);
+            return (true, "Sold.", null);
+        default:
+            return (false, "That action isn't offered.", null);
+    }
+}
+
+string AgentTeam(string kind, int id) => kind != "agent" ? "" : new[] { 4619, 4680, 4711, 4712, 4713, 4714, 4715, 4716 }.Contains(id) ? "ct" : "t";
+
+(bool, string, string?) SaveSkin(string steamId, JsonObject a, out string? left)
+{
+    left = null;
+    // A loadout: "replace" clears those teams, then each skin as if it came alone
+    if ((string?)a["skins"] is { } list)
+    {
+        foreach (string team in (string?)a["replace"] switch { "both" => new[] { "t", "ct" }, "t" or "ct" => new[] { (string)a["replace"]! }, _ => Array.Empty<string>() })
+            foreach (string key in picks.Keys.Where(k => k.StartsWith($"{steamId}/{team}/")).ToList())
+                picks.Remove(key);
+        left = JsonNode.Parse(list)!.AsArray().Count(s => !SaveSkin(steamId, s!.AsObject(), out _).Item1).ToString();
+        return (true, "Saved.", null);
+    }
+    var item = SkinItems().FirstOrDefault(i => i.Weapon.ToString() == (string?)a["weapon"] && ((string?)a["remove"] == "true" || i.Paint.ToString() == (string?)a["paint"]));
+    if (item.Name == null)
+        return (false, "That skin isn't offered.", null);
+    foreach (string team in (string?)a["team"] == "both" ? new[] { "t", "ct" } : new[] { (string)a["team"]! })
+    {
+        // One knife and one pair of gloves at a time
+        if (item.Kind != "weapon")
+            foreach (int other in SkinItems().Where(i => i.Kind == item.Kind).Select(i => i.Weapon).Distinct())
+                picks.Remove($"{steamId}/{team}/{other}");
+        picks.Remove($"{steamId}/{team}/{item.Weapon}");
+        if ((string?)a["remove"] != "true")
+            picks[$"{steamId}/{team}/{item.Weapon}"] = new[] { "paint", "wear", "seed", "nametag", "stattrak", "stickers", "charm" }.ToDictionary(k => k, k => (string?)a[k] ?? "");
+    }
+    return (true, "Saved.", null);
+}
+
 (bool, string, string?) Moderate(JsonObject a)
 {
     string action = (string?)a["action"] ?? "", steam = (string?)a["steamid"] ?? "";
+    if ((string?)a["source"] == "server" && action == "message")
+        return roster.Find(p => p.SteamId == steam) is { } to ? (true, $"Message sent to {to.Name}.", $"css_psay {steam} {(string?)a["text"]}") : (false, "That player isn't on the server any more.", null);
     if ((string?)a["source"] == "server" && action == "kick")
     {
         int gone = roster.RemoveAll(p => p.SteamId == steam);
@@ -415,6 +930,18 @@ List<Dictionary<string, string?>> SampleRows(string source, string list, out Lis
         return gone > 0 ? (true, "Kicked.", $"Kicked {steam}") : (false, "That player isn't on the server any more.", null);
     }
     string minutes = (string?)a["minutes"] ?? "";
+    if ((string?)a["source"] == "vipcore")
+    {
+        int at = vips.FindIndex(v => v.SteamId == steam);
+        DateTimeOffset? ends = minutes is "" or "0" ? null : DateTimeOffset.UtcNow.AddMinutes(int.Parse(minutes));
+        string group = (string?)a["group"] ?? "";
+        if (action is "addvip" or "setgroup" && group is not ("Gold" or "Silver"))
+            return (false, "VIPCore has no group with that name.", null);
+        if (action == "addvip") { if (at >= 0) vips.RemoveAt(at); vips.Add(new(steam, "", group, ends, null)); }
+        else if (at >= 0 && action == "removevip") vips.RemoveAt(at);
+        else if (at >= 0) vips[at] = action == "setgroup" ? vips[at] with { Group = group } : vips[at] with { Ends = ends };
+        return (true, $"{action}: sent to VIPCore.", $"{action} {steam}");
+    }
     string length = minutes == "0" ? "permanently" : minutes.Length > 0 ? $"for {minutes} min" : "";
     return (true, $"{action} {steam} {length}: sent to the plugin.".Replace("  ", " "), $"{action} {steam}");
 }
@@ -489,3 +1016,30 @@ static string FakeCountry(string steamId) => new[] { "US", "US", "US", "US", "DE
 
 // An action's name as GameModeManager shows it (its display name, not the cfg file)
 string ActionLabel(string? file) => status["actions"]?.AsArray().FirstOrDefault(a => a?["name"]?.GetValue<string>() == file)?["displayName"]?.GetValue<string>() ?? file ?? "";
+
+sealed record FakeVip(string SteamId, string Name, string Group, DateTimeOffset? Ends, DateTimeOffset? Visit);
+
+sealed class StoreBox
+{
+    public int Credits = 2500;
+    public Dictionary<string, DateTimeOffset> Items = new() { ["trailgreen"] = DateTimeOffset.UtcNow };
+    public HashSet<string> On = new() { "trailgreen" };
+}
+
+static class Store
+{
+    private static readonly Dictionary<string, StoreBox> Boxes = new();
+    public static StoreBox Of(string steamId) => Boxes.TryGetValue(steamId, out StoreBox? box) ? box : Boxes[steamId] = new StoreBox();
+    public static bool Away(string steamId) => steamId.EndsWith("003");
+    public static bool Vip(string steamId) => steamId[^3..] is "000" or "001" or "002" or "004" or "005";   // Staff too
+
+    public static readonly (string Id, string Name, string Category, string Type, int Price, string Team, long Lasts, bool VipOnly, string Value)[] Items =
+    {
+        ("trailgreen", "Green trail", "Trails", "trail", 1000, "", 0, false, "0 255 0"), ("trailrandom", "Random color trail", "Trails", "trail", 1500, "", 0, false, "random"),
+        ("trailenergy", "Energy circle", "Trails", "trail", 4000, "", 0, true, ""), ("nademolotov", "Molotov effect", "Trails", "grenadetrail", 800, "", 0, false, ""),
+        ("tracer", "Energy tracer", "Tracers", "tracer", 1200, "", 2592000, false, ""), ("smokered", "Red smoke", "Smoke", "smoke", 500, "", 0, false, "255 0 0"),
+        ("smokeblue", "Blue smoke", "Smoke", "smoke", 500, "T", 0, false, "40 90 255"), ("bodygreen", "Green player", "Player color", "coloredskin", 1000, "", 0, false, "0 255 0"),
+        ("chicken", "Pet chicken", "Accessories", "equipment", 3000, "", 0, false, ""), ("chatred", "Red chat", "Tags", "chatcolor", 600, "", 0, false, "{Red}"),
+        ("namegold", "Gold name", "Tags", "namecolor", 600, "", 0, true, "{Gold}"), ("ctqueen", "Queen", "Tags", "chattag", 300, "", 0, false, "{Red}[Queen] "), ("stowner", "Owner", "Tags", "scoretag", 1, "", 0, false, "Owner")
+    };
+}

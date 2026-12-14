@@ -1,0 +1,7 @@
+@model List<(GmmPanel.Agents.Vips.Vip Vip, List<string> Servers)>
+@* Their VIP as number tiles: the group, when it ends, and which servers when they have more than one (My profile, VIP) *@
+@foreach (var (vip, servers) in Model)
+{
+    string names = string.Join(", ", servers.Select(Label));
+    <div class="stat-tile" title="@(vip.Ends is { } at ? $"{Lang.Date(at, seconds: false)} · {names}" : names)"><small>@(vip.Ends is { } ends ? F("VIP ends {0}", Format.In(ends)) : T("Permanent VIP"))@(Model.Count > 1 ? $" · {names}" : "")</small><b>@vip.Group</b></div>
+}

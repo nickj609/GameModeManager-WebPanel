@@ -1,5 +1,6 @@
 @page "/tickets/{id}"
 @model TicketModel
+@inject GmmPanel.Auth.SteamProfile Steam
 @{
     var t = Model.Ticket;
     string kind = Model.Report ? T("Report") : T("Appeal");
@@ -11,106 +12,85 @@
     string statusClass = t.Status switch { "OPEN" => "warn", "ACCEPTED" => "ok", _ => "off" };
     string statusText = T(t.Status switch { "OPEN" => "Open", "ACCEPTED" => "Accepted", "REJECTED" => "Rejected", _ => "Closed" });
     string writer = Model.Report ? T("the reporter") : T("the player");
+    await Message.LoadPicturesAsync(Steam, t.Comments.Select(c => c.SteamId).Append(t.SteamId).Append(Model.Admin.SteamId));
 }
 @* One appeal or report: what was said, the answer, and staff's comments *@
 <div class="eyebrow crumbs"><a href="/moderate#@(Model.Report ? "reports" : "appeals")">&lsaquo; @(Model.Report ? T("Reports") : T("Appeals"))</a></div>
-<div class="profile-head">
+<div class="profile-head case-head">
     @if (Model.TargetAvatar != null) { <img class="avatar huge" src="@Model.TargetAvatar" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
     else { <span class="avatar huge letter">@((target.Length > 0 ? target : "?")[..1].ToUpperInvariant())</span> }
     <div class="profile-who">
         <div class="eyebrow">@(Model.Report ? T("Player report") : T("Ban appeal"))</div>
-        <h1>@target</h1>
+        <div class="case-name"><h1>@target</h1><span class="ind @statusClass">@statusText</span></div>
         <div class="profile-id"><span class="mono" title="SteamID64">@t.TargetSteamId</span><button type="button" class="copy-id shown" data-copy-text="@t.TargetSteamId" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
-        <div class="profile-tags">
-            <span class="ind @statusClass">@statusText</span>
+        <div class="facts player-facts">
+            <span>@T("Sent") <b title="@Format.Time(t.Created)">@Format.Ago(t.Created)</b></span>
+            @if (Model.Report)
+            {
+                @if (t.Server.Length > 0) { <span>@T("On") <b>@Label(t.Server)</b></span> }
+                @if (t.Reason.Length > 0) { <span>@T("Reason") <b>@T(Tickets.ReasonLabel(t.Reason))</b></span> }
+                @* Kept when it was sent: the history can't tell afterwards *@
+                @if (t.TargetWasOn is { } wasOn) { <span class="ind @(wasOn ? "ok" : "bad")">@F(wasOn ? "{0} was on when it was sent" : "{0} wasn't on when it was sent", target)</span> }
+            }
         </div>
-        <div class="profile-buttons">
-            <a class="button small" href="/players/@t.TargetSteamId"><svg class="ic" aria-hidden="true"><use href="#i-players"/></svg>@T("Player")</a>
-            <a class="button small" href="https://steamcommunity.com/profiles/@t.TargetSteamId" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg>Steam</a>
-        </div>
+    </div>
+    <div class="profile-buttons case-acts">
+        @* "Looking at it": so two staff don't answer the same one; anyone can take over a claim over 2 hours old *@
+        @if (Model.Open)
+        {
+            bool mine = t.ClaimedBySteamId == Model.Admin.SteamId;
+            bool taken = t.ClaimedBySteamId.Length > 0 && !mine && t.ClaimedAt > DateTimeOffset.UtcNow.AddHours(-2);
+            <form class="claim-row" hx-post="@self?handler=Claim" hx-target="#toasts" hx-swap="beforeend">
+                @if (t.ClaimedBySteamId.Length > 0)
+                {
+                    <span class="ind warn">@(mine ? T("You're looking at it") : F("{0} is looking at it", t.ClaimedBy)) · @Format.Ago(t.ClaimedAt)</span>
+                }
+                @if (!taken)
+                {
+                    <input type="hidden" name="claim" value="@(mine ? "false" : "true")">
+                    <button type="submit" class="small">@(mine ? T("Let go") : T("Looking at it"))</button>
+                }
+            </form>
+        }
+        <a class="button small" href="/players/@t.TargetSteamId"><svg class="ic" aria-hidden="true"><use href="#i-players"/></svg>@T("Player")</a>
+        <a class="button small" href="https://steamcommunity.com/profiles/@t.TargetSteamId" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg>Steam</a>
     </div>
 </div>
 
-<div class="facts player-facts">
-    <span>@T("Sent") <b title="@Format.Time(t.Created)">@Format.Ago(t.Created)</b></span>
-    @if (Model.Report)
-    {
-        <span>@T("From") <a href="/players/@t.SteamId"><b>@(t.Name.Length > 0 ? t.Name : t.SteamId)</b></a></span>
-        @if (t.Server.Length > 0) { <span>@T("On") <b>@Label(t.Server)</b></span> }
-        @if (t.Reason.Length > 0) { <span>@T("Reason") <b>@T(Tickets.ReasonLabel(t.Reason))</b></span> }
-        @* Kept when it was sent: the history can't tell afterwards *@
-        @if (t.TargetWasOn is { } wasOn) { <span class="ind @(wasOn ? "ok" : "bad")">@F(wasOn ? "{0} was on when it was sent" : "{0} wasn't on when it was sent", target)</span> }
-    }
-    @if (t.HandledAt != null) { <span>@(t.Status == "OPEN" ? "" : statusText) @T("by") <b>@t.HandledBy</b> · @Format.Ago(t.HandledAt)</span> }
-</div>
-
-@* "Looking at it": so two staff don't answer the same one; anyone can take over a claim over 2 hours old *@
-@if (Model.Open)
-{
-    bool mine = t.ClaimedBySteamId == Model.Admin.SteamId;
-    bool taken = t.ClaimedBySteamId.Length > 0 && !mine && t.ClaimedAt > DateTimeOffset.UtcNow.AddHours(-2);
-    <form class="claim-row" hx-post="@self?handler=Claim" hx-target="#toasts" hx-swap="beforeend">
-        @if (t.ClaimedBySteamId.Length > 0)
+@* The conversation on the left, as it happened: what was sent, then comments, replies and the answer. What helps decide is on the
+   right (below it on a phone) *@
+<div class="case">
+    <section class="thread">
+        <div class="group-title">@(Model.Report ? T("What happened") : T("Why it should be lifted"))</div>
+        <partial name="_Message" model="@(new Message(t.SteamId, t.Name.Length > 0 ? t.Name : t.SteamId, t.Created, t.Text) { Link = true })" />
+        @{ bool answered = t.HandledAt == null || t.Status == "OPEN"; }
+        @foreach (var c in t.Comments.OrderBy(c => c.At))
         {
-            <span class="ind warn">@(mine ? T("You're looking at it") : F("{0} is looking at it", t.ClaimedBy)) · @Format.Ago(t.ClaimedAt)</span>
+            @if (!answered && c.At > t.HandledAt)
+            {
+                answered = true;
+                <div class="msg-event"><span class="ind @statusClass"><span>@statusText @T("by") <b>@t.HandledBy</b></span></span><span class="time">@Format.Ago(t.HandledAt)</span></div>
+            }
+            bool fromWriter = c.SteamId == t.SteamId;   // The writer's own reply, from their profile
+            <partial name="_Message" model="@(new Message(c.SteamId.Length > 0 ? c.SteamId : null, c.Name, c.At, c.Text)
+                { Tag = fromWriter ? T("Reply") : c.Public ? F("Shown to {0}", writer) : T("Staff only"), TagClass = fromWriter ? "warn" : c.Public ? "ok" : "off" })" />
         }
-        @if (!taken)
+        @if (!answered)
         {
-            <input type="hidden" name="claim" value="@(mine ? "false" : "true")">
-            <button type="submit" class="small">@(mine ? T("Let go") : T("Looking at it"))</button>
+            <div class="msg-event"><span class="ind @statusClass"><span>@statusText @T("by") <b>@t.HandledBy</b></span></span><span class="time">@Format.Ago(t.HandledAt)</span></div>
         }
-    </form>
-}
-
-<div class="group-title">@(Model.Report ? T("What happened") : T("Why it should be lifted"))</div>
-<blockquote class="ticket-text">@t.Text</blockquote>
-
-@if (Model.Report)
-{
-    <div class="player-grid">
-        @* What they said on that server just before it was sent *@
-        <section>
-            <div class="group-title">@F("Their chat on {0}", Label(t.Server)) <small>@T("before it was sent")</small></div>
-            @if (Model.ChatBefore.Count == 0)
-            {
-                <div class="empty">@T("Nothing they said there before it was sent.")</div>
-            }
-            else
-            {
-                <div class="chat-before">
-                    @foreach (var line in Model.ChatBefore)
-                    {
-                        <div class="chat-line"><span class="time" title="@Format.Time(line.At)">@Format.Ago(line.At)</span>@if (line.TeamOnly) {<span class="dim">(@line.Team)</span>}@line.Text</div>
-                    }
+        <form class="msg compose" hx-post="@self?handler=Comment" hx-target="#toasts" hx-swap="beforeend">
+            <partial name="_Face" model="@((Model.Admin.SteamId, Model.Admin.Name))" />
+            <div class="msg-box">
+                <textarea name="text" rows="3" maxlength="@Tickets.MaxComment" minlength="2" required aria-label="@T("Comment")" placeholder="@T("Checked the demo, nothing seen")"></textarea>
+                <div class="compose-foot">
+                    <label class="check"><input type="checkbox" name="show" value="true"> @F("Show to {0}", writer)</label>
+                    <button type="submit" class="small">@T("Add comment")</button>
                 </div>
-            }
-        </section>
-        @* Their other reports: repeat players stand out, and nobody answers the same thing twice *@
-        <section>
-            @{ int openOthers = Model.Others.Count(o => o.Status == "OPEN"); }
-            <div class="group-title">@F("Other reports on {0}", target) <small>@(Model.Others.Count == 0 ? T("none") : F("{0} · {1} open", Model.Others.Count, openOthers))</small></div>
-            @if (Model.Others.Count == 0)
-            {
-                <div class="empty">@T("This is the only one.")</div>
-            }
-            else
-            {
-                <div class="other-reports">
-                    @foreach (var o in Model.Others.Take(8))
-                    {
-                        <a class="other-report" href="/tickets/@o.Id">
-                            <span class="ind @(o.Status == "OPEN" ? "warn" : "off")">@T(o.Status == "OPEN" ? "Open" : "Closed")</span>
-                            <span class="other-text">@(o.Reason.Length > 0 ? T(Tickets.ReasonLabel(o.Reason)) + " · " : "")@o.Text</span>
-                            <span class="time" title="@Format.Time(o.Created)">@Format.Ago(o.Created)</span>
-                        </a>
-                    }
-                </div>
-            }
-        </section>
-    </div>
-}
-
-<div class="player-grid">
+            </div>
+        </form>
+    </section>
+    <aside class="case-side">
     @if (Model.Open)
     {
         <section>
@@ -152,27 +132,47 @@
             }
         </section>
     }
-
-    <section>
-        <div class="group-title">@T("Comments") <small>@T("only staff see these, unless shown")</small></div>
-        @if (t.Comments.Count == 0)
-        {
-            <div class="empty">@T("No comments yet.")</div>
-        }
-        @foreach (var c in t.Comments)
-        {
-            bool fromWriter = c.SteamId == t.SteamId;   // The writer's own reply, from their profile
-            <div class="note-row @(c.Public && !fromWriter ? "shown" : "")">
-                <div><b>@c.Name</b> <span class="time">@Format.Ago(c.At)</span>@if (fromWriter) { <span class="ind warn">@T("Reply")</span> } else if (c.Public) { <span class="ind ok">@F("Shown to {0}", writer)</span> }
-                    <div class="note-text">@c.Text</div></div>
-            </div>
-        }
-        <form class="comment-form" hx-post="@self?handler=Comment" hx-target="#toasts" hx-swap="beforeend">
-            <textarea name="text" rows="2" maxlength="@Tickets.MaxComment" minlength="2" required placeholder="@T("Checked the demo, nothing seen")"></textarea>
-            <div class="comment-foot">
-                <label class="check"><input type="checkbox" name="show" value="true"> @F("Show to {0}", writer)</label>
-                <button type="submit">@T("Add comment")</button>
-            </div>
-        </form>
-    </section>
+    @if (Model.Report)
+    {
+        @* What they said on that server just before it was sent *@
+        <section>
+            <div class="group-title">@F("Their chat on {0}", Label(t.Server)) <small>@T("before it was sent")</small></div>
+            @if (Model.ChatBefore.Count == 0)
+            {
+                <div class="empty">@T("Nothing they said there before it was sent.")</div>
+            }
+            else
+            {
+                <div class="chat-before">
+                    @foreach (var line in Model.ChatBefore)
+                    {
+                        <div class="chat-line"><span class="time" title="@Format.Time(line.At)">@Format.Ago(line.At)</span>@if (line.TeamOnly) {<span class="dim">(@line.Team)</span>}@line.Text</div>
+                    }
+                </div>
+            }
+        </section>
+        @* Their other reports: repeat players stand out, and nobody answers the same thing twice *@
+        <section>
+            @{ int openOthers = Model.Others.Count(o => o.Status == "OPEN"); }
+            <div class="group-title">@F("Other reports on {0}", target) <small>@(Model.Others.Count == 0 ? T("none") : F("{0} · {1} open", Model.Others.Count, openOthers))</small></div>
+            @if (Model.Others.Count == 0)
+            {
+                <div class="empty">@T("This is the only one.")</div>
+            }
+            else
+            {
+                <div class="other-reports">
+                    @foreach (var o in Model.Others.Take(8))
+                    {
+                        <a class="other-report" href="/tickets/@o.Id">
+                            <span class="ind @(o.Status == "OPEN" ? "warn" : "off")">@T(o.Status == "OPEN" ? "Open" : "Closed")</span>
+                            <span class="other-text">@(o.Reason.Length > 0 ? T(Tickets.ReasonLabel(o.Reason)) + " · " : "")@o.Text</span>
+                            <span class="time" title="@Format.Time(o.Created)">@Format.Ago(o.Created)</span>
+                        </a>
+                    }
+                </div>
+            }
+        </section>
+    }
+    </aside>
 </div>

@@ -1,25 +1,30 @@
 @page "/rules"
 @model RulesModel
 @{
-    ViewData["Title"] = T("Rules");
+    ViewData["Title"] = SitePages.Title("rules", T("Rules"));
     ViewData["Scenery"] = "pick";   // Framed, with the same background as Stats
     int number = 0;
 }
 @* The server rules, numbered right through, in the owner's sections *@
 <div class="page-title">
     <div class="eyebrow">@T("Rules")</div>
-    <h1>@T("Server rules")</h1>
-    <p>@T("These apply on every server. See someone breaking them? Report it.")</p>
+    <h1>@SitePages.Title("rules", T("Server rules"))</h1>
+    <p>@SitePages.About("rules", Model.FeatureOn("reports") ? T("These apply on every server. See someone breaking them? Report it.") : T("These apply on every server."))</p>
 </div>
 <div class="rules">
     @foreach (var part in Model.Sections)
     {
-        @if (part.Title != null) { <div class="group-title">@part.Title</div> }
+        @if (part.Title != null)
+        {
+            var (icon, title) = VipModel.IconOf(part.Title);
+            <div class="group-title">@if (icon != null) { <svg class="ic" aria-hidden="true"><use href="#i-@icon"/></svg> }@title</div>
+        }
         <ol class="rule-list" start="@(number + 1)">
             @foreach (string rule in part.Rules)
             {
                 number++;
-                <li>@Markdown.Inline(rule)</li>
+                var (icon, text) = VipModel.IconOf(rule);
+                <li>@if (icon != null) { <svg class="ic" aria-hidden="true"><use href="#i-@icon"/></svg> }@Markdown.Inline(text)</li>
             }
         </ol>
     }
