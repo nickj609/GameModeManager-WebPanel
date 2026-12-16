@@ -15,12 +15,12 @@
         {
             @* The mode only when the server isn't named after it *@
             <small>@(s.Mode.Label == Label(view.Name) ? "" : s.Mode.Label + " · ")<b>@s.Map.Label</b>@if (s.NextMap != null) { <span class="card-next"> · @F("next {0}", s.NextMap)</span> }</small>
-            @if (s.Rounds.Pause is "Paused" or "Pending" || s.Warmup.Running || s.VoteInProgress)
+            @if (s.Rounds.Pause is "Paused" or "Pending" || (s.Warmup.Running && s.Players > 0) || s.VoteInProgress)
             {
                 <div class="server-state">
                     @if (s.Rounds.Pause == "Paused") { <span class="ind bad">@T("Paused")</span> }
                     else if (s.Rounds.Pause == "Pending") { <span class="ind warn">@T("Pauses next round")</span> }
-                    @if (s.Warmup.Running) { <span class="ind warn">@T("Warmup")</span> }
+                    @if (s.Warmup.Running && s.Players > 0) { <span class="map-now" title="@T("Warmup")"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg>@T("Warmup")</span> }
                     @if (s.VoteInProgress) { <span class="ind warn">@T("Vote running")</span> }
                 </div>
             }
