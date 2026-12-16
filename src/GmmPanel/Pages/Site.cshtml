@@ -198,7 +198,7 @@
                     <button type="submit" class="small danger" data-confirm="@file is deleted from the panel's data folder." data-confirm-title="Delete @file?" data-confirm-yes="Delete" data-confirm-danger="true">Delete</button>
                 </form>
                 <button type="button" class="small dlg-cancel" data-dlg-close>Cancel</button>
-                <button type="submit" class="small primary yes-solid" form="@bgDialog-form">Save</button>
+                <button type="submit" class="small primary" form="@bgDialog-form">Save</button>
             </div>
         </dialog>
     </div>
@@ -262,7 +262,7 @@
                     <button type="submit" class="small danger" data-confirm="@link.Label is removed from the footer and menu." data-confirm-title="Remove @link.Label?" data-confirm-yes="Remove" data-confirm-danger="true">Remove</button>
                 </form>
                 <button type="button" class="small dlg-cancel" data-dlg-close>Cancel</button>
-                <button type="submit" class="small primary yes-solid" form="link-form-@i">Save</button>
+                <button type="submit" class="small primary" form="link-form-@i">Save</button>
             </div>
         </dialog>
     </div>
@@ -343,7 +343,7 @@
             <div class="details-links">
                 @if (SitePages.On(Model.Data, entry)) { <a class="button small" href="@SitePages.Href(Model.Data, entry.Id)" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg>Open page</a> }
                 <button type="button" class="small dlg-cancel" data-dlg-close>Cancel</button>
-                <button type="submit" class="small primary yes-solid" form="page-form-@entry.Id">Save</button>
+                <button type="submit" class="small primary" form="page-form-@entry.Id">Save</button>
             </div>
         </dialog>
     </div>
@@ -372,7 +372,7 @@
                     <button type="submit" class="small danger" data-confirm="@item.Label is removed from the header." data-confirm-title="Remove @item.Label?" data-confirm-yes="Remove" data-confirm-danger="true">Remove</button>
                 </form>
                 <button type="button" class="small dlg-cancel" data-dlg-close>Cancel</button>
-                <button type="submit" class="small primary yes-solid" form="menu-form-@m">Save</button>
+                <button type="submit" class="small primary" form="menu-form-@m">Save</button>
             </div>
         </dialog>
     </div>
@@ -391,7 +391,7 @@
 <div class="group-title">Menu name</div>
 <form method="post" asp-page-handler="MenuName" class="inline-form">
     <input type="text" name="name" maxlength="20" value="@Model.Data.MenuName" placeholder="Community" aria-label="Menu name">
-    <button type="submit" class="primary yes-solid">Save</button>
+    <button type="submit">Save</button>
 </form>
 <p class="note">Used when there are three or more links, on narrow screens, and in the phone menu.</p>
 </section>
@@ -435,7 +435,7 @@
             <label class="check feature-check"><input type="checkbox" name="feature-@id" value="true" checked="@Features.On(Model.Store, id)"><span><b>@label</b><small>@what</small></span></label>
         }
     </div>
-    <div class="buttons"><button type="submit" class="primary yes-solid">Save</button></div>
+    <div class="buttons"><button type="submit" class="primary">Save</button></div>
 </form>
 
 </section>
@@ -505,7 +505,7 @@
                     <button type="submit" class="small danger" data-confirm="@server.Name can no longer connect to the panel." data-confirm-title="Remove @server.Name?" data-confirm-yes="Remove" data-confirm-danger="true">Remove</button>
                 </form>
                 <button type="button" class="small dlg-cancel" data-dlg-close>Cancel</button>
-                <button type="submit" class="small primary yes-solid" form="srv-form-@server.Name">Save</button>
+                <button type="submit" class="small primary" form="srv-form-@server.Name">Save</button>
             </div>
         </dialog>
     </div>
@@ -521,7 +521,7 @@
 <form method="post" asp-page-handler="AgentUrl" class="mod-form">
     <label>Where game servers connect <small>Moved domains? Change it, then paste each server's new Settings</small>
         <input type="text" name="url" maxlength="200" value="@Model.Data.AgentUrl" placeholder="@Model.AgentUrl"></label>
-    <button type="submit" class="primary yes-solid">Save</button>
+    <button type="submit">Save</button>
 </form>
 
 </section>
@@ -554,7 +554,7 @@
     <label class="check"><input type="checkbox" name="tickets" value="true" checked="@discord.Tickets"> New ban appeals and player reports</label>
     <label class="check"><input type="checkbox" name="actions" value="true" checked="@discord.Actions"> Staff actions on servers</label>
     <div class="buttons">
-        <button type="submit" class="primary yes-solid">Save</button>
+        <button type="submit" class="primary">Save</button>
         @if (discord.Url.Length > 0)
         {
             <button type="submit" name="test" value="1">Save and send a test</button>
@@ -590,7 +590,7 @@
         }
     </div>
     <div class="buttons">
-        <button type="submit" class="primary yes-solid">Save</button>
+        <button type="submit" class="primary">Save</button>
         <button type="submit" name="clean" value="1" class="danger" data-confirm="Records older than these are deleted now. This can't be undone." data-confirm-title="Clean up now?" data-confirm-yes="Clean up" data-confirm-danger="true">Save and clean up now</button>
     </div>
 </form>

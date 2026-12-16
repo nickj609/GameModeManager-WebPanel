@@ -42,7 +42,7 @@
             <form method="post" asp-page-handler="Discord" class="discord-name set" id="discord">
                 <span class="public-label">@T("Discord username")</span>
                 <span class="public-row" data-view><span>@discordName</span><button type="button" class="small" data-edit>@T("Change")</button><button type="submit" name="remove" value="true" class="small">@T("Remove")</button></span>
-                <span class="public-row" data-editor hidden><input type="text" name="discord" value="@discordName" maxlength="37" placeholder="username" autocomplete="off" spellcheck="false" aria-label="@T("Discord username")"><button type="submit" class="small primary yes-solid">@T("Save")</button><button type="button" class="small" data-edit>@T("Cancel")</button></span>
+                <span class="public-row" data-editor hidden><input type="text" name="discord" value="@discordName" maxlength="37" placeholder="username" autocomplete="off" spellcheck="false" aria-label="@T("Discord username")"><button type="submit" class="small">@T("Save")</button><button type="button" class="small" data-edit>@T("Cancel")</button></span>
                 <small>@T("Staff always see it. Hide it from others under Profile shows.")</small>
             </form>
         }
@@ -50,7 +50,7 @@
         {
             <form method="post" asp-page-handler="Discord" class="discord-name" id="discord">
                 <label>@T("Discord username")<input type="text" name="discord" maxlength="37" placeholder="username" autocomplete="off" spellcheck="false"></label>
-                <button type="submit" class="primary yes-solid">@T("Save")</button>
+                <button type="submit">@T("Save")</button>
                 <small>@T("Staff always see it. Hide it from others under Profile shows.")</small>
             </form>
         }
@@ -77,7 +77,7 @@
                 <div class="dlg-head"><span id="parts-dlg-title">@T("Profile shows")</span></div>
                 <form method="post" asp-page-handler="Parts" class="parts-form">
                     @foreach (var (id, label, on) in parts) { <label class="check"><input type="checkbox" name="show" value="@id" checked="@on">@T(label)</label> }
-                    <div class="details-links dlg-actions"><button type="button" class="small" data-dlg-close>@T("Cancel")</button><button type="submit" class="small primary yes-solid">@T("Save")</button></div>
+                    <div class="details-links dlg-actions"><button type="button" class="small" data-dlg-close>@T("Cancel")</button><button type="submit" class="small primary">@T("Save")</button></div>
                 </form>
             </dialog>
         }
