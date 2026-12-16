@@ -2124,6 +2124,9 @@ h1 img.flag { width: 30px; height: 22px; margin-left: 12px; vertical-align: 3px;
 @media (min-width: 2200px) {
 	.shell, .site-top, .site-foot, .drawer, .dlg, #toasts { zoom: 1.06; }
 	.shell .dlg { zoom: 1; }   /* A pop-up drawn inside the page is already scaled with it */
+	/* Zoomed, a screen's height counts 6% taller: the page's "at least a screen" takes that off, or a short page scrolls and
+	   the footer sits below the window (as the Admin sidebar's height does) */
+	.shell { min-height: calc(100vh / 1.06 - var(--foot-height)); min-height: calc(100dvh / 1.06 - var(--foot-height)); }
 }
 /* A field the chosen action doesn't use (panel.js actLabels) */
 [data-field][hidden] { display: none !important; }
