@@ -21,12 +21,15 @@ public sealed class AuditLog
     public void Write(string who, string what, string? server, bool ok, string detail)
     {
         var entry = new AuditEntry(DateTimeOffset.UtcNow, who, what, server, ok, detail);
-        _logger.LogInformation("Audit: {Who} {What} on {Server}: {Ok} {Detail}", who, what, server ?? "-", ok ? "ok" : "refused", detail);
+        // One line each in the server log: a line break typed into a name or detail can't forge another entry
+        _logger.LogInformation("Audit: {Who} {What} on {Server}: {Ok} {Detail}", OneLine(who), OneLine(what), OneLine(server ?? "-"), ok ? "ok" : "refused", OneLine(detail));
         lock (_lock)
         {
             File.AppendAllText(_path, JsonSerializer.Serialize(entry, Json) + "\n");
         }
     }
+
+    private static string OneLine(string text) => text.Replace("\r", " ").Replace("\n", " ");
 
     // Drops entries older than the cut (DataCleanup, from Retention.AuditDays). Returns how many went.
     public int Prune(DateTimeOffset cut)

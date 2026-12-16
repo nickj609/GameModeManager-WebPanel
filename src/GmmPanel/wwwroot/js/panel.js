@@ -144,7 +144,10 @@
     });
 
     document.addEventListener("change", function (event) {
-        if (event.target.matches("select[data-go]")) location.href = event.target.value;
+        // Only to a page of this site: an option holding another site or a javascript: address goes nowhere
+        if (!event.target.matches("select[data-go]")) return;
+        var to = new URL(event.target.value, location.href);
+        if (to.origin === location.origin) location.assign(to.pathname + to.search + to.hash);
     });
     // Back to a page the browser kept: its lists name that page again, not the one picked
     window.addEventListener("pageshow", function (event) {
