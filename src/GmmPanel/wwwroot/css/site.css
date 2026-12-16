@@ -311,13 +311,13 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 	border-left: 1px solid rgb(var(--ink) / 0.14);
 	color: var(--muted);
 	font-size: 12px;
-	font-weight: 600;
+	font-weight: 500;
 	letter-spacing: 2px;
 	text-transform: uppercase;
 }
 
 /* Down over the bar's bottom line (1px), so the picked page's accent line covers it instead of sitting on it (the nav clips what sticks out) */
-:root[data-theme="light"] .site-top { box-shadow: 0 1px 3px rgb(0 0 0 / 0.06); }   /* A wide shadow looks like a smudge on a light page */
+:root[data-theme="light"] .site-top { box-shadow: none; }   /* Flat: the 1px line alone (a shadow under it looks heavy on a light page) */
 .site-top nav { display: flex; gap: 2px; margin-left: 14px; height: calc(100% + 1px); margin-bottom: -1px; align-self: flex-start; }
 .site-top nav a {
 	display: flex;
@@ -3008,3 +3008,7 @@ a.earn-way:hover { background: rgb(var(--ink) / 0.1); color: var(--title); text-
 .site-top .logo-name { font-size: 23px; letter-spacing: 2.2px; }
 .site-top .logo-svg svg { height: 31px; }
 .site-top .logo img.logo-img { max-height: 31px; }
+/* The light header's icons and name as soft as its links: a mid grey that darkens on hover, the name the title colour, not black */
+:root[data-theme="light"] .site-top .head-link:not(.on):not(:hover):not(:focus-visible) { color: rgb(var(--ink) / 0.62); }
+:root[data-theme="light"] .site-top .head-link:hover, :root[data-theme="light"] .site-top .head-link:focus-visible { color: var(--title); }
+:root[data-theme="light"] .account-name { color: var(--title); }
