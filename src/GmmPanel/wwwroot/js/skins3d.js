@@ -8,7 +8,7 @@ import { RoomEnvironment } from "./three/RoomEnvironment.js";
 // Parts a finish doesn't cover
 const PLAIN = /bare_arm|scope|chargemeter/;
 
-// Wear, roughly: the game's own masks aren't in these files, so the finish comes off in noisy patches and fine scratches to the
+// Wear, roughly, for gloves and any weapon the panel has no game masks for: the finish comes off in noisy patches and fine scratches to the
 // weapon's plain texture, more of it the higher the wear, and what's left gets duller. Cloth (gloves) only gets dirty.
 const WEAR = `
 #ifdef USE_MAP
@@ -18,6 +18,25 @@ const WEAR = `
     vec3 below = wearCloth ? diffuseColor.rgb * 0.45 : texture2D(wearBare, vMapUv).rgb;
     diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.3 * amount), below, off * (wearCloth ? 0.7 : 1.0));
 #endif`;
+// Wear as the game does it (csgo_customweapon), from its own inputs (tools/wearmasks.ps1, skins3d/wear): the weapon's
+// mask (R: how open a spot is, A: where it wears anyway) and the shared wear texture decide where the finish is gone,
+// which spreads as wear rises; grunge gathers in the corners and over the whole finish as it gets worse
+const REAL = `
+#ifdef USE_MAP
+    vec4 wearAo = texture2D(wearMask, vMapUv);
+    float wearTex = texture2D(wearPaint, vWearUv * wearScale).r;
+    float worn = smoothstep(0.58, 0.68, (wearAo.a + wearTex * wearAo.r) * (wearLevel * 6.0 + 1.0));
+    vec3 grunge = texture2D(wearGrunge, vWearUv * wearScale).rgb;
+    vec3 kept = diffuseColor.rgb * mix(vec3(1.0), grunge, pow(1.0 - wearAo.r, 4.0) * 0.25 + 0.75 * wearLevel);
+    diffuseColor.rgb = mix(kept, texture2D(wearBare, vMapUv).rgb, worn);
+#endif`;
+const REAL_UNIFORMS = `
+varying vec2 vWearUv;
+uniform sampler2D wearMask;
+uniform sampler2D wearPaint;
+uniform sampler2D wearGrunge;
+uniform float wearScale;
+`;
 const NOISE = `
 uniform float wearLevel;
 uniform bool wearCloth;
@@ -29,6 +48,32 @@ float wearNoise(vec2 p) {
     return mix(mix(wearHash(i), wearHash(i + vec2(1.0, 0.0)), f.x), mix(wearHash(i + vec2(0.0, 1.0)), wearHash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 `;
+
+// The panel's copy of the game's wear inputs (skins3d/wear): the list once, the shared textures once, a weapon's masks when
+// it's opened. Null when the weapon has none, so it keeps the rough wear above
+const WEARS = new URL("../skins3d/wear/", import.meta.url);
+let wearList = null, wearShared = null;
+async function gameWear(name, renderer) {
+    wearList ??= fetch(new URL("wear.json", WEARS)).then((r) => (r.ok ? r.json() : {}));
+    const scales = (await wearList)[name];
+    if (!scales) return null;
+    const loader = new THREE.TextureLoader();
+    const load = async (file, colour) => {
+        const map = await loader.loadAsync(new URL(file, WEARS).href);
+        map.flipY = false;
+        map.wrapS = map.wrapT = THREE.RepeatWrapping;
+        map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        if (colour) map.colorSpace = THREE.SRGBColorSpace;
+        return map;
+    };
+    wearShared ??= Promise.all([load("paint_wear.png", false), load("gun_grunge.png", true)]);
+    const [paint, grunge] = await wearShared;
+    const masks = {};
+    await Promise.all(Object.entries(scales).map(async ([body, scale]) => {
+        masks[body] = { texture: await load(name + "_" + body + ".png", false), scale };
+    }));
+    return { paint, grunge, masks };
+}
 
 export async function create(box, source, name, cloth) {
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
@@ -59,8 +104,16 @@ export async function create(box, source, name, cloth) {
     const bodies = weapon.children.length > 1 ? weapon.children.slice(0, 2) : [];
     const parts = [];
     weapon.traverse((part) => {
-        if (part.isMesh && !PLAIN.test(part.material.name)) parts.push({ mesh: part, bare: part.material });
+        if (!part.isMesh || PLAIN.test(part.material.name)) return;
+        let body = "new";
+        for (let one = part; one; one = one.parent) if (one === bodies[0]) body = "legacy";
+        const paintUv = part.geometry.attributes.uv1 || part.geometry.attributes.uv;   // The finish's own coordinates
+        if (paintUv) part.geometry.setAttribute("wearUv", paintUv);
+        parts.push({ mesh: part, bare: part.material, body });
     });
+
+    // The game's wear inputs for this weapon, when the panel has them (wear.json lists which, with each model's scale)
+    const real = cloth ? null : await gameWear(name, renderer).catch(() => null);
     const stand = new THREE.Group();
     stand.add(weapon);
     scene.add(stand);
@@ -80,6 +133,7 @@ export async function create(box, source, name, cloth) {
     function frame() {
         weapon.position.set(0, 0, 0);
         stand.rotation.set(0, 0, 0);
+        stand.updateMatrixWorld(true);   // Measured where it now is, not where the last skin left it
         const bounds = new THREE.Box3();
         weapon.traverse((part) => {
             let seen = true;
@@ -154,11 +208,23 @@ export async function create(box, source, name, cloth) {
             skin.color = new THREE.Color(0xffffff);
             skin.metalnessMap = maps[1];
             skin.metalness = maps[1] ? 1 : 0;
+            const mask = real && part.bare.map && real.masks[part.body];
+            skin.customProgramCacheKey = () => (mask ? "wear-game" : "wear-rough");
             skin.onBeforeCompile = (shader) => {
                 shader.uniforms.wearLevel = level;
                 shader.uniforms.wearCloth = { value: cloth || !part.bare.map };
                 shader.uniforms.wearBare = { value: part.bare.map };
-                shader.fragmentShader = NOISE + shader.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>" + WEAR);
+                if (!mask) {
+                    shader.fragmentShader = NOISE + shader.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>" + WEAR);
+                    return;
+                }
+                shader.uniforms.wearMask = { value: mask.texture };
+                shader.uniforms.wearPaint = { value: real.paint };
+                shader.uniforms.wearGrunge = { value: real.grunge };
+                shader.uniforms.wearScale = { value: mask.scale };
+                shader.vertexShader = "attribute vec2 wearUv;\nvarying vec2 vWearUv;\n"
+                    + shader.vertexShader.replace("#include <uv_vertex>", "#include <uv_vertex>\nvWearUv = wearUv;");
+                shader.fragmentShader = NOISE + REAL_UNIFORMS + shader.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>" + REAL);
             };
             part.mesh.material = skin;
         });

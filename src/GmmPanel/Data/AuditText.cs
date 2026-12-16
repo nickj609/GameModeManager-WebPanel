@@ -16,7 +16,7 @@ public static partial class AuditText
         (new(@"^link add (.+)$"), "Community link added: $1"),
         (new(@"^link remove (.+)$"), "Community link removed: $1"),
         (new(@"^rules$"), "Rules updated"),
-        (new(@"^(benefits|vip page)$"), "Perks page updated"),
+        (new(@"^(benefits|vip page)$"), "VIP page updated"),
         (new(@"^site look$"), "Appearance updated"),
         (new(@"^page (.+)$"), "Page updated: $1"),
         (new(@"^permissions$"), "Permissions updated"),

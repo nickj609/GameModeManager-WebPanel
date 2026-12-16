@@ -53,10 +53,24 @@
         apply();
     }
 
-    // The theme switch: the other one. Back on the site's own, it follows that (and the device) again
-    function flip() {
+    // The theme switch: the other one. Back on the site's own, it follows that (and the device) again. The new one grows
+    // out of the switch as a circle (site.css, theme-reveal); with motion off or reduced, the two just fade into each other
+    function flip(event) {
         var next = html.getAttribute("data-theme") === "light" ? "dark" : "light";
-        save(next === site() ? "" : next);
+        var change = function () { save(next === site() ? "" : next); };
+        var from = event && event.currentTarget && event.currentTarget.getBoundingClientRect ? event.currentTarget.getBoundingClientRect() : null;
+        var calm = html.classList.contains("no-motion") || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        if (!document.startViewTransition) { change(); return; }
+        if (calm || !from) {
+            html.classList.add("theme-fade");
+            document.startViewTransition(change).finished.finally(function () { html.classList.remove("theme-fade"); });
+            return;
+        }
+        var x = from.left + from.width / 2, y = from.top + from.height / 2;
+        html.style.setProperty("--reveal-at", x + "px " + y + "px");
+        html.style.setProperty("--reveal-size", Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + "px");
+        html.classList.add("theme-flip");
+        document.startViewTransition(change).finished.finally(function () { html.classList.remove("theme-flip"); });
     }
 
     window.GmmLook = { flip: flip };

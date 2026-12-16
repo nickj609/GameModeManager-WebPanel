@@ -6,7 +6,7 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace GmmPanel.Agents;
 
-// Someone's VIP from VIPCore, as their server's GameModeManager reads it: for their VIP tag, My profile and the Perks page.
+// Someone's VIP from VIPCore, as their server's GameModeManager reads it: for their VIP tag, My profile and the VIP page.
 // Staff's list of them is a Moderate tab. Off until the owner turns VIP on (Site settings, Features).
 public sealed class Vips
 {

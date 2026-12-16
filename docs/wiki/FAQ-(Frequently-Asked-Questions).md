@@ -118,7 +118,7 @@ See [Features](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configu
 <summary>I turned one on, but its page is empty or missing. Why?</summary>
 <br>
 
-Check **Admin → Plugins** for a server that has the plugin: its row says whether the plugin is loaded and whether the panel can read its database. The server also has to be online, with `PluginData` on in GameModeManager's [Panel Settings](https://github.com/nickj609/GameModeManager/wiki/Configuration#panel-settings). K4-System starts on SQLite, which the panel can't read: set its storage to MySQL. The Perks page also needs text or a payment link under **Site settings → Pages → Perks**.
+Check **Admin → Plugins** for a server that has the plugin: its row says whether the plugin is loaded and whether the panel can read its database. The server also has to be online, with `PluginData` on in GameModeManager's [Panel Settings](https://github.com/nickj609/GameModeManager/wiki/Configuration#panel-settings). K4-System starts on SQLite, which the panel can't read: set its storage to MySQL. The VIP page also needs text or a payment link under **Site settings → Pages → VIP**.
 
 </details>
 
@@ -142,12 +142,12 @@ They have to be on a server with cs2-store, because the purchase goes through th
 <summary>Does the panel take payments for VIP?</summary>
 <br>
 
-No. The Perks page links to your own payment page, on any site. Buyers include their SteamID or send it to staff; check the payment, then add them under **Admin → VIPs**. See [Perks](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#perks).
+No. The VIP page links to your own payment page, on any site. Buyers include their SteamID or send it to staff; check the payment, then add them under **Admin → VIPs**. See [VIP page](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#vip-page).
 
 </details>
 
 <details>
-<summary>Why do admins see "Not available" on the Perks page?</summary>
+<summary>Why do admins see "Not available" on the VIP page?</summary>
 <br>
 
 Their role ranks above VIP, so there's nothing for them to buy. VIPCore gives its in-game perks by its own groups only, so an admin who wants them needs adding under **Admin → VIPs** too.

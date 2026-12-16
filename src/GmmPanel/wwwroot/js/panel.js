@@ -1081,6 +1081,18 @@
     var button = document.getElementById("bg-button");
     var menu = document.getElementById("bg-menu");
     var options = document.getElementById("bg-options");
+    // The footer sits at the end of the page: as it scrolls into view, lift the button by as much of it as shows
+    var picker = button && button.closest(".bg-picker"), foot = document.querySelector(".site-foot");
+    if (picker && foot) {
+        var lift = function () {
+            var shown = Math.max(0, window.innerHeight - foot.getBoundingClientRect().top);
+            picker.style.setProperty("--foot-lift", Math.min(shown, foot.offsetHeight) + "px");
+        };
+        window.addEventListener("scroll", lift, { passive: true });
+        window.addEventListener("resize", lift);
+        window.addEventListener("load", lift);   // Again once pictures and fonts have settled the page's height
+        lift();
+    }
 
     function option(id, name, note) {
         var item = document.createElement("button");
@@ -1507,10 +1519,10 @@
             var q = filter.value.trim().toLowerCase();
             document.querySelectorAll(".map-thumb, .skin").forEach(function (t) { t.hidden = q !== "" && t.dataset.name.indexOf(q) < 0; });
         });
-        // A slider that shows its value as a percentage beside it (Site settings: Darken the background)
+        // A slider that shows its value beside it, as a percentage unless it names another unit (Site settings: Appearance)
         document.querySelectorAll("input[type='range'][data-percent]").forEach(function (range) {
             var out = document.getElementById(range.dataset.percent);
-            if (out) range.addEventListener("input", function () { out.textContent = range.value + (range.dataset.unit || "%"); });
+            if (out) range.addEventListener("input", function () { out.textContent = range.value + (range.dataset.unit != null ? range.dataset.unit : "%"); });
         });
         // An icon for the line being written (Site settings, Pages): "[heart] " at its start, after "## "; another one replaces it
         document.querySelectorAll("[data-insert-icon]").forEach(function (button) {

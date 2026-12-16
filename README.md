@@ -13,7 +13,7 @@ The GameModeManager Panel gives your community a home page and your staff the in
 - **Everything the in-game menus do:** change the map or mode now or next, start votes, turn settings on and off, run actions, pause, replay rounds, warmup and rotation, with the same questions and warnings as in game.
 - **A home page for your community:** every server with its map, players and a Connect button, and a searchable list of all of them for big communities. Each server's player graphs, recent maps and countries, leaderboards for players and maps, bans, rules and each player's public profile. The last week's players and top maps across all servers show under the list.
 - **Moderation with [CS2-SimpleAdmin](https://github.com/daffyyyy/CS2-SimpleAdmin):** bans, mutes, gags and warnings, the chat log, player history and staff notes. Player reports have a reason, the reported player's chat and other reports, and a claim so two staff don't answer the same one. Lists sort, filter by server and time, and export to CSV or JSON.
-- **Skins, a store, VIP and ranks, if you want them:** players pick their [WeaponPaints](https://github.com/Nereziel/cs2-WeaponPaints) skins with a 3D view and saved loadouts, and spend their [cs2-store](https://github.com/schwarper/cs2-store) credits. Staff manage [VIPCore](https://github.com/partiusfabaa/cs2-VIPCore)'s VIPs, with a public Perks page for your tiers, and [K4-System](https://github.com/karola3vax/K4-System)'s ranks and missions show on Stats, profiles and a Missions page. Each is off until you switch it on.
+- **Skins, a store, VIP and ranks, if you want them:** players pick their [WeaponPaints](https://github.com/Nereziel/cs2-WeaponPaints) skins with a 3D view and saved loadouts, and spend their [cs2-store](https://github.com/schwarper/cs2-store) credits. Staff manage [VIPCore](https://github.com/partiusfabaa/cs2-VIPCore)'s VIPs, with a public VIP page for your tiers, and [K4-System](https://github.com/karola3vax/K4-System)'s ranks and missions show on Stats, profiles and a Missions page. Each is off until you switch it on.
 - **Steam sign-in and your own admin flags:** staff get exactly what their flags give them in game, on each server. Panel admins get everything.
 - **No open ports and no RCON over the internet:** GameModeManager connects *out* to the panel, so it works on hosts that only give you game ports, and with a Cloudflare Tunnel your home network opens no ports either.
 - **Your look:** your name, logo, colours, links and backgrounds, and each person can pick their own theme. Dark and light, desktop and phone, in 13 languages.
@@ -43,9 +43,9 @@ Please drop a ⭐ star in the repository
 | ![Skins page](docs/images/skins.png) | ![Store page](docs/images/store.png) |
 | Skins, knives, gloves, agents, music kits and pins for every server at once, with named loadouts. | Trails, tracers, smoke and player colors, chat tags and more, for the credits players earn in game. |
 
-| Perks | Ranks |
+| VIP | Ranks |
 | :-: | :-: |
-| ![Perks page](docs/images/perks.png) | ![Ranks board](docs/images/ranks.png) |
+| ![VIP page](docs/images/perks.png) | ![Ranks board](docs/images/ranks.png) |
 | Your VIP tiers, what each one gives, how to get it and the chat commands. | K4-System's ranks and points, beside the other leaderboards. |
 
 ![Site settings](docs/images/site-settings.png)

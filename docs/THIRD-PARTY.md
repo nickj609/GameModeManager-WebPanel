@@ -37,6 +37,8 @@ The Skins page shows pictures from [cs2-WeaponPaints](https://github.com/Nerezie
 panel carries only a list of which exist (`Data/skins3d.json`, made by `tools/skins3d.py`). The artwork is Valve's.
 Each finish's wear range (`Data/skinfloats.json`, made by `tools/skinfloats.ps1`) comes from
 [ByMykel's CSGO-API](https://github.com/ByMykel/CSGO-API) (MIT).
+The wear in 3D uses CS2's own wear inputs (`wwwroot/skins3d/wear`: each weapon's wear mask, the shared wear and grunge
+textures, made by `tools/wearmasks.ps1` from the game with [Source 2 Viewer](https://s2v.app)). They are Valve's.
 
 ## Phosphor Icons licence
 

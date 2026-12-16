@@ -7,7 +7,7 @@ Site settings has one section at a time, picked in the menu on the left. A link 
 | Group | Section | What it sets |
 | --- | --- | --- |
 | Site | **Appearance** | The site's name, a logo (PNG, JPEG, WebP or SVG, up to 512 KB; see [SVG logos](#svg-logos)), an optional smaller logo for the footer, a favicon (the browser tab's icon: PNG, ICO or SVG; the default is a white crosshair), the line under it, the footer text, the theme people start with, the corner rounding, the default language, and the [colours and background](#colours-and-background). |
-| Site | **Pages** | Each page's name, address, title and description, and whether it's linked in the header, the footer, both or neither, and whether those links open a new tab. Call Store "Shop" and it moves to `/shop`, unless you type another address; the built-in address keeps working and leads to yours. The title matches the name unless you write one. What you type is the same in every language. Bans (bans and mutes from CS2-SimpleAdmin) is linked in the footer until you move it. Rules, Perks and Privacy have their text here too: see [Rules](#rules), [Perks](#perks) and [Privacy](#privacy). |
+| Site | **Pages** | Each page's name, address, title and description, and whether it's linked in the header, the footer, both or neither, and whether those links open a new tab. Call Store "Shop" and it moves to `/shop`, unless you type another address; the built-in address keeps working and leads to yours. The title matches the name unless you write one. What you type is the same in every language. Bans (bans and mutes from CS2-SimpleAdmin) is linked in the header and Report in the footer until you move them. Rules, VIP and Privacy have their text here too: see [Rules](#rules), [VIP page](#vip-page) and [Privacy](#privacy). |
 | Site | **Menu** | Up to 6 links of your own in the header, to other sites or a panel address. One or two show beside the pages; three or more, or a narrower window, go in one menu you name ("Community" by default). Each can open in a new tab and has an icon for the phone menu. A link to a page that's off, or already in the header, is left out. |
 | Site | **Social** | Icons in the footer and at the top of the phone menu (Discord, YouTube, Twitch ...). They open in a new tab and use the accent colour unless you give one its own. |
 | Site | **Features** | Switch off parts of the panel you don't want. See [Features](#features). |
@@ -40,16 +40,21 @@ The panel keeps only the shapes and text: scripts, event handlers, styles, embed
 # Colours and Background
 **Site settings → Appearance** sets these for everyone:
 
-| Part | Setting | What it colours |
+| Part | Setting | What it does |
 | --- | --- | --- |
-| Every page | Accent | Buttons, links, icons and the panel's side bars. Text on it turns black or white, whichever is easier to read. |
-| Every page | Notifications, Header and footer, Pop-ups | Those parts. |
-| Solid pages | Background | Pages with nothing behind them: Servers, Admin, My profile, Privacy and the rest. |
-| Pages with a background | Panel | The panel over the scene on a server's details, Stats, Rules, player profiles, reports and sign in. Empty, it's the same as the solid pages. |
-| Pages with a background | Behind the picture | What shows before the scene loads. |
-| Pages with a background | Pattern on the panel, Pattern strength | None, dots (the default), grid or diagonal lines. Not shown on phones. |
-| Pages with a background | Background, Darken the background, Background motion | The scene behind all these pages, how dark scenes are, and whether they move. |
-| Pages with a background | Server pages show their map | On (the default), a server's page shows its map. Off, it has the same background as the rest. |
+| Theme | Theme | System, Dark or Light. Each person can pick their own with the switch in the header. |
+| Theme | Accent | Buttons, links, icons and the panel's side bars. Text on it turns black or white, whichever is easier to read. |
+| Theme | Notifications, Pop-ups | Those parts. |
+| Theme | Corner rounding | 0 (square) to 16 px. |
+| Header and footer | Dark theme, Light theme | The header and footer in each theme. The light one must be pale, as its text is dark. |
+| Header and footer | Opacity | 100% is solid. Down to 70% lets the page show through, blurred, as it scrolls under the header. Pages with a background stay solid. |
+| Solid pages | Page | Pages with nothing behind them: Servers, Admin, My profile, Privacy and the rest. |
+| Pages with a background: Panel | Colour | The panel over the scene on a server's details, Stats, Rules, player profiles, reports and sign in. Empty, it's the same as the solid pages. |
+| Pages with a background: Panel | Opacity | 100% is solid. Lower lets the background show faintly through the panel, blurred. 90% by default. |
+| Pages with a background: Panel | Pattern, Pattern strength | None, dots (the default), grid or diagonal lines. Not shown on phones. |
+| Pages with a background: Background | Background, Darken, Background motion | The scene behind all these pages, how dark scenes are, and whether they move. Each person can pick another background. |
+| Pages with a background: Background | Behind the picture | What shows before the scene loads. |
+| Pages with a background: Background | Server pages show their map | On (the default), a server's page shows its map. Off, it has the same background as the rest. |
 
 The light theme follows the accent, but keeps its own greys: the other colours are for the dark theme. A colour that would make text hard to read isn't saved.
 
@@ -86,8 +91,8 @@ Turning a feature off hides its page, links, buttons and notifications. What's s
 # Privacy
 The Privacy page says what the panel keeps, from your own settings. **Site settings → Pages → Privacy** adds your own text above it.
 
-# Perks
-**Site settings → Pages → Perks** writes the public **Perks** page: a card per tier, and a link to your own payment page, on any site. `## Name | price | description` starts a tier, followed by one perk per line, with an explanation after a `|` if it needs one (`Reserved slot | Join when the server is full`). Perks get an icon from their (English) words; start the line with one, like `[heart]`, to pick it yourself (Site settings lists them). The cards have the site's pattern; a line with only an `https://` address is that tier's own payment link. List the tiers from lowest to highest and name them as your VIPCore groups: VIPs see which is theirs, and **Upgrade** or **Downgrade** on the others. For admins and moderators, who rank above VIP, the buttons say **Not available**. Under the tiers, the **Chat commands** tab lists what players can type in chat (`!vip`, and the store's with Store on). It's in the header once VIP is on in Features and the page has text or a link.
+# VIP page
+**Site settings → Pages → VIP** writes the public **VIP** page: a card per tier, and a link to your own payment page, on any site. `## Name | price | description` starts a tier, followed by one perk per line, with an explanation after a `|` if it needs one (`Reserved slot | Join when the server is full`). Perks get an icon from their (English) words; start the line with one, like `[heart]`, to pick it yourself (Site settings lists them). The cards have the site's pattern; a line with only an `https://` address is that tier's own payment link. List the tiers from lowest to highest and name them as your VIPCore groups: VIPs see which is theirs, and **Upgrade** or **Downgrade** on the others. For admins and moderators, who rank above VIP, the buttons say **Not available**. Under the tiers, the **Chat commands** tab lists what players can type in chat (`!vip`, and the store's with Store on). It's in the header once VIP is on in Features and the page has text or a link.
 
 The panel takes no payments and isn't told about them. The page asks buyers to include their SteamID or send it to staff; check the payment, then add them under **Admin → VIPs**.
 
@@ -103,7 +108,7 @@ Some pages have a scene behind the panel, like CS2's main menu:
 
 The site background is the one set in **Appearance**: dust unless you choose a picture or video. Each person can pick another for themselves.
 
-**Dust** drifts through a room lit in the accent colour, grey in the light theme. A map with no picture shows the site background. Name a file after a map (`de_dust2.webm`) to show it while the server is on that map. Everyone sees the backgrounds, visitors included. Keep videos short and loop-friendly: every viewer's browser downloads them through the tunnel.
+**Default**: dust drifts through a room lit in the accent colour, grey in the light theme. A map with no picture shows the site background. Name a file after a map (`de_dust2.webm`) to show it while the server is on that map. Everyone sees the backgrounds, visitors included. Keep videos short and loop-friendly: every viewer's browser downloads them through the tunnel.
 
 ## CS2's map screenshots
 The panel ships none of the game's art. `tools/GameArt` takes it from an installed CS2 (your PC, or the game server's own install) and writes it into the data folder:

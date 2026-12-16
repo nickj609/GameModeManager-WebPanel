@@ -96,8 +96,19 @@ public sealed class SiteTheme
             css.Append($"\t--radius: {radius}px;\n");
         // How dark the backdrop is
         css.Append($"\t--dim: {(Math.Clamp(look.Dim, 0, 100) / 100.0).ToString("0.00", CultureInfo.InvariantCulture)};\n");
+        // Header and footer opacity: below 100% they blur what scrolls behind (site.css); over a backdrop they stay solid
+        int opacity = Math.Clamp(look.BarsOpacity, 70, 100);
+        if (opacity < 100)
+            css.Append($"\t--bar-alpha: {(opacity / 100.0).ToString("0.00", CultureInfo.InvariantCulture)};\n\t--bar-blur: blur(12px);\n");
+        // Panel opacity: the page's panel over a background; below 100% it blurs what's behind (site.css)
+        int pageOpacity = Math.Clamp(look.PageOpacity, 70, 100);
+        css.Append($"\t--frame-alpha: {(pageOpacity / 100.0).ToString("0.00", CultureInfo.InvariantCulture)};\n");
+        if (pageOpacity == 100)
+            css.Append("\t--frame-blur: none;\n");
         // The surfaces are for the dark look only: light mode keeps its own palette (site.css), so its dark text stays readable
         css.Append("}\n:root[data-theme=\"light\"] {\n" + Shades(accent, SiteLook.LightSurface, false, 0.30, 0.18));
+        if (Use("barslight", look.BarsLight))
+            css.Append($"\t--bar: {look.BarsLight};\n");
         css.Append("}\n:root:not([data-theme=\"light\"]) {\n" + Shades(accent, SiteLook.DarkSurface, true, 0.32, 0.12));
         if (Use("bars", look.Bars))
             css.Append($"\t--bar: rgb({Rgb(look.Bars)});\n");
@@ -132,7 +143,7 @@ public sealed class SiteTheme
                 css.Append($".link-{i} {{ color: {links[i].Color} !important; }}\n");
         // Not on a phone, where the panel fills the screen with no background beside it (site.css drops the side bars there too)
         if (pattern != null)
-            css.Append($":root {{ --pattern: {pattern},; }}\n.tier, .good {{ background: {pattern}, var(--tier-card); }}\n").Append($".frame, .site-top, .site-foot {{ background-image: none; }}\n@media (min-width: 641px) {{ .frame {{ background: {pattern}, var(--page-panel); }} }}\n");
+            css.Append($":root {{ --pattern: {pattern},; }}\n.tier, .good {{ background: {pattern}, var(--tier-card); }}\n").Append($".frame, .site-top, .site-foot {{ background-image: none; }}\n@media (min-width: 641px) {{ .frame {{ background: {pattern}, var(--frame-fill); }} }}\n");
         return css.ToString();
     }
 

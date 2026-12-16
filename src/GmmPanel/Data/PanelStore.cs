@@ -48,7 +48,10 @@ public sealed class SiteLook
     public string Favicon { get; set; } = "";       // data/branding/<file>: the browser tab's icon, or "" for the panel's crosshair
     public string Accent { get; set; } = "";        // #rrggbb
     public string Warn { get; set; } = "";          // #rrggbb: heads-up states (reports, notes, pauses); "" = orange
-    public string Bars { get; set; } = "";          // Header and footer
+    public string Bars { get; set; } = "";          // Header and footer, dark look
+    public string BarsLight { get; set; } = "";     // Header and footer, light look; "" = a cool light grey
+    public int BarsOpacity { get; set; } = 100;     // The header's and footer's opacity, 70 to 100 percent; below 100 they blur what's behind
+    public int PageOpacity { get; set; } = 90;      // Panel opacity: the page's panel over a background, 70 to 100 percent; below 100 it blurs what's behind
     public string Solid { get; set; } = "";         // Pages without a background; "" = the panel's colour when that's set, else the built-in
     public string Panel { get; set; } = "";         // The panel on pages with a background
     public string Page { get; set; } = "";          // Behind everything (shows round the backdrop scene's edges and while it loads)
@@ -72,7 +75,7 @@ public sealed class SiteLook
     // for the dark look only (light mode has its own palette). The accent is in both: light enough to see on the dark look
     // (text on it adapts: OnAccent). The heads-up colour: bright enough on dark, and not so pale that it vanishes on light
     // (light mode darkens it for words). Brightness as WCAG's relative luminance (0 to 1).
-    public const double MaxSurface = 0.06, MinAccent = 0.03, MinWarn = 0.15, MaxWarnLight = 0.75;
+    public const double MaxSurface = 0.06, MinAccent = 0.03, MinWarn = 0.15, MaxWarnLight = 0.75, MinBarLight = 0.6;
 
     public const string DefaultAccent = "#d4801a";
     // The hardest surface to read on in each theme: a row under the mouse
@@ -137,6 +140,7 @@ public sealed class SiteLook
             "accent" when l < MinAccent => "That accent is too dark to see on the dark panel. Pick a brighter colour.",
             "warn" when l < MinWarn => "That notifications colour is too dark to read on the dark panel. Pick a brighter colour.",
             "warn" when l > MaxWarnLight => "That notifications colour is too pale to see on the light panel. Pick a deeper colour.",
+            "barslight" when l < MinBarLight => "The light header colour must be light: its text is dark and wouldn't show. Pick a paler colour.",
             "bars" or "solid" or "panel" or "page" or "notify" when l > MaxSurface => "Header, panel, page and pop-up colours are for the dark look and must be dark: its text is light and wouldn't show on that.",
             _ => null
         };
@@ -326,7 +330,7 @@ public static class Features
         ("widget", "Status widget", "A server card and /status.json for websites"),
         ("skins", "Skins", "Players pick their own WeaponPaints skins. Valve can ban servers for it"),
         ("store", "Store", "Players use their cs2-store credits and items. No custom models or gameplay items"),
-        ("vip", "VIP", "VIPCore's VIPs for staff, and a Perks page for players"),
+        ("vip", "VIP", "VIPCore's VIPs for staff, and a VIP page for players"),
         ("ranks", "Ranks & missions", "K4-System's ranks and missions on Stats, profiles and a Missions page")
     };
 

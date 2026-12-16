@@ -96,34 +96,35 @@
    owner's surface colours (Site settings) are for the dark look only; the accent and the heads-up colour apply to both. */
 :root[data-theme="light"] {
 	--bg-top: #fff;
-	--bg-mid: #dfd9d0;
-	--bg-low: #d3cabd;
-	--page-solid: #fff;      /* A white page; the header and footer a warm grey, as they are the darker part of the dark look too, rows and all that
+	--bg-mid: #d9dde5;
+	--bg-low: #c9cfd9;
+	--page-solid: #fff;      /* A white page; the header and footer a cool grey, as they are the darker part of the dark look too, rows and all that
 	   floats (menus, search, the bell, toasts) a lighter one, and only what you type in white. Rows are a tint, so they show on a grey card too */
-	--pop-top: rgb(244 243 241 / 0.98);
-	--pop-low: rgb(244 243 241 / 0.98);
-	--notify: #f4f3f1;
+	--page-panel: #f6f7fa;   /* Over a background: a cool white, so a warm picture behind it doesn't make it look peach */
+	--pop-top: rgb(240 241 245 / 0.98);
+	--pop-low: rgb(240 241 245 / 0.98);
+	--notify: #f0f1f5;
 	--field: #fff;
-	--find: rgb(0 0 0 / 0.051);   /* The tabs' grey (.seg), as they sit side by side */
+	--find: rgb(16 24 40 / 0.051);   /* The tabs' grey (.seg), as they sit side by side */
 	--search: rgb(255 255 255 / 0.96);
-	--option: #f4f3f1;
-	--bar: #efeeeb;
-	--tier-card: #f4f3f1;
-	--menu-card: #f4f3f1;
-	--ink: 0 0 0;
+	--option: #f0f1f5;
+	--bar: #eceef3;
+	--tier-card: #f0f1f5;
+	--menu-card: #f0f1f5;
+	--ink: 16 24 40;   /* A cool slate, so tints, hovers and lines match the cool greys */
 	--shadow: 0.28;
-	--line: rgb(0 0 0 / 0.1);
-	--line-soft: rgb(0 0 0 / 0.07);
-	--row: rgb(40 30 10 / 0.05);
-	--row-on: rgb(0 0 0 / 0.06);
-	--field-line: rgb(0 0 0 / 0.16);
+	--line: rgb(16 24 40 / 0.1);
+	--line-soft: rgb(16 24 40 / 0.07);
+	--row: rgb(10 20 40 / 0.05);
+	--row-on: rgb(16 24 40 / 0.06);
+	--field-line: rgb(16 24 40 / 0.16);
 	--text: #1e1e22;
 	--title: #111114;
 	--bright: #000;
 	--muted: #55555d;
 	--soft: #3d3d44;
-	--warm: #4d4338;
-	--code: rgb(0 0 0 / 0.05);
+	--warm: #4b5260;   /* Page descriptions and notes: a cool slate grey */
+	--code: rgb(16 24 40 / 0.05);
 	--code-text: #26262b;
 	--accent-text: #895311;     /* Darker, for small labels and links on light */
 	--icon: #ae6915;
@@ -135,13 +136,13 @@
 	--bad: #cf3a30;
 	--bad-text: #b3261e;
 	--off: #7a7a81;
-	--button: rgb(0 0 0 / 0.06);       /* See-through, so it is always a darker tone of what is behind it */
-	--button-hover: rgb(0 0 0 / 0.11);
+	--button: rgb(16 24 40 / 0.06);       /* See-through, so it is always a darker tone of what is behind it */
+	--button-hover: rgb(16 24 40 / 0.11);
 	--button-text: #1e1e22;
 	--danger: color-mix(in srgb, var(--bad) 13%, #fff);
 	--danger-text: var(--bad-text);
 	--knob: #fff;
-	--chip: rgb(245 244 242 / 0.88);
+	--chip: rgb(242 243 247 / 0.88);
 	--chip-on: rgb(255 255 255 / 0.95);
 	--chip-text: #2a2a30;
 	color-scheme: only light;
@@ -191,18 +192,18 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
    dark frame reads as the scene's edges, where the lit room would flash */
 .bg.has-scenes { background: #0b0a09; }
 /* Light: the dark room's lights in the same places (one glow top right, a faint one top left, a lit middle, every edge darker).
-   The edges are a see-through shadow in the accent's darkest shade, as the dark one's are black: a mid grey would fog the
-   colour under it. More steps than the dark one, as a fade's edge shows more on a pale page */
+   The edges are a see-through cool slate, like the light palette's tints, and the base only a hint of the accent, so the cool
+   header and panel don't sit on a peach room; the glows keep the accent. More steps than the dark one, as a fade's edge shows more on a pale page */
 :root[data-theme="light"] .bg:not(.has-scenes) {
-	--bg-shadow: color-mix(in srgb, var(--accent) 22%, #0c0c0d);
+	--bg-shadow: #101828;
 	background:
 		radial-gradient(ellipse 58% 56% at 92% 4%, color-mix(in srgb, var(--accent) 80%, transparent), color-mix(in srgb, var(--accent) 50%, transparent) 30%, color-mix(in srgb, var(--accent) 18%, transparent) 62%, color-mix(in srgb, var(--accent) 4%, transparent) 84%, transparent),
 		linear-gradient(color-mix(in srgb, var(--bg-shadow) 22%, transparent), color-mix(in srgb, var(--bg-shadow) 10%, transparent) 14%, color-mix(in srgb, var(--bg-shadow) 3%, transparent) 30%, transparent 42%),
-		radial-gradient(ellipse 95% 92% at 50% 35%, transparent 12%, color-mix(in srgb, var(--bg-shadow) 7%, transparent) 38%, color-mix(in srgb, var(--bg-shadow) 21%, transparent) 62%, color-mix(in srgb, var(--bg-shadow) 38%, transparent) 88%, color-mix(in srgb, var(--bg-shadow) 44%, transparent)),
+		radial-gradient(ellipse 95% 92% at 50% 35%, transparent 12%, color-mix(in srgb, var(--bg-shadow) 7%, transparent) 38%, color-mix(in srgb, var(--bg-shadow) 21%, transparent) 62%, color-mix(in srgb, var(--bg-shadow) 30%, transparent) 88%, color-mix(in srgb, var(--bg-shadow) 34%, transparent)),
 		radial-gradient(ellipse 46% 50% at 6% 4%, color-mix(in srgb, var(--accent) 30%, transparent), color-mix(in srgb, var(--accent) 10%, transparent) 50%, transparent),
 		radial-gradient(ellipse 55% 60% at 0% 100%, color-mix(in srgb, var(--bg-shadow) 14%, transparent), color-mix(in srgb, var(--bg-shadow) 5%, transparent) 50%, transparent),
 		radial-gradient(ellipse 55% 60% at 100% 100%, color-mix(in srgb, var(--bg-shadow) 14%, transparent), color-mix(in srgb, var(--bg-shadow) 5%, transparent) 50%, transparent),
-		color-mix(in srgb, var(--accent) 14%, #eeedea);
+		color-mix(in srgb, var(--accent) 9%, #eceef3);
 }
 :root[data-theme="light"] .bg:not(.has-scenes) .bg-shade, :root[data-theme="light"] .bg:not(.has-scenes)::after { opacity: 0; }
 .bg-still {
@@ -238,7 +239,7 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
    for that viewer. */
 .no-motion .bg-still, .no-motion .bg-grain { animation: none; }
 
-/* ---------- Header and footer, fixed like a normal site ---------- */
+/* ---------- Header and footer: the header stays at the top, the footer ends the page ---------- */
 .site-top, .site-foot {
 	position: fixed;
 	left: 0;
@@ -248,10 +249,14 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 	align-items: center;
 	gap: 18px;
 	padding: 0 28px;
-	background: var(--bar);
+	background: color-mix(in srgb, var(--bar) calc(var(--bar-alpha, 1) * 100%), transparent);   /* Site settings: opacity */
+	-webkit-backdrop-filter: var(--bar-blur, none);
+	backdrop-filter: var(--bar-blur, none);
 }
+/* Over a backdrop (its accent glow or pictures) they stay solid, as its colour would show through and tint them */
+:root[data-scenery]:not([data-scenery=""]) .site-top, :root[data-scenery]:not([data-scenery=""]) .site-foot { background: var(--bar); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .site-top { top: 0; height: var(--top-height); border-bottom: 1px solid var(--line); box-shadow: 0 8px 30px rgb(0 0 0 / calc(0.502 * var(--shadow))); }
-.site-foot { bottom: 0; height: var(--foot-height); border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); gap: 24px; }
+.site-foot { position: relative; z-index: 1; height: var(--foot-height); border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); gap: 24px; }
 /* A thin accent line along the top, brightest at the left under the name, like the panel's own side stripes */
 .site-foot::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 35%, transparent) 30%, transparent 70%); }
 /* The footer: the community's name and its links on the left; the site's pages, a faint divider and the language on the right */
@@ -331,8 +336,8 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 .shell {
 	position: relative;
 	z-index: 1;
-	min-height: 100vh;
-	padding: calc(var(--top-height) + 26px) 24px calc(var(--foot-height) + 74px);
+	min-height: calc(100vh - var(--foot-height));   /* A short page still puts the footer at the bottom of the screen */
+	padding: calc(var(--top-height) + 26px) 24px 48px;
 }
 
 /* ---------- The one panel ---------- */
@@ -342,7 +347,10 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 	position: relative;
 	max-width: var(--page-w, clamp(1180px, 84vw, 1600px));
 	margin: 0 auto;
-	background: var(--page-panel);
+	--frame-fill: color-mix(in srgb, var(--page-panel) calc(var(--frame-alpha, 0.9) * 100%), transparent);   /* Site settings: Panel opacity */
+	background: var(--frame-fill);
+	-webkit-backdrop-filter: var(--frame-blur, blur(16px));
+	backdrop-filter: var(--frame-blur, blur(16px));
 	border-radius: var(--radius);
 	box-shadow: 0 24px 70px rgb(0 0 0 / calc(0.753 * var(--shadow)));
 	overflow: hidden;
@@ -356,9 +364,9 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
    bars or pattern. A narrow page (sign in, setup, report) always has the dust, so its card has something behind it */
 :root[data-scenery=""] { --sticky: var(--page-solid); }
 :root[data-scenery=""] body { background: var(--page-solid); }
-:root[data-scenery=""] .frame { background: var(--page-solid) !important; box-shadow: none; border-radius: 0; }
+:root[data-scenery=""] .frame { background: var(--page-solid) !important; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border-radius: 0; }
 :root[data-scenery=""] .frame::before, :root[data-scenery=""] .frame::after { content: none; }
-:root[data-scenery=""] .shell { padding-top: var(--top-height); padding-bottom: calc(var(--foot-height) + 24px); }
+:root[data-scenery=""] .shell { padding-top: var(--top-height); padding-bottom: 0; }
 
 .page-title { margin: 0 0 16px; }
 /* Every page's label above its title, a trail (Servers › Manage game) or one word (Rules): in the accent, as in the
@@ -685,7 +693,8 @@ button.primary.yes-solid:hover { background: #28903e; }
 .good-price .ic.coin { vertical-align: -2px; margin-right: 4px; }
 
 /* ---------- Background picker, over the backdrop at bottom right ---------- */
-.bg-picker { position: fixed; right: 12px; bottom: calc(var(--foot-height) + 14px); z-index: 5; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.bg-picker { position: fixed; right: 12px; bottom: calc(14px + var(--foot-lift, 0px)); z-index: 5; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+/* --foot-lift (panel.js): how much of the footer is in view, so the button rides just above it rather than over it */
 /* A small round button, like the main menu's corner icons: it sits in the margin beside the panel on wide screens */
 .bg-button {
 	width: 42px;
@@ -792,7 +801,7 @@ button.primary.yes-solid:hover { background: #28903e; }
 	:root { --top-height: 54px; --foot-height: 44px; }
 	/* The panel fills the width and runs down to the footer: no strip of background under it, and no background
 	   button (it's the automatic background, the map being played; the picker is for wider screens) */
-	.shell { padding: var(--top-height) 0 var(--foot-height); }
+	.shell { padding: var(--top-height) 0 0; }
 	.frame { border-radius: 0; min-height: calc(100vh - var(--top-height) - var(--foot-height)); }
 	.bg-picker { display: none; }
 	.frame::before, .frame::after { content: none; }   /* No background beside it, so no edges to mark */
@@ -1443,7 +1452,7 @@ a.c-card:hover { background: var(--row-on); }
 .spot-thumb.card-art::after { display: none; }
 /* No picture: the crosshair on the site's colour */
 .spot-thumb.empty { background: color-mix(in srgb, var(--accent) 24%, #17140f); }
-:root[data-theme="light"] .spot-thumb.empty { background: color-mix(in srgb, var(--accent) 45%, #6b6257); }
+:root[data-theme="light"] .spot-thumb.empty { background: color-mix(in srgb, var(--accent) 45%, #5f6672); }
 .spot-thumb .thumb-cross { width: 28%; height: 28%; color: #fff; }
 @media (max-width: 860px) { .spot-thumb.card-art { width: 84px; height: 84px; } .spot-banner .spot-actions { width: 100%; } .spot-banner .spot-actions > .button { flex: 1; justify-content: center; } }
 
@@ -1910,24 +1919,24 @@ img.face { border-radius: 50%; }
 .console, .card-art { --ink: 255 255 255; --text: #ececec; --title: #f4f4f4; --muted: #9a9a9e; --soft: #c8c8cc; --line: rgb(255 255 255 / 0.08); --off: #6f6f74; }
 .console { color-scheme: only dark; }
 /* The console in light mode: a grey card like the rest, dark words, the command box white */
-:root[data-theme="light"] .console { color-scheme: only light; background: var(--tier-card); border-color: rgb(0 0 0 / 0.12);
-	--ink: 0 0 0; --text: #1e1e22; --title: #111114; --muted: #55555d; --soft: #3d3d44; --line: rgb(0 0 0 / 0.09); }
-:root[data-theme="light"] .con-head { background: rgb(0 0 0 / 0.03); }
+:root[data-theme="light"] .console { color-scheme: only light; background: var(--tier-card); border-color: rgb(16 24 40 / 0.12);
+	--ink: 0 0 0; --text: #1e1e22; --title: #111114; --muted: #55555d; --soft: #3d3d44; --line: rgb(16 24 40 / 0.09); }
+:root[data-theme="light"] .con-head { background: rgb(16 24 40 / 0.03); }
 :root[data-theme="light"] .con-cmd { color: var(--title); }
 :root[data-theme="light"] .con-out { color: #3d3d44; }
 :root[data-theme="light"] .con-err { color: var(--bad-text); }
-:root[data-theme="light"] .con-field { border-color: rgb(0 0 0 / 0.14); background: var(--field); }
+:root[data-theme="light"] .con-field { border-color: rgb(16 24 40 / 0.14); background: var(--field); }
 :root[data-theme="light"] .con-field:focus-within { border-color: var(--focus); }
-:root[data-theme="light"] .con-key { border-color: rgb(0 0 0 / 0.16); }
+:root[data-theme="light"] .con-key { border-color: rgb(16 24 40 / 0.16); }
 /* Grey buttons: a soft shadow instead of the dark look's top highlight */
 :root[data-theme="light"] button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.tab):not(.scene-pick):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick),
 :root[data-theme="light"] a.button:not(.primary):not(.danger),
-:root[data-theme="light"] button.danger { box-shadow: 0 1px 2px rgb(0 0 0 / 0.16), inset 0 0 0 1px rgb(0 0 0 / 0.08); }
+:root[data-theme="light"] button.danger { box-shadow: 0 1px 2px rgb(0 0 0 / 0.16), inset 0 0 0 1px rgb(16 24 40 / 0.08); }
 :root[data-theme="light"] .switch:not(.on)::after { box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); }
 :root[data-theme="light"] .banner { color: var(--text); background: color-mix(in srgb, var(--bad) 12%, transparent); }
 :root[data-theme="light"] .banner.ok { background: color-mix(in srgb, var(--ok) 14%, transparent); }
-:root[data-theme="light"] .drawer::backdrop { background: rgb(30 30 34 / 0.35); }
-:root[data-theme="light"] .dlg::backdrop { background: rgb(30 30 34 / 0.28); }
+:root[data-theme="light"] .drawer::backdrop { background: rgb(16 24 40 / 0.35); }
+:root[data-theme="light"] .dlg::backdrop { background: rgb(16 24 40 / 0.28); }
 :root[data-theme="light"] .team-ct { color: #2f6fae; }
 :root[data-theme="light"] .team-t { color: #87520f; }
 :root[data-theme="light"] .role-tag.admin { color: #8f1c16; }
@@ -2077,15 +2086,11 @@ h1 img.flag { width: 30px; height: 22px; margin-left: 12px; vertical-align: 3px;
 .details-links [hidden] { display: none; }
 /* A leaderboard's place: only as wide as its numbers (1 or 1,000), so the player sits right beside it */
 .data th.place-col, .data td.place-col { width: 1%; white-space: nowrap; padding-right: 6px; text-align: right; color: var(--muted); }
-/* Big screens, as GitHub and Discord do them: no enlarging the page by itself (that made it outgrow the header and
-   squeezed big text into a narrow column). The page widens to 1600 px, and the header's and footer's contents line up
-   with its edges (their backgrounds stay full width), so all three read as one column. One gentle step for everything
-   together on very wide screens (4K at 100%), so the proportions never drift apart. */
+/* Big screens: no enlarging the page by itself (that made it outgrow the header and squeezed big text into a narrow
+   column). The page widens to 1600 px; the header and footer run the full width, their contents at its edges. One gentle
+   step for everything together on very wide screens (4K at 100%), so the proportions never drift apart. */
 :root { --page-w: clamp(1180px, 84vw, 1600px); }
 .frame:not(.narrow) { max-width: var(--page-w); }
-@media (min-width: 1300px) {
-	.site-top, .site-foot { padding-left: max(28px, calc((100% - var(--page-w)) / 2)); padding-right: max(28px, calc((100% - var(--page-w)) / 2)); }
-}
 @media (min-width: 2200px) {
 	.shell, .site-top, .site-foot, .drawer, .dlg, #toasts { zoom: 1.06; }
 	.shell .dlg { zoom: 1; }   /* A pop-up drawn inside the page is already scaled with it */
@@ -2422,7 +2427,7 @@ input[type="range"] { min-height: 24px; }
 .side-switcher .switcher-menu { scrollbar-color: rgb(var(--ink) / 0.251) transparent; }   /* Always, as it says there are more */
 @media (min-width: 1000px) {
 	.staff .shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); align-items: start; max-width: calc(var(--page-w) + 48px); margin: 0 auto; }
-	.staff .staff-side { display: block; position: sticky; top: var(--top-height); height: calc(100vh - var(--top-height) - var(--foot-height)); max-height: none; overflow-y: auto;
+	.staff .staff-side { display: block; position: sticky; top: var(--top-height); height: calc(100vh - var(--top-height)); max-height: none; overflow-y: auto;
 		padding: 20px 12px 20px 4px; border-right: 1px solid var(--line-soft); }
 	.staff .frame { width: 100%; max-width: none; overflow: visible; }
 	.staff .frame-body { padding: 20px 0 20px 28px; }
@@ -2464,7 +2469,7 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 	/* The card above says it */
 	.staff .info-banner .spot-thumb, .staff .info-banner .spot-title { display: none; }
 }
-@media (min-width: 2200px) { .staff .staff-side { height: calc(100vh / 1.06 - var(--top-height) - var(--foot-height)); } }
+@media (min-width: 2200px) { .staff .staff-side { height: calc(100vh / 1.06 - var(--top-height)); } }
 /* Every staff page's title is one size, its picture small, so the work starts high on the page */
 .staff .page-title h1, .staff .profile-who h1 { font-size: 26px; }
 .staff .avatar.huge { width: 64px; height: 64px; }
@@ -2496,7 +2501,7 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .scene-pick > span:last-child { padding: 0 4px 4px; overflow-wrap: anywhere; }
 .scene-pic { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; background: var(--row); pointer-events: none; }
 .scene-pic.dust { background: radial-gradient(circle at 70% 20%, color-mix(in srgb, var(--accent) 45%, #14110d), #0c0b0a 75%); }
-:root[data-theme="light"] .look-scene, :root[data-theme="light"] .scene-pic.dust { background: radial-gradient(circle at 70% 20%, color-mix(in srgb, var(--accent) 55%, #e3e2df), #c2c0bc 75%); }
+:root[data-theme="light"] .look-scene, :root[data-theme="light"] .scene-pic.dust { background: radial-gradient(circle at 70% 20%, color-mix(in srgb, var(--accent) 55%, #e0e3ea), #bcc2cc 75%); }
 @media (max-width: 480px) { .scene-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; } }
 /* Motion (_LookPicks): a row in the background menu */
 .look-motion { display: flex; align-items: center; gap: 12px; min-height: 40px; margin: 4px 0; padding: 0 12px; border-radius: 4px; background: var(--row); color: var(--text); font-size: 15px; font-weight: 600; }
@@ -2560,7 +2565,7 @@ a.stat-tile:hover { background: var(--row-on); }
 /* Where a skin stands: lit from above in the accent, the sides and floor falling away */
 .skin-stage, .skin, .skin-group, .loadout { --lamp: 30%; --lamp-low: 10%; --stage: color-mix(in srgb, var(--page-solid) 98%, white);
 	background: var(--pattern, ) radial-gradient(ellipse 150% 110% at 50% 0%, color-mix(in srgb, var(--accent) var(--lamp), transparent), color-mix(in srgb, var(--accent) var(--lamp-low), transparent) 60%, transparent 95%), var(--stage); }
-:root[data-theme="light"] :is(.skin-stage, .skin, .skin-group, .loadout) { --stage: #f4f3f1; }
+:root[data-theme="light"] :is(.skin-stage, .skin, .skin-group, .loadout) { --stage: #f0f1f5; }
 .skin, .skin-group, .loadout { --lamp: 14%; --lamp-low: 5%; }
 .skin-stage { --pattern: ; }   /* The site's pattern (SiteTheme.cs) is on the cards, not behind the 3D view */
 /* The main page: the weapon kinds as a row of tiles, the shown one lit */
@@ -2861,3 +2866,22 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 .discord-name.set .public-row[hidden] { display: none; }
 .discord-name.set input { width: 200px; height: 32px; }
 .discord-name.set small { flex-basis: auto; }
+
+/* Switching theme: the new one grows from the switch as a circle (appearance.js sets where and how far), nothing else moves */
+.theme-flip::view-transition-old(root), .theme-flip::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.theme-flip::view-transition-new(root) { animation: theme-reveal 0.5s ease-out; }
+.theme-flip *, .theme-flip *::before, .theme-flip *::after { transition: none !important; }
+@keyframes theme-reveal {
+	from { clip-path: circle(0 at var(--reveal-at)); }
+	to { clip-path: circle(var(--reveal-size) at var(--reveal-at)); }
+}
+/* Motion off or reduced: a short fade between the two instead */
+.theme-fade::view-transition-old(root), .theme-fade::view-transition-new(root) { animation-duration: 0.3s; }
+.theme-fade *, .theme-fade *::before, .theme-fade *::after { transition: none !important; }
+/* Site settings, Appearance: every control at the same height, its hint under it; a section's parts on rows of their own */
+.look-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); align-items: start; gap: 16px; }
+.look-grid label > small { order: 2; }
+.look-grid .colour > span, .look-grid select, .look-grid .range-row { min-height: 36px; }
+.look-grid .look-sub { grid-column: 1 / -1; margin-top: 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.look-grid .look-sub:first-child { margin-top: 0; }
+.look-grid .look-checks { grid-column: 1 / -1; }

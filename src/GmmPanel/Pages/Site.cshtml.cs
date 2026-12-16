@@ -76,7 +76,7 @@ public partial class SiteModel : PanelPage
             Message = saved;
     }
 
-    public async Task<IActionResult> OnPostSiteAsync(string? name, string? sub, string? footer, string? accent, string? warn, string? bars, string? panel, string? page, string? notify,
+    public async Task<IActionResult> OnPostSiteAsync(string? name, string? sub, string? footer, string? accent, string? warn, string? bars, string? barslight, string? panel, string? page, string? notify,
         string? pattern, int patternStrength, int radius, IFormFile? logo, bool removeLogo, IFormFile? footerLogo, bool removeFooterLogo,
         IFormFile? favicon, bool removeFavicon, bool reset)
     {
@@ -95,11 +95,11 @@ public partial class SiteModel : PanelPage
         foreach (var (value, what, max) in new[] { (name, "The site name", 40), (sub, "The line under the logo", 40), (footer, "The footer text", 120) })
             if (CommandCatalog.TextProblem(value, max, what, allowEmpty: true) is string bad)
                 return Fail(bad);
-        foreach (string? colour in new[] { accent, warn, bars, solid, panel, page, notify })
+        foreach (string? colour in new[] { accent, warn, bars, barslight, solid, panel, page, notify })
             if (!string.IsNullOrEmpty(colour) && !SiteLook.IsColour(colour))
                 return Fail("Colours look like #d83a30.");
         // Colours the light text wouldn't show on are refused, so the site can't be made unreadable
-        foreach (var (field, colour) in new[] { ("accent", accent), ("warn", warn), ("bars", bars), ("solid", solid), ("panel", panel), ("page", page), ("notify", notify) })
+        foreach (var (field, colour) in new[] { ("accent", accent), ("warn", warn), ("bars", bars), ("barslight", barslight), ("solid", solid), ("panel", panel), ("page", page), ("notify", notify) })
             if (SiteLook.ColourProblem(field, colour) is string unreadable)
                 return Fail(unreadable);
 
@@ -110,6 +110,9 @@ public partial class SiteModel : PanelPage
         site.Accent = accent ?? "";
         site.Warn = warn ?? "";
         site.Bars = bars ?? "";
+        site.BarsLight = barslight ?? "";
+        site.BarsOpacity = int.TryParse(Request.Form["barsOpacity"], out int opacity) ? Math.Clamp(opacity, 70, 100) : 100;
+        site.PageOpacity = int.TryParse(Request.Form["pageOpacity"], out int pageOpacity) ? Math.Clamp(pageOpacity, 70, 100) : 90;
         site.Solid = solid;
         site.Panel = panel ?? "";
         site.Page = page ?? "";
