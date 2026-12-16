@@ -82,12 +82,19 @@ export async function create(box, source, name, cloth) {
     const scene = new THREE.Scene();
     const light = new THREE.PMREMGenerator(renderer);
     scene.environment = light.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.45;
+    scene.environmentIntensity = 0.8;   // Bare metal shows mostly what it reflects: too little and guns look dark
+    scene.environmentRotation.order = "YXZ";   // Turn (below) first, then this tilt, so the tilt goes round with the view
+    scene.environmentRotation.x = 0.4;   // The reflected room tipped towards you: its bright top shows in the metal, not its dark floor
     light.dispose();
-    const sun = new THREE.DirectionalLight(0xffffff, 0.8);
-    sun.position.set(2, 4, 5);
-    scene.add(sun);
     const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 1000);
+    // The lights ride with the camera, as in an inspect view: whichever way the gun is turned, the side facing you is lit
+    const sun = new THREE.DirectionalLight(0xffffff, 1);
+    sun.position.set(2, 4, 5);
+    camera.add(sun);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.35);   // Soft light from the front left, so no side facing you is in shadow
+    fill.position.set(-3, 1, 4);
+    camera.add(fill);
+    scene.add(camera);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
     controls.enableDamping = true;
@@ -119,15 +126,27 @@ export async function create(box, source, name, cloth) {
     scene.add(stand);
 
     let width = 0, reach = 1, queued = false;
+    let startTurn = 0;
     function draw() {
         queued = false;
         if (controls.update()) queue();
+        // The reflected room turns with the view as well, so every side shows the reflection the opening view has
+        scene.environmentRotation.y = startTurn - controls.getAzimuthalAngle();
         renderer.render(scene, camera);
     }
     function queue() {
         if (!queued) { queued = true; requestAnimationFrame(draw); }
     }
     controls.addEventListener("change", queue);
+    // The same gun looks a little dimmer against a light page, so the light theme gets a touch more exposure; follows the switch
+    const lightUp = () => { renderer.toneMappingExposure = document.documentElement.dataset.theme === "light" ? 1.15 : 1; };
+    lightUp();
+    const themeWatch = new MutationObserver(() => {
+        if (!renderer.domElement.isConnected) { themeWatch.disconnect(); return; }
+        lightUp();
+        queue();
+    });
+    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
     // Centred, a little off side on and from above, filling the box
     function frame() {
@@ -154,6 +173,8 @@ export async function create(box, source, name, cloth) {
         controls.minDistance = reach * 0.3;
         controls.maxDistance = reach * 1.6;
         controls.target.set(0, 0, 0);
+        controls.update();
+        startTurn = controls.getAzimuthalAngle();
     }
 
     function resize() {
@@ -207,7 +228,7 @@ export async function create(box, source, name, cloth) {
             skin.map = maps[0];
             skin.color = new THREE.Color(0xffffff);
             skin.metalnessMap = maps[1];
-            skin.metalness = maps[1] ? 1 : 0;
+            skin.metalness = maps[1] ? 0.6 : 0;   // At full metal a dark finish is a black mirror and shows almost nothing; 0.6 keeps the shine and its shades
             const mask = real && part.bare.map && real.masks[part.body];
             skin.customProgramCacheKey = () => (mask ? "wear-game" : "wear-rough");
             skin.onBeforeCompile = (shader) => {
