@@ -10,10 +10,11 @@
     string post = $"/servers/{Uri.EscapeDataString(view.Name)}?handler=Command";
     string disabled = live ? "" : "disabled";
     ModeInfo? currentMode = s?.Modes.FirstOrDefault(mode => mode.Name == s.Mode.Name);
-    // The current mode's maps first, then every other map
+    // The current mode's maps, as !maps lists them in the game, and the map being played even if it isn't one of them
+    // (a mode change picks the other modes' maps). Every map only when the mode's aren't known
     List<NamedItem> maps = s == null ? new() : s.Maps
-        .OrderBy(map => currentMode?.Maps.Contains(map.Name) == true ? 0 : 1)
-        .ThenBy(map => map.Label, StringComparer.OrdinalIgnoreCase)
+        .Where(map => currentMode is not { Maps.Count: > 0 } || currentMode.Maps.Contains(map.Name) || map.Name == s.Map.Name)
+        .OrderBy(map => map.Label, StringComparer.OrdinalIgnoreCase)
         .ToList();
     var events = view.Events;
 
@@ -168,11 +169,11 @@
                     <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                         <input type="hidden" name="kind" value="map">
                         <div class="row stack">
-                            <span class="label">Change map <small>The current mode's maps come first. Vote asks the players yes or no</small></span>
+                            <span class="label">Change map <small>@s.Mode.Label's maps. Vote asks the players yes or no</small></span>
                             <select name="map" aria-label="Map" @disabled>
                                 @foreach (NamedItem map in maps)
                                 {
-                                    <option value="@map.Name" selected="@(map.Name == s.Map.Name)" data-label="@map.Label">@map.Label@(currentMode?.Maps.Contains(map.Name) == true ? "" : " (other mode)")</option>
+                                    <option value="@map.Name" selected="@(map.Name == s.Map.Name)" data-label="@map.Label">@map.Label</option>
                                 }
                             </select>
                             <button type="submit" name="command" value="change_map" class="primary" @disabled

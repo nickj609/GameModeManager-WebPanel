@@ -723,5 +723,13 @@
   "years": "років",
   "Add": "Додати",
   "Replace": "Замінити",
-  "{0} has {1} left.": "У {0} залишилося {1}."
+  "{0} has {1} left.": "У {0} залишилося {1}.",
+  "Sections": "Розділи",
+  "Earn credits": "Як заробити кредити",
+  "per minute": "за хвилину",
+  "every {0} s": "кожні {0} с",
+  "per kill": "за вбивство",
+  "per mission": "за місію",
+  "per minute for VIPs": "за хвилину для VIP",
+  "every {0} s for VIPs": "кожні {0} с для VIP"
 }

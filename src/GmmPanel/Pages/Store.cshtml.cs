@@ -31,6 +31,10 @@ public partial class StoreModel : PanelPage
     public bool? Vip { get; private set; }            // null: the server can't tell while they're away
     public bool Staff { get; private set; }           // On that server. They rank above VIP: nothing there offers it to them
     public bool Loaded { get; private set; }
+    // How they earn credits, when the server says (the page can't sell them): cs2-store's payment every Every seconds while
+    // playing, per kill, what VIPs get (only when that's more and they aren't one), and GameModeManager's per mission ("50–500")
+    public sealed record Earning(int Every, long Active, long Kill, long? Vip, string? Missions);
+    public Earning? Earn { get; private set; }
     public string? Sent { get; private set; }
     public string? Problem { get; private set; }
 
@@ -106,6 +110,11 @@ public partial class StoreModel : PanelPage
         Here = me.GetValueOrDefault("here") == "yes";
         Staff = (await AccessAsync(Server)).IsStaff;
         Vip = me.GetValueOrDefault("vip") switch { "yes" => true, "no" => false, _ => null };
+        string? missions = me.GetValueOrDefault("earn.missions") is { } paid && System.Text.RegularExpressions.Regex.IsMatch(paid, @"^\d{1,7}(-\d{1,7})?$") ? paid.Replace('-', '–') : null;
+        if (Number(me, "earn.every") is > 0 and <= 86400 and var every)
+            Earn = new Earning((int)every, Number(me, "earn.active") ?? 0, Number(me, "earn.kill") ?? 0, Number(me, "earn.vip"), missions);
+        else if (missions != null)
+            Earn = new Earning(0, 0, 0, null, missions);
         Items = data.Rows.Skip(1).Where(r => !string.IsNullOrEmpty(r.GetValueOrDefault("id"))).Select(r =>
         {
             string Text(string key) => r.GetValueOrDefault(key) ?? "";

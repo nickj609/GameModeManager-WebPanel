@@ -20,6 +20,12 @@
                 }
             </select>
         }
+        else
+        {
+            @* One server: nothing to pick, so the card opens its Overview, with the caret turned to point there *@
+            <a class="server-bar-go" href="/servers/@Uri.EscapeDataString(picked)#overview"><span class="sr">@Label(picked): @T("Overview")</span></a>
+            <svg class="ic caret go" aria-hidden="true"><use href="#i-caret"/></svg>
+        }
     </div>
 }
 <div class="staff-pick">

@@ -851,7 +851,10 @@ object? Attached(string? value, List<(int Id, string Name)> all, string file) =>
 (bool, string, string?) StorePage(string steamId, out object? page)
 {
     StoreBox box = Store.Of(steamId);
-    var rows = new List<Dictionary<string, string?>> { new() { ["credits"] = box.Credits.ToString(), ["here"] = Store.Away(steamId) ? "" : "yes", ["vip"] = Store.Away(steamId) ? "" : Store.Vip(steamId) ? "yes" : "no" } };
+    var rows = new List<Dictionary<string, string?>> { new() { ["credits"] = box.Credits.ToString(), ["here"] = Store.Away(steamId) ? "" : "yes", ["vip"] = Store.Away(steamId) ? "" : Store.Vip(steamId) ? "yes" : "no",
+        // How credits are earned, as cs2-store's example config.toml has it, with GameModeManager's mission credits on; VIPs' rate only for others
+        ["earn.every"] = "60", ["earn.active"] = Store.Vip(steamId) ? "20" : "10", ["earn.idle"] = "1", ["earn.kill"] = Store.Vip(steamId) ? "2" : "1",
+        ["earn.vip"] = Store.Vip(steamId) ? null : "20", ["earn.missions"] = "50-500" } };
     foreach (var (id, title, category, type, price, team, lasts, vip, value) in Store.Items)
     {
         bool free = id == "stowner" && steamId.EndsWith("000"), has = box.Items.ContainsKey(id);

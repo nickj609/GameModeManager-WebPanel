@@ -48,7 +48,7 @@
 </div>
 @* One record in full (Details on a row): filled by panel.js from the row's data-details *@
 <dialog class="dlg details-dlg" id="details-dlg" aria-labelledby="details-title">
-    <div class="dlg-head details-head"><span id="details-title"></span><small class="mono" id="details-sub"></small></div>
+    <div class="dlg-head details-head"><span id="details-title"></span><span class="details-id"><small class="mono" id="details-sub"></small><button type="button" class="copy-id shown" id="details-copy" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></span></div>
     <dl class="details-list" id="details-list"></dl>
     <div class="details-links">
         <a class="button small" id="details-profile" href="#" data-off="@(Model.FeatureOn("profiles") ? null : "true")"><svg class="ic" aria-hidden="true"><use href="#i-teamplayer"/></svg>@T("Public profile")</a>

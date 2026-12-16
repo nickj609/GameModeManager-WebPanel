@@ -8,9 +8,26 @@
 }
 <div class="page-title store-title">
     <h1>@SitePages.Title("store", T("Store"))</h1>
-    @if (Model.Loaded) { <p class="store-credits"><svg class="ic coin" aria-hidden="true"><use href="#i-coin"/></svg><b>@Amount(Model.Credits)</b> @T("credits")</p> }
+    @if (Model.Loaded) { <p class="store-credits" title="@Amount(Model.Credits) @T("credits")"><svg class="ic coin" aria-hidden="true"><use href="#i-coin"/></svg><b>@Amount(Model.Credits)</b><span class="sr">@T("credits")</span></p> }
 </div>
 @if (SitePages.About("store") is { Length: > 0 } intro) { <p class="page-about">@intro</p> }
+@* Credits can't be bought here, so how to earn them, from the server's own rates: each way as a small chip, the amount bold *@
+@if (Model.Earn is { } earn)
+{
+    string per = earn.Every == 60 ? T("per minute") : F("every {0} s", earn.Every);
+    <div class="store-earn">
+        <span class="earn-title"><svg class="ic coin" aria-hidden="true"><use href="#i-coin"/></svg>@T("Earn credits")</span>
+        @if (earn.Active > 0) { <span class="earn-way"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg><b>+@Amount(earn.Active)</b><small>@per</small></span> }
+        @if (earn.Kill > 0) { <span class="earn-way"><svg class="ic" aria-hidden="true"><use href="#i-crosshair"/></svg><b>+@Amount(earn.Kill)</b><small>@T("per kill")</small></span> }
+        @if (earn.Missions != null) { <span class="earn-way"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><b>+@earn.Missions</b><small>@T("per mission")</small></span> }
+        @if (earn.Vip is { } vipGets && earn.Active > 0)
+        {
+            string vipText = earn.Every == 60 ? T("per minute for VIPs") : F("every {0} s for VIPs", earn.Every);
+            if (Model.VipPage) { <a class="earn-way vip" href="/vip"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg><b>+@Amount(vipGets)</b><small>@vipText</small></a> }
+            else { <span class="earn-way vip"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg><b>+@Amount(vipGets)</b><small>@vipText</small></span> }
+        }
+    </div>
+}
 @if (Model.Sent != null) { <div class="banner ok" role="status"><svg class="ic" aria-hidden="true"><use href="#i-ok"/></svg><span>@T(Model.Sent)</span></div> }
 @if (Model.Problem != null) { <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T(Model.Problem)</span></div> }
 @if (Model.Servers.Count > 1)

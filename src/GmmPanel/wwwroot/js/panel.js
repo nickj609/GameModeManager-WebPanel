@@ -103,6 +103,10 @@
     // The sidebar's links: the open section's is lit, and the address names the section, so
     // Back, bookmarks and shared links open it
     function sideLinks(name) {
+        // Site settings' categories in the menu: the open section's
+        document.querySelectorAll(".site-cats a[data-sections]").forEach(function (link) {
+            link.classList.toggle("on", !!name && link.dataset.sections.split(" ").indexOf(name) >= 0);
+        });
         if (!name || !document.getElementById("staff-side") || !(document.getElementById("server-body") || document.getElementById("mod-body"))) return;
         document.querySelectorAll(".staff-links a[data-section], .page-tabs a[data-section]").forEach(function (link) {
             var on = link.dataset.section === name && link.pathname === location.pathname;
@@ -113,7 +117,7 @@
             if (on) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
         });
         // The same on a narrow window: the menu's category, and its list on the page with the open section picked
-        document.querySelectorAll(".staff-cats a").forEach(function (link) {
+        document.querySelectorAll(".staff-cats a[data-sections]").forEach(function (link) {   // Not Site settings, a page of its own
             link.classList.toggle("on", link.dataset.sections.split(" ").indexOf(name) >= 0);
         });
         document.querySelectorAll('select[data-go="section"]').forEach(function (list) {
@@ -288,56 +292,70 @@
         else keepControls();
     });
 
-    // On a phone the rail folds into a picker: a button showing the open section (its icon, name and any count) that drops
-    // the list down. The button is added here, so the pages' rails stay plain lists.
-    function railToggle(rail) {
-        var button = rail.querySelector(":scope > .rail-toggle");
-        if (button) return button;
-        button = document.createElement("button");
-        button.type = "button";
-        button.className = "rail-toggle";
-        button.setAttribute("aria-expanded", "false");
-        rail.insertBefore(button, rail.firstChild);
-        return button;
+    // On a phone the rail folds into the open section's icon and name as the title, with a caret, as the staff pages' do
+    // (_StaffPick): the phone's own list of the open group's sections lies invisible over it, and the menu has the groups
+    // (_Layout). Added here, so the pages' rails stay plain lists
+    function railPick(rail) {
+        var pick = rail.querySelector(":scope > .rail-pick");
+        if (pick) return pick;
+        pick = document.createElement("label");
+        pick.className = "title-pick rail-pick";
+        var select = document.createElement("select");
+        select.setAttribute("aria-label", t("Sections"));
+        select.setAttribute("autocomplete", "off");
+        // Picking one opens it as a click on its rail item does
+        select.addEventListener("change", function () {
+            var item = rail.querySelector('.rail-item[data-tab="' + select.value + '"]');
+            if (item) item.click();
+        });
+        pick.appendChild(select);
+        rail.insertBefore(pick, rail.firstChild);
+        return pick;
     }
 
     function railLabel(item) {
         var rail = item.closest(".rail");
         if (!rail) return;
-        var button = railToggle(rail);
-        button.textContent = "";
+        var pick = railPick(rail), select = pick.querySelector("select");
+        Array.prototype.slice.call(pick.children).forEach(function (child) { if (child !== select) child.remove(); });
         var icon = item.querySelector(".ic");
-        if (icon) button.appendChild(icon.cloneNode(true));
+        if (icon) {
+            icon = icon.cloneNode(true);
+            icon.setAttribute("aria-hidden", "true");
+            pick.insertBefore(icon, select);
+        }
         var name = document.createElement("span");
+        name.setAttribute("aria-hidden", "true");
         name.textContent = (item.querySelector("span") || item).textContent;
-        button.appendChild(name);
-        var count = item.querySelector(".count");
-        if (count) button.appendChild(count.cloneNode(true));
+        pick.insertBefore(name, select);
         var caret = document.createElementNS("http://www.w3.org/2000/svg", "svg");
         caret.setAttribute("class", "ic caret");
         caret.setAttribute("aria-hidden", "true");
         var use = document.createElementNS("http://www.w3.org/2000/svg", "use");
         use.setAttribute("href", "#i-caret");
         caret.appendChild(use);
-        button.appendChild(caret);
-    }
-
-    function railOpen(rail, open) {
-        rail.classList.toggle("open", open);
-        var button = rail.querySelector(":scope > .rail-toggle");
-        if (button) button.setAttribute("aria-expanded", open ? "true" : "false");
+        pick.insertBefore(caret, select);
+        // The list: the sections under the same group name in the rail as the open one (all of them in a rail with no groups)
+        var first = item, last = item;
+        while (first.previousElementSibling && first.previousElementSibling.classList.contains("rail-item")) first = first.previousElementSibling;
+        while (last.nextElementSibling && last.nextElementSibling.classList.contains("rail-item")) last = last.nextElementSibling;
+        select.textContent = "";
+        for (var el = first; el; el = el === last ? null : el.nextElementSibling) {
+            var option = document.createElement("option"), count = el.querySelector(".count");
+            option.value = el.dataset.tab;
+            option.textContent = (el.querySelector("span") || el).textContent.trim() + (count && count.textContent.trim() ? " (" + count.textContent.trim() + ")" : "");
+            select.appendChild(option);
+        }
+        select.value = item.dataset.tab;
+        // One section alone: nothing to pick, so no caret
+        if (select.options.length < 2) caret.setAttribute("hidden", "");   // An SVG has no .hidden property
     }
 
     document.addEventListener("click", function (event) {
-        var toggle = event.target.closest(".rail-toggle");
-        if (toggle) railOpen(toggle.parentElement, !toggle.parentElement.classList.contains("open"));
-        document.querySelectorAll(".rail.open").forEach(function (rail) { if (!rail.contains(event.target)) railOpen(rail, false); });
         var item = event.target.closest(".rail-item, .tabs > .tab");
         if (item) {
             save(tabKey(), item.dataset.tab);
             showTab(item.dataset.tab);
-            var rail = item.closest(".rail");
-            if (rail) railOpen(rail, false);
         }
         // The sidebar's server list and the header's menus close on a click anywhere else
         ["switcher", "account", "nav-menu", "loadout-more"].forEach(function (id) {
@@ -348,11 +366,6 @@
 
     document.addEventListener("keydown", function (event) {
         if (event.key !== "Escape") return;
-        document.querySelectorAll(".rail.open").forEach(function (rail) {
-            railOpen(rail, false);
-            var button = rail.querySelector(":scope > .rail-toggle");
-            if (button) button.focus();
-        });
         ["switcher", "account", "nav-menu", "loadout-more"].forEach(function (id) {
             var menu = document.getElementById(id);
             if (menu && menu.open) menu.open = false;
@@ -1094,6 +1107,9 @@
             try { record = JSON.parse(button.dataset.details); } catch (e) { return; }
             title.textContent = record.title || "";
             sub.textContent = record.steamid || "";
+            // The copy button beside it copies that SteamID (the copy icons' own handler, above)
+            var copy = document.getElementById("details-copy");
+            if (copy) { copy.setAttribute("data-copy-text", record.steamid || ""); copy.hidden = !record.steamid; }
             list.textContent = "";
             (record.rows || []).forEach(function (pair) {
                 if (!pair[1]) return;

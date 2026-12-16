@@ -723,5 +723,13 @@
   "years": "年",
   "Add": "增加",
   "Replace": "替换",
-  "{0} has {1} left.": "{0} 还剩 {1}。"
+  "{0} has {1} left.": "{0} 还剩 {1}。",
+  "Sections": "分区",
+  "Earn credits": "赚取积分",
+  "per minute": "每分钟",
+  "every {0} s": "每 {0} 秒",
+  "per kill": "每次击杀",
+  "per mission": "每个任务",
+  "per minute for VIPs": "VIP 每分钟",
+  "every {0} s for VIPs": "VIP 每 {0} 秒"
 }

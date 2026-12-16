@@ -723,5 +723,13 @@
   "years": "jaar",
   "Add": "Toevoegen",
   "Replace": "Vervangen",
-  "{0} has {1} left.": "{0} heeft nog {1}."
+  "{0} has {1} left.": "{0} heeft nog {1}.",
+  "Sections": "Onderdelen",
+  "Earn credits": "Credits verdienen",
+  "per minute": "per minuut",
+  "every {0} s": "elke {0} s",
+  "per kill": "per kill",
+  "per mission": "per missie",
+  "per minute for VIPs": "per minuut voor VIP's",
+  "every {0} s for VIPs": "elke {0} s voor VIP's"
 }
