@@ -1358,7 +1358,7 @@ img.avatar.huge { width: 96px; height: 96px; border-radius: 10px; box-shadow: 0 
 .colour span { display: flex; gap: 8px; align-items: center; }
 .colour input[type="color"] { width: 40px; height: 34px; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .colour input[type="text"] { width: 110px; font-family: var(--font-mono); }
-.logo-now { display: flex; align-items: center; gap: 14px; min-height: 48px; }
+.logo-now { display: flex; align-items: center; gap: 12px; min-height: 48px; }
 img.logo-img { max-height: 40px; max-width: 220px; object-fit: contain; display: block; }
 .logo img.logo-img { max-height: 36px; }
 /* An SVG logo, drawn in the page: currentColor is the text colour, class="accent" / "accent-stroke" the accent */
@@ -2403,8 +2403,8 @@ input[type="range"] { min-height: 24px; }
 .manage.one { grid-template-columns: minmax(0, 1fr); }
 .staff-side { display: none; }
 .side-group { font-size: 13px; color: var(--accent-text); font-weight: 600; margin: 16px 12px 4px; }
-.side-link { position: relative; display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 12px; border-radius: 4px; color: var(--soft); font-size: 15px; }
-.side-link .ic { width: 18px; height: 18px; color: var(--icon); }
+.side-link { position: relative; display: flex; align-items: center; gap: 12px; min-height: 36px; padding: 0 12px; border-radius: 4px; color: var(--soft); font-size: 16px; }
+.side-link .ic { width: 20px; height: 20px; color: var(--icon); }
 .side-link > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-link:hover { background: var(--row); color: var(--title); text-decoration: none; }
 .side-link.on { background: rgb(var(--ink) / 0.071); color: var(--bright); }
@@ -2891,3 +2891,16 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 .look-grid .look-sub { grid-column: 1 / -1; margin-top: 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .look-grid .look-sub:first-child { margin-top: 0; }
 .look-grid .look-checks { grid-column: 1 / -1; }
+
+/* Site settings: a picture's Remove button sits beside it. It only marks the picture (the hidden checkbox goes with the form),
+   so the picture greys out and the button turns to Undo until the page is saved */
+.logo-now:has(.pic-remove) { align-items: flex-end; }   /* The button lines up with the bottom of the picture */
+.logo-now .pic-remove { position: relative; flex: none; height: 24px; min-height: 0; padding: 0 8px; border: 1px solid rgb(var(--ink) / 0.18); border-radius: 4px; background: transparent; box-shadow: none; color: var(--soft); font-size: 12px; font-weight: 600; line-height: 22px; cursor: pointer; }
+.pic-remove:hover { border-color: rgb(var(--ink) / 0.35); background: rgb(var(--ink) / 0.05); color: var(--title); }
+.pic-remove input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.pic-remove:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pic-remove .pic-undo, .logo-now .pic-gone { display: none; }
+.pic-remove:has(input:checked) .pic-go { display: none; }
+.pic-remove:has(input:checked) .pic-undo { display: inline; }
+.logo-now:has(.pic-remove input:checked) > :first-child { opacity: 0.3; filter: grayscale(1); }
+.logo-now:has(.pic-remove input:checked) .pic-gone { display: inline; color: var(--muted); font-size: 13px; }
