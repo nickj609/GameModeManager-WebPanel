@@ -82,8 +82,8 @@
 		linear-gradient(180deg, rgba(18, 14, 10, 0.25) 0%, rgba(18, 14, 10, 0.05) 45%, rgba(8, 7, 6, 0.6) 100%),
 		linear-gradient(90deg, rgba(42, 26, 10, 0.22), rgba(42, 26, 10, 0.22));
 	--radius: 8px;
-	--top-height: 56px;
-	--foot-height: 48px;
+	--top-height: 64px;
+	--foot-height: 62px;
 	--font: "Barlow", "Segoe UI", system-ui, sans-serif;
 	--font-title: "Barlow Condensed", "Barlow", "Segoe UI", sans-serif;
 	--font-mono: "Cascadia Mono", Consolas, ui-monospace, "SF Mono", Menlo, monospace;
