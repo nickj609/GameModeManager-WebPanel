@@ -302,12 +302,13 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 .logo-name { font-family: var(--font-title); font-weight: 700; font-size: 26px; letter-spacing: 2.5px; }
 .logo-io { color: var(--focus); letter-spacing: 1px; margin-left: 1px; }
 .logo-sub {
-	align-self: stretch;
+	align-self: center;   /* A short divider, about the text's height, not the bar's (as Source 2 Viewer's) */
 	display: flex;
 	align-items: center;
+	height: 22px;
 	margin-left: 4px;
 	padding-left: 13px;
-	border-left: 1px solid rgb(var(--ink) / 0.18);
+	border-left: 1px solid rgb(var(--ink) / 0.14);
 	color: var(--muted);
 	font-size: 12px;
 	font-weight: 600;
@@ -324,12 +325,13 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 	padding: 0 14px;
 	color: var(--soft);
 	font-size: 14px;
-	font-weight: 600;
+	font-weight: 500;   /* Softer: the open page alone is strong (below) */
 	border-bottom: 0;
 	white-space: nowrap;
 }
+:root[data-theme="light"] .site-top nav a:not(.on) { color: rgb(var(--ink) / 0.62); }   /* A mid grey, not near-black */
 .site-top nav a:hover { color: var(--bright); text-decoration: none; background: rgb(var(--ink) / 0.039); }
-.site-top nav a.on { color: var(--bright); box-shadow: inset 0 -3px 0 var(--accent); text-decoration: none; }
+.site-top nav a.on { color: var(--bright); font-weight: 600; box-shadow: inset 0 -3px 0 var(--accent); text-decoration: none; }
 .who { margin-left: auto; display: flex; align-items: center; gap: 18px; color: var(--soft); font-size: 14px; white-space: nowrap; }
 
 .shell {
@@ -3001,3 +3003,8 @@ a.earn-way:hover { background: rgb(var(--ink) / 0.1); color: var(--title); text-
 	.data.pt-1 tr > :nth-child(1), .data.pt-2 tr > :nth-child(2), .data.pt-3 tr > :nth-child(3), .data.pt-4 tr > :nth-child(4),
 	.data.pt-5 tr > :nth-child(5), .data.pt-6 tr > :nth-child(6) { display: none; }   /* _Rows' tinyHide: the Ranks board's rank */
 }
+
+/* The header's logo a little smaller than elsewhere (the Site settings preview keeps the full size) */
+.site-top .logo-name { font-size: 23px; letter-spacing: 2.2px; }
+.site-top .logo-svg svg { height: 31px; }
+.site-top .logo img.logo-img { max-height: 31px; }
