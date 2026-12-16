@@ -53,7 +53,8 @@ public static class Lang
         "It also writes the change into GameModeManager.json on each ticked server, so it lasts after a restart. The file's comments go; a copy from before the panel's first change is kept as GameModeManager.json.before-panel.bak. A deploy that uploads its own GameModeManager.json replaces it.",
         "Setting changed", "After a restart", "Restart now", "Restart later", "Replay round",
         "End round", "Restart match", "Next round", "Apply it sooner", "Wait", "Undo", "Applies", "On", "Off",
-        "Cleared.", "Nothing to copy.", "Couldn't copy.", "Couldn't clear.", "Default"
+        "Cleared.", "Nothing to copy.", "Couldn't copy.", "Couldn't clear.", "Default",
+        "How long", "Unit", "Permanent", "Save", "Add", "Replace", "{0} has {1} left.", "Current", "Upgrade", "Downgrade", "minute", "minutes", "hour", "hours", "day", "days", "week", "weeks", "month", "months", "year", "years"
     };
 
     public static Dictionary<string, string> Script() =>

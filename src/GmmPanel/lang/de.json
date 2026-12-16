@@ -706,5 +706,22 @@
   "Last online {0}": "Zuletzt online {0}",
   "In progress": "In Arbeit",
   "Current": "Aktuell",
-  "Staff always see it. Hide it from others under Profile shows.": "Das Team sieht ihn immer. Unter „Profil zeigt“ für andere ausblenden."
+  "Staff always see it. Hide it from others under Profile shows.": "Das Team sieht ihn immer. Unter „Profil zeigt“ für andere ausblenden.",
+  "Unit": "Einheit",
+  "Permanent": "Dauerhaft",
+  "minute": "Minute",
+  "minutes": "Minuten",
+  "hour": "Stunde",
+  "hours": "Stunden",
+  "day": "Tag",
+  "days": "Tage",
+  "week": "Woche",
+  "weeks": "Wochen",
+  "month": "Monat",
+  "months": "Monate",
+  "year": "Jahr",
+  "years": "Jahre",
+  "Add": "Hinzufügen",
+  "Replace": "Ersetzen",
+  "{0} has {1} left.": "{0} hat noch {1}."
 }

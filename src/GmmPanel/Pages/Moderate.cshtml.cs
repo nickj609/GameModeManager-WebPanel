@@ -114,6 +114,11 @@ public class ModerateModel : PanelPage
     public string Sort { get; private set; } = "";
     public string OnlyServer { get; private set; } = "";   // The panel's lists: one server (chat, player history, reports)
     public string Range { get; private set; } = "";        // The chat log: hour, day or week
+    // The VIP page's tiers, lowest first: moving a VIP to a later one is an upgrade, to an earlier one a downgrade
+    public List<string> VipTierOrder => VipModel.Parse(_store.Current.VipPerks, null).Tiers.Select(t => t.Name).ToList();
+    // Each tier's price as the VIP page shows it ("$5 a month"), shown beside it when picking a new tier
+    public Dictionary<string, string> VipTierPrices => VipModel.Parse(_store.Current.VipPerks, null).Tiers
+        .GroupBy(t => t.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().Price, StringComparer.OrdinalIgnoreCase);
     // The servers the viewer may pick for those
     public List<string> PickableServers => _store.Current.Servers.Where(s => Admin.CanUse(s.Name)).Select(s => s.Name).Order(StringComparer.OrdinalIgnoreCase).ToList();      // A sortable header's order: "key", or "-key" for descending
 

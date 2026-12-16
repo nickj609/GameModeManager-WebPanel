@@ -307,6 +307,10 @@
                 {
                     <label class="wide">Tiers <small><code>## Name | price | description</code> starts a tier, then a perk per line: <code>Perk | explanation</code></small>
                         <textarea name="text" id="vip-text" rows="12" maxlength="@SiteModel.MaxRules" spellcheck="true" placeholder="## Tier 1 | $5 a month&#10;Reserved slot | Join when the server is full&#10;Chat tag&#10;## Tier 2 | $10 a month&#10;Everything in Tier 1&#10;Extra health | 110 HP each round">@Model.Store.VipPerks</textarea></label>
+                    @if (Model.VipTiersWithoutGroup is { Count: > 0 } lost)
+                    {
+                        <p class="wide note tier-check"><span class="ind warn">No VIPCore group: @string.Join(", ", lost)</span> A tier gives its group in the game when the names match. Add the group to VIPCore's vip.json, or rename the tier.</p>
+                    }
                 }
                 @if (entry.Id == "privacy")
                 {

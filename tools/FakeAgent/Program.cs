@@ -950,7 +950,7 @@ string AgentTeam(string kind, int id) => kind != "agent" ? "" : new[] { 4619, 46
         int at = vips.FindIndex(v => v.SteamId == steam);
         DateTimeOffset? ends = minutes is "" or "0" ? null : DateTimeOffset.UtcNow.AddMinutes(int.Parse(minutes));
         string group = (string?)a["group"] ?? "";
-        if (action is "addvip" or "setgroup" && group is not ("Gold" or "Silver"))
+        if (action is "addvip" or "setgroup" && group is not ("Gold" or "Silver" or "Platinum"))
             return (false, "VIPCore has no group with that name.", null);
         if (action == "addvip") { if (at >= 0) vips.RemoveAt(at); vips.Add(new(steam, "", group, ends, null)); }
         else if (at >= 0 && action == "removevip") vips.RemoveAt(at);

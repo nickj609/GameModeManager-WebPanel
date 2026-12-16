@@ -706,5 +706,22 @@
   "Last online {0}": "Online pela última vez {0}",
   "In progress": "Em andamento",
   "Current": "Atual",
-  "Staff always see it. Hide it from others under Profile shows.": "A equipe sempre vê. Oculte dos outros em \"O perfil mostra\"."
+  "Staff always see it. Hide it from others under Profile shows.": "A equipe sempre vê. Oculte dos outros em \"O perfil mostra\".",
+  "Unit": "Unidade",
+  "Permanent": "Permanente",
+  "minute": "minuto",
+  "minutes": "minutos",
+  "hour": "hora",
+  "hours": "horas",
+  "day": "dia",
+  "days": "dias",
+  "week": "semana",
+  "weeks": "semanas",
+  "month": "mês",
+  "months": "meses",
+  "year": "ano",
+  "years": "anos",
+  "Add": "Somar",
+  "Replace": "Substituir",
+  "{0} has {1} left.": "{0} tem {1} restantes."
 }

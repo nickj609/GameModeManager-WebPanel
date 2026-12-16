@@ -706,5 +706,22 @@
   "Last online {0}": "Был в сети {0}",
   "In progress": "В процессе",
   "Current": "Текущий",
-  "Staff always see it. Hide it from others under Profile shows.": "Персонал видит его всегда. Скрыть от других можно в «В профиле видно»."
+  "Staff always see it. Hide it from others under Profile shows.": "Персонал видит его всегда. Скрыть от других можно в «В профиле видно».",
+  "Unit": "Единица",
+  "Permanent": "Навсегда",
+  "minute": "минута",
+  "minutes": "минут",
+  "hour": "час",
+  "hours": "часов",
+  "day": "день",
+  "days": "дней",
+  "week": "неделя",
+  "weeks": "недель",
+  "month": "месяц",
+  "months": "месяцев",
+  "year": "год",
+  "years": "лет",
+  "Add": "Добавить",
+  "Replace": "Заменить",
+  "{0} has {1} left.": "У {0} осталось {1}."
 }

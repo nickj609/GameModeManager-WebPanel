@@ -706,5 +706,22 @@
   "Last online {0}": "En línea por última vez {0}",
   "In progress": "En curso",
   "Current": "Actual",
-  "Staff always see it. Hide it from others under Profile shows.": "El staff siempre lo ve. Ocúltalo a los demás en «El perfil muestra»."
+  "Staff always see it. Hide it from others under Profile shows.": "El staff siempre lo ve. Ocúltalo a los demás en «El perfil muestra».",
+  "Unit": "Unidad",
+  "Permanent": "Permanente",
+  "minute": "minuto",
+  "minutes": "minutos",
+  "hour": "hora",
+  "hours": "horas",
+  "day": "día",
+  "days": "días",
+  "week": "semana",
+  "weeks": "semanas",
+  "month": "mes",
+  "months": "meses",
+  "year": "año",
+  "years": "años",
+  "Add": "Sumar",
+  "Replace": "Reemplazar",
+  "{0} has {1} left.": "A {0} le quedan {1}."
 }

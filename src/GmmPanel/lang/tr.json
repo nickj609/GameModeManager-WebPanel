@@ -706,5 +706,22 @@
   "Last online {0}": "Son çevrimiçi {0}",
   "In progress": "Devam ediyor",
   "Current": "Mevcut",
-  "Staff always see it. Hide it from others under Profile shows.": "Yetkililer her zaman görür. Diğerlerinden \"Profilde görünenler\" altında gizle."
+  "Staff always see it. Hide it from others under Profile shows.": "Yetkililer her zaman görür. Diğerlerinden \"Profilde görünenler\" altında gizle.",
+  "Unit": "Birim",
+  "Permanent": "Kalıcı",
+  "minute": "dakika",
+  "minutes": "dakika",
+  "hour": "saat",
+  "hours": "saat",
+  "day": "gün",
+  "days": "gün",
+  "week": "hafta",
+  "weeks": "hafta",
+  "month": "ay",
+  "months": "ay",
+  "year": "yıl",
+  "years": "yıl",
+  "Add": "Ekle",
+  "Replace": "Değiştir",
+  "{0} has {1} left.": "{0} için {1} kaldı."
 }

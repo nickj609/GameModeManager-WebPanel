@@ -97,7 +97,7 @@
         { "id": "top", "label": "Missions", "search": true, "flag": "@css/root", "filters": [], "actions": [] },
         { "id": "pool", "label": "All missions", "search": false, "flag": "@css/root", "filters": [ "en", "de", "es", "fr", "hu", "lv", "nl", "pl", "pt-BR", "ru", "tr", "uk", "zh-Hans" ], "actions": [] } ] },
       { "id": "vipcore", "name": "VIPCore", "available": true, "reason": null, "lists": [
-        { "id": "vips", "label": "VIPs", "search": true, "flag": "@css/root", "filters": [], "groups": [ "Silver", "Gold" ], "actions": [
+        { "id": "vips", "label": "VIPs", "search": true, "flag": "@css/root", "filters": [], "groups": [ "Silver", "Gold", "Platinum" ], "actions": [
           { "id": "addvip", "label": "Add VIP", "row": false, "flag": "@css/root", "fields": [ "steamid", "group", "minutes" ], "when": {} },
           { "id": "setgroup", "label": "Group", "row": true, "flag": "@css/root", "fields": [ "steamid", "group" ], "when": {} },
           { "id": "settime", "label": "Length", "row": true, "flag": "@css/root", "fields": [ "steamid", "minutes" ], "when": {} },

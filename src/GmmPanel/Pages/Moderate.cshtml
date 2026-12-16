@@ -75,13 +75,14 @@
                                         switch (field)
                                         {
                                             case "steamid": <label>SteamID64<input type="text" name="steamid" inputmode="numeric" pattern="7656119[0-9]{10}" maxlength="17" required placeholder="7656119..."></label> break;
+                                            @* VIP lengths as a number and a unit, or Permanent (panel.js builds them around the field) *@
+                                            case "minutes" when list.Id == Vips.ListId: <div class="length-label"><span class="length-title">Length</span><span class="length-field" data-length-field="minutes" data-length-value="43200"><input type="hidden" name="minutes" value="43200"></span></div> break;
                                             case "minutes": <label>Length<select name="minutes">
-                                                @if (list.Id == Vips.ListId) { <option value="10080">1 week</option><option value="43200" selected>30 days</option><option value="129600">90 days</option><option value="525600">1 year</option><option value="0">Permanent</option> }
-                                                else {
+                                                @{
                                                 <option value="60">1 hour</option><option value="1440">1 day</option><option value="10080">1 week</option>
                                                 <option value="43200">30 days</option><option value="0" selected="@(list.Id == "admins")">Permanent</option> }</select></label> break;
                                             case "reason": <label>Reason<input type="text" name="reason" maxlength="128" placeholder="Optional"></label> break;
-                                            case "group" when list.Groups.Count > 0: <label>Group<select name="group">@foreach (string group in list.Groups) { <option value="@group">@group</option> }</select></label> break;
+                                            case "group" when list.Groups.Count > 0: <label>@(list.Id == Vips.ListId ? "Tier" : "Group")<select name="group">@foreach (string group in list.Groups) { <option value="@group">@group</option> }</select></label> break;
                                             case "group": <label>Group<input type="text" name="group" maxlength="32" required placeholder="#moderator"></label> break;
                                             case "amount": <label>Amount<input type="text" name="amount" inputmode="numeric" maxlength="7" required></label> break;
                                             case "name": <label>Name<input type="text" name="name" maxlength="64" required></label> break;

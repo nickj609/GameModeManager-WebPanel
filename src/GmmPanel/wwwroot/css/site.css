@@ -530,7 +530,7 @@ button.primary:disabled:hover { background: var(--accent); }
 button.big { font-size: 16px; padding: 13px 24px; }
 .htmx-request button[type="submit"], button.htmx-request { opacity: 0.6; cursor: progress; }
 
-select, input[type="text"], input[type="url"], textarea, .con-form input, .skin-form input:is([type="number"], [type="search"]), .extra-search input {
+select, input[type="text"], input[type="url"], textarea, .con-form input, .skin-form input:is([type="number"], [type="search"]), .length-pick input[type="number"], .extra-search input {
 	font-family: var(--font);
 	font-size: 15px;
 	font-weight: 500;
@@ -1005,16 +1005,33 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--tit
 .data.board th.col-time { width: 18%; }
 .data.board th { overflow-wrap: anywhere; hyphens: auto; }   /* A long translated heading breaks instead of running into the next one */
 @media (max-width: 860px) { .data.board th.place-col { width: 30px; } .data.board th.col-number:not(.place-col) { width: 14%; } }
-/* Row buttons: in a row when wide; under 900px several fold into an Actions menu that opens in the row (panel.js) */
+/* Row buttons: in a row when wide; under 900px several fold into an Actions menu (panel.js): a pop-up like the account
+   menu, with plain rows lit under the mouse and a risky one in red */
 .acts-menu > summary { display: none; list-style: none; gap: 4px; align-items: center; }
 .acts-menu > summary::-webkit-details-marker { display: none; }
 .acts-menu > summary .ic { width: 12px; height: 12px; }
+.acts-trigger { gap: 8px; padding: 6px 9px; border: 1px solid var(--field-line); border-radius: 5px; background: var(--field); color: var(--text);
+	font: 500 14px var(--font); cursor: pointer; white-space: nowrap; }
+.acts-trigger:hover, .acts-menu[open] > .acts-trigger { border-color: rgb(var(--ink) / 0.35); }
+.acts-trigger:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.acts-trigger .ic { color: currentColor; }   /* As the pickers' arrow, not orange */
 .acts-menu .acts-list { display: inline-flex; gap: 6px; justify-content: flex-end; }
 .acts-menu:not(:has(form)) { display: none; }
 @media (max-width: 900px) {
+	.acts-menu:not(.single) { position: relative; }
+	td.acts:has(.acts-menu[open]:not(.single)) { z-index: 5; }   /* Each sticky cell is its own layer: the open one above the rows under it */
 	.acts-menu:not(.single) > summary { display: inline-flex; }
-	.acts-menu:not(.single) .acts-list { display: flex; flex-direction: column; align-items: stretch; margin-top: 6px; }
-	.acts-menu:not(.single) .acts-list button { width: 100%; }
+	.acts-menu:not(.single) .acts-list { position: absolute; top: calc(100% + 4px); right: 0; z-index: 6; display: flex; flex-direction: column; gap: 0;
+		min-width: 160px; padding: 4px; border: 1px solid var(--field-line); border-radius: 5px; background: var(--option); box-shadow: 0 8px 24px rgb(0 0 0 / calc(0.5 * var(--shadow))); }   /* The pickers' own open list: same colour and edge */
+	[data-theme="light"] .acts-menu:not(.single) .acts-list { background: var(--field); }   /* White, as the fields are; the light theme's list shade reads grey */
+	.acts-menu:not(.single) .acts-list form { margin: 0; }
+	/* Plain rows, as the account menu's: no button look at all */
+	.acts-menu:not(.single) .acts-list button { width: 100%; min-height: 36px; justify-content: flex-start; padding: 0 12px; border: 0; border-radius: 4px;
+		background: none; box-shadow: none !important; color: var(--text); font-size: 15px; font-weight: 600; text-align: left; }
+	.acts-menu:not(.single) .acts-list button:hover, .acts-menu:not(.single) .acts-list button:focus-visible { background: var(--row-on); color: var(--title); }
+	.acts-menu:not(.single) .acts-list button.danger { color: var(--bad-text); }
+	.acts-menu:not(.single) .acts-list button.danger:hover, .acts-menu:not(.single) .acts-list button.danger:focus-visible { background: var(--bad-solid); color: #fff; }
+	.acts-menu:not(.single) .acts-list form:has(button.danger) { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
 }.pager { display: flex; align-items: center; gap: 10px; justify-content: flex-end; margin-top: 10px; color: var(--muted); font-size: 14px; }
 .mod-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: end; padding: 12px 14px; border-radius: var(--radius); background: var(--row); margin-bottom: 14px; }
 .mod-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--accent-text); font-weight: 600; }
@@ -2910,3 +2927,23 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 .pic-remove:has(input:checked) .pic-undo { display: inline; }
 .logo-now:has(.pic-remove input:checked) > :first-child { opacity: 0.3; filter: grayscale(1); }
 .logo-now:has(.pic-remove input:checked) .pic-gone { display: inline; color: var(--muted); font-size: 13px; }
+
+/* A length as a number and a unit (panel.js): Add VIP's Length field, and the pop-up of a VIP's Length button */
+.length-label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--accent-text); font-weight: 600; }
+.length-pick { display: flex; gap: 8px; }
+.length-pick input[type="number"] { width: 72px; flex: none; }
+.length-pick select { flex: 1; min-width: 0; }
+.dlg-length .length-pick input[type="number"] { width: 96px; }
+
+.tier-check { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+
+/* A pop-up's choices with a tag and a note (a VIP's new tier): Upgrade, Downgrade, or Current, greyed out; the price on the right */
+.dlg-choice:has(.dlg-tag) { gap: 10px; }
+.dlg-choice .dlg-tag { padding: 2px 8px; border-radius: 10px; background: rgb(var(--ink) / 0.07); color: var(--soft); font-size: 12px; font-weight: 600; }
+.dlg-choice .dlg-tag.up { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok-text, var(--ok)); }
+.dlg-choice .dlg-tag.down { background: color-mix(in srgb, #f0b93a 16%, transparent); color: #f0b93a; }   /* The boards' gold: a caution, not an error */
+:root[data-theme="light"] .dlg-choice .dlg-tag.down { background: color-mix(in srgb, #c08a00 16%, transparent); color: #9a6d00; }
+.dlg-choice .dlg-note { order: 9; margin-left: auto; padding-left: 12px; color: var(--muted); font-size: 14px; font-weight: 500; white-space: nowrap; }
+.dlg-choice:disabled { opacity: 1; background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); cursor: default; }
+.dlg-choice:disabled:hover { background: none; }
+.dlg-choice:disabled::before { content: none !important; }
