@@ -40,7 +40,7 @@
 	--option: #141417;          /* A dropdown's open list: solid */
 	--bar: rgb(10 10 12);
 	--tier-card: color-mix(in srgb, var(--page-solid) 92%, white);   /* VIP perks, and a pop-up's top and bottom: lighter than the solid page */
-	--menu-card: rgb(30 30 34);   /* Menus from the header: a solid card a shade lighter than the header (fully: nothing shows through) */
+	--menu-card: rgb(30 30 34 / 0.98);   /* Menus from the header: a solid card a shade lighter than the header */
 	/* "A bit of the text's colour": faint tints, hovers and edges are rgb(var(--ink) / a), white here and black in light mode */
 	--ink: 255 255 255;
 	--shadow: 1;                /* How strong shadows are (lighter on a light page) */
