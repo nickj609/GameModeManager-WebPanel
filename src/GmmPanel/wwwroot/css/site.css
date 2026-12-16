@@ -2117,17 +2117,10 @@ h1 img.flag { width: 30px; height: 22px; margin-left: 12px; vertical-align: 3px;
 /* A leaderboard's place: only as wide as its numbers (1 or 1,000), so the player sits right beside it */
 .data th.place-col, .data td.place-col { width: 1%; white-space: nowrap; padding-right: 6px; text-align: right; color: var(--muted); }
 /* Big screens: no enlarging the page by itself (that made it outgrow the header and squeezed big text into a narrow
-   column). The page widens to 1600 px; the header and footer run the full width, their contents at its edges. One gentle
-   step for everything together on very wide screens (4K at 100%), so the proportions never drift apart. */
+   column). The page widens to 1600 px; the header and footer run the full width, their contents at its edges. Text size is
+   left to the system and browser (no zoom of our own on wide screens: it skewed heights and overrode the user's choice). */
 :root { --page-w: clamp(1180px, 84vw, 1600px); }
 .frame:not(.narrow) { max-width: var(--page-w); }
-@media (min-width: 2200px) {
-	.shell, .site-top, .site-foot, .drawer, .dlg, #toasts { zoom: 1.06; }
-	.shell .dlg { zoom: 1; }   /* A pop-up drawn inside the page is already scaled with it */
-	/* Zoomed, a screen's height counts 6% taller: the page's "at least a screen" takes that off, or a short page scrolls and
-	   the footer sits below the window (as the Admin sidebar's height does) */
-	.shell { min-height: calc(100vh / 1.06 - var(--foot-height)); min-height: calc(100dvh / 1.06 - var(--foot-height)); }
-}
 /* A field the chosen action doesn't use (panel.js actLabels) */
 [data-field][hidden] { display: none !important; }
 /* Menus from the header are floating cards, as on GitHub or Discord: a solid surface a shade lighter than the header, with an
@@ -2504,7 +2497,6 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 	/* The card above says it */
 	.staff .info-banner .spot-thumb, .staff .info-banner .spot-title { display: none; }
 }
-@media (min-width: 2200px) { .staff .staff-side { height: calc(100vh / 1.06 - var(--top-height)); } }
 /* Every staff page's title is one size, its picture small, so the work starts high on the page */
 .staff .page-title h1, .staff .profile-who h1 { font-size: 26px; }
 .staff .avatar.huge { width: 64px; height: 64px; }
