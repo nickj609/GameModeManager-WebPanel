@@ -46,14 +46,4 @@
 <div id="public-list">
     <partial name="_PublicTable" model="Model" />
 </div>
-@* One record in full (Details on a row): filled by panel.js from the row's data-details *@
-<dialog class="dlg details-dlg" id="details-dlg" aria-labelledby="details-title">
-    <div class="dlg-head details-head"><span id="details-title"></span><span class="details-id"><small class="mono" id="details-sub"></small><button type="button" class="copy-id shown" id="details-copy" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></span></div>
-    <dl class="details-list" id="details-list"></dl>
-    <div class="details-links">
-        <a class="button small" id="details-profile" href="#" data-off="@(Model.FeatureOn("profiles") ? null : "true")"><svg class="ic" aria-hidden="true"><use href="#i-teamplayer"/></svg>@T("Public profile")</a>
-        <a class="button small" id="details-steam" href="#" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg>Steam</a>
-        <a class="button small" id="details-leetify" href="#" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg>Leetify</a>
-        <button type="button" class="small" id="details-close">@T("Close")</button>
-    </div>
-</dialog>
+<partial name="_DetailsDialog" model="@Model.FeatureOn("profiles")" />

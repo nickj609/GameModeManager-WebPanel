@@ -2972,3 +2972,21 @@ a.earn-way:hover { background: rgb(var(--ink) / 0.1); color: var(--title); text-
 
 /* The narrowest screens: a board's player is the picture and name, without the flag */
 @media (max-width: 360px) { .data.board .player > .flag, .data.board .player > img.flag { display: none; } }
+
+/* Admin lists on a phone: a Details button per row instead of the actions (the pop-up has them, as buttons under the record) */
+.acts-details, th.phone-only, td.phone-only { display: none; }
+.details-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-right: auto; }   /* The row's actions at the left of the bottom row, Close at the right */
+.details-name { color: inherit; text-decoration: none; }
+.details-name[href]:hover { text-decoration: underline; }
+.details-id { gap: 2px; }
+.details-acts[hidden] { display: none; }
+.details-acts form { margin: 0; }
+@media (max-width: 640px) {
+	td.acts .acts-details { display: inline-flex; }
+	td.acts .acts-menu { display: none; }
+	th.phone-only, td.phone-only { display: table-cell; }
+	.table-wrap > table.data.fit-cols { min-width: 0; width: 100%; }
+	.data.fit-cols tr > :first-child { width: 100%; max-width: 0; overflow: hidden; }   /* The player takes what's left, its name shortened ("…") */
+	.data.fit-cols td.one { white-space: normal; }   /* "Mute and gag" may take two lines */
+	.data th.col-acts, .data td.acts, .data thead th:last-child:empty { position: static; }   /* Nothing scrolls sideways now, so Details isn't pinned over the other columns */
+}

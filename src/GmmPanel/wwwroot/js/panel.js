@@ -1129,13 +1129,32 @@
             });
             var id = /^7656119\d{10}$/.test(record.steamid || "") ? record.steamid : null;
             steam.hidden = leetify.hidden = !id;
-            profile.hidden = !id || !!profile.dataset.off;   // Off: no public profiles on this site
+            // The name opens the public profile, when there is one (Off: no public profiles on this site)
+            if (id && !profile.dataset.off) profile.href = "/u/" + id; else profile.removeAttribute("href");
             if (id) {
-                profile.href = "/u/" + id;
                 steam.href = "https://steamcommunity.com/profiles/" + id;
                 leetify.href = "https://leetify.com/app/profile/" + id;
             }
+            // An Admin list's row: its actions, copied from the row and made live, so a phone needs nothing else. Picking one
+            // closes the pop-up once its own question (if any) is answered and it's sent
+            var acts = document.getElementById("details-acts");
+            if (acts) {
+                acts.textContent = "";
+                var source = button.closest("td") && button.closest("td").querySelector(".acts-list");
+                // Coloured as the pop-ups' own buttons: green for what lifts a sanction, red for what's risky (as in the row)
+                if (source) source.querySelectorAll("form").forEach(function (form) {
+                    var copy = form.cloneNode(true), act = copy.querySelector('input[name="action"]'), go = copy.querySelector("button");
+                    if (go && act && /^un(ban|mute|gag|silence)$/.test(act.value)) go.classList.add("primary", "yes-solid");
+                    else if (go && go.classList.contains("danger")) { go.classList.remove("danger"); go.classList.add("danger-solid"); }
+                    acts.appendChild(copy);
+                });
+                acts.hidden = !acts.firstChild;
+                if (acts.firstChild && window.htmx) window.htmx.process(acts);
+            }
             dialog.showModal();
+        });
+        document.body.addEventListener("htmx:beforeRequest", function (event) {
+            if (dialog.open && event.target.closest && event.target.closest("#details-acts")) dialog.close();
         });
         document.getElementById("details-close").addEventListener("click", function () { dialog.close(); });
         dialog.addEventListener("click", function (event) { if (event.target === dialog) dialog.close(); });   // A click outside
