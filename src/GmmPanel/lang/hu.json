@@ -731,5 +731,6 @@
   "per kill": "ölésenként",
   "per mission": "küldetésenként",
   "per minute for VIPs": "percenként VIP-eknek",
-  "every {0} s for VIPs": "{0} másodpercenként VIP-eknek"
+  "every {0} s for VIPs": "{0} másodpercenként VIP-eknek",
+  "Edit profile": "Profil szerkesztése"
 }

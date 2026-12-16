@@ -11,10 +11,11 @@
     if (!Model.Hidden && Model.Avatar != null) ViewData["Image"] = Model.Avatar;
     var r = Model.Record;
 }
-@* Your own: first, what this page is (it's about all of it, and only you see it) *@
-@if (!Model.Hidden && Model.Own)
+@* Your own, hidden: say so first, as nothing else on the page shows it (otherwise it looks as others see it, with Edit profile
+   among the buttons and a lock on what only you see, as Steam's and GitHub's do) *@
+@if (!Model.Hidden && Model.Own && Model.Closed)
 {
-    <p class="note own-note">@T(Model.Closed ? "Your public profile is hidden: only you see this page." : "This is your public profile. Parts others don't see are marked.") <a href="/profile#public">@T("Change what it shows on My profile")</a></p>
+    <p class="note own-note">@T("Your public profile is hidden: only you see this page.") <a href="/profile#public">@T("Change what it shows on My profile")</a></p>
 }
 @* A player's public profile: who they are (their rank at a glance) and where they play beside it, then how much they play *@
 <div class="me-head">
@@ -78,9 +79,10 @@
     </div>
 }
 @* What you can do about them, apart from who they are *@
-@if ((Model.Viewer != null && !Model.Own && Model.FeatureOn("reports")) || Model.StaffLink)
+@if (Model.Own || (Model.Viewer != null && !Model.Own && Model.FeatureOn("reports")) || Model.StaffLink)
 {
     <div class="profile-actions">
+        @if (Model.Own) { <a href="/profile#public" title="@T("Edit profile")"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg><span>@T("Edit profile")</span></a> }
         @if (Model.Viewer != null && !Model.Own && Model.FeatureOn("reports")) { <a href="/report?steamId=@Model.SteamId" title="@T("Report")"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span>@T("Report")</span></a> }
         @if (Model.StaffLink) { <a href="/players/@Model.SteamId" title="@T("Admin view")"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span>@T("Admin view")</span></a> }
     </div>

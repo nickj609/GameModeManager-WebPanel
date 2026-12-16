@@ -731,5 +731,6 @@
   "per kill": "öldürme başına",
   "per mission": "görev başına",
   "per minute for VIPs": "VIP'ler için dakikada",
-  "every {0} s for VIPs": "VIP'ler için her {0} sn"
+  "every {0} s for VIPs": "VIP'ler için her {0} sn",
+  "Edit profile": "Profili düzenle"
 }
