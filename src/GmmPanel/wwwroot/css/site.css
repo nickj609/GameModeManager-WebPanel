@@ -116,7 +116,7 @@
 	--line: rgb(16 24 40 / 0.1);
 	--line-soft: rgb(16 24 40 / 0.07);
 	--row: rgb(10 20 40 / 0.05);
-	--row-on: rgb(16 24 40 / 0.06);
+	--row-on: rgb(16 24 40 / 0.1);   /* Hover and the open row: twice a row's own tint, as in the dark look, so it shows */
 	--field-line: rgb(16 24 40 / 0.16);
 	--text: #1e1e22;
 	--title: #111114;
@@ -911,7 +911,7 @@ button.primary.yes-solid:hover { background: #28903e; }
  font-size: 14px; font-weight: 500; white-space: nowrap; }
 .nav-menu.on summary { color: var(--bright); box-shadow: inset 0 -3px 0 var(--accent); }
 .nav-menu-item.on { color: var(--bright); background: var(--row-on); }
-.nav-menu-item:hover { color: var(--bright); background: rgb(var(--ink) / 0.051); text-decoration: none; }
+.nav-menu-item:hover { color: var(--bright); background: var(--row-on); text-decoration: none; }
 .nav-menu-item.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 4px 0 0 4px; background: var(--accent); }
 
 /* Manage | Admin on a server page */
