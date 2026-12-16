@@ -82,21 +82,14 @@ export async function create(box, source, name, cloth) {
     const scene = new THREE.Scene();
     const light = new THREE.PMREMGenerator(renderer);
     scene.environment = light.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.8;   // Bare metal shows mostly what it reflects: too little and guns look dark
+    // Lit by the studio room alone, as Google's model-viewer, Sketchfab and the Three.js examples light a model: light from all
+    // round, brighter above, so the shine runs along the whole gun instead of pooling where one lamp lines up (a lamp from the
+    // upper left lit the front half only)
+    scene.environmentIntensity = 1.25;
     scene.environmentRotation.order = "YXZ";   // Turn (below) first, then this tilt, so the tilt goes round with the view
     scene.environmentRotation.x = 0.4;   // The reflected room tipped towards you: its bright top shows in the metal, not its dark floor
     light.dispose();
     const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 1000);
-    // The lights ride with the camera, as in an inspect view: whichever way the gun is turned, the side facing you is lit.
-    // As in the game's 2D item pictures, the main light comes from above and to the left at a slant (not head-on, which
-    // flattens it): top edges catch it and the shading falls down and right; a soft fill from the lower right keeps that side
-    // from going black
-    const sun = new THREE.DirectionalLight(0xffffff, 1.15);
-    sun.position.set(-3, 5, 2.5);
-    camera.add(sun);
-    const fill = new THREE.DirectionalLight(0xffffff, 0.3);
-    fill.position.set(3, -1, 3);
-    camera.add(fill);
     scene.add(camera);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
