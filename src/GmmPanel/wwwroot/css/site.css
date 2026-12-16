@@ -116,11 +116,11 @@
 	--line: rgb(16 24 40 / 0.1);
 	--line-soft: rgb(16 24 40 / 0.07);
 	--row: rgb(10 20 40 / 0.05);
-	--row-on: rgb(16 24 40 / 0.06);
+	--row-on: rgb(16 24 40 / 0.1);   /* Hover and the open row: twice a row's own tint, as in the dark look, so it shows */
 	--field-line: rgb(16 24 40 / 0.16);
 	--text: #1e1e22;
 	--title: #111114;
-	--bright: #000;
+	--bright: #111114;   /* The title colour, not pure black: nothing in the light theme is #000 (softer menus, hovers and names) */
 	--muted: #55555d;
 	--soft: #3d3d44;
 	--warm: #4b5260;   /* Page descriptions and notes: a cool slate grey */
@@ -192,19 +192,17 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 /* With pictures, what's behind the picture is dark: a page's first frame can draw before the picture is decoded, and a
    dark frame reads as the scene's edges, where the lit room would flash */
 .bg.has-scenes { background: #0b0a09; }
-/* Light: the dark room's lights in the same places (one glow top right, a faint one top left, a lit middle, every edge darker).
-   The edges are a see-through cool slate, like the light palette's tints, and the base only a hint of the accent (the edges lightly: about a fifth lighter than they were), so the cool
-   header and panel don't sit on a peach room; the glows keep the accent. More steps than the dark one, as a fade's edge shows more on a pale page */
+/* Light: the dark room above, layer for layer, with its black tones swapped for the light palette's cool grey (below) */
 :root[data-theme="light"] .bg:not(.has-scenes) {
-	--bg-shadow: #101828;
+	/* The dark room exactly, its black tones swapped for the light palette's cool grey: the same glows in the same places,
+	   the base a cool light grey, the edges and corners a cool grey instead of black */
+	--bg-base: color-mix(in srgb, var(--accent) 14%, #eceef3);
+	--bg-corner: rgb(201 207 217 / 0.8);
 	background:
-		radial-gradient(ellipse 58% 56% at 92% 4%, color-mix(in srgb, var(--accent) 80%, transparent), color-mix(in srgb, var(--accent) 50%, transparent) 30%, color-mix(in srgb, var(--accent) 18%, transparent) 62%, color-mix(in srgb, var(--accent) 4%, transparent) 84%, transparent),
-		linear-gradient(color-mix(in srgb, var(--bg-shadow) 18%, transparent), color-mix(in srgb, var(--bg-shadow) 8%, transparent) 14%, color-mix(in srgb, var(--bg-shadow) 2%, transparent) 30%, transparent 42%),
-		radial-gradient(ellipse 95% 92% at 50% 35%, transparent 12%, color-mix(in srgb, var(--bg-shadow) 6%, transparent) 38%, color-mix(in srgb, var(--bg-shadow) 17%, transparent) 62%, color-mix(in srgb, var(--bg-shadow) 24%, transparent) 88%, color-mix(in srgb, var(--bg-shadow) 27%, transparent)),
-		radial-gradient(ellipse 46% 50% at 6% 4%, color-mix(in srgb, var(--accent) 30%, transparent), color-mix(in srgb, var(--accent) 10%, transparent) 50%, transparent),
-		radial-gradient(ellipse 55% 60% at 0% 100%, color-mix(in srgb, var(--bg-shadow) 11%, transparent), color-mix(in srgb, var(--bg-shadow) 4%, transparent) 50%, transparent),
-		radial-gradient(ellipse 55% 60% at 100% 100%, color-mix(in srgb, var(--bg-shadow) 11%, transparent), color-mix(in srgb, var(--bg-shadow) 4%, transparent) 50%, transparent),
-		color-mix(in srgb, var(--accent) 9%, #eceef3);
+		radial-gradient(ellipse 50% 45% at 92% 6%, var(--bg-glow) 0%, transparent 75%),
+		radial-gradient(ellipse 85% 80% at 50% 35%, transparent 15%, var(--bg-corner) 85%),
+		radial-gradient(ellipse 40% 40% at 6% 4%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 75%),
+		var(--bg-base);
 }
 :root[data-theme="light"] .bg:not(.has-scenes) .bg-shade, :root[data-theme="light"] .bg:not(.has-scenes)::after { opacity: 0; }
 .bg-still {
@@ -304,21 +302,22 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 .logo-name { font-family: var(--font-title); font-weight: 700; font-size: 26px; letter-spacing: 2.5px; }
 .logo-io { color: var(--focus); letter-spacing: 1px; margin-left: 1px; }
 .logo-sub {
-	align-self: stretch;
+	align-self: center;   /* A short divider, about the text's height, not the bar's (as Source 2 Viewer's) */
 	display: flex;
 	align-items: center;
+	height: 22px;
 	margin-left: 4px;
 	padding-left: 13px;
-	border-left: 1px solid rgb(var(--ink) / 0.18);
+	border-left: 1px solid rgb(var(--ink) / 0.14);
 	color: var(--muted);
 	font-size: 12px;
-	font-weight: 600;
+	font-weight: 500;
 	letter-spacing: 2px;
 	text-transform: uppercase;
 }
 
 /* Down over the bar's bottom line (1px), so the picked page's accent line covers it instead of sitting on it (the nav clips what sticks out) */
-:root[data-theme="light"] .site-top { box-shadow: 0 1px 3px rgb(0 0 0 / 0.06); }   /* A wide shadow looks like a smudge on a light page */
+:root[data-theme="light"] .site-top { box-shadow: none; }   /* Flat: the 1px line alone (a shadow under it looks heavy on a light page) */
 .site-top nav { display: flex; gap: 2px; margin-left: 14px; height: calc(100% + 1px); margin-bottom: -1px; align-self: flex-start; }
 .site-top nav a {
 	display: flex;
@@ -326,12 +325,13 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 	padding: 0 14px;
 	color: var(--soft);
 	font-size: 14px;
-	font-weight: 600;
+	font-weight: 500;   /* Softer: the open page alone is strong (below) */
 	border-bottom: 0;
 	white-space: nowrap;
 }
+:root[data-theme="light"] .site-top nav a:not(.on) { color: rgb(var(--ink) / 0.62); }   /* A mid grey, not near-black */
 .site-top nav a:hover { color: var(--bright); text-decoration: none; background: rgb(var(--ink) / 0.039); }
-.site-top nav a.on { color: var(--bright); box-shadow: inset 0 -3px 0 var(--accent); text-decoration: none; }
+.site-top nav a.on { color: var(--bright); font-weight: 600; box-shadow: inset 0 -3px 0 var(--accent); text-decoration: none; }
 .who { margin-left: auto; display: flex; align-items: center; gap: 18px; color: var(--soft); font-size: 14px; white-space: nowrap; }
 
 .shell {
@@ -506,10 +506,10 @@ button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.
 a.button:not(.primary):not(.danger) { box-shadow: inset 0 1px 0 rgb(var(--ink) / 0.102), 0 1px 2px rgb(0 0 0 / calc(0.4 * var(--shadow))); }
 button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible, summary:focus-visible,
 [tabindex]:not(main):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-/* Fields being typed in: no ring around them; their own border just turns brighter, in the text colour (as Discord's do).
+/* Fields being typed in: no ring around them; their own border just turns a little stronger, softly (a third of the text colour).
    The ring above stays for buttons and links, which show it only to keyboard users */
 input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="submit"], [type="button"]):focus-visible,
-textarea:focus-visible, select:focus-visible { outline: none; border-color: rgb(var(--ink) / 0.45); box-shadow: none; }
+textarea:focus-visible, select:focus-visible { outline: none; border-color: rgb(var(--ink) / 0.32); box-shadow: none; }
 .search input:focus-visible { border-color: transparent; box-shadow: none; }   /* The header search: its pill shows it instead */
 button.primary { background: var(--accent); color: var(--on-accent); }
 button.primary:hover { background: var(--accent-hover); }
@@ -617,7 +617,7 @@ td.time { color: var(--muted); white-space: nowrap; }
 .con-out { margin-left: 6ch; }
 .con-form { border-top-color: var(--line); }
 .con-field { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; margin: 0; padding: 6px 10px; border: 1px solid rgb(255 255 255 / 0.12); border-radius: 6px; background: rgb(255 255 255 / 0.04); }
-.con-field:focus-within { border-color: rgb(var(--ink) / 0.45); }
+.con-field:focus-within { border-color: rgb(var(--ink) / 0.32); }
 .con-key { flex: none; font-family: var(--font); font-size: 12px; color: var(--muted); border: 1px solid rgb(255 255 255 / 0.16); border-radius: 4px; padding: 0 5px; line-height: 18px; }
 @media (max-width: 640px) { .con-key { display: none; } .con-out { margin-left: 0; } }
 .con-tool:disabled, .con-tool.con-clear:disabled:hover { opacity: 0.4; cursor: default; color: var(--muted); }
@@ -908,10 +908,10 @@ button.primary.yes-solid:hover { background: #28903e; }
 .nav-menu-list { position: absolute; top: calc(100% + 1px); left: 0; min-width: 200px; padding: 6px; border-radius: 0 0 var(--radius) var(--radius);
 	box-shadow: 0 16px 40px rgb(0 0 0 / calc(0.5 * var(--shadow))); z-index: 8; display: flex; flex-direction: column; gap: 2px; }
 .nav-menu-item { position: relative; display: block; padding: 10px 14px; border-radius: 4px; color: var(--soft);
- font-size: 14px; font-weight: 600; white-space: nowrap; }
+ font-size: 14px; font-weight: 500; white-space: nowrap; }
 .nav-menu.on summary { color: var(--bright); box-shadow: inset 0 -3px 0 var(--accent); }
 .nav-menu-item.on { color: var(--bright); background: var(--row-on); }
-.nav-menu-item:hover { color: var(--bright); background: rgb(var(--ink) / 0.051); text-decoration: none; }
+.nav-menu-item:hover { color: var(--bright); background: var(--row-on); text-decoration: none; }
 .nav-menu-item.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 4px 0 0 4px; background: var(--accent); }
 
 /* Manage | Admin on a server page */
@@ -1022,7 +1022,7 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--tit
 	.acts-menu:not(.single) .acts-list form { margin: 0; }
 	/* Plain rows, as the account menu's: no button look at all */
 	.acts-menu:not(.single) .acts-list button { width: 100%; min-height: 36px; justify-content: flex-start; padding: 0 12px; border: 0; border-radius: 4px;
-		background: none; box-shadow: none !important; color: var(--text); font-size: 15px; font-weight: 600; text-align: left; }
+		background: none; box-shadow: none !important; color: var(--text); font-size: 15px; font-weight: 500; text-align: left; }
 	.acts-menu:not(.single) .acts-list button:hover, .acts-menu:not(.single) .acts-list button:focus-visible { background: var(--row-on); color: var(--title); }
 	.acts-menu:not(.single) .acts-list button.danger { color: var(--bad-text); }
 	.acts-menu:not(.single) .acts-list button.danger:hover, .acts-menu:not(.single) .acts-list button.danger:focus-visible { background: var(--bad-solid); color: #fff; }
@@ -1106,7 +1106,7 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--tit
 .drawer-close .ic { width: 22px; height: 22px; }
 .drawer-body { flex: 1; max-height: none; padding: 6px 14px 14px; position: relative; }   /* Holds hidden labels (.sr), so they don't stretch the menu itself */
 .drawer-group { font-size: 13px; color: var(--accent-text); font-weight: 600; margin: 16px 6px 8px; }
-.drawer-link { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; margin-bottom: 3px; border-radius: 5px; background: var(--row); color: var(--text); font-size: 16px; font-weight: 600; }
+.drawer-link { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; margin-bottom: 3px; border-radius: 5px; background: var(--row); color: var(--text); font-size: 16px; font-weight: 500; }
 .drawer-link .ic { width: 20px; height: 20px; color: var(--icon); }
 .drawer-link:hover { background: var(--row-on); text-decoration: none; }
 .drawer-link.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 5px 0 0 5px; background: var(--accent); }
@@ -1333,7 +1333,7 @@ img.avatar.big { width: 56px; height: 56px; }
 .search input { width: 0; opacity: 0; }
 .search kbd { display: none; }
 .search:focus-within { width: 270px; padding: 0 8px 0 10px; justify-content: flex-start; cursor: text; border-radius: 6px; background: var(--search);
-	border-color: rgb(var(--ink) / 0.45); box-shadow: 0 2px 10px rgb(0 0 0 / calc(0.35 * var(--shadow))); }
+	border-color: rgb(var(--ink) / 0.32); box-shadow: 0 2px 10px rgb(0 0 0 / calc(0.35 * var(--shadow))); }
 .search:focus-within .ic { width: 16px; height: 16px; color: var(--muted); }
 .search:focus-within input { width: 100%; opacity: 1; }
 .search:focus-within kbd { display: inline; }
@@ -1350,10 +1350,13 @@ img.avatar.huge { width: 96px; height: 96px; border-radius: 10px; box-shadow: 0 
 /* The phone menu's Sign out: at the bottom, quiet (an outline), so it's there but doesn't shout */
 
 /* The phone menu's search: always open, full width, results under it */
-.search.drawer-search { width: 100%; padding: 0 10px; margin: 0 0 12px; justify-content: flex-start; cursor: text; }
+/* Always a field, as the pages' search boxes: not the header's round icon button it's built from (no grey circle on hover) */
+.search.drawer-search { width: 100%; height: 40px; padding: 0 10px; margin: 0 0 12px; justify-content: flex-start; cursor: text; border-radius: 6px; background: var(--field); border: 1px solid var(--field-line); transition: border-color 0.15s; }
+.search.drawer-search:hover { background: var(--field); border-color: rgb(var(--ink) / 0.24); }
+.search.drawer-search:hover .ic { color: var(--icon); }
 .search.drawer-search input { width: 100%; opacity: 1; }
 .search.drawer-search input:focus-visible { outline: none; }
-.search.drawer-search:focus-within { border-color: rgb(var(--ink) / 0.45); }
+.search.drawer-search:focus-within { width: 100%; background: var(--field); border-color: rgb(var(--ink) / 0.32); box-shadow: none; }   /* Typing: the same field, its border brighter (no floating shadow, as the header's has) */
 .search.drawer-search .search-results { left: 0; right: 0; width: auto; background: var(--menu-card); border-color: rgb(var(--ink) / 0.14); }   /* As the desktop search pop-up */
 
 /* Site settings: the Site look form */
@@ -1955,7 +1958,7 @@ img.face { border-radius: 50%; }
 :root[data-theme="light"] .con-out { color: #3d3d44; }
 :root[data-theme="light"] .con-err { color: var(--bad-text); }
 :root[data-theme="light"] .con-field { border-color: rgb(16 24 40 / 0.14); background: var(--field); }
-:root[data-theme="light"] .con-field:focus-within { border-color: rgb(var(--ink) / 0.45); }
+:root[data-theme="light"] .con-field:focus-within { border-color: rgb(var(--ink) / 0.32); }
 :root[data-theme="light"] .con-key { border-color: rgb(16 24 40 / 0.16); }
 /* Grey buttons: a soft shadow instead of the dark look's top highlight */
 :root[data-theme="light"] button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.tab):not(.scene-pick):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick),
@@ -2117,14 +2120,10 @@ h1 img.flag { width: 30px; height: 22px; margin-left: 12px; vertical-align: 3px;
 /* A leaderboard's place: only as wide as its numbers (1 or 1,000), so the player sits right beside it */
 .data th.place-col, .data td.place-col { width: 1%; white-space: nowrap; padding-right: 6px; text-align: right; color: var(--muted); }
 /* Big screens: no enlarging the page by itself (that made it outgrow the header and squeezed big text into a narrow
-   column). The page widens to 1600 px; the header and footer run the full width, their contents at its edges. One gentle
-   step for everything together on very wide screens (4K at 100%), so the proportions never drift apart. */
+   column). The page widens to 1600 px; the header and footer run the full width, their contents at its edges. Text size is
+   left to the system and browser (no zoom of our own on wide screens: it skewed heights and overrode the user's choice). */
 :root { --page-w: clamp(1180px, 84vw, 1600px); }
 .frame:not(.narrow) { max-width: var(--page-w); }
-@media (min-width: 2200px) {
-	.shell, .site-top, .site-foot, .drawer, .dlg, #toasts { zoom: 1.06; }
-	.shell .dlg { zoom: 1; }   /* A pop-up drawn inside the page is already scaled with it */
-}
 /* A field the chosen action doesn't use (panel.js actLabels) */
 [data-field][hidden] { display: none !important; }
 /* Menus from the header are floating cards, as on GitHub or Discord: a solid surface a shade lighter than the header, with an
@@ -2501,7 +2500,6 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 	/* The card above says it */
 	.staff .info-banner .spot-thumb, .staff .info-banner .spot-title { display: none; }
 }
-@media (min-width: 2200px) { .staff .staff-side { height: calc(100vh / 1.06 - var(--top-height)); } }
 /* Every staff page's title is one size, its picture small, so the work starts high on the page */
 .staff .page-title h1, .staff .profile-who h1 { font-size: 26px; }
 .staff .avatar.huge { width: 64px; height: 64px; }
@@ -3008,3 +3006,14 @@ a.earn-way:hover { background: rgb(var(--ink) / 0.1); color: var(--title); text-
 	.data.pt-1 tr > :nth-child(1), .data.pt-2 tr > :nth-child(2), .data.pt-3 tr > :nth-child(3), .data.pt-4 tr > :nth-child(4),
 	.data.pt-5 tr > :nth-child(5), .data.pt-6 tr > :nth-child(6) { display: none; }   /* _Rows' tinyHide: the Ranks board's rank */
 }
+
+/* The header's logo a little smaller than elsewhere (the Site settings preview keeps the full size) */
+.site-top .logo-name { font-size: 23px; letter-spacing: 2.2px; }
+.site-top .logo-svg svg { height: 31px; }
+.site-top .logo img.logo-img { max-height: 31px; }
+/* The light header's icons and name as soft as its links: a mid grey that darkens on hover, the name the title colour, not black */
+:root[data-theme="light"] .site-top .head-link:not(.on):not(:hover):not(:focus-visible) { color: rgb(var(--ink) / 0.62); }
+:root[data-theme="light"] .site-top .head-link:hover, :root[data-theme="light"] .site-top .head-link:focus-visible { color: var(--title); }
+:root[data-theme="light"] .account-name { color: var(--title); }
+/* Menus as the header: rows at normal weight, the one you're on semi-bold (account menu, header dropdowns, the phone menu) */
+.drawer-link.on, .nav-menu-item.on { font-weight: 600; }
