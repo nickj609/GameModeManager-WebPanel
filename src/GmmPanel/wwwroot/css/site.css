@@ -120,7 +120,7 @@
 	--field-line: rgb(16 24 40 / 0.16);
 	--text: #1e1e22;
 	--title: #111114;
-	--bright: #000;
+	--bright: #111114;   /* The title colour, not pure black: nothing in the light theme is #000 (softer menus, hovers and names) */
 	--muted: #55555d;
 	--soft: #3d3d44;
 	--warm: #4b5260;   /* Page descriptions and notes: a cool slate grey */
@@ -908,7 +908,7 @@ button.primary.yes-solid:hover { background: #28903e; }
 .nav-menu-list { position: absolute; top: calc(100% + 1px); left: 0; min-width: 200px; padding: 6px; border-radius: 0 0 var(--radius) var(--radius);
 	box-shadow: 0 16px 40px rgb(0 0 0 / calc(0.5 * var(--shadow))); z-index: 8; display: flex; flex-direction: column; gap: 2px; }
 .nav-menu-item { position: relative; display: block; padding: 10px 14px; border-radius: 4px; color: var(--soft);
- font-size: 14px; font-weight: 600; white-space: nowrap; }
+ font-size: 14px; font-weight: 500; white-space: nowrap; }
 .nav-menu.on summary { color: var(--bright); box-shadow: inset 0 -3px 0 var(--accent); }
 .nav-menu-item.on { color: var(--bright); background: var(--row-on); }
 .nav-menu-item:hover { color: var(--bright); background: rgb(var(--ink) / 0.051); text-decoration: none; }
@@ -1022,7 +1022,7 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--tit
 	.acts-menu:not(.single) .acts-list form { margin: 0; }
 	/* Plain rows, as the account menu's: no button look at all */
 	.acts-menu:not(.single) .acts-list button { width: 100%; min-height: 36px; justify-content: flex-start; padding: 0 12px; border: 0; border-radius: 4px;
-		background: none; box-shadow: none !important; color: var(--text); font-size: 15px; font-weight: 600; text-align: left; }
+		background: none; box-shadow: none !important; color: var(--text); font-size: 15px; font-weight: 500; text-align: left; }
 	.acts-menu:not(.single) .acts-list button:hover, .acts-menu:not(.single) .acts-list button:focus-visible { background: var(--row-on); color: var(--title); }
 	.acts-menu:not(.single) .acts-list button.danger { color: var(--bad-text); }
 	.acts-menu:not(.single) .acts-list button.danger:hover, .acts-menu:not(.single) .acts-list button.danger:focus-visible { background: var(--bad-solid); color: #fff; }
@@ -1106,7 +1106,7 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--tit
 .drawer-close .ic { width: 22px; height: 22px; }
 .drawer-body { flex: 1; max-height: none; padding: 6px 14px 14px; position: relative; }   /* Holds hidden labels (.sr), so they don't stretch the menu itself */
 .drawer-group { font-size: 13px; color: var(--accent-text); font-weight: 600; margin: 16px 6px 8px; }
-.drawer-link { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; margin-bottom: 3px; border-radius: 5px; background: var(--row); color: var(--text); font-size: 16px; font-weight: 600; }
+.drawer-link { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; margin-bottom: 3px; border-radius: 5px; background: var(--row); color: var(--text); font-size: 16px; font-weight: 500; }
 .drawer-link .ic { width: 20px; height: 20px; color: var(--icon); }
 .drawer-link:hover { background: var(--row-on); text-decoration: none; }
 .drawer-link.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 5px 0 0 5px; background: var(--accent); }
@@ -3012,3 +3012,5 @@ a.earn-way:hover { background: rgb(var(--ink) / 0.1); color: var(--title); text-
 :root[data-theme="light"] .site-top .head-link:not(.on):not(:hover):not(:focus-visible) { color: rgb(var(--ink) / 0.62); }
 :root[data-theme="light"] .site-top .head-link:hover, :root[data-theme="light"] .site-top .head-link:focus-visible { color: var(--title); }
 :root[data-theme="light"] .account-name { color: var(--title); }
+/* Menus as the header: rows at normal weight, the one you're on semi-bold (account menu, header dropdowns, the phone menu) */
+.drawer-link.on, .nav-menu-item.on { font-weight: 600; }
