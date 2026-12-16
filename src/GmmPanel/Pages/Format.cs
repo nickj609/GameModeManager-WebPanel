@@ -5,6 +5,10 @@ namespace GmmPanel.Pages;
 // Times and lengths in the request's language (Lang.cs)
 public static class Format
 {
+    // Gold, silver or bronze for a top-3 place on a board (both profiles), else nothing
+    public static string? Medal(int? place) => place switch { 1 => "medal gold", 2 => "medal silver", 3 => "medal bronze", _ => null };
+    public static string? Medal(string? place) => Medal(int.TryParse(place, System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture, out int n) ? n : null);
+
     // "2 min ago", for status and events
     public static string Ago(DateTimeOffset? at)
     {
@@ -57,6 +61,8 @@ public static class Format
     }
 
     // A date and time: yyyy-MM-dd HH:mm:ss in English, else in the language's own short format
+    // A day alone, as Short writes it
+    public static string Day(DateOnly day) => Short(day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + " 00:00").Replace("00:00", "").TrimEnd(' ', ',');
     public static string Time(DateTimeOffset at) => Date(at, seconds: true);
     // The same in UTC, for logs (the Audit log says "Time (UTC)")
     public static string TimeUtc(DateTimeOffset at) => Date(at, seconds: true, utc: true);

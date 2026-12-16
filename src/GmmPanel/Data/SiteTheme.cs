@@ -55,6 +55,9 @@ public sealed class SiteTheme
     // The files a request may fetch from /branding
     public bool Serves(string file) => file.Length > 0 && (file == Look.Logo || file == Look.FooterLogo || file == Look.Favicon);
 
+    // theme.css's own: by its contents, as browsers keep it for a year and live reload changes it without a new build
+    public string CssVersion => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Css())))[..10].ToLowerInvariant();
+
     private string? Url(string file) => Exists(file) ? $"/branding/{file}?v={Version}" : null;
     private bool Exists(string file) => file.Length > 0 && File.Exists(Path.Combine(Folder, file));
     private bool IsSvg(string file) => file.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) && Exists(file);
@@ -86,16 +89,26 @@ public sealed class SiteTheme
             css.Append($"\t--warn: {look.Warn};\n");
         if (Use("accent", look.Accent))
             css.Append($"\t--accent: {look.Accent};\n");
-        // What follows from the accent: text on it and its hover here, its readable shades per theme below
+        // What follows from the accent: text on it, its hover and its readable shades, per theme below
         string accent = Use("accent", look.Accent) ? look.Accent : SiteLook.DefaultAccent;
-        css.Append($"\t--on-accent: {SiteLook.OnAccent(accent)};\n\t--accent-hover: {SiteLook.AccentHover(accent)};\n");
         int radius = Math.Clamp(look.Radius, 0, 16);
         if (radius != 8)
             css.Append($"\t--radius: {radius}px;\n");
         // How dark the backdrop is
         css.Append($"\t--dim: {(Math.Clamp(look.Dim, 0, 100) / 100.0).ToString("0.00", CultureInfo.InvariantCulture)};\n");
+        // Header and footer opacity: below 100% they blur what scrolls behind (site.css); over a backdrop they stay solid
+        int opacity = Math.Clamp(look.BarsOpacity, 70, 100);
+        if (opacity < 100)
+            css.Append($"\t--bar-alpha: {(opacity / 100.0).ToString("0.00", CultureInfo.InvariantCulture)};\n\t--bar-blur: blur(12px);\n");
+        // Panel opacity: the page's panel over a background; below 100% it blurs what's behind (site.css)
+        int pageOpacity = Math.Clamp(look.PageOpacity, 70, 100);
+        css.Append($"\t--frame-alpha: {(pageOpacity / 100.0).ToString("0.00", CultureInfo.InvariantCulture)};\n");
+        if (pageOpacity == 100)
+            css.Append("\t--frame-blur: none;\n");
         // The surfaces are for the dark look only: light mode keeps its own palette (site.css), so its dark text stays readable
         css.Append("}\n:root[data-theme=\"light\"] {\n" + Shades(accent, SiteLook.LightSurface, false, 0.30, 0.18));
+        if (Use("barslight", look.BarsLight))
+            css.Append($"\t--bar: {look.BarsLight};\n");
         css.Append("}\n:root:not([data-theme=\"light\"]) {\n" + Shades(accent, SiteLook.DarkSurface, true, 0.32, 0.12));
         if (Use("bars", look.Bars))
             css.Append($"\t--bar: rgb({Rgb(look.Bars)});\n");
@@ -118,7 +131,7 @@ public sealed class SiteTheme
         string ink = $"rgb(var(--ink) / {strength.ToString("0.00", CultureInfo.InvariantCulture)})";
         string? pattern = look.Pattern switch
         {
-            "dots" => $"radial-gradient({ink} 1px, transparent 1.6px) 0 0 / 16px 16px",
+            "dots" => $"radial-gradient({ink} 1px, transparent 1.6px) 0 0 / 14px 14px",
             "grid" => $"linear-gradient({ink} 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, {ink} 1px, transparent 1px) 0 0 / 24px 24px",
             "lines" => $"repeating-linear-gradient(135deg, {ink} 0 1px, transparent 1px 12px)",
             _ => null
@@ -130,7 +143,7 @@ public sealed class SiteTheme
                 css.Append($".link-{i} {{ color: {links[i].Color} !important; }}\n");
         // Not on a phone, where the panel fills the screen with no background beside it (site.css drops the side bars there too)
         if (pattern != null)
-            css.Append($".frame, .site-top, .site-foot {{ background-image: none; }}\n@media (min-width: 641px) {{ .frame {{ background: {pattern}, var(--page-panel); }} }}\n");
+            css.Append($":root {{ --pattern: {pattern},; }}\n.tier, .good {{ background: {pattern}, var(--tier-card); }}\n").Append($".frame, .site-top, .site-foot {{ background-image: none; }}\n@media (min-width: 641px) {{ .frame {{ background: {pattern}, var(--frame-fill); }} }}\n");
         return css.ToString();
     }
 
@@ -138,7 +151,8 @@ public sealed class SiteTheme
     // little more, since tiles there are darker than the surface
     private static string Shades(string accent, string surface, bool lighter, double text, double icon) =>
         $"\t--accent-text: {SiteLook.Shade(accent, surface, lighter ? 4.5 : 5, lighter, text)};\n\t--icon: {SiteLook.Shade(accent, surface, 3, lighter, icon)};\n"
-        + $"\t--focus: {SiteLook.Shade(accent, surface, 3, lighter, 0)};\n";
+        + $"\t--focus: {SiteLook.Shade(accent, surface, 3, lighter, 0)};\n"
+        + $"\t--on-accent: {SiteLook.OnAccent(accent, light: !lighter)};\n\t--accent-hover: {SiteLook.AccentHover(accent, light: !lighter)};\n";
 
     // "r g b" for rgb(), darkened by a factor (the panel's lower half)
     private static string Rgb(string hex, double factor = 1.0)

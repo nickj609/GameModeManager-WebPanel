@@ -9,7 +9,7 @@ namespace GmmPanel.Data;
 public sealed class Backup
 {
     private const long MaxUnpackedBytes = 4L * 1024 * 1024 * 1024;   // Unpacked: far above a real backup with its pictures and videos
-    private static readonly string[] Files = { "panel.json", "tickets.json", "notes.json", "users.json", "jobs.json", "audit.jsonl" };
+    private static readonly string[] Files = { "panel.json", "tickets.json", "notes.json", "users.json", "loadouts.json", "jobs.json", "audit.jsonl" };
     private static readonly string[] Media = { "branding/", "maps/", "ranks/", "backgrounds/" };
     private const string History = "history/";
     private const string Secret = "discord.json";

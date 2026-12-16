@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace GmmPanel.Pages;
 
-// A public list (anyone, signed in or not): CS2-SimpleAdmin's bans and mutes, and the panel's own play-time boards. Fewer
+// A public list (anyone, signed in or not): Stats' boards, Bans (CS2-SimpleAdmin's bans and mutes) and the Missions board. Fewer
 // columns than Moderate (no admin names), read through PublicData's cache.
 [EnableRateLimiting("public")]
 public abstract class PublicListModel : PanelPage
@@ -20,6 +20,20 @@ public abstract class PublicListModel : PanelPage
     // The lists this page can show: (id in the address, source, list, label)
     public abstract (string Id, string Source, string List, string Label)[] Lists { get; }
     public abstract string Path { get; }
+
+    // Its Site settings page (for its name, heading and line), its usual heading, and the line under it for the list shown
+    public abstract string PageId { get; }
+    public abstract string Heading { get; }
+    public abstract string Note { get; }
+
+    // The tab a list is under; lists under one tab are picked beside the search
+    public virtual string Tab((string Id, string Source, string List, string Label) list) => list.Label;
+
+    // Another answer than the page: a list that moved to its own page, or a page that's switched off
+    protected virtual IActionResult? Instead() => null;
+
+    // What else the page shows (not when searching or paging)
+    protected virtual Task LoadPageAsync() => Task.CompletedTask;
 
     [BindProperty(SupportsGet = true)]
     public string? Show { get; set; }
@@ -36,29 +50,45 @@ public abstract class PublicListModel : PanelPage
         : Lists.FirstOrDefault(Offered) is { Id: not null } first ? first : Lists[0];
 
     // A plugin's list when a connected server has it; the panel's own ("panel") always
-    public bool Offered((string Id, string Source, string List, string Label) list) => list.Source == PanelSource ? PanelListsOn : _data.Offers(list.Source, list.List);
+    public virtual bool Offered((string Id, string Source, string List, string Label) list) => list.Source == PanelSource ? PanelListsOn : _data.Offers(list.Source, list.List);
     protected virtual bool PanelListsOn => true;
     public const string PanelSource = "panel";
 
     // A list the panel keeps itself (Stats: play time from player history), one page of it
     protected virtual DataPage? PanelList(string list, string search, int page) => null;
 
+    // A list with its own reader (Stats: K4-System's ranks), or null to read it as the rest
+    protected virtual Task<CommandResult?> OwnListAsync(string search, int page) => Task.FromResult<CommandResult?>(null);
+
     // Bans and mutes (the rest are the boards)
     public bool ShowsBans => Current.Source == "simpleadmin";
 
     public CommandResult? Result { get; private set; }
+
+    // The signed-in player's own row on the board shown, pinned above it (null: not signed in, not on it, or not a ranking)
+    public Dictionary<string, string?>? Mine { get; private set; }
+    protected virtual Task<Dictionary<string, string?>?> MineAsync(string steamId) => Task.FromResult<Dictionary<string, string?>?>(null);
+
+    // The row of a board searched by the player's SteamID (each row keeps its place on the whole board)
+    protected static Dictionary<string, string?>? RowOf(DataPage? page, string steamId) =>
+        page?.Rows.FirstOrDefault(r => r.GetValueOrDefault("steamid") == steamId);
 
     public string ListUrl(string? show = null, int? page = null, string? search = null) =>
         $"{Path}?show={Uri.EscapeDataString(show ?? Current.Id)}&p={page ?? PageNumber}&q={Uri.EscapeDataString(search ?? Search ?? "")}";
 
     public async Task<IActionResult> OnGetAsync()
     {
+        if (Instead() is { } other)
+            return other;
         await LoadAsync();
+        await LoadPageAsync();
         return Page();
     }
 
     public async Task<IActionResult> OnGetListAsync()
     {
+        if (Instead() is { } other)
+            return other;
         await LoadAsync();
         return Partial("_PublicTable", this);
     }
@@ -69,11 +99,23 @@ public abstract class PublicListModel : PanelPage
         if (search.Length > 64 || search.Any(c => c is '"' or ';' or '\\' || char.IsControl(c)))
             search = "";
         int number = Math.Clamp(PageNumber, 1, 10000);
-        Result = Current.Source == PanelSource
+        Result = await OwnListAsync(search, number) is { } ranks ? ranks : Current.Source == PanelSource
             ? PanelList(Current.List, search, number) is { } own ? new CommandResult(true, "", Data: own) : new CommandResult(false, "That list isn't offered.")
             : await _data.PublicAsync(Current.Source, Current.List, number, search, Current.Source == "simpleadmin" ? "all" : "");
+        if (Viewer != null && Result is { Ok: true } && Offered(Current))
+            Mine = await MineAsync(Viewer.SteamId);
         await PicturesAsync();
     }
+
+    // A K4-System board without the players who hide their profile; the places stay K4's own
+    protected static CommandResult WithoutHidden(CommandResult result, Data.UserPrefs prefs) => result.Data is not { } data ? result : result with
+    {
+        Data = new DataPage
+        {
+            Columns = data.Columns, Page = data.Page, PageSize = data.PageSize, Total = data.Total,
+            Rows = data.Rows.Where(r => !prefs.IsHidden(r.GetValueOrDefault("steamid") ?? "")).ToList()
+        }
+    };
 
     // The page's players' Steam pictures (and names, for a ban made by SteamID alone): the ones not known yet are asked for,
     // and the page waits at most 1.5 s for them; the rest show next time (Steam's answers are kept 6 hours)

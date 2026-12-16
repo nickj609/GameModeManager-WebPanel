@@ -16,8 +16,8 @@
         @if (Model.Appeals > 0) { <a class="notice warn" role="menuitem" href="/moderate#appeals"><svg class="ic" aria-hidden="true"><use href="#i-appeal"/></svg><span class="notice-text">@T("Open appeals"): @Model.Appeals</span></a> }
         @foreach (var n in Model.Items)
         {
-            string icon = n.Kind switch { "ban" => "ban", "mute" => "mute", "warn" => "warning", "kick" => "no", "role" => "shield", "ticket" => "appeal", _ => "ok" };
-            string tone = n.Kind is "ban" or "mute" or "warn" or "kick" ? "bad" : n.Kind is "ended" or "role" ? "ok" : "";
+            string icon = n.Kind switch { "ban" => "ban", "mute" => "mute", "warn" => "warning", "kick" => "no", "role" => "shield", "ticket" => "appeal", "vip" or "vipend" => "star", "rank" => "trophy", "mission" => "check", "store" => "coin", _ => "ok" };
+            string tone = n.Kind is "ban" or "mute" or "warn" or "kick" ? "bad" : n.Kind is "ended" or "role" or "vip" or "rank" or "mission" ? "ok" : "";
             <a class="notice @(n.Read ? "" : "new") @tone" role="menuitem" href="@n.Link" data-mine>
                 <svg class="ic" aria-hidden="true"><use href="#i-@icon"/></svg>
                 <span class="notice-text">@GmmPanel.Data.Notices.Show(n)</span>

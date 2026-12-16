@@ -1,0 +1,137 @@
+using System.Text;
+using Microsoft.AspNetCore.Routing.Patterns;
+
+namespace GmmPanel.Data;
+
+// The owner's own name, address, heading and description for a page (Site settings, Pages). Empty keeps the built-in one
+public sealed class PageName
+{
+    public string Label { get; set; } = "";
+    public string Slug { get; set; } = "";   // "shop" for /shop, without the slash
+    public string Title { get; set; } = "";  // The page's heading; empty is the name above, else the built-in heading
+    public bool? Header { get; set; }        // Whether it's linked in the header and the footer; null is as built in
+    public bool? Footer { get; set; }
+    public bool NewTab { get; set; }         // Those links open it in a new tab
+    public string About { get; set; } = "";  // The line under the heading and in link previews
+}
+
+// The pages an owner can name: the header's, then the ones linked elsewhere (footer, account menu). A page keeps its built-in address whatever the owner calls it: the panel's links use that one, and
+// a browser that opens it goes to the owner's.
+public static class SitePages
+{
+    public sealed record Entry(string Id, string Label, string Path, string Icon, string? Feature, bool Header = true, bool Footer = false);
+
+    public static readonly Entry[] All =
+    {
+        new("servers", "Servers", "/", "list", null), new("stats", "Stats", "/stats", "stats", null), new("skins", "Skins", "/skins", "star", "skins"),
+        new("store", "Store", "/store", "store", "store"), new("vip", "VIP", "/vip", "trophy", "vip"),
+        new("missions", "Missions", "/missions", "check", "ranks"),
+        new("report", "Report", "/report", "flag", "reports", false, true), new("bans", "Bans", "/bans", "gavel", null), new("rules", "Rules", "/rules", "list", "rules", false, true), new("privacy", "Privacy", "/privacy", "lock", null, false, true)
+    };
+
+    public const int MaxSlug = 32;
+
+    public static Entry Find(string id) => All.First(p => p.Id == id);
+
+    // In the reader's language, unless the owner named it
+    public static string Label(PanelData data, string id, string? usual = null) => data.Pages.GetValueOrDefault(id)?.Label is { Length: > 0 } own ? own : Lang.T(usual ?? Find(id).Label);
+
+    // The page's heading: the owner's, else the name they gave it, else the page's usual one (already translated)
+    public static string Title(string id, string usual) => Own(id) is not { } own ? usual : own.Title.Length > 0 ? own.Title : own.Label.Length > 0 ? own.Label : usual;
+
+    public static string About(string id, string usual = "") => Own(id) is { About.Length: > 0 } own ? own.About : usual;
+
+    private static PageName? Own(string id) => ServerNames.Store?.Current.Pages.GetValueOrDefault(id);
+
+    public static bool InHeader(PanelData data, Entry entry) => data.Pages.GetValueOrDefault(entry.Id)?.Header ?? entry.Header;
+    public static bool InFooter(PanelData data, Entry entry) => data.Pages.GetValueOrDefault(entry.Id)?.Footer ?? entry.Footer;
+
+    // The page an address of this site opens, by either of its names
+    public static Entry? At(PanelData data, string url)
+    {
+        string first = url.StartsWith('/') ? "/" + url[1..].Split('/', '?', '#')[0].ToLowerInvariant() : "";
+        return first.Length == 0 ? null : All.FirstOrDefault(p => p.Path == first || Href(data, p.Id) == first);
+    }
+
+    public static bool Here(Entry entry, string path) => path.Equals(entry.Path, StringComparison.OrdinalIgnoreCase)
+        || (entry.Path.Length > 1 && path.StartsWith(entry.Path + "/", StringComparison.OrdinalIgnoreCase));
+
+    // Whether an owner's link goes to the page that's open (its built-in path and its query)
+    public static bool Opens(PanelData data, string url, string path, string query)
+    {
+        if (!url.StartsWith('/'))
+            return false;
+        string[] parts = url.Split('#')[0].Split('?', 2);
+        bool page = At(data, url) is { } entry && parts[0].LastIndexOf('/') == 0 ? Here(entry, path) : path.TrimEnd('/').Equals(parts[0].TrimEnd('/'), StringComparison.OrdinalIgnoreCase);
+        return page && (parts.Length == 1 || query.TrimStart('?') == parts[1]);
+    }
+
+    // Whether a page is there to open: its feature is on and it has something to show
+    public static bool On(PanelData data, Entry entry) => (entry.Feature == null || Features.On(data, entry.Feature))
+        && entry.Id switch { "vip" => Pages.VipModel.Offered(data), "rules" => data.Rules.Length > 0, _ => true };
+
+    // The same for an address, by either of a page's names; other sites and other addresses always are
+    public static bool Offered(PanelData data, string url) => At(data, url) is not { } entry || On(data, entry);
+
+    // A link to a page that's in the header already: no need for it twice
+    public static bool Doubled(PanelData data, string url) => url.IndexOfAny(new[] { '?', '#' }) < 0 && url.LastIndexOf('/') == 0 && At(data, url) is { } entry && InHeader(data, entry);
+
+    public static string Href(PanelData data, string id) => data.Pages.GetValueOrDefault(id)?.Slug is { Length: > 0 } slug ? "/" + slug : Find(id).Path;
+
+    public static bool IsSlug(string slug) => slug.Length is > 0 and <= MaxSlug && slug[0] != '-' && slug[^1] != '-' && slug.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-');
+
+    // The panel runs without culture data, so accents are taken off here
+    private const string Accented = "àáâãäåāąçćčďèéêëēęěğģìíîïīıķłļñńňņòóôõöőøřśšşťùúûüūůűýźżž";
+    private const string Plain    = "aaaaaaaacccdeeeeeeeggiiiiiikllnnnnooooooorssstuuuuuuuyzzz";
+
+    // "Café & Shop" as "cafe-shop"; "" when nothing of it fits an address (Cyrillic, Chinese ...)
+    public static string SlugOf(string label)
+    {
+        var slug = new StringBuilder();
+        foreach (char letter in label.ToLowerInvariant())
+        {
+            int accent = Accented.IndexOf(letter);
+            char c = accent >= 0 ? Plain[accent] : letter;
+            if (char.IsAsciiLetterOrDigit(c))
+                slug.Append(c);
+            else if (slug.Length > 0 && slug[^1] != '-')
+                slug.Append('-');
+        }
+        string made = slug.ToString().Trim('-');
+        return made.Length > MaxSlug ? made[..MaxSlug].Trim('-') : made;
+    }
+
+    // An address another page, a folder of files or another renamed page has
+    public static bool Taken(PanelData data, string id, string slug, EndpointDataSource routes) =>
+        slug is "css" or "fonts" or "img" or "js"
+        || routes.Endpoints.OfType<RouteEndpoint>().Any(e => e.RoutePattern.PathSegments.FirstOrDefault()?.Parts.FirstOrDefault() is RoutePatternLiteralPart part && part.Content.Equals(slug, StringComparison.OrdinalIgnoreCase))
+        || data.Pages.Any(p => p.Key != id && p.Value.Slug == slug);
+
+    // Before everything that looks at the path: the owner's address is the built-in page, and opening the built-in address
+    // in the browser's bar or by a link goes to the owner's (never a script's request or a form)
+    public static Task Route(HttpContext context, Func<Task> next)
+    {
+        PanelData data = context.RequestServices.GetRequiredService<PanelStore>().Current;
+        foreach (var (id, page) in data.Pages)
+        {
+            if (page.Slug.Length == 0 || All.FirstOrDefault(p => p.Id == id) is not { Path.Length: > 1 } entry)
+                continue;
+            if (context.Request.Path.StartsWithSegments("/" + page.Slug, out PathString rest))
+            {
+                context.Request.Path = new PathString(entry.Path).Add(rest);
+                break;
+            }
+            if (HttpMethods.IsGet(context.Request.Method) && context.Request.Path.StartsWithSegments(entry.Path, out rest)
+                && !context.Request.Headers.ContainsKey("HX-Request") && context.Request.Headers["Sec-Fetch-Dest"].ToString() is "" or "document")
+            {
+                // Always a page of this site: "/" and the owner's page name, never "//" or "/\\" (another site)
+                string to = new PathString("/" + page.Slug).Add(rest).ToUriComponent() + context.Request.QueryString;
+                if (to.StartsWith('/') && !to.StartsWith("//") && !to.StartsWith("/\\"))
+                    return Results.LocalRedirect(to).ExecuteAsync(context);   // LocalRedirect refuses anything off this site too
+                context.Response.StatusCode = StatusCodes.Status404NotFound;
+                return Task.CompletedTask;
+            }
+        }
+        return next();
+    }
+}

@@ -39,6 +39,8 @@ public class PlayerModel : PanelPage
     public string? Server { get; private set; }
     public History.PlayerRecord? Record { get; private set; }
     public (string Server, DateTimeOffset Since)? Online { get; private set; }
+    public string? Discord { get; private set; }   // The Discord username they set on My profile, to find them there
+    public string? SteamName { get; private set; }   // Their Steam name when no server has seen them yet
     public long Played { get; private set; }
     public long PlayedThisWeek { get; private set; }
 
@@ -51,6 +53,7 @@ public class PlayerModel : PanelPage
     public List<History.ChatLine>? Chat { get; private set; }
     public List<PlayerNotes.Note> Notes { get; private set; } = new();
     public bool CanKick { get; private set; }
+    public bool CanMessage { get; private set; }
     public bool PanelAdmin => Admin.IsPanelAdmin;
 
     // What the viewer may do to this player through CS2-SimpleAdmin: its actions that take only a SteamID, a length and a
@@ -73,6 +76,8 @@ public class PlayerModel : PanelPage
         Played = Record == null ? 0 : _history.Seconds(Record);
         PlayedThisWeek = Record == null ? 0 : _history.WeekSeconds(Record);
         Avatar = await _steam.AvatarAsync(SteamId);
+        SteamName = _steam.KnownName(SteamId);
+        Discord = HttpContext.RequestServices.GetRequiredService<UserPrefs>().Discord(SteamId);
         Notes = _notes.For(SteamId);
         // Their appeals (a ban counts on every server), and reports and chat only from servers where the viewer has that flag
         if (access.Has(PanelPermissions.Need("appeals")) || access.Has(PanelPermissions.Need("reports")))
@@ -84,8 +89,12 @@ public class PlayerModel : PanelPage
         }
         if (access.Has(PanelPermissions.Need("chat")))
             Chat = _history.Chat(null, SteamId, "", 1, 20, await ServersWithAsync(PanelPermissions.Need("chat"))).Rows;
-        if (Online is { } on && (await AccessAsync(on.Server)).Has(PanelPermissions.Need("kick")))
-            CanKick = true;
+        if (Online is { } on)
+        {
+            Access there = await AccessAsync(on.Server);
+            CanKick = there.Has(PanelPermissions.Need("kick"));
+            CanMessage = there.Has(PanelPermissions.Need("message")) && CommandCatalog.CanMessage(_registry.Find(on.Server));
+        }
 
         // CS2-SimpleAdmin's record, through the selected server, for the lists the viewer's flags allow
         ServerView? view = Server == null ? null : _registry.Find(Server);
@@ -97,19 +106,22 @@ public class PlayerModel : PanelPage
         return Page();
     }
 
-    // Ban, mute, gag, warn ...: through CS2-SimpleAdmin on the selected server (its database is shared); "kick" goes to the
-    // server they're on
-    public async Task<IActionResult> OnPostActAsync(string? pick, int minutes, string? reason)
+    // Ban, mute, gag, warn ...: through CS2-SimpleAdmin on the selected server (its database is shared); "kick" and "message" go
+    // to the server they're on
+    public async Task<IActionResult> OnPostActAsync(string? pick, int minutes, string? reason, string? text)
     {
         if (!CommandCatalog.IsSteamId(SteamId) || await LoadAsync() == null)
             return Forbid();
         reason = (reason ?? "").Trim();
         CommandResult result;
-        if (pick == "kick")
+        if (pick is "kick" or "message")
         {
+            var args = new Dictionary<string, string> { ["source"] = "server", ["list"] = "players", ["action"] = pick, ["steamid"] = SteamId };
+            if (pick == "message")
+                args["text"] = (text ?? "").Trim();
             Online = _history.OnlineNow(SteamId);
             result = Online is { } on
-                ? await _commands.RunAsync(Admin, on.Server, "moderate", new() { ["source"] = "server", ["list"] = "players", ["action"] = "kick", ["steamid"] = SteamId })
+                ? await _commands.RunAsync(Admin, on.Server, "moderate", args)
                 : new CommandResult(false, "They aren't on a server now.");
         }
         else if (Acts.FirstOrDefault(a => $"{a.List}:{a.Id}" == pick) is { } act)
@@ -121,7 +133,10 @@ public class PlayerModel : PanelPage
         }
         else
             result = new CommandResult(false, "Choose what to do.");
-        if (result.Ok)
+        // A message changes nothing on the page: only its box is emptied (panel.js)
+        if (result.Ok && pick == "message")
+            Response.Headers["HX-Trigger"] = "messageSent";
+        else if (result.Ok)
             Response.Headers["HX-Refresh"] = "true";
         return Partial("_Toast", result);
     }

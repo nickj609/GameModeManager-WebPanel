@@ -6,14 +6,14 @@ Site settings has one section at a time, picked in the menu on the left. A link 
 
 | Group | Section | What it sets |
 | --- | --- | --- |
-| Look | **Site look** | The site's name, a logo (PNG, JPEG, WebP or SVG, up to 512 KB; see [SVG logos](#svg-logos)), an optional smaller logo for the footer, a favicon (the browser tab's icon: PNG, ICO or SVG; the default is a white crosshair), the line under it, the footer text, the theme people start with, the corner rounding, the default language, and the [colours and background](#colours-and-background). |
-| Look | **Social links** | Icons in the footer and at the top of the phone menu (Discord, YouTube, Twitch ...). They open in a new tab and use the accent colour unless you give one its own. |
-| Look | **Menu links** | Up to 6 text links in the header, like Skins or VIP for other plugins' web panels, or a panel page like `/rules`. One or two show beside the pages; three or more, or a narrower window, go in one menu you name ("Community" by default). Each can open in a new tab and has an icon for the phone menu. |
+| Site | **Appearance** | The site's name, a logo (PNG, JPEG, WebP or SVG, up to 512 KB; see [SVG logos](#svg-logos)), an optional smaller logo for the footer, a favicon (the browser tab's icon: PNG, ICO or SVG; the default is a white crosshair), the line under it, the footer text, the theme people start with, the corner rounding, the default language, and the [colours and background](#colours-and-background). |
+| Site | **Pages** | Each page's name, address, title and description, and whether it's linked in the header, the footer, both or neither, and whether those links open a new tab. Call Store "Shop" and it moves to `/shop`, unless you type another address; the built-in address keeps working and leads to yours. The title matches the name unless you write one. What you type is the same in every language. Bans (bans and mutes from CS2-SimpleAdmin) is linked in the header and Report in the footer until you move them. Rules, VIP and Privacy have their text here too: see [Rules](#rules), [VIP page](#vip-page) and [Privacy](#privacy). |
+| Site | **Menu** | Up to 6 links of your own in the header, to other sites or a panel address. One or two show beside the pages; three or more, or a narrower window, go in one menu you name ("Community" by default). Each can open in a new tab and has an icon for the phone menu. A link to a page that's off, or already in the header, is left out. |
+| Site | **Social** | Icons in the footer and at the top of the phone menu (Discord, YouTube, Twitch ...). They open in a new tab and use the accent colour unless you give one its own. |
+| Site | **Features** | Switch off parts of the panel you don't want. See [Features](#features). |
+| Site | **Widget** | An embeddable server card for your website, and `/status.json` for bots. |
 | Pictures | **Backgrounds** | Upload pictures or short WebM/MP4 videos (up to 25 MB), give each a display name, and choose whether visitors see your own backgrounds too. |
-| Pictures | **Map pictures** | The map squares on server pages, recent maps and the Admin overview: one picture per map (up to 2 MB), named after the map. |
-| Features | **Features** | Switch off parts of the panel you don't want. See [Features](#features). |
-| Features | **Rules** | Your server rules, shown on the Rules page and the report form. |
-| Features | **Status widget** | An embeddable server card for your website, and `/status.json` for bots. |
+| Pictures | **Maps** | The map squares on server pages, recent maps and the Admin overview: one picture per map (up to 2 MB), named after the map. |
 | People | **Panel admins** | Who has full access. |
 | People | **Permissions** | The admin flag each part of the panel needs. See [Permissions](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Permissions). |
 | Servers | **Servers** | Add and remove game servers, make a new token for one, see the `Panel` settings for its `GameModeManager.json`, and change the address game servers connect to. |
@@ -38,43 +38,63 @@ An SVG logo is drawn inside the page instead of as a picture, so it follows the 
 The panel keeps only the shapes and text: scripts, event handlers, styles, embedded pictures and links to other files are removed when you upload it. Text can use the panel's own fonts, Barlow and Barlow Condensed.
 
 # Colours and Background
-**Site settings → Site look** sets these for everyone:
+**Site settings → Appearance** sets these for everyone:
 
-| Part | Setting | What it colours |
+| Part | Setting | What it does |
 | --- | --- | --- |
-| Every page | Accent | Buttons, links, icons and the panel's side bars. Text on it turns black or white, whichever is easier to read. |
-| Every page | Notifications, Header and footer, Pop-ups | Those parts. |
-| Solid pages | Background | Pages with nothing behind them: Servers, Admin, My profile, Privacy and the rest. |
-| Pages with a background | Panel | The panel over the scene on a server's details, Stats, Rules, player profiles, reports and sign in. Empty, it's the same as the solid pages. |
-| Pages with a background | Behind the picture | What shows before the scene loads. |
-| Pages with a background | Pattern on the panel, Pattern strength | None, dots (the default), grid or diagonal lines. Not shown on phones. |
-| Pages with a background | Background, Darken the background, Background motion | The scene behind all these pages, how dark scenes are, and whether they move. |
-| Pages with a background | Server pages show their map | On (the default), a server's page shows its map. Off, it has the same background as the rest. |
+| Theme | Theme | System, Dark or Light. Each person can pick their own with the switch in the header. |
+| Theme | Accent | Buttons, links, icons and the panel's side bars. Text on it turns black or white, whichever is easier to read. |
+| Theme | Notifications, Pop-ups | Those parts. |
+| Theme | Corner rounding | 0 (square) to 16 px. |
+| Header and footer | Dark theme, Light theme | The header and footer in each theme. The light one must be pale, as its text is dark. |
+| Header and footer | Opacity | 100% is solid. Down to 70% lets the page show through, blurred, as it scrolls under the header. Pages with a background stay solid. |
+| Solid pages | Page | Pages with nothing behind them: Servers, Admin, My profile, Privacy and the rest. |
+| Pages with a background: Panel | Colour | The panel over the scene on a server's details, Stats, Rules, player profiles, reports and sign in. Empty, it's the same as the solid pages. |
+| Pages with a background: Panel | Opacity | 100% is solid. Lower lets the background show faintly through the panel, blurred. 90% by default. |
+| Pages with a background: Panel | Pattern, Pattern strength | None, dots (the default), grid or diagonal lines. Not shown on phones. |
+| Pages with a background: Background | Background, Darken, Background motion | The scene behind all these pages, how dark scenes are, and whether they move. Each person can pick another background. |
+| Pages with a background: Background | Behind the picture | What shows before the scene loads. |
+| Pages with a background: Background | Server pages show their map | On (the default), a server's page shows its map. Off, it has the same background as the rest. |
 
 The light theme follows the accent, but keeps its own greys: the other colours are for the dark theme. A colour that would make text hard to read isn't saved.
 
 # Theme and Motion
-Each person picks these for themselves, and their browser remembers them. They're in the account menu, in the menu on phones, and in the footer for visitors:
+Each person picks these for themselves, and their browser remembers them:
 
 | Setting | |
 | --- | --- |
-| Theme | Default (the site's), dark or light. |
-| Motion | Whether backgrounds move. It starts off for anyone whose system asks for less motion. |
+| Theme | The sun / moon button in the header. Until they use it, it's the site's theme, which follows their system unless Appearance says dark or light. |
+| Motion | Whether backgrounds move: in the background button's menu (bottom-right corner), or the menu on phones. It starts on, unless Appearance turns it off or the person's system asks for less motion (on Windows: Settings → Accessibility → Visual effects → Animation effects). |
 
 The button in the bottom-right corner of Stats and Rules picks their own background for these pages. Players choose the background of their public profile on **My profile**.
 
 # Features
-Turning a feature off hides its page, links and buttons. What's saved, like old reports or the rules, is kept.
+Turning a feature off hides its page, links, buttons and notifications. What's saved, like old reports or the rules, is kept.
 
 | Feature | What it is |
 | --- | --- |
 | Public profiles | Each player's page (`/u/...`), linked from names everywhere. Players can still hide theirs. |
 | Player reports | Signed-in players report others; staff answer them under **Admin → Appeals & reports**. |
 | Ban appeals | Banned players appeal on My profile; staff answer them under **Admin → Appeals & reports**. Accepting an appeal unbans through CS2-SimpleAdmin. |
-| Rules page | The rules from the Rules section, linked in the footer and on the report form. |
-| Play-time leaderboards | Most played, This week and Newest on Stats. |
+| Rules page | The rules from **Pages → Rules**, linked in the footer and on the report form. |
+| Play-time leaderboards | Play time on Stats (all time, this week, newest players), and the maps played. |
 | Player countries | A world map and the top countries on each server's page and on Stats. GameModeManager sends each player's country, never their IP. |
 | Status widget | The embeddable server card and `/status.json`. |
+| Skins | **Off by default.** Signed-in players pick their own [WeaponPaints](https://github.com/Nereziel/cs2-WeaponPaints) skins, knife, gloves, stickers, charms, agents, music kits and pins, for all servers at once, with a 3D view of most of them, and keep up to 10 named loadouts that go on in one click. Saved loadouts show on their public profile, unless they hide it. Every server with WeaponPaints loaded takes part, using the database login in its own `WeaponPaints.json`, which the panel never sees. **Admin → Plugins** shows on WeaponPaints' row whether its database answers and whether it's the same one as on the other servers; load or unload it there. Use one database for all of them. Valve can ban the login tokens (GSLT) of servers that show items players don't own. |
+| Store | **Off by default.** Signed-in players see their [cs2-store](https://github.com/schwarper/cs2-store) credits and items, and buy, equip and sell while they're on a server. It offers trails, bullet tracers, smoke and player colors, accessories, wings, chat colors and tags; custom models and items that change the game (weapons, health, speed ...) stay in the in-game menu. Items with a `flag` show only to players with it, for free, as in game; add `"viponly": "true"` to an item to sell it to VIPs and staff only. Finished K4-System missions can give credits too: see `Store` in [GameModeManager's Configuration](https://github.com/nickj609/GameModeManager/wiki/Configuration). |
+| VIP | **Off by default.** For servers with [VIPCore](https://github.com/partiusfabaa/cs2-VIPCore) and its MySQL or MariaDB database. **Admin → VIPs** lists them for all servers. Adding, changing or removing one does it on every server with VIPCore, also while the player is offline; it needs `@css/root`, as VIPCore's own commands do. What a group gives is each server's own: use the same group names in every `vip.json`, with different perks where you like. Use one database and the same `ServerId` in every `vip_core.json`, so a server that's offline doesn't miss a change. Players see their group and when it ends on My profile, with a VIP tag. |
+| Ranks & missions | **Off by default.** For servers with [K4-System](https://github.com/karola3vax/K4-System) 8 and its MySQL or MariaDB storage (its default, SQLite, can't be read). Adds a Ranks board to Stats; a Missions page with what a day and a week of missions pay, the player's own, every mission K4 can hand out (needs GameModeManager 2.5.0 or newer) and who finished the most; each player's rank, points and completed missions (K4 keeps two weeks) to their public profile; and today's missions to My profile. Read only. Servers that share K4's database and `table-prefix` share one set of ranks and missions, which suits most: set each server's points preset in K4 so no mode earns faster. There's one board: a server with its own `table-prefix` or database isn't on it. For CS2's rank emblems and mission icons, run [tools/GameArt](#cs2s-map-screenshots); ranks without one get chevrons, and missions the panel's own icons. Use the same missions time zone, `ranks.jsonc` and `missions.jsonc` on servers that share. **Admin → Plugins** shows on K4-System's row whether its ranks can be read. |
+
+# Rules
+**Site settings → Pages → Rules**: one rule per line, `## ` starts a section. Start a line with an icon, like `[ban] No cheats`, or click one under the box. Empty hides the page.
+
+# Privacy
+The Privacy page says what the panel keeps, from your own settings. **Site settings → Pages → Privacy** adds your own text above it.
+
+# VIP page
+**Site settings → Pages → VIP** writes the public **VIP** page: a card per tier, and a link to your own payment page, on any site. `## Name | price | description` starts a tier, followed by one perk per line, with an explanation after a `|` if it needs one (`Reserved slot | Join when the server is full`). Perks get an icon from their (English) words; start the line with one, like `[heart]`, to pick it yourself (Site settings lists them). The cards have the site's pattern; a line with only an `https://` address is that tier's own payment link. List the tiers from lowest to highest and name them as your VIPCore groups: VIPs see which is theirs, and **Upgrade** or **Downgrade** on the others. For admins and moderators, who rank above VIP, the buttons say **Not available**. Under the tiers, the **Chat commands** tab lists what players can type in chat (`!vip`, and the store's with Store on). It's in the header once VIP is on in Features and the page has text or a link.
+
+The panel takes no payments and isn't told about them. The page asks buyers to include their SteamID or send it to staff; check the payment, then add them under **Admin → VIPs**.
 
 # Backgrounds
 Some pages have a scene behind the panel, like CS2's main menu:
@@ -86,21 +106,23 @@ Some pages have a scene behind the panel, like CS2's main menu:
 | Stats, Rules, reports, sign in, setup | The site background |
 | Every other page | None |
 
-The site background is the one set in **Site look**: dust unless you choose a picture or video. Each person can pick another for themselves.
+The site background is the one set in **Appearance**: dust unless you choose a picture or video. Each person can pick another for themselves.
 
-**Dust** drifts through a room lit in the accent colour, grey in the light theme. A map with no picture shows the site background. Name a file after a map (`de_dust2.webm`) to show it while the server is on that map. Everyone sees the backgrounds, visitors included. Keep videos short and loop-friendly: every viewer's browser downloads them through the tunnel.
+**Default**: dust drifts through a room lit in the accent colour, grey in the light theme. A map with no picture shows the site background. Name a file after a map (`de_dust2.webm`) to show it while the server is on that map. Everyone sees the backgrounds, visitors included. Keep videos short and loop-friendly: every viewer's browser downloads them through the tunnel.
 
 ## CS2's map screenshots
 The panel ships none of the game's art. `tools/GameArt` takes it from an installed CS2 (your PC, or the game server's own install) and writes it into the data folder:
 
 - CS2's menu scenery (Ancient, Dust II, Mirage ...) as backgrounds, from each scene's full-HD map screenshot (`backgrounds/<map>.jpg`).
 - Every official map's screenshot, cropped square, as its map picture (`maps/<map>.jpg`).
+- The competitive rank emblems, for Ranks & missions (`ranks/<number>.png`, 0 to 18 from the lowest). Your own `.png`, `.svg` or `.webp` there works too.
+- The killfeed and interface icons K4-System's missions use (`icons/<name>.png`).
 
 ```bash
 dotnet run --project tools/GameArt -- "C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive" <data folder>
 ```
 
-Options: `--only backgrounds,maps`, and `--replace` to overwrite. Pictures already there are kept. Run it again after a CS2 update that adds maps. For Workshop maps, upload their pictures under **Site settings → Map pictures**.
+Options: `--only backgrounds,maps,ranks,icons`, and `--replace` to overwrite. Pictures already there are kept. Run it again after a CS2 update that adds maps. For Workshop maps, upload their pictures under **Site settings → Map pictures**.
 
 # Discord
 Paste a channel's webhook address (channel settings, Integrations, Webhooks) and choose what to post:
@@ -137,6 +159,7 @@ Everything is in the `data` folder next to the program. Keep it private (`chmod 
 | `logs/` | The panel's own log, one file a day | 14 days |
 | `discord.json` | The Discord webhook and what to post | Always |
 | `users.json` | What people set about themselves (their Discord username, a hidden profile, a profile background) | Always |
+| `loadouts.json` | The loadouts players saved on Skins | Until they delete them |
 | `backgrounds/`, `maps/`, `branding/` | Your backgrounds, map pictures and logo | Always |
 
 Visitors see only the graphs and who's on now (names, no SteamIDs). The **Privacy** page, linked in the footer, tells players what's kept about them, using your Retention settings.

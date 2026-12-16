@@ -43,6 +43,7 @@ public sealed class History : IDisposable
         public long Seconds { get; set; }                       // Finished sessions only; add the running one with Online
         public int Sessions { get; set; }
         public List<string> Servers { get; set; } = new();
+        public Dictionary<string, long> ServerSeconds { get; set; } = new();   // Finished sessions per server (counted since the panel began keeping them), for "Plays on"
         public string Week { get; set; } = "";              // The ISO week WeekSeconds counts (2026-W46)
         public long WeekSeconds { get; set; }               // Finished sessions this week
         public string Country { get; set; } = "";           // The last country the agent looked up (ISO alpha-2), for "Player countries"
@@ -312,6 +313,15 @@ public sealed class History : IDisposable
             return _players.Values.Count(p => p.LastSeen >= since);
     }
 
+    // Where a player plays most (their public profile): every server they've been on, the most hours first, the running session included
+    public List<(string Server, long Seconds)> ServersByTime(PlayerRecord record)
+    {
+        var now = OnlineNow(record.SteamId);
+        return record.Servers.Select(s => (s, record.ServerSeconds.GetValueOrDefault(s)
+                + (now is { } on && on.Server.Equals(s, StringComparison.OrdinalIgnoreCase) ? (long)(DateTimeOffset.UtcNow - on.Since).TotalSeconds : 0)))
+            .OrderByDescending(x => x.Item2).ToList();
+    }
+
     // Total play time, the running session included
     public long Seconds(PlayerRecord record) =>
         record.Seconds + (OnlineNow(record.SteamId) is { } now ? (long)(DateTimeOffset.UtcNow - now.Since).TotalSeconds : 0);
@@ -323,6 +333,14 @@ public sealed class History : IDisposable
         lock (_lock)
             return _players.Values.Select(Copy).ToList();
     }
+
+    // A play-time board (Stats): everyone with time, all time or this week, most first, without those left off (hidden profiles)
+    public List<(PlayerRecord Player, long Value)> Board(bool week, Func<string, bool> leftOff) =>
+        All().Where(p => !leftOff(p.SteamId)).Select(p => (p, week ? WeekSeconds(p) : Seconds(p))).Where(x => x.Item2 > 0).OrderByDescending(x => x.Item2).ToList();
+
+    // A player's place on that board (their profiles), or null when they're not on it
+    public int? Place(string steamId, bool week, Func<string, bool> leftOff) =>
+        Board(week, leftOff).FindIndex(x => x.Player.SteamId == steamId) is var i and >= 0 ? i + 1 : null;
 
     // allow: the servers the viewer may see (null: all); a player shows when seen on one of them
     public (List<PlayerRecord> Rows, int Total) Players(string search, int page, int pageSize, Func<string, bool>? allow = null, string sort = "", string onlyServer = "")
@@ -449,6 +467,7 @@ public sealed class History : IDisposable
         if (_players.TryGetValue(steamId, out PlayerRecord? record))
         {
             record.Seconds += (long)Math.Max(0, (now - since).TotalSeconds);
+            record.ServerSeconds[server] = record.ServerSeconds.GetValueOrDefault(server) + (long)Math.Max(0, (now - since).TotalSeconds);
             string week = WeekOf(now);
             if (record.Week != week)
             {
@@ -552,7 +571,7 @@ public sealed class History : IDisposable
     private static PlayerRecord Copy(PlayerRecord r) => new()
     {
         SteamId = r.SteamId, Name = r.Name, Names = r.Names.ToList(), FirstSeen = r.FirstSeen, LastSeen = r.LastSeen,
-        Seconds = r.Seconds, Sessions = r.Sessions, Servers = r.Servers.ToList(), Week = r.Week, WeekSeconds = r.WeekSeconds, Country = r.Country
+        Seconds = r.Seconds, Sessions = r.Sessions, Servers = r.Servers.ToList(), ServerSeconds = new(r.ServerSeconds), Week = r.Week, WeekSeconds = r.WeekSeconds, Country = r.Country
     };
 
     private static string Clip(string? text, int max)

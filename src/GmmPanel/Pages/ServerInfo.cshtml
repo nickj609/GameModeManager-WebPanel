@@ -64,15 +64,16 @@
 <div class="spot-banner info-banner" data-map="@(s?.Map.Name ?? "")">
     <partial name="_MapSquare" model="@((art, s?.Map.Label ?? ""))" />
     <div class="spot-title">
-        <h1>@Label(view.Name)</h1>
+        <h1><span class="ind @(view.Online ? "ok" : "bad")" title="@T(view.Online ? "Online" : "Offline")">@Label(view.Name)</span></h1>
         @if (s?.Server?.Hostname is { Length: > 0 } host) { <div class="info-host">@host</div> }
         <div class="facts">
-            @if (!view.Online) { <span class="ind bad">@T("Offline")</span> }
+            @if (!view.Online) { <span>@T("Offline")</span> }
             @if (s != null)
             {
-                <span class="@(view.Online ? "ind ok" : "")"><b>@s.Mode.Label</b></span>
-                <span>@s.Map.Label@(s.NextMap != null ? " · " + F("next {0}", s.NextMap) : "")</span>
-                <span>@F("{0} / {1} players", view.Online ? s.Players : 0, s.MaxPlayers)</span>
+                @* The mode only when the server isn't named after it *@
+                @if (s.Mode.Label != Label(view.Name)) { <span class="map-now" title="@T("Mode")"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>@s.Mode.Label</span> }
+                <partial name="_MapNow" model="s" />
+                <span class="server-count" role="img" aria-label="@F("{0} / {1} players", view.Online ? s.Players : 0, s.MaxPlayers)"><svg class="ic" aria-hidden="true"><use href="#i-teamplayer"/></svg><b>@(view.Online ? s.Players : 0)</b>/@s.MaxPlayers</span>
             }
             @if (view.Online) { <span class="up">@F("Online for {0}", Format.Span(now - (view.OnlineSince ?? now)))</span> }
         </div>
@@ -107,7 +108,7 @@
             {
                 bool board = roster.Any(p => p.Score != 0 || p.Ping != 0 || p.Kills != 0);
                 @* Headings over their columns, one style for all (the picture's column has none; Team names the CT/T column) *@
-                if (board) { <div class="live-head"><span class="live-pic"></span><span class="live-name">@T("Player")</span><span class="live-stat">K / D</span><span class="live-stat score">@T("Score")</span><span class="live-stat ping">@T("Ping")</span><span class="team">@T("Team")</span></div> }
+                if (board) { <div class="live-head"><span class="live-name">@T("Player")</span><span class="live-stat">K / D</span><span class="live-stat score">@T("Score")</span><span class="live-stat ping">@T("Ping")</span><span class="team">@T("Team")</span></div> }
                 <div class="live-list">
                 @foreach (RosterEntry p in roster.OrderBy(p => p.Team).ThenByDescending(p => p.Score).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase))
                 {
@@ -116,7 +117,7 @@
                     <div class="live-row">
                         @if (avatar != null) { <img class="avatar small" src="@avatar" alt="" width="28" height="28" referrerpolicy="no-referrer"> }
                         else { <span class="avatar small letter">@(!hidden && p.Name.Length > 0 ? char.ToUpperInvariant(p.Name[0]) : '?')</span> }
-                        <span class="live-name">@if (Model.Staff) { <a href="/players/@p.SteamId">@p.Name</a> } else if (hidden) { @T("Hidden") } else { <a href="/u/@p.SteamId">@p.Name</a> }</span>
+                        <span class="live-name">@if (Model.Staff) { <a href="/players/@p.SteamId">@p.Name</a> } else if (hidden) { @T("Hidden") } else { <a href="@(Model.FeatureOn("profiles") ? "/u/" + p.SteamId : null)">@p.Name</a> }</span>
                         @if (board) { <span class="live-stat" title="@T("Kills") / @T("Deaths")">@p.Kills / @p.Deaths</span><span class="live-stat score" title="@T("Score")">@p.Score</span><span class="live-stat ping" title="@T("Ping")">@p.Ping ms</span> } else { <span class="live-time">@(Model.Since.TryGetValue(p.SteamId, out DateTimeOffset since) ? Format.Span(now - since) : "")</span> }
                         <span class="team team-@p.Team.ToLowerInvariant()">@p.Team</span>
                     </div>

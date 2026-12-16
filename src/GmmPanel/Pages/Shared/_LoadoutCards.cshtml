@@ -1,0 +1,17 @@
+@using GmmPanel.Data
+@using GmmPanel.Pages
+@inject PanelStore Store
+@model (string SteamId, List<Loadouts.Loadout> Saved, string? Open)
+@* A player's saved loadouts as cards, each opening its own page (on Skins when public profiles are off: only their owner sees them then) *@
+@{ bool open = Features.On(Store.Current, "profiles"); }
+<nav class="loadout-cards" aria-label="@T("Loadouts")">
+    @foreach (var loadout in Model.Saved)
+    {
+        bool on = loadout.Id == Model.Open;
+        <a class="loadout @(on ? "on" : null)" href="@(open ? $"/u/{Model.SteamId}/loadout/{loadout.Id}" : $"/skins?group={SkinsModel.Loadout}&set={loadout.Id}")" aria-current="@(on ? "page" : null)">
+            <span>@foreach (string face in SkinsModel.Faces(loadout.Skins)) { <img src="@face" alt=""> }</span>
+            <b>@loadout.Name</b>
+            <small>@F("Items: {0}", loadout.Skins.Count)</small>
+        </a>
+    }
+</nav>

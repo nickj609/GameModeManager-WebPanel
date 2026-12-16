@@ -27,9 +27,15 @@ public class ProfileModel : PanelPage
     private readonly AuditLog _audit;
     private readonly UserPrefs _prefs;
     private readonly Backgrounds _backgrounds;
+    private readonly Vips _vips;
+    private readonly Ranks _ranks;
+    private readonly Loadouts _loadouts;
 
-    public ProfileModel(PublicData data, PanelStore store, Tickets tickets, History history, Discord discord, AuditLog audit, UserPrefs prefs, Backgrounds backgrounds)
+    public ProfileModel(PublicData data, PanelStore store, Tickets tickets, History history, Discord discord, AuditLog audit, UserPrefs prefs, Backgrounds backgrounds, Vips vips, Ranks ranks, Loadouts loadouts)
     {
+        _loadouts = loadouts;
+        _ranks = ranks;
+        _vips = vips;
         _backgrounds = backgrounds;
         _prefs = prefs;
         _data = data;
@@ -43,12 +49,18 @@ public class ProfileModel : PanelPage
     public List<(string Label, CommandResult Result)> Sections { get; } = new();
     public List<(string Server, Access Access)> Servers { get; } = new();
     public List<Tickets.Ticket> Mine { get; private set; } = new();
+    public List<(Vips.Vip Vip, List<string> Servers)> MyVips { get; private set; } = new();
+    public Ranks.Standing? MyRank { get; private set; }
+    public List<Ranks.Mission>? MyMissions { get; private set; }   // Null: no missions to show
+    public List<Loadouts.Loadout> Saved => FeatureOn("skins") ? _loadouts.Of(Admin.SteamId) : new();   // The loadouts they saved on Skins
     public bool Banned { get; private set; }
     public string? Message { get; private set; }
     public bool MessageOk { get; private set; }
     public string? DiscordName => _prefs.Discord(Admin.SteamId);
     public long Played { get; private set; }
     public long PlayedThisWeek { get; private set; }
+    public int? PlacePlayed { get; private set; }   // Their places on Stats' play-time boards, while those are on (null: not on one)
+    public int? PlaceWeek { get; private set; }
     public string? Country { get; private set; }   // The country GameModeManager last looked up for them (Player countries)
 
     // How many of a list's rows are still in force (bans, mutes and warnings that are ACTIVE)
@@ -77,6 +89,21 @@ public class ProfileModel : PanelPage
         return RedirectToPage();
     }
 
+    // What their public profile shows: each part they can leave out, unless the panel doesn't have it at all
+    public List<(string Id, string Label, bool On)> ProfileParts => UserPrefs.Parts
+        .Where(p => p.Id switch { "country" => FeatureOn("countries"), "ranks" => FeatureOn("ranks"), "loadouts" => FeatureOn("skins"), "discord" => DiscordName != null, _ => true })
+        .Select(p => (p.Id, p.Label, _prefs.PartOn(Admin.SteamId, p.Id))).ToList();
+
+    public IActionResult OnPostParts(string[]? show)
+    {
+        // A part that isn't offered now keeps what was picked for it
+        var offered = ProfileParts.Select(p => p.Id).ToHashSet();
+        _prefs.SetHiddenParts(Admin.SteamId, UserPrefs.Parts.Select(p => p.Id)
+            .Where(id => offered.Contains(id) ? show?.Contains(id) != true : !_prefs.PartOn(Admin.SteamId, id)).ToList());
+        TempData["Sent"] = T("Your public profile is updated.");
+        return RedirectToPage();
+    }
+
     // What's behind their public profile: one of the panel's backgrounds, or null for the dust
     public List<Background> BackgroundChoices => _backgrounds.Own();
     public Background? Background => _backgrounds.Get(_prefs.Background(Admin.SteamId));
@@ -94,9 +121,9 @@ public class ProfileModel : PanelPage
     public string? Avatar { get; private set; }
 
     // Their Discord username, shown on their profile card (and to staff on their player page). Empty removes it.
-    public async Task<IActionResult> OnPostDiscordAsync(string? discord)
+    public async Task<IActionResult> OnPostDiscordAsync(string? discord, bool remove = false)
     {
-        discord = (discord ?? "").Trim().TrimStart('@');
+        discord = remove ? "" : (discord ?? "").Trim().TrimStart('@');   // Remove: the button beside Save, once one is set
         if (discord.Length > 0 && !UserPrefs.IsDiscordName(discord))
         {
             await LoadAsync();
@@ -175,12 +202,21 @@ public class ProfileModel : PanelPage
         Banned = Sections.Any(s => s.Label == "Bans" && s.Result.Data?.Rows.Any(r => string.Equals(r.GetValueOrDefault("status"), "ACTIVE", StringComparison.OrdinalIgnoreCase)) == true);
         foreach (ServerEntry server in _store.Current.Servers.Where(s => Admin.CanUse(s.Name)).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase))
             Servers.Add((server.Name, await AccessAsync(server.Name)));
+        MyVips = await _vips.OfAsync(Admin);
+        MyRank = await _ranks.OfAsync(Admin.SteamId);
+        if (MyRank is { HasMissions: true })
+            MyMissions = await _ranks.MissionsAsync(Admin.SteamId);
         Avatar = await HttpContext.RequestServices.GetRequiredService<SteamProfile>().AvatarAsync(Admin.SteamId);
         Mine = _tickets.By(Admin.SteamId).Where(t => t.SteamId == Admin.SteamId).ToList();
         if (_history.Player(Admin.SteamId) is { } me)
         {
             Played = _history.Seconds(me);
             PlayedThisWeek = _history.WeekSeconds(me);
+            if (FeatureOn("playtime"))
+            {
+                PlacePlayed = _history.Place(Admin.SteamId, false, _prefs.IsHidden);
+                PlaceWeek = _history.Place(Admin.SteamId, true, _prefs.IsHidden);
+            }
             Country = me.Country;
         }
     }

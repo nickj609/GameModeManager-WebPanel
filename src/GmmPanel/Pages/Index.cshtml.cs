@@ -15,17 +15,15 @@ public class IndexModel : PanelPage
     private readonly PanelStore _store;
     private readonly AgentRegistry _registry;
     private readonly History _history;
-    private readonly Tickets _tickets;
     private readonly MapPictures _maps;
     private readonly SteamProfile _steam;
     private readonly UserPrefs _prefs;
 
-    public IndexModel(PanelStore store, AgentRegistry registry, History history, Tickets tickets, MapPictures maps, SteamProfile steam, UserPrefs prefs)
+    public IndexModel(PanelStore store, AgentRegistry registry, History history, MapPictures maps, SteamProfile steam, UserPrefs prefs)
     {
         _prefs = prefs;
         _steam = steam;
         _maps = maps;
-        _tickets = tickets;
         _history = history;
         _store = store;
         _registry = registry;
@@ -62,11 +60,6 @@ public class IndexModel : PanelPage
     public History.PlayerRecord? Me { get; private set; }
     public long MyPlayed { get; private set; }
     public string? MyServer { get; private set; }
-    public List<Tickets.Ticket> MyOpen { get; private set; } = new();
-    public int OpenAppeals { get; private set; } = -1;   // -1: the viewer can't answer them
-    public int OpenReports { get; private set; } = -1;
-    public int Offline { get; private set; }
-    public List<string> OfflineNames { get; private set; } = new();   // Staff: which servers aren't connected
     public string? MyAvatar => Viewer == null ? null : _steam.KnownAvatar(Viewer.SteamId);
 
     // The community row's third card, for whoever's looking: visitors are asked to sign in, everyone else gets the owner's
@@ -212,18 +205,6 @@ public class IndexModel : PanelPage
         {
             MyPlayed = _history.Seconds(Me);
             MyServer = _history.OnlineNow(Viewer.SteamId)?.Server;
-        }
-        MyOpen = _tickets.By(Viewer.SteamId).Where(t => t.SteamId == Viewer.SteamId && t.Status == "OPEN").ToList();
-
-        // Staff: what's waiting, where their flags let them answer it
-        if (Rights.Values.Any(r => r.Has(PanelPermissions.Need("appeals"))))
-            OpenAppeals = _tickets.Open("appeal");
-        if (Rights.Values.Any(r => r.Has(PanelPermissions.Need("reports"))))
-            OpenReports = _tickets.Open("report");
-        if (Rights.Values.Any(r => r.IsStaff))
-        {
-            OfflineNames = Servers.Where(s => !s.Online).Select(s => s.Name).ToList();
-            Offline = OfflineNames.Count;
         }
     }
 

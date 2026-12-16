@@ -1,8 +1,9 @@
 @model DataPage
 @inject GmmPanel.Auth.SteamProfile Steam
 @inject GmmPanel.Data.History History
+@inject GmmPanel.Data.PanelStore PanelData
 @* A read-only table of a plugin's rows (public pages, My profile). With names and SteamIDs, the player shows as their Steam
-   picture and name, linked to their Steam profile (the SteamID on hover), as on Moderate. *@
+   picture and name, linked to their public profile (the SteamID on hover), as on Moderate. *@
 @{
     string steamKey = Model.Columns.FirstOrDefault(c => c.Kind == "steamid")?.Key ?? "";
     bool fold = steamKey.Length > 0 && Model.Columns.Any(c => c.Key == "name");
@@ -15,7 +16,7 @@
         if (missing.Count > 0)
             await Task.WhenAny(Task.WhenAll(missing), Task.Delay(1500));
     }
-    ViewData["SteamLink"] = true;   // _Player links to Steam here: player history is for staff
+    ViewData["PublicLink"] = true;   // _Player links to their public profile here: player history is for staff
     // Bans page: a Details button per row opens the whole record in a pop-up (panel.js fills #details-dlg from data-details)
     bool details = ViewData["Details"] as bool? == true;
     bool board = ViewData["Board"] as bool? == true;   // Leaderboards: fixed, even columns
@@ -51,17 +52,18 @@
             @if (details) { <th class="col-acts"><span class="sr">@T("Details")</span></th> }
         </tr></thead>
         <tbody>
-        @foreach (var row in Model.Rows)
+        @* A board's signed-in player: their own row first, marked, whatever page or search is shown (public boards) *@
+        @foreach (var (row, mine) in (ViewData["Mine"] is Dictionary<string, string?> own ? new[] { (own, true) } : Array.Empty<(Dictionary<string, string?>, bool)>()).Concat(Model.Rows.Select(r => (r, false))))
         {
-            <tr>
+            <tr class="@(mine ? "you" : null)">
                 @foreach (DataColumn column in columns)
                 {
                     string? value = row.GetValueOrDefault(column.Key);
-                    if (fold && column.Key == "name") { ViewData["Country"] = row.GetValueOrDefault("country"); <td><partial name="_Player" model="@((value, row.GetValueOrDefault(steamKey)))" /></td> ViewData.Remove("Country"); continue; }
+                    if (fold && column.Key == "name") { ViewData["Country"] = row.GetValueOrDefault("country"); <td><partial name="_Player" model="@((value, row.GetValueOrDefault(steamKey)))" />@if (mine) { <span class="you-tag">@T("You")</span> }</td> ViewData.Remove("Country"); continue; }
                     switch (column.Kind)
                     {
                         case "steamid":
-                            <td class="steamid">@if (value != null && CommandCatalog.IsSteamId(value)) {<a href="https://steamcommunity.com/profiles/@value" target="_blank" rel="noopener noreferrer">@value</a>} else {@value}@if (value != null && CommandCatalog.IsSteamId(value)) {<button type="button" class="copy-id" data-copy-text="@value" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>}</td>
+                            <td class="steamid">@if (value != null && CommandCatalog.IsSteamId(value)) {<a href="@(GmmPanel.Data.Features.On(PanelData.Current, "profiles") ? "/u/" + value : null)">@value</a>} else {@value}@if (value != null && CommandCatalog.IsSteamId(value)) {<button type="button" class="copy-id" data-copy-text="@value" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>}</td>
                             break;
                         case "status":
                             @if (string.IsNullOrEmpty(value)) { <td></td> } else { <td><span class="ind @StatusClass(value)">@T(value[..1].ToUpperInvariant() + value[1..].ToLowerInvariant())</span></td> }
@@ -80,6 +82,9 @@
                         case "map":
                             @* Stats' Maps board: the map's picture beside its name, as in Recent maps *@
                             <td class="map-cell" title="@value">@if (row.GetValueOrDefault(column.Key + ".pic") is { Length: > 0 } pic) {<img class="map-log-pic" src="@pic" alt="" loading="lazy">} else {<span class="map-log-pic none"><svg class="ic" aria-hidden="true"><use href="#i-logo-cross"/></svg></span>}<b>@value</b></td>
+                            break;
+                        case "text" when column.Key == "rank":
+                            <td class="one" title="@value"><partial name="_Rank" model="@((value, row.GetValueOrDefault("rank.no")))" /></td>
                             break;
                         case "number":
                             <td class="number @(column.Key == "place" ? "place-col" : "")">@value</td>

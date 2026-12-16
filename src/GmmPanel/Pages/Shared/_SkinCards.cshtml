@@ -1,0 +1,28 @@
+@using GmmPanel.Data
+@using GmmPanel.Pages
+@model (List<SkinsModel.Weapon> Weapons, string Team, bool Link)
+@* Weapons as cards, with what one team has on them. Link: a click opens the weapon on Skins *@
+<div class="skin-grid skin-weapons">
+    @foreach (var weapon in Model.Weapons)
+    {
+        var look = SkinsModel.LookOf(weapon, Model.Team);
+        <a class="skin @(look.On ? "on" : weapon.Extra ? "unset" : null)" href="@(Model.Link ? $"/skins?weapon={weapon.Id}&team={Model.Team}" : null)">
+            @if ((look.On && look.Image.Length > 0 ? look.Image : weapon.Image) is { Length: > 0 } image) { <img src="@image" alt="" loading="lazy"> }
+            @if (look.On)
+            {
+                <span class="skin-tags">
+                    @if (!weapon.Extra) { <span title="@T("Wear"): @look.Wear">@T(SkinsModel.Grade(look))</span> }
+                    @if (look.StatTrak) { <span>StatTrak™</span> }
+                    @if (look.Seed != "0") { <span>@T("Pattern") @look.Seed</span> }
+                    @if (look.NameTag.Length > 0) { <span>“@look.NameTag”</span> }
+                </span>
+            }
+            @if (look.On && SkinExtra.Stickers(look.Stickers).Append(SkinExtra.Charm(look.Charm)).OfType<SkinExtra>().ToList() is { Count: > 0 } attached)
+            {
+                <span class="skin-attached">@foreach (var extra in attached) { <img src="@extra.Image" alt="@extra.Name" title="@extra.Name" loading="lazy"> }</span>
+            }
+            <b>@weapon.Title</b>
+            <small>@(look.On ? look.Finish : weapon.Kind is "weapon" or "agent" ? T("Default") : T("Not equipped"))</small>
+        </a>
+    }
+</div>

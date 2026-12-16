@@ -144,7 +144,7 @@ public class TicketModel : PanelPage
         // The same answer for their other open reports, when asked
         if (Report && others)
         {
-            int closed = _tickets.CloseOthers(Ticket.TargetSteamId, Ticket.Id, Admin.Name, $"Closed with the report from {(Ticket.Name.Length > 0 ? Ticket.Name : Ticket.SteamId)} ({Ticket.Id}).",
+            int closed = _tickets.CloseOthers(Ticket.TargetSteamId, Ticket.Id, Admin.Name, Admin.SteamId, $"Closed with the report from {(Ticket.Name.Length > 0 ? Ticket.Name : Ticket.SteamId)} ({Ticket.Id}).",
                 await ServersWithAsync(PanelPermissions.Need("reports")));
             if (closed > 0)
                 done += closed == 1 ? " 1 other report on them is closed too." : $" {closed} other reports on them are closed too.";

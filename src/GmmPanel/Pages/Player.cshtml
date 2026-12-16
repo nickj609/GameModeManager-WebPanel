@@ -1,5 +1,6 @@
 @page "/players/{steamId}"
 @model PlayerModel
+@inject GmmPanel.Auth.SteamProfile Faces
 @inject GmmPanel.Data.PanelStore PanelData
 @{
     var r = Model.Record;
@@ -10,13 +11,12 @@
     int bans = Model.Active("Bans"), mutes = Model.Active("Mutes & gags"), warns = Model.Active("Warnings");
     int open = Model.About.Count(t => t.Status == "OPEN");
     // The sections: name, label and what's active or open in it
+    await Message.LoadPicturesAsync(Faces, Model.Notes.Select(n => n.BySteamId).Append(Model.Admin.SteamId));
     var tabs = new List<(string Id, string Label, int Count)> { ("notes", "Staff notes", Model.Notes.Count) };
     tabs.AddRange(Model.Sanctions.Select(s => (Pane(s.Label), s.Label, Model.Active(s.Label))));
     if (Model.About.Count > 0) tabs.Add(("tickets", "Appeals & reports", open));
     if (Model.Chat != null) tabs.Add(("chat", "Recent chat", 0));
 
-    // An old date without its time (that's in the tile's title)
-    string Day(DateTimeOffset at) => Format.Ago(at) is var text && text.LastIndexOf(' ') is > 0 and var gap && text[gap..].Contains(':') ? text[..gap] : text;
     string Pane(string label) => label.ToLowerInvariant().Replace(" & ", "-");
 }
 @* Everything about one player for staff, laid out like My profile: who they are with what to do beside it (Act), the
@@ -25,33 +25,29 @@
 <div class="me-head">
     <div class="profile-head">
         @if (Model.Avatar != null) { <img class="avatar huge" src="@Model.Avatar" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
-        else { <span class="avatar huge letter">@((r?.Name ?? "?")[..1].ToUpperInvariant())</span> }
+        else { <span class="avatar huge letter">@((r?.Name ?? Model.SteamName ?? "?")[..1].ToUpperInvariant())</span> }
         <div class="profile-who">
-            <h1>@(r?.Name ?? "Not seen yet")@(Model.FeatureOn("countries") ? Format.Flag(r?.Country) : null)</h1>
-            @* The SteamID on its own line under the name, as GitHub puts the username *@
+            <h1>@(r?.Name ?? Model.SteamName ?? "Not seen yet")@(Model.FeatureOn("countries") ? Format.Flag(r?.Country) : null)</h1>
+            @* Other names they've used, under the name as Steam shows them *@
+            @if (r is { Names.Count: > 1 }) { <div class="player-also">Also known as @string.Join(", ", r.Names.Skip(1))</div> }
+            @* The SteamID and their Discord username on their own lines, each with a copy button *@
             <div class="profile-id"><span class="mono" title="SteamID64">@Model.SteamId</span><button type="button" class="copy-id shown" data-copy-text="@Model.SteamId" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
-            <div class="profile-tags">
-                @if (Model.Online is { } on) { <span class="ind ok">On @on.Server for @Format.Span(DateTimeOffset.UtcNow - on.Since)</span> }
-                else if (r != null) { <span class="ind off">Last seen @Format.Ago(r.LastSeen)</span> }
+            @* Where they are now, then since when and how often they've come, on one line *@
+            <div class="profile-facts">
+                @if (Model.Online is { } on) { <span class="ind ok">Online</span><span>Playing on <a href="/server/@Uri.EscapeDataString(on.Server)">@GmmPanel.Data.ServerNames.Label(on.Server)</a></span> }
+                else if (r != null) { <span class="ind off">Offline</span><span>Last online @Format.Ago(r.LastSeen)</span> }
+                @if (r != null) { <span title="@Format.Time(r.FirstSeen)">First seen @Format.Day(DateOnly.FromDateTime(r.FirstSeen.ToLocalTime().DateTime))</span> }
             </div>
-            @* Where they play: the same server tags as their public profile *@
-            @if (r is { Servers.Count: > 0 })
-            {
-                <div class="server-tags player-servers">@foreach (string server in r.Servers) { <a class="server-tag" href="/server/@Uri.EscapeDataString(server)">@GmmPanel.Data.ServerNames.Label(server)</a> }</div>
-            }
-            @if (r is { Names.Count: > 1 })
-            {
-                <div class="player-also"><span>Also known as @string.Join(", ", r.Names.Skip(1))</span></div>
-            }
             <div class="profile-buttons">
                 <a class="button small" href="https://steamcommunity.com/profiles/@Model.SteamId" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg>Steam</a>
                 <a class="button small" href="https://leetify.com/app/profile/@Model.SteamId" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg>Leetify</a>
+                @if (Model.Discord != null) { <button type="button" class="button small" data-copy-text="@Model.Discord" title="@Model.Discord" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg>Discord</button> }
                 @if (Model.FeatureOn("profiles")) { <a class="button small" href="/u/@Model.SteamId"><svg class="ic" aria-hidden="true"><use href="#i-teamplayer"/></svg>Public profile</a> }
             </div>
         </div>
     </div>
-    @* What to do: CS2-SimpleAdmin's actions (through @Model.Server, its database is shared) and Kick where they are *@
-    @if (Model.Acts.Count > 0 || Model.CanKick)
+    @* What to do: CS2-SimpleAdmin's actions (through @Model.Server, its database is shared) and Kick and Message where they are *@
+    @if (Model.Acts.Count > 0 || Model.CanKick || Model.CanMessage)
     {
         <div class="me-settings player-act">
             <div class="public-label">Act</div>
@@ -59,13 +55,15 @@
                 <div class="act-row">
                     <select name="pick" aria-label="What">
                         @foreach (var a in Model.Acts) { <option value="@a.List:@a.Id" data-fields="@(a.Minutes ? "minutes reason" : "reason")">@a.Label</option> }
-                        @if (Model.CanKick) { <option value="kick" data-fields="reason">Kick (from @Model.Online!.Value.Server)</option> }
+                        @if (Model.CanKick) { <option value="kick" data-fields="reason" data-yes="Kick">Kick (from @Model.Online!.Value.Server)</option> }
+                        @if (Model.CanMessage) { <option value="message" data-fields="text" data-calm="true" data-ask-first="false">Message</option> }
                     </select>
                     <select name="minutes" aria-label="How long" data-field="minutes">
                         @foreach (var (m, label) in PlayerModel.Lengths) { <option value="@m" selected="@(m == 1440)">@label</option> }
                     </select>
                 </div>
                 <input type="text" name="reason" maxlength="128" placeholder="Reason: what they did" aria-label="Reason" data-field="reason">
+                @if (Model.CanMessage) { <input type="text" name="text" maxlength="@GmmPanel.Commands.CommandCatalog.MaxMessage" placeholder="Only they see it, in chat" aria-label="Message" data-field="text"> }
                 <button type="submit" class="danger" data-confirm="@(r?.Name ?? Model.SteamId) (@Model.SteamId)." data-confirm-title="Do it?" data-confirm-yes="Do it" data-confirm-danger="true" data-act-from="pick">Do it</button>
             </form>
         </div>
@@ -81,11 +79,6 @@
 <div class="stat-tiles me-tiles">
     <div class="stat-tile"><small>Played</small><b>@Format.Hours(Model.Played)</b></div>
     <div class="stat-tile"><small>This week</small><b>@Format.Hours(Model.PlayedThisWeek)</b></div>
-    @if (r != null)
-    {
-        <div class="stat-tile"><small>Visits</small><b>@r.Sessions.ToString("N0")</b></div>
-        <div class="stat-tile"><small>First seen</small><b title="@Format.Time(r.FirstSeen)">@Day(r.FirstSeen)</b></div>
-    }
     @if (Model.Sanctions.Any(s => s.Label == "Bans")) { <div class="stat-tile @(bans > 0 ? "bad" : "")"><small>Active bans</small><b>@bans</b></div> }
     @if (Model.Sanctions.Any(s => s.Label == "Mutes & gags")) { <div class="stat-tile @(mutes > 0 ? "bad" : "")"><small>Active mutes</small><b>@mutes</b></div> }
     @if (Model.Sanctions.Any(s => s.Label == "Warnings")) { <div class="stat-tile @(warns > 0 ? "warn" : "")"><small>Warnings</small><b>@warns</b></div> }
@@ -97,31 +90,26 @@
     <div class="tabs" role="tablist" aria-label="@T("Player")">
         @foreach (var (id, label, count) in tabs)
         {
-            <button type="button" class="tab" role="tab" id="tab-@id" aria-controls="pane-@id" aria-selected="false" tabindex="-1" data-tab="@id">@T(label)@if (count > 0) { <span class="count">@count</span> }</button>
+            <button type="button" class="tab" role="tab" id="tab-@id" aria-controls="pane-@id" aria-selected="false" tabindex="-1" data-tab="@id">@T(label)@if (count > 0) { <span class="count @(id is "notes" or "chat" ? "plain" : "")">@count</span> }</button>
         }
     </div>
     <div class="panes">
             @* Staff's private notes: the player never sees them *@
             <section class="pane" data-pane="notes" id="pane-notes" role="tabpanel" aria-labelledby="tab-notes">
-                <p class="note">@T("Only staff see these")</p>
                 @if (Model.Notes.Count == 0) { <div class="empty">No notes yet.</div> }
-                @foreach (var n in Model.Notes)
-                {
-                    <div class="note-row">
-                        <div><b>@n.ByName</b> <span class="time">@Format.Ago(n.At)</span><div class="note-text">@n.Text</div></div>
-                        @if (n.BySteamId == Model.Admin.SteamId || Model.PanelAdmin)
-                        {
-                            <form hx-post="@self?handler=DeleteNote" hx-target="#toasts" hx-swap="beforeend">
-                                <input type="hidden" name="id" value="@n.Id">
-                                <button type="submit" class="small quiet" title="Delete this note" data-confirm="The note is deleted." data-confirm-title="Delete it?" data-confirm-yes="Delete" data-confirm-danger="true">Delete</button>
-                            </form>
-                        }
-                    </div>
-                }
-                <form class="note-form" hx-post="@self?handler=Note" hx-target="#toasts" hx-swap="beforeend">
-                    <textarea name="text" rows="2" maxlength="@GmmPanel.Data.PlayerNotes.MaxText" minlength="2" required placeholder="Warned about mic spam, 13 Nov"></textarea>
-                    <button type="submit">Add note</button>
-                </form>
+                <div class="thread">
+                    @foreach (var n in Model.Notes)
+                    {
+                        <partial name="_Message" model="@(new Message(n.BySteamId, n.ByName, n.At, n.Text) { Delete = n.BySteamId == Model.Admin.SteamId || Model.PanelAdmin ? ($"{self}?handler=DeleteNote", n.Id) : null })" />
+                    }
+                    <form class="msg compose" hx-post="@self?handler=Note" hx-target="#toasts" hx-swap="beforeend">
+                        <partial name="_Face" model="@((Model.Admin.SteamId, Model.Admin.Name))" />
+                        <div class="msg-box">
+                            <textarea name="text" rows="3" maxlength="@GmmPanel.Data.PlayerNotes.MaxText" minlength="2" required aria-label="Note" placeholder="Warned about mic spam, 13 Nov"></textarea>
+                            <div class="compose-foot"><small>@T("Only staff see these")</small><button type="submit" class="small">Add note</button></div>
+                        </div>
+                    </form>
+                </div>
             </section>
 
             @foreach (var (label, result) in Model.Sanctions)

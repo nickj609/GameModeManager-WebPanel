@@ -1,0 +1,84 @@
+@page "/vip"
+@model VipModel
+@{
+    ViewData["Title"] = SitePages.Title("vip", T("VIP perks"));   // Solid, without a background picture
+    bool buys = Model.Tiers.Any(t => t.Link != null);
+}
+<div class="page-title">
+    <div class="eyebrow">@T("VIP")</div>
+    <h1>@SitePages.Title("vip", T("VIP perks"))</h1>
+    @if (SitePages.About("vip") is { Length: > 0 } about) { <p>@about</p> }
+</div>
+@foreach (string line in Model.Intro) { <p class="vip-intro">@Markdown.Inline(line)</p> }
+@if (Model.Mine.Count > 0 || Model.Staff != null)
+{
+    <div class="stat-tiles plain">@if (Model.Staff != null) { <div class="stat-tile"><small>@T("Your role")</small><b>@T(Model.Staff.RoleName)</b></div> }<partial name="_VipTiles" model="Model.Mine" /></div>
+}
+@* A card per tier, a shade lighter than the page, with the site's pattern (theme.css) *@
+<div class="tiers">
+    @{ int rank = 0; }
+    @foreach (var tier in Model.Tiers)
+    {
+        rank = Math.Min(rank + 1, 4);
+        bool mine = Model.Mine.Any(m => m.Vip.Group.Equals(tier.Name, StringComparison.OrdinalIgnoreCase));
+        <section class="tier@(mine ? " mine" : "")" aria-label="@tier.Name">
+            <header>
+                <span class="tier-icon">
+                    @if (tier.Icon != null) { <svg class="ic" aria-hidden="true"><use href="#i-@tier.Icon"/></svg> }
+                    else
+                    {
+                        @* A chevron more for each tier, like a rank *@
+                        <svg class="ic tier-rank" viewBox="0 0 24 24" aria-hidden="true">@for (int i = 0; i < rank; i++) { <path d="M5 @(14.5 + (rank - 1) * 2.5 - i * 5)l7-5 7 5"/> }</svg>
+                    }
+                </span>
+                <div><h2>@tier.Name</h2>@if (tier.Price.Length > 0) { <b>@tier.Price</b> }</div>
+                @if (mine) { <span class="ind ok">@T("Your tier")</span> }
+            </header>
+            @if (tier.About.Length > 0) { <p>@Markdown.Inline(tier.About)</p> }
+            <ul>
+                @foreach (var perk in tier.Perks)
+                {
+                    <li><svg class="ic" aria-hidden="true"><use href="#i-@perk.Icon"/></svg><div>@Markdown.Inline(perk.Name)@if (perk.About.Length > 0) { <small>@Markdown.Inline(perk.About)</small> }</div></li>
+                }
+            </ul>
+            @if (tier.Link != null)
+            {
+                @if (Model.Viewer != null)
+                {
+                    if (Model.ActFor(tier) is { } act) { <a class="button @(act is "Renew" or "Downgrade" ? null : "primary")" href="@tier.Link" target="_blank" rel="noopener noreferrer" aria-label="@T(act): @tier.Name">@T(act)</a> }
+                    else { <button type="button" disabled title="@(Model.IsMine(tier) ? null : T("Your role ranks above VIP."))">@(Model.IsMine(tier) ? T("Your tier") : T("Not available"))</button> }
+                }
+                else { <a class="button primary" href="/signin?returnUrl=%2Fvip">@T("Sign in")</a> }
+            }
+        </section>
+    }
+</div>
+@* Tabs swap in place, so the page doesn't jump back up; without JavaScript they're plain links *@
+<section id="tips">
+    <nav class="page-tabs" aria-label="@T("VIP")">
+        <a class="tab @(!Model.Commands ? "on" : null)" href="/vip" aria-current="@(!Model.Commands ? "page" : null)" hx-get="/vip" hx-target="#tips" hx-select="#tips" hx-swap="outerHTML" hx-push-url="true">@T("How it works")</a>
+        <a class="tab @(Model.Commands ? "on" : null)" href="/vip?show=commands" aria-current="@(Model.Commands ? "page" : null)" hx-get="/vip?show=commands" hx-target="#tips" hx-select="#tips" hx-swap="outerHTML" hx-push-url="true">@T("Chat commands")</a>
+    </nav>
+    @if (Model.Commands)
+    {
+        @* Typed in the game's chat: VIPCore's and cs2-store's usual ones *@
+        var commands = new List<(string Command, string With, string About)> { ("!vip", "", T("See your perks and switch them on or off")) };
+        if (Model.FeatureOn("store"))
+            commands.AddRange(new[] { ("!store", "", T("Open the store")), ("!inv", "", T("See the items you own")), ("!credits", "", T("See your credits")), ("!gift", $"<{T("name")}> <{T("amount")}>", T("Give a player some of your credits")), ("!hidetrails", "", T("Hide or show trails")) });
+        <ul class="commands">
+            @foreach (var (command, with, what) in commands) { <li><b>@command@if (with.Length > 0) { <small> @with</small> }</b><span>@what</span></li> }
+        </ul>
+    }
+    else
+    {
+        @* Staff add VIPs by hand, so the buyer has to say who they are *@
+        <ol class="vip-steps @(buys ? "numbered" : null)">
+            @if (buys)
+            {
+                <li><span>@(Model.Viewer != null ? T("Pick a tier, pay and include your SteamID, or send it to staff. It's in your account menu.") : T("Sign in to see your SteamID: staff need it to add your VIP."))</span></li>
+                <li><span>@(Model.HasVip ? T("Staff check the payment and change your VIP.") : T("Staff check the payment and add your VIP."))</span></li>
+            }
+            <li><span>@T("Your perks work on every server with VIP until it ends.")</span></li>
+        </ol>
+    }
+</section>

@@ -60,6 +60,7 @@ else if (data.Rows.Count == 0)
         ("seen", _) => "No players yet.",
         ("admins", _) => "No server admins.",
         ("groups", _) => "No admin groups.",
+        ("vips", _) => "No VIPs.",
         _ => "Nothing here."
     })</div>
 }
@@ -110,7 +111,7 @@ else
                                    known time zone, so only shortened. The exact time on hover either way *@
                                 if (long.TryParse(row.GetValueOrDefault(column.Key + ".at"), out long unix))
                                 {
-                                    <td class="time" title="@value">@Format.Ago(DateTimeOffset.FromUnixTimeSeconds(unix))</td>
+                                    <td class="time" title="@value">@(DateTimeOffset.FromUnixTimeSeconds(unix) is var at && at > DateTimeOffset.UtcNow ? Format.In(at) : Format.Ago(at))</td>
                                 }
                                 else
                                 {
@@ -140,6 +141,12 @@ else
                                 // A length the row doesn't have (Ban on a report) is picked beside the button
                                 bool pickLength = values.ContainsKey("minutes") && string.IsNullOrEmpty(values["minutes"]);
                                 if (pickLength) { values.Remove("minutes"); }
+                                // A VIP's new group is picked the same way, from VIPCore's (a name with the choices' own marks can't be)
+                                var groups = action.Id == "setgroup" ? list!.Groups.Where(g => !g.Contains('|') && !g.Contains('=') && g != row.GetValueOrDefault("group")).ToList() : null;
+                                if (groups != null) { values.Remove("group"); if (groups.Count == 0) { continue; } }
+                                // A message is typed in a pop-up (panel.js)
+                                bool message = action.Id == "message";
+                                if (message) { values.Remove("text"); }
                                 if (values.Values.Any(string.IsNullOrEmpty) || (values.ContainsKey("steamid") && !CommandCatalog.IsSteamId(steamId!))) { continue; }
                                 string who = row.GetValueOrDefault("name") is { Length: > 0 } rowName ? rowName : row.GetValueOrDefault("group") ?? steamId ?? "";
                                 <form class="row-act" hx-post="/moderate?handler=Moderate&amp;server=@q" hx-target="#toasts" hx-swap="beforeend">
@@ -147,7 +154,21 @@ else
                                     <input type="hidden" name="list" value="@list?.Id">
                                     <input type="hidden" name="action" value="@action.Id">
                                     @foreach (var (field, fieldValue) in values) { <input type="hidden" name="@field" value="@fieldValue"> }
-                                    @if (pickLength)
+                                    @if (message)
+                                    {
+                                        <button type="submit" class="small" data-ask="text" data-ask-title="Message @who" data-ask-label="Only they see it, in chat" data-ask-max="@CommandCatalog.MaxMessage" data-ask-yes="Send">@action.Label</button>
+                                    }
+                                    else if (groups != null)
+                                    {
+                                        <button type="submit" class="small" data-confirm="@who@(steamId != null ? $" ({steamId})" : "") is in @row.GetValueOrDefault("group") now." data-confirm-title="Which VIP group?"
+                                                data-confirm-choose="group" data-choices="@string.Join('|', groups.Select(g => $"{g}={g}"))">@action.Label</button>
+                                    }
+                                    else if (action.Id == "settime")
+                                    {
+                                        <button type="submit" class="small" data-confirm="@who@(steamId != null ? $" ({steamId})" : ""). It counts from now and replaces the time they have left." data-confirm-title="VIP for how long?"
+                                                data-confirm-choose="minutes" data-choices="10080=1 week|43200=30 days|129600=90 days|525600=1 year|0=Permanent">@action.Label</button>
+                                    }
+                                    else if (pickLength)
                                     {
                                         // The question asks how long: its buttons are the lengths (panel.js)
                                         <button type="submit" class="small @(action.Risky ? "danger" : "")" data-confirm="@action.Label @who@(steamId != null ? $" ({steamId})" : ""). How long?" data-confirm-title="@action.Label for how long?" data-confirm-danger="@(action.Risky ? "true" : "false")"

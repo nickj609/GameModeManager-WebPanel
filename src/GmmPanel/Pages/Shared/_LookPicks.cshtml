@@ -1,12 +1,3 @@
-@* Each person's own theme and motion, kept in their browser (appearance.js, panel.js): in the account menu, the phone menu and,
-   for visitors, the footer *@
-<div class="look-picks">
-    <label><svg class="ic" aria-hidden="true"><use href="#i-theme"/></svg><span>@T("Theme")</span>
-        <select data-look-theme>
-            <option value="">@T("Default")</option>
-            <option value="dark">@T("Dark")</option>
-            <option value="light">@T("Light")</option>
-        </select>
-    </label>
-    <span class="look-motion"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span aria-hidden="true">@T("Motion")</span><button type="button" class="switch" role="switch" data-look-motion aria-checked="true" aria-label="@T("Motion")"></button></span>
-</div>
+@* Whether backgrounds move, kept in this browser (panel.js): in the background menu. Phones have no switch: the page
+   covers the background there. The theme is the header's own button *@
+<div class="look-motion"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span aria-hidden="true">@T("Motion")</span><button type="button" class="switch" role="switch" data-look-motion aria-checked="true" aria-label="@T("Motion")"></button></div>

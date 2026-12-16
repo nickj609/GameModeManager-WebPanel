@@ -21,6 +21,7 @@ public static class PanelPermissions
         new("matchzy", "MatchZy", Flags.Config, "Manage: MatchZy's commands"),
         new("players", "Live players", Flags.Generic, "Moderate: who's on, with score and ping"),
         new("kick", "Kick", "@css/kick", "Moderate: Kick on the live players list"),
+        new("message", "Message a player", "@css/chat", "Moderate: Message on the live players list and a player's page"),
         new("chat", "Chat log", "@css/chat", "Moderate: what players said"),
         new("history", "Player history", Flags.Generic, "Moderate: everyone seen, and each player's page"),
         new("appeals", "Ban appeals", "@css/unban", "Moderate: read, accept (unban) and reject appeals"),

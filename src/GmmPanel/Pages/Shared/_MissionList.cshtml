@@ -1,0 +1,14 @@
+@model List<GmmPanel.Agents.Ranks.Mission>
+@* Missions they finished, as a short history (public profiles): icon, mission, level, points, and the day *@
+<ul class="mission-list">
+    @foreach (var m in Model)
+    {
+        <li>
+            <partial name="_MissionIcon" model="m.Icon" />
+            <b>@m.Text</b>
+            <small>@m.Level</small>
+            <span class="mission-points">@F("+{0} points", m.Reward.ToString("N0"))</span>
+            <span class="mission-when">@(m.Day is not { } day ? "" : m.Weekly ? F("Week of {0}", Format.Day(day)) : Format.Day(day))</span>
+        </li>
+    }
+</ul>

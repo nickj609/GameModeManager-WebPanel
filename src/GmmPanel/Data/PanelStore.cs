@@ -14,12 +14,16 @@ public sealed class PanelData
     public Dictionary<string, string> Permissions { get; set; } = new();   // Panel area -> admin flag, where it differs from the default (Auth/PanelPermissions.cs)
     public List<LinkEntry> Links { get; set; } = new();
     public List<MenuLink> MenuLinks { get; set; } = new();   // Text links in the header: other web panels (skins, VIP, store) or pages
+    public Dictionary<string, PageName> Pages { get; set; } = new();   // Site settings, Menu: the owner's own names and addresses for the header's pages (SitePages)
     public string MenuName { get; set; } = "";           // The header menu holding them when there are 3 or more; "" = "Community"   // Icons in the header: the community's Discord, website, store ...
     public SiteLook Site { get; set; } = new();          // How the panel looks for everyone (Site settings, panel admins)
     public Retention Retention { get; set; } = new();    // How long the panel keeps its own records (Panel page)
     public Dictionary<string, string> BackgroundNames { get; set; } = new();   // Site settings: a background file's display name in the picker
     public Dictionary<string, bool> Integrations { get; set; } = new();   // Site settings, Features: "feature:<id>" switched off (false) is hidden
     public string Rules { get; set; } = "";             // Site settings: the server rules, one per line ("## " starts a section); /rules shows them
+    public string PrivacyText { get; set; } = "";       // Site settings: the owner's own part of /privacy, above the panel's
+    public string VipPerks { get; set; } = "";          // Site settings: what VIP gives, written as the rules are; /vip shows it
+    public string VipLink { get; set; } = "";           // Where /vip's button goes: the owner's own payment page (https)
 }
 
 public sealed class AdminEntry
@@ -44,31 +48,34 @@ public sealed class SiteLook
     public string Favicon { get; set; } = "";       // data/branding/<file>: the browser tab's icon, or "" for the panel's crosshair
     public string Accent { get; set; } = "";        // #rrggbb
     public string Warn { get; set; } = "";          // #rrggbb: heads-up states (reports, notes, pauses); "" = orange
-    public string Bars { get; set; } = "";          // Header and footer
+    public string Bars { get; set; } = "";          // Header and footer, dark look
+    public string BarsLight { get; set; } = "";     // Header and footer, light look; "" = a cool light grey
+    public int BarsOpacity { get; set; } = 100;     // The header's and footer's opacity, 70 to 100 percent; below 100 they blur what's behind
+    public int PageOpacity { get; set; } = 90;      // Panel opacity: the page's panel over a background, 70 to 100 percent; below 100 it blurs what's behind
     public string Solid { get; set; } = "";         // Pages without a background; "" = the panel's colour when that's set, else the built-in
     public string Panel { get; set; } = "";         // The panel on pages with a background
     public string Page { get; set; } = "";          // Behind everything (shows round the backdrop scene's edges and while it loads)
     public string Notify { get; set; } = "";        // Pop-ups: the toasts and the bell's list; "" = charcoal
     public string Pattern { get; set; } = "dots";   // none, dots, grid, lines
-    public int PatternStrength { get; set; } = 6;    // 1 to 20 (percent)
+    public int PatternStrength { get; set; } = 4;    // 1 to 20 (percent)
     public int Radius { get; set; } = 8;            // Corner rounding, 0 to 16 px
     public string Background { get; set; } = "";   // Behind every framed page: "" = the dust in the accent colour, or "own:<file>"; each person can pick another
     public bool ServerMaps { get; set; } = true;    // A server's page shows its map's scene; off = the background above
     public bool Motion { get; set; } = true;        // The backdrop's slow drift and dust, on or off to start with; each person can switch it
     public int Dim { get; set; } = 5;               // How dark the backdrop starts, 0 to 100 percent
     public string Language { get; set; } = "";      // The default language (lang/<code>.json); "" = each browser's own
-    public string Theme { get; set; } = "dark";     // dark, light, or auto (each visitor's device); a viewer can pick their own
+    public string Theme { get; set; } = "auto";     // dark, light, or auto (each visitor's device); a viewer can pick their own
 
     public static readonly string[] Patterns = { "none", "dots", "grid", "lines" };
     public static readonly string[] Themes = { "dark", "light", "auto" };
-    public static string ThemeOf(string? theme) => Themes.Contains(theme) ? theme! : "dark";
+    public static string ThemeOf(string? theme) => Themes.Contains(theme) ? theme! : "auto";
     public static bool IsColour(string? value) => value is { Length: 7 } && value[0] == '#' && value[1..].All(Uri.IsHexDigit);
 
     // The dark look's text is light, so the colours under it must stay dark enough to read it on; the surface colours are
     // for the dark look only (light mode has its own palette). The accent is in both: light enough to see on the dark look
     // (text on it adapts: OnAccent). The heads-up colour: bright enough on dark, and not so pale that it vanishes on light
     // (light mode darkens it for words). Brightness as WCAG's relative luminance (0 to 1).
-    public const double MaxSurface = 0.06, MinAccent = 0.03, MinWarn = 0.15, MaxWarnLight = 0.75;
+    public const double MaxSurface = 0.06, MinAccent = 0.03, MinWarn = 0.15, MaxWarnLight = 0.75, MinBarLight = 0.6;
 
     public const string DefaultAccent = "#d4801a";
     // The hardest surface to read on in each theme: a row under the mouse
@@ -91,11 +98,16 @@ public sealed class SiteLook
     }
 
     // The colours that follow from the accent.
-    // Text on it: near-black or white, whichever reads better. Not #111: on a mid-bright accent neither would reach 4.5:1
-    public static string OnAccent(string accent) => Contrast(accent, "#050505") >= Contrast(accent, "#ffffff") ? "#050505" : "#ffffff";
+    // Text on it. Dark look: white down to 3:1 (bold button text; the default orange is 3.04), and dark on anything paler.
+    // Light look: dark or white, whichever reads better, as the buttons beside it have dark text. The dark is the accent's own darkest shade,
+    // as pure black looks stuck on; darker still where the accent needs it to reach 4.5:1
+    public static string OnAccent(string accent, bool light) => DarkOnAccent(accent, light) ? Shade(accent, accent, 4.5, false, 0.80) : "#ffffff";
+
+    private static bool DarkOnAccent(string accent, bool light) =>
+        Contrast(accent, "#ffffff") is var white && (light ? white <= Contrast(accent, "#050505") : white < 3);
 
     // A main button under the mouse: away from its text, so it only gets easier to read
-    public static string AccentHover(string accent) => Mix(accent, OnAccent(accent) == "#050505" ? 255 : 0, 0.18);
+    public static string AccentHover(string accent, bool light) => Mix(accent, DarkOnAccent(accent, light) ? 255 : 0, 0.18);
 
     // The colour lightened or darkened by start (0 to 1), then further until it has that contrast on the surface
     public static string Shade(string hex, string surface, double min, bool lighter, double start)
@@ -128,6 +140,7 @@ public sealed class SiteLook
             "accent" when l < MinAccent => "That accent is too dark to see on the dark panel. Pick a brighter colour.",
             "warn" when l < MinWarn => "That notifications colour is too dark to read on the dark panel. Pick a brighter colour.",
             "warn" when l > MaxWarnLight => "That notifications colour is too pale to see on the light panel. Pick a deeper colour.",
+            "barslight" when l < MinBarLight => "The light header colour must be light: its text is dark and wouldn't show. Pick a paler colour.",
             "bars" or "solid" or "panel" or "page" or "notify" when l > MaxSurface => "Header, panel, page and pop-up colours are for the dark look and must be dark: its text is light and wouldn't show on that.",
             _ => null
         };
@@ -145,7 +158,7 @@ public sealed class LinkEntry
     public static readonly string[] Icons = { "discord", "globe", "steam", "youtube", "twitch", "store", "heart", "chat", "link" };
 }
 
-// A link in the header's menu (Site settings, Menu links): another site (https://...) or one of the panel's pages (/rules)
+// A link in the header's menu (Site settings, Menu): another site (https://...) or one of the panel's pages (/rules)
 public sealed class MenuLink
 {
     public const int Max = 6;
@@ -303,7 +316,7 @@ public sealed class Retention
 }
 
 // The panel's own features the owner can switch off (Site settings, Features): off hides the page, its links and buttons;
-// what's saved (old reports, the rules) is kept. Stored as "feature:<id>" in Integrations (its old name); missing means on.
+// what's saved (old reports, the rules) is kept. Stored as "feature:<id>" in Integrations (its old name); missing means on, except OffByDefault.
 public static class Features
 {
     public static readonly (string Id, string Label, string What)[] All =
@@ -312,11 +325,18 @@ public static class Features
         ("reports", "Player reports", "Players report others; staff answer in Moderate"),
         ("appeals", "Ban appeals", "Banned players appeal; staff answer in Moderate"),
         ("rules", "Rules page", "Linked in the footer and on reports"),
-        ("playtime", "Play-time leaderboards", "Most played, This week and Newest on Stats"),
+        ("playtime", "Play-time leaderboards", "Play time and Maps on Stats"),
         ("countries", "Player countries", "A world map on server pages and Stats; never IPs"),
-        ("widget", "Status widget", "A server card and /status.json for websites")
+        ("widget", "Status widget", "A server card and /status.json for websites"),
+        ("skins", "Skins", "Players pick their own WeaponPaints skins. Valve can ban servers for it"),
+        ("store", "Store", "Players use their cs2-store credits and items. No custom models or gameplay items"),
+        ("vip", "VIP", "VIPCore's VIPs for staff, and a VIP page for players"),
+        ("ranks", "Ranks & missions", "K4-System's ranks and missions on Stats, profiles and a Missions page")
     };
 
-    public static bool On(PanelData data, string id) => !data.Integrations.TryGetValue("feature:" + id, out bool on) || on;
+    // Off until the owner turns them on
+    private static readonly HashSet<string> OffByDefault = new() { "skins", "store", "vip", "ranks" };
+
+    public static bool On(PanelData data, string id) => !data.Integrations.TryGetValue("feature:" + id, out bool on) ? !OffByDefault.Contains(id) : on;
 }
 

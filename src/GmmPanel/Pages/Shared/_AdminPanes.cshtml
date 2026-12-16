@@ -1,67 +1,39 @@
 @model ServerModel
+@inject GmmPanel.Agents.Skins SkinServers
+@inject GmmPanel.Agents.Stores StoreServers
+@inject GmmPanel.Agents.Ranks RankServers
+@inject GmmPanel.Data.PanelStore Store
 @{
     ServerView view = Model.View;
     StatusSnapshot s = view.Status!;
     bool live = view.Online;
     bool owner = Model.Access.Has(PanelPermissions.Need("plugins"));   // Load, unload and reload: @css/root by default, as css_plugins wants
-    bool cvar = Model.Access.Has(PanelPermissions.Need("server"));
     string post = $"/servers/{Uri.EscapeDataString(view.Name)}?handler=Command";
-    string disabled = live && s.Server != null && cvar ? "" : "disabled";
     const string Outdated = "This server's GameModeManager is older than the panel: update it to see this.";
 }
 @* The Admin page: the server itself, as CS2-SimpleAdmin's Server section and plugin manager offer it *@
 
-@* ---------- Server ---------- *@
+@* ---------- Server: on Overview, for those who have one ---------- *@
+@if (!Model.Access.CanManage)
+{
 <section class="pane on" data-pane="server">
     <div class="pane-head"><h1>@T("Server")</h1></div>
-    @if (s.Server == null)
-    {
-        <div class="empty">@Outdated</div>
-    }
-    else
-    {
-        <p class="note">Lasts until the server restarts or a cfg changes it.</p>
-        <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
-            <div class="row stack">
-                <span class="label">Hostname <small>The name in the server browser</small></span>
-                <input type="text" name="value" value="@s.Server.Hostname" maxlength="64" required aria-label="Hostname" @disabled>
-                <button type="submit" name="command" value="set_hostname" @disabled>Set</button>
-            </div>
-        </form>
-        @foreach (var team in new[] { (Key: "ct", Label: "CT team name", Value: s.Server.TeamCt), (Key: "t", Label: "T team name", Value: s.Server.TeamT) })
-        {
-            <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
-                <input type="hidden" name="team" value="@team.Key">
-                <div class="row stack">
-                    <span class="label">@team.Label <small>@(team.Key == "ct" ? "mp_teamname_1" : "mp_teamname_2"). Empty shows the default</small></span>
-                    <input type="text" name="value" value="@team.Value" maxlength="32" aria-label="@team.Label" placeholder="@(team.Key == "ct" ? "Counter-Terrorists" : "Terrorists")" @disabled>
-                    <button type="submit" name="command" value="set_teamname" @disabled>Set</button>
-                </div>
-            </form>
-        }
-        <div class="row">
-            <span class="label">Connect address <small>@(view.ConnectAddress == null ? "Set Panel.PublicAddress in GameModeManager.json" : s.Server.Address == null ? "Guessed; set Panel.PublicAddress if it's wrong" : "What players type after connect")</small></span>
-            @if (view.ConnectAddress != null)
-            {
-                <code class="addr">@view.ConnectAddress</code>
-                <a class="button" href="steam://connect/@view.ConnectAddress"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Connect</a>
-            }
-        </div>
-    }
+    <partial name="_ServerSettings" model="Model" />
 </section>
+}
 
 
 @* ---------- Plugins: CounterStrikeSharp's, like SimpleAdmin's plugin manager, with what GameModeManager does with each ---------- *@
 @{
-    // GameModeManager's integrations, matched to the plugin folder they belong to. The rest (not installed, or not a plugin
-    // like the Workshop addon) are listed under the plugins.
+    // GameModeManager's integrations, matched to the plugin folder they belong to. One that isn't installed is listed only
+    // when that costs something (its detail says what: no menus, no map votes)
     var folderOf = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["PanoramaMenuManager"] = "MenuManagerCore" };
     IntegrationInfo? IntegrationFor(PluginInfo plugin) => s.Integrations.FirstOrDefault(i =>
         (folderOf.GetValueOrDefault(i.Name) ?? i.Name).Equals(plugin.Name, StringComparison.OrdinalIgnoreCase)
         || i.Name.Equals(plugin.Module, StringComparison.OrdinalIgnoreCase));
-    var others = s.Integrations.Where(i => s.Plugins == null || !s.Plugins.Any(p => IntegrationFor(p) == i)).ToList();
+    var missing = s.Integrations.Where(i => !i.Found && i.Detail.Length > 0 && s.Plugins?.Any(p => IntegrationFor(p) == i) == false).ToList();
 }
-<section class="pane" data-pane="plugins">
+<section class="pane @(Model.Access.CanManage ? "on" : "")" data-pane="plugins">
     <div class="pane-head"><h1>@T("Plugins")</h1></div>
     @if (s.Plugins == null)
     {
@@ -71,7 +43,7 @@
     {
         <p class="note">@(owner ? "Lasts until the server restarts. Harmony plugins (the PMM bridges) need a full restart." : "Needs @css/root.")</p>
         <div class="scroll">
-        @foreach (PluginInfo plugin in s.Plugins.OrderBy(p => p.State switch { "loaded" => 0, "loading" => 1, "unloaded" => 2, "notloaded" => 3, _ => 4 })
+        @foreach (PluginInfo plugin in s.Plugins.OrderByDescending(p => p.Protected).ThenBy(p => p.State switch { "loaded" => 0, "loading" => 1, "unloaded" => 2, "notloaded" => 3, _ => 4 })
             .ThenBy(p => p.Module.Length > 0 ? p.Module : p.Name, StringComparer.OrdinalIgnoreCase))
         {
             bool loaded = plugin.State == "loaded";
@@ -81,33 +53,45 @@
             string Strip(string text) => site.Success ? System.Text.RegularExpressions.Regex.Replace(text.Replace(site.Value, ""), @"\s*\(\s*\)|\s{2,}", " ").Trim(' ', '·', '-', ':') : text;
             string about = Strip(plugin.Description), author = Strip(plugin.Author);
             string folder = plugin.Module.Length > 0 && plugin.Module != plugin.Name ? $"plugins/{plugin.Name}" : "";
-            <div class="row plugin-row">
+            // Only a plugin that isn't running says so, first on the line under its dimmed name
+            string state = plugin.State switch { "loaded" => "", "loading" => "Loading", "unloaded" => "Unloaded", "disabled" => "Disabled", _ => "Not loaded" };
+            <div class="row plugin-row @(loaded ? "" : "idle")">
                 <span class="label" title="@(folder.Length > 0 ? folder : null)">@(plugin.Module.Length > 0 ? plugin.Module : plugin.Name)
                     @if (plugin.Version.Length > 0) { <span class="ver">@plugin.Version</span> }
                     @if (site.Success) { <a class="plugin-site" href="@site.Value" target="_blank" rel="noopener noreferrer" title="@site.Value" aria-label="Project page"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></a> }
-                    @* Only a plugin that isn't running gets a status: a list of "Loaded" said nothing *@
-                    @switch (plugin.State)
+                    <small>@string.Join(" · ", new[] { state, author.Length > 0 ? $"by {author}" : "", about }.Where(part => part.Length > 0))</small>
+                    @* WeaponPaints: whether this server is on the Skins page. Its database login stays in its own config on the server *@
+                    @if (loaded && plugin.Name.Equals("WeaponPaints", StringComparison.OrdinalIgnoreCase)
+                        && GmmPanel.Data.Features.On(Store.Current, "skins") && SkinServers.State(Model.Admin, view.Name) is { } skins)
                     {
-                        case "loaded": break;
-                        case "loading": <span class="ind warn plugin-state">Loading</span> break;
-                        case "unloaded": <span class="ind bad plugin-state">Unloaded</span> break;
-                        case "disabled": <span class="ind off plugin-state">Disabled</span> break;
-                        default: <span class="ind off plugin-state">Not loaded</span> break;
+                        <small>
+                            @if (!skins.Ready) { <span class="plugin-bad">@T(skins.Reason ?? "Not ready")</span> }
+                            else if (skins.Differs.Count > 0) { <span class="plugin-bad">@F("Different database from: {0}", string.Join(", ", skins.Differs))</span> }
+                        </small>
                     }
-                    <small>@(author.Length > 0 ? $"by {author}" : "")@(author.Length > 0 && about.Length > 0 ? " · " : "")@about</small>
-                    @if (integration != null)
+                    @* cs2-store: whether this server's store can be used from the panel *@
+                    @if (loaded && plugin.Name.Equals("cs2-store", StringComparison.OrdinalIgnoreCase) && GmmPanel.Data.Features.On(Store.Current, "store") && StoreServers.State(view.Name) is { Ready: false } shop)
                     {
-                        <small class="gmm-uses @(loaded ? "" : "idle")" title="@(loaded && integration.Detail.Length > 0 ? integration.Detail : null)"><svg class="ic" aria-hidden="true"><use href="#i-@(loaded ? "ok" : "no")"/></svg>@(loaded ? "Used by GameModeManager" : "GameModeManager works with it once it's loaded")</small>
+                        <small class="plugin-bad">@T(shop.Reason ?? "Not ready")</small>
+                    }
+                    @* K4-System: whether this server's ranks can be read, and which servers have ranks of their own *@
+                    @if (loaded && plugin.Name.Equals("K4-System", StringComparison.OrdinalIgnoreCase) && RankServers.On && RankServers.State(view.Name) is { } ranks)
+                    {
+                        <small>
+                            @if (!ranks.Ready) { <span class="plugin-bad">@T(ranks.Reason ?? "Not ready")</span> }
+                            else if (ranks.Apart) { <text>@T("Not on the board: this server has its own")</text> }
+                        </small>
                     }
                 </span>
                 @* Bare icons in a fixed column, so every row's right edge lines up (GameModeManager's own row has none) *@
-                <span class="plugin-acts">
+                @if (owner && plugin.Protected) { <span class="plugin-fixed" title="The panel works through it">Can't be unloaded</span> }
+                <span class="plugin-acts" hidden="@plugin.Protected">
                 @if (owner && !plugin.Protected)
                 {
                     @* One form per button: a submit button named "action" sent its value twice *@
                     foreach (var (verb, label, icon, question) in loaded
                         ? new[] { ("reload", "Reload", "refresh", $"CounterStrikeSharp unloads {plugin.Name} and loads it again. Its players' state may reset."),
-                                  ("unload", "Unload", "no", $"{plugin.Name} stops until it's loaded again or the server restarts.") }
+                                  ("unload", "Unload", "no", $"{plugin.Name} stops until it's loaded again or the server restarts.{(integration != null ? " GameModeManager uses it." : "")}") }
                         : plugin.State == "disabled"
                         ? new[] { ("load", "Load", "play", $"{plugin.Name} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.") }
                         : new[] { ("load", "Load", "play", "") })
@@ -117,23 +101,17 @@
                             <input type="hidden" name="plugin" value="@plugin.Name">
                             <input type="hidden" name="action" value="@verb">
                             <button type="submit" class="plugin-act @(verb == "unload" ? "unload" : verb == "load" ? "load" : "")" title="@label" aria-label="@label @plugin.Name" @(live ? "" : "disabled")
-                                    data-confirm="@(question.Length > 0 ? question : null)" data-confirm-title="@label @plugin.Name?" data-confirm-yes="@label" data-confirm-danger="@(verb == "unload" ? "true" : null)"><svg class="ic" aria-hidden="true"><use href="#i-@icon"/></svg></button>
+                                    data-confirm="@(question.Length > 0 ? question : null)" data-confirm-facts="@(question.Length > 0 ? $"server|{T("Server")}|{ServerNames.Label(view.Name)}\nteamplayer|{T("Players")}|{view.Status?.Players}" : null)" data-confirm-title="@label @plugin.Name?" data-confirm-yes="@label" data-confirm-danger="@(verb == "unload" ? "true" : null)"><svg class="ic" aria-hidden="true"><use href="#i-@icon"/></svg></button>
                         </form>
                     }
                 }
                 </span>
             </div>
         }
-        @if (others.Count > 0)
+        @foreach (IntegrationInfo lost in missing)
         {
-            <div class="group-title">GameModeManager also works with</div>
-            @foreach (IntegrationInfo other in others)
-            {
-                <div class="row"><span class="label">@other.Name <small>@other.Detail</small></span>
-                    @if (other.Found) { <span class="found ok"><svg class="ic" aria-hidden="true"><use href="#i-ok"/></svg>Found</span> }
-                    else { <span class="found"><svg class="ic" aria-hidden="true"><use href="#i-no"/></svg>Not installed</span> }
-                </div>
-            }
+            <div class="row plugin-row idle"><span class="label">@lost.Name <small>@(char.ToUpperInvariant(lost.Detail[0]) + lost.Detail[1..])</small></span>
+                <span class="plugin-lost"><svg class="ic" aria-hidden="true"><use href="#i-no"/></svg>Not found</span></div>
         }
         </div>
     }

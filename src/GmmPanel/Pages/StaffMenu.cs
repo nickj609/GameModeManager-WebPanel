@@ -38,7 +38,7 @@ public static class StaffMenu
     };
 
     // The groups with something in them: the chosen server's, then those that cover every server. A server that never reported has no Game or Server sections to open
-    public static List<Group> Groups(PanelUser me, Access a, ServerView? view, Tickets tickets)
+    public static List<Group> Groups(PanelUser me, Access a, ServerView? view, Tickets tickets, DataSource? vips, bool several = false)
     {
         var groups = new List<Group>();
         StatusSnapshot? s = view?.Status;
@@ -55,21 +55,17 @@ public static class StaffMenu
             if (a.CanManage)
                 groups.Add(new("Game", Sections(Game, manage)));
         }
-        if (view != null && a.IsStaff)
-        {
-            // The panel's own lists cover every server; the rest are read from the chosen one
-            var lists = ModerateModel.ShownTo(a, ModerateModel.SourcesOf(view)).ToLookup(tab => tab.Lists.Any(list => list.Source == PanelLists.Id));
-            List<Group> Grouped(bool everywhere) => lists[everywhere].GroupBy(tab => everywhere && tab.Group == "Moderation" ? "" : tab.Group == "Admins" ? "Moderation" : tab.Group)
-                .Select(g => new Group(g.Key, Paired(g.ToList(), tickets), everywhere)).ToList();
-            groups.AddRange(Grouped(false));
-            groups.AddRange(Grouped(true));
-        }
-        var tools = new List<Item>();
-        if (a.IsStaff && (a.CanManage || a.CanAdminister))
-            tools.Add(new("tasks", "Tasks", "clock", "/tasks"));
-        if (me.IsPanelAdmin)
-            tools.Add(new("audit", "Audit log", "shield", "/audit"));
-        groups.Add(new("Tools", tools, true));
+        // The panel's own lists and VIPs cover every server; the rest are read from the chosen one
+        var lists = (view != null && a.IsStaff ? ModerateModel.ShownTo(a, ModerateModel.SourcesOf(view, vips)) : Enumerable.Empty<ModerateModel.Tab>()).ToLookup(tab => tab.Everywhere);
+        List<Group> Grouped(bool everywhere) => lists[everywhere]
+            .OrderBy(tab => everywhere && tab.Group == "Moderation")   // Appeals and reports are with the players who send them, last
+            .GroupBy(tab => everywhere && tab.Group == "Moderation" ? "Players" : tab.Group == "Admins" ? "Moderation" : tab.Group)
+            .Select(g => new Group(g.Key, Paired(g.ToList(), tickets), everywhere)).ToList();
+        groups.AddRange(Grouped(false));
+        // The same for all of them, with the tasks and the audit log as tabs on it (_AllServersTabs). Not for someone with one server and neither tab
+        if (several || me.IsPanelAdmin || a.CanManage || a.CanAdminister)
+            groups.Add(new("", new() { new("all", "Overview", "server", "/overview", Also: "tasks audit") }, true));
+        groups.AddRange(Grouped(true));
         return groups.Where(g => g.Items.Count > 0).ToList();
     }
 
@@ -104,8 +100,8 @@ public static class StaffMenu
         return items;
     }
 
-    // The tabs across the top of the overview and the server's own sections: what's on, then the server itself (hostname and
-    // team names, plugins, console), which is a page of its own
+    // The tabs across the top of the overview and the server's own sections: what's on with the hostname and team names,
+    // then plugins and the console, which are a page of their own. Without an overview, the hostname has a tab instead
     public static List<Item> Tabs(Access a, ServerView view)
     {
         string page = $"/servers/{Uri.EscapeDataString(view.Name)}";
@@ -115,7 +111,7 @@ public static class StaffMenu
         if (a.CanManage)
             tabs.Add(new("overview", "Overview", "list", $"{page}#overview"));
         if (a.CanAdminister)
-            tabs.AddRange(Server.Where(x => Allowed(x.Id, a, view.Status)).Select(x => new Item(x.Id, x.Label, x.Icon, $"{page}/admin#{x.Id}")));
+            tabs.AddRange(Server.Where(x => Allowed(x.Id, a, view.Status) && (x.Id != "server" || !a.CanManage)).Select(x => new Item(x.Id, x.Label, x.Icon, $"{page}/admin#{x.Id}")));
         return tabs;
     }
 

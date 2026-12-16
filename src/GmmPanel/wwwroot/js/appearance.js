@@ -1,4 +1,4 @@
-// The viewer's own theme (the account menu or the footer: _LookPicks), kept in this browser only (gmm.look). Loaded in <head>
+// The viewer's own theme (the header's button), kept in this browser only (gmm.look). Loaded in <head>
 // without defer, so it's set before the page first draws. Everything else about the look is the site's (theme.css).
 (function () {
     "use strict";
@@ -31,11 +31,18 @@
         } catch (e) { return ""; }
     }
 
-    // The viewer's pick, else the site's (Site settings, on <html data-site-theme>); "auto" follows the device
+    // The site's (Site settings, on <html data-site-theme>); "auto" follows the device
+    function site() {
+        var theme = html.getAttribute("data-site-theme") || "auto";
+        return theme === "light" || (theme === "auto" && device && device.matches) ? "light" : "dark";
+    }
+
     function apply() {
-        var wanted = pick() || html.getAttribute("data-site-theme") || "dark";
-        if (wanted === "auto") wanted = device && device.matches ? "light" : "dark";
-        html.setAttribute("data-theme", wanted === "light" ? "light" : "dark");
+        var theme = pick() || site();
+        html.setAttribute("data-theme", theme);
+        var scheme = document.querySelector('meta[name="color-scheme"]');   // "only": browsers leave our colours alone
+        if (scheme) scheme.content = "only " + theme;
+        document.dispatchEvent(new Event("gmm-theme"));
     }
 
     function save(theme) {
@@ -46,7 +53,27 @@
         apply();
     }
 
-    window.GmmLook = { pick: pick, save: save };
+    // The theme switch: the other one. Back on the site's own, it follows that (and the device) again. The new one grows
+    // out of the switch as a circle (site.css, theme-reveal); with motion off or reduced, the two just fade into each other
+    function flip(event) {
+        var next = html.getAttribute("data-theme") === "light" ? "dark" : "light";
+        var change = function () { save(next === site() ? "" : next); };
+        var from = event && event.currentTarget && event.currentTarget.getBoundingClientRect ? event.currentTarget.getBoundingClientRect() : null;
+        var calm = html.classList.contains("no-motion") || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        if (!document.startViewTransition) { change(); return; }
+        if (calm || !from) {
+            html.classList.add("theme-fade");
+            document.startViewTransition(change).finished.finally(function () { html.classList.remove("theme-fade"); });
+            return;
+        }
+        var x = from.left + from.width / 2, y = from.top + from.height / 2;
+        html.style.setProperty("--reveal-at", x + "px " + y + "px");
+        html.style.setProperty("--reveal-size", Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + "px");
+        html.classList.add("theme-flip");
+        document.startViewTransition(change).finished.finally(function () { html.classList.remove("theme-flip"); });
+    }
+
+    window.GmmLook = { flip: flip };
     apply();
     if (device) {
         if (device.addEventListener) device.addEventListener("change", apply); else if (device.addListener) device.addListener(apply);

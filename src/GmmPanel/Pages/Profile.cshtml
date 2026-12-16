@@ -5,6 +5,8 @@
     var top = Model.Servers.Select(s => s.Access).FirstOrDefault();
     int bans = Model.Active("Bans"), mutes = Model.Active("Mutes & gags"), warns = Model.Active("Warnings");
     int waiting = Model.Mine.Count(t => t.Status == "OPEN");
+    var saved = Model.Saved;
+    bool asks = Model.FeatureOn("appeals") || Model.FeatureOn("reports");
     bool tickets = Model.Mine.Count > 0 || (Model.Banned && Model.FeatureOn("appeals"));
 }
 @* My profile: who they are and their settings at the top, a line of numbers, then one section at a time (like Site
@@ -22,31 +24,63 @@
             <h1>@Model.Admin.Name@(Model.FeatureOn("countries") ? Format.Flag(Model.Country) : null)</h1>
             <div class="profile-tags">
                 @if (top != null) { <span class="role-tag @top.RoleClass">@T(top.RoleName)</span> }
-                @if (Model.DiscordName != null) { <span class="discord-tag"><svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg>@Model.DiscordName</span> }
             </div>
+            <div class="profile-id"><span class="mono" title="SteamID64">@Model.Admin.SteamId</span><button type="button" class="copy-id shown" data-copy-text="@Model.Admin.SteamId" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
             <div class="profile-buttons">
                 <a class="button small" href="https://steamcommunity.com/profiles/@Model.Admin.SteamId" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg>Steam</a>
                 <a class="button small" href="https://leetify.com/app/profile/@Model.Admin.SteamId" target="_blank" rel="noopener noreferrer" title="@T("Your CS2 rank and stats on Leetify")"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg>Leetify</a>
+                @if (Model.DiscordName != null) { <button type="button" class="button small" data-copy-text="@Model.DiscordName" title="@Model.DiscordName" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg>Discord</button> }
                 @if (Model.FeatureOn("reports") && !Model.Servers.Any(s => s.Access.IsStaff)) { <a class="button small" href="/report"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>@T("Report")</a> }
             </div>
         </div>
     </div>
     @* Their settings, side by side with who they are *@
     <div class="me-settings">
-        <form method="post" asp-page-handler="Discord" class="discord-name" id="discord">
-            <label>@T("Discord username")<input type="text" name="discord" value="@Model.DiscordName" maxlength="37" placeholder="username" autocomplete="off" spellcheck="false"></label>
-            <button type="submit">@T("Save")</button>
-            <small>@T("Shown on your profile. Empty hides it.")</small>
-        </form>
+        @if (Model.DiscordName is { } discordName)
+        {
+            @* Set: the name with Change and Remove, like the settings beside it; Change swaps in the box (panel.js, data-edit) *@
+            <form method="post" asp-page-handler="Discord" class="discord-name set" id="discord">
+                <span class="public-label">@T("Discord username")</span>
+                <span class="public-row" data-view><span>@discordName</span><button type="button" class="small" data-edit>@T("Change")</button><button type="submit" name="remove" value="true" class="small">@T("Remove")</button></span>
+                <span class="public-row" data-editor hidden><input type="text" name="discord" value="@discordName" maxlength="37" placeholder="username" autocomplete="off" spellcheck="false" aria-label="@T("Discord username")"><button type="submit" class="small">@T("Save")</button><button type="button" class="small" data-edit>@T("Cancel")</button></span>
+                <small>@T("Staff always see it. Hide it from others under Profile shows.")</small>
+            </form>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="Discord" class="discord-name" id="discord">
+                <label>@T("Discord username")<input type="text" name="discord" maxlength="37" placeholder="username" autocomplete="off" spellcheck="false"></label>
+                <button type="submit">@T("Save")</button>
+                <small>@T("Staff always see it. Hide it from others under Profile shows.")</small>
+            </form>
+        }
+        @if (Model.FeatureOn("profiles"))
+        {
         <form method="post" asp-page-handler="Public" class="public-toggle" id="public">
             <span class="public-label">@T("Public profile")</span>
             <span class="public-row">
                 <input type="hidden" name="hide" value="@(Model.ProfileHidden ? "false" : "true")">
                 <button type="submit" class="switch @(Model.ProfileHidden ? "" : "on")" role="switch" aria-checked="@(Model.ProfileHidden ? "false" : "true")" aria-label="@T("Public profile")" title="@T(Model.ProfileHidden ? "Show it" : "Hide it")"></button>
-                <span class="public-state @(Model.ProfileHidden ? "off" : "on")"><svg class="ic" aria-hidden="true"><use href="#i-@(Model.ProfileHidden ? "lock" : "globe")"/></svg>@T(Model.ProfileHidden ? "Hidden" : "Public")</span>
-                <a class="public-open" href="/u/@Model.Admin.SteamId">@T("Open")<span aria-hidden="true"> ›</span></a>
+                <span>@T(Model.ProfileHidden ? "Hidden" : "Public")</span>
+                <a class="button small" href="/u/@Model.Admin.SteamId">@T("View")</a>
             </span>
         </form>
+        }
+        @if (Model.FeatureOn("profiles") && !Model.ProfileHidden)
+        {
+            var parts = Model.ProfileParts;
+            <div class="public-toggle" id="parts">
+                <span class="public-label">@T("Profile shows")</span>
+                <span class="public-row"><span>@F("{0} of {1}", parts.Count(p => p.On), parts.Count)</span><button type="button" class="small" data-dlg="parts-dlg" aria-haspopup="dialog">@T("Change")</button></span>
+            </div>
+            <dialog class="dlg ticket-dlg" id="parts-dlg" aria-labelledby="parts-dlg-title">
+                <div class="dlg-head"><span id="parts-dlg-title">@T("Profile shows")</span></div>
+                <form method="post" asp-page-handler="Parts" class="parts-form">
+                    @foreach (var (id, label, on) in parts) { <label class="check"><input type="checkbox" name="show" value="@id" checked="@on">@T(label)</label> }
+                    <div class="details-links dlg-actions"><button type="button" class="small" data-dlg-close>@T("Cancel")</button><button type="submit" class="small primary">@T("Save")</button></div>
+                </form>
+            </dialog>
+        }
         @if (Model.FeatureOn("profiles") && Model.BackgroundChoices is { Count: > 0 } choices)
         {
             var picked = Model.Background;
@@ -77,20 +111,30 @@
 
 @* The numbers at a glance; a sanction in force gets the red stripe, something waiting the heads-up one *@
 <div class="stat-tiles me-tiles">
-    <div class="stat-tile"><small>@T("Played")</small><b>@Format.Hours(Model.Played)</b></div>
-    <div class="stat-tile"><small>@T("This week")</small><b>@Format.Hours(Model.PlayedThisWeek)</b></div>
+    <partial name="_VipTiles" model="Model.MyVips" />
+    <div class="stat-tile"><small>@T("Played")</small><b>@Format.Hours(Model.Played)</b><partial name="_BoardPlace" model="@((Model.PlacePlayed, "played"))" /></div>
+    <div class="stat-tile"><small>@T("This week")</small><b>@Format.Hours(Model.PlayedThisWeek)</b><partial name="_BoardPlace" model="@((Model.PlaceWeek, "week"))" /></div>
     @if (Model.Sections.Any())
     {
         <div class="stat-tile @(bans > 0 ? "bad" : "")"><small>@T("Active bans")</small><b>@bans</b></div>
         <div class="stat-tile @(mutes > 0 ? "bad" : "")"><small>@T("Active mutes")</small><b>@mutes</b></div>
         <div class="stat-tile @(warns > 0 ? "warn" : "")"><small>@T("Warnings")</small><b>@warns</b></div>
     }
-    <div class="stat-tile @(waiting > 0 ? "warn" : "")"><small>@T("Awaiting answer")</small><b>@waiting</b></div>
+    @if (asks || waiting > 0) { <div class="stat-tile @(waiting > 0 ? "warn" : "")"><small>@T("Awaiting answer")</small><b>@waiting</b></div> }
 </div>
+<partial name="_RankBar" model="Model.MyRank!" />
 
 <div class="tab-body me-body" data-tabkey="gmm.tab.me">
     <div class="manage">
         <nav class="rail" aria-label="Sections">
+            @if (Model.MyMissions != null)
+            {
+                <button type="button" class="rail-item" data-tab="missions"><svg class="ic"><use href="#i-check"/></svg><span>@T("Missions")</span><u>&rsaquo;</u></button>
+            }
+            @if (saved.Count > 0)
+            {
+                <button type="button" class="rail-item" data-tab="loadouts"><svg class="ic"><use href="#i-crosshair"/></svg><span>@T("Loadouts")</span><u>&rsaquo;</u></button>
+            }
             <button type="button" class="rail-item" data-tab="access"><svg class="ic"><use href="#i-shield"/></svg><span>@T("Server roles")</span><u>&rsaquo;</u></button>
             @foreach (var (label, _) in Model.Sections)
             {
@@ -104,6 +148,20 @@
             }
         </nav>
         <div class="panes">
+            @if (Model.MyMissions != null)
+            {
+                <section class="pane" data-pane="missions">
+                    <div class="pane-head"><h2>@T("Missions")</h2></div>
+                    <partial name="_Missions" model="@((Model.MyRank!.Streak, Model.MyMissions))" />
+                </section>
+            }
+            @if (saved.Count > 0)
+            {
+                <section class="pane" data-pane="loadouts">
+                    <div class="pane-head"><h2>@T("Loadouts")</h2></div>
+                    <partial name="_LoadoutCards" model="@((Model.Admin.SteamId, saved, (string?)null))" />
+                </section>
+            }
             <section class="pane" data-pane="access">
                 <div class="pane-head"><h2>@T("Server roles")</h2></div>
                 @if (Model.Servers.Count == 0)
@@ -169,38 +227,31 @@
                             <span class="ind @ind">@state</span>
                         </button>
                         <dialog class="dlg details-dlg ticket-dlg" id="tdlg-@t.Id" aria-labelledby="tdlg-@t.Id-title">
-                            <div class="dlg-head details-head"><span id="tdlg-@t.Id-title">@title</span><span class="ind @ind">@state</span></div>
+                            <div class="dlg-head ticket-head">
+                                <span id="tdlg-@t.Id-title">@title</span><span class="ind @ind">@state</span>
+                                <small>@(t.Server.Length > 0 ? Label(t.Server) + " · " : "")@Format.Time(t.Created)</small>
+                            </div>
                             <div class="ticket-scroll">
-                                <dl class="details-list">
-                                    <dt>@T("Sent")</dt><dd>@Format.Time(t.Created)</dd>
-                                    @if (t.Kind != "appeal") { <dt>@T("Player")</dt><dd>@(t.TargetName.Length > 0 ? t.TargetName : t.TargetSteamId) <small class="mono muted">@t.TargetSteamId</small></dd> }
-                                    @if (t.Server.Length > 0) { <dt>@T("Server")</dt><dd>@t.Server</dd> }
-                                    <dt>@T("Answered")</dt><dd>@(t.HandledAt != null ? Format.Time(t.HandledAt.Value) : T("Not yet"))</dd>
-                                </dl>
-                                <div class="ticket-section">
-                                    <div class="group-title">@T(t.Kind == "appeal" ? "Appeal details" : "Report details")</div>
-                                    <blockquote class="ticket-text">@t.Text</blockquote>
-                                </div>
-                                <div class="ticket-section">
-                                    <div class="group-title">@T("Replies")@if (thread.Count > 0) { <small>@thread.Count</small> }</div>
-                                    @if (thread.Count == 0)
-                                    {
-                                        <p class="ticket-empty">@T(t.Status == "OPEN" ? "No replies yet. Staff answer here." : "No replies.")</p>
-                                    }
+                                <div class="thread">
+                                    <partial name="_Message" model="@(new Message(t.SteamId, T("You"), t.Created, t.Text))" />
                                     @foreach (var c in thread)
                                     {
-                                        bool mine = c.SteamId == t.SteamId;
-                                        <div class="ticket-reply @(mine ? "mine" : "")">
-                                            <div class="ticket-reply-head"><b>@(mine ? T("You") : T("Staff"))</b><span class="time">@Format.Ago(c.At)</span></div>
-                                            <div class="note-text">@c.Text</div>
-                                        </div>
+                                        bool mine = c.SteamId == t.SteamId;   // Staff answer as "Staff": never who
+                                        <partial name="_Message" model="@(new Message(mine ? c.SteamId : null, mine ? T("You") : T("Staff"), c.At, c.Text))" />
                                     }
-                                    @if (t.Status == "OPEN")
+                                    @if (t.Status != "OPEN")
                                     {
-                                        <form method="post" asp-page-handler="Reply" class="ticket-reply-form">
+                                        <div class="msg-event"><span class="ind @ind">@state</span><span class="time" title="@(t.HandledAt is { } handled ? Format.Time(handled) : "")">@Format.Ago(t.HandledAt)</span></div>
+                                    }
+                                    else
+                                    {
+                                        <form method="post" asp-page-handler="Reply" class="msg compose">
                                             <input type="hidden" name="id" value="@t.Id">
-                                            <textarea name="text" rows="3" maxlength="@Tickets.MaxComment" minlength="2" required aria-label="@T("Reply")" placeholder="@T("Add something staff should know")"></textarea>
-                                            <div class="comment-foot"><small>@T("Staff see your reply here.")</small><button type="submit" class="small primary">@T("Send reply")</button></div>
+                                            <partial name="_Face" model="@((t.SteamId, T("You")))" />
+                                            <div class="msg-box">
+                                                <textarea name="text" rows="3" maxlength="@Tickets.MaxComment" minlength="2" required aria-label="@T("Reply")" placeholder="@T("Add something staff should know")"></textarea>
+                                                <div class="compose-foot"><small>@T("Staff see your reply here.")</small><button type="submit" class="small primary">@T("Send reply")</button></div>
+                                            </div>
                                         </form>
                                     }
                                 </div>

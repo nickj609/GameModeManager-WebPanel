@@ -1,13 +1,13 @@
 @page "/report"
 @model ReportModel
 @{
-    ViewData["Title"] = "Report a player";
+    ViewData["Title"] = SitePages.Title("report", "Report a player");
     ViewData["Narrow"] = true;
 }
 <div class="page-title">
     <div class="eyebrow">@T("Report a player")</div>
-    <h1>@T("Report a player")</h1>
-    <p>@T("Cheating, abuse, griefing: tell the staff what happened. You'll see their answer on My profile.") <a href="/profile#tickets">@T("My profile")</a></p>
+    <h1>@SitePages.Title("report", T("Report a player"))</h1>
+    <p>@SitePages.About("report", T("Cheating, abuse, griefing: tell the staff what happened. You'll see their answer on My profile.")) <a href="/profile#tickets">@T("My profile")</a></p>
 </div>
 @if (Model.Problem != null)
 {

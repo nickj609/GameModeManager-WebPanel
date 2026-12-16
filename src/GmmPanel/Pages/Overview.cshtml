@@ -1,0 +1,11 @@
+@page "/overview"
+@model OverviewModel
+@{
+    ViewData["Title"] = "All servers";
+    ViewData["Staff"] = true;
+    ViewData["StaffItem"] = "all";
+}
+<partial name="_AllServersTabs" model="@("all")" />
+<div hx-get="/overview?handler=Live" hx-trigger="every 10s" hx-swap="innerHTML" translate="no">
+    <partial name="_Overview" model="Model.All" />
+</div>

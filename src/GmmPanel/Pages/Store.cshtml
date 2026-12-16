@@ -1,0 +1,100 @@
+@page "/store"
+@model StoreModel
+@{
+    ViewData["Title"] = SitePages.Title("store", "Store");
+    // The confirm's sum (panel.js): a line each, the last one is the total
+    string Receipt(string what, long change) => string.Join("\n", $"{T("Your balance")}|{Amount(Model.Credits)}", $"{what}|{(change < 0 ? "−" : "+")}{Amount(Math.Abs(change))}", $"{T("New balance")}|{Amount(Model.Credits + change)}");
+    string Amount(long credits) => credits.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+}
+<div class="page-title store-title">
+    <h1>@SitePages.Title("store", T("Store"))</h1>
+    @if (Model.Loaded) { <p class="store-credits"><svg class="ic coin" aria-hidden="true"><use href="#i-coin"/></svg><b>@Amount(Model.Credits)</b> @T("credits")</p> }
+</div>
+@if (SitePages.About("store") is { Length: > 0 } intro) { <p class="page-about">@intro</p> }
+@if (Model.Sent != null) { <div class="banner ok" role="status"><svg class="ic" aria-hidden="true"><use href="#i-ok"/></svg><span>@T(Model.Sent)</span></div> }
+@if (Model.Problem != null) { <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T(Model.Problem)</span></div> }
+@if (Model.Servers.Count > 1)
+{
+    @* Servers with a store of their own *@
+    <nav class="choices" aria-label="@T("Servers")">
+        @foreach (string server in Model.Servers)
+        {
+            <a href="/store?server=@Uri.EscapeDataString(server)" class="@(server == Model.Server ? "on" : null)" aria-current="@(server == Model.Server ? "page" : null)">@Label(server)</a>
+        }
+    </nav>
+}
+@if (Model.Servers.Count == 0)
+{
+    <p class="empty">@T("No connected server has a store right now.")</p>
+}
+else if (Model.Loaded)
+{
+    @if (!Model.Here) { <p class="note">@T("Join a server to buy, equip or sell.") <a href="/">@T("Servers")</a></p> }
+    var tabs = new[] { ((string?)null, T("All")) }.Concat(Model.Categories.Select(c => ((string?)c, c))).Append((StoreModel.Own, T("My items"))).ToList();
+    <nav class="page-tabs pick-tabs" aria-label="@T("Store")">
+        @foreach (var (id, label) in tabs)
+        {
+            <a class="tab @(id == Model.Category ? "on" : null)" href="@Model.Link(id)" aria-current="@(id == Model.Category ? "page" : null)">@label</a>
+        }
+    </nav>
+    @* The same on phones, where a row of tabs would run off the side *@
+    <form method="get" action="/store" class="tab-pick">
+        @if (Model.Servers.Count > 1) { <input type="hidden" name="server" value="@Model.Server"> }
+        <select name="show" aria-label="@T("Store")" autocomplete="off" data-autosubmit>
+            @foreach (var (id, label) in tabs) { <option value="@id" selected="@(id == Model.Category)">@label</option> }
+        </select>
+    </form>
+    @if (Model.Shown.Count == 0) { <p class="empty">@(Model.Category == StoreModel.Own ? T("Nothing here yet.") : T("Nothing for sale right now."))</p> }
+    int n = 0;
+    @* Everything: a shelf for each category when they'd fill one (3 items on average). Otherwise one shelf *@
+    @foreach (var shelf in Model.Category == null && Model.Shown.Count() >= 3 * Model.Shown.Select(i => i.Category).Distinct().Count() ? Model.Shown.GroupBy(i => i.Category) : Model.Shown.GroupBy(_ => ""))
+    {
+        @if (shelf.Key.Length > 0) { <h2 class="shelf"><a href="@Model.Link(shelf.Key)">@shelf.Key</a></h2> }
+        <ul class="goods">
+            @foreach (var item in shelf)
+            {
+                bool has = item.Owned.Length > 0;
+                bool locked = !has && item.VipOnly && Model.Vip == false && !Model.Staff;
+                string[] about = new[] { T(StoreModel.TypeName(item.Type)), item.Team, item.Until is { } until ? F("Ends {0}", Format.In(until)) : !has && item.Lasts > 0 ? StoreModel.Lasts(item.Lasts) : "" };
+                <li class="good @(item.On ? "on" : null)">
+                    <div class="good-stage">
+                        <partial name="_StorePreview" model="@((item, Model.Admin.Name, $"g{n++}"))" />
+                        @if (item.On) { <span class="good-flag on">@T("Equipped")</span> }
+                        @if (item.VipOnly && !Model.Staff) { <span class="good-flag vip">@T("VIP")</span> }
+                    </div>
+                    <div class="good-info">
+                        <b>@item.Name</b>
+                        <small>@string.Join(" · ", about.Where(x => x.Length > 0))</small>
+                        <span class="good-price">
+                            @if (has) { <text>@(item.Owned == "free" ? T("Free for you") : T("Yours"))</text> }
+                            else if (item.Price > 0) { <svg class="ic coin" role="img" aria-label="@T("credits")"><use href="#i-coin"/></svg><strong>@Amount(item.Price)</strong> }
+                            else { <strong>@T("Free")</strong> }
+                        </span>
+                        <form method="post" action="/store" asp-antiforgery="true">
+                            <input type="hidden" name="server" value="@Model.Server">
+                            <input type="hidden" name="item" value="@item.Id">
+                            <input type="hidden" name="show" value="@Model.Category">
+                            @if (has && Model.Here)
+                            {
+                                <button type="submit" name="act" value="@(item.On ? "unequip" : "equip")" class="@(item.On ? null : "primary")">@(item.On ? T("Unequip") : T("Equip"))</button>
+                                @if (item.Sell is { } back)
+                                {
+                                    <button type="submit" name="act" value="sell" data-confirm="" data-receipt="@Receipt(T("Sale price"), back)" data-confirm-title="@F("Sell {0}?", item.Name)" data-confirm-yes="@T("Sell")" data-confirm-danger="true">@T("Sell")</button>
+                                }
+                            }
+                            else if (locked)
+                            {
+                                @if (Model.VipPage) { <a class="button" href="/vip">@T("Get VIP")</a> }
+                                else { <span class="muted">@T("VIPs only")</span> }
+                            }
+                            else if (!has && Model.Here)
+                            {
+                                <button type="submit" name="act" value="buy" class="primary" disabled="@(item.Price > Model.Credits)" title="@(item.Price > Model.Credits ? T("You don't have enough credits.") : null)" data-confirm="" data-receipt="@Receipt(T("Price"), -item.Price)" data-confirm-title="@F("Buy {0}?", item.Name)" data-confirm-yes="@T("Buy")">@T("Buy")</button>
+                            }
+                        </form>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+}

@@ -1,0 +1,13 @@
+@model (string? Name, string? Number)
+@inject GmmPanel.Data.RankPictures Emblems
+@* A rank's emblem and name (Ranks board, both profiles); chevrons stand in until tools/GameArt has fetched the emblems *@
+@{
+    bool known = int.TryParse(Model.Number, out int number);
+    string? picture = known ? Emblems.UrlFor(number) : null;
+    int chevrons = Math.Clamp((number + 5) / 6, 1, 4);
+}
+<span class="rank">
+    @if (picture != null) { <img src="@picture" alt="" loading="lazy"> }
+    else if (known && number > 0) { <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">@for (int i = 0; i < chevrons; i++) { <path d="M5 @(14.5 + (chevrons - 1) * 2.5 - i * 5)l7-5 7 5"/> }</svg> }
+    <span>@Model.Name</span>
+</span>

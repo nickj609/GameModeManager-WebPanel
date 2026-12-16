@@ -39,6 +39,10 @@ builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<AccessService>();
 builder.Services.AddSingleton<SetupState>();
 builder.Services.AddSingleton<PublicData>();
+builder.Services.AddSingleton<Skins>();
+builder.Services.AddSingleton<Stores>();
+builder.Services.AddSingleton<Vips>();
+builder.Services.AddSingleton<Ranks>();
 builder.Services.AddHttpClient<SteamProfile>();
 builder.Services.AddSingleton<History>();
 builder.Services.AddSingleton<Tickets>();
@@ -52,7 +56,10 @@ builder.Services.AddSingleton<DataCleanup>();
 builder.Services.AddHostedService(services => services.GetRequiredService<DataCleanup>());
 builder.Services.AddSingleton<PanelLists>();
 builder.Services.AddSingleton<MapPictures>();
+builder.Services.AddSingleton<RankPictures>();
+builder.Services.AddSingleton<MissionIcons>();
 builder.Services.AddSingleton<UserPrefs>();
+builder.Services.AddSingleton<Loadouts>();
 builder.Services.AddSingleton<SiteTheme>();
 builder.Services.AddHttpClient("discord", client => client.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddSingleton(services => new Discord(store, services.GetRequiredService<IHttpClientFactory>().CreateClient("discord"), services.GetRequiredService<ILogger<Discord>>(), services));
@@ -175,11 +182,12 @@ builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(o
 
 builder.Services.AddRazorPages(options =>
 {
-    foreach (string page in new[] { "/SignIn", "/Denied", "/Error", "/Setup", "/Index", "/Bans", "/Stats", "/ServerInfo", "/Search", "/Privacy", "/Widget", "/Rules", "/PublicProfile" })
+    foreach (string page in new[] { "/SignIn", "/Denied", "/Error", "/Setup", "/Index", "/Bans", "/Stats", "/ServerInfo", "/Search", "/Privacy", "/Widget", "/Rules", "/Vip", "/Missions", "/PublicProfile", "/PublicLoadout" })
         options.Conventions.AllowAnonymousToPage(page);
     options.Conventions.AuthorizeFolder("/Audit", "paneladmin");
     options.Conventions.AuthorizePage("/Site", "paneladmin");
     options.Conventions.AuthorizePage("/Tasks");
+    options.Conventions.AuthorizePage("/Overview");
 });
 
 builder.Services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(180));
@@ -211,6 +219,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseExceptionHandler("/Error");
 app.UseStatusCodePagesWithReExecute("/Error", "?code={0}");
+app.Use(GmmPanel.Data.SitePages.Route);
 app.Use(SecurityHeaders.Add);
 
 // The page files are inside the executable, so one file is the whole panel
@@ -283,10 +292,6 @@ app.Map("/agent", (HttpContext context, AgentHub hub) => hub.HandleAsync(context
 // The old All servers page: now the main page. Its search and order still apply
 app.MapGet("/servers", (HttpContext context) => Results.LocalRedirect("/" + context.Request.QueryString)).AllowAnonymous();
 
-// The old Bans page: now a part of Stats. Its list (?show=mutes) and search still apply
-app.MapGet("/bans", (HttpContext context) => Results.LocalRedirect("/stats" + (context.Request.Query.ContainsKey("show")
-    ? context.Request.QueryString : context.Request.QueryString.Add("show", "bans")))).AllowAnonymous();
-
 app.MapGet("/appearance", () => Results.LocalRedirect("/")).AllowAnonymous();   // Its theme and motion are in the account menu now
 
 app.MapGet("/healthz", () => Results.Text("ok")).AllowAnonymous();
@@ -351,6 +356,18 @@ app.MapGet("/maps/{name}", (string name, MapPictures maps, HttpContext context) 
     context.Response.Headers.CacheControl = "public, max-age=86400";
     return Results.File(file.Value.Path, file.Value.Type);
 }).AllowAnonymous().RequireRateLimiting("files");
+
+app.MapGet("/ranks/{name}", (string name, RankPictures ranks, HttpContext context) => Art(ranks.Find(name), context)).AllowAnonymous().RequireRateLimiting("files");
+app.MapGet("/icons/{name}", (string name, MissionIcons icons, HttpContext context) => Art(icons.Find(name), context)).AllowAnonymous().RequireRateLimiting("files");
+
+static IResult Art((string Path, string Type)? file, HttpContext context)
+{
+    if (file == null)
+        return Results.NotFound();
+    context.Response.Headers.CacheControl = "public, max-age=86400";
+    context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'; sandbox";   // An SVG opened on its own runs nothing
+    return Results.File(file.Value.Path, file.Value.Type);
+}
 
 app.MapGet("/media/{name}", (string name, Backgrounds backgrounds, HttpContext context) =>
 {

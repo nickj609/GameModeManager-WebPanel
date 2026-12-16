@@ -1,0 +1,8 @@
+@model AllServers
+@if (Model.Servers.Count == 0) { <div class="empty">@T("No servers yet.")</div> }
+<div class="server-grid">
+    @foreach (var (view, href) in Model.Servers)
+    {
+        <a class="server-bar" href="@href"><partial name="_ServerCard" model="(view, false)" /></a>
+    }
+</div>

@@ -1,5 +1,6 @@
 using GmmPanel.Agents;
 using GmmPanel.Auth;
+using GmmPanel.Commands;
 using GmmPanel.Pages;
 using GmmPanel.Protocol;
 
@@ -39,11 +40,15 @@ public sealed class PanelLists
             {
                 Id = "reports", Label = "Reports", Search = true, Flag = PanelPermissions.Need("reports"), Filters = new() { "open", "all" }
             },
-            // Everyone on every server now (from their rosters), with Kick sent to the row's server
+            // Everyone on every server now (from their rosters), with Kick and Message sent to the row's server
             new DataList
             {
                 Id = "online", Label = "Who's on", Search = true, Flag = PanelPermissions.Need("players"),
-                Actions = new() { new DataAction { Id = "kick", Label = "Kick", Row = true, Flag = PanelPermissions.Need("kick"), Fields = new() { "steamid", "where" } } }
+                Actions = new()
+                {
+                    new DataAction { Id = "message", Label = "Message", Row = true, Flag = PanelPermissions.Need("message"), Fields = new() { "steamid", "where", "text" }, When = new() { ["message"] = "yes" } },
+                    new DataAction { Id = "kick", Label = "Kick", Row = true, Flag = PanelPermissions.Need("kick"), Fields = new() { "steamid", "where" } }
+                }
             },
             new DataList { Id = "chat", Label = "Chat log", Search = true, Flag = PanelPermissions.Need("chat") },
             new DataList { Id = "seen", Label = "Player history", Search = true, Flag = PanelPermissions.Need("history") }
@@ -161,6 +166,7 @@ public sealed class PanelLists
                 ["name"] = x.Player.Name,
                 ["steamid"] = x.Player.SteamId,
                 ["where"] = x.Server,
+                ["message"] = CommandCatalog.CanMessage(_registry.Find(x.Server)) ? "yes" : "no",   // Not a column: whether Message shows
                 ["team"] = x.Player.Team,
                 ["for"] = x.Since is { } since ? Format.Span(now - since) : ""
             }).ToList(),

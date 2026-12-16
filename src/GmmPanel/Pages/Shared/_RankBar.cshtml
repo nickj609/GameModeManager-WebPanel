@@ -1,0 +1,18 @@
+@model GmmPanel.Agents.Ranks.Standing
+@* A player's rank across the page, under their number tiles, labelled like them: the emblem, the place, and how far the next rank is (both profiles) *@
+@if (Model != null)
+{
+    static int Number(string? text) => int.TryParse(text, System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture, out int number) ? number : 0;
+    int points = Number(Model.Points), goal = points + Number(Model.ToGo);
+    <div class="stat-tile rank-bar">
+        <div class="rank-name"><small>@T("Rank")</small><partial name="_Rank" model="@((Model.Rank, Model.Number))" /></div>
+        <div class="rank-points">
+            <span><b>@F("{0} points", Model.Points)</b> <small>#@Model.Place</small></span>
+            @if (Model.Next != null)
+            {
+                <progress value="@points" max="@goal" aria-label="@Model.Next"></progress>
+                <small>@F("{0} to {1}", Model.ToGo, Model.Next)</small>
+            }
+        </div>
+    </div>
+}

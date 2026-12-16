@@ -5,12 +5,14 @@ Everything here ships inside the panel's executable and Docker image. Each licen
 | What | Where | Licence |
 | --- | --- | --- |
 | htmx 2.0.4 | `wwwroot/js/htmx-2.0.4.min.js` | BSD Zero Clause (0BSD), https://github.com/bigskysoftware/htmx |
+| three.js 0.185.0, with its OrbitControls, GLTFLoader and RoomEnvironment (imports changed to local paths) | `wwwroot/js/three/*` | MIT, `wwwroot/js/three/LICENSE.txt`, https://github.com/mrdoob/three.js |
 | Barlow and Barlow Condensed (Jeremy Tribby) | `wwwroot/fonts/*.woff2` | SIL Open Font License 1.1, `wwwroot/fonts/OFL.txt` |
 | Phosphor Icons 2.1.1, fill weight | `Pages/Shared/_Icons.cshtml` | MIT, Copyright (c) 2023 Phosphor Icons, https://github.com/phosphor-icons/core |
 | AspNet.Security.OpenId.Steam (aspnet-contrib) | NuGet | Apache 2.0 |
 | AngleSharp | NuGet | MIT |
 | World map: Natural Earth 1:110m countries, as one SVG shape per country | `wwwroot/img/world.svg` | Public domain, https://www.naturalearthdata.com |
 | Country flags: flag-icons 7.2.3 (Panayiotis Lipiridis), the 4:3 flags | `wwwroot/img/flags/*.svg` | MIT, `wwwroot/img/flags/LICENSE.txt`, https://github.com/lipis/flag-icons |
+| The Store's chicken: Fluent Emoji's rooster, flat (Microsoft) | `wwwroot/img/goods/chicken.svg` | MIT, `wwwroot/img/goods/LICENSE.txt`, https://github.com/microsoft/fluentui-emoji |
 
 Player countries come from GameModeManager, which looks them up on the game server in DB-IP's free "IP to Country Lite"
 database (CC BY 4.0, https://db-ip.com); the panel shows the credit "IP geolocation by DB-IP" under the map, as that
@@ -20,7 +22,7 @@ The panel's executable and image carry no Counter-Strike 2 files. The icons carr
 menu uses (crosshair, random, trophy, check, timer, fast, refresh, star) so sections match, but they're Phosphor's
 drawings, not Valve's. The logo's crosshair is drawn from the owner's crosshair settings, not taken from the game.
 
-CS2's map screenshots can be shown as backgrounds and map pictures, but they come from the owner's own installed game: `tools/GameArt`
+CS2's map screenshots, rank emblems and mission icons can be shown, but they come from the owner's own installed game: `tools/GameArt`
 copies them into the panel's data folder (not into git or a release). The tool itself uses these libraries; they're
 built into the tool only, not the panel:
 
@@ -28,6 +30,15 @@ built into the tool only, not the panel:
 | --- | --- | --- |
 | ValveResourceFormat 20.1 (and ValvePak, ValveKeyValue), SteamDatabase | NuGet, `tools/GameArt` | MIT, https://github.com/ValveResourceFormat/ValveResourceFormat |
 | SkiaSharp (Microsoft) | NuGet, `tools/GameArt` | MIT |
+| Svg.Skia (Wiesław Šoltés) | NuGet, `tools/GameArt` | MIT |
+
+The Skins page shows pictures from [cs2-WeaponPaints](https://github.com/Nereziel/cs2-WeaponPaints) and 3D models from
+[CS2-WeaponPaints-Website](https://github.com/LielXD/CS2-WeaponPaints-Website). The viewer's browser loads them from GitHub; the
+panel carries only a list of which exist (`Data/skins3d.json`, made by `tools/skins3d.py`). The artwork is Valve's.
+Each finish's wear range (`Data/skinfloats.json`, made by `tools/skinfloats.ps1`) comes from
+[ByMykel's CSGO-API](https://github.com/ByMykel/CSGO-API) (MIT).
+The wear in 3D uses CS2's own wear inputs (`wwwroot/skins3d/wear`: each weapon's wear mask, the shared wear and grunge
+textures, made by `tools/wearmasks.ps1` from the game with [Source 2 Viewer](https://s2v.app)). They are Valve's.
 
 ## Phosphor Icons licence
 

@@ -4,10 +4,10 @@
 # Who Can Do What
 | Who | How they get it | What they see |
 | --- | --- | --- |
-| **Visitors** | Not signed in | The servers, who's on, the graphs, Stats (with bans and mutes), Rules and public profiles (each one only if its [feature](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#features) is on). |
-| **Players** | Signed in through Steam, with no admin flags | Also My profile: their bans, mutes and warnings, and their own appeals and reports. |
-| **VIPs** | `@css/vip` (or only `@css/reservation`) | The same as players, with a VIP tag. These flags are perks, not staff powers. |
-| **Staff** | Any other admin flag on a server | **Admin** in the header. Its sidebar has the server picked at the top (its overview, game and moderation), then what covers all servers (appeals, reports, players and tools), limited to what their flags allow. Reports, the chat log, who's on and player history show only the servers they have flags on. |
+| **Visitors** | Not signed in | The servers, who's on, the graphs, Stats, Bans, Missions, Rules and public profiles (each one only if its [feature](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#features) is on). |
+| **Players** | Signed in through Steam, with no admin flags | Also My profile: their bans, mutes and warnings, and their own appeals and reports. Skins and Store are theirs to use when those features are on. |
+| **VIPs** | VIPCore (with the VIP feature on), or `@css/vip` (or only `@css/reservation`) | The same as players, with a VIP tag. These flags are perks, not staff powers. |
+| **Staff** | Any other admin flag on a server | **Admin** in the header. Its sidebar has the server picked at the top (its overview, game and moderation), then what covers all servers (their overview, with tabs for tasks and the audit log, and players, appeals and reports), limited to what their flags allow. Reports, the chat log, who's on and player history show only the servers they have flags on. |
 | **Panel admins** | Listed under **Site settings → Panel admins** | Everything, on every server, including Site settings and the audit log. |
 
 Anyone who can read a list in Admin can also export it (CSV or JSON, up to 2,000 rows); each export is in the audit log.
@@ -21,15 +21,16 @@ A panel admin can be limited to some servers (**Site settings → Panel admins �
 
 | Part | Default flag | Where |
 | --- | --- | --- |
-| Maps, modes and votes | `@css/changemap` | Admin: Maps and Modes; Random map on Overview |
+| Maps, modes and votes | `@css/changemap` | Admin: Maps and Modes |
 | Warmup | `@css/cvar` | Admin: Overview, to start, schedule and end warmups |
 | Rotation | `@css/cvar` | Admin: Rotation, for maps, modes and RTV |
-| Hostname and team names | `@css/cvar` | Admin: Overview's Server tab |
+| Hostname and team names | `@css/cvar` | Admin: Overview |
 | Load, unload and reload plugins | `@css/root` | Admin: the buttons on Overview's Plugins tab |
 | Console | `@css/rcon` | Admin: Overview's Console tab |
 | MatchZy | `@css/config` | Admin: MatchZy |
 | Live players | `@css/generic` | Admin: Who's on, with score and ping |
 | Kick | `@css/kick` | Admin: Kick on Who's on |
+| Message a player | `@css/chat` | Admin: Message on Who's on and a player's page, with CS2-SimpleAdmin |
 | Chat log | `@css/chat` | Admin: Chat log |
 | Player history | `@css/generic` | Admin: Player history, and each player's page |
 | Ban appeals | `@css/unban` | Admin: Appeals & reports, to read, accept (unban) and reject appeals |
@@ -42,3 +43,4 @@ Some flags aren't in Permissions, because the server decides them, the same as i
 - **Settings and actions:** each cfg's `// permission:` header, else `@css/cvar`. See GameModeManager's [FAQ](https://github.com/nickj609/GameModeManager/wiki/FAQ-(Frequently-Asked-Questions)).
 - **Rounds:** GameModeManager's rounds flag.
 - **CS2-SimpleAdmin:** its own command flags. Ban `@css/ban`, unban `@css/unban`, mute and gag `@css/chat`, warn `@css/kick`, and admins and groups `@css/root`.
+- **VIPCore:** its VIPs need `@css/root`.

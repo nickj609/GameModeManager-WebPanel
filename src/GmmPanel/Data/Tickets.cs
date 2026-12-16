@@ -170,7 +170,7 @@ public sealed class Tickets
 
     // allow: the servers whose reports the viewer may answer (null: all)
     // Answering one report can close the player's other open ones with it (the same answer, noted as such)
-    public int CloseOthers(string targetSteamId, string exceptId, string by, string note, Func<string, bool>? allow)
+    public int CloseOthers(string targetSteamId, string exceptId, string by, string bySteamId, string note, Func<string, bool>? allow)
     {
         lock (_lock)
         {
@@ -180,7 +180,7 @@ public sealed class Tickets
                 t.Status = "CLOSED";
                 t.HandledBy = by;
                 t.HandledAt = DateTimeOffset.UtcNow;
-                t.Comments.Add(new Comment(by, "", DateTimeOffset.UtcNow, note, false));
+                t.Comments.Add(new Comment(by, bySteamId, DateTimeOffset.UtcNow, note, false));
             }
             if (others.Count > 0)
                 Save();

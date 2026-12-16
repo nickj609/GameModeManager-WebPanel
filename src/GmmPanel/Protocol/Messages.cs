@@ -191,10 +191,11 @@ public sealed class PluginInfo
 // One plugin whose data the agent reads through that plugin's own database connection
 public sealed class DataSource
 {
-    public string Id { get; set; } = "";              // server, simpleadmin
+    public string Id { get; set; } = "";              // server, simpleadmin, vipcore, weaponpaints, k4system
     public string Name { get; set; } = "";            // CS2-SimpleAdmin ...
     public bool Available { get; set; }
     public string? Reason { get; set; }               // Why not: no database settings, unsupported database type ...
+    public string? Database { get; set; }             // WeaponPaints, K4-System: which database it is (a hash), to compare servers
     public List<DataList> Lists { get; set; } = new();
 }
 
@@ -204,6 +205,7 @@ public sealed class DataList
     public string Label { get; set; } = "";
     public bool Search { get; set; }                  // Takes a name or SteamID search
     public List<string> Filters { get; set; } = new(); // Status filters the list takes (active, all)
+    public List<string> Groups { get; set; } = new();   // VIPCore: the groups its actions' "group" takes
     public string Flag { get; set; } = "@css/root";     // The admin flag reading it needs, as the plugin's own commands want
     public List<DataAction> Actions { get; set; } = new();   // Writes, through the plugin's own console commands
 }
@@ -214,13 +216,13 @@ public sealed class DataAction
     public string Label { get; set; } = "";
     public bool Row { get; set; }                     // Offered on a row (with its SteamID); otherwise above the list
     public string Flag { get; set; } = "@css/root";     // The admin flag the plugin's own command needs (css_addban: @css/ban)
-    public List<string> Fields { get; set; } = new(); // steamid, minutes, reason, group, amount
+    public List<string> Fields { get; set; } = new(); // steamid, minutes, reason, group, amount, text
     public Dictionary<string, string> When { get; set; } = new();   // Row actions: only on rows with these values (status=ACTIVE)
 
     // Takes someone off the server or takes their rights away: a red button with a red answer, not the main colour.
     // "sa-": the same actions on the panel's own Server admins and Admin groups lists (Moderate.cshtml.cs)
     [JsonIgnore]
-    public bool Risky => Id is "ban" or "kick" or "removeadmin" or "removegroup" or "sa-removeadmin" or "sa-removegroup";
+    public bool Risky => Id is "ban" or "kick" or "removeadmin" or "removegroup" or "removevip" or "sa-removeadmin" or "sa-removegroup";
 }
 
 public class NamedItem

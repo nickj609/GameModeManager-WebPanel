@@ -27,8 +27,9 @@ public sealed class Access
 {
     public static readonly Access Visitor = new(false, false, new HashSet<string>(), new List<string>());
 
-    public Access(bool signedIn, bool panelAdmin, HashSet<string> flags, List<string> groups, int immunity = 0)
+    public Access(bool signedIn, bool panelAdmin, HashSet<string> flags, List<string> groups, int immunity = 0, bool vip = false)
     {
+        Vip = vip;
         Immunity = immunity;
         SignedIn = signedIn;
         PanelAdmin = panelAdmin;
@@ -40,6 +41,7 @@ public sealed class Access
     public bool PanelAdmin { get; }
     public IReadOnlySet<string> Flags { get; }
     public IReadOnlyList<string> Groups { get; }
+    public bool Vip { get; }       // VIPCore has them as a VIP there. Not a flag: it can't open anything in the panel
     public int Immunity { get; }   // On that server: admins can't act on someone with a higher one
 
     // A flag, or its domain's root (@css/root covers every @css/ flag), as CounterStrikeSharp decides it
@@ -56,8 +58,8 @@ public sealed class Access
     // Staff: any admin flag besides the perks (a VIP's @css/vip or a reserved slot doesn't make them staff)
     public bool IsStaff => PanelAdmin || Flags.Any(f => !Auth.Flags.Perks.Contains(f));
 
-    // A VIP: @css/vip (from CS2-SimpleAdmin, admins.json or a group such as #vip) and not staff, who show their staff role
-    public bool IsVip => !IsStaff && Flags.Contains(Auth.Flags.Vip);
+    // A VIP: one of VIPCore's, or @css/vip (from CS2-SimpleAdmin, admins.json or a group such as #vip) and not staff, who show their staff role
+    public bool IsVip => !IsStaff && (Vip || Flags.Contains(Auth.Flags.Vip));
 
     // Manage: GameModeManager's in-game admin pages need these (maps and modes, settings and warmup, rounds, MatchZy)
     public bool CanManage => Has(PanelPermissions.Need("maps")) || Has(PanelPermissions.Need("warmup")) || Has(PanelPermissions.Need("rotation"))
@@ -112,9 +114,11 @@ public sealed class AccessService
     private static readonly TimeSpan Fresh = TimeSpan.FromMinutes(2);
     private readonly AgentRegistry _registry;
     private readonly IMemoryCache _cache;
+    private readonly Vips _vips;
 
-    public AccessService(AgentRegistry registry, IMemoryCache cache)
+    public AccessService(AgentRegistry registry, IMemoryCache cache, Vips vips)
     {
+        _vips = vips;
         _registry = registry;
         _cache = cache;
     }
@@ -157,6 +161,7 @@ public sealed class AccessService
     // Forget what's known about someone (after their admin rights changed through the panel)
     public void Forget(string steamId)
     {
+        _vips.Forget(steamId);
         foreach (ServerView view in _registry.All())
         {
             _cache.Remove(Key(view.Name, steamId));
@@ -185,7 +190,10 @@ public sealed class AccessService
         var row = who.Data?.Rows.FirstOrDefault();
         var flags = Split(row?.GetValueOrDefault("flags"));
         var groups = Split(row?.GetValueOrDefault("groups")).ToList();
-        return new Access(true, false, flags, groups, Number(row?.GetValueOrDefault("immunity")));
+        int immunity = Number(row?.GetValueOrDefault("immunity"));
+        var access = new Access(true, false, flags, groups, immunity);
+        // Staff show their staff role, so only a player's VIP is asked for
+        return access.IsStaff || await _vips.ForAsync(view, user.SteamId) == null ? access : new Access(true, false, flags, groups, immunity, vip: true);
     }
 
     // Someone's immunity on a server, asked now. Null when the server can't say.

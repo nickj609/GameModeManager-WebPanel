@@ -101,10 +101,72 @@ CS2-SimpleAdmin's `css_warn` only works on a player who is on the server. The pa
 </details>
 
 <details>
+<summary>How do I turn on Skins, the Store, VIP or ranks?</summary>
+<br>
+
+They're off by default. For each one:
+
+1. Install its plugin on your servers: [WeaponPaints](https://github.com/Nereziel/cs2-WeaponPaints) for Skins, [cs2-store](https://github.com/schwarper/cs2-store) for the Store, [VIPCore](https://github.com/partiusfabaa/cs2-VIPCore) for VIP, or [K4-System](https://github.com/karola3vax/K4-System) 8 for Ranks & missions.
+2. Put a MySQL or MariaDB login in the plugin's own config. Use the same database on every server. The panel never sees the login.
+3. Switch the feature on under **Site settings → Features**.
+
+See [Features](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#features) for what each one needs.
+
+</details>
+
+<details>
+<summary>I turned one on, but its page is empty or missing. Why?</summary>
+<br>
+
+Check **Admin → Plugins** for a server that has the plugin: its row says whether the plugin is loaded and whether the panel can read its database. The server also has to be online, with `PluginData` on in GameModeManager's [Panel Settings](https://github.com/nickj609/GameModeManager/wiki/Configuration#panel-settings). K4-System starts on SQLite, which the panel can't read: set its storage to MySQL. The VIP page also needs text or a payment link under **Site settings → Pages → VIP**.
+
+</details>
+
+<details>
+<summary>Can Skins get my server banned?</summary>
+<br>
+
+It's possible. Valve can ban the login token (GSLT) of a server that shows items players don't own. That comes from WeaponPaints itself, with or without the panel, so it's your call.
+
+</details>
+
+<details>
+<summary>Why can't a player buy, equip or sell in the Store?</summary>
+<br>
+
+They have to be on a server with cs2-store, because the purchase goes through the store's own plugin there. Items marked `"viponly": "true"` are only for VIPs and staff, and models and items that change the game stay in the in-game menu.
+
+</details>
+
+<details>
+<summary>Does the panel take payments for VIP?</summary>
+<br>
+
+No. The VIP page links to your own payment page, on any site. Buyers include their SteamID or send it to staff; check the payment, then add them under **Admin → VIPs**. See [VIP page](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#vip-page).
+
+</details>
+
+<details>
+<summary>Why do admins see "Not available" on the VIP page?</summary>
+<br>
+
+Their role ranks above VIP, so there's nothing for them to buy. VIPCore gives its in-game perks by its own groups only, so an admin who wants them needs adding under **Admin → VIPs** too.
+
+</details>
+
+<details>
+<summary>Why do ranks show chevrons instead of CS2's emblems?</summary>
+<br>
+
+The panel ships none of the game's art. Run `tools/GameArt` once to copy the emblems from an installed CS2 into your data folder. See [CS2's map screenshots](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#cs2s-map-screenshots).
+
+</details>
+
+<details>
 <summary>Where do the backgrounds and map pictures come from?</summary>
 <br>
 
-The panel ships none of Counter-Strike 2's art. `tools/GameArt` takes CS2's menu scenery and map screenshots from an installed game into your data folder. You can also upload your own pictures and short videos under **Site settings → Backgrounds** and **Map pictures**. See [Backgrounds](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#backgrounds).
+The panel ships none of Counter-Strike 2's art. `tools/GameArt` takes CS2's menu scenery and map screenshots from an installed game into your data folder. You can also upload your own pictures and short videos under **Site settings → Backgrounds** and **Maps**. See [Backgrounds](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#backgrounds).
 
 </details>
 
@@ -136,6 +198,6 @@ Yes. GameModeManager connects out to the panel through Cloudflare, like a browse
 <summary>Can players hide their profile?</summary>
 <br>
 
-Yes, on **My profile**. A hidden profile only says that it's private, and the panel's public pages don't show your name: live player lists show **Hidden**. On the server itself, and in the list signed-in players pick from to report someone, your name still shows. Staff still see everything on the player's staff page. The owner can turn public profiles off for everyone under **Site settings → Features**.
+Yes, on **My profile**, or only parts of it: servers and last seen, play time, country, rank and missions, or loadouts. Parts left out are gone from the profile only; the boards on Stats still list the player. A hidden profile only says that it's private, and the panel's public pages don't show your name: live player lists show **Hidden**. On the server itself, and in the list signed-in players pick from to report someone, your name still shows. Staff still see everything on the player's staff page. The owner can turn public profiles off for everyone under **Site settings → Features**.
 
 </details>

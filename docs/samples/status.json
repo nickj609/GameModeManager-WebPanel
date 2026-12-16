@@ -60,8 +60,7 @@
       { "name": "PMM_GG1MapChooser", "found": true, "detail": "" },
       { "name": "CS2-SimpleAdmin", "found": true, "detail": "1.9.1, admin section added" },
       { "name": "MatchZy", "found": true, "detail": "0.8.x" },
-      { "name": "SharpTimer", "found": false, "detail": "" },
-      { "name": "Workshop addon", "found": true, "detail": "listed in mm_extra_addons" }
+      { "name": "SharpTimer", "found": false, "detail": "" }
     ],
     "server": { "hostname": "Example Community | Casual", "address": "203.0.113.10:27015", "port": 27015, "teamCt": "", "teamT": "" },
     "roster": [ { "steamId": "76561198000000003", "name": "Dev Player", "team": "CT", "score": 12, "kills": 6, "assists": 2, "deaths": 3, "ping": 41, "country": "US" } ],
@@ -71,8 +70,9 @@
       { "name": "GG1MapChooser", "module": "GG1_MapChooser", "version": "1.9.4", "author": "Sergey", "description": "Map chooser", "state": "loaded", "protected": false },
       { "name": "CS2-SimpleAdmin", "module": "CS2-SimpleAdmin", "version": "1.9.1", "author": "daffyy", "description": "Admin plugin", "state": "loaded", "protected": false },
       { "name": "MatchZy", "module": "MatchZy", "version": "0.8.15", "author": "WD-", "description": "Match plugin", "state": "loaded", "protected": false },
+      { "name": "WeaponPaints", "module": "WeaponPaints", "version": "3.2a", "author": "Nereziel & daffyy", "description": "Skin, gloves, agents and knife selector", "state": "loaded", "protected": false },
       { "name": "VIPCore", "module": "[VIP] Core", "version": "1.2.8", "author": "thesamefabius", "description": "", "state": "loaded", "protected": false },
-      { "name": "K4-System", "module": "K4-System", "version": "4.5.3", "author": "K4ryuu", "description": "Ranks, stats and playtime", "state": "unloaded", "protected": false },
+      { "name": "K4-System", "module": "K4-System", "version": "8.2.2", "author": "karola3vax", "description": "Ranks, stats and playtime", "state": "loaded", "protected": false },
       { "name": "SharpTimer", "module": "", "version": "", "author": "", "description": "", "state": "notloaded", "protected": false },
       { "name": "RetakesPlugin", "module": "", "version": "", "author": "", "description": "", "state": "disabled", "protected": false }
     ],
@@ -81,11 +81,27 @@
         "id": "server", "name": "This server", "available": true, "reason": null,
         "lists": [
           { "id": "players", "label": "Players", "search": true, "flag": "@css/generic", "filters": [], "actions": [
-            { "id": "kick", "label": "Kick", "row": true, "flag": "@css/kick", "fields": [ "steamid" ], "when": {} } ] },
+            { "id": "kick", "label": "Kick", "row": true, "flag": "@css/kick", "fields": [ "steamid" ], "when": {} },
+            { "id": "message", "label": "Message", "row": true, "flag": "@css/chat", "fields": [ "steamid", "text" ], "when": {} } ] },
           { "id": "admins", "label": "Server admins", "search": true, "flag": "@css/generic", "filters": [], "actions": [] },
           { "id": "groups", "label": "Admin groups", "search": false, "flag": "@css/generic", "filters": [], "actions": [] }
         ]
       },
+      { "id": "weaponpaints", "name": "WeaponPaints", "available": true, "reason": null, "database": "0A1B2C3D4E5F", "lists": [] },
+      { "id": "store", "name": "cs2-store", "available": true, "reason": null, "database": "0A1B2C3D4E5F", "lists": [] },
+      { "id": "k4system", "name": "K4-System", "available": true, "reason": null, "database": "0A1B2C3D4E5F", "lists": [
+        { "id": "ranks", "label": "Ranks", "search": true, "flag": "@css/root", "filters": [], "actions": [] },
+        { "id": "player", "label": "Rank", "search": true, "flag": "@css/root", "filters": [], "actions": [] },
+        { "id": "missions", "label": "Missions", "search": true, "flag": "@css/root", "filters": [ "en", "de", "es", "fr", "hu", "lv", "nl", "pl", "pt-BR", "ru", "tr", "uk", "zh-Hans" ], "actions": [] },
+        { "id": "completed", "label": "Completed missions", "search": true, "flag": "@css/root", "filters": [ "en", "de", "es", "fr", "hu", "lv", "nl", "pl", "pt-BR", "ru", "tr", "uk", "zh-Hans" ], "actions": [] },
+        { "id": "top", "label": "Missions", "search": true, "flag": "@css/root", "filters": [], "actions": [] },
+        { "id": "pool", "label": "All missions", "search": false, "flag": "@css/root", "filters": [ "en", "de", "es", "fr", "hu", "lv", "nl", "pl", "pt-BR", "ru", "tr", "uk", "zh-Hans" ], "actions": [] } ] },
+      { "id": "vipcore", "name": "VIPCore", "available": true, "reason": null, "lists": [
+        { "id": "vips", "label": "VIPs", "search": true, "flag": "@css/root", "filters": [], "groups": [ "Silver", "Gold" ], "actions": [
+          { "id": "addvip", "label": "Add VIP", "row": false, "flag": "@css/root", "fields": [ "steamid", "group", "minutes" ], "when": {} },
+          { "id": "setgroup", "label": "Group", "row": true, "flag": "@css/root", "fields": [ "steamid", "group" ], "when": {} },
+          { "id": "settime", "label": "Length", "row": true, "flag": "@css/root", "fields": [ "steamid", "minutes" ], "when": {} },
+          { "id": "removevip", "label": "Remove", "row": true, "flag": "@css/root", "fields": [ "steamid" ], "when": {} } ] } ] },
       {
         "id": "simpleadmin", "name": "CS2-SimpleAdmin", "available": true, "reason": null,
         "lists": [

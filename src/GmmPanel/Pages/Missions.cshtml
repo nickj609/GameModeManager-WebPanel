@@ -1,0 +1,110 @@
+@page "/missions"
+@model MissionsModel
+@{
+    ViewData["Title"] = SitePages.Title("missions", T("Missions"));
+    string Level(string level) => level switch { "easy" => T("Easy"), "medium" => T("Medium"), "hard" => T("Hard"), _ => T("Weekly") };
+}
+<div class="page-title">
+    <div class="eyebrow">@T("Ranks")</div>
+    <h1>@SitePages.Title("missions", T("Missions"))</h1>
+    <p>@SitePages.About("missions", T("Finish missions on our servers to earn rank points."))</p>
+</div>
+
+@* The banner: what a day and a week of missions pay at most, and when the next ones come *@
+<section class="mission-hero">
+    <div class="hero-copy">
+        <h2>@(Model.BestDay > 0 ? F("Up to {0} points a day", Model.BestDay.ToString("N0")) : T("Earn rank points every day"))</h2>
+        @if (Model.Best("weekly") > 0)
+        {
+            <p class="hero-more">@F("+{0} more each week", Model.Best("weekly").ToString("N0"))@if (Model.BestDayCredits > 0) { <text> · </text>@F("+{0} credits a day", Model.BestDayCredits.ToString("N0")) }</p>
+        }
+        <p>@T("Each player gets their own: an easy, a medium and a hard one each day, and a bigger one each week. Progress updates at the end of each round.")</p>
+        @if (Model.Ready)
+        {
+            <p><a href="/stats?show=ranks">@T("Mission points count toward your rank.")</a></p>
+        }
+        @if (Model.Viewer == null)
+        {
+            <a class="button primary" href="/signin?returnUrl=%2Fmissions">@T("Sign in to start")</a>
+        }
+    </div>
+    <div class="hero-cards">
+        @for (int i = 0; i < 3; i++)
+        {
+            string level = MissionsModel.Levels[i];
+            <div class="hero-card">
+                <span class="pips" aria-hidden="true">@for (int p = 0; p < 3; p++) { <i class="@(p <= i ? "on" : null)"></i> }</span>
+                <small>@Level(level)</small>
+                @if (Model.Best(level) > 0) { <b>+@Model.Best(level).ToString("N0")</b> }
+            </div>
+        }
+        <div class="hero-card weekly">
+            <svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>
+            <small>@T("Weekly")</small>
+            @if (Model.Best("weekly") > 0) { <b>+@Model.Best("weekly").ToString("N0")</b> }
+        </div>
+        @if (Model.NextDay is { } day) { <small class="hero-when">@F("New missions {0}", Format.In(day))</small> }
+        @if (Model.NextWeek is { } week) { <small class="hero-when weekly">@F("New mission {0}", Format.In(week))</small> }
+    </div>
+</section>
+
+@if (!Model.Ready)
+{
+    <div class="empty">@T("No connected server can show this right now.")</div>
+    return;
+}
+
+@if (Model.Viewer != null)
+{
+    <section class="missions-part">
+        <h2>@T("Your missions")</h2>
+        @if (Model.MyMissions == null)
+        {
+            <div class="empty">@T("Join a server to get today's missions.")</div>
+        }
+        else
+        {
+            @* Their rank, and what the missions they haven't finished would add to it *@
+            <partial name="_RankBar" model="Model.MyRank" />
+            int left = Model.MyMissions.Where(m => !m.Done).Sum(m => m.Reward);
+            if (left > 0)
+            {
+                <p class="note">@(Model.Reaches(left) ? F("Missions left: +{0} points, enough for {1}.", left.ToString("N0"), Model.MyRank!.Next!) : F("Missions left: +{0} points.", left.ToString("N0")))</p>
+            }
+            <partial name="_Missions" model="@((Model.MyRank!.Streak, Model.MyMissions))" />
+        }
+    </section>
+}
+
+@* Every mission K4 can hand out, by level: each player gets one of each daily level and one weekly, at random *@
+@if (Model.Pool.Count > 0)
+{
+    <section class="missions-part">
+        <h2>@T("All missions")<small>@F("{0} missions", Model.Pool.Count)</small></h2>
+        <p class="note">@T("Each day you get one easy, one medium and one hard mission from these at random, and one weekly mission each week.")</p>
+        @foreach (var group in Model.Pool.GroupBy(m => MissionsModel.Levels.Contains(m.Difficulty) ? m.Difficulty : "weekly")
+            .OrderBy(g => Array.IndexOf(MissionsModel.Levels, g.Key)))
+        {
+            <h3>@Level(group.Key)</h3>
+            <partial name="_MissionCards" model="group.ToList()" />
+        }
+    </section>
+}
+
+@* Who finished the most: the whole board, searched and paged *@
+@if (Model.Offered(Model.Current))
+{
+    <section class="missions-part">
+        <h2>@T("Most missions")<small>@T("Last 2 weeks")</small></h2>
+        <div class="public-tools">
+            <form class="mod-tools" hx-get="@Model.Path?handler=List" hx-target="#public-list" hx-swap="innerHTML" hx-trigger="input delay:450ms, submit">
+                <input type="hidden" name="show" value="@Model.Current.Id">
+                <span class="mod-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+                    <input type="search" name="q" value="@Model.Search" maxlength="64" placeholder="@T("Name or SteamID64")" aria-label="@T("Search")"></span>
+            </form>
+        </div>
+        <div id="public-list">
+            <partial name="_PublicTable" model="Model" />
+        </div>
+    </section>
+}

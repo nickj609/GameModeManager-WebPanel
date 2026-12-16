@@ -1,0 +1,23 @@
+@page "/u/{steamId}/loadout/{id}"
+@model PublicLoadoutModel
+@{
+    ViewData["Title"] = Model.Open.Name;
+}
+@* A player's saved loadout, to look at: their other ones on top, then what each team has on *@
+<div class="page-title skin-title">
+    <a href="/u/@Model.SteamId#loadouts">@Model.Name</a>
+    <h1>@Model.Open.Name</h1>
+    @if (Model.Own) { <a class="button small" href="/skins?group=@SkinsModel.Loadout&amp;set=@Model.Open.Id">@T("Edit")</a> }
+</div>
+@if (Model.Saved.Count > 1) { <partial name="_LoadoutCards" model="@((Model.SteamId, Model.Saved, (string?)Model.Open.Id))" /> }
+<div class="loadout-teams">
+    @foreach (var (team, label) in new[] { ("t", "T"), ("ct", "CT") })
+    {
+        var weapons = SkinsModel.SavedOf(Model.Open, team);
+        <section class="here" aria-label="@label">
+            <div class="loadout-head"><h3>@label <small>@weapons.Count</small></h3></div>
+            @if (weapons.Count == 0) { <p class="empty">@T("Nothing picked for this team yet.")</p> }
+            else { <partial name="_SkinCards" model="@((weapons, team, false))" /> }
+        </section>
+    }
+</div>

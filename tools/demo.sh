@@ -4,6 +4,7 @@
 # the dev panel (gmm-panel-dev). Dev data only: src/GmmPanel/bin/Debug/net10.0/data.
 #
 #   tools/demo.sh
+#   OFFLINE=Retakes tools/demo.sh      (that one stays offline; several: "Retakes Surf")
 set -u
 cd "$(dirname "$0")/.."
 PANEL_URL="${PANEL_URL:-ws://127.0.0.1:5085/agent}"
@@ -23,6 +24,7 @@ SERVERS=(
 
 for entry in "${SERVERS[@]}"; do
   IFS='|' read -r name mode map host1 host2 max <<< "$entry"
+  case " ${OFFLINE:-} " in *" $name "*) continue ;; esac
   host="$host1|$host2"
   file="$DATA/dev-token-$name.txt"
   if [ ! -s "$file" ]; then

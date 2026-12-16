@@ -1,0 +1,7 @@
+@page "/bans"
+@model BansModel
+@{
+    ViewData["Title"] = SitePages.Title("bans", T("Bans and mutes"));
+    ViewData["Scenery"] = "pick";
+}
+<partial name="_PublicPage" model="Model" />
