@@ -2981,6 +2981,8 @@ a.earn-way:hover { background: rgb(var(--ink) / 0.1); color: var(--title); text-
 .details-id { gap: 2px; }
 .details-id .copy-id { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-left: 0; border-radius: 4px; }   /* Links (Steam, Leetify) centred as the copy button is; bigger here, the pop-up's only links to them */
 .details-id .copy-id .ic { width: 18px; height: 18px; }
+.details-id #details-copy { width: 24px; height: 24px; margin-right: 4px; }   /* Copy belongs with the SteamID: its usual size, as everywhere else */
+.details-id #details-copy .ic { width: 14px; height: 14px; }
 .details-id .copy-id:hover { background: rgb(var(--ink) / 0.08) !important; }
 .details-acts[hidden] { display: none; }
 .details-acts form { margin: 0; }
