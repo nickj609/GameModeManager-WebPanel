@@ -153,6 +153,7 @@ html { background: var(--bg-top); }
 body {
 	margin: 0;
 	min-height: 100vh;
+	min-height: 100dvh;   /* On a phone, the screen as it is now (with or without the address bar), so a short page doesn't scroll */
 	font-family: var(--font);
 	font-size: 16px;
 	font-weight: 500;
@@ -337,6 +338,7 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 	position: relative;
 	z-index: 1;
 	min-height: calc(100vh - var(--foot-height));   /* A short page still puts the footer at the bottom of the screen */
+	min-height: calc(100dvh - var(--foot-height));
 	padding: calc(var(--top-height) + 26px) 24px 48px;
 }
 
@@ -800,7 +802,7 @@ button.primary.yes-solid:hover { background: #28903e; }
 	   button (it's the automatic background, the map being played; the picker is for wider screens) */
 	.shell { padding: var(--top-height) 0 0; }
 	/* Solid, whatever Panel opacity says: with no background beside it, see-through only washes the page out */
-	.frame { border-radius: 0; min-height: calc(100vh - var(--top-height) - var(--foot-height)); --frame-alpha: 1; --frame-blur: none; }
+	.frame { border-radius: 0; min-height: calc(100vh - var(--top-height) - var(--foot-height)); min-height: calc(100dvh - var(--top-height) - var(--foot-height)); --frame-alpha: 1; --frame-blur: none; }
 	.bg-picker { display: none; }
 	.frame::before, .frame::after { content: none; }   /* No background beside it, so no edges to mark */
 	.frame.narrow { margin-top: 0; }
