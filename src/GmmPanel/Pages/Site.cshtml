@@ -276,10 +276,12 @@
     var own = Model.Data.Pages.GetValueOrDefault(entry.Id) ?? new PageName();
     bool off = entry.Feature != null && !Model.FeatureOn(entry.Feature);
     bool header = SitePages.InHeader(Model.Data, entry), footer = SitePages.InFooter(Model.Data, entry);
-    string places = header && footer ? "header and footer" : header ? "header" : footer ? "footer" : "not linked";
-    if (own.NewTab) places += " · new tab";
+    @* Where it's linked as small tags by the name (or why it isn't shown), its address under it in the code font *@
+    var tags = off ? new[] { "Off in Features" } : !SitePages.On(Model.Data, entry) ? new[] { "Hidden: empty" }
+        : new[] { header ? "Header" : null, footer ? "Footer" : null, !header && !footer ? "Not linked" : null, own.NewTab ? "New tab" : null }.OfType<string>().ToArray();
     <div class="row">
-        <span class="label">@(own.Label.Length > 0 ? own.Label : entry.Label) <small>@SitePages.Href(Model.Data, entry.Id)@(own.Label.Length > 0 && own.Label != entry.Label ? $" · {entry.Label}" : "") · @(off ? "off in Features" : !SitePages.On(Model.Data, entry) ? "empty, so hidden" : places)</small></span>
+        <span class="label"><span class="page-name">@(own.Label.Length > 0 ? own.Label : entry.Label)@foreach (string tag in tags) { <span class="role-tag page-tag">@tag</span> }</span>
+            <small><code class="page-path">@SitePages.Href(Model.Data, entry.Id)</code>@if (own.Label.Length > 0 && own.Label != entry.Label) { <span class="page-was">@entry.Label</span> }</small></span>
         @if (SitePages.On(Model.Data, entry)) { <a class="button plugin-act" href="@SitePages.Href(Model.Data, entry.Id)" target="_blank" rel="noopener" title="Open in a new tab" aria-label="Open @entry.Label in a new tab"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg></a> }
         <button type="button" class="plugin-act" data-dlg="page-dlg-@entry.Id" title="Edit" aria-label="Edit @entry.Label"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
         <dialog class="dlg details-dlg ticket-dlg page-dlg" id="page-dlg-@entry.Id" aria-labelledby="page-dlg-@entry.Id-title">

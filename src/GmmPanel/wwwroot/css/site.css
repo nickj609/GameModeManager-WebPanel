@@ -3018,3 +3018,9 @@ a.earn-way:hover { background: rgb(var(--ink) / 0.1); color: var(--title); text-
 :root[data-theme="light"] .account-name { color: var(--title); }
 /* Menus as the header: rows at normal weight, the one you're on semi-bold (account menu, header dropdowns, the phone menu) */
 .drawer-link.on, .nav-menu-item.on { font-weight: 600; }
+
+/* Site settings → Pages: a page's name with tags for where it's linked, its address under it in the code font */
+.page-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.page-tag { height: 18px; padding: 0 6px; font-size: 11px; font-weight: 600; }
+.page-path { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.page-was { margin-left: 8px; color: var(--muted); }
