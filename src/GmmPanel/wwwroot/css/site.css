@@ -2992,6 +2992,7 @@ a.earn-way:hover { background: rgb(var(--ink) / 0.1); color: var(--title); text-
 .details-id #details-copy { width: 24px; height: 24px; margin-right: 4px; }   /* Copy belongs with the SteamID: its usual size, as everywhere else */
 .details-id #details-copy .ic { width: 14px; height: 14px; }
 .details-id .copy-id:hover { background: rgb(var(--ink) / 0.08) !important; }
+.details-id a.copy-id { color: var(--accent-text); }   /* Steam and Leetify: links, in the accent; copy stays grey */
 .details-acts[hidden] { display: none; }
 .details-acts form { margin: 0; }
 @media (max-width: 640px) {
