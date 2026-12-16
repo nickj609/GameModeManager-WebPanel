@@ -52,7 +52,7 @@ public sealed class UserPrefs
     // What a public profile can leave out, with its name on My profile
     public static readonly (string Id, string Label)[] Parts =
     {
-        ("servers", "Servers and last seen"), ("playtime", "Play time"), ("country", "Country"), ("ranks", "Rank and missions"), ("loadouts", "Loadouts")
+        ("servers", "Servers and last seen"), ("playtime", "Play time"), ("country", "Country"), ("ranks", "Rank and missions"), ("loadouts", "Loadouts"), ("discord", "Discord")   // Discord: staff see it anyway
     };
 
     // Whether others see this part of their profile; a hidden profile shows none

@@ -1,7 +1,7 @@
 @page "/stats"
 @model StatsModel
 @{
-    ViewData["Title"] = Model.ShowsBans ? "Bans and mutes" : "Stats";
+    ViewData["Title"] = SitePages.Title("stats", T("Stats"));
     ViewData["Scenery"] = "pick";
 }
 <partial name="_PublicPage" model="Model" />

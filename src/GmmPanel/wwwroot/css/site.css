@@ -468,6 +468,7 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 .row:hover::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 5px 0 0 5px; background: var(--accent); }
 .row .label { flex: 1; min-width: 0; }
 .row .label small { display: block; color: var(--muted); font-size: 13px; font-weight: 500; }
+.row:has(> .label > small) { padding-top: 12px; padding-bottom: 12px; }   /* Two lines (a name with a line under it): more room top and bottom */
 .row form { display: contents; }
 .row.stack { flex-wrap: wrap; padding-top: 9px; padding-bottom: 9px; }
 .row.stack .label { flex: 1 1 200px; }
@@ -975,6 +976,11 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--tit
 .data .player-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .data .player > .avatar, .data .player > .flag, .data .player > img.flag { flex: none; }   /* Only the name shortens ("…") in a narrow column; the picture and flag stay whole */
 .data tr:hover td { background: rgb(var(--ink) / 0.031); }
+/* A board's signed-in player, pinned first: the accent's tint and bar */
+.data tbody tr.you, .data tbody tr.you:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }   /* On the row: wide windows lay a board out as a grid, where cells are only as tall as what's in them */
+.data tr.you td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.you-tag { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 38%, transparent); color: var(--accent-text); font-size: 12px; font-weight: 600; line-height: 20px; vertical-align: middle; }
+@media (max-width: 640px) { .you-tag { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }   /* Phones: the tint and bar mark the row; the tag would wrap under the name */
 .data td.acts { white-space: nowrap; text-align: right; }
 .data td.acts form { display: inline; }
 .data td { vertical-align: middle; }
@@ -1127,12 +1133,12 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--tit
 .profile-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: center; padding: 8px 8px 12px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
 .profile-card b { display: block; color: var(--title); font-size: 16px; margin-bottom: 3px; }
 .profile-card .role-tag { margin: 0 4px 0 0; }
-.profile-card dl { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 13px; }
-.profile-card dt { color: var(--muted); }
-.profile-card dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
 .profile-card a { color: var(--accent-text); }
-.profile-card .profile-id .mono { white-space: nowrap; }
-.profile-card .copy-id { flex: none; margin: -4px 0; }   /* The row stays as high as the others */
+/* Today's missions: a row across the card that opens Missions */
+.profile-card .profile-missions { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 8px; margin: 0 -8px -4px; border-radius: 4px; color: var(--text); font-size: 13px; }
+.profile-card .profile-missions:hover { background: var(--row-on); text-decoration: none; }
+.profile-missions progress { flex: 1; min-width: 0; }
+.profile-missions small { color: var(--muted); font-variant-numeric: tabular-nums; }
 /* Plain rows, lit under the mouse; Sign out below a line */
 .account-menu .drawer-link { min-height: 40px; margin: 0; background: none; font-size: 15px; }
 .account-menu .drawer-link:hover, .account-menu .drawer-link.on { background: var(--row-on); }
@@ -1309,8 +1315,6 @@ img.avatar.huge { width: 96px; height: 96px; border-radius: 10px; box-shadow: 0 
 .profile-who h1 { margin: 2px 0 6px; }
 .profile-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
 .profile-tags .role-tag { margin: 0; }
-.discord-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--soft); }
-.discord-tag .ic { width: 16px; height: 16px; color: var(--brand-discord); }
 .profile-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .profile-head .discord-name { margin: 14px 0 0; }
 
@@ -1605,6 +1609,7 @@ body.widget-body { margin: 0; padding: 8px; background: transparent; min-height:
 .data td.ticket-cell { max-width: 280px; }
 /* One line per row: long text ends in "..." (the whole of it on hover, title) */
 .data td.one { max-width: 320px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.data.board td.one { max-width: none; }   /* A board's columns are fixed already: the cell fills its column, so a row's tint or hover has no gap */
 .data td.ticket-cell.one { max-width: 360px; }
 .ticket-count { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; color: var(--muted); font-size: 12px; vertical-align: -1px; }
 .ticket-count .ic { width: 14px; height: 14px; }
@@ -1685,15 +1690,9 @@ select option, select optgroup { background: var(--option); color: var(--text); 
 .public-toggle { display: flex; flex-direction: column; gap: 6px; margin: 16px 0 0; }
 .public-label { font-size: 13px; color: var(--accent-text); font-weight: 600; }
 .public-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.public-state { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--title); }
-.public-state .ic { width: 16px; height: 16px; }
-.public-state.on .ic { color: var(--ok); }
-.public-state.off { color: var(--muted); }
-.public-open { margin-left: 4px; font-size: 13px; font-weight: 600; color: var(--accent-text); }
 .only-you { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font: 500 13px var(--font); }
 .only-you .ic { width: 12px; height: 12px; }
 .page-about { margin: -8px 0 16px; color: var(--warm); }
-.public-open:hover { text-decoration: none; color: var(--title); }
 a.live-name { color: inherit; text-decoration: none; } a.live-name:hover { color: var(--title); text-decoration: underline; }
 
 /* ---------- Rules ---------- */
@@ -1798,18 +1797,24 @@ img.face { border-radius: 50%; }
 }
 /* The rank across a profile, above its number tiles */
 .rank-bar { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px 48px; margin: 20px 0 10px; padding: 16px; }
-.rank-bar + .me-tiles { margin-top: 0; }
+.group-title.part-title { margin: 24px 0 12px; font-family: var(--font-title); font-size: 26px; font-weight: 700; color: var(--title); }   /* "Stats" over the number tiles and rank bar (public profiles), sized like the Missions headings */
+.part-title + :is(.me-tiles, .rank-bar), .part-title + .only-you + :is(.me-tiles, .rank-bar) { margin-top: 0; }
+.me-tiles + .rank-bar { margin-top: -10px; }   /* Right under the tiles, as close as they are to each other */
+.rank-bar:has(.rank-name) { position: relative; padding-top: 28px; padding-bottom: 12px; }   /* "Rank" in the corner, like a tile's label, so the emblem stays level with the points */
+.rank-name { display: flex; }   /* Only as tall as the emblem, so it centres on it */
+.rank-name > small { position: absolute; top: 12px; left: 16px; font-size: 13px; color: var(--accent-text); font-weight: 600; }
 .rank-bar .rank { gap: 16px; font-family: var(--font-title); font-size: 28px; font-weight: 700; line-height: 1.1; color: var(--title); }
 .rank-bar .rank img { width: 120px; height: 48px; }
 .rank-bar .rank .ic { width: 48px; height: 48px; }
 .rank-points { display: flex; flex: 0 1 400px; flex-direction: column; gap: 8px; min-width: 0; }
+.rank-points > :is(span, small) { height: 24px; line-height: 24px; }   /* The lines over and under the bar are as tall, so the bar sits level with the rank's name */
 .rank-points > span { display: flex; align-items: baseline; justify-content: space-between; }
 .rank-points b { font-size: 20px; }
 .rank-points > small { color: var(--muted); font-weight: 500; }
-:is(.rank-points, .mission) progress { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: rgb(var(--ink) / 0.12); }
-:is(.rank-points, .mission) progress::-webkit-progress-bar { background: transparent; }
-:is(.rank-points, .mission) progress::-webkit-progress-value { background: var(--accent); }
-:is(.rank-points, .mission) progress::-moz-progress-bar { background: var(--accent); }
+:is(.rank-points, .mission, .profile-missions, .points-tile) progress { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: rgb(var(--ink) / 0.12); }
+:is(.rank-points, .mission, .profile-missions, .points-tile) progress::-webkit-progress-bar { background: transparent; }
+:is(.rank-points, .mission, .profile-missions, .points-tile) progress::-webkit-progress-value { background: var(--accent); }
+:is(.rank-points, .mission, .profile-missions, .points-tile) progress::-moz-progress-bar { background: var(--accent); }
 /* Missions as cards (My profile, public profiles) */
 .missions-part { margin-top: 32px; }
 .missions-part h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 12px; font-family: var(--font-title); font-size: 26px; font-weight: 700; color: var(--title); }
@@ -1817,6 +1822,8 @@ img.face { border-radius: 50%; }
 .missions { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 8px; }
 .missions:has(> :nth-child(4):last-child) { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(340px, 40%)), 1fr)); }   /* Today's three and the week's: two by two */
 .missions + .note { margin-top: 12px; }
+.missions-part h2 + .note { margin: -4px 0 0; }
+.missions-part h3 { margin: 20px 0 8px; color: var(--title); font-size: 16px; font-weight: 600; }   /* A level, in All missions */
 .me-head + .note { margin-top: 16px; }
 .mission { display: flex; align-items: center; gap: 16px; min-height: 80px; padding: 12px 16px 12px 12px; border-radius: 4px; background: var(--row); }
 .mission.done { opacity: 0.7; }
@@ -1830,6 +1837,54 @@ img.face { border-radius: 50%; }
 .mission-points { color: var(--accent-text); }
 .mission-progress { display: flex; align-items: center; gap: 12px; margin-top: 4px; color: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mission-when { align-self: flex-start; color: var(--muted); font-size: 13px; white-space: nowrap; }
+
+.missions-part > .rank-bar { margin-bottom: 12px; }
+.missions-part > .rank-bar + .note { margin: 0 0 12px; }
+
+/* The Missions page's banner: what a day and a week pay, beside a card per daily level and a bigger one for the week */
+.mission-hero {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+	align-items: center;
+	gap: 24px 32px;
+	padding: 28px 32px;
+	border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+	border-radius: 4px;
+	background:
+		radial-gradient(ellipse 70% 90% at 100% 0%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
+		linear-gradient(120deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%),
+		var(--row);
+	overflow: hidden;
+}
+.mission-hero::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--accent); }
+.hero-copy h2 { margin: 0; font-family: var(--font-title); font-size: 40px; font-weight: 700; line-height: 1.05; color: var(--title); }
+.hero-copy p { margin: 8px 0 0; color: var(--soft); }
+.hero-copy .hero-more { margin-top: 4px; font-family: var(--font-title); font-size: 22px; font-weight: 600; color: var(--accent-text); }
+.hero-copy .button { margin-top: 16px; }
+.hero-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr); gap: 8px; }
+.hero-card { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 112px; padding: 12px; border-radius: 4px; background: var(--row-on); }
+.hero-card small { color: var(--muted); font-size: 13px; font-weight: 600; }
+.hero-card b { font-family: var(--font-title); font-size: 28px; font-weight: 700; line-height: 1; color: var(--title); font-variant-numeric: tabular-nums; }
+.hero-card.weekly { background: var(--accent); }
+.hero-card.weekly small, .hero-card.weekly b, .hero-card.weekly .ic { color: var(--on-accent); }
+.hero-card.weekly .ic { width: 28px; height: 28px; margin-bottom: auto; }
+.hero-card.weekly b { font-size: 36px; }
+.pips { display: flex; gap: 4px; margin-bottom: auto; }
+.pips i { width: 16px; height: 4px; border-radius: 2px; background: var(--line); }
+.pips i.on { background: var(--accent); }
+.hero-when { grid-column: 1 / 4; color: var(--muted); font-size: 13px; }
+.hero-when.weekly { grid-column: 4; }
+@media (max-width: 900px) {
+	.mission-hero { grid-template-columns: minmax(0, 1fr); padding: 24px 20px; }
+	.hero-copy h2 { font-size: 32px; }
+}
+@media (max-width: 480px) {
+	.hero-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.hero-when, .hero-when.weekly { grid-column: 1 / -1; grid-row: 2; }
+	.hero-card.weekly { grid-column: 1 / -1; grid-row: 3; min-height: 88px; }
+	.hero-when.weekly { grid-row: 4; }
+}
 @media (max-width: 640px) {
 	.rank-bar { flex-direction: column; align-items: stretch; }
 	.rank-bar .rank { font-size: 24px; }
@@ -1935,6 +1990,7 @@ img.foot-logo { height: 22px; max-width: 160px; object-fit: contain; display: bl
 .me-settings:has(.discord-name) { flex: 1 1 480px; flex-flow: row wrap; align-items: flex-start; gap: 16px 32px; }
 .me-settings > .discord-name { flex: 0 0 100%; }
 .me-settings .public-row { min-height: 32px; }
+.public-row a.button.small { padding: 6px 11px; font-size: 13px; line-height: normal; }   /* View, the same size as the Change buttons beside it */
 .parts-form .check { display: flex; gap: 8px; padding: 8px 20px; }
 .parts-form .check:first-of-type { padding-top: 16px; }
 .parts-form .dlg-actions { margin-top: 8px; }
@@ -1950,7 +2006,7 @@ img.foot-logo { height: 22px; max-width: 160px; object-fit: contain; display: bl
 .rail-item > span:first-of-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (min-width: 861px) { .me-body .manage { grid-template-columns: 270px minmax(0, 1fr); } }   /* Room for "Appeals & reports" and its count */
 /* The staff player page: Act beside who they are (like My profile's settings), and the names and servers under the name */
-.player-also { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: -4px 0 10px; color: var(--soft); font-size: 13px; }
+.player-also { margin: -6px 0 12px; color: var(--muted); font-size: 12px; font-style: italic; }   /* Other names, tucked under the name as part of it */
 .act-form { display: flex; flex-direction: column; gap: 8px; width: 300px; max-width: 100%; }
 .act-form .act-row { display: flex; gap: 8px; }
 .act-form .act-row select { flex: 1; min-width: 0; }
@@ -2100,6 +2156,8 @@ th[aria-sort="ascending"] .th-sort .ic { transform: rotate(180deg); }
 .th-sort:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
 /* The staff player page: the SteamID on its own line under the name */
 .profile-id { display: flex; align-items: center; gap: 2px; margin: -2px 0 8px; color: var(--muted); font-size: 13px; }
+.profile-id:has(+ .profile-id) { margin-bottom: 2px; }   /* SteamID, then their Discord username (staff player page) */
+.profile-id > .ic:first-child { width: 14px; height: 14px; margin-right: 4px; }
 /* Manage: the offline banner sits 20px under the server card, like the other major blocks */
 .info-banner + .banner, .info-banner + .note { margin-top: 20px; }
 /* Tasks: one form, not a box per group of fields (the boxes are the settings rows' look elsewhere) */
@@ -2112,8 +2170,6 @@ input[type="file"]:hover, input[type="file"].drop { border-color: var(--accent);
 input[type="file"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 input[type="file"]::file-selector-button { margin-right: 10px; padding: 6px 11px; border: 0; border-radius: 4px; background: var(--button); color: var(--button-text); font: 600 13px var(--font); cursor: pointer; }
 input[type="file"]:hover::file-selector-button { background: var(--button-hover); }
-.player-servers { margin: 0 0 10px; }
-.player-servers .server-tag { padding: 4px 10px; font-size: 13px; }
 /* A server that hasn't reported since the panel started: only its history, the full width */
 /* The dashboard's offline count: a status in the facts line, in its weight and colour (only the dot is red) */
 /* Spacing, measured across the pages (2026-11-21): every page card ends 24px under its last block (the frame's own
@@ -2174,6 +2230,7 @@ input[type="file"]:hover::file-selector-button { background: var(--button-hover)
 		.data.servers-table tr th.col-key-players { min-width: 170px; }
 		.data:is(.fit-cols, .board, .servers-table) tr:hover td { background: none; }
 		:is(.fit-cols, .board, .servers-table) tbody tr:hover { background: rgb(var(--ink) / 0.031); }
+		.data.board tr.you td:first-child { align-self: stretch; display: flex; align-items: center; justify-content: flex-end; }   /* The You row's bar runs its full height */
 	}
 }
 .cols-2 { --cols: 2; } .cols-3 { --cols: 3; } .cols-4 { --cols: 4; } .cols-5 { --cols: 5; } .cols-6 { --cols: 6; }
@@ -2290,7 +2347,7 @@ button.addr-copy:hover .ic, button.addr-copy:focus-visible .ic { opacity: 1; }
 
 /* ---------- Big enough to tap ---------- */
 .foot-link { display: inline-flex; align-items: center; min-height: 24px; }
-a.live-name, a.server-name, a.public-open { line-height: 24px; }
+a.live-name, a.server-name { line-height: 24px; }
 input[type="range"] { min-height: 24px; }
 /* These keep their size, with a taller invisible area to press */
 .th-sort, button.addr-copy { position: relative; }
@@ -2303,9 +2360,9 @@ input[type="range"] { min-height: 24px; }
 	.seg a, .logo, .foot-brand { min-height: 40px; }
 	.foot-link { display: block; min-width: 40px; text-align: center; line-height: 40px; overflow: hidden; text-overflow: ellipsis; }   /* The language always fits */
 	.data .player { min-height: 40px; }
-	a.live-name, a.server-name, a.public-open { line-height: 40px; }
+	a.live-name, a.server-name { line-height: 40px; }
 	a.server-name, a.server-tag { min-width: 40px; }
-	a.public-open { display: inline-block; min-width: 40px; }
+
 	a.server-tag { min-height: 40px; }
 	label.tick > span { min-height: 40px; border-radius: 20px; }
 	.switch::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); }
@@ -2502,13 +2559,14 @@ a.stat-tile:hover { background: var(--row-on); }
 /* Skins: weapon and finish cards; the picked finish is a radio button the whole card presses */
 /* Where a skin stands: lit from above in the accent, the sides and floor falling away */
 .skin-stage, .skin, .skin-group, .loadout { --lamp: 30%; --lamp-low: 10%; --stage: color-mix(in srgb, var(--page-solid) 98%, white);
-	background: var(--pattern, ) radial-gradient(ellipse 72% 105% at 50% 0%, color-mix(in srgb, var(--accent) var(--lamp), transparent), color-mix(in srgb, var(--accent) var(--lamp-low), transparent) 48%, transparent 82%), var(--stage); }
+	background: var(--pattern, ) radial-gradient(ellipse 150% 110% at 50% 0%, color-mix(in srgb, var(--accent) var(--lamp), transparent), color-mix(in srgb, var(--accent) var(--lamp-low), transparent) 60%, transparent 95%), var(--stage); }
 :root[data-theme="light"] :is(.skin-stage, .skin, .skin-group, .loadout) { --stage: #f4f3f1; }
 .skin, .skin-group, .loadout { --lamp: 14%; --lamp-low: 5%; }
 .skin-stage { --pattern: ; }   /* The site's pattern (SiteTheme.cs) is on the cards, not behind the 3D view */
 /* The main page: the weapon kinds as a row of tiles, the shown one lit */
 .skin-title:has(.choices) { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .skin-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 8px; margin-bottom: 24px; }
+.skin-group-pick { display: none; }   /* The kinds as a list, on phones only */
 .skin-group { display: flex; flex-direction: column; align-items: center; padding: 8px 8px 12px; border-radius: var(--radius); color: var(--text); text-align: center; }
 .skin-group:hover { --lamp: 30%; --lamp-low: 12%; text-decoration: none; }
 .skin-group > span { display: block; width: 100%; height: 72px; margin-bottom: 8px; }
@@ -2643,8 +2701,7 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 	.extra-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0 16px 12px; }
 	/* One team at a time, by the T / CT switch */
 	.choices.narrow-only { display: flex; }
-	.loadout-cards { display: flex; overflow-x: auto; margin: 0 -18px 16px; padding: 0 18px 4px; }
-	.loadout { flex: 0 0 168px; }
+	.loadout-cards { display: none; }   /* A list instead (.skin-group-pick) */
 	.loadout-teams { grid-template-columns: minmax(0, 1fr); }
 	.loadout-teams section:not(.here) { display: none; }
 	.loadout-teams .skin-grid.skin-weapons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2652,10 +2709,9 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 	.skin-form { gap: 16px; }
 	.skin-side { display: contents; }
 	.skin-view { position: sticky; top: var(--top-height); z-index: 3; background: var(--tier-card); }
-	/* The kinds in one row that scrolls sideways, so the weapons start near the top */
-	.skin-groups { display: flex; overflow-x: auto; margin: 0 -18px 16px; padding: 0 18px 4px; }
-	.skin-group { flex: 0 0 104px; }
-	.skin-group > span { height: 56px; }
+	/* The kinds as a list instead, so the weapons start near the top */
+	.skin-groups { display: none; }
+	.skin-group-pick { display: inline-flex; align-self: start; width: 100%; height: 40px; margin: 0 0 16px; }   /* inline-flex, like every list: block puts its arrow on a line of its own */
 	.skin-stage { height: 176px; }
 	.skin-stage img { padding: 12px; }
 	.skin-bar { padding: 8px 12px; }
@@ -2730,3 +2786,78 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 	.goods { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 	.good-stage { height: 144px; }
 }
+
+/* ---------- Public profile: rank at a glance, where they play, what you can do, missions as a history ---------- */
+.profile-rank { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; color: var(--title); font-family: var(--font-title); font-size: 18px; font-weight: 700; }
+.profile-rank:has(+ .profile-buttons) { margin-bottom: 12px; }   /* Straight above the buttons: the badge's solid edge needs more room than the status line's text */
+.medal.gold { color: #c08a00; }   /* The top 3 of a board, in both themes */
+.medal.silver { color: #8a949e; }
+.medal.bronze { color: #b0652b; }
+.points-tile progress { margin: 4px 0 0; }   /* Points toward the next rank, under the number */
+.server-tag small { margin-left: 8px; color: var(--muted); font-weight: 500; }
+.more-servers { display: flex; flex-wrap: wrap; gap: 8px; }
+.more-servers > summary { list-style: none; cursor: pointer; color: var(--muted); }
+.more-servers > summary::-webkit-details-marker { display: none; }
+.more-servers[open] > summary { display: none; }
+.me-head:has(> .profile-actions) { position: relative; }
+.profile-actions { position: absolute; top: 0; right: 0; display: flex; gap: 16px; }   /* Pinned top-right, whatever fits beside it (public profiles) */
+.profile-actions a { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: none; }
+.profile-actions a:hover { color: var(--accent-text); }
+.profile-actions .ic { width: 14px; height: 14px; }
+.mission-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.mission-list li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto 104px; align-items: center; gap: 16px; padding: 8px 16px 8px 8px; border-radius: 4px; background: var(--row); }
+.mission-list .mission-icon { width: 40px; height: 40px; }
+.mission-list .mission-icon img { width: 28px; height: 24px; }
+.mission-list .mission-icon .ic { width: 20px; height: 20px; }
+.mission-list b { overflow: hidden; color: var(--title); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.mission-list small { color: var(--muted); font-size: 13px; }
+.mission-list .mission-points { font-size: 13px; }
+.mission-list .mission-when { align-self: center; text-align: right; }
+@media (max-width: 640px) {
+	.profile-actions { position: static; }
+	.mission-list li { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 12px; }
+	.mission-list b { grid-column: 2; }
+	.mission-list small { display: none; }
+	.mission-list .mission-when { grid-column: 2 / -1; grid-row: 2; text-align: left; }
+}
+/* Facts about a player under their name (both player pages): rank, first seen, visits, a dot between */
+.profile-facts { display: flex; flex-wrap: wrap; align-items: baseline; row-gap: 2px; margin: 4px 0 8px; color: var(--muted); font-size: 13px; line-height: 20px; }   /* Text on one shared baseline */
+.profile-facts > * + *::before { content: "·"; margin: 0 8px; }   /* Between the facts after the status */
+.profile-facts .ind { margin-right: 8px; font-size: 14px; font-weight: 600; }   /* Online or Offline, then the muted facts beside it with no divider */
+.profile-facts .ind { align-items: baseline; }   /* Its baseline from the word, not the dot, so the facts sit level with it */
+.profile-facts .ind::before { align-self: center; }
+.profile-facts span > a { margin-left: 2px; }   /* The font's space is under 3px: a touch more before the server name */
+.profile-facts .ind.off::before { background: var(--bad); }   /* Offline in red on the player pages (elsewhere off stays grey) */
+.profile-facts > .ind + *::before { content: none; }
+
+.stat-tile .tile-note { font-size: 13px; color: var(--muted); }   /* A plain line under a tile's number (Points: what's left to the next rank) */
+
+/* A profile's place on a Stats board, under a play-time tile: a small badge, the top 3 with a trophy in their medal's colour */
+.stat-tile .tile-place { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 4px 10px; border-radius: 999px; background: var(--code); color: var(--muted); font-size: 13px; font-weight: 600; line-height: 16px; }
+.stat-tile .tile-place:hover { color: var(--accent-text); }
+.stat-tile .tile-place .ic { width: 14px; height: 14px; }
+.stat-tile .tile-place.medal { background: color-mix(in srgb, currentColor 14%, transparent); }
+.stat-tile .tile-place.medal:hover { color: var(--bright); }
+.stat-tile .tile-place.gold { color: #f0b93a; }   /* Brighter than the boards' medals: they sit on a dark tile */
+.stat-tile .tile-place.silver { color: #b9c3cc; }
+.stat-tile .tile-place.bronze { color: #d98a4e; }
+:root[data-theme="light"] .stat-tile .tile-place.gold { color: #9a6d00; }
+:root[data-theme="light"] .stat-tile .tile-place.silver { color: #66707a; }
+:root[data-theme="light"] .stat-tile .tile-place.bronze { color: #9a4f1c; }
+.mission-box { position: relative; display: grid; place-items: center; flex: none; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid color-mix(in srgb, var(--muted) 60%, transparent); border-radius: 4px; }   /* An open mission: an empty box */
+.mission-box svg { position: absolute; width: 26px; height: 32px; left: 1px; bottom: 0; fill: none; stroke: var(--ok); stroke-width: 3.25; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 1.5px var(--row)) drop-shadow(0 0 1px var(--row)); }   /* Heavier than the box's 2px line, with a gap cut where it crosses it */   /* Ticked: a green check over the box, a little past its corner */
+
+/* Phones: stat tiles two to a row, a touch smaller, so a profile's numbers fit on one screen; Points (with its bar) takes a whole row */
+@media (max-width: 640px) {
+	.stat-tiles:not(.plain) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+	.stat-tiles:not(.plain) .stat-tile { padding: 8px 12px; }
+	.stat-tiles:not(.plain) .stat-tile b { font-size: 20px; }
+	.stat-tiles .points-tile { grid-column: 1 / -1; }
+}
+.staff-server[hidden] { display: none; }   /* Over a section for every server (panel.js, _StaffPick) */
+.only-you-lock { width: 14px !important; height: 14px !important; margin-left: 2px; color: var(--muted); }   /* On your own public profile: a button others don't see */
+/* My profile's Discord once set: the name with Change and Remove, like the settings beside it */
+.discord-name.set { flex-direction: column; align-items: flex-start; gap: 6px; }
+.discord-name.set .public-row[hidden] { display: none; }
+.discord-name.set input { width: 200px; height: 32px; }
+.discord-name.set small { flex-basis: auto; }

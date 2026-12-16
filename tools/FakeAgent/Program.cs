@@ -460,6 +460,21 @@ List<Dictionary<string, string?>> SampleRows(string source, string list, out Lis
                 rows.Add(new() { ["steamid"] = who, ["difficulty"] = level, ["mission"] = text, ["icon"] = icon, ["progress"] = progress.ToString(), ["target"] = target.ToString(), ["reward"] = reward.ToString(),
                     ["done"] = progress >= target ? "yes" : "", ["ends.at"] = (level == "weekly" ? day.AddDays(3) : day).ToUnixTimeSeconds().ToString() });
             break;
+        case "k4system/pool":
+            // Every mission there is, easiest first, with the store credits it also pays (only sent while GMM's MissionCredits is on)
+            columns.AddRange(new[] { Col("difficulty", "Difficulty"), Col("mission", "Mission"), Col("target", "Target", "number"), Col("reward", "Points", "number"), Col("credits", "Credits", "number") });
+            DateTimeOffset tomorrow = new(DateTime.UtcNow.Date.AddDays(1), TimeSpan.Zero);
+            int daysToMonday = ((int)DayOfWeek.Monday - (int)DateTime.UtcNow.DayOfWeek + 7) % 7;
+            foreach (var (level, text, target, reward, credits, icon) in new[]
+            {
+                ("easy", "Get 15 kills", 15, 150, 50, "kill"), ("easy", "Win 5 rounds", 5, 150, 50, "trophy"), ("easy", "Play for 30 minutes", 30, 150, 50, "clock"),
+                ("medium", "Earn 3 MVPs", 3, 300, 100, "stat_mvps"), ("medium", "Get 8 headshot kills", 8, 300, 100, "kill_headshot"), ("medium", "Get 5 kills with the AK-47", 5, 300, 100, "ak47"),
+                ("hard", "Get 10 kills with the AWP", 10, 600, 200, "awp"), ("hard", "Win 2 clutches", 2, 600, 200, "multipleenemieshere"),
+                ("weekly", "Get 300 kills", 300, 2500, 500, "kill"), ("weekly", "Plant the bomb 25 times", 25, 2500, 500, "bomb_c4")
+            })
+                rows.Add(new() { ["difficulty"] = level, ["mission"] = text, ["icon"] = icon, ["target"] = target.ToString(), ["reward"] = reward.ToString(),
+                    ["credits"] = credits.ToString(), ["ends.at"] = (level == "weekly" ? tomorrow.AddDays(daysToMonday == 0 ? 6 : daysToMonday - 1) : tomorrow).ToUnixTimeSeconds().ToString() });
+            break;
         case "k4system/top":
             columns.AddRange(new[] { Col("place", "#", "number"), Col("name", "Player"), Col("steamid", "SteamID", "steamid"), Col("completed", "Completed", "number"), Col("streak", "Streak", "number") });
             for (int i = 0; i < 31; i++)

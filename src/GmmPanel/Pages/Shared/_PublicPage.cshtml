@@ -1,19 +1,19 @@
-@model StatsModel
+@model PublicListModel
 @inject PanelStore PanelData
 @* A public page: its lists as tabs (only those a server can fill), a search, and the table (refreshed by htmx when searching
    or paging). Lists under one tab are picked beside the search *@
 @{
-    var tabs = Model.Lists.Where(Model.Offered).GroupBy(StatsModel.Tab).ToList();
-    var under = tabs.FirstOrDefault(t => t.Key == StatsModel.Tab(Model.Current))?.ToList() ?? new();
+    var tabs = Model.Lists.Where(Model.Offered).GroupBy(Model.Tab).ToList();
+    var under = tabs.FirstOrDefault(t => t.Key == Model.Tab(Model.Current))?.ToList() ?? new();
 }
 <div class="page-title">
-    <div class="eyebrow">@SitePages.Label(PanelData.Current, "stats")</div>
-    <h1>@(Model.ShowsBans ? T("Bans and mutes") : SitePages.Title("stats", T("Leaderboards")))</h1>
-    <p>@(Model.ShowsBans ? T(Model.Note) : SitePages.About("stats", T(Model.Note)))</p>
+    <div class="eyebrow">@SitePages.Label(PanelData.Current, Model.PageId)</div>
+    <h1>@SitePages.Title(Model.PageId, T(Model.Heading))</h1>
+    <p>@SitePages.About(Model.PageId, T(Model.Note))</p>
 </div>
 @if (tabs.Count > 1)
 {
-    string now = StatsModel.Tab(Model.Current);
+    string now = Model.Tab(Model.Current);
     <nav class="page-tabs pick-tabs" aria-label="@T("Stats")">
         @foreach (var tab in tabs)
         {
@@ -30,7 +30,7 @@
 <div class="public-tools">
 @if (under.Count > 1)
 {
-    <nav class="seg" aria-label="@T(StatsModel.Tab(Model.Current))">
+    <nav class="seg" aria-label="@T(Model.Tab(Model.Current))">
         @foreach (var list in under)
         {
             <a href="@Model.ListUrl(list.Id, 1)" class="@(list.Id == Model.Current.Id ? "on" : "")">@T(list.Label)</a>

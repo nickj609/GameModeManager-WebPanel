@@ -5,6 +5,7 @@
     int pages = data == null ? 1 : Math.Max(1, (data.Total + data.PageSize - 1) / data.PageSize);
     ViewData["Details"] = Model.ShowsBans;   // Bans and mutes: a Details pop-up per row
     ViewData["Board"] = !Model.ShowsBans;     // Leaderboards: even columns
+    ViewData["Mine"] = Model.Mine;            // The signed-in player's own row, pinned first
 }
 @if (result == null || !result.Ok || data == null)
 {

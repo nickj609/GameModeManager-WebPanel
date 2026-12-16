@@ -39,6 +39,8 @@ public class PlayerModel : PanelPage
     public string? Server { get; private set; }
     public History.PlayerRecord? Record { get; private set; }
     public (string Server, DateTimeOffset Since)? Online { get; private set; }
+    public string? Discord { get; private set; }   // The Discord username they set on My profile, to find them there
+    public string? SteamName { get; private set; }   // Their Steam name when no server has seen them yet
     public long Played { get; private set; }
     public long PlayedThisWeek { get; private set; }
 
@@ -74,6 +76,8 @@ public class PlayerModel : PanelPage
         Played = Record == null ? 0 : _history.Seconds(Record);
         PlayedThisWeek = Record == null ? 0 : _history.WeekSeconds(Record);
         Avatar = await _steam.AvatarAsync(SteamId);
+        SteamName = _steam.KnownName(SteamId);
+        Discord = HttpContext.RequestServices.GetRequiredService<UserPrefs>().Discord(SteamId);
         Notes = _notes.For(SteamId);
         // Their appeals (a ban counts on every server), and reports and chat only from servers where the viewer has that flag
         if (access.Has(PanelPermissions.Need("appeals")) || access.Has(PanelPermissions.Need("reports")))

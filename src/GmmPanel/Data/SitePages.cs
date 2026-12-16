@@ -25,7 +25,8 @@ public static class SitePages
     {
         new("servers", "Servers", "/", "list", null), new("stats", "Stats", "/stats", "stats", null), new("skins", "Skins", "/skins", "star", "skins"),
         new("store", "Store", "/store", "store", "store"), new("vip", "Perks", "/vip", "trophy", "vip"),
-        new("report", "Report", "/report", "flag", "reports", false), new("rules", "Rules", "/rules", "list", "rules", false, true), new("privacy", "Privacy", "/privacy", "lock", null, false, true)
+        new("missions", "Missions", "/missions", "check", "ranks"),
+        new("report", "Report", "/report", "flag", "reports", false, true), new("bans", "Bans", "/bans", "gavel", null), new("rules", "Rules", "/rules", "list", "rules", false, true), new("privacy", "Privacy", "/privacy", "lock", null, false, true)
     };
 
     public const int MaxSlug = 32;

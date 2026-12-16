@@ -25,7 +25,8 @@ public sealed class Ranks
     }
 
     public sealed record Standing(string Place, string Rank, string? Number, string Points, string? Next, string? ToGo, string Streak, bool HasMissions);
-    public sealed record Mission(string Difficulty, string Text, int Progress, int Target, int Reward, bool Done, DateTimeOffset? Ends, DateOnly? Day, string? Icon, bool Finished)
+    public sealed record Mission(string Difficulty, string Text, int Progress, int Target, int Reward, bool Done, DateTimeOffset? Ends, DateOnly? Day, string? Icon, bool Finished,
+        int? Credits = null, bool Listed = false)   // Listed: one of all the missions there are, nobody's (the Missions page)
     {
         public bool Weekly => Difficulty == "weekly";
         public string Level => Difficulty switch { "easy" => Lang.T("Easy"), "medium" => Lang.T("Medium"), "hard" => Lang.T("Hard"), _ => Lang.T("Weekly") };
@@ -43,6 +44,7 @@ public sealed class Ranks
     // Whether a connected server can show the ranks, and the Missions board
     public bool Ready => On && Offers("ranks");
     public bool HasTop => On && Offers("top");
+    public bool HasPool => On && Offers("pool");
 
     // For K4-System's row on a server's Plugins: null when the server sends nothing about it. Apart: it has ranks of its own
     public (bool Ready, string? Reason, bool Apart)? State(string server)
@@ -71,6 +73,27 @@ public sealed class Ranks
             long.TryParse(row.GetValueOrDefault("ends.at"), NumberStyles.None, CultureInfo.InvariantCulture, out long ends) ? DateTimeOffset.FromUnixTimeSeconds(ends) : null,
             DateOnly.TryParseExact(row.GetValueOrDefault("day"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly day) ? day : null,
             row.GetValueOrDefault("icon"), Finished: list == "completed")).ToList();
+
+    // Every mission K4 can hand out, easiest first, in the reader's language (GameModeManager 2.5.0 or newer). Credits: what
+    // the store also pays, when it does
+    public async Task<List<Mission>> PoolAsync()
+    {
+        var missions = new List<Mission>();
+        if (!On || !Offers("pool"))
+            return missions;
+        for (int page = 1; page <= 4; page++)
+        {
+            if ((await ReadAsync("pool", "", page, Lang.Current)).Data is not { } data)
+                break;
+            missions.AddRange(data.Rows.Where(row => !string.IsNullOrEmpty(row.GetValueOrDefault("mission"))).Select(row => new Mission(
+                row.GetValueOrDefault("difficulty") ?? "", row["mission"]!, 0, Math.Max(1, Number(row, "target")), Number(row, "reward"), false,
+                long.TryParse(row.GetValueOrDefault("ends.at"), NumberStyles.None, CultureInfo.InvariantCulture, out long ends) ? DateTimeOffset.FromUnixTimeSeconds(ends) : null,
+                null, row.GetValueOrDefault("icon"), false, row.GetValueOrDefault("credits") is { Length: > 0 } ? Number(row, "credits") : null, Listed: true)));
+            if (data.Rows.Count == 0 || page * data.PageSize >= data.Total)
+                break;
+        }
+        return missions;
+    }
 
     private static int Number(Dictionary<string, string?> row, string key) => int.TryParse(row.GetValueOrDefault(key), NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? number : 0;
 

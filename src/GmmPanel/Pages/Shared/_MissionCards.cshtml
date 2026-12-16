@@ -1,31 +1,25 @@
 @model List<GmmPanel.Agents.Ranks.Mission>
-@inject GmmPanel.Data.MissionIcons Icons
 @* Missions as cards: CS2's icon for what it counts, then how far it is, or the day it was finished (both profiles) *@
 <div class="missions">
     @foreach (var m in Model)
     {
-        string? picture = Icons.UrlFor(m.Icon);
-        // Until tools/GameArt has fetched CS2's: the panel's nearest
-        string own = m.Icon switch
-        {
-            "clock" => "clock", "play" => "play", "trophy" or "winner_ribbon" => "trophy", "stat_mvps" or "icon_star_multi" or "mission_star" => "star",
-            "shield" => "shield", "health" => "heart", "stat_assists" => "players", "dn_revenge" => "replay", _ => "crosshair"
-        };
         <div class="mission @(m.Done && !m.Finished ? "done" : "")">
-            <span class="mission-icon">@if (picture != null) { <img src="@picture" alt="" loading="lazy"> } else { <svg class="ic" aria-hidden="true"><use href="#i-@own"/></svg> }</span>
+            <partial name="_MissionIcon" model="m.Icon" />
             <div class="mission-what">
                 <b>@m.Text</b>
-                <small>@m.Level · <span class="mission-points">@F("+{0} points", m.Reward.ToString("N0"))</span></small>
-                @if (!m.Done)
+                <small>@if (!m.Listed) { @m.Level<text> · </text> }<span class="mission-points">@F("+{0} points", m.Reward.ToString("N0"))</span>@if (m.Credits > 0) { <text> · </text><span class="mission-points">@F("+{0} credits", m.Credits.Value.ToString("N0"))</span> }</small>
+                @if (!m.Done && !m.Listed)
                 {
                     <span class="mission-progress"><progress value="@Math.Min(m.Progress, m.Target)" max="@m.Target" aria-label="@m.Text"></progress><span>@m.Progress.ToString("N0") / @m.Target.ToString("N0")</span></span>
                 }
             </div>
             <span class="mission-when">
-                @if (m.Finished) { @(m.Day is not { } day ? "" : m.Weekly ? F("Week of {0}", Format.Day(day)) : Format.Day(day)) }
-                else if (m.Done) { <span class="ind ok">@T("Done")</span> }
+                @if (m.Listed) { }
+                else if (m.Finished) { @(m.Day is not { } day ? "" : m.Weekly ? F("Week of {0}", Format.Day(day)) : Format.Day(day)) }
                 else if (m.Weekly && m.Ends is { } ends) { @F("Ends {0}", Format.In(ends)) }
             </span>
+            @* A checklist box: empty until it's done, then ticked *@
+            @if (!m.Listed && !m.Finished) { <span class="mission-box @(m.Done ? "on" : null)" role="img" aria-label="@T(m.Done ? "Completed" : "In progress")" title="@T(m.Done ? "Completed" : "In progress")">@if (m.Done) { <svg viewBox="0 0 24 30" aria-hidden="true"><path d="M5 18l4.5 5.5L20 4"/></svg> }</span> }
         </div>
     }
 </div>

@@ -327,7 +327,7 @@ public static class Features
         ("skins", "Skins", "Players pick their own WeaponPaints skins. Valve can ban servers for it"),
         ("store", "Store", "Players use their cs2-store credits and items. No custom models or gameplay items"),
         ("vip", "VIP", "VIPCore's VIPs for staff, and a Perks page for players"),
-        ("ranks", "Ranks & missions", "K4-System's ranks and missions on Stats and profiles")
+        ("ranks", "Ranks & missions", "K4-System's ranks and missions on Stats, profiles and a Missions page")
     };
 
     // Off until the owner turns them on

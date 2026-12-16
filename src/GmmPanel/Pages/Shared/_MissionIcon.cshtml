@@ -1,0 +1,12 @@
+@model string?
+@inject GmmPanel.Data.MissionIcons Icons
+@* CS2's icon for what a mission counts (mission cards and list); until tools/GameArt has fetched CS2's, the panel's nearest *@
+@{
+    string? picture = Icons.UrlFor(Model);
+    string own = Model switch
+    {
+        "clock" => "clock", "play" => "play", "trophy" or "winner_ribbon" => "trophy", "stat_mvps" or "icon_star_multi" or "mission_star" => "star",
+        "shield" => "shield", "health" => "heart", "stat_assists" => "players", "dn_revenge" => "replay", _ => "crosshair"
+    };
+}
+<span class="mission-icon">@if (picture != null) { <img src="@picture" alt="" loading="lazy"> } else { <svg class="ic" aria-hidden="true"><use href="#i-@own"/></svg> }</span>

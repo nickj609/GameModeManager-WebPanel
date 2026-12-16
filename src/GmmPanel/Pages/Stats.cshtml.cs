@@ -1,11 +1,13 @@
 using GmmPanel.Agents;
 using GmmPanel.Data;
 using GmmPanel.Protocol;
+using Microsoft.AspNetCore.Mvc;
 
 namespace GmmPanel.Pages;
 
-// Leaderboards, for everyone: K4-System's ranks and missions, the panel's own play time (all time, this week, newest players)
-// and maps, then CS2-SimpleAdmin's bans and mutes. Lists about the same thing share a tab and are picked beside the search. Players who hide their public profile are left off the boards.
+// Leaderboards, for everyone: K4-System's ranks, the panel's own play time (all time, this week, newest players) and maps.
+// Lists about the same thing share a tab and are picked beside the search. Players who hide their public profile are left off
+// the boards. Bans and mutes have their own page (Bans), and the missions board is on Missions.
 public class StatsModel : PublicListModel
 {
     private const int PageSize = 25;
@@ -17,12 +19,7 @@ public class StatsModel : PublicListModel
     public StatsModel(PublicData data, History history, UserPrefs prefs, MapPictures maps, Ranks ranks) : base(data)
     {
         _ranks = ranks;
-        var lists = new List<(string Id, string Source, string List, string Label)>();
-        if (ranks.Ready)
-            lists.Add(("ranks", Ranks.Source, "ranks", "Ranks"));
-        if (ranks.HasTop)
-            lists.Add(("missions", Ranks.Source, "top", "Missions"));
-        Lists = lists.Concat(Boards).ToArray();
+        Lists = (ranks.Ready ? new[] { ("ranks", Ranks.Source, "ranks", "Ranks") } : Array.Empty<(string, string, string, string)>()).Concat(Boards).ToArray();
         _maps = maps;
         _history = history;
         _prefs = prefs;
@@ -37,50 +34,44 @@ public class StatsModel : PublicListModel
         ("played", PanelSource, "played", "All time"),
         ("week", PanelSource, "week", "This week"),
         ("newest", PanelSource, "newest", "Newest"),
-        ("maps", PanelSource, "maps", "Maps"),
-        ("bans", "simpleadmin", "bans", "Bans"),
-        ("mutes", "simpleadmin", "mutes", "Mutes & gags")
+        ("maps", PanelSource, "maps", "Maps")
     };
 
-    // The tab a list is under; one that's a tab by itself has its own name
-    public static string Tab((string Id, string Source, string List, string Label) list) => list.Id switch
-    {
-        "played" or "week" or "newest" => "Play time",
-        "bans" or "mutes" => "Bans and mutes",
-        _ => list.Label
-    };
+    public override string Tab((string Id, string Source, string List, string Label) list) => list.Id is "played" or "week" or "newest" ? "Play time" : list.Label;
 
     public override string Path => "/stats";
+    public override string PageId => "stats";
+    public override string Heading => "Leaderboards";
 
     public override bool Offered((string Id, string Source, string List, string Label) list) => list.Source == Ranks.Source || base.Offered(list);
 
-    protected override async Task<CommandResult?> OwnListAsync(string search, int page)
+    // Old links: the bans and missions boards moved to their own pages. Nothing to show (no ranks, play time off): no page
+    protected override IActionResult? Instead() => Show switch
     {
-        if (!ShowsRanks)
-            return null;
-        CommandResult result = await _ranks.BoardAsync(Current.List, search, page);
-        return result.Data is not { } data ? result : result with
-        {
-            // Players who hide their profile are left out, and the places stay K4's own
-            Data = new DataPage
-            {
-                Columns = data.Columns, Page = data.Page, PageSize = data.PageSize, Total = data.Total,
-                Rows = data.Rows.Where(r => !_prefs.IsHidden(r.GetValueOrDefault("steamid") ?? "")).ToList()
-            }
-        };
-    }
+        "bans" or "mutes" => LocalRedirect($"/bans?show={Show}&q={Uri.EscapeDataString(Search ?? "")}"),
+        "missions" => LocalRedirect("/missions"),
+        _ => Lists.Any(Offered) ? null : NotFound()
+    };
 
-    // The play-time boards switched off (Site settings, Features): only bans and mutes are left
+    protected override async Task<CommandResult?> OwnListAsync(string search, int page) =>
+        ShowsRanks ? WithoutHidden(await _ranks.BoardAsync(Current.List, search, page), _prefs) : null;
+
+    // Their own row: on the ranks and the play-time boards (Newest and Maps rank no one), unless they hide their profile
+    protected override async Task<Dictionary<string, string?>?> MineAsync(string steamId) =>
+        _prefs.IsHidden(steamId) ? null
+        : ShowsRanks ? RowOf((await _ranks.BoardAsync(Current.List, steamId, 1)).Data, steamId)
+        : Current.List is "played" or "week" ? RowOf(PanelList(Current.List, steamId, 1), steamId)
+        : null;
+
+    // The play-time boards switched off (Site settings, Features)
     protected override bool PanelListsOn => FeatureOn("playtime");
 
     // The line under the title, for the board shown
-    public string Note => Current.Id switch
+    public override string Note => Current.Id switch
     {
-        "missions" => "Missions completed in the last 2 weeks.",
         _ when ShowsRanks => "Points earned by playing on our servers.",
         "played" => "Hours played on all our servers, since the panel started counting.",
         "week" => "Hours played this week (from Monday).",
-        "bans" or "mutes" => "From CS2-SimpleAdmin, shared by every server. Think a ban is wrong? Ask an admin on the server's Discord.",
         "maps" => "The maps played lately on all our servers, by time played.",
         _ => "The latest players to join our servers."
     };
@@ -89,18 +80,18 @@ public class StatsModel : PublicListModel
     {
         if (list == "maps")
             return Maps(search, page);
-        var players = _history.All().Where(p => !_prefs.IsHidden(p.SteamId));
-        if (search.Length > 0)
-            players = players.Where(p => p.SteamId == search || p.Names.Any(n => n.Contains(search, StringComparison.OrdinalIgnoreCase)));
-        var rows = list switch
+        // The same boards the profiles take their places from (History.Board)
+        var ordered = list switch
         {
-            "played" => players.Select(p => (p, Value: _history.Seconds(p))).Where(x => x.Value > 0).OrderByDescending(x => x.Value).ToList(),
-            "week" => players.Select(p => (p, Value: _history.WeekSeconds(p))).Where(x => x.Value > 0).OrderByDescending(x => x.Value).ToList(),
-            "newest" => players.Select(p => (p, Value: 0L)).OrderByDescending(x => x.p.FirstSeen).ToList(),
+            "played" or "week" => _history.Board(list == "week", _prefs.IsHidden),
+            "newest" => _history.All().Where(p => !_prefs.IsHidden(p.SteamId)).OrderByDescending(p => p.FirstSeen).Select(p => (Player: p, Value: 0L)).ToList(),
             _ => null
         };
-        if (rows == null)
+        if (ordered == null)
             return null;
+        // Each player keeps their place on the whole board when searching
+        var rows = ordered.Select((x, i) => (p: x.Player, x.Value, Place: i + 1))
+            .Where(x => search.Length == 0 || x.p.SteamId == search || x.p.Names.Any(n => n.Contains(search, StringComparison.OrdinalIgnoreCase))).ToList();
         bool hours = list != "newest";
         // Every board has the same five columns after the player, in the same order where they share one
         List<DataColumn> columns = list switch
@@ -114,7 +105,7 @@ public class StatsModel : PublicListModel
             Columns = columns,
             Rows = rows.Skip((page - 1) * PageSize).Take(PageSize).Select((x, i) => new Dictionary<string, string?>
             {
-                ["place"] = hours ? ((page - 1) * PageSize + i + 1).ToString() : "",   // Newest is no ranking: its place column stays empty, so the boards line up
+                ["place"] = hours ? x.Place.ToString() : "",   // Newest is no ranking: its place column stays empty, so the boards line up
                 ["name"] = x.p.Name,
                 ["steamid"] = x.p.SteamId,
                 ["hours"] = Format.Hours(hours ? x.Value : _history.Seconds(x.p)),

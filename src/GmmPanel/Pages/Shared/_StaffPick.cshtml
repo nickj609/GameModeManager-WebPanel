@@ -4,10 +4,10 @@
    card; then the open section's icon and name as the page's title, for the category's other sections (the menu has the
    categories). All of those are here, as Moderate has several on one page: panel.js shows the one with the open section,
    and goes to what's picked. The lists themselves lie invisible over the card and the title, so they're the phone's own *@
-@if (Model.Servers.Selected is { } picked && Registry.Find(picked) is { } view && Model.Lit is not ("all" or "tasks" or "audit" or "appeals" or "reports"))
+@if (Model.Servers.Selected is { } picked && Registry.Find(picked) is { } view)
 {
     bool several = Model.Servers.Servers.Count > 1;
-    <div class="server-bar staff-server @(several ? "several" : "")">
+    <div class="server-bar staff-server @(several ? "several" : "")" data-all="@Model.AllServers" hidden="@Model.ForAll">
         <partial name="_ServerCard" model="(view, false)" />
         @if (several)
         {

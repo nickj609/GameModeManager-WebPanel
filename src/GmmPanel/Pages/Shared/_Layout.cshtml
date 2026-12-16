@@ -10,6 +10,7 @@
 @inject PublicData PublicLists
 @inject SteamProfile Steam
 @inject UserPrefs Prefs
+@inject GmmPanel.Agents.Ranks RankData
 @inject Vips VipData
 @inject SiteTheme Theme
 @inject Tickets TicketList
@@ -55,7 +56,8 @@
     bool onServer = path.StartsWith("/servers/", StringComparison.OrdinalIgnoreCase);
     bool onModerate = path.StartsWith("/moderate", StringComparison.OrdinalIgnoreCase);
     bool bans = PublicLists.Offers("simpleadmin", "bans");
-    bool stats = Store.Current.Servers.Count > 0 && Features.On(Store.Current, "playtime");   // Stats: the panel's own play-time boards
+    // Stats: the panel's own play-time boards, or K4-System's ranks; Bans: CS2-SimpleAdmin's bans and mutes
+    bool stats = (Store.Current.Servers.Count > 0 && Features.On(Store.Current, "playtime")) || RankData.Ready;
     // Switching keeps the page: Manage, Admin or Moderate of the other server; a ticket opens Moderate, for that server's lists
     string SwitchTo(string server) => onModerate || path.StartsWith("/tickets/", StringComparison.OrdinalIgnoreCase)
         ? $"/moderate?server={Uri.EscapeDataString(server)}"
@@ -64,11 +66,11 @@
     // The pages: in the bar (main), and grouped in the menu
     var main = new List<(string Href, string Label, string Icon, bool On)>();
     var community = new List<(string Href, string Label, string Icon, bool On)>();
-    // The panel's pages, linked where the owner wants them (Site settings, Pages). Stats has the leaderboards with bans and mutes,
-    // and is named after what's left when the boards are off; Skins and Store are for people signed in, as they're their own
-    bool There(SitePages.Entry page) => page.Id switch { "stats" => bans || stats, "skins" or "store" => me != null && SitePages.On(Store.Current, page), _ => SitePages.On(Store.Current, page) };
+    // The panel's pages, linked where the owner wants them (Site settings, Pages); Skins and Store are for people signed in, as
+    // they're their own; Report is for players: staff handle reports on Moderate
+    bool There(SitePages.Entry page) => page.Id switch { "stats" => stats, "bans" => bans, "report" => !staff && SitePages.On(Store.Current, page), "skins" or "store" => me != null && SitePages.On(Store.Current, page), _ => SitePages.On(Store.Current, page) };
     (string Href, string Label, string Icon, bool On) PageLink(SitePages.Entry page) => (SitePages.Href(Store.Current, page.Id),
-        SitePages.Label(Store.Current, page.Id, page.Id == "stats" && !stats ? "Bans" : null), page.Id == "stats" && !stats ? "gavel" : page.Icon, SitePages.Here(page, path));
+        SitePages.Label(Store.Current, page.Id), page.Icon, SitePages.Here(page, path));
     var pages = SitePages.All.Where(There).ToList();
     var inHeader = pages.Where(p => SitePages.InHeader(Store.Current, p)).ToList();
     main.AddRange(inHeader.Where(p => p.Id == "servers").Select(PageLink));
@@ -89,9 +91,9 @@
     {
         account.Add(("/site", "Site settings", "settings", path.StartsWith("/site") || path.StartsWith("/setup")));
     }
-    // The sidebar: the servers they're staff on, and the picked one's sections
+    // The servers they're staff on and the picked one's sections: the sidebar on Admin pages, and the phone menu's Admin list on every page
     StaffSide? side = null;
-    if (staffPage)
+    if (staffPage || (staff && me != null))
     {
         var theirs = new List<ServerEntry>();
         foreach (var server in mine)
@@ -100,7 +102,6 @@
     }
     // Their Steam picture (a link to Steam's own image server), their Discord name, and the community's links
     string? avatar = me == null ? null : await Steam.AvatarAsync(me.SteamId);
-    string? discord = me == null ? null : Prefs.Discord(me.SteamId);
     var links = Store.Current.Links;
     // A link to one of the panel's own pages goes when that page is switched off (Site settings, Features)
     var menuLinks = Store.Current.MenuLinks.Where(l => SitePages.Offered(Store.Current, l.Url) && !SitePages.Doubled(Store.Current, l.Url)).ToList();
@@ -111,7 +112,7 @@
 <!doctype html>
 @{ string siteTheme = SiteLook.ThemeOf(Store.Current.Site.Theme); }
 @* appearance.js settles data-theme before the first paint: the viewer's pick (_LookPicks), else the site's (auto = the device) *@
-<html lang="@Lang.Current" translate="no" data-site-theme="@siteTheme" data-theme="@(siteTheme == "light" ? "light" : "dark")" data-scenery="@scenery" class="@(side != null ? "staff" : null)">
+<html lang="@Lang.Current" translate="no" data-site-theme="@siteTheme" data-theme="@(siteTheme == "light" ? "light" : "dark")" data-scenery="@scenery" class="@(side != null && staffPage ? "staff" : null)">
 <head>
     <meta charset="utf-8">
     @* The panel has its own languages; short labels and map names made browsers guess French and offer to translate *@
@@ -222,13 +223,26 @@
                 </summary>
                 <div class="account-menu" role="menu">
                     <div class="profile-card">
+                        @{
+                            // Today's missions, while a server shares K4-System's ranks (read at most once a minute); rank, points, the
+                            // SteamID, Steam link and Discord name are on My profile
+                            var standing = RankData.Ready ? await RankData.OfAsync(me.SteamId) : null;
+                            var today = standing is { HasMissions: true } ? await RankData.MissionsAsync(me.SteamId) : null;
+                        }
                         @if (avatar != null) { <img class="avatar big" src="@avatar" alt="" width="56" height="56" referrerpolicy="no-referrer"> }
-                        <div><b>@me.Name</b><span class="role-tag @access.RoleClass">@T(access.RoleName)</span></div>
-                        <dl>
-                            <dt>SteamID64</dt><dd class="profile-id"><span class="mono">@me.SteamId</span><button type="button" class="copy-id shown" data-copy-text="@me.SteamId" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></dd>
-                            <dt>Steam</dt><dd><a href="https://steamcommunity.com/profiles/@me.SteamId" target="_blank" rel="noopener noreferrer">@T("Open profile")</a></dd>
-                            <dt>Discord</dt><dd>@if (discord != null) { @discord } else { <a href="/profile#discord">@T("Add yours")</a> }</dd>
-                        </dl>
+                        <div>
+                            <b>@me.Name</b>
+                            <span class="role-tag @access.RoleClass">@T(access.RoleName)</span>
+                        </div>
+                        @if (today is { Count: > 0 })
+                        {
+                            int done = today.Count(m => m.Done);
+                            <a class="profile-missions" href="@SitePages.Href(Store.Current, "missions")">
+                                <span>@T("Missions")</span>
+                                <progress value="@done" max="@today.Count" aria-label="@T("Missions")"></progress>
+                                <small>@done / @today.Count</small>
+                            </a>
+                        }
                     </div>
                     @foreach (var link in community.Concat(account))
                     {
@@ -283,7 +297,7 @@
             <div class="drawer-group">@T("Pages")</div>
             @foreach (var link in main)
             {
-                <a class="drawer-link @(link.On ? "on" : "") @(staffPage && link.Label == "Admin" ? "in-cats" : "")" href="@link.Href" target="@Target(link.Href)"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg>@T(link.Label)</a>
+                <a class="drawer-link @(link.On ? "on" : "") @(side != null && link.Label == "Admin" ? "in-cats" : "")" href="@link.Href" target="@Target(link.Href)"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg>@T(link.Label)</a>
             }
             @if (community.Count > 0)
             {
@@ -327,10 +341,10 @@
 
 
     <div class="shell">
-        @if (side != null) { <aside class="staff-side scroll" id="staff-side"><partial name="_StaffSide" model="side" /></aside> }
+        @if (side != null && staffPage) { <aside class="staff-side scroll" id="staff-side"><partial name="_StaffSide" model="side" /></aside> }
         <main class="frame @(narrow ? "narrow" : "")" id="main" tabindex="-1">
             <div class="frame-body">
-                @if (side != null) { <partial name="_StaffPick" model="side" /> }
+                @if (side != null && staffPage) { <partial name="_StaffPick" model="side" /> }
                 @RenderBody()
             </div>
         </main>

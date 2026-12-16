@@ -35,6 +35,8 @@ built into the tool only, not the panel:
 The Skins page shows pictures from [cs2-WeaponPaints](https://github.com/Nereziel/cs2-WeaponPaints) and 3D models from
 [CS2-WeaponPaints-Website](https://github.com/LielXD/CS2-WeaponPaints-Website). The viewer's browser loads them from GitHub; the
 panel carries only a list of which exist (`Data/skins3d.json`, made by `tools/skins3d.py`). The artwork is Valve's.
+Each finish's wear range (`Data/skinfloats.json`, made by `tools/skinfloats.ps1`) comes from
+[ByMykel's CSGO-API](https://github.com/ByMykel/CSGO-API) (MIT).
 
 ## Phosphor Icons licence
 

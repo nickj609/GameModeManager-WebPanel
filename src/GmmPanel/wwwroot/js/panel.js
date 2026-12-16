@@ -126,8 +126,22 @@
             list.parentElement.querySelector("span").textContent = open.dataset.name;
             list.parentElement.querySelector("use").setAttribute("href", "#i-" + open.dataset.icon);
         });
+        // The server card above (phones): not over a section that covers every server
+        document.querySelectorAll(".staff-server[data-all]").forEach(function (card) { card.hidden = card.dataset.all.split(" ").indexOf(name) >= 0; });
         if (location.hash !== "#" + name) window.history.replaceState(window.history.state, "", location.pathname + "#" + name);
     }
+
+    // A saved value with Change (My profile's Discord): Change swaps in its box, Cancel swaps back
+    document.addEventListener("click", function (event) {
+        var button = event.target.closest && event.target.closest("[data-edit]");
+        if (!button) return;
+        var form = button.closest("form"), view = form.querySelector("[data-view]"), editor = form.querySelector("[data-editor]");
+        var editing = editor.hidden;
+        view.hidden = editing;
+        editor.hidden = !editing;
+        var box = editor.querySelector("input");
+        if (editing) { box.focus(); box.select(); } else { box.value = box.defaultValue; view.querySelector("[data-edit]").focus(); }
+    });
 
     document.addEventListener("change", function (event) {
         if (event.target.matches("select[data-go]")) location.href = event.target.value;
@@ -1240,9 +1254,14 @@
 
         function picked() { return form.querySelector("input[name='paint']:checked"); }
 
-        // The game's own steps between its names for wear
+        // The game's own steps between its names for wear, inside what the picked finish can have (its data-min, data-max:
+        // SkinFloats.cs); a finish that can't be Factory New starts its slider at its own least wear
         function showWear() {
-            var value = Math.min(1, Math.max(0, parseFloat(wear.value) || 0));
+            var pick = picked(), low = pick && pick.dataset.min ? +pick.dataset.min : 0, high = pick && pick.dataset.max ? +pick.dataset.max : 1;
+            slide.min = wear.min = low;
+            slide.max = wear.max = high;
+            var typed = parseFloat(wear.value), value = Math.min(high, Math.max(low, isNaN(typed) ? low : typed));
+
             slide.value = value;
             grade.textContent = slide.dataset.grades.split("|")[[0.07, 0.15, 0.38, 0.45].filter(function (step) { return value >= step; }).length];
             if (shape) shape.wear(value);
@@ -1250,6 +1269,9 @@
         slide.hidden = false;
         slide.addEventListener("input", function () { wear.value = slide.value; showWear(); });
         wear.addEventListener("input", showWear);
+        // Out of the finish's range: brought in once they're done typing, or when another finish is picked
+        function fitWear() { var typed = parseFloat(wear.value), low = +slide.min, high = +slide.max; if (!isNaN(typed) && (typed < low || typed > high)) wear.value = Math.min(high, Math.max(low, typed)); }
+        wear.addEventListener("change", fitWear);
         showWear();
 
         function flat(text) {
@@ -1404,7 +1426,7 @@
         // Another team shows what that team has, unless something was already changed for it
         form.addEventListener("change", function (event) {
             var input = event.target;
-            if (input.name === "paint") show();
+            if (input.name === "paint") { show(); showWear(); fitWear(); }
             if (input.name !== "team") { changed = true; return; }
             if (changed || !input.dataset.paint) return;
             var own = form.querySelector("input[name='paint'][value='" + input.dataset.paint + "']");

@@ -40,6 +40,7 @@ public class PublicProfileModel : PanelPage
     public bool Shows(string part) => !Hidden && (Own || _prefs.PartOn(SteamId, part));   // Their own page has everything
     public bool HiddenPart(string part) => Own && (Closed || !_prefs.PartOn(SteamId, part));   // Left out for everyone else, and marked so
     public bool Closed => _prefs.IsHidden(SteamId);
+    public string? Discord => Shows("discord") ? _prefs.Discord(SteamId) : null;   // The Discord username they set on My profile, unless they hide it from others (staff see it on theirs)
     public Background? Background { get; private set; }   // Their pick from My profile; null: the dust
     public bool Own => Viewer?.SteamId == SteamId;
     public (string Server, DateTimeOffset Since)? Online { get; private set; }
@@ -48,7 +49,10 @@ public class PublicProfileModel : PanelPage
     public List<GmmPanel.Agents.Ranks.Mission> Completed { get; private set; } = new();
     public List<GmmPanel.Agents.Ranks.Mission>? Today { get; private set; }   // Only on your own
     public long PlayedThisWeek { get; private set; }
+    public int? PlacePlayed { get; private set; }   // Their places on Stats' play-time boards, while those are on (null: not on one)
+    public int? PlaceWeek { get; private set; }
     public List<Loadouts.Loadout> Saved { get; private set; } = new();   // The loadouts they saved on Skins
+    public List<(string Server, long Seconds)> Servers { get; private set; } = new();   // Where they play, the most hours first ("Plays on": the top 3, then the rest)
 
     // Staff with the player history flag somewhere get a link to the full staff page
     public bool StaffLink { get; private set; }
@@ -72,11 +76,23 @@ public class PublicProfileModel : PanelPage
 
         Background = _backgrounds.Get(_prefs.Background(SteamId));
         if (Shows("servers"))
+        {
             Online = _history.OnlineNow(SteamId);
+            if (Record != null)
+                Servers = _history.ServersByTime(Record);
+            // The one they're on now first
+            if (Online is { } on)
+                Servers = Servers.OrderByDescending(s => s.Server.Equals(on.Server, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
         if (Record != null)
         {
             Played = _history.Seconds(Record);
             PlayedThisWeek = _history.WeekSeconds(Record);
+            if (FeatureOn("playtime"))
+            {
+                PlacePlayed = _history.Place(SteamId, false, _prefs.IsHidden);
+                PlaceWeek = _history.Place(SteamId, true, _prefs.IsHidden);
+            }
         }
         Rank = await _ranks.OfAsync(SteamId);
         if (Rank is { HasMissions: true } && Shows("ranks"))

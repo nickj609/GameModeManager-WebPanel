@@ -1,0 +1,8 @@
+@model (int? Place, string Board)
+@inject PanelStore PanelData
+@* Under a play-time tile (both profiles): the player's place on that Stats board, linked to it; the top 3 with a trophy in their medal's colour *@
+@{ bool week = Model.Board is "week"; }
+@if (Model.Place is { } place)
+{
+    <a class="tile-place @Format.Medal(place)" href="@SitePages.Href(PanelData.Current, "stats")?show=@Model.Board">@if (place <= 3) { <svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg> }@(week ? F("#{0} this week", place.ToString("N0")) : F("#{0} all time", place.ToString("N0")))</a>
+}

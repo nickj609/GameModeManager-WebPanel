@@ -103,7 +103,7 @@ public class SkinsModel : PanelPage
             ["weapon"] = weapon.ToString(CultureInfo.InvariantCulture),
             ["team"] = team ?? "",
             ["paint"] = paint ?? "",
-            ["wear"] = string.IsNullOrWhiteSpace(wear) ? "0.01" : wear.Trim(),
+            ["wear"] = SkinFloats.Clamp(weapon, int.TryParse(paint, out int paintId) ? paintId : 0, string.IsNullOrWhiteSpace(wear) ? "0.01" : wear.Trim()),   // Inside what the finish can have
             ["seed"] = string.IsNullOrWhiteSpace(seed) ? "0" : seed.Trim(),
             ["nametag"] = (nametag ?? "").Trim(),
             ["stattrak"] = stattrak == "true" ? "true" : "false",

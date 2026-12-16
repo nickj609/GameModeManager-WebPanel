@@ -182,7 +182,7 @@ builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(o
 
 builder.Services.AddRazorPages(options =>
 {
-    foreach (string page in new[] { "/SignIn", "/Denied", "/Error", "/Setup", "/Index", "/Bans", "/Stats", "/ServerInfo", "/Search", "/Privacy", "/Widget", "/Rules", "/Vip", "/PublicProfile", "/PublicLoadout" })
+    foreach (string page in new[] { "/SignIn", "/Denied", "/Error", "/Setup", "/Index", "/Bans", "/Stats", "/ServerInfo", "/Search", "/Privacy", "/Widget", "/Rules", "/Vip", "/Missions", "/PublicProfile", "/PublicLoadout" })
         options.Conventions.AllowAnonymousToPage(page);
     options.Conventions.AuthorizeFolder("/Audit", "paneladmin");
     options.Conventions.AuthorizePage("/Site", "paneladmin");
@@ -291,10 +291,6 @@ app.Map("/agent", (HttpContext context, AgentHub hub) => hub.HandleAsync(context
 
 // The old All servers page: now the main page. Its search and order still apply
 app.MapGet("/servers", (HttpContext context) => Results.LocalRedirect("/" + context.Request.QueryString)).AllowAnonymous();
-
-// The old Bans page: now a part of Stats. Its list (?show=mutes) and search still apply
-app.MapGet("/bans", (HttpContext context) => Results.LocalRedirect("/stats" + (context.Request.Query.ContainsKey("show")
-    ? context.Request.QueryString : context.Request.QueryString.Add("show", "bans")))).AllowAnonymous();
 
 app.MapGet("/appearance", () => Results.LocalRedirect("/")).AllowAnonymous();   // Its theme and motion are in the account menu now
 

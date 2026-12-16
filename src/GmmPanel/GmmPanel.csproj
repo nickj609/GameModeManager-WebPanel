@@ -27,6 +27,7 @@
     <EmbeddedResource Include="lang\*.json" LogicalName="lang.%(Filename).json" />
     <!-- Which skins have a 3D model, read by Data/Skins3d.cs -->
     <EmbeddedResource Include="Data\skins3d.json" LogicalName="skins3d.json" />
+    <EmbeddedResource Include="Data\skinfloats.json" LogicalName="skinfloats.json" />
     <Content Update="wwwroot\**\*" CopyToPublishDirectory="Never" />
   </ItemGroup>
 

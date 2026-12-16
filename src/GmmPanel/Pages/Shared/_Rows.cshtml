@@ -52,13 +52,14 @@
             @if (details) { <th class="col-acts"><span class="sr">@T("Details")</span></th> }
         </tr></thead>
         <tbody>
-        @foreach (var row in Model.Rows)
+        @* A board's signed-in player: their own row first, marked, whatever page or search is shown (public boards) *@
+        @foreach (var (row, mine) in (ViewData["Mine"] is Dictionary<string, string?> own ? new[] { (own, true) } : Array.Empty<(Dictionary<string, string?>, bool)>()).Concat(Model.Rows.Select(r => (r, false))))
         {
-            <tr>
+            <tr class="@(mine ? "you" : null)">
                 @foreach (DataColumn column in columns)
                 {
                     string? value = row.GetValueOrDefault(column.Key);
-                    if (fold && column.Key == "name") { ViewData["Country"] = row.GetValueOrDefault("country"); <td><partial name="_Player" model="@((value, row.GetValueOrDefault(steamKey)))" /></td> ViewData.Remove("Country"); continue; }
+                    if (fold && column.Key == "name") { ViewData["Country"] = row.GetValueOrDefault("country"); <td><partial name="_Player" model="@((value, row.GetValueOrDefault(steamKey)))" />@if (mine) { <span class="you-tag">@T("You")</span> }</td> ViewData.Remove("Country"); continue; }
                     switch (column.Kind)
                     {
                         case "steamid":

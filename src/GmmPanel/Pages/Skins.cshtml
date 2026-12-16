@@ -42,7 +42,7 @@ else if (picked == null)
         bool room = Model.Saved.Count < GmmPanel.Data.Loadouts.Max;
         @* What's on now, then the saved ones: the open one's skins are below *@
         <nav class="loadout-cards" aria-label="@T("Loadouts")">
-            @foreach (var (id, name, skins, used) in new[] { ((string?)null, T("On now"), Model.Now, false) }.Concat(Model.Saved.Select(l => ((string?)l.Id, l.Name, l.Skins, l == using_))))
+            @foreach (var (id, name, skins, used) in new[] { ((string?)null, T("Current"), Model.Now, false) }.Concat(Model.Saved.Select(l => ((string?)l.Id, l.Name, l.Skins, l == using_))))
             {
                 <a class="loadout @(id == open?.Id ? "on" : null)" href="/skins?team=@Model.Side&amp;group=@SkinsModel.Loadout@(id != null ? $"&set={id}" : null)" aria-current="@(id == open?.Id ? "page" : null)">
                     <span>@foreach (string face in SkinsModel.Faces(skins)) { <img src="@face" alt=""> }</span>
@@ -51,11 +51,18 @@ else if (picked == null)
                 </a>
             }
         </nav>
+        @* Phones: the same loadouts as a list (the one in use marked), like the weapon kinds *@
+        <select class="skin-group-pick" data-go aria-label="@T("Loadouts")">
+            @foreach (var (id, name, used) in new[] { ((string?)null, T("Current"), false) }.Concat(Model.Saved.Select(l => ((string?)l.Id, l.Name, l == using_))))
+            {
+                <option value="@($"/skins?team={Model.Side}&group={SkinsModel.Loadout}{(id != null ? $"&set={id}" : null)}")" selected="@(id == open?.Id)">@name@(used ? $" · {T("In use")}" : "")</option>
+            }
+        </select>
         @if (Model.OnProfile) { <p class="note">@T("Saved loadouts show on your public profile.") <a href="/u/@Model.Admin.SteamId#loadouts">@T("Open")</a></p> }
         <form method="post" action="/skins?handler=Loadout" class="loadout-bar" asp-antiforgery="true">
             <input type="hidden" name="id" value="@open?.Id">
             <input type="hidden" name="team" value="@Model.Side">
-            <h2>@(open?.Name ?? T("On now"))</h2>
+            <h2>@(open?.Name ?? T("Current"))</h2>
             @if (open == null)
             {
                 @if (using_ == null && Model.Now.Count > 0)
@@ -119,6 +126,10 @@ else if (picked == null)
                 </a>
             }
         </nav>
+        @* Phones: the same kinds as a list, so they don't scroll sideways *@
+        <select class="skin-group-pick" data-go aria-label="@T("Weapons")">
+            @foreach (var category in Model.Categories) { <option value="@List(category.Id)" selected="@(category == shown)">@T(category.Title) (@category.Weapons.Count)</option> }
+        </select>
         <partial name="_SkinCards" model="@((shown.Weapons, Model.Side, true))" />
     }
 }
@@ -197,8 +208,9 @@ else
         <div class="skin-grid" role="radiogroup" aria-label="@T("Skins")">
             @foreach (var finish in Model.Finishes.Where(f => picked.Kind != "weapon" || f.Paint != 0))
             {
+                var (wearMin, wearMax) = GmmPanel.Data.SkinFloats.For(picked.Id, finish.Paint);
                 <label class="skin" data-name="@finish.Name.ToLowerInvariant()">
-                    <input type="radio" name="paint" value="@finish.Paint" required checked="@(now.On && finish.Paint == now.Paint)" data-flags="@(mesh?.Paints.TryGetValue(finish.Paint.ToString(), out int flags) == true ? flags : null)">
+                    <input type="radio" name="paint" value="@finish.Paint" required checked="@(now.On && finish.Paint == now.Paint)" data-flags="@(mesh?.Paints.TryGetValue(finish.Paint.ToString(), out int flags) == true ? flags : null)" data-min="@(wearMin > 0 ? wearMin.ToString(System.Globalization.CultureInfo.InvariantCulture) : null)" data-max="@(wearMax < 1 ? wearMax.ToString(System.Globalization.CultureInfo.InvariantCulture) : null)">
                     @if (finish.Image.Length > 0) { <img src="@finish.Image" alt="" loading="lazy"> }
                     <b>@finish.Name</b>
                 </label>

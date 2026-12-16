@@ -50,7 +50,7 @@ public class SearchModel : PanelPage
             if (access.CanManage) pages.Add(new($"/servers/{Uri.EscapeDataString(server)}#overview", "Admin", $"Overview · {server}", "shield"));
             pages.Add(new("/moderate", "Moderate", "Bans, mutes, appeals, reports, chat, admins", "ban"));
         }
-        if (_data.Offers("simpleadmin", "bans")) pages.Add(new("/stats?show=bans", "Bans", "Page", "gavel"));
+        if (_data.Offers("simpleadmin", "bans")) pages.Add(new("/bans", "Bans", "Page", "gavel"));
         if (_store.Current.Servers.Count > 0 && Features.On(_store.Current, "playtime")) pages.Add(new("/stats", SitePages.Label(_store.Current, "stats"), "Page", "stats"));
         if (Viewer != null && FeatureOn("skins")) pages.Add(new("/skins", SitePages.Label(_store.Current, "skins"), "Page", "star"));
         if (Viewer != null && FeatureOn("store")) pages.Add(new("/store", SitePages.Label(_store.Current, "store"), "Page", "store"));

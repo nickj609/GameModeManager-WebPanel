@@ -5,6 +5,10 @@ namespace GmmPanel.Pages;
 // Times and lengths in the request's language (Lang.cs)
 public static class Format
 {
+    // Gold, silver or bronze for a top-3 place on a board (both profiles), else nothing
+    public static string? Medal(int? place) => place switch { 1 => "medal gold", 2 => "medal silver", 3 => "medal bronze", _ => null };
+    public static string? Medal(string? place) => Medal(int.TryParse(place, System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture, out int n) ? n : null);
+
     // "2 min ago", for status and events
     public static string Ago(DateTimeOffset? at)
     {

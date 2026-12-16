@@ -59,6 +59,8 @@ public class ProfileModel : PanelPage
     public string? DiscordName => _prefs.Discord(Admin.SteamId);
     public long Played { get; private set; }
     public long PlayedThisWeek { get; private set; }
+    public int? PlacePlayed { get; private set; }   // Their places on Stats' play-time boards, while those are on (null: not on one)
+    public int? PlaceWeek { get; private set; }
     public string? Country { get; private set; }   // The country GameModeManager last looked up for them (Player countries)
 
     // How many of a list's rows are still in force (bans, mutes and warnings that are ACTIVE)
@@ -89,7 +91,7 @@ public class ProfileModel : PanelPage
 
     // What their public profile shows: each part they can leave out, unless the panel doesn't have it at all
     public List<(string Id, string Label, bool On)> ProfileParts => UserPrefs.Parts
-        .Where(p => p.Id switch { "country" => FeatureOn("countries"), "ranks" => FeatureOn("ranks"), "loadouts" => FeatureOn("skins"), _ => true })
+        .Where(p => p.Id switch { "country" => FeatureOn("countries"), "ranks" => FeatureOn("ranks"), "loadouts" => FeatureOn("skins"), "discord" => DiscordName != null, _ => true })
         .Select(p => (p.Id, p.Label, _prefs.PartOn(Admin.SteamId, p.Id))).ToList();
 
     public IActionResult OnPostParts(string[]? show)
@@ -119,9 +121,9 @@ public class ProfileModel : PanelPage
     public string? Avatar { get; private set; }
 
     // Their Discord username, shown on their profile card (and to staff on their player page). Empty removes it.
-    public async Task<IActionResult> OnPostDiscordAsync(string? discord)
+    public async Task<IActionResult> OnPostDiscordAsync(string? discord, bool remove = false)
     {
-        discord = (discord ?? "").Trim().TrimStart('@');
+        discord = remove ? "" : (discord ?? "").Trim().TrimStart('@');   // Remove: the button beside Save, once one is set
         if (discord.Length > 0 && !UserPrefs.IsDiscordName(discord))
         {
             await LoadAsync();
@@ -210,6 +212,11 @@ public class ProfileModel : PanelPage
         {
             Played = _history.Seconds(me);
             PlayedThisWeek = _history.WeekSeconds(me);
+            if (FeatureOn("playtime"))
+            {
+                PlacePlayed = _history.Place(Admin.SteamId, false, _prefs.IsHidden);
+                PlaceWeek = _history.Place(Admin.SteamId, true, _prefs.IsHidden);
+            }
             Country = me.Country;
         }
     }
