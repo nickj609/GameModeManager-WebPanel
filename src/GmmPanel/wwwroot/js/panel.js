@@ -144,10 +144,12 @@
     });
 
     document.addEventListener("change", function (event) {
-        // Only to a page of this site: an option holding another site or a javascript: address goes nowhere
+        // Each option mirrors a link already on the page (the wide menu, the sidebar): follow that link, never an address
+        // read from the option, so it can only ever go where the page itself links
         if (!event.target.matches("select[data-go]")) return;
-        var to = new URL(event.target.value, location.href);
-        if (to.origin === location.origin) location.assign(to.pathname + to.search + to.hash);
+        var value = event.target.value;
+        var link = Array.prototype.find.call(document.links, function (a) { return a.getAttribute("href") === value; });
+        if (link) link.click();
     });
     // Back to a page the browser kept: its lists name that page again, not the one picked
     window.addEventListener("pageshow", function (event) {

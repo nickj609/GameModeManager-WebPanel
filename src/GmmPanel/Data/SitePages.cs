@@ -127,9 +127,8 @@ public static class SitePages
                 // Always a page of this site: "/" and the owner's page name, never "//" or "/\\" (another site)
                 string to = new PathString("/" + page.Slug).Add(rest).ToUriComponent() + context.Request.QueryString;
                 if (to.StartsWith('/') && !to.StartsWith("//") && !to.StartsWith("/\\"))
-                    context.Response.Redirect(to);
-                else
-                    context.Response.StatusCode = StatusCodes.Status404NotFound;
+                    return Results.LocalRedirect(to).ExecuteAsync(context);   // LocalRedirect refuses anything off this site too
+                context.Response.StatusCode = StatusCodes.Status404NotFound;
                 return Task.CompletedTask;
             }
         }
