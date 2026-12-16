@@ -43,10 +43,15 @@ Please drop a ⭐ star in the repository
 | ![Skins page](docs/images/skins.png) | ![Store page](docs/images/store.png) |
 | Skins, knives, gloves, agents, music kits and pins for every server at once, with named loadouts. | Trails, tracers, smoke and player colors, chat tags and more, for the credits players earn in game. |
 
-| VIP | Ranks |
+| Missions | Ranks |
 | :-: | :-: |
-| ![VIP page](docs/images/perks.png) | ![Ranks board](docs/images/ranks.png) |
-| Your VIP tiers, what each one gives, how to get it and the chat commands. | K4-System's ranks and points, beside the other leaderboards. |
+| ![Missions page](docs/images/missions.png) | ![Ranks board](docs/images/ranks.png) |
+| K4-System's daily and weekly missions: each player's own, their progress and every mission there is. | K4-System's ranks and points, beside the other leaderboards. |
+
+| VIP |
+| :-: |
+| ![VIP page](docs/images/perks.png) |
+| Your VIP tiers, what each one gives, how to get it and the chat commands. |
 
 ![Site settings](docs/images/site-settings.png)
 
