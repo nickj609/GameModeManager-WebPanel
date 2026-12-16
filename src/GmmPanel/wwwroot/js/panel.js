@@ -417,7 +417,10 @@
             drawer.showModal();
             open.setAttribute("aria-expanded", "true");
             var on = drawer.querySelector(".drawer-link.on") || drawer.querySelector(".drawer-link");
-            if (on) on.focus({ focusVisible: false });
+            // Focus on the page you're on (for the keyboard), but the menu opens at its top: no jump down to it
+            if (on) on.focus({ focusVisible: false, preventScroll: true });
+            var list = drawer.querySelector(".drawer-body");
+            if (list) list.scrollTop = 0;
         });
         drawer.addEventListener("close", function () { open.setAttribute("aria-expanded", "false"); open.focus(); });
         // A section of this page opens behind the menu: shut it

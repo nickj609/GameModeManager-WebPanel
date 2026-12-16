@@ -38,9 +38,15 @@ if (Test-Path $local) {
 }
 if (-not $Pi -or -not $Url) { throw "Say where the Pi and panel are: -Pi user@host -Url https://your.site, or put them in $local." }
 
+# How long each step takes, printed as it ends (to see what to speed up)
+$clock = [Diagnostics.Stopwatch]::StartNew()
+$total = [Diagnostics.Stopwatch]::StartNew()
+function Write-Lap([string]$what) { Write-Host ("  {0}: {1:N1} s" -f $what, $clock.Elapsed.TotalSeconds); $clock.Restart() }
+
 # Key sign-in only: a password prompt would hang the script
 ssh -o BatchMode=yes -o ConnectTimeout=10 $Pi true
 if ($LASTEXITCODE -ne 0) { throw "Can't sign in to $Pi with an SSH key. Set one up first: see the top of this script." }
+Write-Lap 'Signing in'
 
 $mode = if ($Rollback) { 'rollback' } elseif ($Release) { 'release' } else { 'build' }
 $version = ([xml](Get-Content 'src\GmmPanel\GmmPanel.csproj')).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
@@ -51,6 +57,8 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmm'
 $remote = @'
 set -e
 mode="$1"; version="$2"
+t=$(date +%s.%N)
+lap() { n=$(date +%s.%N); echo "  $1: $(awk "BEGIN { printf \"%.1f\", $n - $t }") s"; t=$n; }
 id=$(docker ps -a --filter "label=com.docker.compose.service=panel" --format '{{.ID}}' | head -n1)
 [ -n "$id" ] || { echo "No panel container found (a compose service named panel)."; exit 1; }
 dir=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$id")
@@ -67,16 +75,20 @@ case "$mode" in
   build)
     rm -rf /tmp/gmmpanel-build && mkdir -p /tmp/gmmpanel-build
     tar -xzf /tmp/gmmpanel-app.tgz -C /tmp/gmmpanel-build
-    docker build -q -t gmm-webpanel:next /tmp/gmmpanel-build
+    lap 'Pi: unpacking'
+    docker build -q -t gmm-webpanel:next /tmp/gmmpanel-build >/dev/null
+    lap 'Pi: building the image'
     docker tag "$image" gmm-webpanel:previous
     docker tag gmm-webpanel:next "$image"
     rm -rf /tmp/gmmpanel-build /tmp/gmmpanel-app.tgz ;;
 esac
 docker compose up -d panel
+lap 'Pi: restarting the panel'
 # Space on the SD card: old images, build cache, and the .NET SDK image an older version of this script pulled
 docker image rm mcr.microsoft.com/dotnet/sdk:10.0 >/dev/null 2>&1 || true
 docker image prune -f >/dev/null
 docker builder prune -af >/dev/null 2>&1 || true
+lap 'Pi: cleaning up'
 df -h / | tail -n1 | awk '{print "SD card: " $4 " free"}'
 '@
 
@@ -92,6 +104,7 @@ if ($mode -eq 'build') {
     dotnet publish src/GmmPanel/GmmPanel.csproj -c Release -r $Runtime --self-contained false -p:Version="$version-local.$stamp" `
         -p:DebugType=none -o (Join-Path $stage 'app') | Select-Object -Last 1
     if ($LASTEXITCODE -ne 0) { throw 'The compile failed: nothing was changed.' }
+    Write-Lap 'Compiling'
     # The same runtime image and settings as the release Dockerfile, with the compiled files copied in
     $dockerfile = @"
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled
@@ -107,21 +120,25 @@ ENTRYPOINT ["dotnet", "gmmpanel.dll"]
     $archive = Join-Path $temp 'gmmpanel-app.tgz'
     tar -czf $archive -C $stage Dockerfile app
     if ($LASTEXITCODE -ne 0) { throw 'Packing failed: nothing was changed.' }
+    Write-Lap ("Packing ({0:N1} MB)" -f ((Get-Item $archive).Length / 1MB))
     Write-Host 'Copying to the Pi...'
     scp -q -o BatchMode=yes $archive "${Pi}:/tmp/gmmpanel-app.tgz"
     if ($LASTEXITCODE -ne 0) { throw 'Copying to the Pi failed: nothing was changed.' }
+    Write-Lap 'Copying to the Pi'
 }
 scp -q -o BatchMode=yes $script "${Pi}:/tmp/gmmpanel-update.sh"
 Write-Host "Updating the Pi ($mode)..."
 ssh -o BatchMode=yes $Pi "bash /tmp/gmmpanel-update.sh $mode $version-local.$stamp; rm -f /tmp/gmmpanel-update.sh"
 if ($LASTEXITCODE -ne 0) { throw 'The update failed on the Pi. The running panel is unchanged unless the restart was reached; -Rollback puts the previous image back.' }
+Write-Lap 'Updating the Pi (all of it)'
 
 # It answers within a few seconds of starting
 for ($i = 0; $i -lt 15; $i++) {
     Start-Sleep -Seconds 2
     try {
         $code = (Invoke-WebRequest -UseBasicParsing "$Url/" -TimeoutSec 10).StatusCode
-        Write-Host "Live panel is up: $Url answered $code."
+        Write-Lap 'Waiting for the live site'
+        Write-Host ("Live panel is up: $Url answered $code. Took {0:N0} s in all." -f $total.Elapsed.TotalSeconds)
         exit 0
     } catch { }
 }
