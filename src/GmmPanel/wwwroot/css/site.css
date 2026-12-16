@@ -2966,4 +2966,9 @@ a.earn-way:hover { background: rgb(var(--ink) / 0.1); color: var(--title); text-
 	.data.ph-5 tr > :nth-child(5), .data.ph-6 tr > :nth-child(6), .data.ph-7 tr > :nth-child(7), .data.ph-8 tr > :nth-child(8),
 	.data.ph-9 tr > :nth-child(9) { display: none; }
 	.table-wrap > table.data.board, .table-wrap > table.data.board:has(th.col-key-rank) { min-width: 0; }
+	.data.board th.col-number:not(.place-col) { width: clamp(52px, 18vw, 72px); }   /* Room for "4 d 22 h"; the name takes what's left, not the numbers' share */
+	.data.board td { overflow: hidden; }   /* Nothing spills into the next column, whatever the width */
 }
+
+/* The narrowest screens: a board's player is the picture and name, without the flag */
+@media (max-width: 360px) { .data.board .player > .flag, .data.board .player > img.flag { display: none; } }

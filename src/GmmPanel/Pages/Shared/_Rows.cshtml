@@ -44,8 +44,9 @@
 }
 @{
     // On a phone, columns the row can do without, so nothing scrolls sideways (site.css hides them by place, ph-N): with a
-    // Details button, all but the player and the status (the pop-up has the rest); on a board, the times (Last seen)
-    string phoneHide = string.Join("", columns.Select((c, i) => (c, i)).Where(x => details ? x.c.Key != "name" && x.c.Kind != "status" : board && x.c.Kind == "time")
+    // Details button, all but the player and the status (the pop-up has the rest); on a board, the times (Last seen) and the
+    // Maps board's Peak and This week's all-time total, so the names have room
+    string phoneHide = string.Join("", columns.Select((c, i) => (c, i)).Where(x => details ? x.c.Key != "name" && x.c.Kind != "status" : board && (x.c.Kind == "time" || x.c.Key is "peak" or "total"))
         .Where(x => x.i < 9).Select(x => $" ph-{x.i + 1}"));
 }
 <div class="table-wrap scroll">
