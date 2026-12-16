@@ -344,7 +344,8 @@
                     <a class="drawer-link @OnLink(item)" href="@item.Url" target="@(item.NewTab ? "_blank" : null)" rel="@(item.NewTab ? "noopener noreferrer" : null)"><svg class="ic" aria-hidden="true"><use href="#i-@item.Icon"/></svg>@item.Label</a>
                 }
             }
-            @if (me == null || drawerAccount.Count > 0) { <div class="drawer-group">@T(me == null ? "Panel" : "You")</div> }
+            @* A heading only over links: a visitor has none here (Sign in is at the bottom) *@
+            @if (drawerAccount.Count > 0) { <div class="drawer-group">@T(me == null ? "Panel" : "You")</div> }
             @foreach (var link in drawerAccount)
             {
                 <a class="drawer-link @(link.On ? "on" : "")" href="@link.Href"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg>@T(link.Label)</a>
