@@ -85,7 +85,7 @@ export async function create(box, source, name, cloth) {
     // Lit by the studio room alone, as Google's model-viewer, Sketchfab and the Three.js examples light a model: light from all
     // round, brighter above, so the shine runs along the whole gun instead of pooling where one lamp lines up (a lamp from the
     // upper left lit the front half only)
-    scene.environmentIntensity = 1.25;
+    scene.environmentIntensity = 1;   // As model-viewer's default: brighter (1.25 was tried) washed colours out, past where the tone mapping fades them to white
     scene.environmentRotation.order = "YXZ";   // Turn (below) first, then this tilt, so the tilt goes round with the view
     scene.environmentRotation.x = 0.4;   // The reflected room tipped towards you: its bright top shows in the metal, not its dark floor
     light.dispose();

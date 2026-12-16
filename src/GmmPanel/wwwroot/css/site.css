@@ -1350,8 +1350,9 @@ img.avatar.huge { width: 96px; height: 96px; border-radius: 10px; box-shadow: 0 
 /* The phone menu's Sign out: at the bottom, quiet (an outline), so it's there but doesn't shout */
 
 /* The phone menu's search: always open, full width, results under it */
-/* Always a field, as the pages' search boxes: not the header's round icon button it's built from (no grey circle on hover) */
-.search.drawer-search { width: 100%; height: 40px; padding: 0 10px; margin: 0 0 12px; justify-content: flex-start; cursor: text; border-radius: 6px; background: var(--field); border: 1px solid var(--field-line); transition: border-color 0.15s; }
+/* Always a field, as the pages' search boxes: not the header's round icon button it's built from (no grey circle on hover).
+   16px from the divider above, as from the heading below */
+.search.drawer-search { width: 100%; height: 40px; padding: 0 10px; margin: 10px 0 12px; justify-content: flex-start; cursor: text; border-radius: 6px; background: var(--field); border: 1px solid var(--field-line); transition: border-color 0.15s; }
 .search.drawer-search:hover { background: var(--field); border-color: rgb(var(--ink) / 0.24); }
 .search.drawer-search:hover .ic { color: var(--icon); }
 .search.drawer-search input { width: 100%; opacity: 1; }
