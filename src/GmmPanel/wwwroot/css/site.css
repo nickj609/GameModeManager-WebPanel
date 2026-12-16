@@ -2958,3 +2958,12 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 .earn-way b { color: var(--title); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .earn-way.vip .ic { color: #d9a521; }
 a.earn-way:hover { background: rgb(var(--ink) / 0.1); color: var(--title); text-decoration: none; }
+
+/* Phones: a table's columns marked ph-N (_Rows) hide, so the rest fit without scrolling sideways; a board then needs no
+   minimum width (the rank is its emblem already, above) */
+@media (max-width: 640px) {
+	.data.ph-1 tr > :nth-child(1), .data.ph-2 tr > :nth-child(2), .data.ph-3 tr > :nth-child(3), .data.ph-4 tr > :nth-child(4),
+	.data.ph-5 tr > :nth-child(5), .data.ph-6 tr > :nth-child(6), .data.ph-7 tr > :nth-child(7), .data.ph-8 tr > :nth-child(8),
+	.data.ph-9 tr > :nth-child(9) { display: none; }
+	.table-wrap > table.data.board, .table-wrap > table.data.board:has(th.col-key-rank) { min-width: 0; }
+}

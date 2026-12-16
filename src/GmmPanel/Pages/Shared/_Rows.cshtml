@@ -42,8 +42,14 @@
         _ => "off"
     };
 }
+@{
+    // On a phone, columns the row can do without, so nothing scrolls sideways (site.css hides them by place, ph-N): with a
+    // Details button, all but the player and the status (the pop-up has the rest); on a board, the times (Last seen)
+    string phoneHide = string.Join("", columns.Select((c, i) => (c, i)).Where(x => details ? x.c.Key != "name" && x.c.Kind != "status" : board && x.c.Kind == "time")
+        .Where(x => x.i < 9).Select(x => $" ph-{x.i + 1}"));
+}
 <div class="table-wrap scroll">
-    <table class="data@(board ? $" board cols-{columns.Count(c => c.Key != "place")}" : $" fit-cols cols-{columns.Count}{(details ? " with-acts" : "")}")">
+    <table class="data@(board ? $" board cols-{columns.Count(c => c.Key != "place")}" : $" fit-cols cols-{columns.Count}{(details ? " with-acts" : "")}")@phoneHide">
         <thead><tr>
             @foreach (DataColumn column in columns)
             {
