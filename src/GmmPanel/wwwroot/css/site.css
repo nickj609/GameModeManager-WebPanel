@@ -192,17 +192,17 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
    dark frame reads as the scene's edges, where the lit room would flash */
 .bg.has-scenes { background: #0b0a09; }
 /* Light: the dark room's lights in the same places (one glow top right, a faint one top left, a lit middle, every edge darker).
-   The edges are a see-through cool slate, like the light palette's tints, and the base only a hint of the accent, so the cool
+   The edges are a see-through cool slate, like the light palette's tints, and the base only a hint of the accent (the edges lightly: about a fifth lighter than they were), so the cool
    header and panel don't sit on a peach room; the glows keep the accent. More steps than the dark one, as a fade's edge shows more on a pale page */
 :root[data-theme="light"] .bg:not(.has-scenes) {
 	--bg-shadow: #101828;
 	background:
 		radial-gradient(ellipse 58% 56% at 92% 4%, color-mix(in srgb, var(--accent) 80%, transparent), color-mix(in srgb, var(--accent) 50%, transparent) 30%, color-mix(in srgb, var(--accent) 18%, transparent) 62%, color-mix(in srgb, var(--accent) 4%, transparent) 84%, transparent),
-		linear-gradient(color-mix(in srgb, var(--bg-shadow) 22%, transparent), color-mix(in srgb, var(--bg-shadow) 10%, transparent) 14%, color-mix(in srgb, var(--bg-shadow) 3%, transparent) 30%, transparent 42%),
-		radial-gradient(ellipse 95% 92% at 50% 35%, transparent 12%, color-mix(in srgb, var(--bg-shadow) 7%, transparent) 38%, color-mix(in srgb, var(--bg-shadow) 21%, transparent) 62%, color-mix(in srgb, var(--bg-shadow) 30%, transparent) 88%, color-mix(in srgb, var(--bg-shadow) 34%, transparent)),
+		linear-gradient(color-mix(in srgb, var(--bg-shadow) 18%, transparent), color-mix(in srgb, var(--bg-shadow) 8%, transparent) 14%, color-mix(in srgb, var(--bg-shadow) 2%, transparent) 30%, transparent 42%),
+		radial-gradient(ellipse 95% 92% at 50% 35%, transparent 12%, color-mix(in srgb, var(--bg-shadow) 6%, transparent) 38%, color-mix(in srgb, var(--bg-shadow) 17%, transparent) 62%, color-mix(in srgb, var(--bg-shadow) 24%, transparent) 88%, color-mix(in srgb, var(--bg-shadow) 27%, transparent)),
 		radial-gradient(ellipse 46% 50% at 6% 4%, color-mix(in srgb, var(--accent) 30%, transparent), color-mix(in srgb, var(--accent) 10%, transparent) 50%, transparent),
-		radial-gradient(ellipse 55% 60% at 0% 100%, color-mix(in srgb, var(--bg-shadow) 14%, transparent), color-mix(in srgb, var(--bg-shadow) 5%, transparent) 50%, transparent),
-		radial-gradient(ellipse 55% 60% at 100% 100%, color-mix(in srgb, var(--bg-shadow) 14%, transparent), color-mix(in srgb, var(--bg-shadow) 5%, transparent) 50%, transparent),
+		radial-gradient(ellipse 55% 60% at 0% 100%, color-mix(in srgb, var(--bg-shadow) 11%, transparent), color-mix(in srgb, var(--bg-shadow) 4%, transparent) 50%, transparent),
+		radial-gradient(ellipse 55% 60% at 100% 100%, color-mix(in srgb, var(--bg-shadow) 11%, transparent), color-mix(in srgb, var(--bg-shadow) 4%, transparent) 50%, transparent),
 		color-mix(in srgb, var(--accent) 9%, #eceef3);
 }
 :root[data-theme="light"] .bg:not(.has-scenes) .bg-shade, :root[data-theme="light"] .bg:not(.has-scenes)::after { opacity: 0; }
@@ -2994,4 +2994,8 @@ a.earn-way:hover { background: rgb(var(--ink) / 0.1); color: var(--title); text-
 	.data.fit-cols tr > :first-child { width: 100%; max-width: 0; overflow: hidden; }   /* The player takes what's left, its name shortened ("…") */
 	.data.fit-cols td.one { white-space: normal; }   /* "Mute and gag" may take two lines */
 	.data th.col-acts, .data td.acts, .data thead th:last-child:empty { position: static; }   /* Nothing scrolls sideways now, so Details isn't pinned over the other columns */
+}
+@media (max-width: 360px) {
+	.data.pt-1 tr > :nth-child(1), .data.pt-2 tr > :nth-child(2), .data.pt-3 tr > :nth-child(3), .data.pt-4 tr > :nth-child(4),
+	.data.pt-5 tr > :nth-child(5), .data.pt-6 tr > :nth-child(6) { display: none; }   /* _Rows' tinyHide: the Ranks board's rank */
 }
