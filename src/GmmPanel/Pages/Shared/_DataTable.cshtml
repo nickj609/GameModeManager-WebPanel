@@ -195,7 +195,21 @@ else
                                     }
                                     else
                                     {
-                                        <button type="submit" class="small @(action.Risky ? "danger" : "")" data-confirm="@action.Label: @who@(steamId != null ? $" ({steamId})" : "")." data-confirm-title="@action.Label?" data-confirm-yes="@action.Label" data-confirm-danger="@(action.Risky ? "true" : "false")">@action.Label</button>
+                                        // The question names who and what, and says in plain words what happens
+                                        string group = row.GetValueOrDefault("group") is { Length: > 0 } g ? g : "VIP";
+                                        var (askTitle, askText) = action.Id switch
+                                        {
+                                            "removevip" => ($"Remove {who}'s VIP?", $"{who} loses {group} on every server with VIPCore."),
+                                            "removeadmin" => ($"Remove {who} as admin?", $"{who} loses their admin flags and groups on the servers."),
+                                            "removegroup" => ($"Delete the {who} group?", "Admins in it lose what it gives them."),
+                                            "unban" => ($"Unban {who}?", $"{who} can join the servers again."),
+                                            "unmute" => ($"Unmute {who}?", $"{who} can use voice chat again."),
+                                            "ungag" => ($"Ungag {who}?", $"{who} can type in chat again."),
+                                            "unsilence" => ($"Unsilence {who}?", $"{who} can talk and type in chat again."),
+                                            "kick" => ($"Kick {who}?", $"{who} is removed from the server and can join again."),
+                                            _ => ($"{action.Label} {who}?", $"{action.Label}: {who}.")
+                                        };
+                                        <button type="submit" class="small @(action.Risky ? "danger" : "")" data-confirm="@askText" data-confirm-title="@askTitle" data-confirm-yes="@action.Label" data-confirm-danger="@(action.Risky ? "true" : "false")">@action.Label</button>
                                     }
                                 </form>
                             }
