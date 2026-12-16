@@ -706,5 +706,22 @@
   "Last online {0}": "Pēdējoreiz tiešsaistē {0}",
   "In progress": "Procesā",
   "Current": "Pašreizējais",
-  "Staff always see it. Hide it from others under Profile shows.": "Personāls to vienmēr redz. Citiem paslēp sadaļā “Profilā redzams”."
+  "Staff always see it. Hide it from others under Profile shows.": "Personāls to vienmēr redz. Citiem paslēp sadaļā “Profilā redzams”.",
+  "Unit": "Vienība",
+  "Permanent": "Pastāvīgi",
+  "minute": "minūte",
+  "minutes": "minūtes",
+  "hour": "stunda",
+  "hours": "stundas",
+  "day": "diena",
+  "days": "dienas",
+  "week": "nedēļa",
+  "weeks": "nedēļas",
+  "month": "mēnesis",
+  "months": "mēneši",
+  "year": "gads",
+  "years": "gadi",
+  "Add": "Pieskaitīt",
+  "Replace": "Aizstāt",
+  "{0} has {1} left.": "{0} atlicis: {1}."
 }

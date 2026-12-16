@@ -49,6 +49,17 @@ public partial class SiteModel : PanelPage
 
     public SiteLook Look => _store.Current.Site;
     public PanelData Store => _store.Current;
+    // The VIP page's tiers that no VIPCore group is named after, on any server that reports VIPCore's groups (none reporting:
+    // nothing to check). Those can be sold on the page but not given in the game, and the admin list can't move anyone to them
+    public List<string> VipTiersWithoutGroup
+    {
+        get
+        {
+            var groups = _registry.All().SelectMany(v => v.Status?.Data?.FirstOrDefault(d => d.Id == GmmPanel.Agents.Vips.Source)?.Lists
+                .FirstOrDefault(l => l.Id == GmmPanel.Agents.Vips.ListId)?.Groups ?? new()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return groups.Count == 0 ? new() : VipModel.Parse(Store.VipPerks, null).Tiers.Select(t => t.Name).Where(n => !groups.Contains(n)).ToList();
+        }
+    }
     public List<string> ServerNames => _store.Current.Servers.Select(s => s.Name).Order(StringComparer.OrdinalIgnoreCase).ToList();
     public List<LinkEntry> Links => _store.Current.Links;
     public string AccentColour => SiteLook.IsColour(Look.Accent) ? Look.Accent : "#d4801a";   // The colour picker starts here for a link without its own

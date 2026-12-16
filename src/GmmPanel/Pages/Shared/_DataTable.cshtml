@@ -8,6 +8,10 @@
     string q = Uri.EscapeDataString(Model.Server ?? "");
     string steamKey = data?.Columns.FirstOrDefault(c => c.Kind == "steamid")?.Key ?? "";
     var rowActions = list?.Actions.Where(a => a.Row && Model.CanDo(a)).ToList() ?? new();
+    var tierOrder = list?.Id == Vips.ListId ? Model.VipTierOrder : new();
+    var tierPrices = list?.Id == Vips.ListId ? Model.VipTierPrices : new(StringComparer.OrdinalIgnoreCase);
+    // VIPCore calls them groups; the panel calls them tiers, as the VIP page does
+    string Heading(DataColumn c) => list?.Id == Vips.ListId && c.Key == "group" ? "Tier" : c.Label;
     // A list with names and SteamIDs shows the player as their Steam picture and name (the SteamID on hover), not a SteamID column
     bool fold = steamKey.Length > 0 && data!.Columns.Any(c => c.Key == "name");
     var columns = data?.Columns.Where(c => !(fold && c.Key == steamKey)).ToList() ?? new();
@@ -29,7 +33,7 @@
 
     static string StatusClass(string? value) => (value ?? "").ToUpperInvariant() switch
     {
-        "ACTIVE" => "bad",
+        "ACTIVE" or "OFFLINE" => "bad",
         "OPEN" => "warn",
         "UNBANNED" or "UNMUTED" or "REMOVED" or "ACCEPTED" or "ONLINE" => "ok",
         "EXPIRED" => "off",
@@ -77,11 +81,11 @@ else
                         bool now = Model.Sort.TrimStart('-') == column.Key;
                         bool desc = now && Model.Sort.StartsWith('-');
                         string next = now ? (desc ? column.Key : "-" + column.Key) : (column.Kind is "time" or "number" ? "-" + column.Key : column.Key);
-                        <th class="col-@column.Kind col-key-@column.Key" aria-sort="@(now ? (desc ? "descending" : "ascending") : null)"><button type="button" class="th-sort @(now ? "on" : "")" hx-get="@PageUrl(1, next)" hx-target="closest [data-list]" hx-swap="innerHTML">@column.Label<svg class="ic" aria-hidden="true"><use href="#i-caret"/></svg></button></th>
+                        <th class="col-@column.Kind col-key-@column.Key" aria-sort="@(now ? (desc ? "descending" : "ascending") : null)"><button type="button" class="th-sort @(now ? "on" : "")" hx-get="@PageUrl(1, next)" hx-target="closest [data-list]" hx-swap="innerHTML">@Heading(column)<svg class="ic" aria-hidden="true"><use href="#i-caret"/></svg></button></th>
                     }
                     else
                     {
-                        <th class="col-@column.Kind col-key-@column.Key">@column.Label</th>
+                        <th class="col-@column.Kind col-key-@column.Key">@Heading(column)</th>
                     }
                 }
                 @if (rowActions.Count > 0 && !tickets) { <th class="col-acts"></th> }
@@ -132,7 +136,7 @@ else
                         <td class="acts">
                           @* Wide: the buttons in a row. Narrow (panel.js): folded into an Actions menu, so none are cut off *@
                           <details class="acts-menu @(rowActions.Count > 1 ? "" : "single")" open>
-                            <summary class="button small">Actions<svg class="ic" aria-hidden="true"><use href="#i-caret"/></svg></summary>
+                            <summary class="acts-trigger">Actions<svg class="ic" aria-hidden="true"><use href="#i-caret"/></svg></summary>
                             <div class="acts-list">
                             @foreach (DataAction action in rowActions.Where(a => a.When.All(w => string.Equals(row.GetValueOrDefault(w.Key), w.Value, StringComparison.OrdinalIgnoreCase))))
                             {
@@ -144,11 +148,16 @@ else
                                 // A VIP's new group is picked the same way, from VIPCore's (a name with the choices' own marks can't be)
                                 var groups = action.Id == "setgroup" ? list!.Groups.Where(g => !g.Contains('|') && !g.Contains('=') && g != row.GetValueOrDefault("group")).ToList() : null;
                                 if (groups != null) { values.Remove("group"); if (groups.Count == 0) { continue; } }
+                                // In the VIP page's tier order, each named as an upgrade or downgrade from their group (a group not on the page just by name)
+                                int Rank(string? g) => tierOrder.FindIndex(t => t.Equals(g, StringComparison.OrdinalIgnoreCase));
+                                int rankNow = Rank(row.GetValueOrDefault("group"));
+                                string Move(string g) => rankNow < 0 || Rank(g) < 0 ? g : Rank(g) > rankNow ? $"Upgrade to {g}" : $"Downgrade to {g}";
+                                if (groups != null) { groups = groups.OrderBy(g => Rank(g) < 0 ? int.MaxValue : Rank(g)).ToList(); }
                                 // A message is typed in a pop-up (panel.js)
                                 bool message = action.Id == "message";
                                 if (message) { values.Remove("text"); }
                                 if (values.Values.Any(string.IsNullOrEmpty) || (values.ContainsKey("steamid") && !CommandCatalog.IsSteamId(steamId!))) { continue; }
-                                string who = row.GetValueOrDefault("name") is { Length: > 0 } rowName ? rowName : row.GetValueOrDefault("group") ?? steamId ?? "";
+                                string who = row.GetValueOrDefault("name") is { Length: > 0 } rowName ? rowName : steamId ?? row.GetValueOrDefault("group") ?? "";
                                 <form class="row-act" hx-post="/moderate?handler=Moderate&amp;server=@q" hx-target="#toasts" hx-swap="beforeend">
                                     <input type="hidden" name="source" value="@Model.Source?.Id">
                                     <input type="hidden" name="list" value="@list?.Id">
@@ -160,13 +169,23 @@ else
                                     }
                                     else if (groups != null)
                                     {
-                                        <button type="submit" class="small" data-confirm="@who@(steamId != null ? $" ({steamId})" : "") is in @row.GetValueOrDefault("group") now." data-confirm-title="Which VIP group?"
-                                                data-confirm-choose="group" data-choices="@string.Join('|', groups.Select(g => $"{g}={g}"))">@action.Label</button>
+                                        // Only one group to move to: the button says which way
+                                        // Their tier in its place too, greyed out, so the others read as above or below it; each with an arrow and its price
+                                        string current = row.GetValueOrDefault("group") ?? "";
+                                        var tierChoices = rankNow >= 0 ? groups.Append(current).OrderBy(g => Rank(g) < 0 ? int.MaxValue : Rank(g)).ToList() : groups;
+                                        string Dir(string g) => g == current ? "now" : Move(g) == g ? "" : Rank(g) > rankNow ? "up" : "down";
+                                        string groupLabel = groups.Count == 1 && Move(groups[0]) != groups[0] ? Move(groups[0]).Split(' ')[0] : "Change tier";
+                                        <button type="submit" class="small" data-confirm="Pick a new tier for @who." data-confirm-title="Change tier"
+                                                data-confirm-choose="group" data-choices="@string.Join('|', tierChoices.Select(g => $"{g}={g}"))"
+                                                data-choice-notes="@string.Join('|', tierChoices.Where(g => tierPrices.ContainsKey(g)).Select(g => $"{g}={tierPrices[g]}"))"
+                                                data-choice-dirs="@string.Join('|', tierChoices.Select(g => $"{g}={Dir(g)}"))">@groupLabel</button>
                                     }
                                     else if (action.Id == "settime")
                                     {
-                                        <button type="submit" class="small" data-confirm="@who@(steamId != null ? $" ({steamId})" : ""). It counts from now and replaces the time they have left." data-confirm-title="VIP for how long?"
-                                                data-confirm-choose="minutes" data-choices="10080=1 week|43200=30 days|129600=90 days|525600=1 year|0=Permanent">@action.Label</button>
+                                        // A number and a unit, or Permanent (panel.js). It counts from now, or adds to the time they have left
+                                        string endsAt = row.GetValueOrDefault("ends.at") is { Length: > 0 } at && at != "0" ? at : "";
+                                        <button type="submit" class="small" data-confirm="For @who, from now." data-length-who="@who" data-confirm-title="VIP for how long?"
+                                                data-ask-length="minutes" data-length-value="43200" data-length-ends="@endsAt" data-confirm-yes="Save">@action.Label</button>
                                     }
                                     else if (pickLength)
                                     {

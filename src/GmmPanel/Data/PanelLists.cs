@@ -212,7 +212,7 @@ public sealed class PanelLists
                 ["first"] = Format.Time(p.FirstSeen),
                 ["first.at"] = p.FirstSeen.ToUnixTimeSeconds().ToString(),   // The moment, for "ago" (_DataTable)
                 ["played"] = Format.Hours(_history.Seconds(p)),
-                ["status"] = _history.OnlineNow(p.SteamId) is { } on ? "ONLINE" : null
+                ["status"] = _history.OnlineNow(p.SteamId) is { } on ? "ONLINE" : "OFFLINE"
             }).ToList(),
             Page = page,
             PageSize = PageSize,

@@ -706,5 +706,22 @@
   "Last online {0}": "Last online {0}",
   "In progress": "In progress",
   "Current": "Current",
-  "Staff always see it. Hide it from others under Profile shows.": "Staff always see it. Hide it from others under Profile shows."
+  "Staff always see it. Hide it from others under Profile shows.": "Staff always see it. Hide it from others under Profile shows.",
+  "Unit": "Unit",
+  "Permanent": "Permanent",
+  "minute": "minute",
+  "minutes": "minutes",
+  "hour": "hour",
+  "hours": "hours",
+  "day": "day",
+  "days": "days",
+  "week": "week",
+  "weeks": "weeks",
+  "month": "month",
+  "months": "months",
+  "year": "year",
+  "years": "years",
+  "Add": "Add",
+  "Replace": "Replace",
+  "{0} has {1} left.": "{0} has {1} left."
 }

@@ -706,5 +706,22 @@
   "Last online {0}": "上次在线 {0}",
   "In progress": "进行中",
   "Current": "当前",
-  "Staff always see it. Hide it from others under Profile shows.": "管理人员始终可见。可在“资料显示内容”中对其他人隐藏。"
+  "Staff always see it. Hide it from others under Profile shows.": "管理人员始终可见。可在“资料显示内容”中对其他人隐藏。",
+  "Unit": "单位",
+  "Permanent": "永久",
+  "minute": "分钟",
+  "minutes": "分钟",
+  "hour": "小时",
+  "hours": "小时",
+  "day": "天",
+  "days": "天",
+  "week": "周",
+  "weeks": "周",
+  "month": "个月",
+  "months": "个月",
+  "year": "年",
+  "years": "年",
+  "Add": "增加",
+  "Replace": "替换",
+  "{0} has {1} left.": "{0} 还剩 {1}。"
 }

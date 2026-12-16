@@ -706,5 +706,22 @@
   "Last online {0}": "Utoljára online: {0}",
   "In progress": "Folyamatban",
   "Current": "Jelenlegi",
-  "Staff always see it. Hide it from others under Profile shows.": "A stáb mindig látja. Másoknak a „A profil mutatja” alatt rejtheted el."
+  "Staff always see it. Hide it from others under Profile shows.": "A stáb mindig látja. Másoknak a „A profil mutatja” alatt rejtheted el.",
+  "Unit": "Egység",
+  "Permanent": "Végleges",
+  "minute": "perc",
+  "minutes": "perc",
+  "hour": "óra",
+  "hours": "óra",
+  "day": "nap",
+  "days": "nap",
+  "week": "hét",
+  "weeks": "hét",
+  "month": "hónap",
+  "months": "hónap",
+  "year": "év",
+  "years": "év",
+  "Add": "Hozzáadás",
+  "Replace": "Csere",
+  "{0} has {1} left.": "{0} még {1} van hátra."
 }

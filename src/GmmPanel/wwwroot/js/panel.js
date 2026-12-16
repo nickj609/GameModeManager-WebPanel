@@ -499,6 +499,20 @@
             button.type = "button";
             button.className = className;
             button.textContent = choice.label;
+            // A tag after it saying which way it is from where they are (Upgrade, Downgrade; Current, greyed out), and a note on the right
+            if (choice.dir) {
+                var tag = document.createElement("span");
+                tag.className = "dlg-tag " + choice.dir;
+                tag.textContent = t(choice.dir === "up" ? "Upgrade" : choice.dir === "down" ? "Downgrade" : "Current");
+                button.appendChild(tag);
+                if (choice.dir === "now") { button.disabled = true; button.setAttribute("aria-current", "true"); }
+            }
+            if (choice.note) {
+                var note = document.createElement("span");
+                note.className = "dlg-note";
+                note.textContent = choice.note;
+                button.appendChild(note);
+            }
             button.addEventListener("click", function () {
                 dialog.close();
                 if (choice.run) choice.run();
@@ -515,7 +529,7 @@
         list.hidden = single;
         actions.hidden = actions.children.length === 0;
         dialog.showModal();
-        var first = (single || wait ? actions.lastElementChild : list.querySelector("button"));
+        var first = (single || wait ? actions.lastElementChild : list.querySelector("button:not(:disabled)"));
         if (first) first.focus();
     }
 
@@ -563,6 +577,117 @@
         check();
         input.select();
         input.focus();
+    }
+
+    // A length as a number and a unit, in minutes; Permanent is a unit with no number (0 minutes). Months are 30 days,
+    // years 365. Starts at the largest unit that gives a whole number of 2 or more (43200 shows as 30 days, not 1 month)
+    var UNITS = [[1, "minute", "minutes"], [60, "hour", "hours"], [1440, "day", "days"], [10080, "week", "weeks"], [43200, "month", "months"], [525600, "year", "years"]];
+    function lengthPicker(minutes) {
+        var box = document.createElement("span"), number = document.createElement("input"), unit = document.createElement("select");
+        var start = Math.max(0, Math.floor(+minutes || 0)), pick = UNITS[0];
+        box.className = "length-pick";
+        number.type = "number";
+        number.min = "1";
+        number.max = "999";
+        number.step = "1";
+        number.setAttribute("aria-label", t("How long"));
+        unit.setAttribute("aria-label", t("Unit"));
+        UNITS.forEach(function (u) {
+            var option = document.createElement("option");
+            option.value = String(u[0]);
+            unit.appendChild(option);
+            if (start % u[0] === 0 && start / u[0] >= 2) pick = u;
+        });
+        var forever = document.createElement("option");
+        forever.value = "0";
+        forever.textContent = t("Permanent");
+        unit.appendChild(forever);
+        number.value = start === 0 ? "1" : String(start / pick[0]);
+        unit.value = start === 0 ? "0" : String(pick[0]);
+        // "1 day", "2 days": the units' names follow the number
+        function names() {
+            var one = +number.value === 1;
+            UNITS.forEach(function (u, i) { unit.options[i].textContent = t(one ? u[1] : u[2]); });
+            number.disabled = unit.value === "0";
+        }
+        number.addEventListener("input", names);
+        unit.addEventListener("change", names);
+        names();
+        box.append(number, unit);
+        var whole = function () { var n = +number.value; return n >= 1 && n <= 999 && Math.floor(n) === n; };
+        return {
+            el: box,
+            valid: function () { return unit.value === "0" || whole(); },
+            minutes: function () { return unit.value === "0" ? 0 : +number.value * +unit.value; },
+            onChange: function (run) { number.addEventListener("input", run); unit.addEventListener("change", run); },
+            focus: function () { (number.disabled ? unit : number).focus(); if (!number.disabled) number.select(); },
+            enter: function (run) { number.addEventListener("keydown", function (key) { if (key.key === "Enter" && !key.isComposing) { key.preventDefault(); run(); } }); }
+        };
+    }
+
+    // A form's data-length-field="minutes" box: the picker, keeping the hidden field beside it in minutes (Add VIP)
+    function buildLengths(root) {
+        (root.querySelectorAll ? root : document).querySelectorAll("[data-length-field]:not([data-built])").forEach(function (box) {
+            var input = box.querySelector('input[name="' + box.dataset.lengthField + '"]'), picker = lengthPicker(box.dataset.lengthValue);
+            if (!input) return;
+            box.setAttribute("data-built", "");
+            box.appendChild(picker.el);
+            function sync() { input.value = picker.valid() ? String(picker.minutes()) : ""; }
+            picker.onChange(sync);
+            sync();
+        });
+    }
+    buildLengths(document);
+    document.addEventListener("htmx:load", function (event) { buildLengths(event.target); });
+
+    // data-ask-length="minutes" on a form's button: a pop-up asks how long (the picker), then the form goes with that field in
+    // minutes. With data-length-ends (when their time ends, Unix seconds) and time still left, it says how much, and the new
+    // length is added to it (Add) or replaces it (Replace); otherwise it counts from now (Save)
+    function askLength(form, submitter, send) {
+        var field = submitter.dataset.askLength, picker = lengthPicker(submitter.dataset.lengthValue);
+        var left = Math.max(0, Math.floor(((+submitter.dataset.lengthEnds || 0) * 1000 - Date.now()) / 60000));
+        function go(adding) {
+            var minutes = picker.minutes();
+            if (adding && minutes > 0) minutes += left;
+            var input = form.querySelector('input[name="' + field + '"]') || document.createElement("input");
+            input.type = "hidden";
+            input.name = field;
+            input.value = String(minutes);
+            form.appendChild(input);
+            send();
+        }
+        // How much is left, in the largest unit that gives 2 or more: "20 hours", "12 days"
+        var unit = UNITS[0];
+        UNITS.forEach(function (u) { if (left >= 2 * u[0]) unit = u; });
+        var amount = Math.floor(left / unit[0]), text = left > 0 && submitter.dataset.lengthWho
+            ? t("{0} has {1} left.").replace("{0}", submitter.dataset.lengthWho).replace("{1}", amount + " " + t(amount === 1 ? unit[1] : unit[2]))
+            : submitter.dataset.confirm || "";
+        ask(submitter.dataset.confirmTitle || t("How long"), text,
+            [{ label: left > 0 ? t("Add") : t("Save"), kind: "go", run: function () { go(left > 0); } }, { label: t("Cancel"), kind: "cancel" }]);
+        var list = document.getElementById("dlg-choices"), actions = document.getElementById("dlg-actions"), yes = actions.lastElementChild, replace = null;
+        if (left > 0) {
+            replace = document.createElement("button");
+            replace.type = "button";
+            replace.className = "small";
+            replace.textContent = t("Replace");
+            replace.addEventListener("click", function () { dialog.close(); go(false); });
+            actions.insertBefore(replace, yes);
+        }
+        var row = document.createElement("div");
+        row.className = "dlg-field dlg-length";
+        row.appendChild(picker.el);
+        list.appendChild(row);
+        list.hidden = false;
+        // Permanent can't be added to: only Replace then
+        function check() {
+            var ok = picker.valid();
+            yes.disabled = !ok || (replace != null && picker.minutes() === 0);
+            if (replace) replace.disabled = !ok;
+        }
+        picker.onChange(check);
+        picker.enter(function () { var first = yes.disabled ? replace : yes; if (first && !first.disabled) first.click(); });
+        check();
+        picker.focus();
     }
 
     // Plain (non-htmx) forms: a submit button's data-confirm asks first too (the Panel page's Remove buttons)
@@ -649,6 +774,11 @@
             askField(form, submitter, function () { event.detail.issueRequest(true); });
             return;
         }
+        if (submitter && submitter.dataset.askLength && dialog && dialog.showModal) {
+            event.preventDefault();
+            askLength(form, submitter, function () { event.detail.issueRequest(true); });
+            return;
+        }
 
         var question = submitter && submitter.dataset.confirm;
         var title = submitter && submitter.dataset.confirmTitle;
@@ -698,9 +828,17 @@
         // choices, and the one picked fills that field (how long a ban from a report lasts)
         var field = submitter && submitter.dataset.confirmChoose;
         if (field && submitter.dataset.choices) {
+            // data-choice-notes="Gold=$10 a month|..." and data-choice-dirs="Gold=up|Silver=now|...": a note on the right and an
+            // arrow (up, down; now = where they are, greyed out) for some of the choices
+            function byValue(text) {
+                var map = {};
+                (text || "").split("|").forEach(function (pair) { var at = pair.indexOf("="); if (at > 0) map[pair.slice(0, at)] = pair.slice(at + 1); });
+                return map;
+            }
+            var notes = byValue(submitter.dataset.choiceNotes), dirs = byValue(submitter.dataset.choiceDirs);
             var buttons = submitter.dataset.choices.split("|").map(function (pair) {
                 var at = pair.indexOf("="), value = pair.slice(0, at), label = pair.slice(at + 1);
-                return { label: label, kind: danger ? "danger" : "go", run: function () {
+                return { label: label, note: notes[value], dir: dirs[value], kind: danger ? "danger" : "go", run: function () {
                     var input = form.querySelector('input[name="' + field + '"]') || document.createElement("input");
                     input.type = "hidden";
                     input.name = field;
@@ -1644,6 +1782,37 @@
     }
     if (narrow.addEventListener) narrow.addEventListener("change", foldActions);
     document.addEventListener("htmx:afterSettle", foldActions);
+    // Folded, it's a pop-up: one open at a time, and a click outside it, Escape or picking an action closes it
+    function closeActions(except) {
+        if (!narrow.matches) return;
+        document.querySelectorAll("details.acts-menu:not(.single)[open]").forEach(function (menu) { if (menu !== except) menu.open = false; });
+    }
+    document.addEventListener("click", function (event) {
+        var menu = event.target.closest && event.target.closest("details.acts-menu");
+        closeActions(menu && !event.target.closest(".acts-list") ? menu : null);
+    });
+    document.addEventListener("keydown", function (event) { if (event.key === "Escape") closeActions(null); });
+    // The table scrolls sideways, which would cut the pop-up off: it's placed against the window, under its button, and
+    // scrolling or resizing closes it
+    document.addEventListener("toggle", function (event) {
+        var menu = event.target;
+        if (!menu.matches || !menu.matches("details.acts-menu:not(.single)")) return;
+        var list = menu.querySelector(".acts-list");
+        if (!menu.open || !narrow.matches) { list.style.position = list.style.top = list.style.right = ""; return; }
+        list.style.position = "fixed";   // First: open in the row, it widens the table and moves the button
+        var at = menu.querySelector("summary").getBoundingClientRect();
+        list.style.top = Math.round(at.bottom + 4) + "px";
+        list.style.right = Math.round(document.documentElement.clientWidth - at.right) + "px";
+        // A frame on the page can move what fixed is measured from: nudged so it lines up with the button all the same
+        var placed = list.getBoundingClientRect();
+        list.style.right = Math.round(parseFloat(list.style.right) - (at.right - placed.right)) + "px";
+        list.style.top = Math.round(parseFloat(list.style.top) - (placed.top - at.bottom - 4)) + "px";
+        // No room below: above the button instead
+        if (at.bottom + 4 + placed.height > window.innerHeight && at.top - 4 - placed.height > 0)
+            list.style.top = Math.round(parseFloat(list.style.top) - (at.bottom - at.top) - 8 - placed.height) + "px";
+    }, true);
+    window.addEventListener("scroll", function () { closeActions(null); }, { passive: true, capture: true });
+    window.addEventListener("resize", function () { closeActions(null); });
 
     // Toasts leave once they've slid out (so the ones after them move up), and a tap closes one early
     (function () {

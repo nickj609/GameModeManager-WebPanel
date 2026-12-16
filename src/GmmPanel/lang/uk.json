@@ -706,5 +706,22 @@
   "Last online {0}": "Був у мережі {0}",
   "In progress": "У процесі",
   "Current": "Поточний",
-  "Staff always see it. Hide it from others under Profile shows.": "Персонал бачить його завжди. Сховати від інших можна в «У профілі видно»."
+  "Staff always see it. Hide it from others under Profile shows.": "Персонал бачить його завжди. Сховати від інших можна в «У профілі видно».",
+  "Unit": "Одиниця",
+  "Permanent": "Назавжди",
+  "minute": "хвилина",
+  "minutes": "хвилин",
+  "hour": "година",
+  "hours": "годин",
+  "day": "день",
+  "days": "днів",
+  "week": "тиждень",
+  "weeks": "тижнів",
+  "month": "місяць",
+  "months": "місяців",
+  "year": "рік",
+  "years": "років",
+  "Add": "Додати",
+  "Replace": "Замінити",
+  "{0} has {1} left.": "У {0} залишилося {1}."
 }

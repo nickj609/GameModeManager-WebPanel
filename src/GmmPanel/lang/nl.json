@@ -706,5 +706,22 @@
   "Last online {0}": "Laatst online {0}",
   "In progress": "Bezig",
   "Current": "Huidig",
-  "Staff always see it. Hide it from others under Profile shows.": "Staf ziet het altijd. Verberg het voor anderen onder 'Profiel toont'."
+  "Staff always see it. Hide it from others under Profile shows.": "Staf ziet het altijd. Verberg het voor anderen onder 'Profiel toont'.",
+  "Unit": "Eenheid",
+  "Permanent": "Permanent",
+  "minute": "minuut",
+  "minutes": "minuten",
+  "hour": "uur",
+  "hours": "uur",
+  "day": "dag",
+  "days": "dagen",
+  "week": "week",
+  "weeks": "weken",
+  "month": "maand",
+  "months": "maanden",
+  "year": "jaar",
+  "years": "jaar",
+  "Add": "Toevoegen",
+  "Replace": "Vervangen",
+  "{0} has {1} left.": "{0} heeft nog {1}."
 }
