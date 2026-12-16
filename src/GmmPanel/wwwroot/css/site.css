@@ -1859,7 +1859,7 @@ img.face { border-radius: 50%; }
 .missions + .note { margin-top: 12px; }
 .missions-part h2 + .note { margin: -4px 0 0; }
 .missions-part h3 { margin: 20px 0 8px; color: var(--title); font-size: 16px; font-weight: 600; }   /* A level, in All missions */
-.me-head + .note { margin-top: 16px; }
+.me-head + .note { margin-top: 16px; }
 .own-note { margin: 0 0 16px; }   /* Your own profile: the note first, then who you are */
 .mission { display: flex; align-items: center; gap: 16px; min-height: 80px; padding: 12px 16px 12px 12px; border-radius: 4px; background: var(--row); }
 .mission.done { opacity: 0.7; }
@@ -2850,13 +2850,13 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 .mission-list .mission-points { font-size: 13px; }
 .mission-list .mission-when { align-self: center; text-align: right; }
 @media (max-width: 640px) {
-	/* Report and Admin view stay top-right as icons (their names on hover and for screen readers); the name leaves room */
+	/* Report and Admin view stay top-right as icons (their names on hover and for screen readers), beside the picture: the name
+	   is under it, so it needs no room kept */
 	.profile-actions { gap: 4px; }
 	.profile-actions a { width: 36px; height: 36px; justify-content: center; border-radius: 4px; }
 	.profile-actions a:hover { background: rgb(var(--ink) / 0.08); }
 	.profile-actions .ic { width: 18px; height: 18px; }
 	.profile-actions a > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-	.me-head:has(> .profile-actions) .profile-who { padding-right: 80px; }
 	.mission-list li { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 12px; }
 	.mission-list b { grid-column: 2; }
 	.mission-list small { display: none; }
