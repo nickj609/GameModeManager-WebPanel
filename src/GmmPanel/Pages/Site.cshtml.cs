@@ -87,7 +87,7 @@ public partial class SiteModel : PanelPage
             Message = saved;
     }
 
-    public async Task<IActionResult> OnPostSiteAsync(string? name, string? sub, string? footer, string? accent, string? warn, string? bars, string? barslight, string? panel, string? page, string? notify,
+    public async Task<IActionResult> OnPostSiteAsync(string? name, string? sub, string? footer, string? accent, string? warn, string? bars, string? barslight, string? surface, string? page,
         string? pattern, int patternStrength, int radius, IFormFile? logo, bool removeLogo, IFormFile? footerLogo, bool removeFooterLogo,
         IFormFile? favicon, bool removeFavicon, bool reset)
     {
@@ -102,15 +102,14 @@ public partial class SiteModel : PanelPage
             data.Site = new SiteLook { Name = was.Name, Sub = was.Sub, Footer = was.Footer, Logo = was.Logo, FooterLogo = was.FooterLogo, Favicon = was.Favicon, Language = was.Language };
             return Saved(data, "Colours and background are back to the panel's own.", audit: "site look reset");
         }
-        string solid = Request.Form["solid"].ToString();
         foreach (var (value, what, max) in new[] { (name, "The site name", 40), (sub, "The line under the logo", 40), (footer, "The footer text", 120) })
             if (CommandCatalog.TextProblem(value, max, what, allowEmpty: true) is string bad)
                 return Fail(bad);
-        foreach (string? colour in new[] { accent, warn, bars, barslight, solid, panel, page, notify })
+        foreach (string? colour in new[] { accent, warn, bars, barslight, surface, page })
             if (!string.IsNullOrEmpty(colour) && !SiteLook.IsColour(colour))
                 return Fail("Colours look like #d83a30.");
         // Colours the light text wouldn't show on are refused, so the site can't be made unreadable
-        foreach (var (field, colour) in new[] { ("accent", accent), ("warn", warn), ("bars", bars), ("barslight", barslight), ("solid", solid), ("panel", panel), ("page", page), ("notify", notify) })
+        foreach (var (field, colour) in new[] { ("accent", accent), ("warn", warn), ("bars", bars), ("barslight", barslight), ("surface", surface), ("page", page) })
             if (SiteLook.ColourProblem(field, colour) is string unreadable)
                 return Fail(unreadable);
 
@@ -124,10 +123,11 @@ public partial class SiteModel : PanelPage
         site.BarsLight = barslight ?? "";
         site.BarsOpacity = int.TryParse(Request.Form["barsOpacity"], out int opacity) ? Math.Clamp(opacity, 70, 100) : 100;
         site.PageOpacity = int.TryParse(Request.Form["pageOpacity"], out int pageOpacity) ? Math.Clamp(pageOpacity, 70, 100) : 90;
-        site.Solid = solid;
-        site.Panel = panel ?? "";
+        site.Surface = surface ?? "";
+        site.Solid = site.Panel = site.Notify = "";   // Replaced by Surface and the theme's own pop-ups
         site.Page = page ?? "";
-        site.Notify = notify ?? "";
+        site.Font = SiteLook.FontOf(Request.Form["font"].ToString());
+        site.LogoHeight = int.TryParse(Request.Form["logoHeight"], out int logoHeight) ? Math.Clamp(logoHeight, 24, 48) : 31;
         site.Pattern = SiteLook.Patterns.Contains(pattern) ? pattern! : "none";
         site.PatternStrength = Math.Clamp(patternStrength, 1, 20);
         site.Radius = Math.Clamp(radius, 0, 16);

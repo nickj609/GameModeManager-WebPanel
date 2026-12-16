@@ -1079,8 +1079,8 @@
             scene.style.setProperty("--accent", colour("accent"));
             if (dark) {
                 // Either one left empty follows the other
-                scene.style.setProperty("--page-panel", picked("panel") || picked("solid") || "#17171a");
-                document.documentElement.style.setProperty("--page-solid", picked("solid") || picked("panel") || "#17171a");
+                scene.style.setProperty("--page-panel", colour("surface"));
+                document.documentElement.style.setProperty("--page-solid", colour("surface"));
             } else {
                 scene.style.removeProperty("--page-panel");
                 document.documentElement.style.removeProperty("--page-solid");

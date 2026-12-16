@@ -3013,9 +3013,9 @@ a.earn-way:hover { background: rgb(var(--ink) / 0.1); color: var(--title); text-
 }
 
 /* The header's logo a little smaller than elsewhere (the Site settings preview keeps the full size) */
-.site-top .logo-name { font-size: 23px; letter-spacing: 2.2px; }
-.site-top .logo-svg svg { height: 31px; }
-.site-top .logo img.logo-img { max-height: 31px; }
+.site-top .logo-name { font-size: calc(var(--logo-h, 31px) * 0.74); letter-spacing: 2.2px; }   /* Site settings: Logo size */
+.site-top .logo-svg svg { height: var(--logo-h, 31px); }
+.site-top .logo img.logo-img { max-height: var(--logo-h, 31px); }
 /* The light header's icons and name as soft as its links: a mid grey that darkens on hover, the name the title colour, not black */
 :root[data-theme="light"] .site-top .head-link:not(.on):not(:hover):not(:focus-visible) { color: rgb(var(--ink) / 0.62); }
 :root[data-theme="light"] .site-top .head-link:hover, :root[data-theme="light"] .site-top .head-link:focus-visible { color: var(--title); }
@@ -3028,3 +3028,9 @@ a.earn-way:hover { background: rgb(var(--ink) / 0.1); color: var(--title); text-
 .page-tag { height: 18px; padding: 0 6px; font-size: 11px; font-weight: 600; }
 .page-path { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
 .page-was { margin-left: 8px; color: var(--muted); }
+
+/* Site settings: the theme file, export and import on one line */
+.theme-file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.theme-file input[type="file"] { flex: 1; min-width: 200px; }
+/* Appearance's Save and Reset: bottom right, set off from the theme file above (Save, the main one, at the edge) */
+.look-buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line-soft); }

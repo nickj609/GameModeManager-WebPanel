@@ -55,7 +55,7 @@
         </nav>
         <div class="panes">
 <section class="pane" data-pane="look"><div class="pane-head"><span class="crumb">Site</span><h2>Appearance</h2></div>
-<form method="post" asp-page-handler="Site" enctype="multipart/form-data" class="site-form">
+<form method="post" asp-page-handler="Site" enctype="multipart/form-data" class="site-form" id="look-form">
     <div class="group-title">Branding <small>Your site's name and logos</small></div>
     <div class="site-grid">
         <label>Site name <small>The tab title, and the logo when there's no picture</small><input type="text" name="name" maxlength="40" value="@look.Name" placeholder="GameModeManager Panel"></label>
@@ -105,22 +105,21 @@
             @foreach (var (value, text) in new[] { ("auto", "System"), ("dark", "Dark"), ("light", "Light") })
             { <option value="@value" selected="@(SiteLook.ThemeOf(look.Theme) == value)">@text</option> }
         </select></label>
-        @{ Colour("accent", "Accent", look.Accent, "#d4801a"); Colour("warn", "Notifications", look.Warn, "#ef5350"); Colour("notify", "Pop-ups", look.Notify, "#101013"); }
+        @{ Colour("accent", "Accent", look.Accent, "#d4801a"); Colour("warn", "Notifications", look.Warn, "#ef5350"); Colour("surface", "Surface", look.SurfaceColour, "#17171a", "The page, dark theme; light gets a faint tint of it"); }
+        <label>Title font<select name="font">
+            @foreach (var (id, fontName) in SiteLook.Fonts) { <option value="@id" selected="@(SiteLook.FontOf(look.Font) == id)">@fontName</option> }
+        </select></label>
         <label>Corner rounding <small>0 is square</small><span class="range-row"><input type="range" name="radius" min="0" max="16" value="@look.Radius" data-percent="radius-out" data-unit=" px"><output id="radius-out">@look.Radius px</output></span></label>
     </div>
     <div class="group-title">Header and footer</div>
     <div class="site-grid look-grid">
         @{ Colour("bars", "Dark theme", look.Bars, "#0a0a0c"); Colour("barslight", "Light theme", look.BarsLight, "#eceef3", "Must be light: the text on it is dark"); }
-        <label>Opacity <small>Below 100% blurs the page behind; solid over a background</small><span class="range-row"><input type="range" name="barsOpacity" min="70" max="100" step="5" value="@look.BarsOpacity" data-percent="opacity-out"><output id="opacity-out">@look.BarsOpacity%</output></span></label>
-    </div>
-    <div class="group-title">Solid pages <small>Servers, Admin, My profile, Privacy and the rest</small></div>
-    <div class="site-grid look-grid">
-        @{ Colour("solid", "Page", look.Solid, look.Panel.Length > 0 ? look.Panel : "#17171a"); }
+        <label>Logo size <small>The header logo's height</small><span class="range-row"><input type="range" name="logoHeight" min="24" max="48" value="@look.LogoSize" data-percent="logo-out" data-unit=" px"><output id="logo-out">@look.LogoSize px</output></span></label>
+        <label>Opacity <small>Below 100% blurs the page behind, menus included; solid over a background</small><span class="range-row"><input type="range" name="barsOpacity" min="70" max="100" step="5" value="@look.BarsOpacity" data-percent="opacity-out"><output id="opacity-out">@look.BarsOpacity%</output></span></label>
     </div>
     <div class="group-title">Pages with a background <small>Server details, Stats, player profiles, Rules, reports and sign in</small></div>
     <div class="site-grid look-grid">
         <div class="look-sub">Panel</div>
-        @{ Colour("panel", "Colour", look.Panel, look.Solid.Length > 0 ? look.Solid : "#17171a"); }
         <label>Opacity <small>Below 100% shows the background through, blurred</small><span class="range-row"><input type="range" name="pageOpacity" min="70" max="100" step="5" value="@look.PageOpacity" data-percent="page-opacity-out"><output id="page-opacity-out">@look.PageOpacity%</output></span></label>
         <label>Pattern<select name="pattern">
             @foreach (string p in SiteLook.Patterns) { <option value="@p" selected="@(look.Pattern == p)">@(p switch { "none" => "None", "dots" => "Dots", "grid" => "Grid", _ => "Diagonal lines" })</option> }
@@ -145,18 +144,26 @@
         <div class="bg-shade"></div>
         <div class="look-panel"><b>Server</b>Map and players</div>
     </div>
-    <p class="note">Background, panel, header and pop-up colours are for the dark theme, so keep them dark; light has its own. Unreadable colours aren't saved.</p>
+    <p class="note">Surface, header and background colours are for the dark theme, so keep them dark; light has its own greys, tinted by the surface. Unreadable colours aren't saved.</p>
     <div class="site-grid">
         <label>Default language <small>For anyone who hasn't picked one</small><select name="language">
             <option value="" selected="@(look.Language.Length == 0)">Auto</option>
             @foreach (var (code, langName) in Lang.Languages) { <option value="@code" selected="@(look.Language == code)">@langName</option> }
         </select></label>
     </div>
-    <div class="buttons">
-        <button type="submit" class="primary">Save the site look</button>
-        <button type="submit" name="reset" value="true" class="danger" data-confirm="The theme, colours, pattern and background go back to the panel's own. Your name and logos stay." data-confirm-title="Reset the colours?" data-confirm-yes="Reset" data-confirm-danger="true">Reset colours</button>
-    </div>
 </form>
+@* The look as a file: to keep a copy before trying things, or to share it with another panel (Site.Theme.cs) *@
+<div class="group-title">Theme file <small>Colours, font, shape and background settings; not your name, logos or pictures</small></div>
+<form method="post" asp-page-handler="Theme" enctype="multipart/form-data" class="theme-file">
+    <a class="button" href="?handler=Theme" download>Export theme</a>
+    <input type="file" name="theme" accept=".json,application/json" required aria-label="Theme file">
+    <button type="submit" data-confirm="The theme file's colours, font and settings replace the ones above. Export first to keep them." data-confirm-title="Load this theme?" data-confirm-yes="Load">Import</button>
+</form>
+@* Save and Reset close the section, under the theme file: they belong to the settings form above (form="look-form") *@
+    <div class="buttons look-buttons">
+        <button type="submit" form="look-form" name="reset" value="true" class="danger" data-confirm="The theme, colours, pattern and background go back to the panel's own. Your name and logos stay." data-confirm-title="Reset the colours?" data-confirm-yes="Reset" data-confirm-danger="true">Reset</button>
+        <button type="submit" form="look-form" class="primary">Save</button>
+    </div>
 
 </section>
 <section class="pane" data-pane="backgrounds"><div class="pane-head"><span class="crumb">Pictures</span><h2>Backgrounds</h2></div>

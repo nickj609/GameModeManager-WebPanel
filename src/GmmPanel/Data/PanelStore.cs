@@ -52,10 +52,15 @@ public sealed class SiteLook
     public string BarsLight { get; set; } = "";     // Header and footer, light look; "" = a cool light grey
     public int BarsOpacity { get; set; } = 100;     // The header's and footer's opacity, 70 to 100 percent; below 100 they blur what's behind
     public int PageOpacity { get; set; } = 90;      // Panel opacity: the page's panel over a background, 70 to 100 percent; below 100 it blurs what's behind
-    public string Solid { get; set; } = "";         // Pages without a background; "" = the panel's colour when that's set, else the built-in
-    public string Panel { get; set; } = "";         // The panel on pages with a background
+    public string Surface { get; set; } = "";       // The page's colour, dark look: solid pages and the panel over a background alike; the
+                                                    // light look takes a faint tint of it. "" = the built-in
+    // Older settings, read once: the two surfaces Surface replaced (the panel's first) and the pop-up colour, now the theme's
+    public string Solid { get; set; } = "";
+    public string Panel { get; set; } = "";
+    public string Notify { get; set; } = "";
     public string Page { get; set; } = "";          // Behind everything (shows round the backdrop scene's edges and while it loads)
-    public string Notify { get; set; } = "";        // Pop-ups: the toasts and the bell's list; "" = charcoal
+    public string Font { get; set; } = "condensed"; // Titles' font (Fonts below); the text stays Barlow unless it's "system"
+    public int LogoHeight { get; set; } = 31;       // The header logo's height, 24 to 48 px
     public string Pattern { get; set; } = "dots";   // none, dots, grid, lines
     public int PatternStrength { get; set; } = 4;    // 1 to 20 (percent)
     public int Radius { get; set; } = 8;            // Corner rounding, 0 to 16 px
@@ -67,6 +72,15 @@ public sealed class SiteLook
     public string Theme { get; set; } = "auto";     // dark, light, or auto (each visitor's device); a viewer can pick their own
 
     public static readonly string[] Patterns = { "none", "dots", "grid", "lines" };
+    // Titles' fonts: the two bundled Barlows, or the device's own (no download, so nothing else to host)
+    public static readonly (string Id, string Name)[] Fonts = { ("condensed", "Barlow Condensed"), ("barlow", "Barlow"), ("system", "Your device's font"), ("rounded", "Rounded (where the device has it)") };
+    public static string FontOf(string? font) => Fonts.Any(f => f.Id == font) ? font! : "condensed";
+
+    // The page colour: Surface, else what an older site set as its panel or page colour
+    // The logo's height: unset (0, a site saved before it) or out of range is the built-in 31 px
+    public int LogoSize => LogoHeight is >= 24 and <= 48 ? LogoHeight : 31;
+
+    public string SurfaceColour => IsColour(Surface) ? Surface : IsColour(Panel) ? Panel : IsColour(Solid) ? Solid : "";
     public static readonly string[] Themes = { "dark", "light", "auto" };
     public static string ThemeOf(string? theme) => Themes.Contains(theme) ? theme! : "auto";
     public static bool IsColour(string? value) => value is { Length: 7 } && value[0] == '#' && value[1..].All(Uri.IsHexDigit);
@@ -118,6 +132,27 @@ public sealed class SiteLook
         return shade;
     }
 
+    // A light colour with another's hue but not its darkness: each channel moves by how far the colour's channel sits from
+    // its own average (times amount), so a neutral grey changes nothing and a navy turns it faintly blue at the same brightness
+    public static string Tint(string light, string hue, double amount)
+    {
+        int H(int i) => Convert.ToInt32(hue.Substring(i, 2), 16);
+        double average = (H(1) + H(3) + H(5)) / 3.0;
+        string Channel(int i) => Math.Clamp((int)Math.Round(Convert.ToInt32(light.Substring(i, 2), 16) + (H(i) - average) * amount), 0, 255).ToString("x2");
+        return "#" + Channel(1) + Channel(3) + Channel(5);
+    }
+
+    // One colour with a share (0 to 1) of another blended in: the light look's faint tint of the surface
+    public static string Blend(string hex, string with, double share)
+    {
+        string Channel(int i)
+        {
+            int a = Convert.ToInt32(hex.Substring(i, 2), 16), b = Convert.ToInt32(with.Substring(i, 2), 16);
+            return ((int)Math.Floor(a + (b - a) * share + 0.5)).ToString("x2");
+        }
+        return "#" + Channel(1) + Channel(3) + Channel(5);
+    }
+
     private static string Mix(string hex, int toward, double share)
     {
         string Channel(int i)
@@ -141,7 +176,7 @@ public sealed class SiteLook
             "warn" when l < MinWarn => "That notifications colour is too dark to read on the dark panel. Pick a brighter colour.",
             "warn" when l > MaxWarnLight => "That notifications colour is too pale to see on the light panel. Pick a deeper colour.",
             "barslight" when l < MinBarLight => "The light header colour must be light: its text is dark and wouldn't show. Pick a paler colour.",
-            "bars" or "solid" or "panel" or "page" or "notify" when l > MaxSurface => "Header, panel, page and pop-up colours are for the dark look and must be dark: its text is light and wouldn't show on that.",
+            "bars" or "surface" or "solid" or "panel" or "page" or "notify" when l > MaxSurface => "Header, page and background colours are for the dark look and must be dark: its text is light and wouldn't show on that.",
             _ => null
         };
     }
