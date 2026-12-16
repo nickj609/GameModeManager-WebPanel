@@ -26,6 +26,22 @@
     // Appeals and reports: each row opens its own page (the full text, comments and the answer)
     bool tickets = Model.Source?.Id == PanelLists.Id && list?.Id is "appeals" or "reports";
     int pages = data == null ? 1 : Math.Max(1, (data.Total + data.PageSize - 1) / data.PageSize);
+    // Phones: a row keeps who it is and what kind or state it is (the player, a sanction's type, a VIP's tier, its status, a
+    // chat line), and a Details button opens the rest with the row's actions (#details-dlg, panel.js). site.css hides the
+    // other columns by place (ph-N), as on Bans. Appeals and reports open their own page instead
+    bool phoneDetails = !tickets;
+    string phoneHide = !phoneDetails ? "" : string.Join("", columns.Select((c, i) => (c, i))
+        .Where(x => !(x.c.Key == "name" || (x.i == 0 && x.c.Kind != "time" && !columns.Any(c => c.Key == "name")) || x.c.Kind == "status" || x.c.Key is "type" or "group" or "text")).Where(x => x.i < 9).Select(x => $" ph-{x.i + 1}"));
+    string Record(Dictionary<string, string?> row, string? steamId, string who) => System.Text.Json.JsonSerializer.Serialize(new
+    {
+        title = who,
+        steamid = steamId,
+        rows = (data?.Columns ?? new()).Where(c => c.Key != "name" && c.Key != steamKey).OrderByDescending(c => c.Kind == "status")
+            .Select(c => (c, value: row.GetValueOrDefault(c.Key)))
+            .Select(x => new[] { Heading(x.c), x.c.Kind == "status" && x.value is { Length: > 0 } v ? v[..1].ToUpperInvariant() + v[1..].ToLowerInvariant()
+                : x.c.Kind == "time" ? Format.Short(x.value) : x.c.Key == "type" ? Format.Sanction(x.value) : x.value ?? "",
+                x.c.Kind == "status" ? StatusClass(x.value) : "" })
+    });
 
     string PageUrl(int page, string? sort = null) => $"/moderate?handler=List&server={q}&source={Uri.EscapeDataString(Model.Source?.Id ?? "")}&list={Uri.EscapeDataString(list?.Id ?? "")}" +
         $"&page={page}&search={Uri.EscapeDataString(Model.Search)}&filter={Uri.EscapeDataString(Model.Filter)}" + ((sort ?? Model.Sort) is { Length: > 0 } order ? $"&sort={Uri.EscapeDataString(order)}" : "")
@@ -71,7 +87,7 @@ else if (data.Rows.Count == 0)
 else
 {
     <div class="table-wrap scroll">
-        <table class="data fit-cols cols-@columns.Count @(rowActions.Count > 0 && !tickets ? "with-acts" : "")">
+        <table class="data fit-cols cols-@columns.Count @(rowActions.Count > 0 && !tickets ? "with-acts" : "")@phoneHide">
             <thead><tr>
                 @foreach (DataColumn column in columns)
                 {
@@ -89,6 +105,7 @@ else
                     }
                 }
                 @if (rowActions.Count > 0 && !tickets) { <th class="col-acts"></th> }
+                else if (phoneDetails) { <th class="col-acts phone-only"><span class="sr">Details</span></th> }
             </tr></thead>
             <tbody>
             @foreach (var row in data.Rows)
@@ -133,8 +150,11 @@ else
                     @if (!tickets && rowActions.Count > 0)
                     {
                         string? steamId = row.GetValueOrDefault(steamKey);
+                        string rowWho = row.GetValueOrDefault("name") is { Length: > 0 } named ? named : steamId ?? row.GetValueOrDefault("group") ?? "";
                         <td class="acts">
-                          @* Wide: the buttons in a row. Narrow (panel.js): folded into an Actions menu, so none are cut off *@
+                          @* Phones: Details, which has these actions too. Wide: the buttons in a row; narrower (panel.js): folded into an
+                             Actions menu, so none are cut off *@
+                          <button type="button" class="small acts-details" data-details="@Record(row, steamId, rowWho)">Details</button>
                           <details class="acts-menu @(rowActions.Count > 1 ? "" : "single")" open>
                             <summary class="acts-trigger">Actions<svg class="ic" aria-hidden="true"><use href="#i-caret"/></svg></summary>
                             <div class="acts-list">
@@ -195,13 +215,33 @@ else
                                     }
                                     else
                                     {
-                                        <button type="submit" class="small @(action.Risky ? "danger" : "")" data-confirm="@action.Label: @who@(steamId != null ? $" ({steamId})" : "")." data-confirm-title="@action.Label?" data-confirm-yes="@action.Label" data-confirm-danger="@(action.Risky ? "true" : "false")">@action.Label</button>
+                                        // The question names who and what, and says in plain words what happens
+                                        string group = row.GetValueOrDefault("group") is { Length: > 0 } g ? g : "VIP";
+                                        var (askTitle, askText) = action.Id switch
+                                        {
+                                            "removevip" => ($"Remove {who}'s VIP?", $"{who} loses {group} on every server with VIPCore."),
+                                            "removeadmin" => ($"Remove {who} as admin?", $"{who} loses their admin flags and groups on the servers."),
+                                            "removegroup" => ($"Delete the {who} group?", "Admins in it lose what it gives them."),
+                                            "unban" => ($"Unban {who}?", $"{who} can join the servers again."),
+                                            "unmute" => ($"Unmute {who}?", $"{who} can use voice chat again."),
+                                            "ungag" => ($"Ungag {who}?", $"{who} can type in chat again."),
+                                            "unsilence" => ($"Unsilence {who}?", $"{who} can talk and type in chat again."),
+                                            "kick" => ($"Kick {who}?", $"{who} is removed from the server and can join again."),
+                                            _ => ($"{action.Label} {who}?", $"{action.Label}: {who}.")
+                                        };
+                                        <button type="submit" class="small @(action.Risky ? "danger" : "")" data-confirm="@askText" data-confirm-title="@askTitle" data-confirm-yes="@action.Label" data-confirm-danger="@(action.Risky ? "true" : "false")">@action.Label</button>
                                     }
                                 </form>
                             }
                             </div>
                           </details>
                         </td>
+                    }
+                    else if (phoneDetails)
+                    {
+                        @* No actions (Warnings, Chat log ...): on a phone, Details alone *@
+                        string? rowSteam = row.GetValueOrDefault(steamKey);
+                        <td class="acts phone-only"><button type="button" class="small acts-details" data-details="@Record(row, rowSteam, row.GetValueOrDefault("name") is { Length: > 0 } rowName2 ? rowName2 : rowSteam ?? "")">Details</button></td>
                     }
                 </tr>
             }

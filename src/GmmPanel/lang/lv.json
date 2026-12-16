@@ -723,5 +723,13 @@
   "years": "gadi",
   "Add": "Pieskaitīt",
   "Replace": "Aizstāt",
-  "{0} has {1} left.": "{0} atlicis: {1}."
+  "{0} has {1} left.": "{0} atlicis: {1}.",
+  "Sections": "Sadaļas",
+  "Earn credits": "Nopelni kredītus",
+  "per minute": "minūtē",
+  "every {0} s": "ik {0} s",
+  "per kill": "par nogalināšanu",
+  "per mission": "par misiju",
+  "per minute for VIPs": "minūtē VIP",
+  "every {0} s for VIPs": "ik {0} s VIP"
 }

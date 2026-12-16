@@ -723,5 +723,13 @@
   "years": "yıl",
   "Add": "Ekle",
   "Replace": "Değiştir",
-  "{0} has {1} left.": "{0} için {1} kaldı."
+  "{0} has {1} left.": "{0} için {1} kaldı.",
+  "Sections": "Bölümler",
+  "Earn credits": "Kredi kazan",
+  "per minute": "dakikada",
+  "every {0} s": "her {0} sn",
+  "per kill": "öldürme başına",
+  "per mission": "görev başına",
+  "per minute for VIPs": "VIP'ler için dakikada",
+  "every {0} s for VIPs": "VIP'ler için her {0} sn"
 }

@@ -91,6 +91,14 @@
     {
         account.Add(("/site", "Site settings", "settings", path.StartsWith("/site") || path.StartsWith("/setup")));
     }
+    // The phone menu has those two elsewhere: Site settings with the Admin pages, My profile on the card at the top
+    var siteLink = account.FirstOrDefault(link => link.Href == "/site");
+    // Site settings' categories are in the menu on every page, and on Site settings the page's title lists the open one's
+    // sections, as on the staff pages: each opens its first section
+    var siteCats = siteLink.Href != null
+        ? GmmPanel.Pages.SiteModel.Sections.Where(section => section.Id != "widget" || Features.On(Store.Current, "widget")).GroupBy(section => section.Group).ToList()
+        : null;
+    var drawerAccount = account.Where(link => link.Href is not ("/site" or "/profile")).ToList();
     // The servers they're staff on and the picked one's sections: the sidebar on Admin pages, and the phone menu's Admin list on every page
     StaffSide? side = null;
     if (staffPage || (staff && me != null))
@@ -267,11 +275,18 @@
     @* The menu, from the right: who's signed in, the server, every page, the panel's own pages, sign in or out *@
     <dialog class="drawer" id="drawer" aria-label="@T("Menu")">
         <div class="drawer-head">
-            @if (avatar != null) { <img class="avatar" src="@avatar" alt="" width="40" height="40" referrerpolicy="no-referrer"> }
-            <div class="drawer-who">
-                <b>@(me?.Name ?? T("Not signed in"))</b>
-                <small>@T(access.RoleName)</small>
-            </div>
+            @* Signed in, the card is the way to My profile, as in other apps' menus; the role in its colour, as in the account menu *@
+            @if (me != null)
+            {
+                <a class="drawer-me" href="/profile" title="@T("My profile")">
+                    @if (avatar != null) { <img class="avatar" src="@avatar" alt="" width="40" height="40" referrerpolicy="no-referrer"> }
+                    <span class="drawer-who"><b>@me.Name</b><span class="role-tag @access.RoleClass">@T(access.RoleName)</span></span>
+                </a>
+            }
+            else
+            {
+                <div class="drawer-who"><b>@T("Not signed in")</b><small>@T(access.RoleName)</small></div>
+            }
             <button type="button" class="quiet drawer-close" id="drawer-close" title="@T("Close")"><svg class="ic" aria-hidden="true"><use href="#i-no"/></svg><span class="sr">@T("Close")</span></button>
         </div>
         <div class="drawer-body scroll">
@@ -292,12 +307,25 @@
                         int open = group.Items.Sum(item => item.Open);
                         <a class="drawer-link @(group.Items.Any(side.IsLit) ? "on" : "")" href="@group.Items[0].Href" data-sections="@string.Join(' ', group.Items.Select(item => $"{item.Id} {item.Also}".Trim()))"><svg class="ic" aria-hidden="true"><use href="#i-@StaffSide.Icon(group)"/></svg><span>@T(group.Label)</span>@if (open > 0) { <b class="count" title="@F("{0} open", open)">@open</b> }</a>
                     }
+                    @if (siteLink.Href != null && siteCats == null) { <a class="drawer-link @(siteLink.On ? "on" : "")" href="/site"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>@T("Site settings")</span></a> }
+                </nav>
+            }
+            @if (siteCats != null)
+            {
+                <nav class="staff-cats site-cats" aria-label="@T("Site settings")">
+                    <div class="drawer-group">@T("Site settings")</div>
+                    @foreach (var cat in siteCats)
+                    {
+                        <a class="drawer-link" href="/site#@cat.First().Id" data-sections="@string.Join(' ', cat.Select(section => section.Id))"><svg class="ic" aria-hidden="true"><use href="#i-@cat.First().Icon"/></svg><span>@cat.Key</span></a>
+                    }
                 </nav>
             }
             <div class="drawer-group">@T("Pages")</div>
             @foreach (var link in main)
             {
                 <a class="drawer-link @(link.On ? "on" : "") @(side != null && link.Label == "Admin" ? "in-cats" : "")" href="@link.Href" target="@Target(link.Href)"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg>@T(link.Label)</a>
+                @* Away from the staff pages, Site settings follows the Admin link *@
+                @if (side == null && link.Label == "Admin" && siteLink.Href != null && siteCats == null) { <a class="drawer-link @(siteLink.On ? "on" : "")" href="/site"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>@T("Site settings")</a> }
             }
             @if (community.Count > 0)
             {
@@ -316,8 +344,8 @@
                     <a class="drawer-link @OnLink(item)" href="@item.Url" target="@(item.NewTab ? "_blank" : null)" rel="@(item.NewTab ? "noopener noreferrer" : null)"><svg class="ic" aria-hidden="true"><use href="#i-@item.Icon"/></svg>@item.Label</a>
                 }
             }
-            <div class="drawer-group">@T(me == null ? "Panel" : "You")</div>
-            @foreach (var link in account)
+            @if (me == null || drawerAccount.Count > 0) { <div class="drawer-group">@T(me == null ? "Panel" : "You")</div> }
+            @foreach (var link in drawerAccount)
             {
                 <a class="drawer-link @(link.On ? "on" : "")" href="@link.Href"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg>@T(link.Label)</a>
             }

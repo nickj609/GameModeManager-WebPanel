@@ -138,16 +138,6 @@ export async function create(box, source, name, cloth) {
         if (!queued) { queued = true; requestAnimationFrame(draw); }
     }
     controls.addEventListener("change", queue);
-    // The same gun looks a little dimmer against a light page, so the light theme gets a touch more exposure; follows the switch
-    const lightUp = () => { renderer.toneMappingExposure = document.documentElement.dataset.theme === "light" ? 1.15 : 1; };
-    lightUp();
-    const themeWatch = new MutationObserver(() => {
-        if (!renderer.domElement.isConnected) { themeWatch.disconnect(); return; }
-        lightUp();
-        queue();
-    });
-    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-
     // Centred, a little off side on and from above, filling the box
     function frame() {
         weapon.position.set(0, 0, 0);

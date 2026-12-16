@@ -723,5 +723,13 @@
   "years": "anos",
   "Add": "Somar",
   "Replace": "Substituir",
-  "{0} has {1} left.": "{0} tem {1} restantes."
+  "{0} has {1} left.": "{0} tem {1} restantes.",
+  "Sections": "Seções",
+  "Earn credits": "Ganhe créditos",
+  "per minute": "por minuto",
+  "every {0} s": "a cada {0} s",
+  "per kill": "por abate",
+  "per mission": "por missão",
+  "per minute for VIPs": "por minuto para VIPs",
+  "every {0} s for VIPs": "a cada {0} s para VIPs"
 }

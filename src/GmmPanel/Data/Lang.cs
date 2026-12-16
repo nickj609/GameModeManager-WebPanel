@@ -54,7 +54,7 @@ public static class Lang
         "Setting changed", "After a restart", "Restart now", "Restart later", "Replay round",
         "End round", "Restart match", "Next round", "Apply it sooner", "Wait", "Undo", "Applies", "On", "Off",
         "Cleared.", "Nothing to copy.", "Couldn't copy.", "Couldn't clear.", "Default",
-        "How long", "Unit", "Permanent", "Save", "Add", "Replace", "{0} has {1} left.", "Current", "Upgrade", "Downgrade", "minute", "minutes", "hour", "hours", "day", "days", "week", "weeks", "month", "months", "year", "years"
+        "How long", "Unit", "Permanent", "Save", "Add", "Replace", "{0} has {1} left.", "Current", "Upgrade", "Downgrade", "Sections", "minute", "minutes", "hour", "hours", "day", "days", "week", "weeks", "month", "months", "year", "years"
     };
 
     public static Dictionary<string, string> Script() =>

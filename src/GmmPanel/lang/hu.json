@@ -723,5 +723,13 @@
   "years": "év",
   "Add": "Hozzáadás",
   "Replace": "Csere",
-  "{0} has {1} left.": "{0} még {1} van hátra."
+  "{0} has {1} left.": "{0} még {1} van hátra.",
+  "Sections": "Szakaszok",
+  "Earn credits": "Kreditszerzés",
+  "per minute": "percenként",
+  "every {0} s": "{0} másodpercenként",
+  "per kill": "ölésenként",
+  "per mission": "küldetésenként",
+  "per minute for VIPs": "percenként VIP-eknek",
+  "every {0} s for VIPs": "{0} másodpercenként VIP-eknek"
 }

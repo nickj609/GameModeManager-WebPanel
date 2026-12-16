@@ -445,12 +445,6 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 .rail-item.on u { color: var(--accent-text); }
 
 /* The phone picker's button (panel.js adds it to each rail; shown under 860px) */
-.rail-toggle { display: none; align-items: center; gap: 10px; width: 100%; height: 46px; padding: 0 14px; border: 1px solid var(--line-soft); border-radius: 5px; background: var(--row); color: var(--text); font: 600 16px var(--font); text-align: left; cursor: pointer; box-shadow: none !important; }
-.rail-toggle:hover { border-color: var(--line); }
-.rail-toggle .ic { width: 20px; height: 20px; color: var(--icon); }
-.rail-toggle > span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rail-toggle .caret { width: 14px; height: 14px; color: var(--muted); transition: transform 0.15s; }
-.rail.open .rail-toggle .caret { transform: rotate(180deg); }
 .pane { display: none; }
 .pane.on { display: block; }
 .pane-head { margin: 0 0 12px; }
@@ -473,7 +467,6 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 	background: var(--row);
 }
 .row:hover { background: var(--row-on); }
-.row:hover::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 5px 0 0 5px; background: var(--accent); }
 .row .label { flex: 1; min-width: 0; }
 .row .label small { display: block; color: var(--muted); font-size: 13px; font-weight: 500; }
 .row:has(> .label > small) { padding-top: 12px; padding-bottom: 12px; }   /* Two lines (a name with a line under it): more room top and bottom */
@@ -668,7 +661,7 @@ button.primary.yes-solid:hover { background: #28903e; }
 }
 .dlg-choice:hover, .dlg-choice:focus-visible { background: var(--row-on); }
 .dlg-choice:focus-visible, .search-hit:focus-visible { outline-offset: -2px; }   /* Inside, where the box would cut it off */
-.dlg-choice:hover::before, .dlg-choice:focus-visible::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 5px 0 0 5px; background: var(--accent); }
+/* No bar on a choice: the orange bar only marks where you are (the open page, section or picked option); hover only lights */
 .dlg-choice.go { color: var(--bright); }
 .dlg-or { margin: 0 6px 4px; color: var(--accent-text); font-size: 13px; font-weight: 600; }
 .dlg-choice.danger { color: var(--bad-text); background: var(--row); }
@@ -690,11 +683,12 @@ button.primary.yes-solid:hover { background: #28903e; }
 .receipt dd { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--title); font-weight: 600; }
 .receipt .minus dd { color: var(--bad-text); }
 .receipt .plus dd { color: var(--ok); }
-.receipt > div:last-child { margin-top: 8px; padding-top: 12px; border-top: 3px double var(--field-line); }
+.receipt > div:last-child { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); }   /* One plain divider before the total */
 .receipt > div:last-child dt { color: var(--title); font-weight: 600; }
-.receipt > div:last-child dd { color: var(--ok); font-family: var(--font-title); font-size: 24px; line-height: 1; }
+.receipt > div:last-child dd { gap: 6px; padding: 4px 12px 4px 8px; border-radius: 999px; background: color-mix(in srgb, #d9a521 14%, transparent); color: var(--title); font-size: 15px; font-weight: 700; }   /* The new balance as the store page shows it: the coin pill */
+.receipt > div:last-child dd .ic.coin { width: 18px; height: 18px; }
 .ic.coin { flex: none; width: 18px; height: 18px; color: #d9a521; }
-.store-credits .ic.coin { width: 24px; height: 24px; align-self: center; }
+.store-credits .ic.coin { width: 18px; height: 18px; }
 .good-price .ic.coin { vertical-align: -2px; margin-right: 4px; }
 
 /* ---------- Background picker, over the backdrop at bottom right ---------- */
@@ -792,14 +786,12 @@ button.primary.yes-solid:hover { background: #28903e; }
 
 @media (max-width: 860px) {
 	.manage { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-	/* The section list folds into a picker: a button with the open section, which drops the list down (panel.js) */
+	/* The section list folds into the open section's name as the title, with the phone's own list over it, as on the
+	   staff pages (panel.js); the pane's own heading is then for screen readers only */
 	.rail { padding: 0; border-right: 0; overflow: visible; }
-	.rail-toggle { display: flex; }
 	.rail > .rail-item, .rail > .rail-group { display: none; }
-	.rail.open { padding: 6px; border-radius: 6px; background: var(--row); }
-	.rail.open > .rail-toggle { margin-bottom: 4px; }
-	.rail.open > .rail-item { display: flex; height: 42px; font-size: 16px; }
-	.rail.open > .rail-group { display: block; margin: 8px 12px 2px; }
+	.manage .rail > .rail-pick { display: inline-flex; margin-bottom: 0; }   /* Beats the rule hiding it, which comes later */
+	.manage:has(> .rail > .rail-pick) .pane-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
 
 @media (max-width: 640px) {
@@ -807,7 +799,8 @@ button.primary.yes-solid:hover { background: #28903e; }
 	/* The panel fills the width and runs down to the footer: no strip of background under it, and no background
 	   button (it's the automatic background, the map being played; the picker is for wider screens) */
 	.shell { padding: var(--top-height) 0 0; }
-	.frame { border-radius: 0; min-height: calc(100vh - var(--top-height) - var(--foot-height)); }
+	/* Solid, whatever Panel opacity says: with no background beside it, see-through only washes the page out */
+	.frame { border-radius: 0; min-height: calc(100vh - var(--top-height) - var(--foot-height)); --frame-alpha: 1; --frame-blur: none; }
 	.bg-picker { display: none; }
 	.frame::before, .frame::after { content: none; }   /* No background beside it, so no edges to mark */
 	.frame.narrow { margin-top: 0; }
@@ -917,7 +910,7 @@ button.primary.yes-solid:hover { background: #28903e; }
 .nav-menu.on summary { color: var(--bright); box-shadow: inset 0 -3px 0 var(--accent); }
 .nav-menu-item.on { color: var(--bright); background: var(--row-on); }
 .nav-menu-item:hover { color: var(--bright); background: rgb(var(--ink) / 0.051); text-decoration: none; }
-.nav-menu-item:hover::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 4px 0 0 4px; background: var(--accent); }
+.nav-menu-item.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 4px 0 0 4px; background: var(--accent); }
 
 /* Manage | Admin on a server page */
 .seg { display: inline-flex; margin-left: auto; background: rgb(var(--ink) / 0.051); border-radius: 6px; padding: 3px; gap: 3px; }
@@ -1114,7 +1107,7 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--tit
 .drawer-link { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; margin-bottom: 3px; border-radius: 5px; background: var(--row); color: var(--text); font-size: 16px; font-weight: 600; }
 .drawer-link .ic { width: 20px; height: 20px; color: var(--icon); }
 .drawer-link:hover { background: var(--row-on); text-decoration: none; }
-.drawer-link.on::before, .drawer-link:hover::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 5px 0 0 5px; background: var(--accent); }
+.drawer-link.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 5px 0 0 5px; background: var(--accent); }
 .drawer-foot { padding: 14px; border-top: 1px solid var(--line); }
 .drawer-foot button, .drawer-foot a.button { width: 100%; height: 42px; justify-content: center; }
 
@@ -1181,6 +1174,9 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--tit
 /* The menu's top: black like the rest of it, the accent only as a thin line */
 .drawer-head { background: transparent; color: var(--text); border-bottom: 1px solid var(--line); }
 .drawer-who small { color: var(--muted); opacity: 1; }
+.drawer-who .role-tag { align-self: flex-start; margin-top: 4px; }
+.drawer-me { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; margin: -6px 4px -6px -6px; padding: 6px; border-radius: 6px; color: inherit; }   /* Lit edge to edge on the left, a gap before the close button */   /* The card opens My profile */
+.drawer-me:hover { background: var(--row-on); text-decoration: none; }
 .drawer-close { color: var(--soft); }
 /* Close turns red under the mouse, like Sign out */
 button.quiet.drawer-close:hover, button.quiet.drawer-close:focus-visible { color: var(--bad); background: transparent; }
@@ -1709,7 +1705,7 @@ select option, select optgroup { background: var(--option); color: var(--text); 
 	select option::checkmark { display: none; }
 	select option:hover, select option:focus-visible { background: rgb(var(--ink) / 0.07); outline: none; }
 	select option:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-	select option:hover::before, select option:focus-visible::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 4px 0 0 4px; background: var(--accent); }
+	select option:checked::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 4px 0 0 4px; background: var(--accent); }
 	select option:checked { color: var(--accent-text); font-weight: 600; }
 }
 
@@ -2060,7 +2056,8 @@ img.foot-logo { height: 22px; max-width: 160px; object-fit: contain; display: bl
 /* The record pop-up (Bans: Details): one line per field, then the links and a red Close */
 .details-dlg { width: 540px; }
 .details-links .button { font-size: 13px; }
-.details-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.details-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.details-id { display: inline-flex; align-items: center; }   /* The SteamID and its copy button */
 .details-head small { color: var(--muted); font-size: 13px; font-weight: 500; }
 .details-list .ind { margin: 0; font-size: 16px; line-height: 24px; vertical-align: top; }
 /* Where players come from: the world map (wwwroot/img/world.svg through <use>), each country shaded by its share, then the
@@ -2152,11 +2149,11 @@ h1 img.flag { width: 30px; height: 22px; margin-left: 12px; vertical-align: 3px;
 .palette-box kbd { font: 600 12px var(--font); color: var(--muted); border: 1px solid rgb(var(--ink) / 0.15); border-radius: 4px; padding: 2px 6px; }
 .palette-results { max-height: min(60vh, 480px); overflow: auto; padding: 6px; border-top: 1px solid rgb(var(--ink) / 0.1); }
 .palette-results:empty { display: none; }
-/* Search results: the orange bar on the hovered or picked one, as on rows and menus; no link underline */
+/* Search results: the hovered or arrowed-to one lit, without the orange bar (that's for where you are); no link underline */
 .search-hit { position: relative; text-decoration: none; border-radius: 4px; }   /* 4px, so the bar follows the corner */
 .search-hit:hover, .search-hit:hover span, .search-hit:hover small { text-decoration: none; }
 .palette-results .search-hit.on { background: var(--row-on); }
-.search-hit:hover::before, .search-hit.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 4px 0 0 4px; background: var(--accent); }
+.search-hit:hover { background: var(--row-on); }
 /* The keys, as GitHub and Linear show them: one quiet line at the bottom */
 .palette-keys { display: flex; align-items: center; gap: 16px; padding: 9px 16px; border-top: 1px solid rgb(var(--ink) / 0.1); color: var(--muted); font-size: 12px; }
 .palette-keys span { display: inline-flex; align-items: center; gap: 4px; }
@@ -2411,7 +2408,7 @@ input[type="range"] { min-height: 24px; }
    categories are in the menu, and the server and the open one's sections are lists at the top of the page (_StaffPick) */
 .title-pick { position: relative; display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 44px; margin-bottom: 8px; border-radius: 4px; cursor: pointer;
 	font-family: var(--font-title); font-size: 26px; font-weight: 700; line-height: 1.2; color: var(--title); }
-.title-pick[hidden] { display: none; }
+.title-pick[hidden], .rail > .rail-pick { display: none; }   /* A rail's is for narrow windows only (below) */
 .title-pick .ic { flex: 0 0 auto; width: 24px; height: 24px; color: var(--icon); }
 .title-pick .caret { width: 14px; height: 14px; color: var(--muted); }
 .title-pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
@@ -2464,7 +2461,10 @@ input[type="range"] { min-height: 24px; }
 }
 /* The server on its pages, in one line, where the sidebar that names it is hidden. Maps says what's on beside its title instead */
 .server-bar { position: relative; display: flex; align-items: center; gap: 12px; margin-bottom: 8px; padding: 8px 16px 8px 8px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--row); color: var(--soft); }
-.server-bar.several:hover { border-color: rgb(var(--ink) / 0.2); }
+.server-bar.several:hover, .server-bar:has(> .server-bar-go):hover { border-color: rgb(var(--ink) / 0.2); }
+.server-bar-go { position: absolute; inset: 0; border-radius: inherit; }   /* The whole card is the link */
+.server-bar > .caret.go { transform: rotate(-90deg); }   /* The filled caret, pointing at the page it opens */
+.server-bar:has(> .server-bar-go:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 a.server-bar { margin: 0; color: var(--soft); text-decoration: none; }
 a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-on); }
 .server-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 8px; }
@@ -2768,9 +2768,10 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 }
 
 /* Store: the player's cs2-store */
-.store-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
-.store-title .store-credits { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 8px 16px; border: 1px solid var(--field-line); border-radius: var(--radius); background: var(--tier-card); color: var(--soft); font-size: 14px; font-weight: 600; }
-.store-credits b { color: var(--ok); font-family: var(--font-title); font-size: 28px; line-height: 1; font-variant-numeric: tabular-nums; }
+.store-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }   /* The balance stays on the title's line, phones too */
+/* The balance as a small pill, as games and stores show a wallet: the coin and the number, the word for hover and screen readers */
+.store-title .store-credits { flex: none; display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 4px 12px 4px 8px; border-radius: 999px; background: color-mix(in srgb, #d9a521 14%, transparent); color: var(--title); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.store-credits b { font-weight: 700; }
 .shelf { margin: 32px 0 12px; font-size: 22px; }
 /* Categories (Store, Stats): tabs, or a list to pick from on phones */
 .tab-pick { display: none; }
@@ -2947,3 +2948,50 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 .dlg-choice:disabled { opacity: 1; background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); cursor: default; }
 .dlg-choice:disabled:hover { background: none; }
 .dlg-choice:disabled::before { content: none !important; }
+
+/* Store: how to earn credits, under the title: a chip for each way, its amount bold and what it's per beside it */
+.store-earn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -8px 0 20px; }   /* Close under the title, as its subtitle */
+.store-earn .earn-title { display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; color: var(--soft); font-size: 13px; font-weight: 600; }
+.store-earn .earn-title .ic.coin { width: 16px; height: 16px; }
+.earn-way { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 10px; border-radius: 999px; background: rgb(var(--ink) / 0.06); color: var(--soft); font-size: 13px; white-space: nowrap; }
+.earn-way .ic { width: 15px; height: 15px; color: var(--icon); }
+.earn-way b { color: var(--title); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.earn-way.vip .ic { color: #d9a521; }
+a.earn-way:hover { background: rgb(var(--ink) / 0.1); color: var(--title); text-decoration: none; }
+
+/* Phones: a table's columns marked ph-N (_Rows) hide, so the rest fit without scrolling sideways; a board then needs no
+   minimum width (the rank is its emblem already, above) */
+@media (max-width: 640px) {
+	.data.ph-1 tr > :nth-child(1), .data.ph-2 tr > :nth-child(2), .data.ph-3 tr > :nth-child(3), .data.ph-4 tr > :nth-child(4),
+	.data.ph-5 tr > :nth-child(5), .data.ph-6 tr > :nth-child(6), .data.ph-7 tr > :nth-child(7), .data.ph-8 tr > :nth-child(8),
+	.data.ph-9 tr > :nth-child(9) { display: none; }
+	.table-wrap > table.data.board, .table-wrap > table.data.board:has(th.col-key-rank) { min-width: 0; }
+	.data.board th.col-number:not(.place-col) { width: clamp(52px, 18vw, 72px); }   /* Room for "4 d 22 h"; the name takes what's left, not the numbers' share */
+	.data.board td { overflow: hidden; }   /* Nothing spills into the next column, whatever the width */
+}
+
+/* The narrowest screens: a board's player is the picture and name, without the flag */
+@media (max-width: 360px) { .data.board .player > .flag, .data.board .player > img.flag { display: none; } }
+
+/* Admin lists on a phone: a Details button per row instead of the actions (the pop-up has them, as buttons under the record) */
+.acts-details, th.phone-only, td.phone-only { display: none; }
+.details-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-right: auto; }   /* The row's actions at the left of the bottom row, Close at the right */
+.details-name { color: inherit; text-decoration: none; }
+.details-name[href]:hover { text-decoration: underline; }
+.details-id { gap: 2px; }
+.details-id .copy-id { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-left: 0; border-radius: 4px; }   /* Links (Steam, Leetify) centred as the copy button is; bigger here, the pop-up's only links to them */
+.details-id .copy-id .ic { width: 18px; height: 18px; }
+.details-id #details-copy { width: 24px; height: 24px; margin-right: 4px; }   /* Copy belongs with the SteamID: its usual size, as everywhere else */
+.details-id #details-copy .ic { width: 14px; height: 14px; }
+.details-id .copy-id:hover { background: rgb(var(--ink) / 0.08) !important; }
+.details-acts[hidden] { display: none; }
+.details-acts form { margin: 0; }
+@media (max-width: 640px) {
+	td.acts .acts-details { display: inline-flex; }
+	td.acts .acts-menu { display: none; }
+	th.phone-only, td.phone-only { display: table-cell; }
+	.table-wrap > table.data.fit-cols { min-width: 0; width: 100%; }
+	.data.fit-cols tr > :first-child { width: 100%; max-width: 0; overflow: hidden; }   /* The player takes what's left, its name shortened ("…") */
+	.data.fit-cols td.one { white-space: normal; }   /* "Mute and gag" may take two lines */
+	.data th.col-acts, .data td.acts, .data thead th:last-child:empty { position: static; }   /* Nothing scrolls sideways now, so Details isn't pinned over the other columns */
+}

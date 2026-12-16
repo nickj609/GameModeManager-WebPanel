@@ -723,5 +723,13 @@
   "years": "ans",
   "Add": "Ajouter",
   "Replace": "Remplacer",
-  "{0} has {1} left.": "Il reste {1} à {0}."
+  "{0} has {1} left.": "Il reste {1} à {0}.",
+  "Sections": "Sections",
+  "Earn credits": "Gagner des crédits",
+  "per minute": "par minute",
+  "every {0} s": "toutes les {0} s",
+  "per kill": "par élimination",
+  "per mission": "par mission",
+  "per minute for VIPs": "par minute pour les VIP",
+  "every {0} s for VIPs": "toutes les {0} s pour les VIP"
 }
