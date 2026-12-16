@@ -506,10 +506,10 @@ button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.
 a.button:not(.primary):not(.danger) { box-shadow: inset 0 1px 0 rgb(var(--ink) / 0.102), 0 1px 2px rgb(0 0 0 / calc(0.4 * var(--shadow))); }
 button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible, summary:focus-visible,
 [tabindex]:not(main):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-/* Fields being typed in: no ring around them; their own border just turns brighter, in the text colour (as Discord's do).
+/* Fields being typed in: no ring around them; their own border just turns a little stronger, softly (a third of the text colour).
    The ring above stays for buttons and links, which show it only to keyboard users */
 input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="submit"], [type="button"]):focus-visible,
-textarea:focus-visible, select:focus-visible { outline: none; border-color: rgb(var(--ink) / 0.45); box-shadow: none; }
+textarea:focus-visible, select:focus-visible { outline: none; border-color: rgb(var(--ink) / 0.32); box-shadow: none; }
 .search input:focus-visible { border-color: transparent; box-shadow: none; }   /* The header search: its pill shows it instead */
 button.primary { background: var(--accent); color: var(--on-accent); }
 button.primary:hover { background: var(--accent-hover); }
@@ -617,7 +617,7 @@ td.time { color: var(--muted); white-space: nowrap; }
 .con-out { margin-left: 6ch; }
 .con-form { border-top-color: var(--line); }
 .con-field { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; margin: 0; padding: 6px 10px; border: 1px solid rgb(255 255 255 / 0.12); border-radius: 6px; background: rgb(255 255 255 / 0.04); }
-.con-field:focus-within { border-color: rgb(var(--ink) / 0.45); }
+.con-field:focus-within { border-color: rgb(var(--ink) / 0.32); }
 .con-key { flex: none; font-family: var(--font); font-size: 12px; color: var(--muted); border: 1px solid rgb(255 255 255 / 0.16); border-radius: 4px; padding: 0 5px; line-height: 18px; }
 @media (max-width: 640px) { .con-key { display: none; } .con-out { margin-left: 0; } }
 .con-tool:disabled, .con-tool.con-clear:disabled:hover { opacity: 0.4; cursor: default; color: var(--muted); }
@@ -1333,7 +1333,7 @@ img.avatar.big { width: 56px; height: 56px; }
 .search input { width: 0; opacity: 0; }
 .search kbd { display: none; }
 .search:focus-within { width: 270px; padding: 0 8px 0 10px; justify-content: flex-start; cursor: text; border-radius: 6px; background: var(--search);
-	border-color: rgb(var(--ink) / 0.45); box-shadow: 0 2px 10px rgb(0 0 0 / calc(0.35 * var(--shadow))); }
+	border-color: rgb(var(--ink) / 0.32); box-shadow: 0 2px 10px rgb(0 0 0 / calc(0.35 * var(--shadow))); }
 .search:focus-within .ic { width: 16px; height: 16px; color: var(--muted); }
 .search:focus-within input { width: 100%; opacity: 1; }
 .search:focus-within kbd { display: inline; }
@@ -1352,11 +1352,11 @@ img.avatar.huge { width: 96px; height: 96px; border-radius: 10px; box-shadow: 0 
 /* The phone menu's search: always open, full width, results under it */
 /* Always a field, as the pages' search boxes: not the header's round icon button it's built from (no grey circle on hover) */
 .search.drawer-search { width: 100%; height: 40px; padding: 0 10px; margin: 0 0 12px; justify-content: flex-start; cursor: text; border-radius: 6px; background: var(--field); border: 1px solid var(--field-line); transition: border-color 0.15s; }
-.search.drawer-search:hover { background: var(--field); border-color: rgb(var(--ink) / 0.3); }
+.search.drawer-search:hover { background: var(--field); border-color: rgb(var(--ink) / 0.24); }
 .search.drawer-search:hover .ic { color: var(--icon); }
 .search.drawer-search input { width: 100%; opacity: 1; }
 .search.drawer-search input:focus-visible { outline: none; }
-.search.drawer-search:focus-within { width: 100%; background: var(--field); border-color: rgb(var(--ink) / 0.45); box-shadow: none; }   /* Typing: the same field, its border brighter (no floating shadow, as the header's has) */
+.search.drawer-search:focus-within { width: 100%; background: var(--field); border-color: rgb(var(--ink) / 0.32); box-shadow: none; }   /* Typing: the same field, its border brighter (no floating shadow, as the header's has) */
 .search.drawer-search .search-results { left: 0; right: 0; width: auto; background: var(--menu-card); border-color: rgb(var(--ink) / 0.14); }   /* As the desktop search pop-up */
 
 /* Site settings: the Site look form */
@@ -1958,7 +1958,7 @@ img.face { border-radius: 50%; }
 :root[data-theme="light"] .con-out { color: #3d3d44; }
 :root[data-theme="light"] .con-err { color: var(--bad-text); }
 :root[data-theme="light"] .con-field { border-color: rgb(16 24 40 / 0.14); background: var(--field); }
-:root[data-theme="light"] .con-field:focus-within { border-color: rgb(var(--ink) / 0.45); }
+:root[data-theme="light"] .con-field:focus-within { border-color: rgb(var(--ink) / 0.32); }
 :root[data-theme="light"] .con-key { border-color: rgb(16 24 40 / 0.16); }
 /* Grey buttons: a soft shadow instead of the dark look's top highlight */
 :root[data-theme="light"] button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.tab):not(.scene-pick):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick),
