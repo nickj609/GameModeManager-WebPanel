@@ -11,6 +11,11 @@
     if (!Model.Hidden && Model.Avatar != null) ViewData["Image"] = Model.Avatar;
     var r = Model.Record;
 }
+@* Your own: first, what this page is (it's about all of it, and only you see it) *@
+@if (!Model.Hidden && Model.Own)
+{
+    <p class="note own-note">@T(Model.Closed ? "Your public profile is hidden: only you see this page." : "This is your public profile. Parts others don't see are marked.") <a href="/profile#public">@T("Change what it shows on My profile")</a></p>
+}
 @* A player's public profile: who they are (their rank at a glance) and where they play beside it, then how much they play *@
 <div class="me-head">
 <div class="profile-head">
@@ -76,8 +81,8 @@
 @if ((Model.Viewer != null && !Model.Own && Model.FeatureOn("reports")) || Model.StaffLink)
 {
     <div class="profile-actions">
-        @if (Model.Viewer != null && !Model.Own && Model.FeatureOn("reports")) { <a href="/report?steamId=@Model.SteamId"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>@T("Report")</a> }
-        @if (Model.StaffLink) { <a href="/players/@Model.SteamId"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>@T("Admin view")</a> }
+        @if (Model.Viewer != null && !Model.Own && Model.FeatureOn("reports")) { <a href="/report?steamId=@Model.SteamId" title="@T("Report")"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span>@T("Report")</span></a> }
+        @if (Model.StaffLink) { <a href="/players/@Model.SteamId" title="@T("Admin view")"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span>@T("Admin view")</span></a> }
     </div>
 }
 </div>
@@ -92,10 +97,6 @@ else if (r == null && Model.Rank == null && Model.Saved.Count == 0)
 }
 else
 {
-    @if (Model.Own)
-    {
-        <p class="note">@T(Model.Closed ? "Your public profile is hidden: only you see this page." : "This is your public profile. Parts others don't see are marked.") <a href="/profile#public">@T("Change what it shows on My profile")</a></p>
-    }
     @* Their numbers: play time, and their points toward the next rank (the rank itself is under their name) *@
     bool time = Model.Shows("playtime"), ranked = Model.Rank != null && Model.Shows("ranks");
     @if (time || ranked)
