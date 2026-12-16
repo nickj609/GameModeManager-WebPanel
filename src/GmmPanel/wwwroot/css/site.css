@@ -2991,7 +2991,7 @@ a.earn-way:hover { background: rgb(var(--ink) / 0.1); color: var(--title); text-
 .details-id .copy-id .ic { width: 18px; height: 18px; }
 .details-id #details-copy { width: 24px; height: 24px; margin-right: 4px; }   /* Copy belongs with the SteamID: its usual size, as everywhere else */
 .details-id #details-copy .ic { width: 14px; height: 14px; }
-.details-id .copy-id:hover { background: rgb(var(--ink) / 0.08) !important; }
+.details-id .copy-id:hover { background: none !important; }   /* Hover changes the icon's colour only: no box around it */
 /* Steam and Leetify: links, a muted accent (part accent, part grey) that turns full on hover; copy stays grey. The footer's
    icons are plain grey that brightens on hover */
 .details-id a.copy-id { color: color-mix(in srgb, var(--accent-text) 55%, var(--muted)); }
