@@ -87,12 +87,15 @@ export async function create(box, source, name, cloth) {
     scene.environmentRotation.x = 0.4;   // The reflected room tipped towards you: its bright top shows in the metal, not its dark floor
     light.dispose();
     const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 1000);
-    // The lights ride with the camera, as in an inspect view: whichever way the gun is turned, the side facing you is lit
-    const sun = new THREE.DirectionalLight(0xffffff, 1);
-    sun.position.set(2, 4, 5);
+    // The lights ride with the camera, as in an inspect view: whichever way the gun is turned, the side facing you is lit.
+    // As in the game's 2D item pictures, the main light comes from above and to the left at a slant (not head-on, which
+    // flattens it): top edges catch it and the shading falls down and right; a soft fill from the lower right keeps that side
+    // from going black
+    const sun = new THREE.DirectionalLight(0xffffff, 1.15);
+    sun.position.set(-3, 5, 2.5);
     camera.add(sun);
-    const fill = new THREE.DirectionalLight(0xffffff, 0.35);   // Soft light from the front left, so no side facing you is in shadow
-    fill.position.set(-3, 1, 4);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.3);
+    fill.position.set(3, -1, 3);
     camera.add(fill);
     scene.add(camera);
     const controls = new OrbitControls(camera, renderer.domElement);
