@@ -3046,7 +3046,12 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 .credits-menu[open] > summary .caret { transform: rotate(180deg); }
 .credits-card { position: absolute; top: calc(100% + 8px); right: 0; z-index: 8; width: 240px; padding: 12px 14px; border: 1px solid rgb(var(--ink) / 0.12);
 	border-radius: var(--radius); background: var(--menu-card); box-shadow: 0 12px 32px rgb(0 0 0 / calc(0.45 * var(--shadow))); }
-.credits-head { margin-bottom: 6px; color: var(--accent-text); font-size: 13px; font-weight: 600; }
 .credits-way { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; color: var(--soft); font-size: 14px; text-decoration: none; }
-.credits-way b { min-width: 64px; color: var(--title); font-variant-numeric: tabular-nums; }
 a.credits-way:hover { color: var(--accent-text); text-decoration: none; }
+.credits-balance { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--line-soft); color: var(--muted); font-size: 13px; }
+.credits-balance .ic.coin { width: 22px; height: 22px; }
+.credits-balance b { color: var(--title); font-family: var(--font-title); font-size: 22px; line-height: 1; font-variant-numeric: tabular-nums; }
+.credits-head { margin-bottom: 4px; color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+/* The amounts in the coin's gold: deeper on light, so they read on its pale card */
+.credits-way b { min-width: 64px; color: #e0b041; font-variant-numeric: tabular-nums; }
+:root[data-theme="light"] .credits-way b { color: #8a6200; }

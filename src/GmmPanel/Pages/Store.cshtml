@@ -15,7 +15,9 @@
         <details class="credits-menu" id="credits-menu">
             <summary class="store-credits" title="@T("Earn credits")"><svg class="ic coin" aria-hidden="true"><use href="#i-coin"/></svg><b>@Amount(Model.Credits)</b><span class="sr">@T("credits")</span><svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg></summary>
             <div class="credits-card">
-                <div class="credits-head">@T("Earn credits")</div>
+                @* The balance again, large with its coin, then how to earn more in the coin's gold *@
+                <div class="credits-balance"><svg class="ic coin" aria-hidden="true"><use href="#i-coin"/></svg><b>@Amount(Model.Credits)</b><span>@T("credits")</span></div>
+                <div class="credits-head">@T("Earn more")</div>
                 @if (earn.Active > 0) { <div class="credits-way"><b>+@Amount(earn.Active)</b><span>@per</span></div> }
                 @if (earn.Kill > 0) { <div class="credits-way"><b>+@Amount(earn.Kill)</b><span>@T("per kill")</span></div> }
                 @if (earn.Missions != null) { <div class="credits-way"><b>+@earn.Missions</b><span>@T("per mission")</span></div> }
@@ -30,7 +32,7 @@
     }
     else if (Model.Loaded) { <p class="store-credits" title="@Amount(Model.Credits) @T("credits")"><svg class="ic coin" aria-hidden="true"><use href="#i-coin"/></svg><b>@Amount(Model.Credits)</b><span class="sr">@T("credits")</span></p> }
 </div>
-@if (SitePages.About("store") is { Length: > 0 } intro) { <p class="page-about">@intro</p> }
+@if (SitePages.About("store", T("Spend the credits you earn playing on trails, tracers, tags and more.")) is { Length: > 0 } intro) { <p class="page-about">@intro</p> }
 @if (Model.Sent != null) { <div class="banner ok" role="status"><svg class="ic" aria-hidden="true"><use href="#i-ok"/></svg><span>@T(Model.Sent)</span></div> }
 @if (Model.Problem != null) { <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T(Model.Problem)</span></div> }
 @if (Model.Servers.Count > 1)
