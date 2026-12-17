@@ -56,28 +56,6 @@
         </div>
     </div>
 </div>
-@if (Model.Servers.Count > 0)
-{
-    @* The three they play most, with their hours there; the rest behind "+N more" *@
-    <div class="me-settings">
-        <div class="public-label">@T("Plays on") @if (Model.HiddenPart("servers")) { <span class="only-you"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>@T("Only you see this")</span> }</div>
-        <div class="server-tags">
-            @foreach (var (server, seconds) in Model.Servers.Take(3))
-            {
-                @* The one they're on now leads, with the online dot *@
-                bool here = Model.Online is { } now && now.Server.Equals(server, StringComparison.OrdinalIgnoreCase);
-                <a class="server-tag @(here ? "ind ok" : null)" href="/server/@Uri.EscapeDataString(server)">@Label(server)@if (seconds >= 60) { <small>@Format.Hours(seconds)</small> }</a>
-            }
-            @if (Model.Servers.Count > 3)
-            {
-                <details class="more-servers">
-                    <summary class="server-tag">@F("+{0} more", Model.Servers.Count - 3)</summary>
-                    @foreach (var (server, seconds) in Model.Servers.Skip(3)) { <a class="server-tag" href="/server/@Uri.EscapeDataString(server)">@Label(server)@if (seconds >= 60) { <small>@Format.Hours(seconds)</small> }</a> }
-                </details>
-            }
-        </div>
-    </div>
-}
 @* Their numbers beside who they are: play time, and points toward the next rank (the rank itself is under their name) *@
 @{ bool time = Model.Shows("playtime"), ranked = Model.Rank != null && Model.Shows("ranks"); }
 @if (!Model.Hidden && (time || ranked) && !(r == null && Model.Rank == null && Model.Saved.Count == 0))
@@ -96,6 +74,28 @@
             <partial name="_PointsTile" model="Model.Rank" />
         }
     </div>
+    </div>
+}
+@if (Model.Servers.Count > 0)
+{
+    @* Last, where its width can vary: the three they play most, with their hours there; the rest behind "+N more" *@
+    <div class="me-settings">
+        <div class="public-label">@T("Plays on") @if (Model.HiddenPart("servers")) { <span class="only-you"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>@T("Only you see this")</span> }</div>
+        <div class="server-tags">
+            @foreach (var (server, seconds) in Model.Servers.Take(3))
+            {
+                @* The one they're on now leads, with the online dot *@
+                bool here = Model.Online is { } now && now.Server.Equals(server, StringComparison.OrdinalIgnoreCase);
+                <a class="server-tag @(here ? "ind ok" : null)" href="/server/@Uri.EscapeDataString(server)">@Label(server)@if (seconds >= 60) { <small>@Format.Hours(seconds)</small> }</a>
+            }
+            @if (Model.Servers.Count > 3)
+            {
+                <details class="more-servers">
+                    <summary class="server-tag">@F("+{0} more", Model.Servers.Count - 3)</summary>
+                    @foreach (var (server, seconds) in Model.Servers.Skip(3)) { <a class="server-tag" href="/server/@Uri.EscapeDataString(server)">@Label(server)@if (seconds >= 60) { <small>@Format.Hours(seconds)</small> }</a> }
+                </details>
+            }
+        </div>
     </div>
 }
 @* What you can do about them, apart from who they are *@
