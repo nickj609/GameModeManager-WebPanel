@@ -3052,7 +3052,7 @@ a.credits-way:hover { color: var(--accent-text); text-decoration: none; }
 :root[data-theme="light"] .credits-way b { color: #8a6200; }
 .now-on b { margin-left: 6px; color: var(--soft); font-weight: 600; }
 .now-on > * + * { margin-left: 12px; }   /* Maps: the map now and next by their labels (phones have them on the server card instead) */
-.cheats-key { display: flex; align-items: center; gap: 8px; margin: -4px 0 12px; }
+.cheats-key { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; }
 .cheats-key .cheats-flag { width: 15px; height: 15px; flex: none; color: var(--warn-text); }   /* The same icon as beside the settings it explains */
 .pane-about { margin: -4px 0 12px; color: var(--muted); font-size: 13px; }   /* Site settings → Servers: the usual versions, once */
 .ver-odd { color: var(--warn-text); }   /* A server not on the usual version */
