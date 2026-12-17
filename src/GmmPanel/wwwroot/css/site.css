@@ -3108,4 +3108,19 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .role-tag.applies.restart { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--warn-text); }
 .row .label small.meta:has(> .applies) { margin-top: 4px; }   /* The tag's box needs more room than text: 4px under the title, 16px to the row's bottom */
 .row:has(.label .applies) { padding-top: 12px; padding-bottom: 16px; }   /* The title line has room above its letters, so less padding there evens it out to the eye */
-@media (min-width: 861px) { .profile-stats .me-tiles { flex-wrap: nowrap; margin: 0; } .profile-stats .me-tiles > .points-tile { flex: 0 0 240px; } .profile-stats .me-tiles > .stat-tile { flex-shrink: 0; } }   /* Public profile: Points, Played and This week in one row, no taller than the name beside them */
+/* Public profile header: Report / Admin view pinned top-right with room kept for them; Points, then Played and This week together */
+@media (min-width: 861px) {
+	.me-head:has(> .profile-actions) { padding-right: 200px; }   /* Report / Admin view top-right, with that corner kept clear */
+	.profile-stats .me-tiles { margin: 0; gap: 16px 32px; }
+	.profile-stats .me-tiles > .points-tile { flex: 0 0 100%; }   /* Points on its own row; Played and This week stay together under it */
+	.profile-stats .points-tile > * { max-width: 280px; }
+}
+@media (min-width: 1400px) {
+	.me-head:has(> .profile-actions) { flex-wrap: nowrap; align-items: stretch; }   /* Each divider as tall as the tallest column */
+	.me-head:has(> .profile-actions) > .me-settings { flex: 0 1 auto; min-width: 0; }
+	.me-head:has(> .profile-actions) > :is(.profile-head, .profile-stats) { flex: none; }   /* The name and the numbers keep their width; Plays on wraps its chips instead */
+}
+/* Too narrow for one row: the columns stack, so no divider at the start of a line */
+@media (min-width: 861px) and (max-width: 1399px) {
+	.me-head:has(> .profile-actions) > .me-settings { padding-left: 0; border-left: 0; }
+}
