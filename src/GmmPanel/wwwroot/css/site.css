@@ -3209,9 +3209,13 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .profile-links .copy-id { position: relative; }
 .profile-links .only-you-lock { position: absolute; right: 0; bottom: 2px; width: 10px !important; height: 10px !important; margin: 0; }   /* Your own public profile: Discord only you see */   /* Under the SteamID, the first icon's glyph lined up with its digits */
 .profile-links .copy-id { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: 0; border-radius: 4px; }
-.profile-links a.copy-id { color: color-mix(in srgb, var(--accent-text) 55%, var(--muted)); }
+.profile-links .copy-id { color: color-mix(in srgb, var(--accent-text) 55%, var(--muted)); }
 .profile-links .copy-id:hover { color: var(--accent-text); }
 .profile-links .copy-id .ic { width: 18px; height: 18px; }
 .profile-links ~ .profile-facts:last-child { margin-bottom: -2px; }   /* A player's page: the facts close the header now, as far above the divider as Act is below it */
 /* Phones, a player's page (staff): a divider between Act and the counts, like the one above Act */
 @media (max-width: 640px) { .me-head:has(.player-act) + :is(.note, .stat-tiles) { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); } }
+/* Grey tags that mean power or a problem get a colour: a site admin on every server and full panel access as the Admin tag, a menu item hidden because its page is off as a warning */
+.role-tag.power-tag { background: color-mix(in srgb, #e0484a 28%, transparent); color: #ff9c9a; }
+:root[data-theme="light"] .role-tag.power-tag { color: #8f1c16; }   /* As the Admin tag */
+.role-tag.warn-tag { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--warn-text); }

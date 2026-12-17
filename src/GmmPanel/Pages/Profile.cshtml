@@ -167,7 +167,7 @@
                     <div class="row">
                         @* What they may do, as small grey tags: full access, else each admin flag and group (no colour: the role tag has it) *@
                         <span class="label">@(servers.Count == Model.Servers.Count && servers.Count > 1 ? F("All servers ({0})", servers.Count) : string.Join(", ", servers))
-                            <span class="access-tags">@if (access.PanelAdmin) { <span class="role-tag page-tag">@T("Full access")</span> }
+                            <span class="access-tags">@if (access.PanelAdmin) { <span class="role-tag page-tag power-tag">@T("Full access")</span> }
                                 else if (access.Flags.Count == 0 && access.Groups.Count == 0) { <small>@T("No admin flags")</small> }
                                 else { foreach (string flag in access.Flags.OrderBy(f => f)) { <code class="role-tag page-tag">@flag</code> } foreach (string group in access.Groups) { <code class="role-tag page-tag">@group</code> } }</span></span>
                         <span class="role-tag @access.RoleClass">@T(access.RoleName)</span>

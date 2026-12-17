@@ -369,7 +369,7 @@
 {
     var item = Model.Data.MenuLinks[m];
     <div class="row">
-        <span class="label"><span class="page-name">@item.Label@if (item.NewTab) { <span class="role-tag page-tag">New tab</span> }@if (!SitePages.Offered(Model.Data, item.Url)) { <span class="role-tag page-tag">Hidden: page off</span> } else if (SitePages.Doubled(Model.Data, item.Url)) { <span class="role-tag page-tag">Hidden: already in the header</span> }</span><small><code class="page-path">@item.Url</code></small></span>
+        <span class="label"><span class="page-name">@item.Label@if (item.NewTab) { <span class="role-tag page-tag">New tab</span> }@if (!SitePages.Offered(Model.Data, item.Url)) { <span class="role-tag page-tag warn-tag">Hidden: page off</span> } else if (SitePages.Doubled(Model.Data, item.Url)) { <span class="role-tag page-tag">Hidden: already in the header</span> }</span><small><code class="page-path">@item.Url</code></small></span>
         <button type="button" class="plugin-act" data-dlg="menu-dlg-@m" title="Edit" aria-label="Edit"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
         <dialog class="dlg details-dlg ticket-dlg" id="menu-dlg-@m" aria-labelledby="menu-dlg-@m-title">
             <div class="dlg-head details-head"><span id="menu-dlg-@m-title">@item.Label</span></div>
@@ -429,7 +429,7 @@
 }
 <div class="embed-card">
     <div class="embed-head">
-        <b>Every server, as JSON</b>
+        <b>All servers, as JSON</b>
         <span class="embed-buttons">
             <a class="button small" href="/status.json" target="_blank" rel="noopener">Open</a>
             <button type="button" class="small" data-copy="embed-json">Copy</button>
@@ -458,7 +458,7 @@
 @foreach (AdminEntry admin in Model.Data.Admins.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase))
 {
     <div class="row">
-        <span class="label"><span class="page-name">@admin.Name@if (admin.Servers.Count == 0) { <span class="role-tag page-tag">Every server</span> } else { foreach (string sv in admin.Servers) { <span class="role-tag page-tag">@sv</span> } }</span>
+        <span class="label"><span class="page-name">@admin.Name@if (admin.Servers.Count == 0) { <span class="role-tag page-tag power-tag">All servers</span> } else { foreach (string sv in admin.Servers) { <span class="role-tag page-tag">@sv</span> } }</span>
             <small><a class="page-path" href="/players/@admin.SteamId">@admin.SteamId</a></small></span>
         @if (admin.SteamId == Model.Admin.SteamId)
         {

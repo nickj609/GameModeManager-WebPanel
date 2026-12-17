@@ -160,7 +160,7 @@ public class TasksModel : PanelPage
     public bool CanChange(Jobs.Job job) => job.BySteamId == Admin.SteamId || Admin.IsPanelAdmin;
 
     // The names of up to three, else how many (the names are the cell's tooltip)
-    public string ServersText(Jobs.Job job) => job.Servers.Count switch { 0 => "Every server", > 3 => $"{job.Servers.Count} servers", _ => string.Join(", ", job.Servers.Select(ServerNames.Label)) };
+    public string ServersText(Jobs.Job job) => job.Servers.Count switch { 0 => "All servers", > 3 => $"{job.Servers.Count} servers", _ => string.Join(", ", job.Servers.Select(ServerNames.Label)) };
 
     // The kind, fields and servers from the form; null when they're fine
     private string? Read(out TaskKinds.Kind? kind, out Dictionary<string, string> fields, out List<string> servers)
