@@ -98,12 +98,11 @@
     }
     else
     {
-        @* Answered: its status here (not by the name), where, why, who answered, when and what was done (kept since answers record it; older ones leave Action out) *@
+        @* Answered: its status here (not by the name), where, why, when and what was done (who answered is in the thread) (kept since answers record it; older ones leave Action out) *@
         <dl class="case-outcome">
             <dt>@T("Status")</dt><dd><span class="ind @statusClass">@statusText</span></dd>
             @if (Model.Report && t.Server.Length > 0) { <dt>@T("Server")</dt><dd><b>@Label(t.Server)</b></dd> }
             @if (Model.Report && t.Reason.Length > 0) { <dt>@T("Reason")</dt><dd><b>@T(Tickets.ReasonLabel(t.Reason))</b></dd> }
-            @if (t.HandledBy.Length > 0) { <dt>@T("Answered by")</dt><dd><b>@t.HandledBy</b></dd> }
             @if (t.HandledAt is { } handled)
             {
                 <dt>@T("When")</dt><dd>@Format.Time(handled) <span class="muted">@Format.Ago(handled)</span></dd>
