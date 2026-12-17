@@ -3226,3 +3226,6 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 /* Narrow windows, Site settings: the section picker is the title, as on the other Admin pages; the page's own for screen readers */
 @media (max-width: 1000px) { .frame-body:has(.manage > .rail > .rail-pick) > .page-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
 .case-head .facts:not(:has(*)) { display: none; }   /* An appeal with nothing to say there */
+/* An appeal or report: its header closes with a line, as a player's page does above Act, so the thread below reads as its own part */
+.staff .case-head { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.case-head .case-name + .facts { margin: 0 0 4px; }   /* Where and why, right under the name, then the SteamID */

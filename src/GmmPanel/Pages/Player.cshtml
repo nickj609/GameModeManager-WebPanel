@@ -30,6 +30,11 @@
             <h1>@(r?.Name ?? Model.SteamName ?? "Not seen yet")@(Model.FeatureOn("countries") ? Format.Flag(r?.Country) : null)</h1>
             @* Other names they've used, under the name as Steam shows them *@
             @if (r is { Names.Count: > 1 }) { <div class="player-also">Also known as @string.Join(", ", r.Names.Skip(1))</div> }
+            @* Where they are now, right under the name as Steam and Discord show it (since when is under Played) *@
+            <div class="profile-facts">
+                @if (Model.Online is { } on) { <span class="ind ok">Online</span><span>Playing on <a href="/server/@Uri.EscapeDataString(on.Server)">@GmmPanel.Data.ServerNames.Label(on.Server)</a></span> }
+                else if (r != null) { <span class="ind off">Offline</span><span>Last online @Format.Ago(r.LastSeen)</span> }
+            </div>
             @* The SteamID and their Discord username on their own lines, each with a copy button *@
             <div class="profile-id"><span class="mono" title="SteamID64">@Model.SteamId</span><button type="button" class="copy-id shown" data-copy-text="@Model.SteamId" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
             @* Outside profiles as icons, as in the player pop-up; under the SteamID *@
@@ -38,11 +43,6 @@
                 <a class="copy-id shown" href="https://leetify.com/app/profile/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="Leetify" aria-label="Leetify"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg></a>
                 @if (Model.Discord != null) { <button type="button" class="copy-id shown" data-copy-text="@Model.Discord" title="@Model.Discord" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg></button> }
                 @if (Model.FeatureOn("profiles")) { <a class="copy-id shown" href="/u/@Model.SteamId" title="@T("Public profile")" aria-label="@T("Public profile")"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></a> }
-            </div>
-            @* Where they are now (since when they've come is under Played) *@
-            <div class="profile-facts">
-                @if (Model.Online is { } on) { <span class="ind ok">Online</span><span>Playing on <a href="/server/@Uri.EscapeDataString(on.Server)">@GmmPanel.Data.ServerNames.Label(on.Server)</a></span> }
-                else if (r != null) { <span class="ind off">Offline</span><span>Last online @Format.Ago(r.LastSeen)</span> }
             </div>
         </div>
     </div>
