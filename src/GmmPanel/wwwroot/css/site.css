@@ -3062,3 +3062,15 @@ a.credits-way:hover { color: var(--accent-text); text-decoration: none; }
 /* Fields and the buttons beside them: one height (36px) everywhere they share a line */
 :is(.mod-form, .mod-tools, .theme-file, .row, .site-grid) :is(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"]), select) { height: 36px; box-sizing: border-box; }
 :is(.mod-form, .mod-tools, .theme-file, .row, .site-grid) button:is(:not([class]), .primary, .danger) { height: 36px; box-sizing: border-box; }
+/* Counts: a row of numbers with their labels, no boxes (Points and Rank keep theirs: they hold a bar) */
+.stat-tiles { display: flex; flex-wrap: wrap; gap: 16px 40px; }
+.stat-tiles .stat-tile:not(.points-tile, .rank-bar) { padding: 0; background: none; border: 0; border-radius: 0; }
+.stat-tile:not(.points-tile, .rank-bar) small { color: var(--muted); font-weight: 500; }
+.stat-tile.bad, .stat-tile.warn { border-left: 0; }
+.stat-tile.bad b { color: var(--bad-text, var(--warn-text)); }
+.stat-tile.warn b { color: var(--warn-text); }
+a.stat-tile { text-decoration: none; }
+a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
+.stat-tiles :is(.points-tile, .rank-bar) { flex: 1 1 100%; }
+.stat-tiles .stat-tile:not(.points-tile, .rank-bar) { gap: 2px; }
+.stat-tiles .stat-tile:not(.points-tile, .rank-bar) b { font-size: 20px; }
