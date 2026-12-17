@@ -3038,11 +3038,15 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 .tag-after { margin-left: 8px; vertical-align: 1px; }
 .access-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 
-/* Store: how to earn credits, a strip of stat tiles under the title (the label's first letter up: "Per kill") */
-.store-earn { margin: 0 0 20px; }
-.store-earn .earn-title { display: flex; align-items: center; gap: 6px; color: var(--soft); font-size: 13px; font-weight: 600; }
-.store-earn .earn-title .ic.coin { width: 16px; height: 16px; }
-.earn-tiles { margin: 8px 0 0; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
-.earn-tiles small::first-letter { text-transform: uppercase; }
-a.stat-tile.earn-vip { text-decoration: none; }
-a.stat-tile.earn-vip:hover { background: var(--row-on); }
+/* Store: the balance opens a small card with how to earn credits (as the account menu: a solid card under its button) */
+.credits-menu { position: relative; flex: none; }
+.credits-menu > summary { list-style: none; cursor: pointer; }
+.credits-menu > summary::-webkit-details-marker { display: none; }
+.credits-menu > summary .caret { width: 12px; height: 12px; color: var(--muted); transition: transform 0.15s; }
+.credits-menu[open] > summary .caret { transform: rotate(180deg); }
+.credits-card { position: absolute; top: calc(100% + 8px); right: 0; z-index: 8; width: 240px; padding: 12px 14px; border: 1px solid rgb(var(--ink) / 0.12);
+	border-radius: var(--radius); background: var(--menu-card); box-shadow: 0 12px 32px rgb(0 0 0 / calc(0.45 * var(--shadow))); }
+.credits-head { margin-bottom: 6px; color: var(--accent-text); font-size: 13px; font-weight: 600; }
+.credits-way { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; color: var(--soft); font-size: 14px; text-decoration: none; }
+.credits-way b { min-width: 64px; color: var(--title); font-variant-numeric: tabular-nums; }
+a.credits-way:hover { color: var(--accent-text); text-decoration: none; }

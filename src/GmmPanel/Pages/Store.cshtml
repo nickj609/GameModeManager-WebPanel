@@ -8,29 +8,29 @@
 }
 <div class="page-title store-title">
     <h1>@SitePages.Title("store", T("Store"))</h1>
-    @if (Model.Loaded) { <p class="store-credits" title="@Amount(Model.Credits) @T("credits")"><svg class="ic coin" aria-hidden="true"><use href="#i-coin"/></svg><b>@Amount(Model.Credits)</b><span class="sr">@T("credits")</span></p> }
+    @* The balance; with the server's rates, it opens a small card saying how to earn more (Store.cshtml.cs Earn) *@
+    @if (Model.Loaded && Model.Earn is { } earn)
+    {
+        string per = earn.Every == 60 ? T("per minute") : F("every {0} s", earn.Every);
+        <details class="credits-menu" id="credits-menu">
+            <summary class="store-credits" title="@T("Earn credits")"><svg class="ic coin" aria-hidden="true"><use href="#i-coin"/></svg><b>@Amount(Model.Credits)</b><span class="sr">@T("credits")</span><svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg></summary>
+            <div class="credits-card">
+                <div class="credits-head">@T("Earn credits")</div>
+                @if (earn.Active > 0) { <div class="credits-way"><b>+@Amount(earn.Active)</b><span>@per</span></div> }
+                @if (earn.Kill > 0) { <div class="credits-way"><b>+@Amount(earn.Kill)</b><span>@T("per kill")</span></div> }
+                @if (earn.Missions != null) { <div class="credits-way"><b>+@earn.Missions</b><span>@T("per mission")</span></div> }
+                @if (earn.Vip is { } vipGets && earn.Active > 0)
+                {
+                    string vipText = earn.Every == 60 ? T("per minute for VIPs") : F("every {0} s for VIPs", earn.Every);
+                    if (Model.VipPage) { <a class="credits-way vip" href="/vip"><b>+@Amount(vipGets)</b><span>@vipText</span></a> }
+                    else { <div class="credits-way vip"><b>+@Amount(vipGets)</b><span>@vipText</span></div> }
+                }
+            </div>
+        </details>
+    }
+    else if (Model.Loaded) { <p class="store-credits" title="@Amount(Model.Credits) @T("credits")"><svg class="ic coin" aria-hidden="true"><use href="#i-coin"/></svg><b>@Amount(Model.Credits)</b><span class="sr">@T("credits")</span></p> }
 </div>
 @if (SitePages.About("store") is { Length: > 0 } intro) { <p class="page-about">@intro</p> }
-@* Credits can't be bought here, so how to earn them, from the server's own rates: each way as a small chip, the amount bold *@
-@if (Model.Earn is { } earn)
-{
-    string per = earn.Every == 60 ? T("per minute") : F("every {0} s", earn.Every);
-    @* A strip of the panel's stat tiles: the amount large, what it's per above it (as the other pages' stats) *@
-    <div class="store-earn">
-        <div class="earn-title"><svg class="ic coin" aria-hidden="true"><use href="#i-coin"/></svg>@T("Earn credits")</div>
-        <div class="stat-tiles earn-tiles">
-            @if (earn.Active > 0) { <div class="stat-tile"><small>@per</small><b>+@Amount(earn.Active)</b></div> }
-            @if (earn.Kill > 0) { <div class="stat-tile"><small>@T("per kill")</small><b>+@Amount(earn.Kill)</b></div> }
-            @if (earn.Missions != null) { <div class="stat-tile"><small>@T("per mission")</small><b>+@earn.Missions</b></div> }
-            @if (earn.Vip is { } vipGets && earn.Active > 0)
-            {
-                string vipText = earn.Every == 60 ? T("per minute for VIPs") : F("every {0} s for VIPs", earn.Every);
-                if (Model.VipPage) { <a class="stat-tile earn-vip" href="/vip"><small>@vipText</small><b>+@Amount(vipGets)</b></a> }
-                else { <div class="stat-tile earn-vip"><small>@vipText</small><b>+@Amount(vipGets)</b></div> }
-            }
-        </div>
-    </div>
-}
 @if (Model.Sent != null) { <div class="banner ok" role="status"><svg class="ic" aria-hidden="true"><use href="#i-ok"/></svg><span>@T(Model.Sent)</span></div> }
 @if (Model.Problem != null) { <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T(Model.Problem)</span></div> }
 @if (Model.Servers.Count > 1)

@@ -358,7 +358,7 @@
             showTab(item.dataset.tab);
         }
         // The sidebar's server list and the header's menus close on a click anywhere else
-        ["switcher", "account", "nav-menu", "loadout-more"].forEach(function (id) {
+        ["switcher", "account", "nav-menu", "loadout-more", "credits-menu"].forEach(function (id) {
             var menu = document.getElementById(id);
             if (menu && menu.open && !event.target.closest("#" + id)) menu.open = false;
         });
@@ -366,7 +366,7 @@
 
     document.addEventListener("keydown", function (event) {
         if (event.key !== "Escape") return;
-        ["switcher", "account", "nav-menu", "loadout-more"].forEach(function (id) {
+        ["switcher", "account", "nav-menu", "loadout-more", "credits-menu"].forEach(function (id) {
             var menu = document.getElementById(id);
             if (menu && menu.open) menu.open = false;
         });
