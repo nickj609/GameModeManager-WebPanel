@@ -4,10 +4,8 @@
 @{
     ViewData["Title"] = "My profile";
     var top = Model.Servers.Select(s => s.Access).FirstOrDefault();
-    int bans = Model.Active("Bans"), mutes = Model.Active("Mutes & gags"), warns = Model.Active("Warnings");
     int waiting = Model.Mine.Count(t => t.Status == "OPEN");
     var saved = Model.Saved;
-    bool asks = Model.FeatureOn("appeals") || Model.FeatureOn("reports");
     bool tickets = Model.Mine.Count > 0 || (Model.Banned && Model.FeatureOn("appeals"));
 }
 @* My profile: who they are and their settings at the top, a line of numbers, then one section at a time (like Site
@@ -21,17 +19,18 @@
     <div class="profile-head">
         @if (Model.Avatar != null) { <img class="avatar huge" src="@Model.Avatar" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
         <div class="profile-who">
-            <div class="eyebrow">@T("My profile")</div>
             <h1>@Model.Admin.Name@(Model.FeatureOn("countries") ? Format.Flag(Model.Country) : null)</h1>
             <div class="profile-tags">
                 @if (top != null) { <span class="role-tag @top.RoleClass">@T(top.RoleName)</span> }
+                @foreach (var (vip, servers) in Model.MyVips) { <span class="role-tag vip" title="@(vip.Ends is { } ends ? F("VIP ends {0}", Format.In(ends)) : T("Permanent VIP"))@(servers.Count > 1 ? $", {string.Join(", ", servers.Select(Label))}" : "")">@vip.Group</span> }
             </div>
             <div class="profile-id"><span class="mono" title="SteamID64">@Model.Admin.SteamId</span><button type="button" class="copy-id shown" data-copy-text="@Model.Admin.SteamId" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
-            <div class="profile-buttons">
-                <a class="button small" href="https://steamcommunity.com/profiles/@Model.Admin.SteamId" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg>Steam</a>
-                <a class="button small" href="https://leetify.com/app/profile/@Model.Admin.SteamId" target="_blank" rel="noopener noreferrer" title="@T("Your CS2 rank and stats on Leetify")"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg>Leetify</a>
-                @if (Model.DiscordName != null) { <button type="button" class="button small" data-copy-text="@Model.DiscordName" title="@Model.DiscordName" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg>Discord</button> }
-                @if (Model.FeatureOn("reports") && !Model.Servers.Any(s => s.Access.IsStaff)) { <a class="button small" href="/report"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>@T("Report")</a> }
+            @* Steam, Leetify and Discord as icons under the SteamID, as on every profile and the player pop-up *@
+            <div class="profile-links">
+                <a class="copy-id shown" href="https://steamcommunity.com/profiles/@Model.Admin.SteamId" target="_blank" rel="noopener noreferrer" title="Steam" aria-label="Steam"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg></a>
+                <a class="copy-id shown" href="https://leetify.com/app/profile/@Model.Admin.SteamId" target="_blank" rel="noopener noreferrer" title="@T("Your CS2 rank and stats on Leetify")" aria-label="@T("Your CS2 rank and stats on Leetify")"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg></a>
+                @if (Model.DiscordName != null) { <button type="button" class="copy-id shown" data-copy-text="@Model.DiscordName" title="@Model.DiscordName" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg></button> }
+                @if (Model.FeatureOn("reports") && !Model.Servers.Any(s => s.Access.IsStaff)) { <a class="copy-id shown" href="/report" title="@T("Report")" aria-label="@T("Report")"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg></a> }
             </div>
         </div>
     </div>
@@ -41,18 +40,16 @@
         {
             @* Set: the name with Change and Remove, like the settings beside it; Change swaps in the box (panel.js, data-edit) *@
             <form method="post" asp-page-handler="Discord" class="discord-name set" id="discord">
-                <span class="public-label">@T("Discord username")</span>
+                <span class="public-label" title="@T("Staff always see it. Hide it from others under Profile shows.")">@T("Discord username")</span>
                 <span class="public-row" data-view><span>@discordName</span><button type="button" class="small" data-edit>@T("Change")</button><button type="submit" name="remove" value="true" class="small">@T("Remove")</button></span>
                 <span class="public-row" data-editor hidden><input type="text" name="discord" value="@discordName" maxlength="37" placeholder="username" autocomplete="off" spellcheck="false" aria-label="@T("Discord username")"><button type="submit" class="small">@T("Save")</button><button type="button" class="small" data-edit>@T("Cancel")</button></span>
-                <small>@T("Staff always see it. Hide it from others under Profile shows.")</small>
             </form>
         }
         else
         {
             <form method="post" asp-page-handler="Discord" class="discord-name" id="discord">
-                <label>@T("Discord username")<input type="text" name="discord" maxlength="37" placeholder="username" autocomplete="off" spellcheck="false"></label>
+                <label title="@T("Staff always see it. Hide it from others under Profile shows.")">@T("Discord username")<input type="text" name="discord" maxlength="37" placeholder="username" autocomplete="off" spellcheck="false"></label>
                 <button type="submit">@T("Save")</button>
-                <small>@T("Staff always see it. Hide it from others under Profile shows.")</small>
             </form>
         }
         @if (Model.FeatureOn("profiles"))
@@ -110,22 +107,6 @@
     </div>
 </div>
 
-@* The numbers at a glance; a sanction in force gets the red stripe, something waiting the heads-up one *@
-<div class="stat-tiles me-tiles">
-    <partial name="_VipTiles" model="Model.MyVips" />
-    <div class="stat-tile"><small>@T("Played")</small><b>@Format.Hours(Model.Played)</b><partial name="_BoardPlace" model="@((Model.PlacePlayed, "played"))" /></div>
-    <div class="stat-tile"><small>@T("This week")</small><b>@Format.Hours(Model.PlayedThisWeek)</b><partial name="_BoardPlace" model="@((Model.PlaceWeek, "week"))" /></div>
-    @* Points live on the Missions tab, as on the Missions page; without missions, here *@
-    @if (Model.MyRank != null && Model.MyMissions == null) { <partial name="_PointsTile" model="Model.MyRank" /> }
-    @if (Model.Sections.Any())
-    {
-        <div class="stat-tile @(bans > 0 ? "bad" : "")"><small>@T("Active bans")</small><b>@bans</b></div>
-        <div class="stat-tile @(mutes > 0 ? "bad" : "")"><small>@T("Active mutes")</small><b>@mutes</b></div>
-        <div class="stat-tile @(warns > 0 ? "warn" : "")"><small>@T("Warnings")</small><b>@warns</b></div>
-    }
-    @if (asks || waiting > 0) { <div class="stat-tile @(waiting > 0 ? "warn" : "")"><small>@T("Awaiting answer")</small><b>@waiting</b></div> }
-</div>
-
 <div class="tab-body me-body" data-tabkey="gmm.tab.me">
     <div class="manage">
         <nav class="rail" aria-label="Sections">
@@ -142,7 +123,7 @@
             {
                 int count = Model.Active(label);
                 string icon = label switch { "Bans" => "ban", "Mutes & gags" => "mute", _ => "gavel" };
-                <button type="button" class="rail-item" data-tab="@label.ToLowerInvariant().Replace(" & ", "-")"><svg class="ic"><use href="#i-@icon"/></svg><span>@T(label)</span>@if (count > 0) { <span class="count">@count</span> }<u>&rsaquo;</u></button>
+                <button type="button" class="rail-item" data-tab="@label.ToLowerInvariant().Replace(" & ", "-")"><svg class="ic"><use href="#i-@icon"/></svg><span>@T(label)</span>@if (count > 0) { <span class="count @(label == "Warnings" ? "" : "bad")">@count</span> }<u>&rsaquo;</u></button>
             }
             @if (tickets)
             {
@@ -186,7 +167,7 @@
                     <div class="row">
                         @* What they may do, as small grey tags: full access, else each admin flag and group (no colour: the role tag has it) *@
                         <span class="label">@(servers.Count == Model.Servers.Count && servers.Count > 1 ? F("All servers ({0})", servers.Count) : string.Join(", ", servers))
-                            <span class="access-tags">@if (access.PanelAdmin) { <span class="role-tag page-tag">@T("Full access")</span> }
+                            <span class="access-tags">@if (access.PanelAdmin) { <span class="role-tag page-tag power-tag">@T("Full access")</span> }
                                 else if (access.Flags.Count == 0 && access.Groups.Count == 0) { <small>@T("No admin flags")</small> }
                                 else { foreach (string flag in access.Flags.OrderBy(f => f)) { <code class="role-tag page-tag">@flag</code> } foreach (string group in access.Groups) { <code class="role-tag page-tag">@group</code> } }</span></span>
                         <span class="role-tag @access.RoleClass">@T(access.RoleName)</span>

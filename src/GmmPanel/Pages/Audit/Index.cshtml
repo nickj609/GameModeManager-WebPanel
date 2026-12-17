@@ -13,7 +13,7 @@
     <span class="mod-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
         <input type="search" name="q" value="@Model.Q" maxlength="64" placeholder="Search users, actions or details" aria-label="Search the audit log"></span>
     <select name="server" aria-label="Server">
-        <option value="">Every server</option>
+        <option value="">All servers</option>
         @foreach (string s in Model.ServerNames) { <option value="@s" selected="@(Model.Server == s)">@s</option> }
     </select>
     <select name="result" aria-label="Result">

@@ -93,6 +93,8 @@ public abstract class PublicListModel : PanelPage
         return Partial("_PublicTable", this);
     }
 
+    public bool StaffLink { get; private set; }
+
     private async Task LoadAsync()
     {
         string search = (Search ?? "").Trim();
@@ -104,6 +106,9 @@ public abstract class PublicListModel : PanelPage
             : await _data.PublicAsync(Current.Source, Current.List, number, search, Current.Source == "simpleadmin" ? "all" : "");
         if (Viewer != null && Result is { Ok: true } && Offered(Current))
             Mine = await MineAsync(Viewer.SteamId);
+        // Staff who can open player pages get the Admin view icon in the pop-up, as on a public profile
+        if (Viewer != null)
+            StaffLink = (await AccessAsync(Selection.Get(HttpContext, Viewer, HttpContext.RequestServices.GetRequiredService<GmmPanel.Data.PanelStore>()))).Has(GmmPanel.Auth.PanelPermissions.Need("history"));
         await PicturesAsync();
     }
 

@@ -118,7 +118,7 @@
                                 @if (f.Source.Id == GmmPanel.Data.PanelLists.Id && list.Id is "chat" or "seen" or "reports")
                                 {
                                     <select name="srv" aria-label="Server" class="narrow-select">
-                                        <option value="">Every server</option>
+                                        <option value="">All servers</option>
                                         @foreach (string pick in Model.PickableServers) { <option value="@pick">@Label(pick)</option> }
                                     </select>
                                 }
@@ -153,4 +153,4 @@
     }
 </div>
 @* One record in full, from a row's Details (phones) *@
-<partial name="_DetailsDialog" model="@Model.FeatureOn("profiles")" />
+<partial name="_DetailsDialog" model="@((Model.FeatureOn("profiles"), Model.Access.Has(GmmPanel.Auth.PanelPermissions.Need("history"))))" />

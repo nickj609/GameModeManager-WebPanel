@@ -1707,7 +1707,7 @@ select option, select optgroup { background: var(--option); color: var(--text); 
 	select option:hover, select option:focus-visible { background: rgb(var(--ink) / 0.07); outline: none; }
 	select option:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 	select option:checked::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 4px 0 0 4px; background: var(--accent); }
-	select option:checked { color: var(--accent-text); font-weight: 600; }
+	select option:checked { color: var(--accent-text); font-weight: 600; background: var(--row-on); }   /* Lit as well as barred, like the menus and side tabs */
 }
 
 /* ---------- A player's public profile ---------- */
@@ -1947,7 +1947,7 @@ img.face { border-radius: 50%; }
 .console { color-scheme: only dark; }
 /* The console in light mode: a grey card like the rest, dark words, the command box white */
 :root[data-theme="light"] .console { color-scheme: only light; background: var(--tier-card); border-color: rgb(16 24 40 / 0.12);
-	--ink: 0 0 0; --text: #1e1e22; --title: #111114; --muted: #55555d; --soft: #3d3d44; --line: rgb(16 24 40 / 0.09); }
+	--ink: 16 24 40; --text: #1e1e22; --title: #111114; --muted: #55555d; --soft: #3d3d44; --line: rgb(16 24 40 / 0.09); }
 :root[data-theme="light"] .con-head { background: rgb(16 24 40 / 0.03); }
 :root[data-theme="light"] .con-cmd { color: var(--title); }
 :root[data-theme="light"] .con-out { color: #3d3d44; }
@@ -2383,7 +2383,7 @@ input[type="range"] { min-height: 24px; }
 @media (max-width: 640px), (pointer: coarse) {
 	body button:not(.switch):not(.pick):not(.th-sort):not(.addr-copy):not(.copy-id), body a.button, body .servers-table td.acts .button, body .profile-buttons .button,
 	body .multi-pick summary, body select, body .foot-lang select, body .audit-export select,
-	body input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) { min-height: 40px; }
+	body input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) { min-height: 36px; }   /* Fields and buttons 36 px, as on desktop */
 	body button.con-tool, body .plugin-act, body button.thumb-delete, body .head-link, body .menu-button, body button.drawer-close, body button.quiet { min-width: 40px; min-height: 40px; }
 	.seg a, .logo, .foot-brand { min-height: 40px; }
 	.foot-link { display: block; min-width: 40px; text-align: center; line-height: 40px; overflow: hidden; text-overflow: ellipsis; }   /* The language always fits */
@@ -3108,4 +3108,121 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .role-tag.applies.restart { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--warn-text); }
 .row .label small.meta:has(> .applies) { margin-top: 4px; }   /* The tag's box needs more room than text: 4px under the title, 16px to the row's bottom */
 .row:has(.label .applies) { padding-top: 12px; padding-bottom: 16px; }   /* The title line has room above its letters, so less padding there evens it out to the eye */
-@media (min-width: 861px) { .profile-stats .me-tiles { flex-wrap: nowrap; margin: 0; } .profile-stats .me-tiles > .points-tile { flex: 0 0 240px; } .profile-stats .me-tiles > .stat-tile { flex-shrink: 0; } }   /* Public profile: Points, Played and This week in one row, no taller than the name beside them */
+/* Public profile header: Report / Admin view pinned top-right with room kept for them; Points, then Played and This week together */
+@media (min-width: 861px) {
+	.me-head:has(> .profile-actions) { padding-right: 200px; }   /* Report / Admin view top-right, with that corner kept clear */
+	.profile-stats .me-tiles { margin: 0; gap: 16px 32px; }
+	.profile-stats .me-tiles > .points-tile { flex: 0 0 100%; }   /* Points on its own row; Played and This week stay together under it */
+	.profile-stats .points-tile > * { max-width: 280px; }
+}
+@media (min-width: 1600px) {
+	.me-head:has(> .profile-actions) { flex-wrap: nowrap; align-items: stretch; padding-right: 0; }   /* Each divider as tall as the tallest column */
+	.me-head > .profile-actions { position: static; order: 9; align-self: flex-start; margin-left: auto; flex: none; }   /* One row: the last column, still top-right, so the columns before it get the room */
+	.me-head:has(> .profile-actions) > .me-settings { flex: 1 1 auto; min-width: 240px; }   /* Plays on takes the room left, its chips wrapping whole */
+	.me-head:has(> .profile-actions) > .profile-head { flex: none; }
+	.me-head:has(> .profile-actions) > .profile-stats { flex: 0 0 auto; width: 304px; }   /* As wide as Points (280) plus its padding: sized as one row, it kept empty room on the right */   /* The name and the numbers keep their width; Plays on wraps its chips instead */
+}
+/* Too narrow for one row: the columns stack, so no divider at the start of a line */
+@media (min-width: 861px) and (max-width: 1599px) {
+	.me-head:has(> .profile-actions) > .me-settings { padding-left: 0; border-left: 0; }
+}
+.server-tags .server-tag { white-space: nowrap; }   /* A server and its hours never split across lines */
+.profile-stats .me-tiles { margin-top: 0; } .profile-stats .stat-tiles .points-tile { padding: 0; }   /* Public profile: Points flush with Played and This week, 16px under the line on phones */
+.rail-item .count.bad { background: var(--bad); color: #fff; }   /* A ban or mute in force: red; warnings and answers waiting keep the heads-up colour */
+.me-head + .me-body { margin-top: 32px; }   /* My profile: the tabs start a clear step under the header */
+/* My profile: no divider in the header, so the side tabs' divider below is the only one and nothing has to line up */
+.me-head:has(+ .me-body) > .me-settings { padding-left: 0; border-left: 0; }
+/* My profile: the header on the body's columns (side tabs 270 + gap 22), so the settings start on the same line as the tab's content */
+@media (min-width: 861px) {
+	.me-head:has(+ .me-body) { display: grid; grid-template-columns: 292px minmax(0, 1fr); column-gap: 0; }
+	.me-head:has(+ .me-body) > .profile-head { min-width: 0; flex-wrap: nowrap; gap: 16px; }
+	.me-head:has(+ .me-body) .profile-buttons { flex-wrap: nowrap; }
+	.me-head:has(+ .me-body) .avatar.huge { width: 72px; height: 72px; }
+	.me-head:has(+ .me-body) > .profile-head h1 { overflow-wrap: break-word; }
+	.me-head:has(+ .me-body) > .profile-head > :last-child { min-width: 0; }
+	.me-head:has(+ .me-body) > .me-settings { min-width: 0; align-self: end; }   /* Its buttons on the same line as Steam and Leetify */
+}
+@media (max-width: 860px) { .me-body .pane > .missions-part:first-child > h2 { display: none; } .me-body .pane > .missions-part:first-child > h2 + * { margin-top: 0; padding-top: 2px; } }   /* 16 px from the picker to Rank */   /* Phones: the tab picker already says Missions */
+.note > a:last-child { margin-left: 4px; }   /* A link after a note sentence (Store, Skins) gets room after the full stop */
+@media (max-width: 860px) { .stat-tiles.all-counts { gap: 4px 16px; } }   /* Phones: the four counts on one line */
+.switcher-item.on, .drawer-link.on { background: var(--row-on); }   /* The current item is lit as well as barred, like the side tabs */
+/* Phones: small buttons drawn at 28 px as on desktop, still 40 px to press (:not(#_) outranks the touch-size rule) */
+@media (max-width: 640px), (pointer: coarse) {
+	body :is(button, a.button).small:not(#_) { min-height: 28px; position: relative; }
+	body :is(button, a.button).small:not(#_)::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 40px; transform: translateY(-50%); }
+}
+/* Phones, a record's popup: Steam and Leetify pinned top right, level with the name; the SteamID and its copy button stay under it */
+@media (max-width: 640px) {
+	.details-head { position: relative; padding-right: 96px; }
+	.details-head #details-steam, .details-head #details-leetify { position: absolute; top: 10px; }
+	.details-head #details-steam { right: 48px; }   /* About 12 px between the two icons */
+	.details-head #details-leetify { right: 20px; }
+}
+@media (max-width: 860px) { .manage:has(> .rail > .rail-pick) .pane > .pane-head + .note { margin-top: -8px; } }   /* Phones: a pane's one-line note sits under the section picker as it does under the title */
+@media (max-width: 860px) { .staff-pick:has(.title-pick:not([hidden])) ~ * .pane > .pane-head:has(+ .note) { margin-bottom: 0; } }   /* Phones, Admin: the note right under This server, as under a title */
+/* Phones, My profile: the settings as a list, one per row (name left, value and button right, a line between), as phone settings screens do */
+@media (max-width: 640px) {
+	.me-head:has(+ .me-body) > .me-settings:has(.discord-name) { gap: 0; }
+	.me-head:has(+ .me-body) > .me-settings > :is(.public-toggle, .discord-name) { flex: 0 0 100%; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-height: 48px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
+	.me-head:has(+ .me-body) > .me-settings > :is(.public-toggle, .discord-name):last-of-type { border-bottom: 0; }
+	.me-head:has(+ .me-body) > .me-settings > :is(.public-toggle, .discord-name.set) .public-label { margin: 0; color: var(--text); font-size: 14px; font-weight: 500; }
+	.me-head:has(+ .me-body) > .me-settings .public-row { margin: 0; }
+	.me-head:has(+ .me-body) > .me-settings > .discord-name:not(.set) { align-items: flex-end; }   /* Save level with its box */
+}
+@media (max-width: 640px), (pointer: coarse) { body input[type="file"] { padding-top: 3px; padding-bottom: 3px; } }   /* Choose file centred in the 36 px phone box */
+/* Phones, My profile's list: the Discord row named like the rows under it, its box and Save 32 px with Save styled like their buttons, 12 px above and below */
+@media (max-width: 640px) {
+	.me-head:has(+ .me-body) > .me-settings { padding-top: 4px; }
+	.me-head:has(+ .me-body) > .me-settings > .discord-name:not(.set) { padding-bottom: 12px; }
+	.me-head:has(+ .me-body) > .me-settings > .discord-name:not(.set) > label { color: var(--text); font-size: 14px; font-weight: 500; }
+	body .me-head:has(+ .me-body) .discord-name:not(.set) :is(input, button):not(#_) { min-height: 32px; height: 32px; }
+	body .me-head:has(+ .me-body) .discord-name:not(.set) > button:not(#_) { padding: 0 12px; font-size: 13px; }
+}
+@media (max-width: 640px) { .me-head + .me-body { margin-top: 16px; } }   /* Phones: the Missions picker closer to the settings list */
+/* Phone menu: your name and role on one line, a My profile link under them (the whole card goes to My profile) */
+.drawer-name-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.drawer-who .drawer-name-row .role-tag { margin-top: 0; flex: none; }
+.drawer-me-link { margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--accent-text); }
+.drawer-me:hover .drawer-me-link { text-decoration: underline; }
+@media (max-width: 640px) { .stat-tiles.me-tiles:not(:has(.points-tile)) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; } }   /* Phones, a player's counts (staff): three even columns, the rows lined up */
+/* Phones: the server list's summary without dividers, a wrapped item lined up with the text above (not under the icon) */
+@media (max-width: 640px) {
+	.stats-line { position: relative; padding-left: 28px; gap: 4px 16px; }
+	.stats-line .ic { position: absolute; left: 0; top: 1px; margin: 0; }
+	.stats-line > span + span::before { content: none; }
+}
+/* Phones: a server page's facts in two even columns */
+@media (max-width: 640px) { .spot-title .facts { display: grid; grid-template-columns: repeat(2, max-content); column-gap: 24px; } }
+/* Phone menu: today's missions in the top card, under who you are (as in the bar's account menu) */
+.drawer-head:has(.drawer-missions) { flex-wrap: wrap; row-gap: 8px; }
+.drawer-missions { flex: 0 0 calc(100% - 48px); display: flex; align-items: center; gap: 12px; padding: 6px; margin: 0 4px -6px -6px; border-radius: 6px; color: var(--text); font-size: 13px; }
+.drawer-missions:hover { background: var(--row-on); text-decoration: none; }
+/* Phones, Admin: This server / All servers tucked under the title it belongs to, the description a step further down */
+@media (max-width: 860px) {
+	.staff-pick:has(.title-pick:not([hidden])) ~ * .pane > .pane-head:has(.crumb) { margin-top: -10px; }
+	.staff-pick:has(.title-pick:not([hidden])) ~ * .pane > .pane-head .crumb { display: block; line-height: 16px; }
+	.staff-pick:has(.title-pick:not([hidden])) ~ * .pane > .pane-head:has(.crumb) + .note { margin-top: 8px; }
+}
+/* Profiles (staff, My profile, public): Steam, Leetify, Discord and the rest as icons like the pop-up's */
+.profile-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0; margin: 4px 0 4px -5px; }
+.profile-id + .profile-links { margin-top: -7px; }   /* Under the SteamID: close, as part of it */
+.profile-links .copy-id { position: relative; }
+.profile-links .only-you-lock { position: absolute; right: 0; bottom: 2px; width: 10px !important; height: 10px !important; margin: 0; }   /* Your own public profile: Discord only you see */   /* Under the SteamID, the first icon's glyph lined up with its digits */
+.profile-links .copy-id { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: 0; border-radius: 4px; }
+.profile-links .copy-id { color: color-mix(in srgb, var(--accent-text) 55%, var(--muted)); }
+.profile-links .copy-id:hover { color: var(--accent-text); }
+.profile-links .copy-id .ic { width: 18px; height: 18px; }
+.profile-links ~ .profile-facts:last-child { margin-bottom: -2px; }   /* A player's page: the facts close the header now, as far above the divider as Act is below it */
+/* Phones, a player's page (staff): a divider between Act and the counts, like the one above Act */
+@media (max-width: 640px) { .me-head:has(.player-act) + :is(.note, .stat-tiles) { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); } }
+/* Grey tags that mean power or a problem get a colour: a site admin on every server and full panel access as the Admin tag, a menu item hidden because its page is off as a warning */
+.role-tag.power-tag { background: color-mix(in srgb, #e0484a 28%, transparent); color: #ff9c9a; }
+:root[data-theme="light"] .role-tag.power-tag { color: #8f1c16; }   /* As the Admin tag */
+.role-tag.warn-tag { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--warn-text); }
+/* Phones, the player pop-up for staff: Admin view joins Steam and Leetify in the top-right corner */
+@media (max-width: 640px) {
+	.details-head:has(#details-staff:not([hidden])) { padding-right: 124px; }
+	.details-head #details-staff { position: absolute; top: 10px; right: 20px; }
+	.details-head:has(#details-staff:not([hidden])) #details-leetify { right: 48px; }
+	.details-head:has(#details-staff:not([hidden])) #details-steam { right: 76px; }
+}

@@ -280,7 +280,7 @@
             {
                 <a class="drawer-me" href="/profile" title="@T("My profile")">
                     @if (avatar != null) { <img class="avatar" src="@avatar" alt="" width="40" height="40" referrerpolicy="no-referrer"> }
-                    <span class="drawer-who"><b>@me.Name</b><span class="role-tag @access.RoleClass">@T(access.RoleName)</span></span>
+                    <span class="drawer-who"><span class="drawer-name-row"><b>@me.Name</b><span class="role-tag @access.RoleClass">@T(access.RoleName)</span></span><span class="drawer-me-link">@T("My profile")</span></span>
                 </a>
             }
             else
@@ -288,6 +288,21 @@
                 <div class="drawer-who"><b>@T("Not signed in")</b><small>@T(access.RoleName)</small></div>
             }
             <button type="button" class="quiet drawer-close" id="drawer-close" title="@T("Close")"><svg class="ic" aria-hidden="true"><use href="#i-no"/></svg><span class="sr">@T("Close")</span></button>
+            @* Today's missions, as in the bar's account menu: under who you are, above the divider *@
+            @if (me != null)
+            {
+                var drawerStanding = RankData.Ready ? await RankData.OfAsync(me.SteamId) : null;
+                var drawerToday = drawerStanding is { HasMissions: true } ? await RankData.MissionsAsync(me.SteamId) : null;
+                if (drawerToday is { Count: > 0 })
+                {
+                    int drawerDone = drawerToday.Count(m => m.Done);
+                    <a class="profile-missions drawer-missions" href="@SitePages.Href(Store.Current, "missions")">
+                        <span>@T("Missions")</span>
+                        <progress value="@drawerDone" max="@drawerToday.Count" aria-label="@T("Missions")"></progress>
+                        <small>@drawerDone / @drawerToday.Count</small>
+                    </a>
+                }
+            }
         </div>
         <div class="drawer-body scroll">
             @* Search, as in the bar (which hides it below 1040 px) *@

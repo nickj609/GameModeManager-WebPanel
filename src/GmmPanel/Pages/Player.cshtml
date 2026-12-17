@@ -32,17 +32,18 @@
             @if (r is { Names.Count: > 1 }) { <div class="player-also">Also known as @string.Join(", ", r.Names.Skip(1))</div> }
             @* The SteamID and their Discord username on their own lines, each with a copy button *@
             <div class="profile-id"><span class="mono" title="SteamID64">@Model.SteamId</span><button type="button" class="copy-id shown" data-copy-text="@Model.SteamId" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+            @* Outside profiles as icons, as in the player pop-up; under the SteamID *@
+            <div class="profile-links">
+                <a class="copy-id shown" href="https://steamcommunity.com/profiles/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="Steam" aria-label="Steam"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg></a>
+                <a class="copy-id shown" href="https://leetify.com/app/profile/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="Leetify" aria-label="Leetify"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg></a>
+                @if (Model.Discord != null) { <button type="button" class="copy-id shown" data-copy-text="@Model.Discord" title="@Model.Discord" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg></button> }
+                @if (Model.FeatureOn("profiles")) { <a class="copy-id shown" href="/u/@Model.SteamId" title="@T("Public profile")" aria-label="@T("Public profile")"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></a> }
+            </div>
             @* Where they are now, then since when and how often they've come, on one line *@
             <div class="profile-facts">
                 @if (Model.Online is { } on) { <span class="ind ok">Online</span><span>Playing on <a href="/server/@Uri.EscapeDataString(on.Server)">@GmmPanel.Data.ServerNames.Label(on.Server)</a></span> }
                 else if (r != null) { <span class="ind off">Offline</span><span>Last online @Format.Ago(r.LastSeen)</span> }
                 @if (r != null) { <span title="@Format.Time(r.FirstSeen)">First seen @Format.Day(DateOnly.FromDateTime(r.FirstSeen.ToLocalTime().DateTime))</span> }
-            </div>
-            <div class="profile-buttons">
-                <a class="button small" href="https://steamcommunity.com/profiles/@Model.SteamId" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg>Steam</a>
-                <a class="button small" href="https://leetify.com/app/profile/@Model.SteamId" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg>Leetify</a>
-                @if (Model.Discord != null) { <button type="button" class="button small" data-copy-text="@Model.Discord" title="@Model.Discord" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg>Discord</button> }
-                @if (Model.FeatureOn("profiles")) { <a class="button small" href="/u/@Model.SteamId"><svg class="ic" aria-hidden="true"><use href="#i-teamplayer"/></svg>Public profile</a> }
             </div>
         </div>
     </div>
