@@ -29,8 +29,8 @@
             <a class="copy-id shown" href="https://leetify.com/app/profile/@t.TargetSteamId" target="_blank" rel="noopener noreferrer" title="Leetify" aria-label="Leetify"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg></a>
             <a class="copy-id shown" href="/players/@t.TargetSteamId" title="@T("Admin view")" aria-label="@T("Admin view")"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></a>
         </div>
+        @* When it was sent is on its first message below; here where and why *@
         <div class="facts player-facts">
-            <span>@T("Sent") <b title="@Format.Time(t.Created)">@Format.Ago(t.Created)</b></span>
             @if (Model.Report)
             {
                 @if (t.Server.Length > 0) { <span>@T("On") <b>@Label(t.Server)</b></span> }

@@ -2750,7 +2750,7 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 }
 
 /* A report or appeal's top: who and what on the left, the buttons on the right */
-.staff .case-head { align-items: center; margin-bottom: 24px; }
+.staff .case-head { align-items: flex-start; margin-bottom: 24px; }   /* The picture level with the top of the text, as on a player's page */
 .case-head .profile-who { flex: 1; min-width: 0; }
 .case-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 .case-head .profile-id { margin: 0; }
@@ -3225,3 +3225,4 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 @media (max-width: 999px) { .staff-pick:has(.title-pick:not([hidden])) ~ * .pair-tabs { display: none; } }
 /* Narrow windows, Site settings: the section picker is the title, as on the other Admin pages; the page's own for screen readers */
 @media (max-width: 1000px) { .frame-body:has(.manage > .rail > .rail-pick) > .page-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
+.case-head .facts:not(:has(*)) { display: none; }   /* An appeal with nothing to say there */
