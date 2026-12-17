@@ -34,7 +34,7 @@
                     <section class="pane @(tab.Id == "bans" ? "on" : "")" data-pane="@tab.Id" data-load="@(found is { Source.Available: true, List: not null } ? "1" : null)">
                         @if (StaffMenu.PairOf(tab.Id, Model.Shown, TicketList) is { Count: > 0 } pair)
                         {
-                            <nav class="page-tabs" aria-label="@T(tab.Label)">
+                            <nav class="page-tabs pair-tabs" aria-label="@T(tab.Label)">
                                 @foreach (var item in pair) { <a class="tab @(item.Id == tab.Id ? "on" : "")" href="@item.Href" data-section="@item.Id">@T(item.Label)@if (item.Open > 0) { <b class="count" title="@F("{0} open", item.Open)">@item.Open</b> }</a> }
                             </nav>
                         }

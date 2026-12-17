@@ -39,11 +39,10 @@
                 @if (Model.Discord != null) { <button type="button" class="copy-id shown" data-copy-text="@Model.Discord" title="@Model.Discord" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg></button> }
                 @if (Model.FeatureOn("profiles")) { <a class="copy-id shown" href="/u/@Model.SteamId" title="@T("Public profile")" aria-label="@T("Public profile")"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></a> }
             </div>
-            @* Where they are now, then since when and how often they've come, on one line *@
+            @* Where they are now (since when they've come is under Played) *@
             <div class="profile-facts">
                 @if (Model.Online is { } on) { <span class="ind ok">Online</span><span>Playing on <a href="/server/@Uri.EscapeDataString(on.Server)">@GmmPanel.Data.ServerNames.Label(on.Server)</a></span> }
                 else if (r != null) { <span class="ind off">Offline</span><span>Last online @Format.Ago(r.LastSeen)</span> }
-                @if (r != null) { <span title="@Format.Time(r.FirstSeen)">First seen @Format.Day(DateOnly.FromDateTime(r.FirstSeen.ToLocalTime().DateTime))</span> }
             </div>
         </div>
     </div>
@@ -78,7 +77,7 @@
 
 @* The numbers at a glance; a sanction in force gets the red stripe, an open report or appeal the heads-up one *@
 <div class="stat-tiles me-tiles">
-    <div class="stat-tile"><small>Played</small><b>@Format.Hours(Model.Played)</b></div>
+    <div class="stat-tile"><small>Played</small><b>@Format.Hours(Model.Played)</b>@if (r != null) { <span class="tile-note" title="@Format.Time(r.FirstSeen)">First seen @Format.Day(DateOnly.FromDateTime(r.FirstSeen.ToLocalTime().DateTime))</span> }</div>
     <div class="stat-tile"><small>This week</small><b>@Format.Hours(Model.PlayedThisWeek)</b></div>
     @if (Model.Sanctions.Any(s => s.Label == "Bans")) { <div class="stat-tile @(bans > 0 ? "bad" : "")"><small>Active bans</small><b>@bans</b></div> }
     @if (Model.Sanctions.Any(s => s.Label == "Mutes & gags")) { <div class="stat-tile @(mutes > 0 ? "bad" : "")"><small>Active mutes</small><b>@mutes</b></div> }

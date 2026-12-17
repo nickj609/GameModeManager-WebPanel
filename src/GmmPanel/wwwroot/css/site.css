@@ -3221,3 +3221,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 /* Where the sidebar doesn't fit: a page about one thing (a player, a ticket) is titled by it, under its "‹ back" link, so the section picker above
    would say the section's name a second time. The menu still has the sections */
 .frame-body:has(> .eyebrow.crumbs) > .staff-pick { display: none; }   /* Any width the picker shows at (below 1000px) */
+/* Where the sidebar doesn't fit: the section picker lists a pair's two lists itself (Appeals, Reports), so their tabs would repeat it */
+@media (max-width: 999px) { .staff-pick:has(.title-pick:not([hidden])) ~ * .pair-tabs { display: none; } }
+/* Narrow windows, Site settings: the section picker is the title, as on the other Admin pages; the page's own for screen readers */
+@media (max-width: 1000px) { .frame-body:has(.manage > .rail > .rail-pick) > .page-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
