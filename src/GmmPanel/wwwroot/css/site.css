@@ -3214,4 +3214,4 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .profile-links .copy-id .ic { width: 18px; height: 18px; }
 .profile-links ~ .profile-facts:last-child { margin-bottom: -2px; }   /* A player's page: the facts close the header now, as far above the divider as Act is below it */
 /* Phones, a player's page (staff): a divider between Act and the counts, like the one above Act */
-@media (max-width: 640px) { .me-head:has(.player-act) + .stat-tiles { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); } }
+@media (max-width: 640px) { .me-head:has(.player-act) + :is(.note, .stat-tiles) { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); } }
