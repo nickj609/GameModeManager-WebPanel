@@ -11,7 +11,7 @@ namespace GmmPanel.Pages.Audit;
 public class IndexModel : PanelPage
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
-    public const int PageSize = 100;
+    public const int PageSize = 25;   // As every other table
     private readonly AuditLog _audit;
     private readonly PanelStore _store;
 

@@ -28,18 +28,6 @@
     @if (Model.Q.Length > 0 || Model.Server.Length > 0 || Model.Result.Length > 0 || Model.Days != 7) { <a class="button small" href="/audit">Clear</a> }
 </form>
 
-@* Export: what the search above shows (every page of it), as a file *@
-<form class="audit-export" method="get" action="/audit">
-    <input type="hidden" name="handler" value="Export">
-    <input type="hidden" name="q" value="@Model.Q">
-    <input type="hidden" name="server" value="@Model.Server">
-    <input type="hidden" name="result" value="@Model.Result">
-    <input type="hidden" name="days" value="@Model.Days">
-    <span class="muted">Export @Model.Total @(Model.Total == 1 ? "entry" : "entries")</span>
-    <button type="submit" class="small" name="format" value="csv" disabled="@(Model.Total == 0)">CSV</button>
-    <button type="submit" class="small" name="format" value="json" disabled="@(Model.Total == 0)">JSON</button>
-</form>
-
 <div class="table-wrap">
     @if (Model.Entries.Count == 0)
     {
@@ -77,7 +65,10 @@
             </tbody>
         </table>
         <div class="pager">
-            <span>@Model.Total.ToString("N0") in all · page @Model.P of @Model.Pages</span>
+            @* Export: what the search above shows (every page of it), as a file; on the left, as on every table *@
+            @{ string exportUrl = $"/audit?handler=Export&q={Uri.EscapeDataString(Model.Q)}&server={Uri.EscapeDataString(Model.Server)}&result={Uri.EscapeDataString(Model.Result)}&days={Model.Days}"; }
+            <span class="list-export">Export <a href="@exportUrl&amp;format=csv" download>CSV</a> <a href="@exportUrl&amp;format=json" download>JSON</a></span>
+            <span class="meta pager-count"><span>@Model.Total.ToString("N0") in all</span>@if (Model.Pages > 1) { <span>Page @Model.P.ToString("N0") of @Model.Pages.ToString("N0")</span> }</span>
             @if (Model.P > 1) { <a class="button small" href="@Model.PageUrl(Model.P - 1)">Previous</a> } else { <button type="button" class="small" disabled>Previous</button> }
             @if (Model.P < Model.Pages) { <a class="button small" href="@Model.PageUrl(Model.P + 1)">Next</a> } else { <button type="button" class="small" disabled>Next</button> }
         </div>
