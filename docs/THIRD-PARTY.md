@@ -4,7 +4,7 @@ Everything here ships inside the panel's executable and Docker image. Each licen
 
 | What | Where | Licence |
 | --- | --- | --- |
-| htmx 2.0.4 | `wwwroot/js/htmx-2.0.4.min.js` | BSD Zero Clause (0BSD), https://github.com/bigskysoftware/htmx |
+| htmx 2.0.11 | `wwwroot/js/htmx-2.0.11.min.js` | BSD Zero Clause (0BSD), https://github.com/bigskysoftware/htmx |
 | three.js 0.185.0, with its OrbitControls, GLTFLoader and RoomEnvironment (imports changed to local paths) | `wwwroot/js/three/*` | MIT, `wwwroot/js/three/LICENSE.txt`, https://github.com/mrdoob/three.js |
 | Barlow and Barlow Condensed (Jeremy Tribby) | `wwwroot/fonts/*.woff2` | SIL Open Font License 1.1, `wwwroot/fonts/OFL.txt` |
 | Phosphor Icons 2.1.1, fill weight | `Pages/Shared/_Icons.cshtml` | MIT, Copyright (c) 2023 Phosphor Icons, https://github.com/phosphor-icons/core |
