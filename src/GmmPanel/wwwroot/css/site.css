@@ -3158,6 +3158,6 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 @media (max-width: 640px) {
 	.details-head { position: relative; padding-right: 96px; }
 	.details-head #details-steam, .details-head #details-leetify { position: absolute; top: 10px; }
-	.details-head #details-steam { right: 56px; }
+	.details-head #details-steam { right: 48px; }   /* About 12 px between the two icons */
 	.details-head #details-leetify { right: 20px; }
 }
