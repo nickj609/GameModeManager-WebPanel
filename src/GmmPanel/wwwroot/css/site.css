@@ -3170,3 +3170,12 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	.me-head:has(+ .me-body) > .me-settings > .discord-name:not(.set) { align-items: flex-end; }   /* Save level with its box */
 }
 @media (max-width: 640px), (pointer: coarse) { body input[type="file"] { padding-top: 3px; padding-bottom: 3px; } }   /* Choose file centred in the 36 px phone box */
+/* Phones, My profile's list: the Discord row named like the rows under it, its box and Save 32 px with Save styled like their buttons, 12 px above and below */
+@media (max-width: 640px) {
+	.me-head:has(+ .me-body) > .me-settings { padding-top: 4px; }
+	.me-head:has(+ .me-body) > .me-settings > .discord-name:not(.set) { padding-bottom: 12px; }
+	.me-head:has(+ .me-body) > .me-settings > .discord-name:not(.set) > label { color: var(--text); font-size: 14px; font-weight: 500; }
+	body .me-head:has(+ .me-body) .discord-name:not(.set) :is(input, button):not(#_) { min-height: 32px; height: 32px; }
+	body .me-head:has(+ .me-body) .discord-name:not(.set) > button:not(#_) { padding: 0 12px; font-size: 13px; }
+}
+@media (max-width: 640px) { .me-head + .me-body { margin-top: 16px; } }   /* Phones: the Missions picker closer to the settings list */
