@@ -9,7 +9,7 @@
 <div class="page-title">
     <div class="eyebrow">@Theme.Brand</div>
     <h1>@SitePages.Title("servers", T("Servers"))</h1>
-    @if (SitePages.About("servers", Model.Viewer == null ? T("Join a server from here, or sign in with Steam.") : "") is { Length: > 0 } about) { <p>@about</p> }
+    @if (SitePages.About("servers", Model.Viewer == null ? T("Join a server from here, or sign in with Steam.") : T("Join a server from here, or open one to see who's on.")) is { Length: > 0 } about) { <p>@about</p> }
 </div>
 
 @* How busy the community is: one line for everyone *@

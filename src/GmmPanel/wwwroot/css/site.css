@@ -3051,3 +3051,4 @@ a.credits-way:hover { color: var(--accent-text); text-decoration: none; }
 /* The amounts in the coin's gold: deeper on light, so they read on its pale card */
 .credits-way b { min-width: 64px; color: #e0b041; font-variant-numeric: tabular-nums; }
 :root[data-theme="light"] .credits-way b { color: #8a6200; }
+.now-on b { color: var(--soft); font-weight: 600; }   /* Maps: the map now and next by their labels (phones have them on the server card instead) */

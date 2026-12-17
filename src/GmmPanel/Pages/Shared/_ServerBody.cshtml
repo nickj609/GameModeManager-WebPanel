@@ -165,7 +165,7 @@
                 @if (Allowed("maps"))
                 {
                 <section class="pane" data-pane="maps">
-                    <div class="pane-head"><h1>@T("Maps")</h1><span class="crumb now-on meta"><span>@s.Map.Label</span>@if (s.NextMap != null) { <span>@F("next {0}", s.NextMap)</span> }</span></div>
+                    <div class="pane-head"><h1>@T("Maps")</h1><span class="crumb now-on meta"><span>@T("Now") <b>@s.Map.Label</b></span>@if (s.NextMap != null) { <span>@T("Next") <b>@s.NextMap</b></span> }</span></div>
                     <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                         <input type="hidden" name="kind" value="map">
                         <div class="row stack">
