@@ -3229,3 +3229,9 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 /* An appeal or report: its header closes with a line, as a player's page does above Act, so the thread below reads as its own part */
 .staff .case-head { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 .case-head .case-name + .facts { margin: 0 0 4px; }   /* Where and why, right under the name, then the SteamID */
+/* The line 16px from the icons' glyphs and 16px above the thread, as a player's page spaces its line (the icon boxes reach 5px below the glyph) */
+.staff .case-head:not(#_) { margin-bottom: 16px; }
+.case-head .profile-links { margin-bottom: -5px; }
+.staff .case-head + .case { margin-top: 0; }   /* Its own 24px would win over the header's 16 */
+.case-head .case-acts:not(:has(*)) { display: none; }   /* Closed: nothing to do, so no empty row (phones) */
+.case-head .profile-id + .profile-links { margin-top: 1px; }   /* 10px from the SteamID to the icons, as on a player's page */
