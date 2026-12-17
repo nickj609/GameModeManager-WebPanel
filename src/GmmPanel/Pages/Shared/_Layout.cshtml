@@ -288,9 +288,7 @@
                 <div class="drawer-who"><b>@T("Not signed in")</b><small>@T(access.RoleName)</small></div>
             }
             <button type="button" class="quiet drawer-close" id="drawer-close" title="@T("Close")"><svg class="ic" aria-hidden="true"><use href="#i-no"/></svg><span class="sr">@T("Close")</span></button>
-        </div>
-        <div class="drawer-body scroll">
-            @* Today's missions, as in the bar's account menu: under who you are, above the search *@
+            @* Today's missions, as in the bar's account menu: under who you are, above the divider *@
             @if (me != null)
             {
                 var drawerStanding = RankData.Ready ? await RankData.OfAsync(me.SteamId) : null;
@@ -305,6 +303,8 @@
                     </a>
                 }
             }
+        </div>
+        <div class="drawer-body scroll">
             @* Search, as in the bar (which hides it below 1040 px) *@
             <div class="search drawer-search">
                 <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
