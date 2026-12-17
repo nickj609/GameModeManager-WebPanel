@@ -86,18 +86,20 @@
 </div>
 
 <div class="tab-body me-body" data-tabkey="gmm.tab.player">
-    @* Tabs, as the staff sections are in the sidebar: the arrow keys move between them (panel.js) *@
-    @* Phones: the same sections as a list to pick from, as Store and Stats, so the tabs never run off the side *@
-    <div class="tab-pick"><select data-tab-select aria-label="@T("Player")" autocomplete="off">@foreach (var (id, label, count) in tabs) { <option value="@id">@(count > 0 ? $"{T(label)} ({count})" : T(label))</option> }</select></div>
-    <div class="tabs" role="tablist" aria-label="@T("Player")">
+    @* As My profile: the sections in a list beside them, which is the title's list to pick from on phones (panel.js) *@
+    <div class="manage">
+    <nav class="rail" aria-label="@T("Sections")">
         @foreach (var (id, label, count) in tabs)
         {
-            <button type="button" class="tab" role="tab" id="tab-@id" aria-controls="pane-@id" aria-selected="false" tabindex="-1" data-tab="@id">@T(label)@if (count > 0) { <span class="count @(id is "notes" or "chat" ? "plain" : "")">@count</span> }</button>
+            string icon = id switch { "notes" => "edit", "bans" => "ban", "mutes-gags" => "mute", "warnings" => "gavel", "tickets" => "appeal", _ => "chat" };
+            bool sanction = id is "bans" or "mutes-gags";
+            <button type="button" class="rail-item" data-tab="@id"><svg class="ic"><use href="#i-@icon"/></svg><span>@T(label)</span>@if (count > 0) { <span class="count @(sanction ? "bad" : "")">@count</span> }<u>&rsaquo;</u></button>
         }
-    </div>
+    </nav>
     <div class="panes">
             @* Staff's private notes: the player never sees them *@
-            <section class="pane" data-pane="notes" id="pane-notes" role="tabpanel" aria-labelledby="tab-notes">
+            <section class="pane" data-pane="notes">
+                <div class="pane-head"><h2>@T("Staff notes")</h2></div>
                 @if (Model.Notes.Count == 0) { <div class="empty">@T("No notes yet.")</div> }
                 <div class="thread">
                     @foreach (var n in Model.Notes)
@@ -116,7 +118,8 @@
 
             @foreach (var (label, result) in Model.Sanctions)
             {
-                <section class="pane" data-pane="@Pane(label)" id="pane-@Pane(label)" role="tabpanel" aria-labelledby="tab-@Pane(label)">
+                <section class="pane" data-pane="@Pane(label)">
+                    <div class="pane-head"><h2>@T(label)</h2></div>
                     @if (!result.Ok || result.Data == null)
                     {
                         <div class="empty">@result.Message</div>
@@ -134,7 +137,8 @@
 
             @if (Model.About.Count > 0)
             {
-                <section class="pane" data-pane="tickets" id="pane-tickets" role="tabpanel" aria-labelledby="tab-tickets">
+                <section class="pane" data-pane="tickets">
+                    <div class="pane-head"><h2>@T("Appeals & reports")</h2></div>
                     @foreach (var t in Model.About)
                     {
                         <div class="row">
@@ -148,7 +152,8 @@
 
             @if (Model.Chat != null)
             {
-                <section class="pane" data-pane="chat" id="pane-chat" role="tabpanel" aria-labelledby="tab-chat">
+                <section class="pane" data-pane="chat">
+                    <div class="pane-head"><h2>@T("Recent chat")</h2></div>
                     @if (Model.Chat.Count == 0)
                     {
                         <div class="empty">@(PanelData.Current.Retention.ChatDays > 0 ? F("Nothing in the last {0} days.", PanelData.Current.Retention.ChatDays) : T("Nothing logged."))</div>
@@ -159,5 +164,6 @@
                     }
                 </section>
             }
+    </div>
     </div>
 </div>

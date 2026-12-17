@@ -2809,7 +2809,6 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 	.public-tools > .seg { display: flex; width: 100%; }
 	.public-tools > .seg a { flex: 1; justify-content: center; }
 	.tab-pick select { width: 100%; min-height: 44px; font-size: 16px; font-weight: 600; }
-	.tab-pick + .tabs { display: none; }   /* A page's tabs with a list in their place (a player, for staff) */
 }
 .tab-pick + .shelf { margin-top: 24px; }
 .shelf a { color: var(--title); text-decoration: none; }
