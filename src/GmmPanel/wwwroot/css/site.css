@@ -2898,6 +2898,7 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 /* My profile's Discord once set: the name with Change and Remove, like the settings beside it */
 .discord-name.set { flex-direction: column; align-items: flex-start; gap: 6px; }
 .discord-name.set .public-row[hidden] { display: none; }
+.discord-name.set .edit-remove { display: none; }   /* Phones only: Remove with the box (below) */
 .discord-name.set input { width: 200px; height: 32px; }
 .discord-name.set small { flex-basis: auto; }
 
@@ -3171,7 +3172,18 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	.me-head:has(+ .me-body) > .me-settings > :is(.public-toggle, .discord-name.set) .public-label { margin: 0; color: var(--text); font-size: 14px; font-weight: 500; }
 	.me-head:has(+ .me-body) > .me-settings .public-row { margin: 0; }
 	.me-head:has(+ .me-body) > .me-settings > .discord-name:not(.set) { align-items: flex-end; }   /* Save level with its box */
-	.me-head:has(+ .me-body) > .me-settings > .discord-name.set > .public-row { margin-left: auto; }   /* Set: the name and its buttons on the right, as the rows under it, also when they wrap under the label */
+	/* Set: one line as the rows under it (label left; the name, cut short with …, and Change right). Remove is in the edit view, which
+	   takes its own line: the box, then Save, Cancel and Remove */
+	.me-head:has(+ .me-body) > .me-settings > .discord-name.set { flex-wrap: nowrap; min-width: 0; }   /* Can shrink, so a long name is cut instead of the row running off the screen */
+	.me-head:has(+ .me-body) > .me-settings > .discord-name.set:has(> [data-editor]:not([hidden])) { flex-wrap: wrap; }
+	.me-head:has(+ .me-body) > .me-settings > .discord-name.set > .public-label { flex: none; }
+	.me-head:has(+ .me-body) > .me-settings > .discord-name.set > .public-row { margin-left: auto; min-width: 0; flex-wrap: nowrap; }
+	.me-head:has(+ .me-body) > .me-settings > .discord-name.set .public-row > button { flex: none; }
+	.me-head:has(+ .me-body) > .me-settings > .discord-name.set .discord-shown { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.me-head:has(+ .me-body) > .me-settings > .discord-name.set .row-remove { display: none; }
+	.me-head:has(+ .me-body) > .me-settings > .discord-name.set .edit-remove { display: inline-block; }
+	.me-head:has(+ .me-body) > .me-settings > .discord-name.set > [data-editor] { flex: 1 1 100%; min-width: 0; flex-wrap: nowrap; gap: 8px; }
+	body .me-head:has(+ .me-body) > .me-settings > .discord-name.set > [data-editor] input:not(#_) { flex: 1 1 0; width: auto; min-width: 0; }
 }
 @media (max-width: 640px), (pointer: coarse) { body input[type="file"] { padding-top: 3px; padding-bottom: 3px; } }   /* Choose file centred in the 36 px phone box */
 /* Phones, My profile's list: the Discord row named like the rows under it, its box and Save 32 px with Save styled like their buttons */

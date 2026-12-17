@@ -38,11 +38,12 @@
     <div class="me-settings">
         @if (Model.DiscordName is { } discordName)
         {
-            @* Set: the name with Change and Remove, like the settings beside it; Change swaps in the box (panel.js, data-edit) *@
+            @* Set: the name with Change and Remove, like the settings beside it; Change swaps in the box (panel.js, data-edit). Phones: one
+               line, the name cut short, Change only; Remove is with the box (edit-remove) *@
             <form method="post" asp-page-handler="Discord" class="discord-name set" id="discord">
                 <span class="public-label" title="@T("Staff always see it. Hide it from others under Profile shows.")">@T("Discord username")</span>
-                <span class="public-row" data-view><span>@discordName</span><button type="button" class="small" data-edit>@T("Change")</button><button type="submit" name="remove" value="true" class="small">@T("Remove")</button></span>
-                <span class="public-row" data-editor hidden><input type="text" name="discord" value="@discordName" maxlength="37" placeholder="username" autocomplete="off" spellcheck="false" aria-label="@T("Discord username")"><button type="submit" class="small">@T("Save")</button><button type="button" class="small" data-edit>@T("Cancel")</button></span>
+                <span class="public-row" data-view><span class="discord-shown" title="@discordName">@discordName</span><button type="button" class="small" data-edit>@T("Change")</button><button type="submit" name="remove" value="true" class="small row-remove">@T("Remove")</button></span>
+                <span class="public-row" data-editor hidden><input type="text" name="discord" value="@discordName" maxlength="37" placeholder="username" autocomplete="off" spellcheck="false" aria-label="@T("Discord username")"><button type="submit" class="small">@T("Save")</button><button type="button" class="small" data-edit>@T("Cancel")</button><button type="submit" name="remove" value="true" class="small edit-remove">@T("Remove")</button></span>
             </form>
         }
         else
