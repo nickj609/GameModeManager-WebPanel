@@ -3148,7 +3148,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .switcher-item.on, .drawer-link.on { background: var(--row-on); }   /* The current item is lit as well as barred, like the side tabs */
 /* Phones, profile headers: the small buttons drawn at 32 px, centred on their line, still 40 px to press (:not(#_) outranks the touch-size rule) */
 @media (max-width: 640px), (pointer: coarse) {
-	body .me-head :is(button, a.button).small:not(#_) { min-height: 32px; position: relative; }
+	body .me-head :is(button, a.button).small:not(#_) { min-height: 28px; position: relative; }
 	body .me-head :is(button, a.button).small:not(#_)::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 40px; transform: translateY(-50%); }
 }
 /* Phones, a record's popup: Steam and Leetify pinned top right, level with the name; the SteamID and its copy button stay under it */
@@ -3160,3 +3160,12 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 }
 @media (max-width: 860px) { .manage:has(> .rail > .rail-pick) .pane > .pane-head + .note { margin-top: -8px; } }   /* Phones: a pane's one-line note sits under the section picker as it does under the title */
 @media (max-width: 860px) { .staff-pick:has(.title-pick:not([hidden])) ~ * .pane > .pane-head:has(+ .note) { margin-bottom: 0; } }   /* Phones, Admin: the note right under This server, as under a title */
+/* Phones, My profile: the settings as a list, one per row (name left, value and button right, a line between), as phone settings screens do */
+@media (max-width: 640px) {
+	.me-head:has(+ .me-body) > .me-settings:has(.discord-name) { gap: 0; }
+	.me-head:has(+ .me-body) > .me-settings > :is(.public-toggle, .discord-name) { flex: 0 0 100%; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-height: 48px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
+	.me-head:has(+ .me-body) > .me-settings > :is(.public-toggle, .discord-name):last-of-type { border-bottom: 0; }
+	.me-head:has(+ .me-body) > .me-settings > :is(.public-toggle, .discord-name.set) .public-label { margin: 0; color: var(--text); font-size: 14px; font-weight: 500; }
+	.me-head:has(+ .me-body) > .me-settings .public-row { margin: 0; }
+	.me-head:has(+ .me-body) > .me-settings > .discord-name:not(.set) { align-items: flex-end; }   /* Save level with its box */
+}
