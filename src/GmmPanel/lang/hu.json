@@ -750,5 +750,6 @@
   "Action": "Intézkedés",
   "No action": "Nincs intézkedés",
   "Playing on": "Játszik itt:",
-  "Action taken": "Intézkedés történt"
+  "Action taken": "Intézkedés történt",
+  "No action taken": "Nem történt intézkedés"
 }

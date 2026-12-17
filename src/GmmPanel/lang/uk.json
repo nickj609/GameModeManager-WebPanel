@@ -750,5 +750,6 @@
   "Action": "Дія",
   "No action": "Без дії",
   "Playing on": "Грає на",
-  "Action taken": "Вжито заходів"
+  "Action taken": "Вжито заходів",
+  "No action taken": "Заходів не вжито"
 }

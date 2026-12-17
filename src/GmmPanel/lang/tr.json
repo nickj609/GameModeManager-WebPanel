@@ -750,5 +750,6 @@
   "Action": "İşlem",
   "No action": "İşlem yok",
   "Playing on": "Oynuyor:",
-  "Action taken": "İşlem yapıldı"
+  "Action taken": "İşlem yapıldı",
+  "No action taken": "İşlem yapılmadı"
 }

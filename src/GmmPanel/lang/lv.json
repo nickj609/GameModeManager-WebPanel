@@ -750,5 +750,6 @@
   "Action": "Darbība",
   "No action": "Bez darbības",
   "Playing on": "Spēlē",
-  "Action taken": "Veikta darbība"
+  "Action taken": "Veikta darbība",
+  "No action taken": "Darbība netika veikta"
 }

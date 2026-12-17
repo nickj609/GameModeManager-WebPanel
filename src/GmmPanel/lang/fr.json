@@ -750,5 +750,6 @@
   "Action": "Action",
   "No action": "Aucune action",
   "Playing on": "Joue sur",
-  "Action taken": "Mesures prises"
+  "Action taken": "Mesures prises",
+  "No action taken": "Aucune mesure prise"
 }

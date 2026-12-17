@@ -238,10 +238,10 @@
                                     }
                                     @if (t.Status != "OPEN")
                                     {
-                                        @* A report says whether staff acted, never what they did (as games tell a reporter); answered before this was kept: Closed alone *@
+                                        @* A report says whether staff acted, never what they did (as games tell a reporter), in place of Closed (the header says it); answered before this was kept: Closed *@
                                         string? mark = t.Status == "ACCEPTED" || (t.Kind != "appeal" && t.Outcome.Length > 0 && t.Outcome != "close") ? "ok" : t.Status == "REJECTED" || t.Outcome == "close" ? "no" : null;
                                         @* How it ended, on the end of the thread's line: a check when something was done, a cross when not, else a dot *@
-                                        <div class="msg-event">@if (mark != null) { <svg class="ic event-mark @mark" aria-hidden="true"><use href="#i-@mark"/></svg> } else { <span class="event-mark" aria-hidden="true"></span> }<span class="ind @ind">@state</span>@if (t.Kind != "appeal" && t.Outcome.Length > 0) { <span>@(t.Outcome == "close" ? T("No action") : T("Action taken"))</span> }<span class="time" title="@(t.HandledAt is { } handled ? Format.Time(handled) : "")">@Format.Ago(t.HandledAt)</span></div>
+                                        <div class="msg-event">@if (mark != null) { <svg class="ic event-mark @mark" aria-hidden="true"><use href="#i-@mark"/></svg> } else { <span class="event-mark" aria-hidden="true"></span> }<span class="ind @(t.Kind != "appeal" && t.Outcome.Length > 0 ? "" : ind)">@(t.Kind != "appeal" && t.Outcome.Length > 0 ? (t.Outcome == "close" ? T("No action taken") : T("Action taken")) : state)</span><span class="time" title="@(t.HandledAt is { } handled ? Format.Time(handled) : "")">@Format.Ago(t.HandledAt)</span></div>
                                     }
                                     else
                                     {

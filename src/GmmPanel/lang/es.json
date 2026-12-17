@@ -750,5 +750,6 @@
   "Action": "Acción",
   "No action": "Ninguna acción",
   "Playing on": "Jugando en",
-  "Action taken": "Se tomaron medidas"
+  "Action taken": "Se tomaron medidas",
+  "No action taken": "No se tomaron medidas"
 }

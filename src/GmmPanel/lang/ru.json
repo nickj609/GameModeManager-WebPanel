@@ -750,5 +750,6 @@
   "Action": "Действие",
   "No action": "Без действия",
   "Playing on": "Играет на",
-  "Action taken": "Приняты меры"
+  "Action taken": "Приняты меры",
+  "No action taken": "Меры не приняты"
 }
