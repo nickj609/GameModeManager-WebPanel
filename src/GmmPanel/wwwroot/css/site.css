@@ -3095,3 +3095,4 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .facts .fact-link:hover { text-decoration: underline; }
 .pane > .missions-part:first-child { margin-top: 0; }   /* My profile: the first section level with the side tabs */
 .me-head + .me-tiles { margin: 16px 0 32px; }   /* My profile: the numbers with the header, apart from the tabs below */
+.me-head + .missions-part { margin-top: 24px; }   /* Public profile: Missions closer to the header */

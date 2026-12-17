@@ -160,6 +160,7 @@
                 {
                 <section class="pane" data-pane="maps">
                     <div class="pane-head"><h1>@T("Maps")</h1><span class="crumb now-on meta"><span>@T("Now") <b>@s.Map.Label</b></span>@if (s.NextMap != null) { <span>@T("Next") <b>@s.NextMap</b></span> }</span></div>
+                    <p class="note">Change the map now or after this one, or let the players vote.</p>
                     <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                         <input type="hidden" name="kind" value="map">
                         <div class="row stack">
@@ -198,6 +199,7 @@
                 {
                 <section class="pane" data-pane="modes">
                     <div class="pane-head"><h1>@T("Modes")</h1></div>
+                    <p class="note">Change the game mode. Its maps and settings come with it.</p>
                     <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                         <input type="hidden" name="kind" value="mode">
                         <div class="row stack">
@@ -230,6 +232,7 @@
                 {
                 <section class="pane" data-pane="settings">
                     <div class="pane-head"><h1>@T("Settings")</h1></div>
+                    <p class="note">This mode's settings, as in the in-game menu.</p>
                     @* What the ⚠ beside a setting means, where any has it: on a phone there's no hover to explain it *@
                     @if (s.Settings.Any(x => x.Cheats) || s.ValueSettings.Any(x => x.CheatChoices.Count > 0))
                     {
@@ -306,6 +309,7 @@
                 {
                 <section class="pane" data-pane="rounds">
                     <div class="pane-head"><h1>@T("Rounds")</h1></div>
+                    <p class="note">Pause the match, call a timeout or go back to an earlier round.</p>
                     <div class="row">
                         <span class="label">@(s.Rounds.MatchZyLive ? "Pause (through MatchZy)" : "Pause the match")
                             <small>@(s.Rounds.Pause == "Pending" ? "Waiting for freeze time" : "Starts in freeze time")</small></span>
@@ -382,6 +386,7 @@
                 {
                 <section class="pane" data-pane="actions">
                     <div class="pane-head"><h1>@T("Actions")</h1></div>
+                    <p class="note">One-off commands: bots, teams and the rest.</p>
                     @if (s.Actions.Count == 0)
                     {
                         <div class="empty">No action cfgs on this server.</div>
@@ -484,6 +489,7 @@
                     {
                     <section class="pane" data-pane="matchzy">
                         <div class="pane-head"><h1>@T("MatchZy")</h1></div>
+                        <p class="note">Run a match or a practice with MatchZy.</p>
                         <div class="ind-row">
                             @if (mz.Live) { <span class="ind ok">Match live</span> }
                             else if (mz.Practice) { <span class="ind warn">Practice</span> }
