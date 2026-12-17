@@ -52,7 +52,7 @@
                         @if (about != null) { <p class="note">@about</p> }
                         @if (found is not { } f || f.List == null)
                         {
-                            <div class="empty">@(found is { } nf && !nf.Source.Available ? nf.Source.Reason ?? $"{nf.Source.Name}'s data can't be read." : !Model.View.Online ? $"{Label(server)} isn't connected: this list comes back when it is." : tab.Empty)</div>
+                            <div class="empty">@(found is { } nf && !nf.Source.Available ? nf.Source.Reason ?? $"{nf.Source.Name}'s data can't be read." : !Model.View.Online ? "The server is offline." : tab.Empty)</div>
                         }
                         else if (!f.Source.Available)
                         {

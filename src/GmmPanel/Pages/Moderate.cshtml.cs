@@ -312,7 +312,7 @@ public class ModerateModel : PanelPage
         return data.Where(source => source.Id is "server" or "simpleadmin").Select(source => WithPanelFlags(source, simpleAdmin))
             // Offline: the server's own lists say why they're empty; the panel's own (reports, chat, history) still work
             .Select(source => view is { Online: false } ? new DataSource { Id = source.Id, Name = source.Name, Available = false, Lists = source.Lists,
-                Reason = $"{ServerNames.Label(view.Name)} isn't connected: this list comes back when it is." } : source)
+                Reason = "The server is offline." } : source)
             .Append(PanelLists.Source()).Concat(vips == null ? Array.Empty<DataSource>() : new[] { vips }).ToList();
     }
 
