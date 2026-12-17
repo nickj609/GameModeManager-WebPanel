@@ -2383,7 +2383,7 @@ input[type="range"] { min-height: 24px; }
 @media (max-width: 640px), (pointer: coarse) {
 	body button:not(.switch):not(.pick):not(.th-sort):not(.addr-copy):not(.copy-id), body a.button, body .servers-table td.acts .button, body .profile-buttons .button,
 	body .multi-pick summary, body select, body .foot-lang select, body .audit-export select,
-	body input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) { min-height: 40px; }
+	body input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) { min-height: 36px; }   /* Fields and buttons 36 px, as on desktop */
 	body button.con-tool, body .plugin-act, body button.thumb-delete, body .head-link, body .menu-button, body button.drawer-close, body button.quiet { min-width: 40px; min-height: 40px; }
 	.seg a, .logo, .foot-brand { min-height: 40px; }
 	.foot-link { display: block; min-width: 40px; text-align: center; line-height: 40px; overflow: hidden; text-overflow: ellipsis; }   /* The language always fits */
@@ -3146,10 +3146,10 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .note > a:last-child { margin-left: 4px; }   /* A link after a note sentence (Store, Skins) gets room after the full stop */
 @media (max-width: 860px) { .stat-tiles.all-counts { gap: 4px 16px; } }   /* Phones: the four counts on one line */
 .switcher-item.on, .drawer-link.on { background: var(--row-on); }   /* The current item is lit as well as barred, like the side tabs */
-/* Phones, profile headers: the small buttons drawn at 32 px, centred on their line, still 40 px to press (:not(#_) outranks the touch-size rule) */
+/* Phones: small buttons drawn at 28 px as on desktop, still 40 px to press (:not(#_) outranks the touch-size rule) */
 @media (max-width: 640px), (pointer: coarse) {
-	body .me-head :is(button, a.button).small:not(#_) { min-height: 28px; position: relative; }
-	body .me-head :is(button, a.button).small:not(#_)::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 40px; transform: translateY(-50%); }
+	body :is(button, a.button).small:not(#_) { min-height: 28px; position: relative; }
+	body :is(button, a.button).small:not(#_)::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 40px; transform: translateY(-50%); }
 }
 /* Phones, a record's popup: Steam and Leetify pinned top right, level with the name; the SteamID and its copy button stay under it */
 @media (max-width: 640px) {
@@ -3169,4 +3169,4 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	.me-head:has(+ .me-body) > .me-settings .public-row { margin: 0; }
 	.me-head:has(+ .me-body) > .me-settings > .discord-name:not(.set) { align-items: flex-end; }   /* Save level with its box */
 }
-@media (max-width: 640px), (pointer: coarse) { body input[type="file"] { padding-top: 5px; padding-bottom: 5px; } }   /* Choose file centred in the taller phone box */
+@media (max-width: 640px), (pointer: coarse) { body input[type="file"] { padding-top: 3px; padding-bottom: 3px; } }   /* Choose file centred in the 36 px phone box */
