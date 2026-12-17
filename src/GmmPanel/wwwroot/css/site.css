@@ -3171,6 +3171,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	.me-head:has(+ .me-body) > .me-settings > :is(.public-toggle, .discord-name.set) .public-label { margin: 0; color: var(--text); font-size: 14px; font-weight: 500; }
 	.me-head:has(+ .me-body) > .me-settings .public-row { margin: 0; }
 	.me-head:has(+ .me-body) > .me-settings > .discord-name:not(.set) { align-items: flex-end; }   /* Save level with its box */
+	.me-head:has(+ .me-body) > .me-settings > .discord-name.set > .public-row { margin-left: auto; }   /* Set: the name and its buttons on the right, as the rows under it, also when they wrap under the label */
 }
 @media (max-width: 640px), (pointer: coarse) { body input[type="file"] { padding-top: 3px; padding-bottom: 3px; } }   /* Choose file centred in the 36 px phone box */
 /* Phones, My profile's list: the Discord row named like the rows under it, its box and Save 32 px with Save styled like their buttons */
