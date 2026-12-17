@@ -3143,3 +3143,4 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	.me-head:has(+ .me-body) > .me-settings { min-width: 0; align-self: end; }   /* Its buttons on the same line as Steam and Leetify */
 }
 @media (max-width: 860px) { .me-body .pane > .missions-part:first-child > h2 { display: none; } .me-body .pane > .missions-part:first-child > h2 + * { margin-top: 0; padding-top: 2px; } }   /* 16 px from the picker to Rank */   /* Phones: the tab picker already says Missions */
+.note > a:last-child { margin-left: 4px; }   /* A link after a note sentence (Store, Skins) gets room after the full stop */
