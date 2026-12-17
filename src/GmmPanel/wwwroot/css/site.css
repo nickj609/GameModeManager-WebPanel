@@ -3209,3 +3209,4 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .player-links a.copy-id { color: color-mix(in srgb, var(--accent-text) 55%, var(--muted)); }
 .player-links .copy-id:hover { color: var(--accent-text); }
 .player-links .copy-id .ic { width: 18px; height: 18px; }
+.player-links ~ .profile-facts:last-child { margin-bottom: -2px; }   /* A player's page: the facts close the header now, as far above the divider as Act is below it */
