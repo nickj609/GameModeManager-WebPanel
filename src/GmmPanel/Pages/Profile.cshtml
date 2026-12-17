@@ -1,5 +1,6 @@
 @page "/profile"
 @model ProfileModel
+@inject PanelStore PanelData
 @{
     ViewData["Title"] = "My profile";
     var top = Model.Servers.Select(s => s.Access).FirstOrDefault();
@@ -25,6 +26,8 @@
             <div class="profile-tags">
                 @if (top != null) { <span class="role-tag @top.RoleClass">@T(top.RoleName)</span> }
             </div>
+            @* Your rank under your name, as on your public profile; the points are with the numbers below *@
+            @if (Model.MyRank != null) { <div class="profile-rank"><partial name="_Rank" model="@((Model.MyRank.Rank, Model.MyRank.Number))" /><a href="@SitePages.Href(PanelData.Current, "stats")?show=ranks&amp;q=@Model.Admin.SteamId">#@Model.MyRank.Place</a></div> }
             <div class="profile-id"><span class="mono" title="SteamID64">@Model.Admin.SteamId</span><button type="button" class="copy-id shown" data-copy-text="@Model.Admin.SteamId" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
             <div class="profile-buttons">
                 <a class="button small" href="https://steamcommunity.com/profiles/@Model.Admin.SteamId" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg>Steam</a>
@@ -114,6 +117,7 @@
     <partial name="_VipTiles" model="Model.MyVips" />
     <div class="stat-tile"><small>@T("Played")</small><b>@Format.Hours(Model.Played)</b><partial name="_BoardPlace" model="@((Model.PlacePlayed, "played"))" /></div>
     <div class="stat-tile"><small>@T("This week")</small><b>@Format.Hours(Model.PlayedThisWeek)</b><partial name="_BoardPlace" model="@((Model.PlaceWeek, "week"))" /></div>
+    @if (Model.MyRank != null) { <partial name="_PointsTile" model="Model.MyRank" /> }
     @if (Model.Sections.Any())
     {
         <div class="stat-tile @(bans > 0 ? "bad" : "")"><small>@T("Active bans")</small><b>@bans</b></div>
@@ -122,7 +126,6 @@
     }
     @if (asks || waiting > 0) { <div class="stat-tile @(waiting > 0 ? "warn" : "")"><small>@T("Awaiting answer")</small><b>@waiting</b></div> }
 </div>
-<partial name="_RankBar" model="Model.MyRank!" />
 
 <div class="tab-body me-body" data-tabkey="gmm.tab.me">
     <div class="manage">
