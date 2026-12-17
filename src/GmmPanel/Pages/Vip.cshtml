@@ -5,7 +5,6 @@
     bool buys = Model.Tiers.Any(t => t.Link != null);
 }
 <div class="page-title">
-    <div class="eyebrow">@T("VIP")</div>
     <h1>@SitePages.Title("vip", T("VIP perks"))</h1>
     @* One description, as every page: the owner's (Site settings → Pages), else the lines before the first tier, else ours *@
     @if (SitePages.About("vip", "") is { Length: > 0 } about) { <p>@about</p> }

@@ -1,5 +1,4 @@
 @model PublicListModel
-@inject PanelStore PanelData
 @* A public page: its lists as tabs (only those a server can fill), a search, and the table (refreshed by htmx when searching
    or paging). Lists under one tab are picked beside the search *@
 @{
@@ -7,7 +6,6 @@
     var under = tabs.FirstOrDefault(t => t.Key == Model.Tab(Model.Current))?.ToList() ?? new();
 }
 <div class="page-title">
-    <div class="eyebrow">@SitePages.Label(PanelData.Current, Model.PageId)</div>
     <h1>@SitePages.Title(Model.PageId, T(Model.Heading))</h1>
     <p>@SitePages.About(Model.PageId, T(Model.Note))</p>
 </div>
