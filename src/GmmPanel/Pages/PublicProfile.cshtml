@@ -78,6 +78,26 @@
         </div>
     </div>
 }
+@* Their numbers beside who they are: play time, and points toward the next rank (the rank itself is under their name) *@
+@{ bool time = Model.Shows("playtime"), ranked = Model.Rank != null && Model.Shows("ranks"); }
+@if (!Model.Hidden && (time || ranked) && !(r == null && Model.Rank == null && Model.Saved.Count == 0))
+{
+    <div class="me-settings profile-stats">
+        @* No heading, so this side is as tall as the name's; the label only says when others can't see it *@
+        @if ((time && Model.HiddenPart("playtime")) || (ranked && Model.HiddenPart("ranks"))) { <div class="public-label">@T("Stats") <span class="only-you"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>@T("Only you see this")</span></div> }
+    <div class="stat-tiles me-tiles">
+        @if (time)
+        {
+            <div class="stat-tile"><small>@T("Played")</small><b>@Format.Hours(Model.Played)</b><partial name="_BoardPlace" model="@((Model.PlacePlayed, "played"))" /></div>
+            <div class="stat-tile"><small>@T("This week")</small><b>@Format.Hours(Model.PlayedThisWeek)</b><partial name="_BoardPlace" model="@((Model.PlaceWeek, "week"))" /></div>
+        }
+        @if (ranked)
+        {
+            <partial name="_PointsTile" model="Model.Rank" />
+        }
+    </div>
+    </div>
+}
 @* What you can do about them, apart from who they are *@
 @if (Model.Own || (Model.Viewer != null && !Model.Own && Model.FeatureOn("reports")) || Model.StaffLink)
 {
@@ -99,24 +119,6 @@ else if (r == null && Model.Rank == null && Model.Saved.Count == 0)
 }
 else
 {
-    @* Their numbers: play time, and their points toward the next rank (the rank itself is under their name) *@
-    bool time = Model.Shows("playtime"), ranked = Model.Rank != null && Model.Shows("ranks");
-    @if (time || ranked)
-    {
-        <h2 class="group-title part-title">@T("Stats")</h2>
-        @if ((time && Model.HiddenPart("playtime")) || (ranked && Model.HiddenPart("ranks"))) { <span class="only-you"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>@T("Only you see this")</span> }
-        <div class="stat-tiles me-tiles">
-            @if (time)
-            {
-                <div class="stat-tile"><small>@T("Played")</small><b>@Format.Hours(Model.Played)</b><partial name="_BoardPlace" model="@((Model.PlacePlayed, "played"))" /></div>
-                <div class="stat-tile"><small>@T("This week")</small><b>@Format.Hours(Model.PlayedThisWeek)</b><partial name="_BoardPlace" model="@((Model.PlaceWeek, "week"))" /></div>
-            }
-            @if (ranked)
-            {
-                <partial name="_PointsTile" model="Model.Rank" />
-            }
-        </div>
-    }
     @if (Model.Today != null)
     {
         <section class="missions-part">

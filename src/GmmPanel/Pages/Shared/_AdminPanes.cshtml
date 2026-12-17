@@ -59,7 +59,7 @@
                 <span class="label" title="@(folder.Length > 0 ? folder : null)">@(plugin.Module.Length > 0 ? plugin.Module : plugin.Name)
                     @if (plugin.Version.Length > 0) { <span class="ver">@plugin.Version</span> }
                     @if (site.Success) { <a class="plugin-site" href="@site.Value" target="_blank" rel="noopener noreferrer" title="@site.Value" aria-label="Project page"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></a> }
-                    <small>@string.Join(" · ", new[] { state, author.Length > 0 ? $"by {author}" : "", about }.Where(part => part.Length > 0))</small>
+                    <small class="meta">@foreach (string part in new[] { state, author.Length > 0 ? $"by {author}" : "", about }.Where(part => part.Length > 0)) { <span>@part</span> }</small>
                     @* WeaponPaints: whether this server is on the Skins page. Its database login stays in its own config on the server *@
                     @if (loaded && plugin.Name.Equals("WeaponPaints", StringComparison.OrdinalIgnoreCase)
                         && GmmPanel.Data.Features.On(Store.Current, "skins") && SkinServers.State(Model.Admin, view.Name) is { } skins)

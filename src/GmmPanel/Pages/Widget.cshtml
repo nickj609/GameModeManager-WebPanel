@@ -34,7 +34,7 @@ else
         <div class="widget-text">
             <span class="ind @(view.Online ? "ok" : "bad")">@(view.Online ? T("Online") : T("Offline"))</span>
             <b class="widget-name">@Label(view.Name)</b>
-            <span class="widget-sub">@(s == null ? T("No status yet") : $"{s.Mode.Label} · {s.Map.Label}")</span>
+            <span class="widget-sub meta">@if (s == null) { <span>@T("No status yet")</span> } else { <span>@s.Mode.Label</span><span>@s.Map.Label</span> }</span>
             <span class="widget-sub"><b>@players</b> / @(s?.MaxPlayers ?? 0)</span>
         </div>
         <div class="widget-actions">

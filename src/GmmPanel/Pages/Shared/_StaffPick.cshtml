@@ -15,7 +15,7 @@
             <select aria-label="@T("Switch server")" autocomplete="off" data-go="server">
                 @foreach (var server in Model.Servers.Servers.OrderBy(server => Label(server.Name), StringComparer.OrdinalIgnoreCase))
                 {
-                    string offline = Registry.Find(server.Name)?.Online == true ? "" : $" · {T("Offline")}";
+                    string offline = Registry.Find(server.Name)?.Online == true ? "" : $" ({T("Offline")})";
                     <option value="@Model.Servers.Link(server.Name)" selected="@(server.Name == picked)">@Label(server.Name)@offline</option>
                 }
             </select>

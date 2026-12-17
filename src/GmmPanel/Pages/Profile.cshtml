@@ -1,5 +1,6 @@
 @page "/profile"
 @model ProfileModel
+@inject PanelStore PanelData
 @{
     ViewData["Title"] = "My profile";
     var top = Model.Servers.Select(s => s.Access).FirstOrDefault();
@@ -114,6 +115,8 @@
     <partial name="_VipTiles" model="Model.MyVips" />
     <div class="stat-tile"><small>@T("Played")</small><b>@Format.Hours(Model.Played)</b><partial name="_BoardPlace" model="@((Model.PlacePlayed, "played"))" /></div>
     <div class="stat-tile"><small>@T("This week")</small><b>@Format.Hours(Model.PlayedThisWeek)</b><partial name="_BoardPlace" model="@((Model.PlaceWeek, "week"))" /></div>
+    @* Points live on the Missions tab, as on the Missions page; without missions, here *@
+    @if (Model.MyRank != null && Model.MyMissions == null) { <partial name="_PointsTile" model="Model.MyRank" /> }
     @if (Model.Sections.Any())
     {
         <div class="stat-tile @(bans > 0 ? "bad" : "")"><small>@T("Active bans")</small><b>@bans</b></div>
@@ -122,7 +125,6 @@
     }
     @if (asks || waiting > 0) { <div class="stat-tile @(waiting > 0 ? "warn" : "")"><small>@T("Awaiting answer")</small><b>@waiting</b></div> }
 </div>
-<partial name="_RankBar" model="Model.MyRank!" />
 
 <div class="tab-body me-body" data-tabkey="gmm.tab.me">
     <div class="manage">
@@ -151,8 +153,19 @@
             @if (Model.MyMissions != null)
             {
                 <section class="pane" data-pane="missions">
-                    <div class="pane-head"><h2>@T("Missions")</h2></div>
-                    <partial name="_Missions" model="@((Model.MyRank!.Streak, Model.MyMissions))" />
+                    @* As the Missions page: your rank and today's missions, then what you finished lately *@
+                    <section class="missions-part">
+                        <h2>@T("Your missions")</h2>
+                        <partial name="_RankBar" model="Model.MyRank" />
+                        <partial name="_Missions" model="@((Model.MyRank!.Streak, Model.MyMissions))" />
+                    </section>
+                    @if (Model.Completed.Count > 0)
+                    {
+                        <section class="missions-part">
+                            <h2>@T("Completed missions")<small>@F("{0} in the last 2 weeks", Model.Completed.Count)</small></h2>
+                            <partial name="_MissionList" model="Model.Completed" />
+                        </section>
+                    }
                 </section>
             }
             @if (saved.Count > 0)
@@ -171,8 +184,11 @@
                 @foreach (var (servers, access, detail) in Model.AccessGroups)
                 {
                     <div class="row">
+                        @* What they may do, as small grey tags: full access, else each admin flag and group (no colour: the role tag has it) *@
                         <span class="label">@(servers.Count == Model.Servers.Count && servers.Count > 1 ? F("All servers ({0})", servers.Count) : string.Join(", ", servers))
-                            <small>@detail</small></span>
+                            <span class="access-tags">@if (access.PanelAdmin) { <span class="role-tag page-tag">@T("Full access")</span> }
+                                else if (access.Flags.Count == 0 && access.Groups.Count == 0) { <small>@T("No admin flags")</small> }
+                                else { foreach (string flag in access.Flags.OrderBy(f => f)) { <code class="role-tag page-tag">@flag</code> } foreach (string group in access.Groups) { <code class="role-tag page-tag">@group</code> } }</span></span>
                         <span class="role-tag @access.RoleClass">@T(access.RoleName)</span>
                     </div>
                 }
@@ -223,13 +239,13 @@
                         @* Opens a pop-up, so no arrow (an arrow means another page) *@
                         <button type="button" class="row row-button" data-dlg="tdlg-@t.Id">
                             <span class="label">@title
-                                <small title="@Format.Time(t.Created)">@F("Sent {0}", Format.Ago(t.Created))@(t.HandledAt != null ? " · " + F("answered {0}", Format.Ago(t.HandledAt)) : "")@(thread.Count > 0 ? " · " + N(thread.Count, "{0} reply", "{0} replies") : "")</small></span>
+                                <small class="meta" title="@Format.Time(t.Created)"><span>@F("Sent {0}", Format.Ago(t.Created))</span>@if (t.HandledAt != null) { <span>@F("answered {0}", Format.Ago(t.HandledAt))</span> }@if (thread.Count > 0) { <span>@N(thread.Count, "{0} reply", "{0} replies")</span> }</small></span>
                             <span class="ind @ind">@state</span>
                         </button>
                         <dialog class="dlg details-dlg ticket-dlg" id="tdlg-@t.Id" aria-labelledby="tdlg-@t.Id-title">
                             <div class="dlg-head ticket-head">
                                 <span id="tdlg-@t.Id-title">@title</span><span class="ind @ind">@state</span>
-                                <small>@(t.Server.Length > 0 ? Label(t.Server) + " · " : "")@Format.Time(t.Created)</small>
+                                <small class="meta">@if (t.Server.Length > 0) { <span>@Label(t.Server)</span> }<span>@Format.Time(t.Created)</span></small>
                             </div>
                             <div class="ticket-scroll">
                                 <div class="thread">

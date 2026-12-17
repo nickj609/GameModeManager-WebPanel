@@ -8,7 +8,7 @@
 {
     ServerView? view = Registry.Find(picked);
     string info = view?.Status?.Map.Label ?? T("No status yet");
-    string full = view?.Status is { } s ? $"\u00a0· {(view.Online ? s.Players : 0)}/{s.MaxPlayers}" : "";   // Never cut short; a long map name is
+    string full = view?.Status is { } s ? $"{(view.Online ? s.Players : 0)}/{s.MaxPlayers}" : "";   // Never cut short; a long map name is
     @* All their servers, this one too: how many are connected (the others' names on hover), and who's playing on them *@
     string[] on = T("{0} online").Split("{0}"), playing = T("{0} playing now").Split("{0}");   // Only the number is coloured, wherever the language puts it
     var offline = Model.Servers.Servers.Select(server => server.Name).Where(name => Registry.Find(name)?.Online != true).ToList();
@@ -18,7 +18,7 @@
         <details class="switcher side-switcher" id="switcher">
             <summary title="@T("Switch server")">
                 @if (view?.Status is { } m) { <partial name="_MapSquare" model="@((MapArt.UrlFor(m.Map.Name), m.Map.Label))" /> }
-                <span class="side-server"><span class="ind @(view?.Online == true ? "ok" : "bad")"><span class="switcher-name">@Label(picked)</span></span><small><span>@info</span>@full</small></span>
+                <span class="side-server"><span class="ind @(view?.Online == true ? "ok" : "bad")"><span class="switcher-name">@Label(picked)</span></span><small><span>@info</span>@if (full.Length > 0) { <span class="side-count">@full</span> }</small></span>
                 <svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg>
             </summary>
             <div class="switcher-menu scroll" role="menu"><partial name="_ServerChoices" model="Model.Servers" /></div>
@@ -30,7 +30,7 @@
     }
     else
     {
-        <div class="side-switcher one">@if (view?.Status is { } m) { <partial name="_MapSquare" model="@((MapArt.UrlFor(m.Map.Name), m.Map.Label))" /> }<span class="side-server"><span class="ind @(view?.Online == true ? "ok" : "bad")"><span class="switcher-name">@Label(picked)</span></span><small><span>@info</span>@full</small></span></div>
+        <div class="side-switcher one">@if (view?.Status is { } m) { <partial name="_MapSquare" model="@((MapArt.UrlFor(m.Map.Name), m.Map.Label))" /> }<span class="side-server"><span class="ind @(view?.Online == true ? "ok" : "bad")"><span class="switcher-name">@Label(picked)</span></span><small><span>@info</span>@if (full.Length > 0) { <span class="side-count">@full</span> }</small></span></div>
     }
 }
 @{

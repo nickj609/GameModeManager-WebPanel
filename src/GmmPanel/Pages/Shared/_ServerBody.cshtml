@@ -59,6 +59,10 @@
                     else if (s.Rounds.Pause == "Pending") { <span class="ind warn">@T("Pauses next round")</span> }
                     @if (s.Warmup.Running && s.Players > 0) { <span class="map-now" title="@T("Warmup")"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg>@T("Warmup")</span> }
                     @if (s.VoteInProgress) { <span class="ind warn">@T("Vote running")</span> }
+                    @* Open reports and appeals, only when there are any and only to staff who can read them *@
+                    @{ var openLists = ModerateModel.ShownTo(a, ModerateModel.SourcesOf(view, vips: null)).Select(tab => tab.Id).ToHashSet(); int openReports = openLists.Contains("reports") ? TicketList.Open("report") : 0, openAppeals = openLists.Contains("appeals") ? TicketList.Open("appeal") : 0; }
+                    @if (openReports > 0) { <a class="fact-link" href="/moderate#reports"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>@F(openReports == 1 ? "{0} open report" : "{0} open reports", openReports)</a> }
+                    @if (openAppeals > 0) { <a class="fact-link" href="/moderate#appeals"><svg class="ic" aria-hidden="true"><use href="#i-appeal"/></svg>@F(openAppeals == 1 ? "{0} open appeal" : "{0} open appeals", openAppeals)</a> }
                 </div>
             </div>
             <div class="spot-actions">
@@ -101,18 +105,8 @@
                 @* ---------- Overview: what's waiting, the server's own names, warmup and what happened ---------- *@
                 <section class="pane on" data-pane="overview">
                     @{
-                        // Appeals and reports waiting, for those who may open them (the sidebar's rules)
-                        var lists = ModerateModel.ShownTo(a, ModerateModel.SourcesOf(view, vips: null)).Select(tab => tab.Id).ToHashSet();
-                        int reports = TicketList.Open("report"), appeals = TicketList.Open("appeal");
                         bool warmup = Allowed("warmup");
                         string warmupReady = live && s.Warmup.Unavailable == null ? "" : "disabled";
-                    }
-                    @if (lists.Contains("reports") || lists.Contains("appeals"))
-                    {
-                    <div class="stat-tiles overview-tiles">
-                        @if (lists.Contains("reports")) { <a class="stat-tile @(reports > 0 ? "warn" : "")" href="/moderate#reports"><small>@T("Open reports")</small><b>@reports</b></a> }
-                        @if (lists.Contains("appeals")) { <a class="stat-tile @(appeals > 0 ? "warn" : "")" href="/moderate#appeals"><small>@T("Open appeals")</small><b>@appeals</b></a> }
-                    </div>
                     }
                     @if (Allowed("server"))
                     {
@@ -165,7 +159,8 @@
                 @if (Allowed("maps"))
                 {
                 <section class="pane" data-pane="maps">
-                    <div class="pane-head"><h1>@T("Maps")</h1><span class="crumb now-on">@s.Map.Label@(s.NextMap != null ? $" · {F("next {0}", s.NextMap)}" : "")</span></div>
+                    <div class="pane-head"><h1>@T("Maps")</h1><span class="crumb now-on meta"><span>@T("Now") <b>@s.Map.Label</b></span>@if (s.NextMap != null) { <span>@T("Next") <b>@s.NextMap</b></span> }</span></div>
+                    <p class="note">Change the map now or after this one, or let the players vote.</p>
                     <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                         <input type="hidden" name="kind" value="map">
                         <div class="row stack">
@@ -204,6 +199,7 @@
                 {
                 <section class="pane" data-pane="modes">
                     <div class="pane-head"><h1>@T("Modes")</h1></div>
+                    <p class="note">Change the game mode. Its maps and settings come with it.</p>
                     <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                         <input type="hidden" name="kind" value="mode">
                         <div class="row stack">
@@ -236,6 +232,7 @@
                 {
                 <section class="pane" data-pane="settings">
                     <div class="pane-head"><h1>@T("Settings")</h1></div>
+                    <p class="note">This mode's settings, as in the in-game menu.</p>
                     @if (s.Settings.Count == 0 && s.ValueSettings.Count == 0)
                     {
                         <div class="empty">No settings on this server.</div>
@@ -253,7 +250,7 @@
                         <div class="row">
                             <span class="label"><span>@setting.Label@if (setting.Cheats) {<svg class="ic cheats-flag" role="img" aria-label="@T("Turns on sv_cheats")"><title>@T("Turns on sv_cheats")</title><use href="#i-warning"/></svg>}</span>
                                 @* A value the panel can't read says so in the hint, as the value settings do ("Now: can't tell") *@
-                                <small>@(setting.State is "On" or "Off" ? "" : setting.State == "Mixed" ? "Now: mixed · " : "Now: can't tell · ")@Applies(setting.Applies)</small></span>
+                                <small class="meta">@if (setting.State is not ("On" or "Off")) { <span>@(setting.State == "Mixed" ? "Now mixed" : "Now unknown")</span> }<span class="role-tag applies @(setting.Applies is "round" or "restart" or "map" ? setting.Applies : "now")">@Applies(setting.Applies)</span></small></span>
                             @if (setting.State is "On" or "Off")
                             {
                                 <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
@@ -287,7 +284,7 @@
                         <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend" data-cheats-check="true">
                             <input type="hidden" name="setting" value="@setting.Name">
                             <div class="row stack">
-                                <span class="label"><span>@setting.Label@if (setting.CheatChoices.Count > 0) {<svg class="ic cheats-flag" role="img" aria-label="@T("Turns on sv_cheats")"><title>@T("Turns on sv_cheats")</title><use href="#i-warning"/></svg>}</span> <small>Now: @(setting.Value ?? "can't tell") · @Applies(setting.Applies)</small></span>
+                                <span class="label"><span>@setting.Label@if (setting.CheatChoices.Count > 0) {<svg class="ic cheats-flag" role="img" aria-label="@T("Turns on sv_cheats")"><title>@T("Turns on sv_cheats")</title><use href="#i-warning"/></svg>}</span> <small class="meta"><span>Now @(setting.Value ?? "unknown")</span><span class="role-tag applies @(setting.Applies is "round" or "restart" or "map" ? setting.Applies : "now")">@Applies(setting.Applies)</span></small></span>
                                 <select name="value" aria-label="@setting.Label" data-now="@setting.Value" @disabled>
                                     @foreach (string choice in setting.Choices)
                                     {
@@ -299,6 +296,11 @@
                         </form>
                     }
                     }
+                    @* Under the list, what the ⚠ beside a setting means, where any has it: on a phone there's no hover to explain it *@
+                    @if (s.Settings.Any(x => x.Cheats) || s.ValueSettings.Any(x => x.CheatChoices.Count > 0))
+                    {
+                        <p class="note cheats-key"><svg class="ic cheats-flag" aria-hidden="true"><use href="#i-warning"/></svg>@T("Turns on sv_cheats, which lets everyone on the server use cheat commands.")</p>
+                    }
                 </section>
                 }
 
@@ -307,6 +309,7 @@
                 {
                 <section class="pane" data-pane="rounds">
                     <div class="pane-head"><h1>@T("Rounds")</h1></div>
+                    <p class="note">Pause the match, call a timeout or go back to an earlier round.</p>
                     <div class="row">
                         <span class="label">@(s.Rounds.MatchZyLive ? "Pause (through MatchZy)" : "Pause the match")
                             <small>@(s.Rounds.Pause == "Pending" ? "Waiting for freeze time" : "Starts in freeze time")</small></span>
@@ -383,6 +386,7 @@
                 {
                 <section class="pane" data-pane="actions">
                     <div class="pane-head"><h1>@T("Actions")</h1></div>
+                    <p class="note">Add or kick bots, swap teams and run other one-off commands.</p>
                     @if (s.Actions.Count == 0)
                     {
                         <div class="empty">No action cfgs on this server.</div>
@@ -484,15 +488,9 @@
                     @if (Allowed("matchzy"))
                     {
                     <section class="pane" data-pane="matchzy">
-                        <div class="pane-head"><h1>@T("MatchZy")</h1></div>
-                        <div class="ind-row">
-                            @if (mz.Live) { <span class="ind ok">Match live</span> }
-                            else if (mz.Practice) { <span class="ind warn">Practice</span> }
-                            else if (mz.Veto) { <span class="ind warn">Veto</span> }
-                            else if (mz.ReadyUp) { <span class="ind warn">Waiting for ready</span> }
-                            else { <span class="ind off">No match</span> }
-                            @if (mz.Paused) { <span class="ind bad">Paused</span> }
-                        </div>
+                        @* The match state beside the title, in words, as Maps shows the map *@
+                        <div class="pane-head"><h1>@T("MatchZy")</h1><span class="crumb meta mz-state"><span class="@(mz.Live ? "ok" : mz.Practice || mz.Veto || mz.ReadyUp ? "warn" : "")">@(mz.Live ? "Match live" : mz.Practice ? "Practice" : mz.Veto ? "Veto" : mz.ReadyUp ? "Waiting for ready" : "No match")</span>@if (mz.Paused) { <span class="bad">Paused</span> }</span></div>
+                        <p class="note">Run a match or a practice with MatchZy.</p>
                         <div class="group-title">Match</div>
                         <div class="row">
                             <span class="label">Start the match <small>Starts without waiting for everyone to ready</small></span>
@@ -510,7 +508,7 @@
                         @if (mz.Live)
                         {
                         <div class="row">
-                            <span class="label">Pause <small>A forced pause: only an admin can unpause</small></span>
+                            <span class="label">Pause <small>A forced pause. Only an admin can unpause</small></span>
                             <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend"><input type="hidden" name="action" value="@(mz.Paused ? "unpause" : "pause")">
                                 <button type="submit" name="command" value="matchzy" @(live && mz.Live ? "" : "disabled") class="@(mz.Paused ? "primary" : "")">@(mz.Paused ? "Unpause" : "Pause")</button></form>
                         </div>
@@ -530,7 +528,7 @@
                         }
                         <div class="group-title">Practice</div>
                         <div class="row">
-                            <span class="label">Practice mode <small>Bots, smokes and spawns stay in game: they act on the player who uses them</small></span>
+                            <span class="label">Practice mode <small>Bots, smokes and spawns stay in game, as they act on the player who uses them</small></span>
                             <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend"><input type="hidden" name="action" value="@(mz.Practice ? "exitpractice" : "practice")">
                                 <button type="submit" name="command" value="matchzy" @(live && !mz.Live ? "" : "disabled")>@(mz.Practice ? "Exit practice" : "Start practice")</button></form>
                         </div>
@@ -599,8 +597,6 @@
 
             </div>
         </div>
-
-        <div class="foot">GameModeManager @s.GmmVersion.Split('+')[0] · CounterStrikeSharp @s.CssVersion.Split('+')[0] · last change @Format.Ago(view.ChangedAt)</div>
     }
 </div>
 @* The card above the title (_StaffPick) is outside this, so the open list stays open: its live part comes along with a refresh *@

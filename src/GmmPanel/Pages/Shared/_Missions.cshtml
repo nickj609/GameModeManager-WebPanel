@@ -6,4 +6,4 @@
     return;
 }
 <partial name="_MissionCards" model="Model.Missions" />
-<p class="note">@F("Streak: {0}", Model.Streak)@(Model.Missions.FirstOrDefault(m => !m.Weekly)?.Ends is { } next ? " · " + F("New missions {0}", Format.In(next)) : ""). @T("Progress updates at the end of each round.")</p>
+<p class="note">@F("Streak: {0}", Model.Streak)@(Model.Missions.FirstOrDefault(m => !m.Weekly)?.Ends is { } next ? ". " + F("New missions {0}", Format.In(next)) : ""). @T("Progress updates at the end of each round.")</p>

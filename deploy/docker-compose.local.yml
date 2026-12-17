@@ -1,0 +1,19 @@
+# Test builds without building an image (tools\update-pi.ps1 copies this beside docker-compose.yml on the Pi and uses both):
+# the panel runs from the compiled files in ./app on .NET's own runtime image, the one the release image is built on, with
+# the same settings. Everything else (the data volume, the network, read-only, no extra rights) comes from docker-compose.yml.
+#
+#   Test build:  docker compose -f docker-compose.yml -f docker-compose.local.yml up -d panel
+#   Back to the release image:  docker compose up -d panel   (or tools\update-pi.ps1 -Release)
+
+services:
+  panel:
+    image: mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled
+    working_dir: /app
+    entrypoint: ["dotnet", "gmmpanel.dll"]
+    user: "1654"
+    environment:
+      Urls: http://0.0.0.0:8080
+      Panel__DataDirectory: /data
+      ASPNETCORE_ENVIRONMENT: Production
+    volumes:
+      - ./app:/app:ro

@@ -51,6 +51,7 @@ public class ProfileModel : PanelPage
     public List<Tickets.Ticket> Mine { get; private set; } = new();
     public List<(Vips.Vip Vip, List<string> Servers)> MyVips { get; private set; } = new();
     public Ranks.Standing? MyRank { get; private set; }
+    public List<Ranks.Mission> Completed { get; private set; } = new();   // Your missions done in the last 2 weeks
     public List<Ranks.Mission>? MyMissions { get; private set; }   // Null: no missions to show
     public List<Loadouts.Loadout> Saved => FeatureOn("skins") ? _loadouts.Of(Admin.SteamId) : new();   // The loadouts they saved on Skins
     public bool Banned { get; private set; }
@@ -204,6 +205,7 @@ public class ProfileModel : PanelPage
             Servers.Add((server.Name, await AccessAsync(server.Name)));
         MyVips = await _vips.OfAsync(Admin);
         MyRank = await _ranks.OfAsync(Admin.SteamId);
+        if (MyRank != null) Completed = await _ranks.CompletedAsync(Admin.SteamId);
         if (MyRank is { HasMissions: true })
             MyMissions = await _ranks.MissionsAsync(Admin.SteamId);
         Avatar = await HttpContext.RequestServices.GetRequiredService<SteamProfile>().AvatarAsync(Admin.SteamId);

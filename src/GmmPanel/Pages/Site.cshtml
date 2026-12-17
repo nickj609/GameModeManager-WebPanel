@@ -55,7 +55,8 @@
         </nav>
         <div class="panes">
 <section class="pane" data-pane="look"><div class="pane-head"><span class="crumb">Site</span><h2>Appearance</h2></div>
-<form method="post" asp-page-handler="Site" enctype="multipart/form-data" class="site-form">
+<p class="note">Colours, fonts and logo, on every page.</p>
+<form method="post" asp-page-handler="Site" enctype="multipart/form-data" class="site-form" id="look-form">
     <div class="group-title">Branding <small>Your site's name and logos</small></div>
     <div class="site-grid">
         <label>Site name <small>The tab title, and the logo when there's no picture</small><input type="text" name="name" maxlength="40" value="@look.Name" placeholder="GameModeManager Panel"></label>
@@ -69,7 +70,7 @@
                 {
                     <div class="logo-now">@if (Model.LogoSvg is { } svgNow) { <span class="logo-svg">@svgNow</span> } else { <img class="logo-img" src="@Model.LogoUrl" alt="Your logo"> }<label class="button pic-remove"><input type="checkbox" name="removeLogo" value="true"><span class="pic-go">Remove</span><span class="pic-undo">Undo</span></label><span class="pic-gone">Removed when you save</span></div>
                 }
-                else { <span class="note">None: @(look.Name.Length > 0 ? "your site name" : "the built-in logo")</span> }
+                else { <span class="note">None, so the header shows @(look.Name.Length > 0 ? "your site name" : "the built-in logo")</span> }
             </div>
             <div class="upload">
                 <label>Footer logo <small>Optional, same types. About 160 × 20</small><input type="file" name="footerLogo" accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg"></label>
@@ -77,7 +78,7 @@
                 {
                     <div class="logo-now">@if (Model.FooterLogoSvg is { } footNow) { <span class="logo-svg foot-logo-svg">@footNow</span> } else { <img class="foot-logo" src="@Model.FooterLogoUrl" alt="Your footer logo"> }<label class="button pic-remove"><input type="checkbox" name="removeFooterLogo" value="true"><span class="pic-go">Remove</span><span class="pic-undo">Undo</span></label><span class="pic-gone">Removed when you save</span></div>
                 }
-                else { <span class="note">None: the header logo</span> }
+                else { <span class="note">None, so the footer shows the header logo</span> }
             </div>
             <div class="upload">
                 <label>Favicon <small>Square PNG, ICO or SVG, up to 512 KB</small><input type="file" name="favicon" accept="image/png,image/x-icon,.ico,image/svg+xml,.svg"></label>
@@ -85,9 +86,9 @@
                 {
                     <div class="logo-now"><img class="favicon-now" src="@Model.FaviconUrl" alt="Your favicon" width="32" height="32"><label class="button pic-remove"><input type="checkbox" name="removeFavicon" value="true"><span class="pic-go">Remove</span><span class="pic-undo">Undo</span></label><span class="pic-gone">Removed when you save</span></div>
                 }
-                else { <span class="note">None: a white crosshair</span> }
+                else { <span class="note">None, so the tab shows a white crosshair</span> }
             </div>
-            <p class="note wide-note">An SVG takes the theme's colours: <code>currentColor</code> is the text colour and <code>class="accent"</code> the accent.</p>
+            <p class="note wide-note">An SVG takes the theme's colours. <code>currentColor</code> is the text colour and <code>class="accent"</code> the accent.</p>
         </div>
     </div>
     @{
@@ -105,22 +106,21 @@
             @foreach (var (value, text) in new[] { ("auto", "System"), ("dark", "Dark"), ("light", "Light") })
             { <option value="@value" selected="@(SiteLook.ThemeOf(look.Theme) == value)">@text</option> }
         </select></label>
-        @{ Colour("accent", "Accent", look.Accent, "#d4801a"); Colour("warn", "Notifications", look.Warn, "#ef5350"); Colour("notify", "Pop-ups", look.Notify, "#101013"); }
+        @{ Colour("accent", "Accent", look.Accent, "#d4801a"); Colour("warn", "Notifications", look.Warn, "#ef5350"); Colour("surface", "Surface", look.SurfaceColour, "#17171a", "The page, dark theme; light gets a faint tint of it"); }
+        <label>Title font<select name="font">
+            @foreach (var (id, fontName) in SiteLook.Fonts) { <option value="@id" selected="@(SiteLook.FontOf(look.Font) == id)">@fontName</option> }
+        </select></label>
         <label>Corner rounding <small>0 is square</small><span class="range-row"><input type="range" name="radius" min="0" max="16" value="@look.Radius" data-percent="radius-out" data-unit=" px"><output id="radius-out">@look.Radius px</output></span></label>
     </div>
     <div class="group-title">Header and footer</div>
     <div class="site-grid look-grid">
         @{ Colour("bars", "Dark theme", look.Bars, "#0a0a0c"); Colour("barslight", "Light theme", look.BarsLight, "#eceef3", "Must be light: the text on it is dark"); }
-        <label>Opacity <small>Below 100% blurs the page behind; solid over a background</small><span class="range-row"><input type="range" name="barsOpacity" min="70" max="100" step="5" value="@look.BarsOpacity" data-percent="opacity-out"><output id="opacity-out">@look.BarsOpacity%</output></span></label>
-    </div>
-    <div class="group-title">Solid pages <small>Servers, Admin, My profile, Privacy and the rest</small></div>
-    <div class="site-grid look-grid">
-        @{ Colour("solid", "Page", look.Solid, look.Panel.Length > 0 ? look.Panel : "#17171a"); }
+        <label>Logo size <small>The header logo's height</small><span class="range-row"><input type="range" name="logoHeight" min="24" max="48" value="@look.LogoSize" data-percent="logo-out" data-unit=" px"><output id="logo-out">@look.LogoSize px</output></span></label>
+        <label>Opacity <small>Below 100% blurs the page behind, menus included; solid over a background</small><span class="range-row"><input type="range" name="barsOpacity" min="70" max="100" step="5" value="@look.BarsOpacity" data-percent="opacity-out"><output id="opacity-out">@look.BarsOpacity%</output></span></label>
     </div>
     <div class="group-title">Pages with a background <small>Server details, Stats, player profiles, Rules, reports and sign in</small></div>
     <div class="site-grid look-grid">
         <div class="look-sub">Panel</div>
-        @{ Colour("panel", "Colour", look.Panel, look.Solid.Length > 0 ? look.Solid : "#17171a"); }
         <label>Opacity <small>Below 100% shows the background through, blurred</small><span class="range-row"><input type="range" name="pageOpacity" min="70" max="100" step="5" value="@look.PageOpacity" data-percent="page-opacity-out"><output id="page-opacity-out">@look.PageOpacity%</output></span></label>
         <label>Pattern<select name="pattern">
             @foreach (string p in SiteLook.Patterns) { <option value="@p" selected="@(look.Pattern == p)">@(p switch { "none" => "None", "dots" => "Dots", "grid" => "Grid", _ => "Diagonal lines" })</option> }
@@ -131,7 +131,7 @@
             <option value="" selected="@(look.Background.Length == 0)">Default</option>
             @foreach (var b in Model.OwnBackgrounds) { <option value="@b.Id" selected="@(look.Background == b.Id)">@b.Name@(b.Scene ? "" : " (yours)")</option> }
         </select></label>
-        @{ Colour("page", "Behind the picture", look.Page, "#121110", "Shows while it loads"); }
+        @{ Colour("page", "Behind the picture", look.Page, "#111113", "Shows while it loads"); }
         <label>Darken <small>0% shows the picture as it is</small><span class="range-row"><input type="range" name="dim" min="0" max="100" step="5" value="@look.Dim" data-percent="dim-out"><output id="dim-out">@look.Dim%</output></span></label>
         <div class="checks look-checks">
             <label class="check"><input type="checkbox" name="motion" value="true" checked="@look.Motion"> Background motion</label>
@@ -145,18 +145,26 @@
         <div class="bg-shade"></div>
         <div class="look-panel"><b>Server</b>Map and players</div>
     </div>
-    <p class="note">Background, panel, header and pop-up colours are for the dark theme, so keep them dark; light has its own. Unreadable colours aren't saved.</p>
+    <p class="note">Surface, header and background colours are for the dark theme, so keep them dark; light has its own greys, tinted by the surface. Unreadable colours aren't saved.</p>
     <div class="site-grid">
         <label>Default language <small>For anyone who hasn't picked one</small><select name="language">
             <option value="" selected="@(look.Language.Length == 0)">Auto</option>
             @foreach (var (code, langName) in Lang.Languages) { <option value="@code" selected="@(look.Language == code)">@langName</option> }
         </select></label>
     </div>
-    <div class="buttons">
-        <button type="submit" class="primary">Save the site look</button>
-        <button type="submit" name="reset" value="true" class="danger" data-confirm="The theme, colours, pattern and background go back to the panel's own. Your name and logos stay." data-confirm-title="Reset the colours?" data-confirm-yes="Reset" data-confirm-danger="true">Reset colours</button>
-    </div>
 </form>
+@* The look as a file: to keep a copy before trying things, or to share it with another panel (Site.Theme.cs) *@
+<div class="group-title">Theme file <small>Colours, font, shape and background settings; not your name, logos or pictures</small></div>
+<form method="post" asp-page-handler="Theme" enctype="multipart/form-data" class="theme-file">
+    <a class="button" href="?handler=Theme" download>Export theme</a>
+    <input type="file" name="theme" accept=".json,application/json" required aria-label="Theme file">
+    <button type="submit" data-confirm="The theme file's colours, font and settings replace the ones above. Export first to keep them." data-confirm-title="Load this theme?" data-confirm-yes="Load">Import</button>
+</form>
+@* Save and Reset close the section, under the theme file: they belong to the settings form above (form="look-form") *@
+    <div class="buttons look-buttons">
+        <button type="submit" form="look-form" name="reset" value="true" class="danger" data-confirm="The theme, colours, pattern and background go back to the panel's own. Your name and logos stay." data-confirm-title="Reset the colours?" data-confirm-yes="Reset" data-confirm-danger="true">Reset</button>
+        <button type="submit" form="look-form" class="primary">Save</button>
+    </div>
 
 </section>
 <section class="pane" data-pane="backgrounds"><div class="pane-head"><span class="crumb">Pictures</span><h2>Backgrounds</h2></div>
@@ -173,7 +181,7 @@
     string file = b.Id[4..];
     string bgDialog = "bg-dlg-" + bgIndex++;
     <div class="row bg-row">
-        <span class="label">@b.Name <small>@file · @(b.Scene ? "CS2 menu scenery" : b.Kind == "video" ? "video" : "picture")</small></span>
+        <span class="label"><span class="page-name">@b.Name<span class="role-tag page-tag">@(b.Scene ? "CS2 scenery" : b.Kind == "video" ? "Video" : "Picture")</span></span><small><code class="page-path">@file</code></small></span>
         <button type="button" class="plugin-act" data-dlg="@bgDialog" title="Edit" aria-label="Edit"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
         <dialog class="dlg details-dlg ticket-dlg" id="@bgDialog" aria-labelledby="@bgDialog-title">
             <div class="dlg-head details-head"><span id="@bgDialog-title">@b.Name</span><small class="mono">@file</small></div>
@@ -201,18 +209,18 @@
 <p class="note">Square pictures for the server cards, named after the map, up to 2 MB.</p>
 <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="mod-form">
     <input type="hidden" name="kind" value="map">
-    <label>Map<input type="text" name="map" required maxlength="80" placeholder="de_dust2" spellcheck="false"></label>
+    <label>Map <small>Its exact name, as the server uses it</small><input type="text" name="map" required maxlength="80" placeholder="de_dust2" spellcheck="false"></label>
     <label>Picture <small>Square, about 512 × 512, up to 2 MB</small><input type="file" name="file" required accept="image/png,image/jpeg,image/webp"></label>
     <button type="submit" class="primary">Upload</button>
 </form>
 @{ var missing = Model.MissingPictures; }
 @if (missing.Count > 0)
 {
-    <p class="note">Your servers' maps without a picture (click one to fill the map name): @foreach (string m in missing.Take(30)) { <button type="button" class="chip" data-fill-map="@m">@m</button> }@(missing.Count > 30 ? $" and {missing.Count - 30} more" : "")</p>
+    <p class="note">Your servers' maps without a picture. Click one to fill in its name. @foreach (string m in missing.Take(30)) { <button type="button" class="chip" data-fill-map="@m">@m</button> }@(missing.Count > 30 ? $" and {missing.Count - 30} more" : "")</p>
 }
 <div class="map-grid-head">
-    <span class="group-sub">Map pictures · @Model.MapFiles.Count</span>
-    <input type="search" class="map-filter" placeholder="Filter maps" aria-label="Filter map pictures" data-map-filter>
+    <span class="group-sub">Map pictures <span class="role-tag page-tag">@Model.MapFiles.Count</span></span>
+    <span class="mod-search map-filter"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input type="search" placeholder="Filter maps" aria-label="Filter map pictures" data-map-filter></span>
 </div>
 <div class="map-grid scroll">
     @foreach (string file in Model.MapFiles)
@@ -235,7 +243,7 @@
 {
     var link = Model.Links[i];
     <div class="row">
-        <span class="label"><svg class="ic link-@i" aria-hidden="true"><use href="#i-@link.Icon"/></svg> @link.Label <small>@link.Url</small></span>
+        <span class="label"><svg class="ic link-@i link-row-ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg>@link.Label <small>@link.Url</small></span>
         <button type="button" class="plugin-act" data-dlg="link-dlg-@i" title="Edit" aria-label="Edit"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
         <dialog class="dlg details-dlg ticket-dlg" id="link-dlg-@i" aria-labelledby="link-dlg-@i-title">
             <div class="dlg-head details-head"><span id="link-dlg-@i-title">@link.Label</span></div>
@@ -245,10 +253,23 @@
                     <input type="hidden" name="index" value="@i">
                     <input type="color" name="color" value="@(link.Color.Length > 0 ? link.Color : Model.AccentColour)" aria-label="Colour" data-colour-code="link-code-@i">
                     <span class="colour-code" id="link-code-@i">@(link.Color.Length > 0 ? link.Color : Model.AccentColour)</span>
-                    @if (link.Color.Length > 0) { <button type="submit" name="accent" value="1" class="small">Use the accent</button> }
+                    @if (link.Color.Length > 0) { <button type="submit" name="accent" value="1" class="small">Use accent</button> }
                 </form>
                 <p class="note">@(link.Color.Length > 0 ? "Its own colour." : "Uses the accent.")</p>
             </div>
+            @if (link.Icon == "discord")
+            {
+                @* The server list's "Join our Discord" card: on unless switched off here *@
+                <div class="ticket-section">
+                    <div class="group-title">Server list</div>
+                    <form method="post" asp-page-handler="LinkCard" class="inline-form">
+                        <input type="hidden" name="index" value="@i">
+                        <label class="check"><input type="checkbox" name="card" value="true" checked="@(!link.NoCard)"> Show a Join card</label>
+                        <button type="submit" class="small primary">Save</button>
+                    </form>
+                    <p class="note">A card beside the stats inviting signed-in players to your Discord. The footer icon stays either way.</p>
+                </div>
+            }
             <div class="details-links">
                 <form method="post" asp-page-handler="RemoveLink">
                     <input type="hidden" name="index" value="@i">
@@ -264,7 +285,7 @@
     <label>Label<input type="text" name="label" maxlength="24" required placeholder="Discord"></label>
     <label>Address<input type="url" name="url" maxlength="300" required placeholder="https://discord.gg/..."></label>
     <label>Icon<select name="icon">@foreach (string icon in LinkEntry.Icons) { <option value="@icon">@(char.ToUpperInvariant(icon[0]) + icon[1..])</option> }</select></label>
-    <button type="submit" class="primary">Add link</button>
+    <button type="submit" class="primary">Add</button>
 </form>
 
 @* The status widget and the JSON, for the community's website or a Discord bot *@
@@ -276,10 +297,12 @@
     var own = Model.Data.Pages.GetValueOrDefault(entry.Id) ?? new PageName();
     bool off = entry.Feature != null && !Model.FeatureOn(entry.Feature);
     bool header = SitePages.InHeader(Model.Data, entry), footer = SitePages.InFooter(Model.Data, entry);
-    string places = header && footer ? "header and footer" : header ? "header" : footer ? "footer" : "not linked";
-    if (own.NewTab) places += " · new tab";
+    @* Where it's linked as small tags by the name (or why it isn't shown), its address under it in the code font *@
+    var tags = off ? new[] { "Off in Features" } : !SitePages.On(Model.Data, entry) ? new[] { "Hidden: empty" }
+        : new[] { header ? "Header" : null, footer ? "Footer" : null, !header && !footer ? "Not linked" : null, own.NewTab ? "New tab" : null }.OfType<string>().ToArray();
     <div class="row">
-        <span class="label">@(own.Label.Length > 0 ? own.Label : entry.Label) <small>@SitePages.Href(Model.Data, entry.Id)@(own.Label.Length > 0 && own.Label != entry.Label ? $" · {entry.Label}" : "") · @(off ? "off in Features" : !SitePages.On(Model.Data, entry) ? "empty, so hidden" : places)</small></span>
+        <span class="label"><span class="page-name">@(own.Label.Length > 0 ? own.Label : entry.Label)@foreach (string tag in tags) { <span class="role-tag page-tag">@tag</span> }</span>
+            <small><code class="page-path">@SitePages.Href(Model.Data, entry.Id)</code>@if (own.Label.Length > 0 && own.Label != entry.Label) { <span class="page-was">@entry.Label</span> }</small></span>
         @if (SitePages.On(Model.Data, entry)) { <a class="button plugin-act" href="@SitePages.Href(Model.Data, entry.Id)" target="_blank" rel="noopener" title="Open in a new tab" aria-label="Open @entry.Label in a new tab"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg></a> }
         <button type="button" class="plugin-act" data-dlg="page-dlg-@entry.Id" title="Edit" aria-label="Edit @entry.Label"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
         <dialog class="dlg details-dlg ticket-dlg page-dlg" id="page-dlg-@entry.Id" aria-labelledby="page-dlg-@entry.Id-title">
@@ -346,7 +369,7 @@
 {
     var item = Model.Data.MenuLinks[m];
     <div class="row">
-        <span class="label">@item.Label <small>@item.Url@(item.NewTab ? " · new tab" : "")@(!SitePages.Offered(Model.Data, item.Url) ? " · that page is off, so hidden" : SitePages.Doubled(Model.Data, item.Url) ? " · already in the header, so hidden" : "")</small></span>
+        <span class="label"><span class="page-name">@item.Label@if (item.NewTab) { <span class="role-tag page-tag">New tab</span> }@if (!SitePages.Offered(Model.Data, item.Url)) { <span class="role-tag page-tag">Hidden: page off</span> } else if (SitePages.Doubled(Model.Data, item.Url)) { <span class="role-tag page-tag">Hidden: already in the header</span> }</span><small><code class="page-path">@item.Url</code></small></span>
         <button type="button" class="plugin-act" data-dlg="menu-dlg-@m" title="Edit" aria-label="Edit"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
         <dialog class="dlg details-dlg ticket-dlg" id="menu-dlg-@m" aria-labelledby="menu-dlg-@m-title">
             <div class="dlg-head details-head"><span id="menu-dlg-@m-title">@item.Label</span></div>
@@ -376,7 +399,7 @@
         <label>Address<input type="text" name="url" maxlength="300" required placeholder="https://skins.example.gg" spellcheck="false"></label>
         <label>Icon<select name="icon">@foreach (string ic in MenuLink.Icons) { <option value="@ic">@(char.ToUpperInvariant(ic[0]) + ic[1..])</option> }</select></label>
         <label class="check"><input type="checkbox" name="newTab" value="true" checked> Open in a new tab</label>
-        <button type="submit" class="primary">Add link</button>
+        <button type="submit" class="primary">Add</button>
     </form>
 }
 <div class="group-title">Menu name</div>
@@ -418,7 +441,7 @@
 @* Features: the panel's own pages and parts; off hides them everywhere *@
 </section>
 <section class="pane" data-pane="integrations"><div class="pane-head"><span class="crumb">Site</span><h2>Features</h2></div>
-<p class="note">Turn off what you don't use: its pages and buttons disappear, and its data is kept.</p>
+<p class="note">Turn off what you don't use. Its pages and buttons disappear, and its data is kept.</p>
 <form method="post" asp-page-handler="Integrations" class="site-form">
     <div class="site-grid">
         @foreach (var (id, label, what) in Features.All)
@@ -435,7 +458,8 @@
 @foreach (AdminEntry admin in Model.Data.Admins.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase))
 {
     <div class="row">
-        <span class="label">@admin.Name <small><a href="/players/@admin.SteamId">@admin.SteamId</a> · @(admin.Servers.Count == 0 ? "every server" : string.Join(", ", admin.Servers))</small></span>
+        <span class="label"><span class="page-name">@admin.Name@if (admin.Servers.Count == 0) { <span class="role-tag page-tag">Every server</span> } else { foreach (string sv in admin.Servers) { <span class="role-tag page-tag">@sv</span> } }</span>
+            <small><a class="page-path" href="/players/@admin.SteamId">@admin.SteamId</a></small></span>
         @if (admin.SteamId == Model.Admin.SteamId)
         {
             <span class="state on">You</span>
@@ -453,12 +477,23 @@
     <label>SteamID64<input type="text" name="steamId" inputmode="numeric" pattern="7656119[0-9]{10}" maxlength="17" required placeholder="7656119..."></label>
     <label>Name<input type="text" name="name" maxlength="40" required></label>
     <label>Servers<input type="text" name="servers" maxlength="200" placeholder="Empty: every server"></label>
-    <button type="submit" class="primary">Add panel admin</button>
+    <button type="submit" class="primary">Add</button>
 </form>
 
 @{ int outdated = Model.Data.Servers.Count(s => AgentVersion.Problem(Model.Find(s.Name)) != null); }
 </section>
 <section class="pane" data-pane="servers"><div class="pane-head"><span class="crumb">Servers</span><h2>Servers</h2></div>
+@{
+    // The versions most servers run, said once; a row names its own only when it differs
+    static string Ver(string v) => v.Split('+')[0];
+    var hellos = Model.Data.Servers.Select(x => Model.Find(x.Name)?.Connection?.Hello).Where(h => h != null).Select(h => h!).ToList();
+    string? usualGmm = hellos.GroupBy(h => Ver(h.GmmVersion)).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key;
+    string? usualCss = hellos.Where(h => h.CssVersion.Length > 0).GroupBy(h => Ver(h.CssVersion)).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key;
+}
+@if (usualGmm != null)
+{
+    <p class="meta pane-about"><span>GameModeManager @usualGmm</span>@if (usualCss != null) { <span>CounterStrikeSharp @usualCss</span> }</p>
+}
 @if (outdated > 0)
 {
     <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@outdated server@(outdated == 1 ? " runs" : "s run") an older GameModeManager than this panel expects (@AgentVersion.Expected). See below.</span></div>
@@ -470,7 +505,7 @@
     <div class="row">
         @* The status dot with the name (as on the server tabs); everything else is in its Settings pop-up *@
         <span class="label"><span class="ind @(view?.Online == true ? "ok" : "bad")" title="@(view?.Online == true ? "Online" : "Offline")">@GmmPanel.Data.ServerNames.Label(server.Name)</span>
-            <small>@(server.DisplayName.Length > 0 ? $"ID {server.Name} · " : "")@(view?.Connection?.Hello is { } hello ? $"GameModeManager {hello.GmmVersion}" : view?.Online == true ? "Online" : "Not connected yet")</small>
+            <small class="meta">@if (view?.Connection?.Hello is { } hello) { @if (Ver(hello.GmmVersion) != usualGmm) { <span class="ver-odd">GameModeManager @Ver(hello.GmmVersion)</span> }@if (hello.CssVersion.Length > 0 && Ver(hello.CssVersion) != usualCss) { <span class="ver-odd">CounterStrikeSharp @Ver(hello.CssVersion)</span> } } else { <span>@(view?.Online == true ? "Online" : "Not connected yet")</span> }@if (server.DisplayName.Length > 0) { <span class="role-tag page-tag server-id">ID @server.Name</span> }</small>
             @if (versionProblem != null) { <small class="version-warn">@versionProblem</small> }</span>
         <button type="button" class="plugin-act" data-dlg="gmm-@server.Name" title="Settings" aria-label="Settings for @server.Name"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></button>
         <dialog class="dlg details-dlg ticket-dlg" id="gmm-@server.Name" aria-labelledby="gmm-@server.Name-title">
@@ -505,7 +540,7 @@
     <input type="hidden" name="add" value="true">
     <label>New server <small>Its display name, like Deathmatch #2</small><input type="text" name="label" maxlength="@GmmPanel.Data.ServerNames.MaxLabel" required placeholder="Deathmatch #2"></label>
     <label>ID <small>Optional. Can't be changed later</small><input type="text" name="server" maxlength="40" pattern="[A-Za-z0-9_\-]+" placeholder="Deathmatch-2"></label>
-    <button type="submit" class="primary">Add server</button>
+    <button type="submit" class="primary">Add</button>
 </form>
 <p class="note">The <a href="/setup">setup page</a> walks through adding a server, with the GameModeManager settings to paste.</p>
 <div class="group-title">Agent address</div>
@@ -532,7 +567,7 @@
             </select>
         </div>
     }
-    <button type="submit" class="primary">Save permissions</button>
+    <button type="submit" class="primary">Save</button>
 </form>
 
 </section>
@@ -548,13 +583,13 @@
         <button type="submit" class="primary">Save</button>
         @if (discord.Url.Length > 0)
         {
-            <button type="submit" name="test" value="1">Save and send a test</button>
+            <button type="submit" name="test" value="1" title="Saves, then sends a test message">Send test</button>
             <button type="submit" name="remove" value="1" class="danger">Turn off</button>
         }
     </div>
 </form>
 
-@* How long the panel keeps its own records, and what they take now. A cleanup runs every 6 hours; "Save and clean up now"
+@* How long the panel keeps its own records, and what they take now. A cleanup runs every 6 hours; "Clean up now"
    runs it at once. Plugins' own data (bans, ranks ...) is theirs, not the panel's. *@
 </section>
 <section class="pane" data-pane="retention"><div class="pane-head"><span class="crumb">Data</span><h2>Retention</h2></div>
@@ -576,13 +611,13 @@
             ("logs", "The panel's log files", "data/logs, one file a day", keep.LogDays, "logs")
         })
         {
-            <label>@label <small>@help@(path.Length > 0 ? $" · {Size(Model.SizeOf(path))} now" : "")</small>
+            <label><span class="page-name">@label@if (path.Length > 0) { <span class="role-tag page-tag">@Size(Model.SizeOf(path)) now</span> }</span> <small>@help</small>
                 <select name="@field">@foreach (int d in Retention.Choices) { <option value="@d" selected="@(d == value)">@Days(d)</option> }</select></label>
         }
     </div>
     <div class="buttons">
         <button type="submit" class="primary">Save</button>
-        <button type="submit" name="clean" value="1" class="danger" data-confirm="Records older than these are deleted now. This can't be undone." data-confirm-title="Clean up now?" data-confirm-yes="Clean up" data-confirm-danger="true">Save and clean up now</button>
+        <button type="submit" name="clean" value="1" class="danger" title="Saves, then deletes older records now" data-confirm="These settings are saved, and records older than them are deleted now. This can't be undone." data-confirm-title="Clean up now?" data-confirm-yes="Clean up" data-confirm-danger="true">Clean up now</button>
     </div>
 </form>
 
@@ -595,7 +630,7 @@
     <label class="check"><input type="checkbox" name="history" value="true" checked> Player history and chat</label>
     <label class="check"><input type="checkbox" name="media" value="true" checked> Logo, pictures and backgrounds</label>
     <label class="check"><input type="checkbox" name="secrets" value="true"> Discord webhook</label>
-    <button type="submit" class="primary">Download a backup</button>
+    <button type="submit" class="primary">Download backup</button>
 </form>
 @* Restore: a labelled picker like the other uploads, the button beside it at the same height *@
 <form method="post" asp-page-handler="Restore" enctype="multipart/form-data" class="site-form restore-form" data-no-guard>

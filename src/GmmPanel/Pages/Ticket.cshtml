@@ -43,7 +43,7 @@
             <form class="claim-row" hx-post="@self?handler=Claim" hx-target="#toasts" hx-swap="beforeend">
                 @if (t.ClaimedBySteamId.Length > 0)
                 {
-                    <span class="ind warn">@(mine ? T("You're looking at it") : F("{0} is looking at it", t.ClaimedBy)) · @Format.Ago(t.ClaimedAt)</span>
+                    <span class="ind warn meta"><span>@(mine ? T("You're looking at it") : F("{0} is looking at it", t.ClaimedBy))</span><span class="muted">@Format.Ago(t.ClaimedAt)</span></span>
                 }
                 @if (!taken)
                 {
@@ -124,7 +124,7 @@
                         <label class="check wide"><input type="checkbox" name="others" value="true" checked> @(more == 1 ? F("Also close the other open report on {0}", target) : F("Also close the other {0} open reports on {1}", more, target))</label>
                     }
                 </div>
-                <div class="buttons"><button type="submit" class="danger" data-confirm="@target (@t.TargetSteamId)." data-confirm-title="@T("Do it?")" data-confirm-yes="@T("Do it")" data-confirm-danger="true" data-act-from="pick">@T("Do it")</button></div>
+                <div class="buttons"><button type="submit" class="danger" data-confirm="@target (@t.TargetSteamId)." data-confirm-title="@T("Confirm?")" data-confirm-yes="@T("Confirm")" data-confirm-danger="true" data-act-from="pick">@T("Confirm")</button></div>
             </form>
             @if (Model.Report && Model.Acts.Count == 0)
             {
@@ -154,7 +154,7 @@
         @* Their other reports: repeat players stand out, and nobody answers the same thing twice *@
         <section>
             @{ int openOthers = Model.Others.Count(o => o.Status == "OPEN"); }
-            <div class="group-title">@F("Other reports on {0}", target) <small>@(Model.Others.Count == 0 ? T("none") : F("{0} · {1} open", Model.Others.Count, openOthers))</small></div>
+            <div class="group-title">@F("Other reports on {0}", target) <small class="meta">@if (Model.Others.Count == 0) { <span>@T("none")</span> } else { <span>@Model.Others.Count</span><span>@F("{0} open", openOthers)</span> }</small></div>
             @if (Model.Others.Count == 0)
             {
                 <div class="empty">@T("This is the only one.")</div>
@@ -166,7 +166,7 @@
                     {
                         <a class="other-report" href="/tickets/@o.Id">
                             <span class="ind @(o.Status == "OPEN" ? "warn" : "off")">@T(o.Status == "OPEN" ? "Open" : "Closed")</span>
-                            <span class="other-text">@(o.Reason.Length > 0 ? T(Tickets.ReasonLabel(o.Reason)) + " · " : "")@o.Text</span>
+                            <span class="other-text meta">@if (o.Reason.Length > 0) { <b>@T(Tickets.ReasonLabel(o.Reason))</b> }<span>@o.Text</span></span>
                             <span class="time" title="@Format.Time(o.Created)">@Format.Ago(o.Created)</span>
                         </a>
                     }

@@ -19,7 +19,7 @@ else
 {
     <partial name="_Rows" model="data" />
     <div class="pager">
-        <span>@F("{0} in all · page {1} of {2}", data.Total.ToString("N0"), data.Page, pages)</span>
+        <span class="meta pager-count"><span>@F("{0} in all", data.Total.ToString("N0"))</span>@if (pages > 1) { <span>@F("Page {0} of {1}", data.Page.ToString("N0"), pages.ToString("N0"))</span> }</span>
         <button type="button" class="small" @(data.Page > 1 ? "" : "disabled") hx-get="@Model.Path?handler=List&amp;show=@Model.Current.Id&amp;p=@(data.Page - 1)&amp;q=@Uri.EscapeDataString(Model.Search ?? "")" hx-target="#public-list" hx-swap="innerHTML">@T("Previous")</button>
         <button type="button" class="small" @(data.Page < pages ? "" : "disabled") hx-get="@Model.Path?handler=List&amp;show=@Model.Current.Id&amp;p=@(data.Page + 1)&amp;q=@Uri.EscapeDataString(Model.Search ?? "")" hx-target="#public-list" hx-swap="innerHTML">@T("Next")</button>
     </div>

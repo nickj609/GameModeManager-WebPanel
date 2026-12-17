@@ -250,10 +250,10 @@ else
     </div>
     @* One page: just the count (buttons that can't be used are noise); more: Previous and Next *@
     <div class="pager">
-        <span>@data.Total.ToString("N0") in all@(pages > 1 ? $" · page {data.Page} of {pages}" : "")</span>
         @* The whole list as shown, to keep outside the panel (up to 2,000 rows) *@
         @{ string exportUrl = PageUrl(1).Replace("handler=List", "handler=Export"); }
         <span class="list-export">Export <a href="@exportUrl&amp;format=csv" download>CSV</a> <a href="@exportUrl&amp;format=json" download>JSON</a></span>
+        <span class="meta pager-count"><span>@data.Total.ToString("N0") in all</span>@if (pages > 1) { <span>Page @data.Page.ToString("N0") of @pages.ToString("N0")</span> }</span>
         @if (pages > 1)
         {
             <button type="button" class="small" @(data.Page > 1 ? "" : "disabled") hx-get="@PageUrl(data.Page - 1)" hx-target="closest [data-list]" hx-swap="innerHTML">Previous</button>

@@ -24,7 +24,7 @@
         }
         else if (s.Data == null)
         {
-            <p class="note">@Label(server)'s GameModeManager is too old for this panel: update it.</p>
+            <p class="note">@Label(server)'s GameModeManager is too old for this panel. Update it to see these lists.</p>
         }
         <div class="manage one">
             <div class="panes">
@@ -39,7 +39,21 @@
                             </nav>
                         }
                         @* The server's own lists say whose database they read (the panel's own lists cover every server) *@
-                        <div class="pane-head"><h1>@T(tab.Label)</h1><span class="crumb">@(found?.Source.Name ?? Label(server))@(found is { } src && !tab.Everywhere ? $" · {Label(server)}" : "")</span></div>
+                        <div class="pane-head"><h1>@T(tab.Label)</h1><span class="crumb">@T(tab.Everywhere ? "All servers" : "This server")</span></div>
+                        @{ string? about = tab.Id switch {
+                            "bans" => "Ban a player, or lift a ban.",
+                            "mutes" => "Mute voice or gag chat, or lift either.",
+                            "warns" => "Warn a player. Warnings stay on their record.",
+                            "appeals" => "Players asking to lift a ban, mute or gag.",
+                            "reports" => "Players reporting other players.",
+                            "live" => "Who's on the servers right now.",
+                            "chat" => "What players said in chat.",
+                            "seen" => "Everyone who has played, with when and where.",
+                            "vips" => "Who has VIP, and until when.",
+                            "admins" => "Who has admin rights here, with their flags.",
+                            "groups" => "Named sets of flags to give admins.",
+                            _ => null }; }
+                        @if (about != null) { <p class="note">@about</p> }
                         @if (found is not { } f || f.List == null)
                         {
                             <div class="empty">@(found is { } nf && !nf.Source.Available ? nf.Source.Reason ?? $"{nf.Source.Name}'s data can't be read." : !Model.View.Online ? $"{Label(server)} isn't connected: this list comes back when it is." : tab.Empty)</div>

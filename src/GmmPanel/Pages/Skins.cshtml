@@ -19,7 +19,7 @@
         </nav>
     }
 </div>
-@if (picked == null && SitePages.About("skins") is { Length: > 0 } about) { <p class="page-about">@about</p> }
+@if (picked == null && SitePages.About("skins", T("Pick the weapon skins, knives and gloves you have on our servers.")) is { Length: > 0 } about) { <p class="page-about">@about</p> }
 @if (Model.Sent != null) { <div class="banner ok" role="status"><svg class="ic" aria-hidden="true"><use href="#i-ok"/></svg><span>@Model.Sent</span></div> }
 @if (Model.Problem != null) { <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T(Model.Problem)</span></div> }
 @if (!Model.Offered)
@@ -55,7 +55,7 @@ else if (picked == null)
         <select class="skin-group-pick" data-go aria-label="@T("Loadouts")">
             @foreach (var (id, name, used) in new[] { ((string?)null, T("Current"), false) }.Concat(Model.Saved.Select(l => ((string?)l.Id, l.Name, l == using_))))
             {
-                <option value="@($"/skins?team={Model.Side}&group={SkinsModel.Loadout}{(id != null ? $"&set={id}" : null)}")" selected="@(id == open?.Id)">@name@(used ? $" · {T("In use")}" : "")</option>
+                <option value="@($"/skins?team={Model.Side}&group={SkinsModel.Loadout}{(id != null ? $"&set={id}" : null)}")" selected="@(id == open?.Id)">@name@(used ? $" ({T("In use")})" : "")</option>
             }
         </select>
         @if (Model.OnProfile) { <p class="note">@T("Saved loadouts show on your public profile.") <a href="/u/@Model.Admin.SteamId#loadouts">@T("Open")</a></p> }
@@ -243,7 +243,7 @@ else
             <div class="extra-grid scroll" id="extra-grid" data-failed="@T("Couldn't load the list. Try again.")"></div>
             <div class="details-links dlg-actions">
                 <button type="button" class="small" id="extra-remove">@T("Remove")</button>
-                <button type="button" class="small" id="extra-all">@T("Use in every slot")</button>
+                <button type="button" class="small" id="extra-all">@T("Use everywhere")</button>
                 <button type="button" class="small primary" id="extra-done">@T("Done")</button>
             </div>
         </dialog>

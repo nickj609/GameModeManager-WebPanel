@@ -10,11 +10,11 @@
     <partial name="_MapSquare" model="@((s == null ? null : MapArt.UrlFor(s.Map.Name), s?.Map.Label))" />
     <div class="server-what">
         <b class="server-name"><span class="ind @(view.Online ? "ok" : "bad")" title="@T(view.Online ? "Online" : "Offline")">@Label(view.Name)</span></b>
-        @if (!view.Online) { <small>@T("Offline")@(view.OfflineSince is { } off ? $" · {Format.Ago(off)}" : "")</small> }
+        @if (!view.Online) { <small class="meta"><span>@T("Offline")</span>@if (view.OfflineSince is { } off) { <span>@Format.Ago(off)</span> }</small> }
         else if (s != null)
         {
             @* The mode only when the server isn't named after it *@
-            <small>@(s.Mode.Label == Label(view.Name) ? "" : s.Mode.Label + " · ")<b>@s.Map.Label</b>@if (s.NextMap != null) { <span class="card-next"> · @F("next {0}", s.NextMap)</span> }</small>
+            <small class="meta">@if (s.Mode.Label != Label(view.Name)) { <span>@s.Mode.Label</span> }<b>@s.Map.Label</b>@if (s.NextMap != null) { <span class="card-next">@F("next {0}", s.NextMap)</span> }</small>
             @if (s.Rounds.Pause is "Paused" or "Pending" || (s.Warmup.Running && s.Players > 0) || s.VoteInProgress)
             {
                 <div class="server-state">

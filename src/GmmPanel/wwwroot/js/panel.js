@@ -358,7 +358,7 @@
             showTab(item.dataset.tab);
         }
         // The sidebar's server list and the header's menus close on a click anywhere else
-        ["switcher", "account", "nav-menu", "loadout-more"].forEach(function (id) {
+        ["switcher", "account", "nav-menu", "loadout-more", "credits-menu"].forEach(function (id) {
             var menu = document.getElementById(id);
             if (menu && menu.open && !event.target.closest("#" + id)) menu.open = false;
         });
@@ -366,7 +366,7 @@
 
     document.addEventListener("keydown", function (event) {
         if (event.key !== "Escape") return;
-        ["switcher", "account", "nav-menu", "loadout-more"].forEach(function (id) {
+        ["switcher", "account", "nav-menu", "loadout-more", "credits-menu"].forEach(function (id) {
             var menu = document.getElementById(id);
             if (menu && menu.open) menu.open = false;
         });
@@ -417,7 +417,10 @@
             drawer.showModal();
             open.setAttribute("aria-expanded", "true");
             var on = drawer.querySelector(".drawer-link.on") || drawer.querySelector(".drawer-link");
-            if (on) on.focus({ focusVisible: false });
+            // Focus on the page you're on (for the keyboard), but the menu opens at its top: no jump down to it
+            if (on) on.focus({ focusVisible: false, preventScroll: true });
+            var list = drawer.querySelector(".drawer-body");
+            if (list) list.scrollTop = 0;
         });
         drawer.addEventListener("close", function () { open.setAttribute("aria-expanded", "false"); open.focus(); });
         // A section of this page opens behind the menu: shut it
@@ -1060,7 +1063,7 @@
         show();
     })();
 
-    // Site settings, Appearance: the colours, pattern and darkness show as they're picked. The surfaces are the dark theme's
+    // Site settings, Appearance: the colours, pattern, darkness, logo size and font show as they're picked. The surfaces are the dark theme's
     (function () {
         var scene = document.getElementById("look-scene");
         var form = scene && scene.closest("form");
@@ -1074,10 +1077,24 @@
             scene.style.setProperty("--dim", String(form.elements.dim.value / 100));
             scene.style.setProperty("--radius", form.elements.radius.value + "px");
             scene.style.setProperty("--accent", colour("accent"));
+            // The header itself: its logo at the size picked, and the titles in the font picked (only on this page until saved)
+            var root = document.documentElement.style;
+            if (form.elements.logoHeight) root.setProperty("--logo-h", form.elements.logoHeight.value + "px");
+            if (form.elements.font) {
+                var barlow = '"Barlow", "Segoe UI", system-ui, sans-serif', device = 'system-ui, "Segoe UI", Roboto, sans-serif';
+                var fonts = {
+                    condensed: [barlow, '"Barlow Condensed", "Barlow", "Segoe UI", sans-serif'],
+                    barlow: [barlow, barlow],
+                    system: [device, device],
+                    rounded: [barlow, 'ui-rounded, "SF Pro Rounded", "Nunito", "Barlow", system-ui, sans-serif']
+                }[form.elements.font.value] || [barlow, '"Barlow Condensed", "Barlow", "Segoe UI", sans-serif'];
+                root.setProperty("--font", fonts[0]);
+                root.setProperty("--font-title", fonts[1]);
+            }
             if (dark) {
                 // Either one left empty follows the other
-                scene.style.setProperty("--page-panel", picked("panel") || picked("solid") || "#17171a");
-                document.documentElement.style.setProperty("--page-solid", picked("solid") || picked("panel") || "#17171a");
+                scene.style.setProperty("--page-panel", colour("surface"));
+                document.documentElement.style.setProperty("--page-solid", colour("surface"));
             } else {
                 scene.style.removeProperty("--page-panel");
                 document.documentElement.style.removeProperty("--page-solid");

@@ -105,24 +105,38 @@ public sealed class SiteTheme
         css.Append($"\t--frame-alpha: {(pageOpacity / 100.0).ToString("0.00", CultureInfo.InvariantCulture)};\n");
         if (pageOpacity == 100)
             css.Append("\t--frame-blur: none;\n");
-        // The surfaces are for the dark look only: light mode keeps its own palette (site.css), so its dark text stays readable
+        // Titles' font: the bundled Barlow, or the device's own font for titles and text alike
+        css.Append(SiteLook.FontOf(look.Font) switch
+        {
+            "barlow" => "\t--font-title: \"Barlow\", \"Segoe UI\", system-ui, sans-serif;\n",
+            "system" => "\t--font: system-ui, \"Segoe UI\", Roboto, sans-serif;\n\t--font-title: system-ui, \"Segoe UI\", Roboto, sans-serif;\n",
+            "rounded" => "\t--font-title: ui-rounded, \"SF Pro Rounded\", \"Nunito\", \"Barlow\", system-ui, sans-serif;\n",
+            _ => ""
+        });
+        int logo = look.LogoSize;
+        if (logo != 31)
+            css.Append($"\t--logo-h: {logo}px;\n");
+        // The surface is the dark look's colour; the light look keeps its own pale greys with a faint tint of it (its dark text
+        // stays readable), so a site's colour shows in both
+        string surface = Use("surface", look.SurfaceColour) ? look.SurfaceColour : "";
         css.Append("}\n:root[data-theme=\"light\"] {\n" + Shades(accent, SiteLook.LightSurface, false, 0.30, 0.18));
         if (Use("barslight", look.BarsLight))
             css.Append($"\t--bar: {look.BarsLight};\n");
+        if (surface.Length > 0)
+        {
+            string panelTint = SiteLook.Tint("#f6f7fa", surface, 0.6), popTint = SiteLook.Tint("#f0f1f5", surface, 0.6);
+            css.Append($"\t--page-solid: {SiteLook.Tint("#fbfbfd", surface, 0.4)};\n\t--page-panel: {panelTint};\n"
+                + $"\t--pop-top: {popTint}fa;\n\t--pop-low: {popTint}fa;\n\t--menu-card: {popTint};\n\t--notify: {popTint};\n");
+        }
         css.Append("}\n:root:not([data-theme=\"light\"]) {\n" + Shades(accent, SiteLook.DarkSurface, true, 0.32, 0.12));
         if (Use("bars", look.Bars))
             css.Append($"\t--bar: rgb({Rgb(look.Bars)});\n");
-        if (Use("panel", look.Panel))
-            css.Append($"\t--page-panel: {look.Panel};\n"
-                // Menus, the drawer, toasts and dialogs: nearly solid, so the colour is toned down towards a neutral dark grey
-                // to look like the see-through body does over the dark backdrop (a solid navy reads far bluer than the panel)
-                + $"\t--pop-top: rgb({Toned(look.Panel, 22, 0.55)} / 0.97);\n\t--pop-low: rgb({Toned(look.Panel, 11, 0.55)} / 0.98);\n");
-        // Pages without a background: their own colour, else the panel's, which they had before the two were set apart
-        string solid = Use("solid", look.Solid) ? look.Solid : Use("panel", look.Panel) ? look.Panel : "";
-        if (solid.Length > 0)
-            css.Append($"\t--page-solid: {solid};\n");
-        if (Use("notify", look.Notify))
-            css.Append($"\t--notify: {look.Notify};\n");   // Pop-ups: the toasts and the bell's list
+        if (surface.Length > 0)
+            css.Append($"\t--page-panel: {surface};\n\t--page-solid: {surface};\n"
+                // Menus, the drawer, toasts, the bell and dialogs: nearly solid, so the colour is toned down towards a neutral
+                // dark grey to look like the see-through body does over the dark backdrop (a solid navy reads far bluer)
+                + $"\t--pop-top: rgb({Toned(surface, 22, 0.55)} / 0.97);\n\t--pop-low: rgb({Toned(surface, 11, 0.55)} / 0.98);\n"
+                + $"\t--notify: rgb({Toned(surface, 16, 0.55)});\n");
         if (Use("page", look.Page))
             css.Append($"\t--bg-top: {look.Page};\n");
         css.Append("}\n");
