@@ -488,16 +488,9 @@
                     @if (Allowed("matchzy"))
                     {
                     <section class="pane" data-pane="matchzy">
-                        <div class="pane-head"><h1>@T("MatchZy")</h1></div>
+                        @* The match state beside the title, in words, as Maps shows the map *@
+                        <div class="pane-head"><h1>@T("MatchZy")</h1><span class="crumb meta"><span>@(mz.Live ? "Match live" : mz.Practice ? "Practice" : mz.Veto ? "Veto" : mz.ReadyUp ? "Waiting for ready" : "No match")</span>@if (mz.Paused) { <span>Paused</span> }</span></div>
                         <p class="note">Run a match or a practice with MatchZy.</p>
-                        <div class="ind-row">
-                            @if (mz.Live) { <span class="ind ok">Match live</span> }
-                            else if (mz.Practice) { <span class="ind warn">Practice</span> }
-                            else if (mz.Veto) { <span class="ind warn">Veto</span> }
-                            else if (mz.ReadyUp) { <span class="ind warn">Waiting for ready</span> }
-                            else { <span class="ind off">No match</span> }
-                            @if (mz.Paused) { <span class="ind bad">Paused</span> }
-                        </div>
                         <div class="group-title">Match</div>
                         <div class="row">
                             <span class="label">Start the match <small>Starts without waiting for everyone to ready</small></span>
