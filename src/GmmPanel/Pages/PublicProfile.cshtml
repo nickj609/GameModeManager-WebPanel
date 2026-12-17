@@ -83,7 +83,8 @@
 @if (!Model.Hidden && (time || ranked) && !(r == null && Model.Rank == null && Model.Saved.Count == 0))
 {
     <div class="me-settings profile-stats">
-        <div class="public-label">@T("Stats") @if ((time && Model.HiddenPart("playtime")) || (ranked && Model.HiddenPart("ranks"))) { <span class="only-you"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>@T("Only you see this")</span> }</div>
+        @* No heading, so this side is as tall as the name's; the label only says when others can't see it *@
+        @if ((time && Model.HiddenPart("playtime")) || (ranked && Model.HiddenPart("ranks"))) { <div class="public-label">@T("Stats") <span class="only-you"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>@T("Only you see this")</span></div> }
     <div class="stat-tiles me-tiles">
         @if (time)
         {

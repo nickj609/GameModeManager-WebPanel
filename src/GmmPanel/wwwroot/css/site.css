@@ -3108,3 +3108,4 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .role-tag.applies.restart { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--warn-text); }
 .row .label small.meta:has(> .applies) { margin-top: 4px; }   /* The tag's box needs more room than text: 4px under the title, 16px to the row's bottom */
 .row:has(.label .applies) { padding-top: 12px; padding-bottom: 16px; }   /* The title line has room above its letters, so less padding there evens it out to the eye */
+@media (min-width: 861px) { .profile-stats .me-tiles { flex-wrap: nowrap; margin: 0; } .profile-stats .me-tiles > .points-tile { flex: 0 0 240px; } .profile-stats .me-tiles > .stat-tile { flex-shrink: 0; } }   /* Public profile: Points, Played and This week in one row, no taller than the name beside them */
