@@ -53,7 +53,7 @@
 	--bright: #fff;             /* Names, the picked page, hovered text: the brightest text there is */
 	--muted: #9a9a9e;
 	--soft: #c8c8cc;
-	--warm: #d8cfc2;
+	--warm: #c9ccd3;            /* Page descriptions and notes: a cool light grey, as the light theme's (the name is older than that) */
 	--code: #00000047;          /* Code boxes: a light dark tint, never black */
 	--code-text: #e2e2e6;
 	--sticky: var(--page-panel);   /* Row buttons pinned over a sideways table: the colour of what they sit on */
