@@ -15,17 +15,20 @@
 @if (Model.Earn is { } earn)
 {
     string per = earn.Every == 60 ? T("per minute") : F("every {0} s", earn.Every);
+    @* A strip of the panel's stat tiles: the amount large, what it's per above it (as the other pages' stats) *@
     <div class="store-earn">
-        <span class="earn-title"><svg class="ic coin" aria-hidden="true"><use href="#i-coin"/></svg>@T("Earn credits")</span>
-        @if (earn.Active > 0) { <span class="earn-way"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg><b>+@Amount(earn.Active)</b><small>@per</small></span> }
-        @if (earn.Kill > 0) { <span class="earn-way"><svg class="ic" aria-hidden="true"><use href="#i-crosshair"/></svg><b>+@Amount(earn.Kill)</b><small>@T("per kill")</small></span> }
-        @if (earn.Missions != null) { <span class="earn-way"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><b>+@earn.Missions</b><small>@T("per mission")</small></span> }
-        @if (earn.Vip is { } vipGets && earn.Active > 0)
-        {
-            string vipText = earn.Every == 60 ? T("per minute for VIPs") : F("every {0} s for VIPs", earn.Every);
-            if (Model.VipPage) { <a class="earn-way vip" href="/vip"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg><b>+@Amount(vipGets)</b><small>@vipText</small></a> }
-            else { <span class="earn-way vip"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg><b>+@Amount(vipGets)</b><small>@vipText</small></span> }
-        }
+        <div class="earn-title"><svg class="ic coin" aria-hidden="true"><use href="#i-coin"/></svg>@T("Earn credits")</div>
+        <div class="stat-tiles earn-tiles">
+            @if (earn.Active > 0) { <div class="stat-tile"><small>@per</small><b>+@Amount(earn.Active)</b></div> }
+            @if (earn.Kill > 0) { <div class="stat-tile"><small>@T("per kill")</small><b>+@Amount(earn.Kill)</b></div> }
+            @if (earn.Missions != null) { <div class="stat-tile"><small>@T("per mission")</small><b>+@earn.Missions</b></div> }
+            @if (earn.Vip is { } vipGets && earn.Active > 0)
+            {
+                string vipText = earn.Every == 60 ? T("per minute for VIPs") : F("every {0} s for VIPs", earn.Every);
+                if (Model.VipPage) { <a class="stat-tile earn-vip" href="/vip"><small>@vipText</small><b>+@Amount(vipGets)</b></a> }
+                else { <div class="stat-tile earn-vip"><small>@vipText</small><b>+@Amount(vipGets)</b></div> }
+            }
+        </div>
     </div>
 }
 @if (Model.Sent != null) { <div class="banner ok" role="status"><svg class="ic" aria-hidden="true"><use href="#i-ok"/></svg><span>@T(Model.Sent)</span></div> }
