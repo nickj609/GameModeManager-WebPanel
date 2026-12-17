@@ -3107,4 +3107,4 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .role-tag.applies.round { background: color-mix(in srgb, var(--accent) 24%, transparent); color: var(--accent-text); }
 .role-tag.applies.restart { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--warn-text); }
 .row .label small.meta:has(> .applies) { margin-top: 4px; }   /* The tag's box needs more room than text: 4px under the title, 16px to the row's bottom */
-.row:has(.label .applies) { padding-top: 14px; padding-bottom: 14px; }
+.row:has(.label .applies) { padding-top: 12px; padding-bottom: 16px; }   /* The title line has room above its letters, so less padding there evens it out to the eye */
