@@ -85,7 +85,6 @@
   "Nothing to show yet.": "Поки нічого показати.",
   "Nothing matches \"{0}\".": "Нічого не знайдено за \"{0}\".",
   "Nothing here.": "Тут нічого немає.",
-  "{0} in all · page {1} of {2}": "Усього {0} · сторінка {1} з {2}",
   "Previous": "Назад",
   "Next": "Далі",
   "Reason": "Причина",
@@ -397,7 +396,6 @@
   "{0} open reports on them": "Відкритих скарг на гравця: {0}",
   "{0} was on when it was sent": "{0} був на сервері під час надсилання",
   "{0} wasn't on when it was sent": "{0} не було на сервері під час надсилання",
-  "{0} · {1} open": "{0} · відкритих: {1}",
   "Sent {0}": "Надіслано {0}",
   "Awaiting answer": "Чекають відповіді",
   "Copy {0}: paste it after connect in the game's console": "Копіювати {0}: вставте після connect у консолі гри",
@@ -410,7 +408,6 @@
   "Nothing matches.": "Нічого не знайдено.",
   "Search servers": "Пошук серверів",
   "Search servers, modes or maps": "Пошук серверів, режимів або мап",
-  "page {0} of {1}": "сторінка {0} з {1}",
   "{0} in all": "усього {0}",
   "Address": "Адреса",
   "Change to {0}?": "Змінити на {0}?",
@@ -743,5 +740,6 @@
   "Support the servers and get perks in the game.": "Підтримай сервери та отримай переваги в грі.",
   "Bans and mutes on all our servers. Think a ban is wrong? Ask an admin on the server's Discord.": "Бани та мути на всіх наших серверах. Вважаєш бан помилковим? Запитай адміна в Discord сервера.",
   "Join a server from here, or open one to see who's on.": "Заходь на сервер звідси або відкрий його, щоб побачити, хто грає.",
-  "Turns on sv_cheats, which lets everyone on the server use cheat commands.": "Вмикає sv_cheats, що дає всім на сервері змогу використовувати чит-команди."
+  "Turns on sv_cheats, which lets everyone on the server use cheat commands.": "Вмикає sv_cheats, що дає всім на сервері змогу використовувати чит-команди.",
+  "Page {0} of {1}": "Сторінка {0} з {1}"
 }

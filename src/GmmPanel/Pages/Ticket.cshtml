@@ -154,7 +154,7 @@
         @* Their other reports: repeat players stand out, and nobody answers the same thing twice *@
         <section>
             @{ int openOthers = Model.Others.Count(o => o.Status == "OPEN"); }
-            <div class="group-title">@F("Other reports on {0}", target) <small>@(Model.Others.Count == 0 ? T("none") : F("{0} · {1} open", Model.Others.Count, openOthers))</small></div>
+            <div class="group-title">@F("Other reports on {0}", target) <small class="meta">@if (Model.Others.Count == 0) { <span>@T("none")</span> } else { <span>@Model.Others.Count</span><span>@F("{0} open", openOthers)</span> }</small></div>
             @if (Model.Others.Count == 0)
             {
                 <div class="empty">@T("This is the only one.")</div>
@@ -166,7 +166,7 @@
                     {
                         <a class="other-report" href="/tickets/@o.Id">
                             <span class="ind @(o.Status == "OPEN" ? "warn" : "off")">@T(o.Status == "OPEN" ? "Open" : "Closed")</span>
-                            <span class="other-text">@(o.Reason.Length > 0 ? T(Tickets.ReasonLabel(o.Reason)) + " · " : "")@o.Text</span>
+                            <span class="other-text meta">@if (o.Reason.Length > 0) { <b>@T(Tickets.ReasonLabel(o.Reason))</b> }<span>@o.Text</span></span>
                             <span class="time" title="@Format.Time(o.Created)">@Format.Ago(o.Created)</span>
                         </a>
                     }

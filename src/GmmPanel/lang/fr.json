@@ -85,7 +85,6 @@
   "Nothing to show yet.": "Rien à afficher pour l'instant.",
   "Nothing matches \"{0}\".": "Rien ne correspond à « {0} ».",
   "Nothing here.": "Rien ici.",
-  "{0} in all · page {1} of {2}": "{0} au total · page {1} sur {2}",
   "Previous": "Précédent",
   "Next": "Suivant",
   "Reason": "Motif",
@@ -397,7 +396,6 @@
   "{0} open reports on them": "{0} signalements ouverts sur cette personne",
   "{0} was on when it was sent": "{0} était là lors de l'envoi",
   "{0} wasn't on when it was sent": "{0} n'était pas là lors de l'envoi",
-  "{0} · {1} open": "{0} · {1} ouverts",
   "Sent {0}": "Envoyé {0}",
   "Awaiting answer": "En attente de réponse",
   "Copy {0}: paste it after connect in the game's console": "Copier {0} : collez-le après connect dans la console du jeu",
@@ -410,7 +408,6 @@
   "Nothing matches.": "Aucun résultat.",
   "Search servers": "Rechercher des serveurs",
   "Search servers, modes or maps": "Rechercher serveurs, modes ou cartes",
-  "page {0} of {1}": "page {0} sur {1}",
   "{0} in all": "{0} au total",
   "Address": "Adresse",
   "Change to {0}?": "Passer à {0} ?",
@@ -743,5 +740,6 @@
   "Support the servers and get perks in the game.": "Soutenez les serveurs et obtenez des avantages en jeu.",
   "Bans and mutes on all our servers. Think a ban is wrong? Ask an admin on the server's Discord.": "Bannissements et mutes sur tous nos serveurs. Un bannissement vous semble injuste ? Demandez à un admin sur le Discord du serveur.",
   "Join a server from here, or open one to see who's on.": "Rejoignez un serveur d'ici, ou ouvrez-en un pour voir qui joue.",
-  "Turns on sv_cheats, which lets everyone on the server use cheat commands.": "Active sv_cheats, qui permet à tout le monde sur le serveur d'utiliser les commandes de triche."
+  "Turns on sv_cheats, which lets everyone on the server use cheat commands.": "Active sv_cheats, qui permet à tout le monde sur le serveur d'utiliser les commandes de triche.",
+  "Page {0} of {1}": "Page {0} sur {1}"
 }

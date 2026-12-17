@@ -85,7 +85,6 @@
   "Nothing to show yet.": "Пока нечего показать.",
   "Nothing matches \"{0}\".": "Ничего не найдено по \"{0}\".",
   "Nothing here.": "Здесь ничего нет.",
-  "{0} in all · page {1} of {2}": "Всего {0} · страница {1} из {2}",
   "Previous": "Назад",
   "Next": "Далее",
   "Reason": "Причина",
@@ -397,7 +396,6 @@
   "{0} open reports on them": "Открытых жалоб на игрока: {0}",
   "{0} was on when it was sent": "{0} был на сервере при отправке",
   "{0} wasn't on when it was sent": "{0} не было на сервере при отправке",
-  "{0} · {1} open": "{0} · открытых: {1}",
   "Sent {0}": "Отправлено {0}",
   "Awaiting answer": "Ждут ответа",
   "Copy {0}: paste it after connect in the game's console": "Копировать {0}: вставьте после connect в консоли игры",
@@ -410,7 +408,6 @@
   "Nothing matches.": "Ничего не найдено.",
   "Search servers": "Поиск серверов",
   "Search servers, modes or maps": "Поиск серверов, режимов или карт",
-  "page {0} of {1}": "страница {0} из {1}",
   "{0} in all": "всего {0}",
   "Address": "Адрес",
   "Change to {0}?": "Сменить на {0}?",
@@ -743,5 +740,6 @@
   "Support the servers and get perks in the game.": "Поддержите серверы и получите бонусы в игре.",
   "Bans and mutes on all our servers. Think a ban is wrong? Ask an admin on the server's Discord.": "Баны и муты на всех наших серверах. Считаете бан ошибкой? Спросите админа в Discord сервера.",
   "Join a server from here, or open one to see who's on.": "Заходите на сервер отсюда или откройте его, чтобы увидеть, кто играет.",
-  "Turns on sv_cheats, which lets everyone on the server use cheat commands.": "Включает sv_cheats, что позволяет всем на сервере использовать чит-команды."
+  "Turns on sv_cheats, which lets everyone on the server use cheat commands.": "Включает sv_cheats, что позволяет всем на сервере использовать чит-команды.",
+  "Page {0} of {1}": "Страница {0} из {1}"
 }

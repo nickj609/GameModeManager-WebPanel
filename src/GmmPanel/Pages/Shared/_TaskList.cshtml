@@ -20,7 +20,7 @@ else
                     <td title="@string.Join(", ", job.Servers.Select(Label))">@Model.ServersText(job)</td>
                     <td>@GmmPanel.Data.Jobs.Schedule(job)</td>
                     <td class="time@(job.Next == null && !job.Paused ? " done" : "")" title="@(job.Next?.ToLocalTime().ToString("d MMM HH:mm"))">@(job.Paused ? "Paused" : job.Next is { } next ? Format.In(next) : "—")</td>
-                    <td class="task-last" title="@(job.LastRun?.ToLocalTime().ToString("d MMM HH:mm"))">@if (job.LastRun == null && job.LastResult.Length == 0) {<span class="muted">Not yet</span>} else { var (css, label) = GmmPanel.Data.TaskRunner.Outcome(job.LastResult); <span class="ind @css" title="@job.LastResult">@label</span>@if (job.LastRun is { } ran) {<span class="muted"> · @Format.Ago(ran)</span>} }</td>
+                    <td class="task-last" title="@(job.LastRun?.ToLocalTime().ToString("d MMM HH:mm"))">@if (job.LastRun == null && job.LastResult.Length == 0) {<span class="muted">Not yet</span>} else { var (css, label) = GmmPanel.Data.TaskRunner.Outcome(job.LastResult); <span class="ind @css" title="@job.LastResult">@label</span>@if (job.LastRun is { } ran) {<span class="muted task-ago">@Format.Ago(ran)</span>} }</td>
                     <td class="acts">
                         @if (Model.CanChange(job))
                         {

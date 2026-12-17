@@ -264,7 +264,7 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 .foot-brand small { padding-left: 10px; padding-top: 4px; border-left: 1px solid var(--line); }
 .foot-icons { display: flex; align-items: center; gap: 4px; }
 .foot-icon { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 6px; color: var(--soft); transition: background 0.15s, filter 0.15s; }
-.foot-icon .ic { width: 19px; height: 19px; }
+.foot-icon .ic { width: 19px; height: 19px; translate: 0 1px; }   /* Level with the © line, which sits a little low beside the logo */
 .foot-icon:hover { background: rgb(var(--ink) / 0.07); filter: brightness(1.15); text-decoration: none; }
 .foot-pages { margin-left: auto; display: flex; align-items: center; gap: 24px; }
 .foot-link { color: var(--soft); white-space: nowrap; font-size: 13px; font-weight: 600; }
@@ -511,7 +511,7 @@ button.primary:hover { background: var(--accent-hover); }
 /* Risky ones: a red tint, solid red under the mouse; they always ask first */
 button.danger { background: var(--danger); color: var(--danger-text); }
 button.danger:hover { background: var(--bad-solid); color: #fff; }
-button.small { padding: 6px 11px; font-size: 13px; }
+button.small, .button.small { padding: 6px 11px; font-size: 13px; }
 button.quiet { background: transparent; color: var(--soft); padding: 8px 6px; font-size: 14px; }
 button.quiet:hover { background: transparent; color: var(--bright); }
 button:disabled { opacity: 0.38; cursor: not-allowed; }
@@ -3057,3 +3057,8 @@ a.credits-way:hover { color: var(--accent-text); text-decoration: none; }
 .pane-about { margin: -4px 0 12px; color: var(--muted); font-size: 13px; }   /* Site settings → Servers: the usual versions, once */
 .ver-odd { color: var(--warn-text); }   /* A server not on the usual version */
 .row .label .ic.link-row-ic { margin-right: 8px; }   /* Site settings → Social: the icon apart from its name */
+.side-count { margin-left: 8px; white-space: nowrap; }   /* The switcher: players apart from the map */
+.task-ago { margin-left: 8px; }
+/* Fields and the buttons beside them: one height (36px) everywhere they share a line */
+:is(.mod-form, .mod-tools, .theme-file, .row, .site-grid) :is(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"]), select) { height: 36px; box-sizing: border-box; }
+:is(.mod-form, .mod-tools, .theme-file, .row, .site-grid) button:is(:not([class]), .primary, .danger) { height: 36px; box-sizing: border-box; }

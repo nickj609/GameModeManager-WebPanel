@@ -85,7 +85,6 @@
   "Nothing to show yet.": "暂无内容。",
   "Nothing matches \"{0}\".": "没有与\"{0}\"匹配的内容。",
   "Nothing here.": "这里什么都没有。",
-  "{0} in all · page {1} of {2}": "共 {0} 条 · 第 {1} / {2} 页",
   "Previous": "上一页",
   "Next": "下一页",
   "Reason": "原因",
@@ -397,7 +396,6 @@
   "{0} open reports on them": "关于此人的 {0} 条未处理举报",
   "{0} was on when it was sent": "发送时 {0} 在服务器上",
   "{0} wasn't on when it was sent": "发送时 {0} 不在服务器上",
-  "{0} · {1} open": "{0} · {1} 条未处理",
   "Sent {0}": "发送于{0}",
   "Awaiting answer": "等待回复",
   "Copy {0}: paste it after connect in the game's console": "复制 {0}：在游戏控制台的 connect 后粘贴",
@@ -410,7 +408,6 @@
   "Nothing matches.": "没有匹配的结果。",
   "Search servers": "搜索服务器",
   "Search servers, modes or maps": "搜索服务器、模式或地图",
-  "page {0} of {1}": "第 {0} 页，共 {1} 页",
   "{0} in all": "共 {0} 个",
   "Address": "地址",
   "Change to {0}?": "切换到 {0}？",
@@ -743,5 +740,6 @@
   "Support the servers and get perks in the game.": "支持服务器，并在游戏中获得特权。",
   "Bans and mutes on all our servers. Think a ban is wrong? Ask an admin on the server's Discord.": "我们所有服务器上的封禁和禁言。认为封禁有误？请在服务器的 Discord 上询问管理员。",
   "Join a server from here, or open one to see who's on.": "从这里加入服务器，或打开一个查看谁在玩。",
-  "Turns on sv_cheats, which lets everyone on the server use cheat commands.": "开启 sv_cheats，服务器上的所有人都能使用作弊指令。"
+  "Turns on sv_cheats, which lets everyone on the server use cheat commands.": "开启 sv_cheats，服务器上的所有人都能使用作弊指令。",
+  "Page {0} of {1}": "第 {0} 页，共 {1} 页"
 }

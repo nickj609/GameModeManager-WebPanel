@@ -7,6 +7,6 @@
     ServerView? view = Registry.Find(server.Name);
     <a role="menuitem" href="@Model.Link(server.Name)" class="switcher-item @(server.Name == Model.Selected ? "on" : "")">
         <span class="ind @(view?.Online == true ? "ok" : "bad")">@Label(server.Name)</span>
-        <small>@(view?.Status is { } st ? $"{st.Map.Label} · {st.Players}/{st.MaxPlayers}" : T("No status yet"))</small>
+        <small class="meta">@if (view?.Status is { } st) { <span>@st.Map.Label</span><span>@st.Players/@st.MaxPlayers</span> } else { <span>@T("No status yet")</span> }</small>
     </a>
 }

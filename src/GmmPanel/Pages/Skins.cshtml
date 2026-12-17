@@ -55,7 +55,7 @@ else if (picked == null)
         <select class="skin-group-pick" data-go aria-label="@T("Loadouts")">
             @foreach (var (id, name, used) in new[] { ((string?)null, T("Current"), false) }.Concat(Model.Saved.Select(l => ((string?)l.Id, l.Name, l == using_))))
             {
-                <option value="@($"/skins?team={Model.Side}&group={SkinsModel.Loadout}{(id != null ? $"&set={id}" : null)}")" selected="@(id == open?.Id)">@name@(used ? $" · {T("In use")}" : "")</option>
+                <option value="@($"/skins?team={Model.Side}&group={SkinsModel.Loadout}{(id != null ? $"&set={id}" : null)}")" selected="@(id == open?.Id)">@name@(used ? $" ({T("In use")})" : "")</option>
             }
         </select>
         @if (Model.OnProfile) { <p class="note">@T("Saved loadouts show on your public profile.") <a href="/u/@Model.Admin.SteamId#loadouts">@T("Open")</a></p> }

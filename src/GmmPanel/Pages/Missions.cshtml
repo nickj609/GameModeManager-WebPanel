@@ -16,7 +16,7 @@
         <h2>@(Model.BestDay > 0 ? F("Up to {0} points a day", Model.BestDay.ToString("N0")) : T("Earn rank points every day"))</h2>
         @if (Model.Best("weekly") > 0)
         {
-            <p class="hero-more">@F("+{0} more each week", Model.Best("weekly").ToString("N0"))@if (Model.BestDayCredits > 0) { <text> · </text>@F("+{0} credits a day", Model.BestDayCredits.ToString("N0")) }</p>
+            <p class="hero-more meta"><span>@F("+{0} more each week", Model.Best("weekly").ToString("N0"))</span>@if (Model.BestDayCredits > 0) { <span>@F("+{0} credits a day", Model.BestDayCredits.ToString("N0"))</span> }</p>
         }
         <p>@T("Each player gets their own: an easy, a medium and a hard one each day, and a bigger one each week. Progress updates at the end of each round.")</p>
         @if (Model.Ready)

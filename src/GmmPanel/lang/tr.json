@@ -85,7 +85,6 @@
   "Nothing to show yet.": "Henüz gösterilecek bir şey yok.",
   "Nothing matches \"{0}\".": "\"{0}\" ile eşleşen bir şey yok.",
   "Nothing here.": "Burada bir şey yok.",
-  "{0} in all · page {1} of {2}": "Toplam {0} · sayfa {1}/{2}",
   "Previous": "Önceki",
   "Next": "Sonraki",
   "Reason": "Sebep",
@@ -397,7 +396,6 @@
   "{0} open reports on them": "Bu oyuncu hakkında {0} açık rapor",
   "{0} was on when it was sent": "{0} gönderildiğinde oradaydı",
   "{0} wasn't on when it was sent": "{0} gönderildiğinde orada değildi",
-  "{0} · {1} open": "{0} · {1} açık",
   "Sent {0}": "Gönderildi: {0}",
   "Awaiting answer": "Yanıt bekliyor",
   "Copy {0}: paste it after connect in the game's console": "{0} kopyala: oyun konsolunda connect'ten sonra yapıştır",
@@ -410,7 +408,6 @@
   "Nothing matches.": "Eşleşen yok.",
   "Search servers": "Sunucu ara",
   "Search servers, modes or maps": "Sunucu, mod veya harita ara",
-  "page {0} of {1}": "sayfa {0} / {1}",
   "{0} in all": "toplam {0}",
   "Address": "Adres",
   "Change to {0}?": "{0} olarak değiştirilsin mi?",
@@ -743,5 +740,6 @@
   "Support the servers and get perks in the game.": "Sunuculara destek ol, oyunda ayrıcalıklar kazan.",
   "Bans and mutes on all our servers. Think a ban is wrong? Ask an admin on the server's Discord.": "Tüm sunucularımızdaki yasaklar ve susturmalar. Bir yasağın hatalı olduğunu mu düşünüyorsun? Sunucunun Discord'unda bir yöneticiye sor.",
   "Join a server from here, or open one to see who's on.": "Buradan bir sunucuya katıl ya da kimlerin oynadığını görmek için birini aç.",
-  "Turns on sv_cheats, which lets everyone on the server use cheat commands.": "sv_cheats'i açar; bu, sunucudaki herkesin hile komutlarını kullanmasına izin verir."
+  "Turns on sv_cheats, which lets everyone on the server use cheat commands.": "sv_cheats'i açar; bu, sunucudaki herkesin hile komutlarını kullanmasına izin verir.",
+  "Page {0} of {1}": "Sayfa {0} / {1}"
 }

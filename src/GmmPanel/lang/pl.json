@@ -85,7 +85,6 @@
   "Nothing to show yet.": "Na razie nic do pokazania.",
   "Nothing matches \"{0}\".": "Nic nie pasuje do \"{0}\".",
   "Nothing here.": "Nic tu nie ma.",
-  "{0} in all · page {1} of {2}": "Łącznie {0} · strona {1} z {2}",
   "Previous": "Poprzednia",
   "Next": "Następna",
   "Reason": "Powód",
@@ -397,7 +396,6 @@
   "{0} open reports on them": "Otwarte zgłoszenia na tego gracza: {0}",
   "{0} was on when it was sent": "{0} był na serwerze przy wysłaniu",
   "{0} wasn't on when it was sent": "{0} nie było na serwerze przy wysłaniu",
-  "{0} · {1} open": "{0} · otwarte: {1}",
   "Sent {0}": "Wysłano {0}",
   "Awaiting answer": "Czeka na odpowiedź",
   "Copy {0}: paste it after connect in the game's console": "Kopiuj {0}: wklej po connect w konsoli gry",
@@ -410,7 +408,6 @@
   "Nothing matches.": "Brak wyników.",
   "Search servers": "Szukaj serwerów",
   "Search servers, modes or maps": "Szukaj serwerów, trybów lub map",
-  "page {0} of {1}": "strona {0} z {1}",
   "{0} in all": "łącznie {0}",
   "Address": "Adres",
   "Change to {0}?": "Zmienić na {0}?",
@@ -743,5 +740,6 @@
   "Support the servers and get perks in the game.": "Wspieraj serwery i zdobądź korzyści w grze.",
   "Bans and mutes on all our servers. Think a ban is wrong? Ask an admin on the server's Discord.": "Bany i wyciszenia na wszystkich naszych serwerach. Uważasz, że ban jest niesłuszny? Zapytaj admina na Discordzie serwera.",
   "Join a server from here, or open one to see who's on.": "Dołącz tu do serwera albo otwórz jeden, by zobaczyć, kto gra.",
-  "Turns on sv_cheats, which lets everyone on the server use cheat commands.": "Włącza sv_cheats, co pozwala każdemu na serwerze używać komend cheatów."
+  "Turns on sv_cheats, which lets everyone on the server use cheat commands.": "Włącza sv_cheats, co pozwala każdemu na serwerze używać komend cheatów.",
+  "Page {0} of {1}": "Strona {0} z {1}"
 }
