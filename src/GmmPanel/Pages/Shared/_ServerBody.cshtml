@@ -250,7 +250,7 @@
                         <div class="row">
                             <span class="label"><span>@setting.Label@if (setting.Cheats) {<svg class="ic cheats-flag" role="img" aria-label="@T("Turns on sv_cheats")"><title>@T("Turns on sv_cheats")</title><use href="#i-warning"/></svg>}</span>
                                 @* A value the panel can't read says so in the hint, as the value settings do ("Now: can't tell") *@
-                                <small class="meta">@if (setting.State is not ("On" or "Off")) { <span>@(setting.State == "Mixed" ? "Now mixed" : "Now unknown")</span> }<span>@Applies(setting.Applies)</span></small></span>
+                                <small class="meta">@if (setting.State is not ("On" or "Off")) { <span>@(setting.State == "Mixed" ? "Now mixed" : "Now unknown")</span> }<span class="role-tag applies @(setting.Applies is "round" or "restart" or "map" ? setting.Applies : "now")">@Applies(setting.Applies)</span></small></span>
                             @if (setting.State is "On" or "Off")
                             {
                                 <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
@@ -284,7 +284,7 @@
                         <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend" data-cheats-check="true">
                             <input type="hidden" name="setting" value="@setting.Name">
                             <div class="row stack">
-                                <span class="label"><span>@setting.Label@if (setting.CheatChoices.Count > 0) {<svg class="ic cheats-flag" role="img" aria-label="@T("Turns on sv_cheats")"><title>@T("Turns on sv_cheats")</title><use href="#i-warning"/></svg>}</span> <small class="meta"><span>Now @(setting.Value ?? "unknown")</span><span>@Applies(setting.Applies)</span></small></span>
+                                <span class="label"><span>@setting.Label@if (setting.CheatChoices.Count > 0) {<svg class="ic cheats-flag" role="img" aria-label="@T("Turns on sv_cheats")"><title>@T("Turns on sv_cheats")</title><use href="#i-warning"/></svg>}</span> <small class="meta"><span>Now @(setting.Value ?? "unknown")</span><span class="role-tag applies @(setting.Applies is "round" or "restart" or "map" ? setting.Applies : "now")">@Applies(setting.Applies)</span></small></span>
                                 <select name="value" aria-label="@setting.Label" data-now="@setting.Value" @disabled>
                                     @foreach (string choice in setting.Choices)
                                     {
