@@ -3179,3 +3179,8 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	body .me-head:has(+ .me-body) .discord-name:not(.set) > button:not(#_) { padding: 0 12px; font-size: 13px; }
 }
 @media (max-width: 640px) { .me-head + .me-body { margin-top: 16px; } }   /* Phones: the Missions picker closer to the settings list */
+/* Phone menu: your name and role on one line, a My profile link under them (the whole card goes to My profile) */
+.drawer-name-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.drawer-who .drawer-name-row .role-tag { margin-top: 0; flex: none; }
+.drawer-me-link { margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--accent-text); }
+.drawer-me:hover .drawer-me-link { text-decoration: underline; }
