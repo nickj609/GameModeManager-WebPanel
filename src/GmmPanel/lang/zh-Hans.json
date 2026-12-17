@@ -743,5 +743,5 @@
   "Support the servers and get perks in the game.": "支持服务器，并在游戏中获得特权。",
   "Bans and mutes on all our servers. Think a ban is wrong? Ask an admin on the server's Discord.": "我们所有服务器上的封禁和禁言。认为封禁有误？请在服务器的 Discord 上询问管理员。",
   "Join a server from here, or open one to see who's on.": "从这里加入服务器，或打开一个查看谁在玩。",
-  "Turns on sv_cheats: everyone on the server can use cheat commands while it's on.": "开启 sv_cheats：开启期间，服务器上的所有人都能使用作弊指令。"
+  "Turns on sv_cheats, which lets everyone on the server use cheat commands.": "开启 sv_cheats，服务器上的所有人都能使用作弊指令。"
 }

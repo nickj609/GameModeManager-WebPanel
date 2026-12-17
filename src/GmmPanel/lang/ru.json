@@ -743,5 +743,5 @@
   "Support the servers and get perks in the game.": "Поддержите серверы и получите бонусы в игре.",
   "Bans and mutes on all our servers. Think a ban is wrong? Ask an admin on the server's Discord.": "Баны и муты на всех наших серверах. Считаете бан ошибкой? Спросите админа в Discord сервера.",
   "Join a server from here, or open one to see who's on.": "Заходите на сервер отсюда или откройте его, чтобы увидеть, кто играет.",
-  "Turns on sv_cheats: everyone on the server can use cheat commands while it's on.": "Включает sv_cheats: пока он включён, все на сервере могут использовать чит-команды."
+  "Turns on sv_cheats, which lets everyone on the server use cheat commands.": "Включает sv_cheats, что позволяет всем на сервере использовать чит-команды."
 }

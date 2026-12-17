@@ -239,7 +239,7 @@
                     @* What the ⚠ beside a setting means, where any has it: on a phone there's no hover to explain it *@
                     @if (s.Settings.Any(x => x.Cheats) || s.ValueSettings.Any(x => x.CheatChoices.Count > 0))
                     {
-                        <p class="note cheats-key"><svg class="ic cheats-flag" aria-hidden="true"><use href="#i-warning"/></svg>@T("Turns on sv_cheats: everyone on the server can use cheat commands while it's on.")</p>
+                        <p class="note cheats-key"><svg class="ic cheats-flag" aria-hidden="true"><use href="#i-warning"/></svg>@T("Turns on sv_cheats, which lets everyone on the server use cheat commands.")</p>
                     }
                     @if (s.Settings.Count == 0 && s.ValueSettings.Count == 0)
                     {
@@ -604,8 +604,6 @@
 
             </div>
         </div>
-
-        <div class="foot meta"><span>GameModeManager @s.GmmVersion.Split('+')[0]</span><span>CounterStrikeSharp @s.CssVersion.Split('+')[0]</span><span>Last change @Format.Ago(view.ChangedAt)</span></div>
     }
 </div>
 @* The card above the title (_StaffPick) is outside this, so the open list stays open: its live part comes along with a refresh *@

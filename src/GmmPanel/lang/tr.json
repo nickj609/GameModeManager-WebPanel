@@ -743,5 +743,5 @@
   "Support the servers and get perks in the game.": "Sunuculara destek ol, oyunda ayrıcalıklar kazan.",
   "Bans and mutes on all our servers. Think a ban is wrong? Ask an admin on the server's Discord.": "Tüm sunucularımızdaki yasaklar ve susturmalar. Bir yasağın hatalı olduğunu mu düşünüyorsun? Sunucunun Discord'unda bir yöneticiye sor.",
   "Join a server from here, or open one to see who's on.": "Buradan bir sunucuya katıl ya da kimlerin oynadığını görmek için birini aç.",
-  "Turns on sv_cheats: everyone on the server can use cheat commands while it's on.": "sv_cheats'i açar: açık kaldıkça sunucudaki herkes hile komutlarını kullanabilir."
+  "Turns on sv_cheats, which lets everyone on the server use cheat commands.": "sv_cheats'i açar; bu, sunucudaki herkesin hile komutlarını kullanmasına izin verir."
 }

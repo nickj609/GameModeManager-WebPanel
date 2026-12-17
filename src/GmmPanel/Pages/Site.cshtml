@@ -493,7 +493,7 @@
     <div class="row">
         @* The status dot with the name (as on the server tabs); everything else is in its Settings pop-up *@
         <span class="label"><span class="ind @(view?.Online == true ? "ok" : "bad")" title="@(view?.Online == true ? "Online" : "Offline")">@GmmPanel.Data.ServerNames.Label(server.Name)</span>
-            <small>@(view?.Connection?.Hello is { } hello ? $"GameModeManager {hello.GmmVersion}" : view?.Online == true ? "Online" : "Not connected yet")@if (server.DisplayName.Length > 0) { <span class="role-tag page-tag server-id">ID @server.Name</span> }</small>
+            <small class="meta">@if (view?.Connection?.Hello is { } hello) { <span>GameModeManager @hello.GmmVersion.Split('+')[0]</span>@if (hello.CssVersion.Length > 0) { <span>CounterStrikeSharp @hello.CssVersion.Split('+')[0]</span> } } else { <span>@(view?.Online == true ? "Online" : "Not connected yet")</span> }@if (server.DisplayName.Length > 0) { <span class="role-tag page-tag server-id">ID @server.Name</span> }</small>
             @if (versionProblem != null) { <small class="version-warn">@versionProblem</small> }</span>
         <button type="button" class="plugin-act" data-dlg="gmm-@server.Name" title="Settings" aria-label="Settings for @server.Name"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></button>
         <dialog class="dlg details-dlg ticket-dlg" id="gmm-@server.Name" aria-labelledby="gmm-@server.Name-title">
