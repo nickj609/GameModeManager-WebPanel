@@ -25,8 +25,6 @@
                 @foreach (var (vip, servers) in Model.MyVips) { <span class="role-tag vip" title="@(vip.Ends is { } ends ? F("VIP ends {0}", Format.In(ends)) : T("Permanent VIP"))@(servers.Count > 1 ? $", {string.Join(", ", servers.Select(Label))}" : "")">@vip.Group</span> }
             </div>
             <div class="profile-id"><span class="mono" title="SteamID64">@Model.Admin.SteamId</span><button type="button" class="copy-id shown" data-copy-text="@Model.Admin.SteamId" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
-            @* What they have played, one quiet line under who they are (points too when missions are off) *@
-            <div class="profile-play meta"><span>@F("{0} played", Format.Hours(Model.Played))</span><span>@F("{0} this week", Format.Hours(Model.PlayedThisWeek))</span>@if (Model.MyRank != null && Model.MyMissions == null) { <span>@F("{0} points", Model.MyRank.Points)</span> }</div>
             <div class="profile-buttons">
                 <a class="button small" href="https://steamcommunity.com/profiles/@Model.Admin.SteamId" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg>Steam</a>
                 <a class="button small" href="https://leetify.com/app/profile/@Model.Admin.SteamId" target="_blank" rel="noopener noreferrer" title="@T("Your CS2 rank and stats on Leetify")"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg>Leetify</a>
