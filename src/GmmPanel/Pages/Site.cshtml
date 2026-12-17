@@ -482,6 +482,17 @@
 @{ int outdated = Model.Data.Servers.Count(s => AgentVersion.Problem(Model.Find(s.Name)) != null); }
 </section>
 <section class="pane" data-pane="servers"><div class="pane-head"><span class="crumb">Servers</span><h2>Servers</h2></div>
+@{
+    // The versions most servers run, said once; a row names its own only when it differs
+    static string Ver(string v) => v.Split('+')[0];
+    var hellos = Model.Data.Servers.Select(x => Model.Find(x.Name)?.Connection?.Hello).Where(h => h != null).Select(h => h!).ToList();
+    string? usualGmm = hellos.GroupBy(h => Ver(h.GmmVersion)).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key;
+    string? usualCss = hellos.Where(h => h.CssVersion.Length > 0).GroupBy(h => Ver(h.CssVersion)).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key;
+}
+@if (usualGmm != null)
+{
+    <p class="meta pane-about"><span>GameModeManager @usualGmm</span>@if (usualCss != null) { <span>CounterStrikeSharp @usualCss</span> }</p>
+}
 @if (outdated > 0)
 {
     <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@outdated server@(outdated == 1 ? " runs" : "s run") an older GameModeManager than this panel expects (@AgentVersion.Expected). See below.</span></div>
@@ -493,7 +504,7 @@
     <div class="row">
         @* The status dot with the name (as on the server tabs); everything else is in its Settings pop-up *@
         <span class="label"><span class="ind @(view?.Online == true ? "ok" : "bad")" title="@(view?.Online == true ? "Online" : "Offline")">@GmmPanel.Data.ServerNames.Label(server.Name)</span>
-            <small class="meta">@if (view?.Connection?.Hello is { } hello) { <span>GameModeManager @hello.GmmVersion.Split('+')[0]</span>@if (hello.CssVersion.Length > 0) { <span>CounterStrikeSharp @hello.CssVersion.Split('+')[0]</span> } } else { <span>@(view?.Online == true ? "Online" : "Not connected yet")</span> }@if (server.DisplayName.Length > 0) { <span class="role-tag page-tag server-id">ID @server.Name</span> }</small>
+            <small class="meta">@if (view?.Connection?.Hello is { } hello) { @if (Ver(hello.GmmVersion) != usualGmm) { <span class="ver-odd">GameModeManager @Ver(hello.GmmVersion)</span> }@if (hello.CssVersion.Length > 0 && Ver(hello.CssVersion) != usualCss) { <span class="ver-odd">CounterStrikeSharp @Ver(hello.CssVersion)</span> } } else { <span>@(view?.Online == true ? "Online" : "Not connected yet")</span> }@if (server.DisplayName.Length > 0) { <span class="role-tag page-tag server-id">ID @server.Name</span> }</small>
             @if (versionProblem != null) { <small class="version-warn">@versionProblem</small> }</span>
         <button type="button" class="plugin-act" data-dlg="gmm-@server.Name" title="Settings" aria-label="Settings for @server.Name"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></button>
         <dialog class="dlg details-dlg ticket-dlg" id="gmm-@server.Name" aria-labelledby="gmm-@server.Name-title">

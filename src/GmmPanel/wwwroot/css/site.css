@@ -3055,3 +3055,5 @@ a.credits-way:hover { color: var(--accent-text); text-decoration: none; }
 .now-on > * + * { margin-left: 20px; }   /* Maps: the map now and next by their labels (phones have them on the server card instead) */
 .cheats-key { display: flex; align-items: center; gap: 8px; margin: -4px 0 12px; }
 .cheats-key .cheats-flag { width: 15px; height: 15px; flex: none; color: var(--warn-text); }   /* The same icon as beside the settings it explains */
+.pane-about { margin: -4px 0 12px; color: var(--muted); font-size: 13px; }   /* Site settings → Servers: the usual versions, once */
+.ver-odd { color: var(--warn-text); }   /* A server not on the usual version */
