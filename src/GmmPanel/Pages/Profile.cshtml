@@ -109,22 +109,22 @@
                 <div class="details-links"><small>@T("Everyone sees it on your public profile.")</small><button type="button" class="small" data-dlg-close>@T("Close")</button></div>
             </dialog>
         }
+    @* The numbers at a glance; a sanction in force gets the red stripe, something waiting the heads-up one *@
+    <div class="stat-tiles me-tiles">
+        <partial name="_VipTiles" model="Model.MyVips" />
+        <div class="stat-tile"><small>@T("Played")</small><b>@Format.Hours(Model.Played)</b><partial name="_BoardPlace" model="@((Model.PlacePlayed, "played"))" /></div>
+        <div class="stat-tile"><small>@T("This week")</small><b>@Format.Hours(Model.PlayedThisWeek)</b><partial name="_BoardPlace" model="@((Model.PlaceWeek, "week"))" /></div>
+        @* Points live on the Missions tab, as on the Missions page; without missions, here *@
+        @if (Model.MyRank != null && Model.MyMissions == null) { <partial name="_PointsTile" model="Model.MyRank" /> }
+        @if (Model.Sections.Any())
+        {
+            <div class="stat-tile @(bans > 0 ? "bad" : "")"><small>@T("Active bans")</small><b>@bans</b></div>
+            <div class="stat-tile @(mutes > 0 ? "bad" : "")"><small>@T("Active mutes")</small><b>@mutes</b></div>
+            <div class="stat-tile @(warns > 0 ? "warn" : "")"><small>@T("Warnings")</small><b>@warns</b></div>
+        }
+        @if (asks || waiting > 0) { <div class="stat-tile @(waiting > 0 ? "warn" : "")"><small>@T("Awaiting answer")</small><b>@waiting</b></div> }
     </div>
-</div>
-
-@* The numbers at a glance; a sanction in force gets the red stripe, something waiting the heads-up one *@
-<div class="stat-tiles me-tiles">
-    <partial name="_VipTiles" model="Model.MyVips" />
-    <div class="stat-tile"><small>@T("Played")</small><b>@Format.Hours(Model.Played)</b><partial name="_BoardPlace" model="@((Model.PlacePlayed, "played"))" /></div>
-    <div class="stat-tile"><small>@T("This week")</small><b>@Format.Hours(Model.PlayedThisWeek)</b><partial name="_BoardPlace" model="@((Model.PlaceWeek, "week"))" /></div>
-    @if (Model.MyRank != null) { <partial name="_PointsTile" model="Model.MyRank" /> }
-    @if (Model.Sections.Any())
-    {
-        <div class="stat-tile @(bans > 0 ? "bad" : "")"><small>@T("Active bans")</small><b>@bans</b></div>
-        <div class="stat-tile @(mutes > 0 ? "bad" : "")"><small>@T("Active mutes")</small><b>@mutes</b></div>
-        <div class="stat-tile @(warns > 0 ? "warn" : "")"><small>@T("Warnings")</small><b>@warns</b></div>
-    }
-    @if (asks || waiting > 0) { <div class="stat-tile @(waiting > 0 ? "warn" : "")"><small>@T("Awaiting answer")</small><b>@waiting</b></div> }
+    </div>
 </div>
 
 <div class="tab-body me-body" data-tabkey="gmm.tab.me">
@@ -155,6 +155,7 @@
             {
                 <section class="pane" data-pane="missions">
                     <div class="pane-head"><h2>@T("Missions")</h2></div>
+                    <partial name="_RankBar" model="Model.MyRank" />
                     <partial name="_Missions" model="@((Model.MyRank!.Streak, Model.MyMissions))" />
                 </section>
             }
