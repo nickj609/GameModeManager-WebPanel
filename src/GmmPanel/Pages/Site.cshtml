@@ -219,7 +219,7 @@
 }
 <div class="map-grid-head">
     <span class="group-sub">Map pictures · @Model.MapFiles.Count</span>
-    <input type="search" class="map-filter" placeholder="Filter maps" aria-label="Filter map pictures" data-map-filter>
+    <span class="mod-search map-filter"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input type="search" placeholder="Filter maps" aria-label="Filter map pictures" data-map-filter></span>
 </div>
 <div class="map-grid scroll">
     @foreach (string file in Model.MapFiles)

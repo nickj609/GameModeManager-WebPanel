@@ -977,7 +977,7 @@ button.primary.yes-solid:hover { background: #28903e; }
 input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-left: 8px; cursor: pointer; background: var(--muted);
 	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 4l8 8M12 4l-8 8' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 4l8 8M12 4l-8 8' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
 input[type="search"]::-webkit-search-cancel-button:hover { background: var(--title); }
-.audit-export select, .mod-tools select, input[type="search"].map-filter, .extra-search input[type="search"] { background-color: var(--find); }
+.audit-export select, .mod-tools select, .extra-search input[type="search"] { background-color: var(--find); }
 .data td.steamid, .data td.number { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .data td.steamid a { color: var(--soft); }
 .data .player { display: inline-flex; align-items: center; gap: 9px; min-width: 0; max-width: min(260px, 100%); vertical-align: middle; color: var(--title); text-decoration: none; }
@@ -1408,7 +1408,7 @@ img.logo-img { max-height: 40px; max-width: 220px; object-fit: contain; display:
 /* Site settings: map pictures as thumbnails */
 .map-grid-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 8px; }
 .group-sub { font-size: 13px; color: var(--accent-text); font-weight: 600; }
-.map-filter { width: 200px; }
+.map-filter { flex: 0 1 240px; }   /* The pages' search box (.mod-search), narrower beside the heading */
 .map-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; max-height: 460px; overflow: auto; padding-right: 4px; }
 .map-thumb { position: relative; margin: 0; border-radius: var(--radius); overflow: hidden; background: var(--row); }
 .map-thumb img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
