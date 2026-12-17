@@ -281,7 +281,6 @@
                 <a class="drawer-me" href="/profile" title="@T("My profile")">
                     @if (avatar != null) { <img class="avatar" src="@avatar" alt="" width="40" height="40" referrerpolicy="no-referrer"> }
                     <span class="drawer-who"><b>@me.Name</b><span class="role-tag @access.RoleClass">@T(access.RoleName)</span></span>
-                    <svg class="ic drawer-me-go" aria-hidden="true"><use href="#i-caret"/></svg>
                 </a>
             }
             else
@@ -298,6 +297,7 @@
                        hx-get="/search" hx-trigger="input changed delay:250ms, focus" hx-target="#drawer-search-results" hx-swap="innerHTML">
                 <div class="search-results" id="drawer-search-results" role="listbox"></div>
             </div>
+            @if (me != null) { <a class="drawer-link @(path.StartsWith("/profile") ? "on" : "")" href="/profile"><svg class="ic" aria-hidden="true"><use href="#i-teamplayer"/></svg>@T("My profile")</a> }
             @* Where the sidebar doesn't fit: the categories. The server and their sections are on the page (_StaffPick) *@
             @if (side != null)
             {
