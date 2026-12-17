@@ -87,6 +87,8 @@
 
 <div class="tab-body me-body" data-tabkey="gmm.tab.player">
     @* Tabs, as the staff sections are in the sidebar: the arrow keys move between them (panel.js) *@
+    @* Phones: the same sections as a list to pick from, as Store and Stats, so the tabs never run off the side *@
+    <div class="tab-pick"><select data-tab-select aria-label="@T("Player")" autocomplete="off">@foreach (var (id, label, count) in tabs) { <option value="@id">@(count > 0 ? $"{T(label)} ({count})" : T(label))</option> }</select></div>
     <div class="tabs" role="tablist" aria-label="@T("Player")">
         @foreach (var (id, label, count) in tabs)
         {

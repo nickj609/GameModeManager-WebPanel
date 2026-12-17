@@ -83,6 +83,7 @@
             item.setAttribute("aria-current", on ? "true" : "false");
             if (on) railLabel(item);
         });
+        body.querySelectorAll("[data-tab-select]").forEach(function (list) { list.value = name; });   // The phone list names it too
         body.querySelectorAll(".tabs > .tab").forEach(function (tab) {
             var on = tab.dataset.tab === name;
             tab.classList.toggle("on", on);
@@ -351,6 +352,13 @@
         // One section alone: nothing to pick, so no caret
         if (select.options.length < 2) caret.setAttribute("hidden", "");   // An SVG has no .hidden property
     }
+
+    // The phone list of a page's tabs: picking one opens it as a click on its tab does
+    document.addEventListener("change", function (event) {
+        if (!event.target.matches("[data-tab-select]")) return;
+        var tab = event.target.closest(".tab-body").querySelector('.tabs > .tab[data-tab="' + event.target.value + '"]');
+        if (tab) tab.click();
+    });
 
     document.addEventListener("click", function (event) {
         var item = event.target.closest(".rail-item, .tabs > .tab");
