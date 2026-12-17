@@ -153,4 +153,4 @@
     }
 </div>
 @* One record in full, from a row's Details (phones) *@
-<partial name="_DetailsDialog" model="@Model.FeatureOn("profiles")" />
+<partial name="_DetailsDialog" model="@((Model.FeatureOn("profiles"), Model.Access.Has(GmmPanel.Auth.PanelPermissions.Need("history"))))" />

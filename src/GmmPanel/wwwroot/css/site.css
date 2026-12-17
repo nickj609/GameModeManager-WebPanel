@@ -3219,3 +3219,10 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .role-tag.power-tag { background: color-mix(in srgb, #e0484a 28%, transparent); color: #ff9c9a; }
 :root[data-theme="light"] .role-tag.power-tag { color: #8f1c16; }   /* As the Admin tag */
 .role-tag.warn-tag { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--warn-text); }
+/* Phones, the player pop-up for staff: Admin view joins Steam and Leetify in the top-right corner */
+@media (max-width: 640px) {
+	.details-head:has(#details-staff:not([hidden])) { padding-right: 124px; }
+	.details-head #details-staff { position: absolute; top: 10px; right: 20px; }
+	.details-head:has(#details-staff:not([hidden])) #details-leetify { right: 48px; }
+	.details-head:has(#details-staff:not([hidden])) #details-steam { right: 76px; }
+}

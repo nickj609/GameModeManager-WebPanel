@@ -1116,6 +1116,7 @@
         var profile = document.getElementById("details-profile");
         var steam = document.getElementById("details-steam");
         var leetify = document.getElementById("details-leetify");
+        var staffView = document.getElementById("details-staff");
         var sub = document.getElementById("details-sub");
         document.addEventListener("click", function (event) {
             var button = event.target.closest && event.target.closest("[data-details]");
@@ -1152,6 +1153,8 @@
                 steam.href = "https://steamcommunity.com/profiles/" + id;
                 leetify.href = "https://leetify.com/app/profile/" + id;
             }
+            // Staff: their player page (bans, notes, Act), beside Steam and Leetify
+            if (staffView) { staffView.hidden = !id; if (id) staffView.href = "/players/" + id; }
             // An Admin list's row: its actions, copied from the row and made live, so a phone needs nothing else. Picking one
             // closes the pop-up once its own question (if any) is answered and it's sent
             var acts = document.getElementById("details-acts");
