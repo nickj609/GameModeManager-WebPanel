@@ -732,5 +732,8 @@
   "per mission": "küldetésenként",
   "per minute for VIPs": "percenként VIP-eknek",
   "every {0} s for VIPs": "{0} másodpercenként VIP-eknek",
-  "Edit profile": "Profil szerkesztése"
+  "Edit profile": "Profil szerkesztése",
+  "Confirm": "Megerősítés",
+  "Use everywhere": "Mindenhol",
+  "Confirm?": "Megerősíted?"
 }

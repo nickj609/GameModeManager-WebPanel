@@ -124,7 +124,7 @@
                         <label class="check wide"><input type="checkbox" name="others" value="true" checked> @(more == 1 ? F("Also close the other open report on {0}", target) : F("Also close the other {0} open reports on {1}", more, target))</label>
                     }
                 </div>
-                <div class="buttons"><button type="submit" class="danger" data-confirm="@target (@t.TargetSteamId)." data-confirm-title="@T("Do it?")" data-confirm-yes="@T("Do it")" data-confirm-danger="true" data-act-from="pick">@T("Do it")</button></div>
+                <div class="buttons"><button type="submit" class="danger" data-confirm="@target (@t.TargetSteamId)." data-confirm-title="@T("Confirm?")" data-confirm-yes="@T("Confirm")" data-confirm-danger="true" data-act-from="pick">@T("Confirm")</button></div>
             </form>
             @if (Model.Report && Model.Acts.Count == 0)
             {

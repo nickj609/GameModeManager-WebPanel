@@ -252,7 +252,7 @@
                     <input type="hidden" name="index" value="@i">
                     <input type="color" name="color" value="@(link.Color.Length > 0 ? link.Color : Model.AccentColour)" aria-label="Colour" data-colour-code="link-code-@i">
                     <span class="colour-code" id="link-code-@i">@(link.Color.Length > 0 ? link.Color : Model.AccentColour)</span>
-                    @if (link.Color.Length > 0) { <button type="submit" name="accent" value="1" class="small">Use the accent</button> }
+                    @if (link.Color.Length > 0) { <button type="submit" name="accent" value="1" class="small">Use accent</button> }
                 </form>
                 <p class="note">@(link.Color.Length > 0 ? "Its own colour." : "Uses the accent.")</p>
             </div>
@@ -271,7 +271,7 @@
     <label>Label<input type="text" name="label" maxlength="24" required placeholder="Discord"></label>
     <label>Address<input type="url" name="url" maxlength="300" required placeholder="https://discord.gg/..."></label>
     <label>Icon<select name="icon">@foreach (string icon in LinkEntry.Icons) { <option value="@icon">@(char.ToUpperInvariant(icon[0]) + icon[1..])</option> }</select></label>
-    <button type="submit" class="primary">Add link</button>
+    <button type="submit" class="primary">Add</button>
 </form>
 
 @* The status widget and the JSON, for the community's website or a Discord bot *@
@@ -385,7 +385,7 @@
         <label>Address<input type="text" name="url" maxlength="300" required placeholder="https://skins.example.gg" spellcheck="false"></label>
         <label>Icon<select name="icon">@foreach (string ic in MenuLink.Icons) { <option value="@ic">@(char.ToUpperInvariant(ic[0]) + ic[1..])</option> }</select></label>
         <label class="check"><input type="checkbox" name="newTab" value="true" checked> Open in a new tab</label>
-        <button type="submit" class="primary">Add link</button>
+        <button type="submit" class="primary">Add</button>
     </form>
 }
 <div class="group-title">Menu name</div>
@@ -462,7 +462,7 @@
     <label>SteamID64<input type="text" name="steamId" inputmode="numeric" pattern="7656119[0-9]{10}" maxlength="17" required placeholder="7656119..."></label>
     <label>Name<input type="text" name="name" maxlength="40" required></label>
     <label>Servers<input type="text" name="servers" maxlength="200" placeholder="Empty: every server"></label>
-    <button type="submit" class="primary">Add panel admin</button>
+    <button type="submit" class="primary">Add</button>
 </form>
 
 @{ int outdated = Model.Data.Servers.Count(s => AgentVersion.Problem(Model.Find(s.Name)) != null); }
@@ -514,7 +514,7 @@
     <input type="hidden" name="add" value="true">
     <label>New server <small>Its display name, like Deathmatch #2</small><input type="text" name="label" maxlength="@GmmPanel.Data.ServerNames.MaxLabel" required placeholder="Deathmatch #2"></label>
     <label>ID <small>Optional. Can't be changed later</small><input type="text" name="server" maxlength="40" pattern="[A-Za-z0-9_\-]+" placeholder="Deathmatch-2"></label>
-    <button type="submit" class="primary">Add server</button>
+    <button type="submit" class="primary">Add</button>
 </form>
 <p class="note">The <a href="/setup">setup page</a> walks through adding a server, with the GameModeManager settings to paste.</p>
 <div class="group-title">Agent address</div>
@@ -541,7 +541,7 @@
             </select>
         </div>
     }
-    <button type="submit" class="primary">Save permissions</button>
+    <button type="submit" class="primary">Save</button>
 </form>
 
 </section>
@@ -604,7 +604,7 @@
     <label class="check"><input type="checkbox" name="history" value="true" checked> Player history and chat</label>
     <label class="check"><input type="checkbox" name="media" value="true" checked> Logo, pictures and backgrounds</label>
     <label class="check"><input type="checkbox" name="secrets" value="true"> Discord webhook</label>
-    <button type="submit" class="primary">Download a backup</button>
+    <button type="submit" class="primary">Download backup</button>
 </form>
 @* Restore: a labelled picker like the other uploads, the button beside it at the same height *@
 <form method="post" asp-page-handler="Restore" enctype="multipart/form-data" class="site-form restore-form" data-no-guard>

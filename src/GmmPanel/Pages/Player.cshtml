@@ -64,7 +64,7 @@
                 </div>
                 <input type="text" name="reason" maxlength="128" placeholder="Reason: what they did" aria-label="Reason" data-field="reason">
                 @if (Model.CanMessage) { <input type="text" name="text" maxlength="@GmmPanel.Commands.CommandCatalog.MaxMessage" placeholder="Only they see it, in chat" aria-label="Message" data-field="text"> }
-                <button type="submit" class="danger" data-confirm="@(r?.Name ?? Model.SteamId) (@Model.SteamId)." data-confirm-title="Do it?" data-confirm-yes="Do it" data-confirm-danger="true" data-act-from="pick">Do it</button>
+                <button type="submit" class="danger" data-confirm="@(r?.Name ?? Model.SteamId) (@Model.SteamId)." data-confirm-title="Confirm?" data-confirm-yes="Confirm" data-confirm-danger="true" data-act-from="pick">Confirm</button>
             </form>
         </div>
     }

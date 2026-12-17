@@ -3034,3 +3034,10 @@ a.earn-way:hover { background: rgb(var(--ink) / 0.1); color: var(--title); text-
 .theme-file input[type="file"] { flex: 1; min-width: 200px; }
 /* Appearance's Save and Reset: bottom right, set off from the theme file above (Save, the main one, at the edge) */
 .look-buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line-soft); }
+
+/* Form rows (.mod-form: uploads, adding an admin, a ban ...): a file picker as tall as the fields beside it, so their labels
+   line up (the row lines up the boxes' bottoms), and the button as wide as its words, not its column */
+.mod-form > label :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select) { height: 36px; box-sizing: border-box; }   /* Every box alike, so labels line up */
+.mod-form input[type="file"] { padding: 0 6px; display: flex; align-items: center; }
+.mod-form input[type="file"]::file-selector-button { height: 28px; }
+.mod-form > button { justify-self: start; }

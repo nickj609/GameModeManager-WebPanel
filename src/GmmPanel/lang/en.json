@@ -732,5 +732,8 @@
   "per mission": "per mission",
   "per minute for VIPs": "per minute for VIPs",
   "every {0} s for VIPs": "every {0} s for VIPs",
-  "Edit profile": "Edit profile"
+  "Edit profile": "Edit profile",
+  "Confirm": "Confirm",
+  "Use everywhere": "Use everywhere",
+  "Confirm?": "Confirm?"
 }

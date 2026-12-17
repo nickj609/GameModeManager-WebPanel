@@ -52,7 +52,7 @@
             <label>Server name <small>Shown on its tab and card, like Deathmatch #2</small><input type="text" name="name" required maxlength="@GmmPanel.Data.ServerNames.MaxLabel" placeholder="Production" value="@Model.Server"></label>
             <label>Agent address<input type="text" name="agentUrl" required value="@Model.AgentUrl" spellcheck="false">
                 <small>The tunnel's hostname for agents, with /agent at the end</small></label>
-            <button type="submit" class="primary">Make its token</button>
+            <button type="submit" class="primary">New token</button>
         </form>
         <p class="note">Already set up? <a href="/">Go to the dashboard</a>. Panel admins and servers are in <a href="/site#admins">Site settings</a>.</p>
         break;
@@ -68,7 +68,7 @@
         <p class="note">Keep it out of git. Behind Cloudflare Access? Also add <code>"AccessClientId"</code> and <code>"AccessClientSecret"</code>.</p>
         <div class="snippet"><pre id="snip-secrets">@secrets</pre><button type="button" class="small" data-copy="snip-secrets">Copy</button></div>
         <div class="group-title">3. Restart the server or change the map</div>
-        <a class="button primary" href="/setup?server=@Uri.EscapeDataString(Model.Server ?? "")">I've done it</a>
+        <a class="button primary" href="/setup?server=@Uri.EscapeDataString(Model.Server ?? "")">Done</a>
         break;
 
     case "wait":
