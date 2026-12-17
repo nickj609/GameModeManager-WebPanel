@@ -1292,8 +1292,9 @@ svg.graph .area { fill: color-mix(in srgb, var(--accent) 18%, transparent); stro
 .search-hit { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 6px; color: var(--text); text-decoration: none; }
 .search-hit:hover, .search-hit:focus { background: var(--row-on); }
 .search-hit .ic { width: 18px; height: 18px; color: var(--icon); flex: 0 0 auto; }
-.search-hit span { display: flex; flex-direction: column; min-width: 0; }
+.search-hit > span { display: flex; flex-direction: column; min-width: 0; }
 .search-hit small { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-hit small > * + * { margin-left: 12px; }   /* Its facts (a mode, map and players) kept apart by space, not " · " */
 .search-hint { padding: 8px 10px; color: var(--muted); font-size: 13px; }
 .head-link { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; color: var(--soft); background: transparent; border: 0; transition: color .15s, background .15s; }
 .head-link:hover, .head-link:focus-visible { color: var(--accent-text); background: rgb(var(--ink) / 0.063); }
@@ -2437,8 +2438,8 @@ input[type="range"] { min-height: 24px; }
 .side-server small { display: flex; color: var(--muted); white-space: nowrap; }
 .side-server small > span { overflow: hidden; text-overflow: ellipsis; }
 /* Their servers at a glance, under the button: how many online, and how many players on them */
-.side-counts { display: flex; flex-wrap: wrap; gap: 4px 0; padding: 8px 4px 0; color: var(--muted); font-size: 13px; font-weight: 500; }
-.side-counts > * + *::before { content: "·"; margin: 0 6px; font-weight: 500; color: var(--muted); }   /* One line of two facts, like the server and its players above */
+.side-counts { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 4px 0; color: var(--muted); font-size: 13px; font-weight: 500; }
+/* One line of two facts, kept apart by space alone */
 .side-counts b { margin-right: 2px; font-weight: 700; color: var(--bright); }   /* The font's space is narrow */
 .side-counts .on b { color: var(--ok); }
 .side-counts .off b { color: var(--warn-text); }
@@ -2846,14 +2847,13 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 	.mission-list .mission-when { grid-column: 2 / -1; grid-row: 2; text-align: left; }
 }
 /* Facts about a player under their name (both player pages): rank, first seen, visits, a dot between */
-.profile-facts { display: flex; flex-wrap: wrap; align-items: baseline; row-gap: 2px; margin: 4px 0 8px; color: var(--muted); font-size: 13px; line-height: 20px; }   /* Text on one shared baseline */
-.profile-facts > * + *::before { content: "·"; margin: 0 8px; }   /* Between the facts after the status */
-.profile-facts .ind { margin-right: 8px; font-size: 14px; font-weight: 600; }   /* Online or Offline, then the muted facts beside it with no divider */
+.profile-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; margin: 4px 0 8px; color: var(--muted); font-size: 13px; line-height: 20px; }   /* Text on one shared baseline */
+/* The facts are kept apart by space alone (no " · "); the status sits closer to the fact it goes with */
+.profile-facts .ind { margin-right: -8px; font-size: 14px; font-weight: 600; }   /* Online or Offline, then the muted facts beside it with no divider */
 .profile-facts .ind { align-items: baseline; }   /* Its baseline from the word, not the dot, so the facts sit level with it */
 .profile-facts .ind::before { align-self: center; }
 .profile-facts span > a { margin-left: 2px; }   /* The font's space is under 3px: a touch more before the server name */
 .profile-facts .ind.off::before { background: var(--bad); }   /* Offline in red on the player pages (elsewhere off stays grey) */
-.profile-facts > .ind + *::before { content: none; }
 
 .stat-tile .tile-note { font-size: 13px; color: var(--muted); }   /* A plain line under a tile's number (Points: what's left to the next rank) */
 
