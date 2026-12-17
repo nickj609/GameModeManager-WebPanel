@@ -741,5 +741,9 @@
   "Bans and mutes on all our servers. Think a ban is wrong? Ask an admin on the server's Discord.": "Bany i wyciszenia na wszystkich naszych serwerach. Uważasz, że ban jest niesłuszny? Zapytaj admina na Discordzie serwera.",
   "Join a server from here, or open one to see who's on.": "Dołącz tu do serwera albo otwórz jeden, by zobaczyć, kto gra.",
   "Turns on sv_cheats, which lets everyone on the server use cheat commands.": "Włącza sv_cheats, co pozwala każdemu na serwerze używać komend cheatów.",
-  "Page {0} of {1}": "Strona {0} z {1}"
+  "Page {0} of {1}": "Strona {0} z {1}",
+  "{0} open report": "{0} otwarte zgłoszenie",
+  "{0} open reports": "Otwarte zgłoszenia: {0}",
+  "{0} open appeal": "{0} otwarte odwołanie",
+  "{0} open appeals": "Otwarte odwołania: {0}"
 }

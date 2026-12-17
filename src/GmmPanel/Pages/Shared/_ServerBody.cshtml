@@ -59,6 +59,10 @@
                     else if (s.Rounds.Pause == "Pending") { <span class="ind warn">@T("Pauses next round")</span> }
                     @if (s.Warmup.Running && s.Players > 0) { <span class="map-now" title="@T("Warmup")"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg>@T("Warmup")</span> }
                     @if (s.VoteInProgress) { <span class="ind warn">@T("Vote running")</span> }
+                    @* Open reports and appeals, only when there are any and only to staff who can read them *@
+                    @{ var openLists = ModerateModel.ShownTo(a, ModerateModel.SourcesOf(view, vips: null)).Select(tab => tab.Id).ToHashSet(); int openReports = openLists.Contains("reports") ? TicketList.Open("report") : 0, openAppeals = openLists.Contains("appeals") ? TicketList.Open("appeal") : 0; }
+                    @if (openReports > 0) { <a class="fact-link" href="/moderate#reports"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>@F(openReports == 1 ? "{0} open report" : "{0} open reports", openReports)</a> }
+                    @if (openAppeals > 0) { <a class="fact-link" href="/moderate#appeals"><svg class="ic" aria-hidden="true"><use href="#i-appeal"/></svg>@F(openAppeals == 1 ? "{0} open appeal" : "{0} open appeals", openAppeals)</a> }
                 </div>
             </div>
             <div class="spot-actions">
@@ -101,18 +105,8 @@
                 @* ---------- Overview: what's waiting, the server's own names, warmup and what happened ---------- *@
                 <section class="pane on" data-pane="overview">
                     @{
-                        // Appeals and reports waiting, for those who may open them (the sidebar's rules)
-                        var lists = ModerateModel.ShownTo(a, ModerateModel.SourcesOf(view, vips: null)).Select(tab => tab.Id).ToHashSet();
-                        int reports = TicketList.Open("report"), appeals = TicketList.Open("appeal");
                         bool warmup = Allowed("warmup");
                         string warmupReady = live && s.Warmup.Unavailable == null ? "" : "disabled";
-                    }
-                    @if (lists.Contains("reports") || lists.Contains("appeals"))
-                    {
-                    <div class="stat-tiles overview-tiles">
-                        @if (lists.Contains("reports")) { <a class="stat-tile @(reports > 0 ? "warn" : "")" href="/moderate#reports"><small>@T("Open reports")</small><b>@reports</b></a> }
-                        @if (lists.Contains("appeals")) { <a class="stat-tile @(appeals > 0 ? "warn" : "")" href="/moderate#appeals"><small>@T("Open appeals")</small><b>@appeals</b></a> }
-                    </div>
                     }
                     @if (Allowed("server"))
                     {

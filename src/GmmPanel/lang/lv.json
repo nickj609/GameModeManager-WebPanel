@@ -741,5 +741,9 @@
   "Bans and mutes on all our servers. Think a ban is wrong? Ask an admin on the server's Discord.": "Aizliegumi un apklusinājumi visos mūsu serveros. Domā, ka aizliegums ir kļūdains? Jautā adminam servera Discord.",
   "Join a server from here, or open one to see who's on.": "Pievienojies serverim šeit vai atver kādu, lai redzētu, kas spēlē.",
   "Turns on sv_cheats, which lets everyone on the server use cheat commands.": "Ieslēdz sv_cheats, kas ļauj ikvienam serverī lietot krāpšanās komandas.",
-  "Page {0} of {1}": "{0}. lapa no {1}"
+  "Page {0} of {1}": "{0}. lapa no {1}",
+  "{0} open report": "{0} atvērts ziņojums",
+  "{0} open reports": "{0} atvērti ziņojumi",
+  "{0} open appeal": "{0} atvērta apelācija",
+  "{0} open appeals": "{0} atvērtas apelācijas"
 }

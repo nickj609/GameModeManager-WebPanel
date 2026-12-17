@@ -741,5 +741,9 @@
   "Bans and mutes on all our servers. Think a ban is wrong? Ask an admin on the server's Discord.": "Kitiltások és némítások az összes szerverünkön. Szerinted egy kitiltás téves? Kérdezz egy admint a szerver Discordján.",
   "Join a server from here, or open one to see who's on.": "Csatlakozz innen egy szerverhez, vagy nyiss meg egyet, hogy lásd, ki játszik.",
   "Turns on sv_cheats, which lets everyone on the server use cheat commands.": "Bekapcsolja az sv_cheats-et, amellyel a szerveren mindenki használhat csalóparancsokat.",
-  "Page {0} of {1}": "{0}. oldal / {1}"
+  "Page {0} of {1}": "{0}. oldal / {1}",
+  "{0} open report": "{0} nyitott jelentés",
+  "{0} open reports": "{0} nyitott jelentés",
+  "{0} open appeal": "{0} nyitott fellebbezés",
+  "{0} open appeals": "{0} nyitott fellebbezés"
 }

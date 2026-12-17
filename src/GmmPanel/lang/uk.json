@@ -741,5 +741,9 @@
   "Bans and mutes on all our servers. Think a ban is wrong? Ask an admin on the server's Discord.": "Бани та мути на всіх наших серверах. Вважаєш бан помилковим? Запитай адміна в Discord сервера.",
   "Join a server from here, or open one to see who's on.": "Заходь на сервер звідси або відкрий його, щоб побачити, хто грає.",
   "Turns on sv_cheats, which lets everyone on the server use cheat commands.": "Вмикає sv_cheats, що дає всім на сервері змогу використовувати чит-команди.",
-  "Page {0} of {1}": "Сторінка {0} з {1}"
+  "Page {0} of {1}": "Сторінка {0} з {1}",
+  "{0} open report": "Відкритих скарг: {0}",
+  "{0} open reports": "Відкритих скарг: {0}",
+  "{0} open appeal": "Відкритих апеляцій: {0}",
+  "{0} open appeals": "Відкритих апеляцій: {0}"
 }

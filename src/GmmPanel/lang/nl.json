@@ -741,5 +741,9 @@
   "Bans and mutes on all our servers. Think a ban is wrong? Ask an admin on the server's Discord.": "Bans en mutes op al onze servers. Denk je dat een ban onterecht is? Vraag een admin op de Discord van de server.",
   "Join a server from here, or open one to see who's on.": "Join hier een server, of open er een om te zien wie er speelt.",
   "Turns on sv_cheats, which lets everyone on the server use cheat commands.": "Zet sv_cheats aan, waarmee iedereen op de server cheatcommando's kan gebruiken.",
-  "Page {0} of {1}": "Pagina {0} van {1}"
+  "Page {0} of {1}": "Pagina {0} van {1}",
+  "{0} open report": "{0} open melding",
+  "{0} open reports": "{0} open meldingen",
+  "{0} open appeal": "{0} open bezwaar",
+  "{0} open appeals": "{0} open bezwaren"
 }
