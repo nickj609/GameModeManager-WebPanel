@@ -3203,10 +3203,9 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	.staff-pick:has(.title-pick:not([hidden])) ~ * .pane > .pane-head .crumb { display: block; line-height: 16px; }
 	.staff-pick:has(.title-pick:not([hidden])) ~ * .pane > .pane-head:has(.crumb) + .note { margin-top: 8px; }
 }
-/* A player's page (staff): Steam, Leetify and Discord as icons like the pop-up's, then the public profile as a link */
-.player-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 8px; margin-left: -4px; }
-.player-links .copy-id { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-left: 0; border-radius: 4px; }
+/* A player's page (staff): Steam, Leetify and Discord as icons like the pop-up's, and their public profile, under the SteamID */
+.player-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0; margin: -7px 0 4px -5px; }   /* Under the SteamID, the first icon's glyph lined up with its digits */
+.player-links .copy-id { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: 0; border-radius: 4px; }
 .player-links a.copy-id { color: color-mix(in srgb, var(--accent-text) 55%, var(--muted)); }
 .player-links .copy-id:hover { color: var(--accent-text); }
 .player-links .copy-id .ic { width: 18px; height: 18px; }
-.player-public { margin-left: 8px; padding-left: 12px; border-left: 1px solid var(--line); font-size: 14px; font-weight: 600; color: var(--accent-text); line-height: 20px; }
