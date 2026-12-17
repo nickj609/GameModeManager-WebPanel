@@ -3102,7 +3102,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .mz-state > .warn { color: var(--accent-text); }   /* Setting up (ready, veto, practice): the accent, not the heads-up red */
 .mz-state > .bad { color: var(--bad-text); }
 /* Settings: when a change takes effect, as a tag coloured by how soon (next map stays grey) */
-.meta > .role-tag.applies { height: 20px; padding: 0 8px; vertical-align: 1px; }   /* The role tags' size, so the words have room inside the box */
+.meta > .role-tag.applies { height: 18px; padding: 0 7px 3px; font-size: 11.5px; vertical-align: 1px; }   /* Text 1px up: the p's in "Applies" hang below the line and make it look low */
 .role-tag.applies.now { background: color-mix(in srgb, var(--ok) 22%, transparent); color: color-mix(in srgb, var(--ok) 70%, var(--title)); }
 .role-tag.applies.round { background: color-mix(in srgb, var(--accent) 24%, transparent); color: var(--accent-text); }
 .role-tag.applies.restart { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--warn-text); }
