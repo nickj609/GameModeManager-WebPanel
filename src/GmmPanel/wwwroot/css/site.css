@@ -60,6 +60,7 @@
 	--ok: #5fbf6a;
 	--warn: #ef5350;            /* A light red, for heads-up states (the bell, reports, notes, pauses) */
 	--warn-text: color-mix(in srgb, var(--warn) 90%, white);   /* The heads-up colour as words and icons (darker in light mode) */
+	--caution: #f0b429;         /* Amber, for warnings: a state to know about, not a failure (red stays for errors) */
 	--bad: #e8554b;
 	--bad-text: #ff8a80;
 	--bad-solid: #c8372d;       /* Red behind white words, in both themes */
@@ -122,6 +123,7 @@
 	--warm: #4b5260;   /* Page descriptions and notes: a cool slate grey */
 	--code: rgb(16 24 40 / 0.05);
 	--code-text: #26262b;
+	--caution: #b7791f;   /* Darker amber, readable on white */
 	--accent-text: #895311;     /* Darker, for small labels and links on light */
 	--icon: #ae6915;
 	--focus: #bb7117;
@@ -162,7 +164,7 @@ body {
 a { color: var(--accent-text); text-decoration: none; }
 a:hover { text-decoration: underline; }
 small { font-size: 13px; }   /* The browser makes it smaller than 12px */
-code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(--warm); }
+code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px 5px; border-radius: 4px; background: var(--code); color: var(--code-text); }   /* A grey chip, as Rules and the audit log */
 .muted { color: var(--muted); }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .ic { width: 20px; height: 20px; fill: currentColor; flex: none; }
@@ -580,6 +582,8 @@ select, input[type="text"], input[type="url"], textarea, .con-form input, .skin-
 	font-size: 15px;
 }
 .banner .ic { color: var(--bad); }
+.banner.warn, :root[data-theme="light"] .banner.warn { background: color-mix(in srgb, var(--caution) 16%, transparent); }   /* A warning: amber, not an error's red */
+.banner.warn .ic { color: var(--caution); }
 
 /* Events and audit */
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
