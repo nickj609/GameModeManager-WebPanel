@@ -3115,12 +3115,14 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	.profile-stats .me-tiles > .points-tile { flex: 0 0 100%; }   /* Points on its own row; Played and This week stay together under it */
 	.profile-stats .points-tile > * { max-width: 280px; }
 }
-@media (min-width: 1400px) {
-	.me-head:has(> .profile-actions) { flex-wrap: nowrap; align-items: stretch; }   /* Each divider as tall as the tallest column */
-	.me-head:has(> .profile-actions) > .me-settings { flex: 0 1 auto; min-width: 0; }
+@media (min-width: 1600px) {
+	.me-head:has(> .profile-actions) { flex-wrap: nowrap; align-items: stretch; padding-right: 0; }   /* Each divider as tall as the tallest column */
+	.me-head > .profile-actions { position: static; order: 9; align-self: flex-start; margin-left: auto; flex: none; }   /* One row: the last column, still top-right, so the columns before it get the room */
+	.me-head:has(> .profile-actions) > .me-settings { flex: 1 1 auto; min-width: 240px; }   /* Plays on takes the room left, its chips wrapping whole */
 	.me-head:has(> .profile-actions) > :is(.profile-head, .profile-stats) { flex: none; }   /* The name and the numbers keep their width; Plays on wraps its chips instead */
 }
 /* Too narrow for one row: the columns stack, so no divider at the start of a line */
-@media (min-width: 861px) and (max-width: 1399px) {
+@media (min-width: 861px) and (max-width: 1599px) {
 	.me-head:has(> .profile-actions) > .me-settings { padding-left: 0; border-left: 0; }
 }
+.server-tags .server-tag { white-space: nowrap; }   /* A server and its hours never split across lines */
