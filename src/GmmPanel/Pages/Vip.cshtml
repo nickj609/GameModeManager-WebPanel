@@ -7,7 +7,7 @@
 <div class="page-title">
     <div class="eyebrow">@T("VIP")</div>
     <h1>@SitePages.Title("vip", T("VIP perks"))</h1>
-    @if (SitePages.About("vip") is { Length: > 0 } about) { <p>@about</p> }
+    @if (SitePages.About("vip", T("Support the servers and get perks in the game.")) is { Length: > 0 } about) { <p>@about</p> }
 </div>
 @foreach (string line in Model.Intro) { <p class="vip-intro">@Markdown.Inline(line)</p> }
 @if (Model.Mine.Count > 0 || Model.Staff != null)

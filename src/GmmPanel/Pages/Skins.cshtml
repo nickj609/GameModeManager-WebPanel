@@ -19,7 +19,7 @@
         </nav>
     }
 </div>
-@if (picked == null && SitePages.About("skins") is { Length: > 0 } about) { <p class="page-about">@about</p> }
+@if (picked == null && SitePages.About("skins", T("Pick the weapon skins, knives and gloves you have on our servers.")) is { Length: > 0 } about) { <p class="page-about">@about</p> }
 @if (Model.Sent != null) { <div class="banner ok" role="status"><svg class="ic" aria-hidden="true"><use href="#i-ok"/></svg><span>@Model.Sent</span></div> }
 @if (Model.Problem != null) { <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T(Model.Problem)</span></div> }
 @if (!Model.Offered)
