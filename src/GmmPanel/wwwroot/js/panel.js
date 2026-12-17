@@ -1106,6 +1106,15 @@
         show();
     })();
 
+    // ---------- Header: "scrolled" on the page once it's off the top, so light mode's header can lift off what slides under it ----------
+
+    (function () {
+        var root = document.documentElement;
+        var mark = function () { root.classList.toggle("scrolled", window.scrollY > 0); };
+        window.addEventListener("scroll", mark, { passive: true });
+        mark();
+    })();
+
     // ---------- 2e. Details pop-up (Bans): one record in full, from the row's data-details ----------
 
     (function () {

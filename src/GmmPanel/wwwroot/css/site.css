@@ -313,7 +313,9 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 }
 
 /* Down over the bar's bottom line (1px), so the picked page's accent line covers it instead of sitting on it (the nav clips what sticks out) */
-:root[data-theme="light"] .site-top { box-shadow: none; }   /* Flat: the 1px line alone (a shadow under it looks heavy on a light page) */
+:root[data-theme="light"] .site-top { box-shadow: none; transition: box-shadow 0.2s; }   /* Flat at the top: the 1px line alone (dark's shadow looks heavy on a light page) */
+:root[data-theme="light"].scrolled .site-top { box-shadow: 0 2px 8px rgb(0 0 0 / 0.08); }   /* Scrolled: a faint shadow, so the header lifts off what slides under it */
+@media (prefers-reduced-motion: reduce) { :root[data-theme="light"] .site-top { transition: none; } }
 .site-top nav { display: flex; gap: 2px; margin-left: 14px; height: calc(100% + 1px); margin-bottom: -1px; align-self: flex-start; }
 .site-top nav a {
 	display: flex;
