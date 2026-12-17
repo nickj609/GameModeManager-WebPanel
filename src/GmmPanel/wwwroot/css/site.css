@@ -3074,3 +3074,5 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .stat-tiles :is(.points-tile, .rank-bar) { flex: 1 1 100%; }
 .stat-tiles .stat-tile:not(.points-tile, .rank-bar) { gap: 2px; }
 .stat-tiles .stat-tile:not(.points-tile, .rank-bar) b { font-size: 20px; }
+.stat-tiles.overview-tiles { margin: 0 0 24px; }   /* 16px under the tabs (their own margin), 24 before the next section */
+.stat-tiles.all-counts { margin: 0 0 16px; }
