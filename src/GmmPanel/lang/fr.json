@@ -743,6 +743,5 @@
   "Support the servers and get perks in the game.": "Soutenez les serveurs et obtenez des avantages en jeu.",
   "Bans and mutes on all our servers. Think a ban is wrong? Ask an admin on the server's Discord.": "Bannissements et mutes sur tous nos serveurs. Un bannissement vous semble injuste ? Demandez à un admin sur le Discord du serveur.",
   "Join a server from here, or open one to see who's on.": "Rejoignez un serveur d'ici, ou ouvrez-en un pour voir qui joue.",
-  "On {0}": "Sur {0}",
   "Turns on sv_cheats: everyone on the server can use cheat commands while it's on.": "Active sv_cheats : tant qu'il est actif, tout le monde sur le serveur peut utiliser les commandes de triche."
 }

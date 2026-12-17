@@ -743,6 +743,5 @@
   "Support the servers and get perks in the game.": "Atbalsti serverus un saņem priekšrocības spēlē.",
   "Bans and mutes on all our servers. Think a ban is wrong? Ask an admin on the server's Discord.": "Aizliegumi un apklusinājumi visos mūsu serveros. Domā, ka aizliegums ir kļūdains? Jautā adminam servera Discord.",
   "Join a server from here, or open one to see who's on.": "Pievienojies serverim šeit vai atver kādu, lai redzētu, kas spēlē.",
-  "On {0}": "Serverī {0}",
   "Turns on sv_cheats: everyone on the server can use cheat commands while it's on.": "Ieslēdz sv_cheats: kamēr tas ir ieslēgts, ikviens serverī var lietot krāpšanās komandas."
 }

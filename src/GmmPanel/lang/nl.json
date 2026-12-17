@@ -743,6 +743,5 @@
   "Support the servers and get perks in the game.": "Steun de servers en krijg voordelen in het spel.",
   "Bans and mutes on all our servers. Think a ban is wrong? Ask an admin on the server's Discord.": "Bans en mutes op al onze servers. Denk je dat een ban onterecht is? Vraag een admin op de Discord van de server.",
   "Join a server from here, or open one to see who's on.": "Join hier een server, of open er een om te zien wie er speelt.",
-  "On {0}": "Op {0}",
   "Turns on sv_cheats: everyone on the server can use cheat commands while it's on.": "Zet sv_cheats aan: zolang het aan staat, kan iedereen op de server cheatcommando's gebruiken."
 }
