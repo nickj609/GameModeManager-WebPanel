@@ -742,5 +742,7 @@
   "Pick the weapon skins, knives and gloves you have on our servers.": "Escolha as skins de armas, facas e luvas que você tem nos nossos servidores.",
   "Support the servers and get perks in the game.": "Apoie os servidores e ganhe vantagens no jogo.",
   "Bans and mutes on all our servers. Think a ban is wrong? Ask an admin on the server's Discord.": "Banimentos e silenciamentos em todos os nossos servidores. Acha que um banimento está errado? Pergunte a um admin no Discord do servidor.",
-  "Join a server from here, or open one to see who's on.": "Entre em um servidor por aqui ou abra um para ver quem está jogando."
+  "Join a server from here, or open one to see who's on.": "Entre em um servidor por aqui ou abra um para ver quem está jogando.",
+  "On {0}": "Em {0}",
+  "Turns on sv_cheats: everyone on the server can use cheat commands while it's on.": "Ativa o sv_cheats: enquanto estiver ativo, todos no servidor podem usar comandos de trapaça."
 }

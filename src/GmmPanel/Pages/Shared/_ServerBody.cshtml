@@ -236,6 +236,11 @@
                 {
                 <section class="pane" data-pane="settings">
                     <div class="pane-head"><h1>@T("Settings")</h1></div>
+                    @* What the ⚠ beside a setting means, where any has it: on a phone there's no hover to explain it *@
+                    @if (s.Settings.Any(x => x.Cheats) || s.ValueSettings.Any(x => x.CheatChoices.Count > 0))
+                    {
+                        <p class="note cheats-key"><svg class="ic cheats-flag" aria-hidden="true"><use href="#i-warning"/></svg>@T("Turns on sv_cheats: everyone on the server can use cheat commands while it's on.")</p>
+                    }
                     @if (s.Settings.Count == 0 && s.ValueSettings.Count == 0)
                     {
                         <div class="empty">No settings on this server.</div>

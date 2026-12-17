@@ -742,5 +742,7 @@
   "Pick the weapon skins, knives and gloves you have on our servers.": "Pick the weapon skins, knives and gloves you have on our servers.",
   "Support the servers and get perks in the game.": "Support the servers and get perks in the game.",
   "Bans and mutes on all our servers. Think a ban is wrong? Ask an admin on the server's Discord.": "Bans and mutes on all our servers. Think a ban is wrong? Ask an admin on the server's Discord.",
-  "Join a server from here, or open one to see who's on.": "Join a server from here, or open one to see who's on."
+  "Join a server from here, or open one to see who's on.": "Join a server from here, or open one to see who's on.",
+  "On {0}": "On {0}",
+  "Turns on sv_cheats: everyone on the server can use cheat commands while it's on.": "Turns on sv_cheats: everyone on the server can use cheat commands while it's on."
 }

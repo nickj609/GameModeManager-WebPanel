@@ -39,7 +39,7 @@
                             </nav>
                         }
                         @* The server's own lists say whose database they read (the panel's own lists cover every server) *@
-                        <div class="pane-head"><h1>@T(tab.Label)</h1><span class="crumb">@(found?.Source.Name ?? Label(server))@(found is { } src && !tab.Everywhere ? $" · {Label(server)}" : "")</span></div>
+                        <div class="pane-head"><h1>@T(tab.Label)</h1><span class="crumb">@(tab.Everywhere ? T("All servers") : F("On {0}", Label(server)))</span></div>
                         @if (found is not { } f || f.List == null)
                         {
                             <div class="empty">@(found is { } nf && !nf.Source.Available ? nf.Source.Reason ?? $"{nf.Source.Name}'s data can't be read." : !Model.View.Online ? $"{Label(server)} isn't connected: this list comes back when it is." : tab.Empty)</div>

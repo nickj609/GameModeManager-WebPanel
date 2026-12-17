@@ -742,5 +742,7 @@
   "Pick the weapon skins, knives and gloves you have on our servers.": "Válaszd ki a fegyverskineket, késeket és kesztyűket, amelyek a szervereinken nálad vannak.",
   "Support the servers and get perks in the game.": "Támogasd a szervereket, és kapj előnyöket a játékban.",
   "Bans and mutes on all our servers. Think a ban is wrong? Ask an admin on the server's Discord.": "Kitiltások és némítások az összes szerverünkön. Szerinted egy kitiltás téves? Kérdezz egy admint a szerver Discordján.",
-  "Join a server from here, or open one to see who's on.": "Csatlakozz innen egy szerverhez, vagy nyiss meg egyet, hogy lásd, ki játszik."
+  "Join a server from here, or open one to see who's on.": "Csatlakozz innen egy szerverhez, vagy nyiss meg egyet, hogy lásd, ki játszik.",
+  "On {0}": "{0} szerveren",
+  "Turns on sv_cheats: everyone on the server can use cheat commands while it's on.": "Bekapcsolja az sv_cheats-et: amíg be van kapcsolva, a szerveren mindenki használhat csalóparancsokat."
 }
