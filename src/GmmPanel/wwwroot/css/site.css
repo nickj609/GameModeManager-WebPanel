@@ -1947,7 +1947,7 @@ img.face { border-radius: 50%; }
 .console { color-scheme: only dark; }
 /* The console in light mode: a grey card like the rest, dark words, the command box white */
 :root[data-theme="light"] .console { color-scheme: only light; background: var(--tier-card); border-color: rgb(16 24 40 / 0.12);
-	--ink: 0 0 0; --text: #1e1e22; --title: #111114; --muted: #55555d; --soft: #3d3d44; --line: rgb(16 24 40 / 0.09); }
+	--ink: 16 24 40; --text: #1e1e22; --title: #111114; --muted: #55555d; --soft: #3d3d44; --line: rgb(16 24 40 / 0.09); }
 :root[data-theme="light"] .con-head { background: rgb(16 24 40 / 0.03); }
 :root[data-theme="light"] .con-cmd { color: var(--title); }
 :root[data-theme="light"] .con-out { color: #3d3d44; }
