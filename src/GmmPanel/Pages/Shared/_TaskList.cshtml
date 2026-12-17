@@ -16,7 +16,7 @@ else
             {
                 var kind = GmmPanel.Data.TaskKinds.Find(job.Kind);
                 <tr>
-                    <td>@(kind == null ? job.Kind : GmmPanel.Data.TaskKinds.Describe(kind, job.Fields))<br><small class="muted">by @job.ByName@(job.OnlyWithPlayers ? " · only with players" : "")</small></td>
+                    <td>@(kind == null ? job.Kind : GmmPanel.Data.TaskKinds.Describe(kind, job.Fields))<br><small class="muted">by @job.ByName</small>@if (job.OnlyWithPlayers) { <span class="role-tag page-tag tag-after">Only with players</span> }</td>
                     <td title="@string.Join(", ", job.Servers.Select(Label))">@Model.ServersText(job)</td>
                     <td>@GmmPanel.Data.Jobs.Schedule(job)</td>
                     <td class="time@(job.Next == null && !job.Paused ? " done" : "")" title="@(job.Next?.ToLocalTime().ToString("d MMM HH:mm"))">@(job.Paused ? "Paused" : job.Next is { } next ? Format.In(next) : "—")</td>

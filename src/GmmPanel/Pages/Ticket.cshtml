@@ -43,7 +43,7 @@
             <form class="claim-row" hx-post="@self?handler=Claim" hx-target="#toasts" hx-swap="beforeend">
                 @if (t.ClaimedBySteamId.Length > 0)
                 {
-                    <span class="ind warn">@(mine ? T("You're looking at it") : F("{0} is looking at it", t.ClaimedBy)) · @Format.Ago(t.ClaimedAt)</span>
+                    <span class="ind warn meta"><span>@(mine ? T("You're looking at it") : F("{0} is looking at it", t.ClaimedBy))</span><span class="muted">@Format.Ago(t.ClaimedAt)</span></span>
                 }
                 @if (!taken)
                 {

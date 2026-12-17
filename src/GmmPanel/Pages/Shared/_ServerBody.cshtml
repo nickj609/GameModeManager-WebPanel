@@ -165,7 +165,7 @@
                 @if (Allowed("maps"))
                 {
                 <section class="pane" data-pane="maps">
-                    <div class="pane-head"><h1>@T("Maps")</h1><span class="crumb now-on">@s.Map.Label@(s.NextMap != null ? $" · {F("next {0}", s.NextMap)}" : "")</span></div>
+                    <div class="pane-head"><h1>@T("Maps")</h1><span class="crumb now-on meta"><span>@s.Map.Label</span>@if (s.NextMap != null) { <span>@F("next {0}", s.NextMap)</span> }</span></div>
                     <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                         <input type="hidden" name="kind" value="map">
                         <div class="row stack">
@@ -600,7 +600,7 @@
             </div>
         </div>
 
-        <div class="foot">GameModeManager @s.GmmVersion.Split('+')[0] · CounterStrikeSharp @s.CssVersion.Split('+')[0] · last change @Format.Ago(view.ChangedAt)</div>
+        <div class="foot meta"><span>GameModeManager @s.GmmVersion.Split('+')[0]</span><span>CounterStrikeSharp @s.CssVersion.Split('+')[0]</span><span>Last change @Format.Ago(view.ChangedAt)</span></div>
     }
 </div>
 @* The card above the title (_StaffPick) is outside this, so the open list stays open: its live part comes along with a refresh *@

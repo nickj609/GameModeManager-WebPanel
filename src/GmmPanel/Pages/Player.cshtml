@@ -136,8 +136,8 @@
                     @foreach (var t in Model.About)
                     {
                         <div class="row">
-                            <span class="label"><a href="/tickets/@t.Id">@(t.Kind == "appeal" ? "Appeal" : t.SteamId == Model.SteamId ? $"Reported {t.TargetName}" : $"Reported by {t.Name}")</a>@(t.Comments.Count > 0 ? $" · {t.Comments.Count} comments" : "")
-                                <small>@Format.Time(t.Created)@(t.Server.Length > 0 ? $" · {t.Server}" : "") · @t.Text</small></span>
+                            <span class="label"><a href="/tickets/@t.Id">@(t.Kind == "appeal" ? "Appeal" : t.SteamId == Model.SteamId ? $"Reported {t.TargetName}" : $"Reported by {t.Name}")</a>@if (t.Comments.Count > 0) { <span class="role-tag page-tag tag-after">@(t.Comments.Count == 1 ? "1 comment" : $"{t.Comments.Count} comments")</span> }
+                                <small class="meta"><span>@Format.Time(t.Created)</span>@if (t.Server.Length > 0) { <span>@t.Server</span> }<span>@t.Text</span></small></span>
                             <span class="ind @(t.Status switch { "OPEN" => "warn", "ACCEPTED" => "ok", _ => "off" })">@(t.Status[..1] + t.Status[1..].ToLowerInvariant())</span>
                         </div>
                     }

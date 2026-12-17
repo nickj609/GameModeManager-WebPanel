@@ -3041,3 +3041,9 @@ a.earn-way:hover { background: rgb(var(--ink) / 0.1); color: var(--title); text-
 .mod-form > label :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select) { height: 36px; box-sizing: border-box; }   /* Every box alike, so labels line up */
 .mod-form > button { justify-self: start; }
 .server-id { margin-left: 8px; }
+
+/* A line of short facts (a server's mode, map and next map): space between them instead of " · ". Inline, so a long line
+   still ends in "…" where its box cuts it */
+.meta > * + * { margin-left: 12px; }
+.tag-after { margin-left: 8px; vertical-align: 1px; }
+.access-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }

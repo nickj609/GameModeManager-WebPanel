@@ -81,7 +81,7 @@ else if (Model.Loaded)
                     </div>
                     <div class="good-info">
                         <b>@item.Name</b>
-                        <small>@string.Join(" · ", about.Where(x => x.Length > 0))</small>
+                        <small class="meta">@foreach (string fact in about.Where(x => x.Length > 0)) { <span>@fact</span> }</small>
                         <span class="good-price">
                             @if (has) { <text>@(item.Owned == "free" ? T("Free for you") : T("Yours"))</text> }
                             else if (item.Price > 0) { <svg class="ic coin" role="img" aria-label="@T("credits")"><use href="#i-coin"/></svg><strong>@Amount(item.Price)</strong> }
