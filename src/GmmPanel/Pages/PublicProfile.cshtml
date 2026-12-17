@@ -31,8 +31,8 @@
         @if (!Model.Hidden)
         {
             @* Where they are now, then when we first saw them and how often they've come, on one line (each part as they allow it) *@
-            bool where = Model.Shows("servers") && (Model.Online != null || r != null), seen = r != null && Model.Shows("playtime");
-            @if (where || seen)
+            bool where = Model.Shows("servers") && (Model.Online != null || r != null);
+            @if (where)
             {
                 <div class="profile-facts">
                     @if (where)
@@ -40,7 +40,6 @@
                         @if (Model.Online != null) { <span class="ind ok">@T("Online")</span> }
                         else { <span class="ind off">@T("Offline")</span><span>@F("Last online {0}", Format.Ago(r!.LastSeen))</span> }
                     }
-                    @if (seen) { <span title="@Format.Time(r!.FirstSeen)">@F("First seen {0}", Format.Day(DateOnly.FromDateTime(r.FirstSeen.ToLocalTime().DateTime)))</span> }
                 </div>
             }
         }
@@ -69,7 +68,7 @@
     <div class="stat-tiles me-tiles">
         @if (time)
         {
-            <div class="stat-tile"><small>@T("Played")</small><b>@Format.Hours(Model.Played)</b><partial name="_BoardPlace" model="@((Model.PlacePlayed, "played"))" /></div>
+            <div class="stat-tile"><small>@T("Played")</small><b>@Format.Hours(Model.Played)</b>@if (Model.Record is { } first) { <span class="tile-note" title="@Format.Time(first.FirstSeen)">@F("First seen {0}", Format.Day(DateOnly.FromDateTime(first.FirstSeen.ToLocalTime().DateTime)))</span> }<partial name="_BoardPlace" model="@((Model.PlacePlayed, "played"))" /></div>
             <div class="stat-tile"><small>@T("This week")</small><b>@Format.Hours(Model.PlayedThisWeek)</b><partial name="_BoardPlace" model="@((Model.PlaceWeek, "week"))" /></div>
         }
         @if (ranked)

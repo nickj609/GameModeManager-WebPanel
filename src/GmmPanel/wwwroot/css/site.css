@@ -3218,3 +3218,6 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .ticket-dlg[open] { display: flex; flex-direction: column; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); }
 .ticket-dlg[open] > .dlg-head, .ticket-dlg[open] > .details-links { flex: none; }
 .ticket-dlg[open] > :not(.dlg-head):not(.details-links) { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+/* Phones: a page about one thing (a player, a ticket) is titled by it, under its "‹ back" link, so the section picker above
+   would say the section's name a second time. The menu still has the sections */
+@media (max-width: 860px) { .frame-body:has(> .eyebrow.crumbs) > .staff-pick { display: none; } }
