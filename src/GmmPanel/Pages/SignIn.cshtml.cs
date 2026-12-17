@@ -33,6 +33,7 @@ public class SignInModel : PageModel
     public void OnGet()
     {
         DevSignIn = Auth.DevSignIn.SteamId(HttpContext);
+        ReturnUrl = SafeReturn();   // Only a page of this panel goes into the form; anything else (another site, javascript:) becomes /
     }
 
     // Steam's OpenID sign-in. The return address is this panel's own; the Steam handler checks what Steam signed.

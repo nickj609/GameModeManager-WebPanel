@@ -379,6 +379,14 @@ app.MapGet("/media/{name}", (string name, Backgrounds backgrounds, HttpContext c
     return Results.File(file.Value.Path, file.Value.Type, enableRangeProcessing: true);
 }).AllowAnonymous().RequireRateLimiting("files");
 
+// /.well-known/security.txt (RFC 9116): where to report a security problem, when the owner sets Panel:SecurityContact
+// (a mailto: or https: address). Not set: the address isn't served
+string? securityContact = panel["SecurityContact"]?.Trim();
+if (securityContact is { Length: > 0 } && (securityContact.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase) || securityContact.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
+    app.MapGet("/.well-known/security.txt", () => Results.Text(
+        $"Contact: {securityContact}\nExpires: {DateTime.UtcNow.Date.AddYears(1):yyyy-MM-ddT00:00:00Z}\nPreferred-Languages: en\n", "text/plain; charset=utf-8"))
+        .AllowAnonymous().RequireRateLimiting("public");
+
 app.MapRazorPages();
 
 app.Logger.LogInformation("GameModeManager panel {Version}, data in {Data}", typeof(Program).Assembly.GetName().Version, store.DataDirectory);

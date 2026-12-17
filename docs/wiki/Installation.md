@@ -145,6 +145,9 @@ Use the image `ghcr.io/nickj609/gmm-webpanel`, with:
 The setup code is in the container's log.
 </details>
 
+# Security Contact
+Set `Panel:SecurityContact` in `appsettings.json` (or `Panel__SecurityContact` as an environment variable) to a `mailto:` or `https:` address, and the panel answers `/.well-known/security.txt` with it, so whoever finds a problem knows where to report it. Left empty, that address isn't served.
+
 # Admins
 Panel admins (everything, including Site settings and the audit log) are added under **Site settings → Panel admins**, or from the command line:
 
