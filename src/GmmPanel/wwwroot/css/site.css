@@ -3184,3 +3184,4 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .drawer-who .drawer-name-row .role-tag { margin-top: 0; flex: none; }
 .drawer-me-link { margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--accent-text); }
 .drawer-me:hover .drawer-me-link { text-decoration: underline; }
+@media (max-width: 640px) { .stat-tiles.me-tiles:not(:has(.points-tile)) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; } }   /* Phones, a player's counts (staff): three even columns, the rows lined up */
