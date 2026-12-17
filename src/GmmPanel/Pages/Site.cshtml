@@ -208,7 +208,7 @@
 <p class="note">Square pictures for the server cards, named after the map, up to 2 MB.</p>
 <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="mod-form">
     <input type="hidden" name="kind" value="map">
-    <label>Map<input type="text" name="map" required maxlength="80" placeholder="de_dust2" spellcheck="false"></label>
+    <label>Map <small>Its exact name, as the server uses it</small><input type="text" name="map" required maxlength="80" placeholder="de_dust2" spellcheck="false"></label>
     <label>Picture <small>Square, about 512 × 512, up to 2 MB</small><input type="file" name="file" required accept="image/png,image/jpeg,image/webp"></label>
     <button type="submit" class="primary">Upload</button>
 </form>
