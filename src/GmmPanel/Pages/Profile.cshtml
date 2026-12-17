@@ -25,11 +25,12 @@
                 @foreach (var (vip, servers) in Model.MyVips) { <span class="role-tag vip" title="@(vip.Ends is { } ends ? F("VIP ends {0}", Format.In(ends)) : T("Permanent VIP"))@(servers.Count > 1 ? $", {string.Join(", ", servers.Select(Label))}" : "")">@vip.Group</span> }
             </div>
             <div class="profile-id"><span class="mono" title="SteamID64">@Model.Admin.SteamId</span><button type="button" class="copy-id shown" data-copy-text="@Model.Admin.SteamId" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
-            <div class="profile-buttons">
-                <a class="button small" href="https://steamcommunity.com/profiles/@Model.Admin.SteamId" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg>Steam</a>
-                <a class="button small" href="https://leetify.com/app/profile/@Model.Admin.SteamId" target="_blank" rel="noopener noreferrer" title="@T("Your CS2 rank and stats on Leetify")"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg>Leetify</a>
-                @if (Model.DiscordName != null) { <button type="button" class="button small" data-copy-text="@Model.DiscordName" title="@Model.DiscordName" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg>Discord</button> }
-                @if (Model.FeatureOn("reports") && !Model.Servers.Any(s => s.Access.IsStaff)) { <a class="button small" href="/report"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>@T("Report")</a> }
+            @* Steam, Leetify and Discord as icons under the SteamID, as on every profile and the player pop-up *@
+            <div class="profile-links">
+                <a class="copy-id shown" href="https://steamcommunity.com/profiles/@Model.Admin.SteamId" target="_blank" rel="noopener noreferrer" title="Steam" aria-label="Steam"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg></a>
+                <a class="copy-id shown" href="https://leetify.com/app/profile/@Model.Admin.SteamId" target="_blank" rel="noopener noreferrer" title="@T("Your CS2 rank and stats on Leetify")" aria-label="@T("Your CS2 rank and stats on Leetify")"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg></a>
+                @if (Model.DiscordName != null) { <button type="button" class="copy-id shown" data-copy-text="@Model.DiscordName" title="@Model.DiscordName" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg></button> }
+                @if (Model.FeatureOn("reports") && !Model.Servers.Any(s => s.Access.IsStaff)) { <a class="copy-id shown" href="/report" title="@T("Report")" aria-label="@T("Report")"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg></a> }
             </div>
         </div>
     </div>

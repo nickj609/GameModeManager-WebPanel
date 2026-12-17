@@ -48,11 +48,11 @@
         {
             <div class="profile-tags"><span class="role-tag hidden-tag"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>@T("Hidden")</span></div>
         }
-        <div class="profile-buttons">
-            <a class="button small" href="https://steamcommunity.com/profiles/@Model.SteamId" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg>Steam</a>
-            <a class="button small" href="https://leetify.com/app/profile/@Model.SteamId" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg>Leetify</a>
-            @* Discord has no link for a username, so this copies it for Add Friend *@
-            @if (Model.Discord != null) { <button type="button" class="button small" data-copy-text="@Model.Discord" title="@Model.Discord" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg><span>Discord</span>@if (Model.HiddenPart("discord")) { <svg class="ic only-you-lock" aria-label="@T("Only you see this")"><use href="#i-lock"/></svg> }</button> }
+        @* Steam, Leetify and Discord as icons, as on every profile and the player pop-up; Discord has no link for a username, so it copies it for Add Friend *@
+        <div class="profile-links">
+            <a class="copy-id shown" href="https://steamcommunity.com/profiles/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="Steam" aria-label="Steam"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg></a>
+            <a class="copy-id shown" href="https://leetify.com/app/profile/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="Leetify" aria-label="Leetify"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg></a>
+            @if (Model.Discord != null) { <button type="button" class="copy-id shown" data-copy-text="@Model.Discord" title="@Model.Discord" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg>@if (Model.HiddenPart("discord")) { <svg class="ic only-you-lock" aria-label="@T("Only you see this")"><use href="#i-lock"/></svg> }</button> }
         </div>
     </div>
 </div>

@@ -3203,10 +3203,15 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	.staff-pick:has(.title-pick:not([hidden])) ~ * .pane > .pane-head .crumb { display: block; line-height: 16px; }
 	.staff-pick:has(.title-pick:not([hidden])) ~ * .pane > .pane-head:has(.crumb) + .note { margin-top: 8px; }
 }
-/* A player's page (staff): Steam, Leetify and Discord as icons like the pop-up's, and their public profile, under the SteamID */
-.player-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0; margin: -7px 0 4px -5px; }   /* Under the SteamID, the first icon's glyph lined up with its digits */
-.player-links .copy-id { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: 0; border-radius: 4px; }
-.player-links a.copy-id { color: color-mix(in srgb, var(--accent-text) 55%, var(--muted)); }
-.player-links .copy-id:hover { color: var(--accent-text); }
-.player-links .copy-id .ic { width: 18px; height: 18px; }
-.player-links ~ .profile-facts:last-child { margin-bottom: -2px; }   /* A player's page: the facts close the header now, as far above the divider as Act is below it */
+/* Profiles (staff, My profile, public): Steam, Leetify, Discord and the rest as icons like the pop-up's */
+.profile-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0; margin: 4px 0 4px -5px; }
+.profile-id + .profile-links { margin-top: -7px; }   /* Under the SteamID: close, as part of it */
+.profile-links .copy-id { position: relative; }
+.profile-links .only-you-lock { position: absolute; right: 0; bottom: 2px; width: 10px !important; height: 10px !important; margin: 0; }   /* Your own public profile: Discord only you see */   /* Under the SteamID, the first icon's glyph lined up with its digits */
+.profile-links .copy-id { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: 0; border-radius: 4px; }
+.profile-links a.copy-id { color: color-mix(in srgb, var(--accent-text) 55%, var(--muted)); }
+.profile-links .copy-id:hover { color: var(--accent-text); }
+.profile-links .copy-id .ic { width: 18px; height: 18px; }
+.profile-links ~ .profile-facts:last-child { margin-bottom: -2px; }   /* A player's page: the facts close the header now, as far above the divider as Act is below it */
+/* Phones, a player's page (staff): a divider between Act and the counts, like the one above Act */
+@media (max-width: 640px) { .me-head:has(.player-act) + .stat-tiles { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); } }
