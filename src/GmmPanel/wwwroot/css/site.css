@@ -1815,6 +1815,15 @@ img.face { border-radius: 50%; }
 .ticket-section .group-title small { margin-left: 6px; }
 .ticket-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 12px; }
 .ticket-head small { grid-column: 1 / -1; color: var(--muted); font: 500 13px var(--font); }
+.ticket-head small .ic { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }   /* Server, reason and date each with their icon */
+/* My profile's ticket popup: how it ended sits on the end of the thread's line, as a timeline's event */
+.ticket-dlg .msg:has(+ .msg-event)::before { bottom: -12px; }
+.ticket-dlg .msg-event { padding-left: 8px; }
+.ticket-dlg .msg-event .event-mark { width: 20px; height: 20px; margin-right: 12px; color: var(--muted); }
+.ticket-dlg .msg-event .event-mark.ok { color: var(--ok); }
+.ticket-dlg .msg-event span.event-mark { display: flex; align-items: center; justify-content: center; }
+.ticket-dlg .msg-event span.event-mark::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--off); }
+.ticket-dlg .msg-event .event-mark + .ind::before { display: none; }   /* The mark says it; no second dot */
 .ticket-scroll .thread { padding: 16px 20px 4px; }
 
 /* A rank's emblem beside its name (Ranks board, profiles) */
