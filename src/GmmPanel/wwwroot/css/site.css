@@ -449,6 +449,8 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 .pane-head .crumb { font-size: 13px; color: var(--muted); }
 .pane-head h1, .pane-head h2 { margin: 2px 0 0; font-family: var(--font-title); font-size: 26px; font-weight: 700; color: var(--title); }
 .group-title { font-size: 13px; color: var(--accent-text); font-weight: 600; margin: 16px 0 6px; }
+/* A section's first group heading, right under its description: the description's 12 px is the gap, no 16 more on top */
+.pane > .note + .group-title, .pane > .note + form > .group-title:first-child { margin-top: 0; }
 .danger-zone { margin-top: 18px; padding-top: 4px; border-top: 1px solid color-mix(in srgb, var(--bad) 30%, transparent); }
 
 /* Menu rows: a slightly lighter strip, and an accent bar on the left of the row under the mouse */
