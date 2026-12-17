@@ -1063,7 +1063,7 @@
         show();
     })();
 
-    // Site settings, Appearance: the colours, pattern and darkness show as they're picked. The surfaces are the dark theme's
+    // Site settings, Appearance: the colours, pattern, darkness, logo size and font show as they're picked. The surfaces are the dark theme's
     (function () {
         var scene = document.getElementById("look-scene");
         var form = scene && scene.closest("form");
@@ -1077,6 +1077,20 @@
             scene.style.setProperty("--dim", String(form.elements.dim.value / 100));
             scene.style.setProperty("--radius", form.elements.radius.value + "px");
             scene.style.setProperty("--accent", colour("accent"));
+            // The header itself: its logo at the size picked, and the titles in the font picked (only on this page until saved)
+            var root = document.documentElement.style;
+            if (form.elements.logoHeight) root.setProperty("--logo-h", form.elements.logoHeight.value + "px");
+            if (form.elements.font) {
+                var barlow = '"Barlow", "Segoe UI", system-ui, sans-serif', device = 'system-ui, "Segoe UI", Roboto, sans-serif';
+                var fonts = {
+                    condensed: [barlow, '"Barlow Condensed", "Barlow", "Segoe UI", sans-serif'],
+                    barlow: [barlow, barlow],
+                    system: [device, device],
+                    rounded: [barlow, 'ui-rounded, "SF Pro Rounded", "Nunito", "Barlow", system-ui, sans-serif']
+                }[form.elements.font.value] || [barlow, '"Barlow Condensed", "Barlow", "Segoe UI", sans-serif'];
+                root.setProperty("--font", fonts[0]);
+                root.setProperty("--font-title", fonts[1]);
+            }
             if (dark) {
                 // Either one left empty follows the other
                 scene.style.setProperty("--page-panel", colour("surface"));
