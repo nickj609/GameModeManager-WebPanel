@@ -3076,3 +3076,12 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .stat-tiles .stat-tile:not(.points-tile, .rank-bar) b { font-size: 20px; }
 .stat-tiles.overview-tiles { margin: 0 0 24px; }   /* 16px under the tabs (their own margin), 24 before the next section */
 .stat-tiles.all-counts { margin: 0 0 16px; }
+/* Rank and Points: unboxed like the counts above them, 24px between each block */
+.rank-bar, .stat-tiles .points-tile { background: none; border-radius: 0; padding-left: 0; padding-right: 0; }
+.rank-bar:has(.rank-name) { padding-top: 24px; padding-bottom: 0; }
+.rank-bar .rank-name > small { top: 0; left: 0; color: var(--muted); font-weight: 500; }
+.stat-tiles .points-tile { padding-top: 0; padding-bottom: 0; }
+.stat-tile small { color: var(--muted); font-weight: 500; }
+.me-tiles { margin: 24px 0; }
+.me-tiles + .rank-bar { margin-top: 0; margin-bottom: 24px; }
+.stat-tiles .points-tile { flex: 1 1 240px; max-width: 360px; }   /* Points sits in the row with the counts, its bar under the number */
