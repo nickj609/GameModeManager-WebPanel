@@ -3127,3 +3127,4 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	.me-head:has(> .profile-actions) > .me-settings { padding-left: 0; border-left: 0; }
 }
 .server-tags .server-tag { white-space: nowrap; }   /* A server and its hours never split across lines */
+.profile-stats .me-tiles { margin-top: 0; } .profile-stats .stat-tiles .points-tile { padding: 0; }   /* Public profile: Points flush with Played and This week, 16px under the line on phones */
