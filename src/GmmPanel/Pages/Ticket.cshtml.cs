@@ -52,11 +52,17 @@ public class TicketModel : PanelPage
     public List<Tickets.Ticket> Others { get; private set; } = new();
     public string? KickOn { get; private set; }
 
+    // Where the player it's about is now, as every player card shows it: the server they're on, else when they were last on
+    public (string Server, DateTimeOffset Since)? TargetOnline { get; private set; }
+    public DateTimeOffset? TargetLastSeen { get; private set; }
+
     public async Task<IActionResult> OnGetAsync()
     {
         if (!await LoadAsync())
             return LocalRedirect("/denied");
         TargetAvatar = CommandCatalog.IsSteamId(Ticket.TargetSteamId) ? await _steam.AvatarAsync(Ticket.TargetSteamId) : null;
+        TargetOnline = _history.OnlineNow(Ticket.TargetSteamId);
+        TargetLastSeen = _history.Player(Ticket.TargetSteamId)?.LastSeen;
         WriterAvatar = Report && CommandCatalog.IsSteamId(Ticket.SteamId) ? _steam.KnownAvatar(Ticket.SteamId) : null;
         if (Report)
         {
