@@ -19,7 +19,6 @@
     <div class="profile-head">
         @if (Model.Avatar != null) { <img class="avatar huge" src="@Model.Avatar" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
         <div class="profile-who">
-            <div class="eyebrow">@T("My profile")</div>
             <h1>@Model.Admin.Name@(Model.FeatureOn("countries") ? Format.Flag(Model.Country) : null)</h1>
             <div class="profile-tags">
                 @if (top != null) { <span class="role-tag @top.RoleClass">@T(top.RoleName)</span> }
@@ -42,18 +41,16 @@
         {
             @* Set: the name with Change and Remove, like the settings beside it; Change swaps in the box (panel.js, data-edit) *@
             <form method="post" asp-page-handler="Discord" class="discord-name set" id="discord">
-                <span class="public-label">@T("Discord username")</span>
+                <span class="public-label" title="@T("Staff always see it. Hide it from others under Profile shows.")">@T("Discord username")</span>
                 <span class="public-row" data-view><span>@discordName</span><button type="button" class="small" data-edit>@T("Change")</button><button type="submit" name="remove" value="true" class="small">@T("Remove")</button></span>
                 <span class="public-row" data-editor hidden><input type="text" name="discord" value="@discordName" maxlength="37" placeholder="username" autocomplete="off" spellcheck="false" aria-label="@T("Discord username")"><button type="submit" class="small">@T("Save")</button><button type="button" class="small" data-edit>@T("Cancel")</button></span>
-                <small>@T("Staff always see it. Hide it from others under Profile shows.")</small>
             </form>
         }
         else
         {
             <form method="post" asp-page-handler="Discord" class="discord-name" id="discord">
-                <label>@T("Discord username")<input type="text" name="discord" maxlength="37" placeholder="username" autocomplete="off" spellcheck="false"></label>
+                <label title="@T("Staff always see it. Hide it from others under Profile shows.")">@T("Discord username")<input type="text" name="discord" maxlength="37" placeholder="username" autocomplete="off" spellcheck="false"></label>
                 <button type="submit">@T("Save")</button>
-                <small>@T("Staff always see it. Hide it from others under Profile shows.")</small>
             </form>
         }
         @if (Model.FeatureOn("profiles"))
