@@ -3140,5 +3140,5 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	.me-head:has(+ .me-body) .avatar.huge { width: 72px; height: 72px; }
 	.me-head:has(+ .me-body) > .profile-head h1 { overflow-wrap: break-word; }
 	.me-head:has(+ .me-body) > .profile-head > :last-child { min-width: 0; }
-	.me-head:has(+ .me-body) > .me-settings { min-width: 0; }
+	.me-head:has(+ .me-body) > .me-settings { min-width: 0; align-self: end; }   /* Its buttons on the same line as Steam and Leetify */
 }
