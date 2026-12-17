@@ -1996,10 +1996,8 @@ img.face { border-radius: 50%; }
 }
 
 /* The Discord card on the dashboard: Discord's own colour, not the accent */
-.c-card.cta.discord { border-color: color-mix(in srgb, var(--brand-discord) 45%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--brand-discord) 22%, transparent), var(--row) 70%); }
-.c-card.cta.discord:hover { border-color: var(--brand-discord); }
+/* The Discord card is in the site's accent like the sign-in card; only its logo keeps Discord's colour */
 .c-card.cta.discord > .ic { color: var(--brand-discord); opacity: 1; }
-.c-card.cta.discord .k { color: color-mix(in srgb, var(--brand-discord) 75%, var(--title)); }
 /* A private profile: one quiet tag under the name */
 .role-tag.hidden-tag { gap: 5px; }
 .role-tag.hidden-tag .ic { width: 11px; height: 11px; }

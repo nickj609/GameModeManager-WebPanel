@@ -189,6 +189,7 @@ public sealed class LinkEntry
     public string Url { get; set; } = "";
     public string Icon { get; set; } = "link";
     public string Color { get; set; } = "";      // #rrggbb for its icon in the footer, or "" for the site's accent
+    public bool NoCard { get; set; }             // A Discord link: no "Join our Discord" card on the server list (its icon stays)
 
     public static readonly string[] Icons = { "discord", "globe", "steam", "youtube", "twitch", "store", "heart", "chat", "link" };
 }

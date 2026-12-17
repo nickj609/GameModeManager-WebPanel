@@ -64,7 +64,7 @@ public class IndexModel : PanelPage
 
     // The community row's third card, for whoever's looking: visitors are asked to sign in, everyone else gets the owner's
     // Discord link (a community link with the Discord icon)
-    public string? Discord => _store.Current.Links.FirstOrDefault(l => l.Icon == "discord")?.Url;
+    public string? Discord => _store.Current.Links.FirstOrDefault(l => l.Icon == "discord" && !l.NoCard)?.Url;   // Its Join card, unless switched off
 
     public async Task OnGetAsync()
     {

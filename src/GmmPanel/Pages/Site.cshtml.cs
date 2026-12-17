@@ -307,6 +307,19 @@ public partial class SiteModel : PanelPage
         return Saved(data, $"{link.Label} is saved.", $"link edit {link.Label}", "links");
     }
 
+    // A Discord link's "Join our Discord" card on the server list, on or off (the link and its icon stay either way)
+    public IActionResult OnPostLinkCard(int index, bool card)
+    {
+        if (!Owner)
+            return LocalRedirect("/denied");
+        PanelData data = _store.LoadForEdit();
+        if (index < 0 || index >= data.Links.Count)
+            return Fail("That link isn't there any more.");
+        LinkEntry link = data.Links[index];
+        link.NoCard = !card;
+        return Saved(data, card ? "The Join card shows on the server list." : "The Join card is off.", $"link card {link.Label} {card}", "links");
+    }
+
     // Pages: a page's own name, address, heading and description, where it's linked, and for some what's on it. An empty
     // address follows the name
     public IActionResult OnPostPage(string? id, string? label, string? slug, string? title, string? about, bool header, bool footer, bool newTab, string? text, string? link)

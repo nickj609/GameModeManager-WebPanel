@@ -256,6 +256,19 @@
                 </form>
                 <p class="note">@(link.Color.Length > 0 ? "Its own colour." : "Uses the accent.")</p>
             </div>
+            @if (link.Icon == "discord")
+            {
+                @* The server list's "Join our Discord" card: on unless switched off here *@
+                <div class="ticket-section">
+                    <div class="group-title">Server list</div>
+                    <form method="post" asp-page-handler="LinkCard" class="inline-form">
+                        <input type="hidden" name="index" value="@i">
+                        <label class="check"><input type="checkbox" name="card" value="true" checked="@(!link.NoCard)"> Show a Join card</label>
+                        <button type="submit" class="small primary">Save</button>
+                    </form>
+                    <p class="note">A card beside the stats inviting signed-in players to your Discord. The footer icon stays either way.</p>
+                </div>
+            }
             <div class="details-links">
                 <form method="post" asp-page-handler="RemoveLink">
                     <input type="hidden" name="index" value="@i">
