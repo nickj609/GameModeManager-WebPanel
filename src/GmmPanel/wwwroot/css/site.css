@@ -1379,7 +1379,7 @@ img.avatar.huge { width: 96px; height: 96px; border-radius: 10px; box-shadow: 0 
 .uploads .wide-note { grid-column: 1 / -1; margin: 4px 0 0; padding-top: 8px; border-top: 1px solid rgb(var(--ink) / 0.08); color: var(--muted); font-size: 12px; }   /* A footnote to all three */
 .uploads .wide-note code { font-size: 11px; }
 .site-grid input[type="range"] { accent-color: var(--accent); }
-.site-grid input[type="file"] { color: var(--soft); font: 500 13px var(--font); }
+.site-grid input[type="file"] { color: var(--soft); font: 500 13px/28px var(--font); }
 .colour span { display: flex; gap: 8px; align-items: center; }
 .colour input[type="color"] { width: 40px; height: 34px; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .colour input[type="text"] { width: 110px; font-family: var(--font-mono); }
@@ -2199,10 +2199,11 @@ th[aria-sort="ascending"] .th-sort .ic { transform: rotate(180deg); }
 .task-form .site-grid + .site-grid { margin-top: 16px; }
 /* File pickers: the browser's own control as a panel field (dashed: something can be dropped on it) with a panel button;
    the accent while a file is dragged over it (panel.js) */
-input[type="file"] { display: block; width: 100%; box-sizing: border-box; padding: 6px; border: 1px dashed var(--field-line); border-radius: 4px; background: var(--field); color: var(--muted); font: 500 13px var(--font); cursor: pointer; transition: border-color 0.15s; }
+/* A file picker looks like the fields beside it: their height and border, its button centred inside with even space round it */
+input[type="file"] { display: block; width: 100%; box-sizing: border-box; height: 36px; padding: 3px 4px; border: 1px solid var(--field-line); border-radius: 5px; background: var(--field); color: var(--muted); font: 500 13px/28px var(--font); cursor: pointer; transition: border-color 0.15s; }
 input[type="file"]:hover, input[type="file"].drop { border-color: var(--accent); }
 input[type="file"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-input[type="file"]::file-selector-button { margin-right: 10px; padding: 6px 11px; border: 0; border-radius: 4px; background: var(--button); color: var(--button-text); font: 600 13px var(--font); cursor: pointer; }
+input[type="file"]::file-selector-button { height: 28px; margin: 0 10px 0 0; padding: 0 12px; vertical-align: top; border: 0; border-radius: 4px; background: var(--button); color: var(--button-text); font: 600 13px var(--font); cursor: pointer; }
 input[type="file"]:hover::file-selector-button { background: var(--button-hover); }
 /* A server that hasn't reported since the panel started: only its history, the full width */
 /* The dashboard's offline count: a status in the facts line, in its weight and colour (only the dot is red) */
@@ -3038,6 +3039,4 @@ a.earn-way:hover { background: rgb(var(--ink) / 0.1); color: var(--title); text-
 /* Form rows (.mod-form: uploads, adding an admin, a ban ...): a file picker as tall as the fields beside it, so their labels
    line up (the row lines up the boxes' bottoms), and the button as wide as its words, not its column */
 .mod-form > label :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select) { height: 36px; box-sizing: border-box; }   /* Every box alike, so labels line up */
-.mod-form input[type="file"] { padding: 0 6px; display: flex; align-items: center; }
-.mod-form input[type="file"]::file-selector-button { height: 28px; }
 .mod-form > button { justify-self: start; }
