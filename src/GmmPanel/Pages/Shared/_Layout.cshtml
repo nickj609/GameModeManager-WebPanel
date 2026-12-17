@@ -281,6 +281,7 @@
                 <a class="drawer-me" href="/profile" title="@T("My profile")">
                     @if (avatar != null) { <img class="avatar" src="@avatar" alt="" width="40" height="40" referrerpolicy="no-referrer"> }
                     <span class="drawer-who"><b>@me.Name</b><span class="role-tag @access.RoleClass">@T(access.RoleName)</span></span>
+                    <svg class="ic drawer-me-go" aria-hidden="true"><use href="#i-caret"/></svg>
                 </a>
             }
             else

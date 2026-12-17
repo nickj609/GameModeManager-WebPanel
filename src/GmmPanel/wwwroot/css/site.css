@@ -3144,3 +3144,8 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 }
 @media (max-width: 860px) { .me-body .pane > .missions-part:first-child > h2 { display: none; } .me-body .pane > .missions-part:first-child > h2 + * { margin-top: 0; padding-top: 2px; } }   /* 16 px from the picker to Rank */   /* Phones: the tab picker already says Missions */
 .note > a:last-child { margin-left: 4px; }   /* A link after a note sentence (Store, Skins) gets room after the full stop */
+@media (max-width: 860px) { .stat-tiles.all-counts { gap: 4px 16px; } }   /* Phones: the four counts on one line */
+/* Phone menu: your picture and name look like the rows under them, with an arrow, so it reads as the way to My profile */
+.drawer-me { background: var(--row); }
+.drawer-me .drawer-me-go { flex: none; transform: rotate(-90deg); color: var(--muted); }
+.switcher-item.on, .drawer-link.on { background: var(--row-on); }   /* The current item is lit as well as barred, like the side tabs */

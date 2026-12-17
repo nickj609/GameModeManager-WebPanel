@@ -1,5 +1,5 @@
 @model AllServers
 <div class="stat-tile @(Model.Up < Model.Servers.Count ? "warn" : "")"><small>@T("Online")</small><b>@Model.Up/@Model.Servers.Count</b></div>
 <div class="stat-tile"><small>@T("Playing")</small><b>@Model.Playing</b></div>
-@if (Model.Reports is { } reports) { <a class="stat-tile @(reports > 0 ? "warn" : "")" href="/moderate#reports"><small>@T("Open reports")</small><b>@reports</b></a> }
-@if (Model.Appeals is { } appeals) { <a class="stat-tile @(appeals > 0 ? "warn" : "")" href="/moderate#appeals"><small>@T("Open appeals")</small><b>@appeals</b></a> }
+@if (Model.Reports is { } reports) { <a class="stat-tile @(reports > 0 ? "warn" : "")" href="/moderate#reports" title="@T("Open reports")"><small>@T("Reports")</small><b>@reports</b></a> }
+@if (Model.Appeals is { } appeals) { <a class="stat-tile @(appeals > 0 ? "warn" : "")" href="/moderate#appeals" title="@T("Open appeals")"><small>@T("Appeals")</small><b>@appeals</b></a> }
