@@ -563,7 +563,7 @@
     </div>
 </form>
 
-@* How long the panel keeps its own records, and what they take now. A cleanup runs every 6 hours; "Save and clean up now"
+@* How long the panel keeps its own records, and what they take now. A cleanup runs every 6 hours; "Clean up now"
    runs it at once. Plugins' own data (bans, ranks ...) is theirs, not the panel's. *@
 </section>
 <section class="pane" data-pane="retention"><div class="pane-head"><span class="crumb">Data</span><h2>Retention</h2></div>
@@ -591,7 +591,7 @@
     </div>
     <div class="buttons">
         <button type="submit" class="primary">Save</button>
-        <button type="submit" name="clean" value="1" class="danger" data-confirm="Records older than these are deleted now. This can't be undone." data-confirm-title="Clean up now?" data-confirm-yes="Clean up" data-confirm-danger="true">Save and clean up now</button>
+        <button type="submit" name="clean" value="1" class="danger" title="Saves, then deletes older records now" data-confirm="These settings are saved, and records older than them are deleted now. This can't be undone." data-confirm-title="Clean up now?" data-confirm-yes="Clean up" data-confirm-danger="true">Clean up now</button>
     </div>
 </form>
 
