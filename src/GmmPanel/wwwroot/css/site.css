@@ -3142,3 +3142,8 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	.me-head:has(+ .me-body) > .profile-head > :last-child { min-width: 0; }
 	.me-head:has(+ .me-body) > .me-settings { min-width: 0; align-self: end; }   /* Its buttons on the same line as Steam and Leetify */
 }
+/* My profile: the side tabs' divider runs up through the header, between who you are and your settings */
+@media (min-width: 861px) {
+	.me-head:has(+ .me-body) { position: relative; }
+	.me-head:has(+ .me-body)::after { content: ""; position: absolute; left: 269px; top: 0; bottom: -36px; border-left: 1px solid var(--line-soft); }
+}
