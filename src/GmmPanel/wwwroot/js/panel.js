@@ -73,7 +73,8 @@
         var panes = body.querySelectorAll(".pane");
         var found = false;
         panes.forEach(function (pane) { if (pane.dataset.pane === name) found = true; });
-        if (!found) name = panes.length ? panes[0].dataset.pane : "";
+        // No panes (a server that never connected shows only how to connect it): that is its overview
+        if (!found) name = panes.length ? panes[0].dataset.pane : body.id === "server-body" ? "overview" : "";
         openTab = name;
         sideLinks(name);
         body.querySelectorAll(".rail-item").forEach(function (item) {
