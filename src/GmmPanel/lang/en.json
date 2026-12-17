@@ -745,5 +745,12 @@
   "{0} open report": "{0} open report",
   "{0} open reports": "{0} open reports",
   "{0} open appeal": "{0} open appeal",
-  "{0} open appeals": "{0} open appeals"
+  "{0} open appeals": "{0} open appeals",
+  "The reporter sees the answer on their profile.": "The reporter sees the answer on their profile.",
+  "The player sees the answer on their profile.": "The player sees the answer on their profile.",
+  "Answered by": "Answered by",
+  "When": "When",
+  "Response time": "Response time",
+  "Action": "Action",
+  "No action": "No action"
 }

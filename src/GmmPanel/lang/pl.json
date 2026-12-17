@@ -745,5 +745,12 @@
   "{0} open report": "{0} otwarte zgłoszenie",
   "{0} open reports": "Otwarte zgłoszenia: {0}",
   "{0} open appeal": "{0} otwarte odwołanie",
-  "{0} open appeals": "Otwarte odwołania: {0}"
+  "{0} open appeals": "Otwarte odwołania: {0}",
+  "The reporter sees the answer on their profile.": "Zgłaszający widzi odpowiedź na swoim profilu.",
+  "The player sees the answer on their profile.": "Gracz widzi odpowiedź na swoim profilu.",
+  "Answered by": "Odpowiedział(a)",
+  "When": "Kiedy",
+  "Response time": "Czas odpowiedzi",
+  "Action": "Działanie",
+  "No action": "Bez działania"
 }

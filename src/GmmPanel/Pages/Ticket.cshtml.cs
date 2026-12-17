@@ -120,6 +120,7 @@ public class TicketModel : PanelPage
         {
             status = "CLOSED";
             done = "Report closed.";
+            outcome = "close";
             _audit.Write(Admin.Audit, $"report {Ticket.Id} closed ({Ticket.TargetName} {Ticket.TargetSteamId})", Server, true, "");
         }
         else if (pick == "accept")

@@ -3241,5 +3241,14 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .case-answer .act-form { width: 100%; }
 .case-answer .act-form textarea { resize: vertical; }
 .case-answer .note { margin: 0; }
-.case-outcome { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
-.case-outcome .muted { margin-left: 4px; font-size: 13px; }
+/* Answered: label and value in two columns, the labels muted, as a ticket's details panel */
+.case-outcome { display: grid; grid-template-columns: max-content 1fr; gap: 8px 24px; margin: 0; font-size: 14px; line-height: 20px; }
+.case-outcome dt { color: var(--muted); }
+.case-outcome dd { margin: 0; }
+.case-outcome .muted { margin-left: 8px; font-size: 13px; }
+.case-about { margin: -8px 0 0; color: var(--muted); font-size: 13px; }   /* What the answer is for, under its heading */
+/* Wide windows: the header's two halves share the width, so the answer isn't a sliver at the far edge */
+@media (min-width: 1000px) {
+	.staff .case-top > .case-head { flex: 1 1 0; }
+	.staff .case-top > .case-answer { flex: 1 1 0; min-width: 320px; max-width: 520px; }
+}

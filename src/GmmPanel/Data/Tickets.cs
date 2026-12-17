@@ -36,7 +36,7 @@ public sealed class Tickets
         public string Status { get; set; } = "OPEN";        // OPEN, ACCEPTED, REJECTED, CLOSED
         public string HandledBy { get; set; } = "";
         public DateTimeOffset? HandledAt { get; set; }
-        public string Outcome { get; set; } = "";           // Reports: what staff did with the answer: CS2-SimpleAdmin's action label (Ban), "kick", or "" (closed only, or answered before this was kept)
+        public string Outcome { get; set; } = "";           // Reports: what staff did with the answer: CS2-SimpleAdmin's action label (Ban), "kick", "close" (no action), or "" (answered before this was kept)
         public int? OutcomeMinutes { get; set; }            // Its length, when it has one (0: permanent)
         public string OutcomeServer { get; set; } = "";     // A kick: where
         public List<Comment> Comments { get; set; } = new();   // Staff's comments; Public ones the writer sees on their profile

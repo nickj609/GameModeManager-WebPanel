@@ -63,6 +63,7 @@
                 }
             </form>
         </div>
+        <p class="case-about">@(Model.Report ? T("The reporter sees the answer on their profile.") : T("The player sees the answer on their profile."))</p>
         <form class="act-form" hx-post="@self?handler=Answer" hx-target="#toasts" hx-swap="beforeend">
             <div class="act-row">
                 <select name="pick" aria-label="@T("What")">
@@ -99,11 +100,24 @@
     else
     {
         <div class="public-label">@T("Answer")</div>
-        <div class="case-outcome">
-            <div><span class="ind @statusClass"><span>@statusText @T("by") <b>@t.HandledBy</b></span></span> @if (t.HandledAt is { } handled) { <span class="muted" title="@Format.Time(handled)">@Format.Ago(handled)</span> }</div>
-            @if (t.Outcome == "kick") { <div>@F("Kick from {0}", Label(t.OutcomeServer))</div> }
-            else if (t.Outcome.Length > 0) { <div><b>@t.Outcome</b>@if (t.OutcomeMinutes is { } length && PlayerModel.Lengths.FirstOrDefault(l => l.Minutes == length).Label is { } span) { <span class="muted">@T(span)</span> }</div> }
-        </div>
+        <p class="case-about">@(Model.Report ? T("The reporter sees the answer on their profile.") : T("The player sees the answer on their profile."))</p>
+        @* Who answered, when, how long it took and what was done (kept since answers record it; older ones leave Action out) *@
+        <dl class="case-outcome">
+            <dt>@T("Status")</dt><dd><span class="ind @statusClass">@statusText</span></dd>
+            @if (t.HandledBy.Length > 0) { <dt>@T("Answered by")</dt><dd><b>@t.HandledBy</b></dd> }
+            @if (t.HandledAt is { } handled)
+            {
+                <dt>@T("When")</dt><dd>@Format.Time(handled) <span class="muted">@Format.Ago(handled)</span></dd>
+                <dt>@T("Response time")</dt><dd>@Format.Span(handled - t.Created)</dd>
+            }
+            @if (Model.Report && t.Outcome.Length > 0)
+            {
+                <dt>@T("Action")</dt>
+                <dd>@if (t.Outcome == "kick") { @F("Kick from {0}", Label(t.OutcomeServer)) }
+                    else if (t.Outcome == "close") { @T("No action") }
+                    else { <b>@t.Outcome</b>@if (t.OutcomeMinutes is { } length && PlayerModel.Lengths.FirstOrDefault(l => l.Minutes == length).Label is { } span) { <span class="muted">@T(span)</span> } }</dd>
+            }
+        </dl>
     }
 </div>
 </div>

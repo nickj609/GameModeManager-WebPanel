@@ -745,5 +745,12 @@
   "{0} open report": "{0} 个未处理举报",
   "{0} open reports": "{0} 个未处理举报",
   "{0} open appeal": "{0} 个未处理申诉",
-  "{0} open appeals": "{0} 个未处理申诉"
+  "{0} open appeals": "{0} 个未处理申诉",
+  "The reporter sees the answer on their profile.": "举报人会在个人资料中看到答复。",
+  "The player sees the answer on their profile.": "玩家会在个人资料中看到答复。",
+  "Answered by": "答复人",
+  "When": "时间",
+  "Response time": "响应时间",
+  "Action": "处理",
+  "No action": "未处理"
 }

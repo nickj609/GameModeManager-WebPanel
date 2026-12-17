@@ -745,5 +745,12 @@
   "{0} open report": "{0} nyitott jelentés",
   "{0} open reports": "{0} nyitott jelentés",
   "{0} open appeal": "{0} nyitott fellebbezés",
-  "{0} open appeals": "{0} nyitott fellebbezés"
+  "{0} open appeals": "{0} nyitott fellebbezés",
+  "The reporter sees the answer on their profile.": "A bejelentő a profilján látja a választ.",
+  "The player sees the answer on their profile.": "A játékos a profilján látja a választ.",
+  "Answered by": "Válaszolt",
+  "When": "Mikor",
+  "Response time": "Válaszidő",
+  "Action": "Intézkedés",
+  "No action": "Nincs intézkedés"
 }

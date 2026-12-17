@@ -745,5 +745,12 @@
   "{0} open report": "Открытых жалоб: {0}",
   "{0} open reports": "Открытых жалоб: {0}",
   "{0} open appeal": "Открытых апелляций: {0}",
-  "{0} open appeals": "Открытых апелляций: {0}"
+  "{0} open appeals": "Открытых апелляций: {0}",
+  "The reporter sees the answer on their profile.": "Автор жалобы видит ответ в своём профиле.",
+  "The player sees the answer on their profile.": "Игрок видит ответ в своём профиле.",
+  "Answered by": "Ответил(а)",
+  "When": "Когда",
+  "Response time": "Время ответа",
+  "Action": "Действие",
+  "No action": "Без действия"
 }
