@@ -2957,14 +2957,14 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 .dlg-choice:disabled::before { content: none !important; }
 
 /* Store: how to earn credits, under the title: a chip for each way, its amount bold and what it's per beside it */
-.store-earn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -8px 0 20px; }   /* Close under the title, as its subtitle */
-.store-earn .earn-title { display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; color: var(--soft); font-size: 13px; font-weight: 600; }
+.store-earn { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; margin: -8px 0 20px; }   /* Close under the title, as its subtitle: plain items, no boxes */
+.store-earn .earn-title { display: inline-flex; align-items: center; gap: 6px; color: var(--soft); font-size: 13px; font-weight: 600; }
 .store-earn .earn-title .ic.coin { width: 16px; height: 16px; }
-.earn-way { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 10px; border-radius: 999px; background: rgb(var(--ink) / 0.06); color: var(--soft); font-size: 13px; white-space: nowrap; }
+.earn-way { display: inline-flex; align-items: center; gap: 6px; color: var(--soft); font-size: 13px; white-space: nowrap; }
 .earn-way .ic { width: 15px; height: 15px; color: var(--icon); }
 .earn-way b { color: var(--title); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .earn-way.vip .ic { color: #d9a521; }
-a.earn-way:hover { background: rgb(var(--ink) / 0.1); color: var(--title); text-decoration: none; }
+a.earn-way:hover { color: var(--title); text-decoration: none; }
 
 /* Phones: a table's columns marked ph-N (_Rows) hide, so the rest fit without scrolling sideways; a board then needs no
    minimum width (the rank is its emblem already, above) */
