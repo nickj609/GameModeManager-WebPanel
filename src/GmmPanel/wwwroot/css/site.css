@@ -3149,3 +3149,8 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .drawer-me { background: var(--row); }
 .drawer-me .drawer-me-go { flex: none; transform: rotate(-90deg); color: var(--muted); }
 .switcher-item.on, .drawer-link.on { background: var(--row-on); }   /* The current item is lit as well as barred, like the side tabs */
+/* Phones, profile headers: the small buttons drawn at 32 px, centred on their line, still 40 px to press (:not(#_) outranks the touch-size rule) */
+@media (max-width: 640px), (pointer: coarse) {
+	body .me-head :is(button, a.button).small:not(#_) { min-height: 32px; position: relative; }
+	body .me-head :is(button, a.button).small:not(#_)::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 40px; transform: translateY(-50%); }
+}
