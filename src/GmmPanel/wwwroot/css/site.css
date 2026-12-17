@@ -2323,7 +2323,8 @@ button.addr-copy:hover .ic, button.addr-copy:focus-visible .ic { opacity: 1; }
 .row button.addr-copy .ic { width: 16px; height: 16px; }
 
 /* A list's export links, beside its count */
-.list-export { margin-left: 12px; color: var(--muted); font-size: 13px; }
+.list-export { margin-right: auto; color: var(--muted); font-size: 13px; }   /* Export on the left, apart from paging: count, page, Previous, Next on the right */
+.pager-count { margin-right: 6px; }
 .list-export a { margin-left: 6px; font-weight: 600; }
 
 /* Stats' Maps board: the picture and name side by side */
