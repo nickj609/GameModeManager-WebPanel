@@ -3087,6 +3087,6 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .stat-tiles .points-tile { flex: 0 1 280px; order: -1; }   /* Points leads the row: the headline number, then the rest */   /* Points sits in the row with the counts, its bar under the number */
 .profile-stats .me-tiles { margin: 4px 0 0; }   /* Public profile: the numbers beside who they are */
 .stat-tiles:not(.plain), .staff .stat-tiles.me-tiles { gap: 16px 40px; }   /* The same spacing on every page and width */
-.me-settings > .me-tiles { flex-basis: 100%; margin: 4px 0 0; gap: 12px 32px; }   /* My profile: the numbers under the settings, in their column */
+
 .pane > .pane-head + .rank-bar { margin: 0 0 16px; }
-.me-head + .me-body { margin-top: 24px; }   /* My profile: room between the header (numbers now in it) and the tabs */
+

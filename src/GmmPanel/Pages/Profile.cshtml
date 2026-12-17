@@ -26,8 +26,6 @@
             <div class="profile-tags">
                 @if (top != null) { <span class="role-tag @top.RoleClass">@T(top.RoleName)</span> }
             </div>
-            @* Your rank under your name, as on your public profile; the points are with the numbers below *@
-            @if (Model.MyRank != null) { <div class="profile-rank"><partial name="_Rank" model="@((Model.MyRank.Rank, Model.MyRank.Number))" /><a href="@SitePages.Href(PanelData.Current, "stats")?show=ranks&amp;q=@Model.Admin.SteamId">#@Model.MyRank.Place</a></div> }
             <div class="profile-id"><span class="mono" title="SteamID64">@Model.Admin.SteamId</span><button type="button" class="copy-id shown" data-copy-text="@Model.Admin.SteamId" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
             <div class="profile-buttons">
                 <a class="button small" href="https://steamcommunity.com/profiles/@Model.Admin.SteamId" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg>Steam</a>
@@ -109,22 +107,23 @@
                 <div class="details-links"><small>@T("Everyone sees it on your public profile.")</small><button type="button" class="small" data-dlg-close>@T("Close")</button></div>
             </dialog>
         }
-    @* The numbers at a glance; a sanction in force gets the red stripe, something waiting the heads-up one *@
-    <div class="stat-tiles me-tiles">
-        <partial name="_VipTiles" model="Model.MyVips" />
-        <div class="stat-tile"><small>@T("Played")</small><b>@Format.Hours(Model.Played)</b><partial name="_BoardPlace" model="@((Model.PlacePlayed, "played"))" /></div>
-        <div class="stat-tile"><small>@T("This week")</small><b>@Format.Hours(Model.PlayedThisWeek)</b><partial name="_BoardPlace" model="@((Model.PlaceWeek, "week"))" /></div>
-        @* Points live on the Missions tab, as on the Missions page; without missions, here *@
-        @if (Model.MyRank != null && Model.MyMissions == null) { <partial name="_PointsTile" model="Model.MyRank" /> }
-        @if (Model.Sections.Any())
-        {
-            <div class="stat-tile @(bans > 0 ? "bad" : "")"><small>@T("Active bans")</small><b>@bans</b></div>
-            <div class="stat-tile @(mutes > 0 ? "bad" : "")"><small>@T("Active mutes")</small><b>@mutes</b></div>
-            <div class="stat-tile @(warns > 0 ? "warn" : "")"><small>@T("Warnings")</small><b>@warns</b></div>
-        }
-        @if (asks || waiting > 0) { <div class="stat-tile @(waiting > 0 ? "warn" : "")"><small>@T("Awaiting answer")</small><b>@waiting</b></div> }
     </div>
-    </div>
+</div>
+
+@* The numbers at a glance; a sanction in force gets the red stripe, something waiting the heads-up one *@
+<div class="stat-tiles me-tiles">
+    <partial name="_VipTiles" model="Model.MyVips" />
+    <div class="stat-tile"><small>@T("Played")</small><b>@Format.Hours(Model.Played)</b><partial name="_BoardPlace" model="@((Model.PlacePlayed, "played"))" /></div>
+    <div class="stat-tile"><small>@T("This week")</small><b>@Format.Hours(Model.PlayedThisWeek)</b><partial name="_BoardPlace" model="@((Model.PlaceWeek, "week"))" /></div>
+    @* Points live on the Missions tab, as on the Missions page; without missions, here *@
+    @if (Model.MyRank != null && Model.MyMissions == null) { <partial name="_PointsTile" model="Model.MyRank" /> }
+    @if (Model.Sections.Any())
+    {
+        <div class="stat-tile @(bans > 0 ? "bad" : "")"><small>@T("Active bans")</small><b>@bans</b></div>
+        <div class="stat-tile @(mutes > 0 ? "bad" : "")"><small>@T("Active mutes")</small><b>@mutes</b></div>
+        <div class="stat-tile @(warns > 0 ? "warn" : "")"><small>@T("Warnings")</small><b>@warns</b></div>
+    }
+    @if (asks || waiting > 0) { <div class="stat-tile @(waiting > 0 ? "warn" : "")"><small>@T("Awaiting answer")</small><b>@waiting</b></div> }
 </div>
 
 <div class="tab-body me-body" data-tabkey="gmm.tab.me">
@@ -154,9 +153,19 @@
             @if (Model.MyMissions != null)
             {
                 <section class="pane" data-pane="missions">
-                    <div class="pane-head"><h2>@T("Missions")</h2></div>
-                    <partial name="_RankBar" model="Model.MyRank" />
-                    <partial name="_Missions" model="@((Model.MyRank!.Streak, Model.MyMissions))" />
+                    @* As the Missions page: your rank and today's missions, then what you finished lately *@
+                    <section class="missions-part">
+                        <h2>@T("Your missions")</h2>
+                        <partial name="_RankBar" model="Model.MyRank" />
+                        <partial name="_Missions" model="@((Model.MyRank!.Streak, Model.MyMissions))" />
+                    </section>
+                    @if (Model.Completed.Count > 0)
+                    {
+                        <section class="missions-part">
+                            <h2>@T("Completed missions")<small>@F("{0} in the last 2 weeks", Model.Completed.Count)</small></h2>
+                            <partial name="_MissionList" model="Model.Completed" />
+                        </section>
+                    }
                 </section>
             }
             @if (saved.Count > 0)
