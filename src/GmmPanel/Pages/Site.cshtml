@@ -70,7 +70,7 @@
                 {
                     <div class="logo-now">@if (Model.LogoSvg is { } svgNow) { <span class="logo-svg">@svgNow</span> } else { <img class="logo-img" src="@Model.LogoUrl" alt="Your logo"> }<label class="button pic-remove"><input type="checkbox" name="removeLogo" value="true"><span class="pic-go">Remove</span><span class="pic-undo">Undo</span></label><span class="pic-gone">Removed when you save</span></div>
                 }
-                else { <span class="note">None: @(look.Name.Length > 0 ? "your site name" : "the built-in logo")</span> }
+                else { <span class="note">None, so the header shows @(look.Name.Length > 0 ? "your site name" : "the built-in logo")</span> }
             </div>
             <div class="upload">
                 <label>Footer logo <small>Optional, same types. About 160 × 20</small><input type="file" name="footerLogo" accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg"></label>
@@ -78,7 +78,7 @@
                 {
                     <div class="logo-now">@if (Model.FooterLogoSvg is { } footNow) { <span class="logo-svg foot-logo-svg">@footNow</span> } else { <img class="foot-logo" src="@Model.FooterLogoUrl" alt="Your footer logo"> }<label class="button pic-remove"><input type="checkbox" name="removeFooterLogo" value="true"><span class="pic-go">Remove</span><span class="pic-undo">Undo</span></label><span class="pic-gone">Removed when you save</span></div>
                 }
-                else { <span class="note">None: the header logo</span> }
+                else { <span class="note">None, so the footer shows the header logo</span> }
             </div>
             <div class="upload">
                 <label>Favicon <small>Square PNG, ICO or SVG, up to 512 KB</small><input type="file" name="favicon" accept="image/png,image/x-icon,.ico,image/svg+xml,.svg"></label>
@@ -86,9 +86,9 @@
                 {
                     <div class="logo-now"><img class="favicon-now" src="@Model.FaviconUrl" alt="Your favicon" width="32" height="32"><label class="button pic-remove"><input type="checkbox" name="removeFavicon" value="true"><span class="pic-go">Remove</span><span class="pic-undo">Undo</span></label><span class="pic-gone">Removed when you save</span></div>
                 }
-                else { <span class="note">None: a white crosshair</span> }
+                else { <span class="note">None, so the tab shows a white crosshair</span> }
             </div>
-            <p class="note wide-note">An SVG takes the theme's colours: <code>currentColor</code> is the text colour and <code>class="accent"</code> the accent.</p>
+            <p class="note wide-note">An SVG takes the theme's colours. <code>currentColor</code> is the text colour and <code>class="accent"</code> the accent.</p>
         </div>
     </div>
     @{
@@ -216,7 +216,7 @@
 @{ var missing = Model.MissingPictures; }
 @if (missing.Count > 0)
 {
-    <p class="note">Your servers' maps without a picture (click one to fill the map name): @foreach (string m in missing.Take(30)) { <button type="button" class="chip" data-fill-map="@m">@m</button> }@(missing.Count > 30 ? $" and {missing.Count - 30} more" : "")</p>
+    <p class="note">Your servers' maps without a picture. Click one to fill in its name. @foreach (string m in missing.Take(30)) { <button type="button" class="chip" data-fill-map="@m">@m</button> }@(missing.Count > 30 ? $" and {missing.Count - 30} more" : "")</p>
 }
 <div class="map-grid-head">
     <span class="group-sub">Map pictures <span class="role-tag page-tag">@Model.MapFiles.Count</span></span>
@@ -441,7 +441,7 @@
 @* Features: the panel's own pages and parts; off hides them everywhere *@
 </section>
 <section class="pane" data-pane="integrations"><div class="pane-head"><span class="crumb">Site</span><h2>Features</h2></div>
-<p class="note">Turn off what you don't use: its pages and buttons disappear, and its data is kept.</p>
+<p class="note">Turn off what you don't use. Its pages and buttons disappear, and its data is kept.</p>
 <form method="post" asp-page-handler="Integrations" class="site-form">
     <div class="site-grid">
         @foreach (var (id, label, what) in Features.All)

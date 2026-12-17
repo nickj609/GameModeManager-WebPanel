@@ -23,7 +23,7 @@
 @switch (Model.Step)
 {
     case "code":
-        <p class="note">The panel printed a setup code when it started: in its console, or <code>docker logs gmmpanel</code>.</p>
+        <p class="note">The panel printed a setup code in its console when it started. On Docker, run <code>docker logs gmmpanel</code>.</p>
         <form method="post" asp-page-handler="Code" class="setup-form">
             <label>Setup code<input type="text" name="code" required autocomplete="off" spellcheck="false" maxlength="20" placeholder="XXXXX-XXXXX" autofocus></label>
             <label>Your name<input type="text" name="name" required maxlength="40" placeholder="Shown in the panel and its audit log"></label>
@@ -60,7 +60,7 @@
     case "token":
         string panelBlock = GmmPanel.Data.GmmSettings.PanelBlock(Model.AgentUrl ?? "", Model.Server ?? "");
         string secrets = "{\n  \"Token\": \"" + Model.Token + "\"\n}";
-        <p class="note">This token is shown once: the panel keeps only its hash. Lost it? Make a new one in Site settings, Servers; the old one stops working.</p>
+        <p class="note">This token is shown once, as the panel keeps only its hash. Lost it? Make a new one in Site settings, Servers; the old one stops working.</p>
         <div class="group-title">1. In GameModeManager.json on @Model.Server</div>
         <p class="note">Replace its <code>Panel</code> block (in <code>addons/counterstrikesharp/configs/plugins/GameModeManager/</code>).</p>
         <div class="snippet"><pre id="snip-panel">@panelBlock</pre><button type="button" class="small" data-copy="snip-panel">Copy</button></div>

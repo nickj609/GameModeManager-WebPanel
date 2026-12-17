@@ -508,7 +508,7 @@
                         @if (mz.Live)
                         {
                         <div class="row">
-                            <span class="label">Pause <small>A forced pause: only an admin can unpause</small></span>
+                            <span class="label">Pause <small>A forced pause. Only an admin can unpause</small></span>
                             <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend"><input type="hidden" name="action" value="@(mz.Paused ? "unpause" : "pause")">
                                 <button type="submit" name="command" value="matchzy" @(live && mz.Live ? "" : "disabled") class="@(mz.Paused ? "primary" : "")">@(mz.Paused ? "Unpause" : "Pause")</button></form>
                         </div>
@@ -528,7 +528,7 @@
                         }
                         <div class="group-title">Practice</div>
                         <div class="row">
-                            <span class="label">Practice mode <small>Bots, smokes and spawns stay in game: they act on the player who uses them</small></span>
+                            <span class="label">Practice mode <small>Bots, smokes and spawns stay in game, as they act on the player who uses them</small></span>
                             <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend"><input type="hidden" name="action" value="@(mz.Practice ? "exitpractice" : "practice")">
                                 <button type="submit" name="command" value="matchzy" @(live && !mz.Live ? "" : "disabled")>@(mz.Practice ? "Exit practice" : "Start practice")</button></form>
                         </div>

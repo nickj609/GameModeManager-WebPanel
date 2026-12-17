@@ -49,7 +49,7 @@
         </label>
         <label class="w-once">Date and time <small>panel time</small><input type="datetime-local" name="at"></label>
         <label class="w-daily">Time <small>panel time</small><input type="time" name="time" value="04:00"></label>
-        <div class="w-daily wide days"><span class="task-label">Days <small>none ticked: every day</small></span>
+        <div class="w-daily wide days"><span class="task-label">Days <small>Every day if none are ticked</small></span>
             @for (int i = 0; i < 7; i++) { <label class="tick"><input type="checkbox" name="days" value="@dayValues[i]"><span>@dayNames[i]</span></label> }
         </div>
         <label class="w-every">How often
