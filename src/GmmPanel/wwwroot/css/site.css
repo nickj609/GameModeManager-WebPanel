@@ -3154,3 +3154,10 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	body .me-head :is(button, a.button).small:not(#_) { min-height: 32px; position: relative; }
 	body .me-head :is(button, a.button).small:not(#_)::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 40px; transform: translateY(-50%); }
 }
+/* Phones, a record's popup: Steam and Leetify pinned top right, level with the name; the SteamID and its copy button stay under it */
+@media (max-width: 640px) {
+	.details-head { position: relative; padding-right: 96px; }
+	.details-head #details-steam, .details-head #details-leetify { position: absolute; top: 10px; }
+	.details-head #details-steam { right: 56px; }
+	.details-head #details-leetify { right: 20px; }
+}
