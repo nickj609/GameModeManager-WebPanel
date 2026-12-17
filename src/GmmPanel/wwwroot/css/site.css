@@ -3119,7 +3119,8 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	.me-head:has(> .profile-actions) { flex-wrap: nowrap; align-items: stretch; padding-right: 0; }   /* Each divider as tall as the tallest column */
 	.me-head > .profile-actions { position: static; order: 9; align-self: flex-start; margin-left: auto; flex: none; }   /* One row: the last column, still top-right, so the columns before it get the room */
 	.me-head:has(> .profile-actions) > .me-settings { flex: 1 1 auto; min-width: 240px; }   /* Plays on takes the room left, its chips wrapping whole */
-	.me-head:has(> .profile-actions) > :is(.profile-head, .profile-stats) { flex: none; }   /* The name and the numbers keep their width; Plays on wraps its chips instead */
+	.me-head:has(> .profile-actions) > .profile-head { flex: none; }
+	.me-head:has(> .profile-actions) > .profile-stats { flex: 0 0 auto; width: 304px; }   /* As wide as Points (280) plus its padding: sized as one row, it kept empty room on the right */   /* The name and the numbers keep their width; Plays on wraps its chips instead */
 }
 /* Too narrow for one row: the columns stack, so no divider at the start of a line */
 @media (min-width: 861px) and (max-width: 1599px) {
