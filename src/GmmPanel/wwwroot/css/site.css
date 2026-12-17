@@ -3093,3 +3093,5 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .facts .fact-link { display: inline-flex; align-items: center; gap: 6px; color: var(--warn-text); font-weight: 600; }   /* Server header: open reports or appeals, only when there are any */
 .facts .fact-link .ic { width: 15px; height: 15px; }
 .facts .fact-link:hover { text-decoration: underline; }
+.pane > .missions-part:first-child { margin-top: 0; }   /* My profile: the first section level with the side tabs */
+.me-head + .me-tiles { margin: 16px 0 32px; }   /* My profile: the numbers with the header, apart from the tabs below */
