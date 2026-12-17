@@ -16,13 +16,9 @@
     }
     else
     {
-        @* Offline, the panel's own lists (reports, appeals, chat, player history) still work; the server's wait for it *@
-        if (!Model.View.Online || s == null)
-        {
-            <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg>
-                <span>@Label(server) isn't connected: bans, mutes, warnings and admins come back when it is. Reports, appeals, chat and player history still work.</span></div>
-        }
-        else if (s.Data == null)
+        @* Offline: each of the server's lists says so in its own place, under its title; the panel's own lists (reports, appeals,
+           chat, player history) still work *@
+        if (Model.View.Online && s is { Data: null })
         {
             <p class="note">@Label(server)'s GameModeManager is too old for this panel. Update it to see these lists.</p>
         }

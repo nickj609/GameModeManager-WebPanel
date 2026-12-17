@@ -25,5 +25,6 @@ public class BansModel : PublicListModel
     public override string Heading => "Bans and mutes";
     public override string Note => "Bans and mutes on all our servers. Think a ban is wrong? Ask an admin on the server's Discord.";
 
-    protected override IActionResult? Instead() => Lists.Any(Offered) ? null : NotFound();
+    // No connected server reads SimpleAdmin's database: the page says so (as Store and Skins do) rather than "not found"
+    public override string? NoneOffered => "No connected server has bans right now.";
 }

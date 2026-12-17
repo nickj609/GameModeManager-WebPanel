@@ -25,6 +25,12 @@
         </select>
     </form>
 }
+@if (tabs.Count == 0 && Model.NoneOffered != null)
+{
+    <p class="empty">@T(Model.NoneOffered)</p>
+}
+else
+{
 <div class="public-tools">
 @if (under.Count > 1)
 {
@@ -44,4 +50,5 @@
 <div id="public-list">
     <partial name="_PublicTable" model="Model" />
 </div>
+}
 <partial name="_DetailsDialog" model="@((Model.FeatureOn("profiles"), Model.StaffLink))" />

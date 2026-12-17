@@ -102,7 +102,7 @@
             <div class="group-title">@T("Who's on") @if (s != null) { <small>@roster.Count / @s.MaxPlayers</small> }</div>
             @if (roster.Count == 0)
             {
-                <div class="empty">@T(s == null ? "This server hasn't reported in since the panel started." : view.Online ? "Nobody right now. Be the first." : "The server is offline.")</div>
+                <div class="empty">@T(s == null ? "This server hasn't connected since the panel started." : view.Online ? "Nobody right now. Be the first." : "The server is offline.")</div>
             }
             else
             {

@@ -79,17 +79,18 @@
         </nav>
     }
 
-    @if (!view.Online)
+    @if (!view.Online && s != null)
     {
         <div class="banner">
             <svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg>
-            <span>@(view.OfflineSince == null ? "This server hasn't connected since the panel started." : $"Disconnected {Format.Ago(view.OfflineSince)}. Showing what it last reported; the controls come back when it reconnects.")</span>
+            <span>@(view.OfflineSince == null ? "This server hasn't connected yet." : $"Disconnected {Format.Ago(view.OfflineSince)}. Showing what it last reported; the controls come back when it reconnects.")</span>
         </div>
     }
 
     @if (s == null)
     {
         <div class="pane-head"><h1>@Label(view.Name)</h1></div>
+        <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>This server hasn't connected since the panel started.</span></div>
         <p class="note">Turn on <code>Panel.Enabled</code> in its GameModeManager config and add its token to <code>panel-secrets.json</code>.</p>
     }
     else
