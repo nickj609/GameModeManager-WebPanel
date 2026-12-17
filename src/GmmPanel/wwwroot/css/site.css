@@ -3115,7 +3115,9 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .server-tags .server-tag { white-space: nowrap; }   /* A server and its hours never split across lines */
 .profile-stats .me-tiles { margin-top: 0; } .profile-stats .stat-tiles .points-tile { padding: 0; }   /* Public profile: Points flush with Played and This week, 16px under the line on phones */
 .rail-item .count.bad { background: var(--bad); color: #fff; }   /* A ban or mute in force: red; warnings and answers waiting keep the heads-up colour */
-.me-head + .me-body { margin-top: 32px; }   /* My profile: the tabs start a clear step under the header */
+/* My profile: a line under the header, then the sections, as under a report's header */
+.me-head:has(+ .me-body) { margin-bottom: 0; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.me-head + .me-body { margin-top: 16px; }
 /* My profile: no divider in the header, so the side tabs' divider below is the only one and nothing has to line up */
 .me-head:has(+ .me-body) > .me-settings { padding-left: 0; border-left: 0; }
 /* My profile: the header on the body's columns (side tabs 270 + gap 22), so the settings start on the same line as the tab's content */
