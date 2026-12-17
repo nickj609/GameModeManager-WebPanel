@@ -79,6 +79,8 @@ public class TicketModel : PanelPage
         string who = Ticket.TargetName.Length > 0 ? Ticket.TargetName : Ticket.TargetSteamId;
         string status;
         string done;
+        string outcome = "", outcomeServer = "";
+        int? outcomeMinutes = null;
 
         if (Report && pick == "kick")
         {
@@ -89,6 +91,8 @@ public class TicketModel : PanelPage
                 return Partial("_Toast", kicked);
             status = "CLOSED";
             done = $"Kicked {who} from {ServerNames.Label(KickOn)}. The report is closed.";
+            outcome = "kick";
+            outcomeServer = KickOn;
             _audit.Write(Admin.Audit, $"report {Ticket.Id} kick ({Ticket.TargetName} {Ticket.TargetSteamId})", KickOn, true, "");
         }
         else if (Report && pick != "close")
@@ -108,6 +112,8 @@ public class TicketModel : PanelPage
                 return Partial("_Toast", result);
             status = "CLOSED";
             done = $"{act.Label}: {who}. The report is closed.";
+            outcome = act.Label;
+            outcomeMinutes = act.Minutes ? int.Parse(args["minutes"]) : null;
             _audit.Write(Admin.Audit, $"report {Ticket.Id} {act.Id} ({Ticket.TargetName} {Ticket.TargetSteamId})", Server, true, "");
         }
         else if (Report)
@@ -139,7 +145,7 @@ public class TicketModel : PanelPage
 
         if (comment.Length > 0)
             _tickets.AddComment(Ticket.Id, new Tickets.Comment(Admin.Name, Admin.SteamId, DateTimeOffset.UtcNow, comment, show));
-        if (!_tickets.SetStatus(Ticket.Id, status, Admin.Name))
+        if (!_tickets.SetStatus(Ticket.Id, status, Admin.Name, outcome, outcomeMinutes, outcomeServer))
             return Toast(false, "Someone already answered it.");
         // The same answer for their other open reports, when asked
         if (Report && others)
