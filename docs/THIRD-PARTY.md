@@ -8,6 +8,7 @@ Everything here ships inside the panel's executable and Docker image. Each licen
 | three.js 0.185.0, with its OrbitControls, GLTFLoader and RoomEnvironment (imports changed to local paths) | `wwwroot/js/three/*` | MIT, `wwwroot/js/three/LICENSE.txt`, https://github.com/mrdoob/three.js |
 | Barlow and Barlow Condensed (Jeremy Tribby) | `wwwroot/fonts/*.woff2` | SIL Open Font License 1.1, `wwwroot/fonts/OFL.txt` |
 | Phosphor Icons 2.1.1, fill weight | `Pages/Shared/_Icons.cshtml` | MIT, Copyright (c) 2023 Phosphor Icons, https://github.com/phosphor-icons/core |
+| Simple Icons 11.0.0, Steam logo (`i-steam`) | `Pages/Shared/_Icons.cshtml` | CC0 1.0, https://simpleicons.org; the Steam logo is a trademark of Valve Corporation |
 | AspNet.Security.OpenId.Steam (aspnet-contrib) | NuGet | Apache 2.0 |
 | AngleSharp | NuGet | MIT |
 | World map: Natural Earth 1:110m countries, as one SVG shape per country | `wwwroot/img/world.svg` | Public domain, https://www.naturalearthdata.com |
