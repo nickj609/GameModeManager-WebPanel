@@ -3185,8 +3185,6 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .drawer-me-link { margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--accent-text); }
 .drawer-me:hover .drawer-me-link { text-decoration: underline; }
 @media (max-width: 640px) { .stat-tiles.me-tiles:not(:has(.points-tile)) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; } }   /* Phones, a player's counts (staff): three even columns, the rows lined up */
-/* Phone menu: name, then role, then My profile, one under the other */
-.drawer-name-row { flex-direction: column; align-items: flex-start; gap: 4px; }
 /* Phones: the server list's summary without dividers, a wrapped item lined up with the text above (not under the icon) */
 @media (max-width: 640px) {
 	.stats-line { position: relative; padding-left: 28px; gap: 4px 16px; }
