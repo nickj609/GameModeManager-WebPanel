@@ -3212,3 +3212,9 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	.details-head:has(#details-staff:not([hidden])) #details-leetify { right: 48px; }
 	.details-head:has(#details-staff:not([hidden])) #details-steam { right: 76px; }
 }
+/* Phones: a small button placed in a corner (Copy on a code box) keeps its place; the bigger tap area above made it relative */
+@media (max-width: 640px), (pointer: coarse) { body .snippet button.small:not(#_):not(#__) { position: absolute; } }
+/* Pop-ups taller than the screen: the header and the buttons stay, the middle scrolls (a short phone, or the address bar showing) */
+.ticket-dlg[open] { display: flex; flex-direction: column; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); }
+.ticket-dlg[open] > .dlg-head, .ticket-dlg[open] > .details-links { flex: none; }
+.ticket-dlg[open] > :not(.dlg-head):not(.details-links) { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
