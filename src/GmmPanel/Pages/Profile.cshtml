@@ -226,7 +226,7 @@
                         <dialog class="dlg details-dlg ticket-dlg" id="tdlg-@t.Id" aria-labelledby="tdlg-@t.Id-title">
                             <div class="dlg-head ticket-head">
                                 <span id="tdlg-@t.Id-title">@title</span><span class="ind @ind">@state</span>
-                                <small class="meta">@if (t.Server.Length > 0) { <span>@Label(t.Server)</span> }<span>@Format.Time(t.Created)</span></small>
+                                <small class="meta">@if (t.Server.Length > 0) { <span>@Label(t.Server)</span> }@if (t.Kind != "appeal" && t.Reason.Length > 0) { <span>@T(Tickets.ReasonLabel(t.Reason))</span> }<span>@Format.Time(t.Created)</span></small>
                             </div>
                             <div class="ticket-scroll">
                                 <div class="thread">
@@ -238,7 +238,8 @@
                                     }
                                     @if (t.Status != "OPEN")
                                     {
-                                        <div class="msg-event"><span class="ind @ind">@state</span><span class="time" title="@(t.HandledAt is { } handled ? Format.Time(handled) : "")">@Format.Ago(t.HandledAt)</span></div>
+                                        @* A report says whether staff acted, never what they did (as games tell a reporter); answered before this was kept: Closed alone *@
+                                        <div class="msg-event"><span class="ind @ind">@state</span>@if (t.Kind != "appeal" && t.Outcome.Length > 0) { <span>@(t.Outcome == "close" ? T("No action") : T("Action taken"))</span> }<span class="time" title="@(t.HandledAt is { } handled ? Format.Time(handled) : "")">@Format.Ago(t.HandledAt)</span></div>
                                     }
                                     else
                                     {
