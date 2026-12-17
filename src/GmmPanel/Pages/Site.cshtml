@@ -180,7 +180,7 @@
     string file = b.Id[4..];
     string bgDialog = "bg-dlg-" + bgIndex++;
     <div class="row bg-row">
-        <span class="label">@b.Name <small>@file · @(b.Scene ? "CS2 menu scenery" : b.Kind == "video" ? "video" : "picture")</small></span>
+        <span class="label"><span class="page-name">@b.Name<span class="role-tag page-tag">@(b.Scene ? "CS2 scenery" : b.Kind == "video" ? "Video" : "Picture")</span></span><small><code class="page-path">@file</code></small></span>
         <button type="button" class="plugin-act" data-dlg="@bgDialog" title="Edit" aria-label="Edit"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
         <dialog class="dlg details-dlg ticket-dlg" id="@bgDialog" aria-labelledby="@bgDialog-title">
             <div class="dlg-head details-head"><span id="@bgDialog-title">@b.Name</span><small class="mono">@file</small></div>
@@ -218,7 +218,7 @@
     <p class="note">Your servers' maps without a picture (click one to fill the map name): @foreach (string m in missing.Take(30)) { <button type="button" class="chip" data-fill-map="@m">@m</button> }@(missing.Count > 30 ? $" and {missing.Count - 30} more" : "")</p>
 }
 <div class="map-grid-head">
-    <span class="group-sub">Map pictures · @Model.MapFiles.Count</span>
+    <span class="group-sub">Map pictures <span class="role-tag page-tag">@Model.MapFiles.Count</span></span>
     <span class="mod-search map-filter"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input type="search" placeholder="Filter maps" aria-label="Filter map pictures" data-map-filter></span>
 </div>
 <div class="map-grid scroll">
@@ -355,7 +355,7 @@
 {
     var item = Model.Data.MenuLinks[m];
     <div class="row">
-        <span class="label">@item.Label <small>@item.Url@(item.NewTab ? " · new tab" : "")@(!SitePages.Offered(Model.Data, item.Url) ? " · that page is off, so hidden" : SitePages.Doubled(Model.Data, item.Url) ? " · already in the header, so hidden" : "")</small></span>
+        <span class="label"><span class="page-name">@item.Label@if (item.NewTab) { <span class="role-tag page-tag">New tab</span> }@if (!SitePages.Offered(Model.Data, item.Url)) { <span class="role-tag page-tag">Hidden: page off</span> } else if (SitePages.Doubled(Model.Data, item.Url)) { <span class="role-tag page-tag">Hidden: already in the header</span> }</span><small><code class="page-path">@item.Url</code></small></span>
         <button type="button" class="plugin-act" data-dlg="menu-dlg-@m" title="Edit" aria-label="Edit"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
         <dialog class="dlg details-dlg ticket-dlg" id="menu-dlg-@m" aria-labelledby="menu-dlg-@m-title">
             <div class="dlg-head details-head"><span id="menu-dlg-@m-title">@item.Label</span></div>
@@ -444,7 +444,8 @@
 @foreach (AdminEntry admin in Model.Data.Admins.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase))
 {
     <div class="row">
-        <span class="label">@admin.Name <small><a href="/players/@admin.SteamId">@admin.SteamId</a> · @(admin.Servers.Count == 0 ? "every server" : string.Join(", ", admin.Servers))</small></span>
+        <span class="label"><span class="page-name">@admin.Name@if (admin.Servers.Count == 0) { <span class="role-tag page-tag">Every server</span> } else { foreach (string sv in admin.Servers) { <span class="role-tag page-tag">@sv</span> } }</span>
+            <small><a class="page-path" href="/players/@admin.SteamId">@admin.SteamId</a></small></span>
         @if (admin.SteamId == Model.Admin.SteamId)
         {
             <span class="state on">You</span>
@@ -479,7 +480,7 @@
     <div class="row">
         @* The status dot with the name (as on the server tabs); everything else is in its Settings pop-up *@
         <span class="label"><span class="ind @(view?.Online == true ? "ok" : "bad")" title="@(view?.Online == true ? "Online" : "Offline")">@GmmPanel.Data.ServerNames.Label(server.Name)</span>
-            <small>@(server.DisplayName.Length > 0 ? $"ID {server.Name} · " : "")@(view?.Connection?.Hello is { } hello ? $"GameModeManager {hello.GmmVersion}" : view?.Online == true ? "Online" : "Not connected yet")</small>
+            <small>@(view?.Connection?.Hello is { } hello ? $"GameModeManager {hello.GmmVersion}" : view?.Online == true ? "Online" : "Not connected yet")@if (server.DisplayName.Length > 0) { <span class="role-tag page-tag server-id">ID @server.Name</span> }</small>
             @if (versionProblem != null) { <small class="version-warn">@versionProblem</small> }</span>
         <button type="button" class="plugin-act" data-dlg="gmm-@server.Name" title="Settings" aria-label="Settings for @server.Name"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></button>
         <dialog class="dlg details-dlg ticket-dlg" id="gmm-@server.Name" aria-labelledby="gmm-@server.Name-title">
@@ -585,7 +586,7 @@
             ("logs", "The panel's log files", "data/logs, one file a day", keep.LogDays, "logs")
         })
         {
-            <label>@label <small>@help@(path.Length > 0 ? $" · {Size(Model.SizeOf(path))} now" : "")</small>
+            <label><span class="page-name">@label@if (path.Length > 0) { <span class="role-tag page-tag">@Size(Model.SizeOf(path)) now</span> }</span> <small>@help</small>
                 <select name="@field">@foreach (int d in Retention.Choices) { <option value="@d" selected="@(d == value)">@Days(d)</option> }</select></label>
         }
     </div>

@@ -3040,3 +3040,4 @@ a.earn-way:hover { background: rgb(var(--ink) / 0.1); color: var(--title); text-
    line up (the row lines up the boxes' bottoms), and the button as wide as its words, not its column */
 .mod-form > label :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select) { height: 36px; box-sizing: border-box; }   /* Every box alike, so labels line up */
 .mod-form > button { justify-self: start; }
+.server-id { margin-left: 8px; }
