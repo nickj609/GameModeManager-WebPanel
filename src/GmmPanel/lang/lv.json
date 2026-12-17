@@ -683,7 +683,7 @@
   "Last 2 weeks": "Pēdējās 2 nedēļas",
   "Most missions": "Visvairāk misiju",
   "New mission {0}": "Jauna misija {0}",
-  "No connected server can show this right now.": "Pašlaik neviens pievienots serveris to nevar parādīt.",
+  "No connected server has missions right now.": "Pašlaik nevienam pieslēgtam serverim nav misiju.",
   "Your missions": "Tavas misijas",
   "{0} missions": "{0} misijas",
   "+{0} credits a day": "+{0} kredīti dienā",

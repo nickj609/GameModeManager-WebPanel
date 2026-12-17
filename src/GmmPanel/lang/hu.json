@@ -683,7 +683,7 @@
   "Last 2 weeks": "Utolsó 2 hét",
   "Most missions": "Legtöbb küldetés",
   "New mission {0}": "Új küldetés {0}",
-  "No connected server can show this right now.": "Jelenleg egyetlen csatlakozott szerver sem tudja ezt megjeleníteni.",
+  "No connected server has missions right now.": "Jelenleg egyik csatlakozott szervernek sincsenek küldetései.",
   "Your missions": "Küldetéseid",
   "{0} missions": "{0} küldetés",
   "+{0} credits a day": "+{0} kredit naponta",

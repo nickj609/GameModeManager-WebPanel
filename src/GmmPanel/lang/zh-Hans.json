@@ -683,7 +683,7 @@
   "Last 2 weeks": "最近 2 周",
   "Most missions": "完成任务最多",
   "New mission {0}": "新任务 {0}",
-  "No connected server can show this right now.": "目前没有已连接的服务器可以显示此内容。",
+  "No connected server has missions right now.": "目前没有已连接的服务器提供任务。",
   "Your missions": "你的任务",
   "{0} missions": "{0} 个任务",
   "+{0} credits a day": "每天 +{0} 积分",

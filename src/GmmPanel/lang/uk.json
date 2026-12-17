@@ -683,7 +683,7 @@
   "Last 2 weeks": "За 2 тижні",
   "Most missions": "Найбільше завдань",
   "New mission {0}": "Нове завдання {0}",
-  "No connected server can show this right now.": "Зараз жоден підключений сервер не може це показати.",
+  "No connected server has missions right now.": "Зараз жоден підключений сервер не має місій.",
   "Your missions": "Ваші завдання",
   "{0} missions": "Завдань: {0}",
   "+{0} credits a day": "+{0} кредитів на день",

@@ -683,7 +683,7 @@
   "Last 2 weeks": "Son 2 hafta",
   "Most missions": "En çok görev",
   "New mission {0}": "Yeni görev {0}",
-  "No connected server can show this right now.": "Şu anda bağlı hiçbir sunucu bunu gösteremiyor.",
+  "No connected server has missions right now.": "Şu anda bağlı hiçbir sunucuda görev yok.",
   "Your missions": "Görevlerin",
   "{0} missions": "{0} görev",
   "+{0} credits a day": "Günde +{0} kredi",

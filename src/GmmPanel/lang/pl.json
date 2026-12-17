@@ -683,7 +683,7 @@
   "Last 2 weeks": "Ostatnie 2 tygodnie",
   "Most missions": "Najwięcej misji",
   "New mission {0}": "Nowa misja {0}",
-  "No connected server can show this right now.": "Żaden połączony serwer nie może teraz tego pokazać.",
+  "No connected server has missions right now.": "Żaden połączony serwer nie ma teraz misji.",
   "Your missions": "Twoje misje",
   "{0} missions": "Misje: {0}",
   "+{0} credits a day": "+{0} kredytów dziennie",

@@ -683,7 +683,7 @@
   "Last 2 weeks": "Laatste 2 weken",
   "Most missions": "Meeste missies",
   "New mission {0}": "Nieuwe missie {0}",
-  "No connected server can show this right now.": "Geen verbonden server kan dit nu tonen.",
+  "No connected server has missions right now.": "Geen verbonden server heeft nu missies.",
   "Your missions": "Jouw missies",
   "{0} missions": "{0} missies",
   "+{0} credits a day": "+{0} credits per dag",
