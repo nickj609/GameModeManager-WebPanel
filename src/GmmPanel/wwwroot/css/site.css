@@ -1813,7 +1813,7 @@ img.face { border-radius: 50%; }
 .ticket-section { padding: 0 20px; }
 .ticket-section .group-title { margin: 14px 0 8px; }
 .ticket-section .group-title small { margin-left: 6px; }
-.ticket-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 12px; }
+.ticket-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 12px; }   /* 4 px from the title to its details */
 .ticket-head small { grid-column: 1 / -1; color: var(--muted); font: 500 13px var(--font); }
 .ticket-head small .ic { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }   /* Server, reason and date each with their icon */
 /* My profile's ticket popup: how it ended sits on the end of the thread's line, as a timeline's event */
