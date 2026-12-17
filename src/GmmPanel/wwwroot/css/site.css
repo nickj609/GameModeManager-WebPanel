@@ -3195,5 +3195,5 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 @media (max-width: 640px) { .spot-title .facts { display: grid; grid-template-columns: repeat(2, max-content); column-gap: 24px; } }
 /* Phone menu: today's missions in the top card, under who you are (as in the bar's account menu) */
 .drawer-head:has(.drawer-missions) { flex-wrap: wrap; row-gap: 8px; }
-.drawer-missions { flex: 0 0 100%; display: flex; align-items: center; gap: 12px; padding: 6px; margin: 0 4px -6px -6px; border-radius: 6px; color: var(--text); font-size: 13px; }
+.drawer-missions { flex: 0 0 calc(100% - 48px); display: flex; align-items: center; gap: 12px; padding: 6px; margin: 0 4px -6px -6px; border-radius: 6px; color: var(--text); font-size: 13px; }
 .drawer-missions:hover { background: var(--row-on); text-decoration: none; }
