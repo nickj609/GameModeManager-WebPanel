@@ -3050,7 +3050,7 @@ a.credits-way:hover { color: var(--accent-text); text-decoration: none; }
 /* The amounts in the coin's gold: deeper on light, so they read on its pale card */
 .credits-way b { min-width: 64px; color: #e0b041; font-variant-numeric: tabular-nums; }
 :root[data-theme="light"] .credits-way b { color: #8a6200; }
-.now-on b { margin-left: 6px; color: var(--soft); font-weight: 600; }
+.now-on b { margin-left: 6px; color: var(--accent-text); font-weight: 600; }
 .now-on > * + * { margin-left: 12px; }   /* Maps: the map now and next by their labels (phones have them on the server card instead) */
 .cheats-key { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; }
 .cheats-key .cheats-flag { width: 15px; height: 15px; flex: none; color: var(--warn-text); }   /* The same icon as beside the settings it explains */
@@ -3097,3 +3097,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .me-head + .me-tiles { margin: 16px 0 32px; }   /* My profile: the numbers with the header, apart from the tabs below */
 .me-head + .missions-part { margin-top: 24px; }   /* Public profile: Missions closer to the header */
 @media (min-width: 861px) { .manage > .rail { align-self: stretch; } }   /* The side tabs' divider runs the page's full height, as on the admin pages */
+.mz-state > span { font-weight: 600; }   /* MatchZy: the state under the title, coloured by what it means */
+.mz-state > .ok { color: var(--ok); }
+.mz-state > .warn { color: var(--accent-text); }   /* Setting up (ready, veto, practice): the accent, not the heads-up red */
+.mz-state > .bad { color: var(--bad-text); }

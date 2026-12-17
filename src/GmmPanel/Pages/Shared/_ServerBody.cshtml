@@ -489,7 +489,7 @@
                     {
                     <section class="pane" data-pane="matchzy">
                         @* The match state beside the title, in words, as Maps shows the map *@
-                        <div class="pane-head"><h1>@T("MatchZy")</h1><span class="crumb meta"><span>@(mz.Live ? "Match live" : mz.Practice ? "Practice" : mz.Veto ? "Veto" : mz.ReadyUp ? "Waiting for ready" : "No match")</span>@if (mz.Paused) { <span>Paused</span> }</span></div>
+                        <div class="pane-head"><h1>@T("MatchZy")</h1><span class="crumb meta mz-state"><span class="@(mz.Live ? "ok" : mz.Practice || mz.Veto || mz.ReadyUp ? "warn" : "")">@(mz.Live ? "Match live" : mz.Practice ? "Practice" : mz.Veto ? "Veto" : mz.ReadyUp ? "Waiting for ready" : "No match")</span>@if (mz.Paused) { <span class="bad">Paused</span> }</span></div>
                         <p class="note">Run a match or a practice with MatchZy.</p>
                         <div class="group-title">Match</div>
                         <div class="row">
