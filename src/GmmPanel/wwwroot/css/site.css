@@ -396,7 +396,7 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); color: var(-
 .ind.bad::before { background: var(--bad); box-shadow: 0 0 8px #e8554b80; }
 .ind.off { color: var(--muted); }
 .ind-row { display: flex; gap: 18px; flex-wrap: wrap; margin: 0 0 12px; }
-.row .label .cheats-flag { width: 15px; height: 15px; margin-left: 6px; vertical-align: -2px; color: var(--warn-text); }   /* After a setting that turns on sv_cheats */
+.row .label .ic.cheats-flag { width: 15px; height: 15px; margin-left: 6px; vertical-align: -2px; color: var(--warn-text); }   /* After a setting that turns on sv_cheats */
 
 /* Status strip */
 .status {
@@ -3054,3 +3054,4 @@ a.credits-way:hover { color: var(--accent-text); text-decoration: none; }
 .now-on b { margin-left: 6px; color: var(--soft); font-weight: 600; }
 .now-on > * + * { margin-left: 20px; }   /* Maps: the map now and next by their labels (phones have them on the server card instead) */
 .cheats-key { display: flex; align-items: center; gap: 8px; margin: -4px 0 12px; }
+.cheats-key .cheats-flag { width: 15px; height: 15px; flex: none; color: var(--warn-text); }   /* The same icon as beside the settings it explains */
