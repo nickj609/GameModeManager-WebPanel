@@ -2014,7 +2014,7 @@ img.face { border-radius: 50%; }
 
 /* The Discord card on the dashboard: Discord's own colour, not the accent */
 /* The Discord card is in the site's accent like the sign-in card; only its logo keeps Discord's colour */
-.c-card.cta.discord > .ic { color: var(--brand-discord); opacity: 1; }
+.c-card.cta.discord > .ic { color: var(--accent-text); opacity: 1; }   /* The site's accent, as the rest of the card: Discord's blue clashed with it */
 /* A private profile: one quiet tag under the name */
 .role-tag.hidden-tag { gap: 5px; }
 .role-tag.hidden-tag .ic { width: 11px; height: 11px; }
