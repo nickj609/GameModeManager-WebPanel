@@ -11,9 +11,7 @@
 @font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url("/fonts/barlow-condensed-700.woff2") format("woff2"); }
 
 :root {
-	--bg-top: #121110;
-	--bg-mid: #1c1712;
-	--bg-low: #2a2016;
+	--bg-top: #111113;   /* Behind everything (while a page loads, past the panel on very wide screens): cool, as the surfaces */
 	/* Site settings changes these; everything else follows from them */
 	--accent: #d4801a;          /* Orange */
 	/* What follows from the accent: these are the default's; theme.css (SiteTheme.cs) works them out for any other */
@@ -48,8 +46,8 @@
 	--line-soft: rgb(217 217 217 / 0.07);
 	--row: rgb(var(--ink) / 0.045);
 	--row-on: rgb(var(--ink) / 0.09);
-	--text: #ececec;
-	--title: #f4f4f4;
+	--text: #eceef1;
+	--title: #f4f5f7;   /* Text a hint cool, as every other grey in both themes */
 	--bright: #fff;             /* Names, the picked page, hovered text: the brightest text there is */
 	--muted: #9a9a9e;
 	--soft: #c8c8cc;
@@ -96,8 +94,6 @@
    owner's surface colours (Site settings) are for the dark look only; the accent and the heads-up colour apply to both. */
 :root[data-theme="light"] {
 	--bg-top: #fff;
-	--bg-mid: #d9dde5;
-	--bg-low: #c9cfd9;
 	--page-solid: #fff;      /* A white page; the header and footer a cool grey, as they are the darker part of the dark look too, rows and all that
 	   floats (menus, search, the bell, toasts) a lighter one, and only what you type in white. Rows are a tint, so they show on a grey card too */
 	--page-panel: #f6f7fa;   /* Over a background: a cool white, so a warm picture behind it doesn't make it look peach */
@@ -1949,7 +1945,7 @@ img.face { border-radius: 50%; }
 /* ---------- Light mode: the parts that sit on a picture or keep their own dark face, and the coloured words ---------- */
 
 /* Over a map picture or the dark console: always dark, so their words stay light */
-.console, .card-art { --ink: 255 255 255; --text: #ececec; --title: #f4f4f4; --muted: #9a9a9e; --soft: #c8c8cc; --line: rgb(255 255 255 / 0.08); --off: #6f6f74; }
+.console, .card-art { --ink: 255 255 255; --text: #eceef1; --title: #f4f5f7; --muted: #9a9a9e; --soft: #c8c8cc; --line: rgb(255 255 255 / 0.08); --off: #6f6f74; }
 .console { color-scheme: only dark; }
 /* The console in light mode: a grey card like the rest, dark words, the command box white */
 :root[data-theme="light"] .console { color-scheme: only light; background: var(--tier-card); border-color: rgb(16 24 40 / 0.12);
