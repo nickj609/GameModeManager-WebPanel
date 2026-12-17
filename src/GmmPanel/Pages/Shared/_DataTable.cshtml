@@ -36,11 +36,14 @@
     {
         title = who,
         steamid = steamId,
+        avatar = steamId != null && CommandCatalog.IsSteamId(steamId) ? Steam.KnownAvatar(steamId) : null,
         rows = (data?.Columns ?? new()).Where(c => c.Key != "name" && c.Key != steamKey).OrderByDescending(c => c.Kind == "status")
             .Select(c => (c, value: row.GetValueOrDefault(c.Key)))
             .Select(x => new[] { Heading(x.c), x.c.Kind == "status" && x.value is { Length: > 0 } v ? v[..1].ToUpperInvariant() + v[1..].ToLowerInvariant()
                 : x.c.Kind == "time" ? Format.Short(x.value) : x.c.Key == "type" ? Format.Sanction(x.value) : x.value ?? "",
                 x.c.Kind == "status" ? StatusClass(x.value) : "" })
+            // Then when it ends, worked out from Issued and Length (bans and mutes; a list with its own Ends column has no Length)
+            .Append(new[] { T("Ends"), row.ContainsKey("ends") ? "" : Format.Ends(row.GetValueOrDefault("created"), row.GetValueOrDefault("length"), row.GetValueOrDefault("status")), "" })
     });
 
     string PageUrl(int page, string? sort = null) => $"/moderate?handler=List&server={q}&source={Uri.EscapeDataString(Model.Source?.Id ?? "")}&list={Uri.EscapeDataString(list?.Id ?? "")}" +

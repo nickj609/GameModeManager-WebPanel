@@ -751,5 +751,8 @@
   "No action": "未处理",
   "Playing on": "正在游玩",
   "Action taken": "已处理",
-  "No action taken": "未处理"
+  "No action taken": "未处理",
+  "Never": "永不",
+  "in {0}": "{0}后",
+  "Ended {0}": "已于 {0} 结束"
 }

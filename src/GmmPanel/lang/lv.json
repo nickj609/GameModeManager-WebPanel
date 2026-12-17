@@ -751,5 +751,8 @@
   "No action": "Bez darbības",
   "Playing on": "Spēlē",
   "Action taken": "Veikta darbība",
-  "No action taken": "Darbība netika veikta"
+  "No action taken": "Darbība netika veikta",
+  "Never": "Nekad",
+  "in {0}": "pēc {0}",
+  "Ended {0}": "Beidzās {0}"
 }

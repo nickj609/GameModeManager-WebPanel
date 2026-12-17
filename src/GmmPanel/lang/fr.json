@@ -751,5 +751,8 @@
   "No action": "Aucune action",
   "Playing on": "Joue sur",
   "Action taken": "Mesures prises",
-  "No action taken": "Aucune mesure prise"
+  "No action taken": "Aucune mesure prise",
+  "Never": "Jamais",
+  "in {0}": "dans {0}",
+  "Ended {0}": "Terminé le {0}"
 }

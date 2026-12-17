@@ -2967,7 +2967,9 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 /* Admin lists on a phone: a Details button per row instead of the actions (the pop-up has them, as buttons under the record) */
 .acts-details, th.phone-only, td.phone-only { display: none; }
 .details-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-right: auto; }   /* The row's actions at the left of the bottom row, Close at the right */
-.details-name { color: inherit; text-decoration: none; }
+.details-name { display: inline-flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }   /* Their picture, then the name */
+.details-name .avatar { width: 32px; height: 32px; border-radius: 6px; font-size: 15px; }
+.details-name .avatar[hidden] { display: none; }
 .details-name[href]:hover { text-decoration: underline; }
 .details-id { gap: 2px; }
 .details-id .copy-id { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-left: 0; border-radius: 4px; }   /* Links (Steam, Leetify) centred as the copy button is; bigger here, the pop-up's only links to them */

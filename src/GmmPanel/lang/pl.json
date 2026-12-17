@@ -751,5 +751,8 @@
   "No action": "Bez działania",
   "Playing on": "Gra na",
   "Action taken": "Podjęto działanie",
-  "No action taken": "Nie podjęto działania"
+  "No action taken": "Nie podjęto działania",
+  "Never": "Nigdy",
+  "in {0}": "za {0}",
+  "Ended {0}": "Zakończono {0}"
 }

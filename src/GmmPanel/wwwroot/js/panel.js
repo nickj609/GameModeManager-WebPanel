@@ -1124,6 +1124,14 @@
             var record;
             try { record = JSON.parse(button.dataset.details); } catch (e) { return; }
             title.textContent = record.title || "";
+            // Their picture by the name, as on every player card: Steam's, else their first letter
+            var face = document.getElementById("details-face"), letter = document.getElementById("details-letter");
+            if (face && letter) {
+                face.hidden = !record.avatar;
+                if (record.avatar) face.src = record.avatar; else face.removeAttribute("src");
+                letter.hidden = !!record.avatar;
+                letter.textContent = (record.title || "?").charAt(0).toUpperCase();
+            }
             sub.textContent = record.steamid || "";
             // The copy button beside it copies that SteamID (the copy icons' own handler, above)
             var copy = document.getElementById("details-copy");

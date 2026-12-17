@@ -751,5 +751,8 @@
   "No action": "No action",
   "Playing on": "Playing on",
   "Action taken": "Action taken",
-  "No action taken": "No action taken"
+  "No action taken": "No action taken",
+  "Never": "Never",
+  "in {0}": "in {0}",
+  "Ended {0}": "Ended {0}"
 }

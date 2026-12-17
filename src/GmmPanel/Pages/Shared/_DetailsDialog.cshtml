@@ -5,7 +5,7 @@
    own actions (Admin lists: panel.js copies them from the row) and Close *@
 <dialog class="dlg details-dlg" id="details-dlg" aria-labelledby="details-title">
     <div class="dlg-head details-head">
-        <a class="details-name" id="details-profile" data-off="@(Model.Profiles ? null : "true")"><span id="details-title"></span></a>
+        <a class="details-name" id="details-profile" data-off="@(Model.Profiles ? null : "true")"><img class="avatar" id="details-face" alt="" width="32" height="32" referrerpolicy="no-referrer" hidden><span class="avatar letter" id="details-letter" aria-hidden="true" hidden></span><span id="details-title"></span></a>
         <span class="details-id"><small class="mono" id="details-sub"></small>
             <button type="button" class="copy-id shown" id="details-copy" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
             <a class="copy-id shown" id="details-steam" href="#" target="_blank" rel="noopener noreferrer" title="Steam" aria-label="Steam"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg></a>

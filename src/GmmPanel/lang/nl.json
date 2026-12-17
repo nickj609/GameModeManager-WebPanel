@@ -751,5 +751,8 @@
   "No action": "Geen actie",
   "Playing on": "Speelt op",
   "Action taken": "Actie ondernomen",
-  "No action taken": "Geen actie ondernomen"
+  "No action taken": "Geen actie ondernomen",
+  "Never": "Nooit",
+  "in {0}": "over {0}",
+  "Ended {0}": "Afgelopen {0}"
 }
