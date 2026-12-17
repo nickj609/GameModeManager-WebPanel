@@ -18,7 +18,7 @@
     <p class="note own-note">@T("Your public profile is hidden: only you see this page.") <a href="/profile">@T("Change what it shows on My profile")</a></p>
 }
 @* A player's public profile: who they are (their rank at a glance) and where they play beside it, then how much they play *@
-<div class="me-head">
+<div class="me-head public-head">
 <div class="profile-head">
     @if (Model.Avatar != null) { <img class="avatar huge" src="@Model.Avatar" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
     else { <span class="avatar huge letter">@(Model.Name.Length > 0 ? char.ToUpperInvariant(Model.Name[0]) : '?')</span> }
@@ -48,11 +48,14 @@
         {
             <div class="profile-tags"><span class="role-tag hidden-tag"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>@T("Hidden")</span></div>
         }
-        @* Steam, Leetify and Discord as icons, as on every profile and the player pop-up; Discord has no link for a username, so it copies it for Add Friend *@
+        @* Steam, Leetify, Discord, then Edit profile / Report / Admin view, as icons like every profile and the player pop-up; Discord has no link for a username, so it copies it for Add Friend *@
         <div class="profile-links">
             <a class="copy-id shown" href="https://steamcommunity.com/profiles/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="Steam" aria-label="Steam"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg></a>
             <a class="copy-id shown" href="https://leetify.com/app/profile/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="Leetify" aria-label="Leetify"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg></a>
             @if (Model.Discord != null) { <button type="button" class="copy-id shown" data-copy-text="@Model.Discord" title="@Model.Discord" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg>@if (Model.HiddenPart("discord")) { <svg class="ic only-you-lock" aria-label="@T("Only you see this")"><use href="#i-lock"/></svg> }</button> }
+            @if (Model.Own) { <a class="copy-id shown" href="/profile" title="@T("Edit profile")" aria-label="@T("Edit profile")"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></a> }
+            @if (Model.Viewer != null && !Model.Own && Model.FeatureOn("reports")) { <a class="copy-id shown" href="/report?steamId=@Model.SteamId" title="@T("Report")" aria-label="@T("Report")"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg></a> }
+            @if (Model.StaffLink) { <a class="copy-id shown" href="/players/@Model.SteamId" title="@T("Admin view")" aria-label="@T("Admin view")"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></a> }
         </div>
     </div>
 </div>
@@ -96,15 +99,6 @@
                 </details>
             }
         </div>
-    </div>
-}
-@* What you can do about them, apart from who they are *@
-@if (Model.Own || (Model.Viewer != null && !Model.Own && Model.FeatureOn("reports")) || Model.StaffLink)
-{
-    <div class="profile-actions">
-        @if (Model.Own) { <a href="/profile" title="@T("Edit profile")"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg><span>@T("Edit profile")</span></a> }
-        @if (Model.Viewer != null && !Model.Own && Model.FeatureOn("reports")) { <a href="/report?steamId=@Model.SteamId" title="@T("Report")"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span>@T("Report")</span></a> }
-        @if (Model.StaffLink) { <a href="/players/@Model.SteamId" title="@T("Admin view")"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span>@T("Admin view")</span></a> }
     </div>
 }
 </div>

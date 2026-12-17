@@ -25,8 +25,8 @@
 	--page-solid: #17171a;      /* Pages without a background (Site settings: Solid pages) */
 	/* Floating surfaces (menus, the drawer, toasts, dialogs): the panel's colour, nearly solid so they stay readable over
 	   the page. Site settings' Panel colour sets them (SiteTheme.cs) */
-	--pop-top: rgb(22 22 25 / 0.97);
-	--pop-low: rgb(11 11 13 / 0.98);
+	--pop-top: rgb(22 22 25);   /* Solid: nothing behind shows through a menu or pop-up */
+	--pop-low: rgb(11 11 13);
 	--pop: linear-gradient(180deg, var(--pop-top), var(--pop-low));
 	/* Notifications (toasts and the bell's list): the search box's charcoal, solid, so they stand out on any theme */
 	--notify: rgb(16 16 19);
@@ -38,7 +38,7 @@
 	--option: #141417;          /* A dropdown's open list: solid */
 	--bar: rgb(10 10 12);
 	--tier-card: color-mix(in srgb, var(--page-solid) 92%, white);   /* VIP perks, and a pop-up's top and bottom: lighter than the solid page */
-	--menu-card: rgb(30 30 34 / 0.98);   /* Menus from the header: a solid card a shade lighter than the header */
+	--menu-card: rgb(30 30 34);   /* Menus from the header: a solid card a shade lighter than the header */
 	/* "A bit of the text's colour": faint tints, hovers and edges are rgb(var(--ink) / a), white here and black in light mode */
 	--ink: 255 255 255;
 	--shadow: 1;                /* How strong shadows are (lighter on a light page) */
@@ -97,8 +97,8 @@
 	--page-solid: #fff;      /* A white page; the header and footer a cool grey, as they are the darker part of the dark look too, rows and all that
 	   floats (menus, search, the bell, toasts) a lighter one, and only what you type in white. Rows are a tint, so they show on a grey card too */
 	--page-panel: #f6f7fa;   /* Over a background: a cool white, so a warm picture behind it doesn't make it look peach */
-	--pop-top: rgb(240 241 245 / 0.98);
-	--pop-low: rgb(240 241 245 / 0.98);
+	--pop-top: rgb(240 241 245);
+	--pop-low: rgb(240 241 245);
 	--notify: #f0f1f5;
 	--field: #fff;
 	--find: rgb(16 24 40 / 0.051);   /* The tabs' grey (.seg), as they sit side by side */
@@ -2830,11 +2830,6 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 .more-servers > summary { list-style: none; cursor: pointer; color: var(--muted); }
 .more-servers > summary::-webkit-details-marker { display: none; }
 .more-servers[open] > summary { display: none; }
-.me-head:has(> .profile-actions) { position: relative; }
-.profile-actions { position: absolute; top: 0; right: 0; display: flex; gap: 16px; }   /* Pinned top-right, whatever fits beside it (public profiles) */
-.profile-actions a { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: none; }
-.profile-actions a:hover { color: var(--accent-text); }
-.profile-actions .ic { width: 14px; height: 14px; }
 .mission-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .mission-list li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto 104px; align-items: center; gap: 16px; padding: 8px 16px 8px 8px; border-radius: 4px; background: var(--row); }
 .mission-list .mission-icon { width: 40px; height: 40px; }
@@ -2845,13 +2840,6 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 .mission-list .mission-points { font-size: 13px; }
 .mission-list .mission-when { align-self: center; text-align: right; }
 @media (max-width: 640px) {
-	/* Report and Admin view stay top-right as icons (their names on hover and for screen readers), beside the picture: the name
-	   is under it, so it needs no room kept */
-	.profile-actions { gap: 4px; }
-	.profile-actions a { width: 36px; height: 36px; justify-content: center; border-radius: 4px; }
-	.profile-actions a:hover { background: rgb(var(--ink) / 0.08); }
-	.profile-actions .ic { width: 18px; height: 18px; }
-	.profile-actions a > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 	.mission-list li { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 4px 12px; }
 	.mission-list b { grid-column: 2; }
 	.mission-list small { display: none; }
@@ -3108,23 +3096,21 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .role-tag.applies.restart { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--warn-text); }
 .row .label small.meta:has(> .applies) { margin-top: 4px; }   /* The tag's box needs more room than text: 4px under the title, 16px to the row's bottom */
 .row:has(.label .applies) { padding-top: 12px; padding-bottom: 16px; }   /* The title line has room above its letters, so less padding there evens it out to the eye */
-/* Public profile header: Report / Admin view pinned top-right with room kept for them; Points, then Played and This week together */
+/* Public profile header: Points, then Played and This week together */
 @media (min-width: 861px) {
-	.me-head:has(> .profile-actions) { padding-right: 200px; }   /* Report / Admin view top-right, with that corner kept clear */
 	.profile-stats .me-tiles { margin: 0; gap: 16px 32px; }
 	.profile-stats .me-tiles > .points-tile { flex: 0 0 100%; }   /* Points on its own row; Played and This week stay together under it */
 	.profile-stats .points-tile > * { max-width: 280px; }
 }
 @media (min-width: 1600px) {
-	.me-head:has(> .profile-actions) { flex-wrap: nowrap; align-items: stretch; padding-right: 0; }   /* Each divider as tall as the tallest column */
-	.me-head > .profile-actions { position: static; order: 9; align-self: flex-start; margin-left: auto; flex: none; }   /* One row: the last column, still top-right, so the columns before it get the room */
-	.me-head:has(> .profile-actions) > .me-settings { flex: 1 1 auto; min-width: 240px; }   /* Plays on takes the room left, its chips wrapping whole */
-	.me-head:has(> .profile-actions) > .profile-head { flex: none; }
-	.me-head:has(> .profile-actions) > .profile-stats { flex: 0 0 auto; width: 304px; }   /* As wide as Points (280) plus its padding: sized as one row, it kept empty room on the right */   /* The name and the numbers keep their width; Plays on wraps its chips instead */
+	.me-head.public-head { flex-wrap: nowrap; align-items: stretch; padding-right: 0; }   /* Each divider as tall as the tallest column */
+	.me-head.public-head > .me-settings { flex: 1 1 auto; min-width: 240px; }   /* Plays on takes the room left, its chips wrapping whole */
+	.me-head.public-head > .profile-head { flex: none; }
+	.me-head.public-head > .profile-stats { flex: 0 0 auto; width: 304px; }   /* As wide as Points (280) plus its padding: sized as one row, it kept empty room on the right */   /* The name and the numbers keep their width; Plays on wraps its chips instead */
 }
 /* Too narrow for one row: the columns stack, so no divider at the start of a line */
 @media (min-width: 861px) and (max-width: 1599px) {
-	.me-head:has(> .profile-actions) > .me-settings { padding-left: 0; border-left: 0; }
+	.me-head.public-head > .me-settings { padding-left: 0; border-left: 0; }
 }
 .server-tags .server-tag { white-space: nowrap; }   /* A server and its hours never split across lines */
 .profile-stats .me-tiles { margin-top: 0; } .profile-stats .stat-tiles .points-tile { padding: 0; }   /* Public profile: Points flush with Played and This week, 16px under the line on phones */
