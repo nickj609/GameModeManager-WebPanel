@@ -242,7 +242,7 @@
 {
     var link = Model.Links[i];
     <div class="row">
-        <span class="label"><svg class="ic link-@i" aria-hidden="true"><use href="#i-@link.Icon"/></svg> @link.Label <small>@link.Url</small></span>
+        <span class="label"><svg class="ic link-@i link-row-ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg>@link.Label <small>@link.Url</small></span>
         <button type="button" class="plugin-act" data-dlg="link-dlg-@i" title="Edit" aria-label="Edit"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
         <dialog class="dlg details-dlg ticket-dlg" id="link-dlg-@i" aria-labelledby="link-dlg-@i-title">
             <div class="dlg-head details-head"><span id="link-dlg-@i-title">@link.Label</span></div>

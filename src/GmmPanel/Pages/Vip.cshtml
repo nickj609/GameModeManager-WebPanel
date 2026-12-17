@@ -7,9 +7,11 @@
 <div class="page-title">
     <div class="eyebrow">@T("VIP")</div>
     <h1>@SitePages.Title("vip", T("VIP perks"))</h1>
-    @if (SitePages.About("vip", T("Support the servers and get perks in the game.")) is { Length: > 0 } about) { <p>@about</p> }
+    @* One description, as every page: the owner's (Site settings → Pages), else the lines before the first tier, else ours *@
+    @if (SitePages.About("vip", "") is { Length: > 0 } about) { <p>@about</p> }
+    else if (Model.Intro.Count > 0) { @foreach (string line in Model.Intro) { <p>@Markdown.Inline(line)</p> } }
+    else { <p>@T("Support the servers and get perks in the game.")</p> }
 </div>
-@foreach (string line in Model.Intro) { <p class="vip-intro">@Markdown.Inline(line)</p> }
 @if (Model.Mine.Count > 0 || Model.Staff != null)
 {
     <div class="stat-tiles plain">@if (Model.Staff != null) { <div class="stat-tile"><small>@T("Your role")</small><b>@T(Model.Staff.RoleName)</b></div> }<partial name="_VipTiles" model="Model.Mine" /></div>
