@@ -41,7 +41,7 @@
     }
     else
     {
-        <p class="note">@(owner ? "Lasts until the server restarts. Harmony plugins (the PMM bridges) need a full restart." : "Needs @css/root.")</p>
+        <p class="note">@T(owner ? "Lasts until the server restarts. Harmony plugins (the PMM bridges) need a full restart." : "Needs @css/root.")</p>
         <div class="scroll">
         @foreach (PluginInfo plugin in s.Plugins.OrderByDescending(p => p.Protected).ThenBy(p => p.State switch { "loaded" => 0, "loading" => 1, "unloaded" => 2, "notloaded" => 3, _ => 4 })
             .ThenBy(p => p.Module.Length > 0 ? p.Module : p.Name, StringComparer.OrdinalIgnoreCase))
@@ -58,7 +58,7 @@
             <div class="row plugin-row @(loaded ? "" : "idle")">
                 <span class="label" title="@(folder.Length > 0 ? folder : null)">@(plugin.Module.Length > 0 ? plugin.Module : plugin.Name)
                     @if (plugin.Version.Length > 0) { <span class="ver">@plugin.Version</span> }
-                    @if (site.Success) { <a class="plugin-site" href="@site.Value" target="_blank" rel="noopener noreferrer" title="@site.Value" aria-label="Project page"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></a> }
+                    @if (site.Success) { <a class="plugin-site" href="@site.Value" target="_blank" rel="noopener noreferrer" title="@site.Value" aria-label="@T("Project page")"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></a> }
                     <small class="meta">@foreach (string part in new[] { state, author.Length > 0 ? $"by {author}" : "", about }.Where(part => part.Length > 0)) { <span>@part</span> }</small>
                     @* WeaponPaints: whether this server is on the Skins page. Its database login stays in its own config on the server *@
                     @if (loaded && plugin.Name.Equals("WeaponPaints", StringComparison.OrdinalIgnoreCase)
@@ -84,7 +84,7 @@
                     }
                 </span>
                 @* Bare icons in a fixed column, so every row's right edge lines up (GameModeManager's own row has none) *@
-                @if (owner && plugin.Protected) { <span class="plugin-fixed" title="The panel works through it">Can't be unloaded</span> }
+                @if (owner && plugin.Protected) { <span class="plugin-fixed" title="@T("The panel works through it")">@T("Can't be unloaded")</span> }
                 <span class="plugin-acts" hidden="@plugin.Protected">
                 @if (owner && !plugin.Protected)
                 {
@@ -111,7 +111,7 @@
         @foreach (IntegrationInfo lost in missing)
         {
             <div class="row plugin-row idle"><span class="label">@lost.Name <small>@(char.ToUpperInvariant(lost.Detail[0]) + lost.Detail[1..])</small></span>
-                <span class="plugin-lost"><svg class="ic" aria-hidden="true"><use href="#i-no"/></svg>Not found</span></div>
+                <span class="plugin-lost"><svg class="ic" aria-hidden="true"><use href="#i-no"/></svg>@T("Not found")</span></div>
         }
         </div>
     }

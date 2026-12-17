@@ -61,7 +61,7 @@
 }
 @if (result == null || !result.Ok || data == null)
 {
-    <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@(result?.Message ?? "Couldn't read the list.")</span></div>
+    <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@(result?.Message ?? T("Couldn't read the list."))</span></div>
 }
 else if (data.Rows.Count == 0)
 {
@@ -108,7 +108,7 @@ else
                     }
                 }
                 @if (rowActions.Count > 0 && !tickets) { <th class="col-acts"></th> }
-                else if (phoneDetails) { <th class="col-acts phone-only"><span class="sr">Details</span></th> }
+                else if (phoneDetails) { <th class="col-acts phone-only"><span class="sr">@T("Details")</span></th> }
             </tr></thead>
             <tbody>
             @foreach (var row in data.Rows)
@@ -123,7 +123,7 @@ else
                         switch (column.Kind)
                         {
                             case "steamid":
-                                <td class="steamid">@if (value != null && CommandCatalog.IsSteamId(value)) {<a href="/players/@value" title="Player history">@value</a>} else {@value}@if (value != null && CommandCatalog.IsSteamId(value)) {<button type="button" class="copy-id" data-copy-text="@value" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>}</td>
+                                <td class="steamid">@if (value != null && CommandCatalog.IsSteamId(value)) {<a href="/players/@value" title="@T("Player history")">@value</a>} else {@value}@if (value != null && CommandCatalog.IsSteamId(value)) {<button type="button" class="copy-id" data-copy-text="@value" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>}</td>
                                 break;
                             case "status":
                                 @* No status, no dot (Player history's "Now" for someone not on) *@
@@ -157,9 +157,9 @@ else
                         <td class="acts">
                           @* Phones: Details, which has these actions too. Wide: the buttons in a row; narrower (panel.js): folded into an
                              Actions menu, so none are cut off *@
-                          <button type="button" class="small acts-details" data-details="@Record(row, steamId, rowWho)">Details</button>
+                          <button type="button" class="small acts-details" data-details="@Record(row, steamId, rowWho)">@T("Details")</button>
                           <details class="acts-menu @(rowActions.Count > 1 ? "" : "single")" open>
-                            <summary class="acts-trigger">Actions<svg class="ic" aria-hidden="true"><use href="#i-caret"/></svg></summary>
+                            <summary class="acts-trigger">@T("Actions")<svg class="ic" aria-hidden="true"><use href="#i-caret"/></svg></summary>
                             <div class="acts-list">
                             @foreach (DataAction action in rowActions.Where(a => a.When.All(w => string.Equals(row.GetValueOrDefault(w.Key), w.Value, StringComparison.OrdinalIgnoreCase))))
                             {
@@ -188,7 +188,7 @@ else
                                     @foreach (var (field, fieldValue) in values) { <input type="hidden" name="@field" value="@fieldValue"> }
                                     @if (message)
                                     {
-                                        <button type="submit" class="small" data-ask="text" data-ask-title="Message @who" data-ask-label="Only they see it, in chat" data-ask-max="@CommandCatalog.MaxMessage" data-ask-yes="Send">@action.Label</button>
+                                        <button type="submit" class="small" data-ask="text" data-ask-title="@F("Message {0}", who)" data-ask-label="@T("Only they see it, in chat")" data-ask-max="@CommandCatalog.MaxMessage" data-ask-yes="@T("Send")">@action.Label</button>
                                     }
                                     else if (groups != null)
                                     {
@@ -198,7 +198,7 @@ else
                                         var tierChoices = rankNow >= 0 ? groups.Append(current).OrderBy(g => Rank(g) < 0 ? int.MaxValue : Rank(g)).ToList() : groups;
                                         string Dir(string g) => g == current ? "now" : Move(g) == g ? "" : Rank(g) > rankNow ? "up" : "down";
                                         string groupLabel = groups.Count == 1 && Move(groups[0]) != groups[0] ? Move(groups[0]).Split(' ')[0] : "Change tier";
-                                        <button type="submit" class="small" data-confirm="Pick a new tier for @who." data-confirm-title="Change tier"
+                                        <button type="submit" class="small" data-confirm="@F("Pick a new tier for {0}.", who)" data-confirm-title="@T("Change tier")"
                                                 data-confirm-choose="group" data-choices="@string.Join('|', tierChoices.Select(g => $"{g}={g}"))"
                                                 data-choice-notes="@string.Join('|', tierChoices.Where(g => tierPrices.ContainsKey(g)).Select(g => $"{g}={tierPrices[g]}"))"
                                                 data-choice-dirs="@string.Join('|', tierChoices.Select(g => $"{g}={Dir(g)}"))">@groupLabel</button>
@@ -207,8 +207,8 @@ else
                                     {
                                         // A number and a unit, or Permanent (panel.js). It counts from now, or adds to the time they have left
                                         string endsAt = row.GetValueOrDefault("ends.at") is { Length: > 0 } at && at != "0" ? at : "";
-                                        <button type="submit" class="small" data-confirm="For @who, from now." data-length-who="@who" data-confirm-title="VIP for how long?"
-                                                data-ask-length="minutes" data-length-value="43200" data-length-ends="@endsAt" data-confirm-yes="Save">@action.Label</button>
+                                        <button type="submit" class="small" data-confirm="@F("For {0}, from now.", who)" data-length-who="@who" data-confirm-title="@T("VIP for how long?")"
+                                                data-ask-length="minutes" data-length-value="43200" data-length-ends="@endsAt" data-confirm-yes="@T("Save")">@action.Label</button>
                                     }
                                     else if (pickLength)
                                     {
@@ -244,7 +244,7 @@ else
                     {
                         @* No actions (Warnings, Chat log ...): on a phone, Details alone *@
                         string? rowSteam = row.GetValueOrDefault(steamKey);
-                        <td class="acts phone-only"><button type="button" class="small acts-details" data-details="@Record(row, rowSteam, row.GetValueOrDefault("name") is { Length: > 0 } rowName2 ? rowName2 : rowSteam ?? "")">Details</button></td>
+                        <td class="acts phone-only"><button type="button" class="small acts-details" data-details="@Record(row, rowSteam, row.GetValueOrDefault("name") is { Length: > 0 } rowName2 ? rowName2 : rowSteam ?? "")">@T("Details")</button></td>
                     }
                 </tr>
             }
@@ -255,12 +255,12 @@ else
     <div class="pager">
         @* The whole list as shown, to keep outside the panel (up to 2,000 rows) *@
         @{ string exportUrl = PageUrl(1).Replace("handler=List", "handler=Export"); }
-        <span class="list-export">Export <a href="@exportUrl&amp;format=csv" download>CSV</a> <a href="@exportUrl&amp;format=json" download>JSON</a></span>
-        <span class="meta pager-count"><span>@data.Total.ToString("N0") in all</span>@if (pages > 1) { <span>Page @data.Page.ToString("N0") of @pages.ToString("N0")</span> }</span>
+        <span class="list-export">@T("Export") <a href="@exportUrl&amp;format=csv" download>@T("CSV")</a> <a href="@exportUrl&amp;format=json" download>@T("JSON")</a></span>
+        <span class="meta pager-count"><span>@F("{0} in all", data.Total.ToString("N0"))</span>@if (pages > 1) { <span>@F("Page {0} of {1}", data.Page.ToString("N0"), pages.ToString("N0"))</span> }</span>
         @if (pages > 1)
         {
-            <button type="button" class="small" @(data.Page > 1 ? "" : "disabled") hx-get="@PageUrl(data.Page - 1)" hx-target="closest [data-list]" hx-swap="innerHTML">Previous</button>
-            <button type="button" class="small" @(data.Page < pages ? "" : "disabled") hx-get="@PageUrl(data.Page + 1)" hx-target="closest [data-list]" hx-swap="innerHTML">Next</button>
+            <button type="button" class="small" @(data.Page > 1 ? "" : "disabled") hx-get="@PageUrl(data.Page - 1)" hx-target="closest [data-list]" hx-swap="innerHTML">@T("Previous")</button>
+            <button type="button" class="small" @(data.Page < pages ? "" : "disabled") hx-get="@PageUrl(data.Page + 1)" hx-target="closest [data-list]" hx-swap="innerHTML">@T("Next")</button>
         }
     </div>
 }

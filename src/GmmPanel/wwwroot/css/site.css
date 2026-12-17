@@ -1555,17 +1555,18 @@ label.tick input:focus-visible + span { outline: 2px solid var(--focus); outline
 .data td.task-last { max-width: 340px; color: var(--soft); font-size: 13px; }
 /* Phones: each task is a block (what, where, when and next, last time) with its buttons beside it, not a table cut off at the side */
 @media (max-width: 640px) {
-	.table-wrap > table.task-list { display: block; min-width: 0; }
+	.table-wrap > table.data.task-list { display: block; min-width: 0; }   /* Beats the tables' 620px minimum further down */
 	.task-list thead { display: none; }
 	.task-list tbody { display: block; }
 	.task-list tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px; padding: 12px; border-bottom: 1px solid var(--line-soft); }
 	.task-list tbody tr:last-child { border-bottom: 0; }
 	.data.task-list tbody td { grid-column: 1; padding: 0; border: 0; background: none; white-space: normal; max-width: none; font-size: 13px; color: var(--soft); }
 	.data.task-list tbody td:first-child { font-size: 15px; color: var(--text); }
-	.data.task-list tbody td.acts { grid-column: 2; grid-row: 1 / span 5; align-self: center; position: static; box-shadow: none; white-space: nowrap; }
+	.data.task-list tbody td.acts { grid-column: 2; grid-row: 1 / span 7; align-self: center; position: static; box-shadow: none; white-space: nowrap; }
 	.task-list tbody td.time.done { display: none; }   /* Ran already: nothing is next */
-	.task-list tbody td.time::before { content: "Next: "; color: var(--muted); }
-	.task-list tbody td.task-last::before { content: "Last: "; color: var(--muted); }
+	.task-list tbody td:is(.time, .task-last)::before { content: attr(data-label) ": "; color: var(--muted); }   /* Translated, from the page */
+	.data.task-list tbody td.task-value { color: var(--text); font-size: 15px; }   /* What it sets, under the task: the two read as one line's worth */
+	.data.task-list tbody td.task-value:empty { display: none; }
 }
 .muted { color: var(--muted); }
 
@@ -2248,7 +2249,12 @@ input[type="file"]:hover::file-selector-button { background: var(--button-hover)
 .restore-form .site-grid > button { justify-self: start; }
 .audit-user { white-space: nowrap; }
 .audit-result { white-space: nowrap; color: var(--soft); }
-.audit-result.failed { color: var(--bad-text); font-weight: 600; }
+/* A result or status as a coloured word, no dot (logs and the task list): green done, red failed, amber part, grey waiting */
+.status-text { font-weight: 600; white-space: nowrap; }
+.status-text.ok { color: var(--ok); }
+.status-text.bad { color: var(--bad-text); }
+.status-text.warn { color: var(--caution); }
+.status-text.off { color: var(--muted); }
 
 /* Lists of people and records: each column is as wide as its content needs and they share the spare room, so nothing
    scrolls until it really can't fit. Long text (a reason, a message, flags) counts up to a limit, then ends in "..."

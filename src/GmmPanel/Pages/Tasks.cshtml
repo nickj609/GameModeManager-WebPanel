@@ -8,7 +8,7 @@
     int[] dayValues = { 1, 2, 3, 4, 5, 6, 0 };
 }
 <partial name="_AllServersTabs" model="@("tasks")" />
-<p class="tab-note">Do one thing on several servers, now or on a schedule. Every run is in the audit log.</p>
+<p class="tab-note">@T("Do one thing on several servers, now or on a schedule. Every run is in the audit log.")</p>
 
 @* What, where and when. The when's own fields show as it's picked (site.css, with :has) *@
 <form class="site-form task-form" hx-post="/tasks?handler=Run" hx-target="#task-results" hx-swap="innerHTML">
@@ -24,14 +24,14 @@
     <div class="site-grid task-where">
         @* A dropdown that takes several: the field says what's ticked (panel.js), and its list scrolls *@
         <div class="task-servers">
-            <div class="task-label">Servers</div>
+            <div class="task-label">@T("Servers")</div>
             <details id="task-servers" class="multi-pick" data-multi-pick>
-                <summary><span class="sr">Servers: </span><span data-picked data-none="Choose servers" data-all="All servers">Choose servers</span></summary>
+                <summary><span class="sr">@T("Servers:") </span><span data-picked data-none="@T("Choose servers")" data-all="@T("All servers")">@T("Choose servers")</span></summary>
                 <div class="multi-menu scroll">
-                    @if (Model.Servers.Count > 1) { <label class="check all"><input type="checkbox" data-check-all="servers"> All servers</label> }
+                    @if (Model.Servers.Count > 1) { <label class="check all"><input type="checkbox" data-check-all="servers"> @T("All servers")</label> }
                     @foreach (var server in Model.Servers.OrderBy(server => Label(server.Name), StringComparer.OrdinalIgnoreCase))
                     {
-                        <label class="check"><input type="checkbox" name="servers" value="@server.Name" data-name="@Label(server.Name)"><span class="ind @(server.Online ? "ok" : "bad")">@Label(server.Name)</span>@if (!server.Online) { <small>Offline</small> }</label>
+                        <label class="check"><input type="checkbox" name="servers" value="@server.Name" data-name="@Label(server.Name)"><span class="ind @(server.Online ? "ok" : "bad")">@Label(server.Name)</span>@if (!server.Online) { <small>@T("Offline")</small> }</label>
                     }
                 </div>
             </details>
@@ -41,26 +41,26 @@
     <div class="site-grid task-when">
         <label>When
             <select name="when">
-                <option value="now">Now</option>
-                <option value="once">Once, later</option>
-                <option value="daily">Every day</option>
-                <option value="every">Every few minutes</option>
+                <option value="now">@T("Now")</option>
+                <option value="once">@T("Once, later")</option>
+                <option value="daily">@T("Every day")</option>
+                <option value="every">@T("Every few minutes")</option>
             </select>
         </label>
-        <label class="w-once">Date and time <small>panel time</small><input type="datetime-local" name="at"></label>
-        <label class="w-daily">Time <small>panel time</small><input type="time" name="time" value="04:00"></label>
-        <div class="w-daily wide days"><span class="task-label">Days <small>Every day if none are ticked</small></span>
+        <label class="w-once">@T("Date and time") <small>@T("panel time")</small><input type="datetime-local" name="at"></label>
+        <label class="w-daily">@T("Time") <small>@T("panel time")</small><input type="time" name="time" value="04:00"></label>
+        <div class="w-daily wide days"><span class="task-label">@T("Days") <small>@T("Every day if none are ticked")</small></span>
             @for (int i = 0; i < 7; i++) { <label class="tick"><input type="checkbox" name="days" value="@dayValues[i]"><span>@dayNames[i]</span></label> }
         </div>
         <label class="w-every">How often
-            <select name="every">@foreach (int m in TasksModel.EveryChoices) { <option value="@m">@(m >= 60 ? $"Every {m / 60} h" : $"Every {m} min")</option> }</select>
+            <select name="every">@foreach (int m in TasksModel.EveryChoices) { <option value="@m">@(m >= 60 ? F("Every {0} h", m / 60) : F("Every {0} min", m))</option> }</select>
         </label>
-        <label class="check"><input type="checkbox" name="onlyPlayers" value="true"> Only servers with players on</label>
+        <label class="check"><input type="checkbox" name="onlyPlayers" value="true"> @T("Only servers with players on")</label>
     </div>
 
     <div class="buttons">
-        <button type="submit" class="primary w-now-btn" data-confirm-task data-confirm-title="Run now?" data-confirm-yes="Run"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Run now</button>
-        <button type="submit" class="primary w-later-btn" hx-post="/tasks?handler=Schedule" hx-target="#task-results"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>Schedule it</button>
+        <button type="submit" class="primary w-now-btn" data-confirm-task data-confirm-title="@T("Run now?")" data-confirm-yes="@T("Run")"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Run now")</button>
+        <button type="submit" class="primary w-later-btn" hx-post="/tasks?handler=Schedule" hx-target="#task-results"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>@T("Schedule it")</button>
     </div>
 </form>
 <div id="task-results" aria-live="polite"></div>

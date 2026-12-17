@@ -6,7 +6,7 @@ namespace GmmPanel.Data;
 // The panel's languages: GameModeManager's 13. Each lang/<code>.json maps the English text to its translation, so a missing
 // line shows in English instead of breaking. The request's language (the gmm.lang cookie, else the site's default, else the
 // browser's own, else English) is set once per request by Program.cs; pages and Format then just call T("...") or F("... {0}", n).
-// Player-facing pages are translated; staff tools are in English for now.
+// Every page is translated, staff tools too.
 public static class Lang
 {
     public const string Cookie = "gmm.lang";
@@ -31,6 +31,15 @@ public static class Lang
     // The text in the request's language
     public static string T(string english) =>
         Current != "en" && Texts.TryGetValue(Current, out var texts) && texts.TryGetValue(english, out string? text) && text.Length > 0 ? text : english;
+
+    // A translated sentence with code in it: Code(T("Replace its {0} block."), "Panel") puts each value in <code>, the rest encoded
+    public static Microsoft.AspNetCore.Html.HtmlString Code(string translated, params string[] code)
+    {
+        string html = System.Net.WebUtility.HtmlEncode(translated);
+        for (int i = 0; i < code.Length; i++)
+            html = html.Replace("{" + i + "}", "<code>" + System.Net.WebUtility.HtmlEncode(code[i]) + "</code>");
+        return new Microsoft.AspNetCore.Html.HtmlString(html);
+    }
 
     // With values: F("{0} playing now", 5)
     public static string F(string english, params object?[] values)

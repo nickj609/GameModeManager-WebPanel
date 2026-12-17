@@ -83,15 +83,15 @@
     {
         <div class="banner warn">
             <svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg>
-            <span>@(view.OfflineSince == null ? "This server hasn't connected yet." : $"Disconnected {Format.Ago(view.OfflineSince)}. Showing what it last reported; the controls come back when it reconnects.")</span>
+            <span>@(view.OfflineSince == null ? T("This server hasn't connected yet.") : F("Disconnected {0}. Showing what it last reported; the controls come back when it reconnects.", Format.Ago(view.OfflineSince)))</span>
         </div>
     }
 
     @if (s == null)
     {
         <div class="pane-head"><h1>@Label(view.Name)</h1></div>
-        <div class="banner warn"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>This server hasn't connected since the panel started.</span></div>
-        <p class="note">Turn on <code>Panel.Enabled</code> in its GameModeManager config and add its token to <code>panel-secrets.json</code>.</p>
+        <div class="banner warn"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T("This server hasn't connected since the panel started.")</span></div>
+        <p class="note">@Code(T("Turn on {0} in its GameModeManager config and add its token to {1}."), "Panel.Enabled", "panel-secrets.json")</p>
     }
     else
     {
@@ -161,12 +161,12 @@
                 {
                 <section class="pane" data-pane="maps">
                     <div class="pane-head"><h1>@T("Maps")</h1><span class="crumb now-on meta"><span>@T("Now") <b>@s.Map.Label</b></span>@if (s.NextMap != null) { <span>@T("Next") <b>@s.NextMap</b></span> }</span></div>
-                    <p class="note">Change the map now or after this one, or let the players vote.</p>
+                    <p class="note">@T("Change the map now or after this one, or let the players vote.")</p>
                     <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                         <input type="hidden" name="kind" value="map">
                         <div class="row stack">
-                            <span class="label">Change map <small>@s.Mode.Label's maps. Vote asks the players yes or no</small></span>
-                            <select name="map" aria-label="Map" @disabled>
+                            <span class="label">@T("Change map") <small>@F("{0}'s maps. Vote asks the players yes or no", s.Mode.Label)</small></span>
+                            <select name="map" aria-label="@T("Map")" @disabled>
                                 @foreach (NamedItem map in maps)
                                 {
                                     <option value="@map.Name" selected="@(map.Name == s.Map.Name)" data-label="@map.Label">@map.Label</option>
@@ -174,22 +174,22 @@
                             </select>
                             <button type="submit" name="command" value="change_map" class="primary" @disabled
                                     data-confirm-facts="@Facts("random", T("Map"), $"{s.Map.Label} → {{0}}")" data-confirm-title="@T("Change to {0}?")" data-confirm-from="map" data-confirm-yes="@T("Change")">@T("Change")</button>
-                            <button type="submit" name="command" value="set_next_map" @disabled>Set next</button>
-                            <button type="submit" name="command" value="start_vote" @(live && s.Votes.CanStart ? "" : "disabled") title="@(s.Votes.Unavailable ?? "Players vote yes or no on this map")">Vote</button>
+                            <button type="submit" name="command" value="set_next_map" @disabled>@T("Set next")</button>
+                            <button type="submit" name="command" value="start_vote" @(live && s.Votes.CanStart ? "" : "disabled") title="@(s.Votes.Unavailable ?? "Players vote yes or no on this map")">@T("Vote")</button>
                         </div>
                     </form>
                     <div class="row">
-                        <span class="label">Random map <small>A map from @s.Mode.Label's map groups</small></span>
+                        <span class="label">@T("Random map") <small>@F("A map from {0}'s map groups", s.Mode.Label)</small></span>
                         <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                             <button type="submit" name="command" value="random_map" @disabled
-                                    data-confirm="GameModeManager picks a map from this mode and changes to it." data-confirm-facts="@Facts("random", T("Map"), s.Map.Label)" data-confirm-title="Change to a random map?" data-confirm-yes="Change">Random</button>
+                                    data-confirm="@T("GameModeManager picks a map from this mode and changes to it.")" data-confirm-facts="@Facts("random", T("Map"), s.Map.Label)" data-confirm-title="@T("Change to a random map?")" data-confirm-yes="@T("Change")">@T("Random")</button>
                         </form>
                     </div>
                     <div class="row">
-                        <span class="label">Random vote <small>@(s.Votes.CanStart ? "GG1MapChooser's vote across several maps" : s.Votes.Unavailable ?? "A vote can't start now")</small></span>
+                        <span class="label">@T("Random vote") <small>@(s.Votes.CanStart ? T("GG1MapChooser's vote across several maps") : s.Votes.Unavailable ?? T("A vote can't start now"))</small></span>
                         <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                             <input type="hidden" name="kind" value="random">
-                            <button type="submit" name="command" value="start_vote" @(live && s.Votes.CanStart ? "" : "disabled")>Random vote</button>
+                            <button type="submit" name="command" value="start_vote" @(live && s.Votes.CanStart ? "" : "disabled")>@T("Random vote")</button>
                         </form>
                     </div>
                 </section>
@@ -200,12 +200,12 @@
                 {
                 <section class="pane" data-pane="modes">
                     <div class="pane-head"><h1>@T("Modes")</h1></div>
-                    <p class="note">Change the game mode. Its maps and settings come with it.</p>
+                    <p class="note">@T("Change the game mode. Its maps and settings come with it.")</p>
                     <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                         <input type="hidden" name="kind" value="mode">
                         <div class="row stack">
-                            <span class="label">Change mode <small>The map changes too. Vote asks the players yes or no</small></span>
-                            <select name="mode" aria-label="Mode" @disabled>
+                            <span class="label">@T("Change mode") <small>@T("The map changes too. Vote asks the players yes or no")</small></span>
+                            <select name="mode" aria-label="@T("Mode")" @disabled>
                                 @foreach (ModeInfo mode in s.Modes)
                                 {
                                     <option value="@mode.Name" selected="@(mode.Name == s.Mode.Name)" data-label="@mode.Label" data-map="@(s.Maps.FirstOrDefault(m => m.Name.Equals(mode.DefaultMap, StringComparison.OrdinalIgnoreCase))?.Label ?? mode.DefaultMap)">@mode.Label</option>
@@ -213,18 +213,18 @@
                             </select>
                             <button type="submit" name="command" value="change_mode" class="primary" @disabled
                                     data-confirm-facts="@Facts("trophy", T("Mode"), $"{s.Mode.Label} → {{0}}", $"random|{T("Map")}|{{map}}")" data-confirm-title="@T("Change to {0}?")" data-confirm-from="mode" data-confirm-yes="@T("Change")">@T("Change")</button>
-                            <button type="submit" name="command" value="set_next_mode" @disabled>Set next</button>
-                            <button type="submit" name="command" value="start_vote" @(live && s.Votes.CanStart ? "" : "disabled") title="@(s.Votes.Unavailable ?? "Players vote yes or no on this mode")">Vote</button>
+                            <button type="submit" name="command" value="set_next_mode" @disabled>@T("Set next")</button>
+                            <button type="submit" name="command" value="start_vote" @(live && s.Votes.CanStart ? "" : "disabled") title="@(s.Votes.Unavailable ?? "Players vote yes or no on this mode")">@T("Vote")</button>
                         </div>
                     </form>
                     <div class="row">
-                        <span class="label">Random mode</span>
+                        <span class="label">@T("Random mode")</span>
                         <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                             <button type="submit" name="command" value="random_mode" @disabled
-                                    data-confirm="GameModeManager picks another mode and changes to it." data-confirm-facts="@Facts("trophy", T("Mode"), s.Mode.Label)" data-confirm-title="Change to a random mode?" data-confirm-yes="Change">Random</button>
+                                    data-confirm="@T("GameModeManager picks another mode and changes to it.")" data-confirm-facts="@Facts("trophy", T("Mode"), s.Mode.Label)" data-confirm-title="@T("Change to a random mode?")" data-confirm-yes="@T("Change")">@T("Random")</button>
                         </form>
                     </div>
-                    <p class="note">A random mode vote is started in game, from the admin menu's Modes page.</p>
+                    <p class="note">@T("A random mode vote is started in game, from the admin menu's Modes page.")</p>
                 </section>
                 }
 
@@ -233,10 +233,10 @@
                 {
                 <section class="pane" data-pane="settings">
                     <div class="pane-head"><h1>@T("Settings")</h1></div>
-                    <p class="note">This mode's settings, as in the in-game menu.</p>
+                    <p class="note">@T("This mode's settings, as in the in-game menu.")</p>
                     @if (s.Settings.Count == 0 && s.ValueSettings.Count == 0)
                     {
-                        <div class="empty">No settings on this server.</div>
+                        <div class="empty">@T("No settings on this server.")</div>
                     }
                     @* Grouped by the cfg's "// group:", as the in-game menu's pages: groups first, then the rest *@
                     @{ var settingGroups = s.Settings.Where(x => a.Has(x.Flag)).Select(x => x.Group).Concat(s.ValueSettings.Where(x => a.Has(x.Flag)).Select(x => x.Group))
@@ -259,9 +259,9 @@
                                     <input type="hidden" name="on" value="@(on ? "false" : "true")">
                                     @if (askCheats) { <input type="hidden" name="confirm" value="true"> }
                                     <button type="submit" name="command" value="set_setting" class="switch @(on ? "on" : "")" @disabled
-                                            aria-label="Turn @setting.Label @(on ? "off" : "on")" aria-pressed="@(on ? "true" : "false")"
+                                            aria-label="@F(on ? "Turn {0} off" : "Turn {0} on", setting.Label)" aria-pressed="@(on ? "true" : "false")"
                                             data-confirm="@(askCheats ? $"{setting.Label} turns on sv_cheats: every player can use cheat commands like noclip and god mode until it's turned off." : null)"
-                                            data-confirm-title="Turn on sv_cheats?" data-confirm-yes="Turn it on" data-confirm-danger="true"></button>
+                                            data-confirm-title="@T("Turn on sv_cheats?")" data-confirm-yes="@T("Turn it on")" data-confirm-danger="true"></button>
                                 </form>
                             }
                             else
@@ -273,7 +273,7 @@
                                     <input type="hidden" name="on" value="true">
                                     @if (setting.Cheats) { <input type="hidden" name="confirm" value="true"> }
                                     <button type="submit" name="command" value="set_setting" class="switch half" @disabled
-                                            aria-label="Turn @setting.Label on or off" aria-pressed="mixed"
+                                            aria-label="@F("Turn {0} on or off", setting.Label)" aria-pressed="mixed"
                                             data-confirm="@unsure@(setting.Cheats ? " On turns on sv_cheats: every player can use cheat commands like noclip and god mode until it's turned off." : "")"
                                             data-confirm-title="@setting.Label" data-confirm-choose="on" data-choices="true=@T("On")|false=@T("Off")"></button>
                                 </form>
@@ -285,14 +285,14 @@
                         <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend" data-cheats-check="true">
                             <input type="hidden" name="setting" value="@setting.Name">
                             <div class="row stack">
-                                <span class="label"><span>@setting.Label@if (setting.CheatChoices.Count > 0) {<svg class="ic cheats-flag" role="img" aria-label="@T("Turns on sv_cheats")"><title>@T("Turns on sv_cheats")</title><use href="#i-warning"/></svg>}</span> <small class="meta"><span>Now @(setting.Value ?? "unknown")</span><span class="role-tag applies @(setting.Applies is "round" or "restart" or "map" ? setting.Applies : "now")">@Applies(setting.Applies)</span></small></span>
+                                <span class="label"><span>@setting.Label@if (setting.CheatChoices.Count > 0) {<svg class="ic cheats-flag" role="img" aria-label="@T("Turns on sv_cheats")"><title>@T("Turns on sv_cheats")</title><use href="#i-warning"/></svg>}</span> <small class="meta"><span>@F("Now {0}", setting.Value ?? T("unknown"))</span><span class="role-tag applies @(setting.Applies is "round" or "restart" or "map" ? setting.Applies : "now")">@Applies(setting.Applies)</span></small></span>
                                 <select name="value" aria-label="@setting.Label" data-now="@setting.Value" @disabled>
                                     @foreach (string choice in setting.Choices)
                                     {
                                         <option value="@choice" selected="@(choice == setting.Value)" data-cheats="@(setting.CheatChoices.Contains(choice) ? "true" : null)">@choice</option>
                                     }
                                 </select>
-                                <button type="submit" name="command" value="set_value" @disabled>Set</button>
+                                <button type="submit" name="command" value="set_value" @disabled>@T("Set")</button>
                             </div>
                         </form>
                     }
@@ -310,21 +310,21 @@
                 {
                 <section class="pane" data-pane="rounds">
                     <div class="pane-head"><h1>@T("Rounds")</h1></div>
-                    <p class="note">Pause the match, call a timeout or go back to an earlier round.</p>
+                    <p class="note">@T("Pause the match, call a timeout or go back to an earlier round.")</p>
                     <div class="row">
                         <span class="label">@(s.Rounds.MatchZyLive ? "Pause (through MatchZy)" : "Pause the match")
                             <small>@(s.Rounds.Pause == "Pending" ? "Waiting for freeze time" : "Starts in freeze time")</small></span>
                         <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                             @switch (s.Rounds.Pause)
                             {
-                                case "Running": <button type="submit" name="command" value="pause" @(live && !s.Rounds.PauseUnavailable ? "" : "disabled") title="@(s.Rounds.PauseUnavailable ? "Not in warmup or during a timeout" : null)">Pause</button> break;
-                                case "Pending": <button type="submit" name="command" value="cancel_pause" @disabled>Cancel pause</button> break;
-                                default: <button type="submit" name="command" value="unpause" class="primary" @disabled>Unpause</button> break;
+                                case "Running": <button type="submit" name="command" value="pause" @(live && !s.Rounds.PauseUnavailable ? "" : "disabled") title="@(s.Rounds.PauseUnavailable ? "Not in warmup or during a timeout" : null)">@T("Pause")</button> break;
+                                case "Pending": <button type="submit" name="command" value="cancel_pause" @disabled>@T("Cancel pause")</button> break;
+                                default: <button type="submit" name="command" value="unpause" class="primary" @disabled>@T("Unpause")</button> break;
                             }
                         </form>
                     </div>
                     <div class="row">
-                        <span class="label">Timeout <small>@(s.Rounds.TimeoutsByMatchZy ? "Players call them with .tac during a MatchZy match" : s.Rounds.CanTimeout ? "Starts in freeze time" : "Not while paused, in warmup or with one waiting")</small></span>
+                        <span class="label">@T("Timeout") <small>@(s.Rounds.TimeoutsByMatchZy ? "Players call them with .tac during a MatchZy match" : s.Rounds.CanTimeout ? "Starts in freeze time" : "Not while paused, in warmup or with one waiting")</small></span>
                         @if (!s.Rounds.TimeoutsByMatchZy)
                         {
                             @foreach (string team in new[] { "ct", "t" })
@@ -338,19 +338,19 @@
                     </div>
                     @if (!s.Rounds.Enabled)
                     {
-                        <p class="note">Replaying rounds is turned off in GameModeManager's config (Actions.Rounds).</p>
+                        <p class="note">@T("Replaying rounds is turned off in GameModeManager's config (Actions.Rounds).")</p>
                     }
                     else
                     {
                     <div class="row">
-                        <span class="label">Replay <small>Round @s.Rounds.CurrentRound now. Scores and money go back too</small></span>
+                        <span class="label">@T("Replay") <small>@F("Round {0} now. Scores and money go back too", s.Rounds.CurrentRound)</small></span>
                         <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                             <button type="submit" name="command" value="replay_round" @(live && s.Rounds.Backups.Count >= 1 ? "" : "disabled")
-                                    data-confirm="The round starts again from its beginning." data-confirm-facts="@Facts("replay", "Round", s.Rounds.CurrentRound.ToString())" data-confirm-title="Replay this round?" data-confirm-yes="Replay">This round</button>
+                                    data-confirm="@T("The round starts again from its beginning.")" data-confirm-facts="@Facts("replay", "Round", s.Rounds.CurrentRound.ToString())" data-confirm-title="@T("Replay this round?")" data-confirm-yes="@T("Replay")">@T("This round")</button>
                         </form>
                         <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                             <button type="submit" name="command" value="replay_last" @(live && s.Rounds.Backups.Count >= 2 ? "" : "disabled")
-                                    data-confirm="The match goes back to the start of the last round." data-confirm-facts="@Facts("replay", "Round", s.Rounds.CurrentRound.ToString())" data-confirm-title="Replay the last round?" data-confirm-yes="Replay">Last round</button>
+                                    data-confirm="@T("The match goes back to the start of the last round.")" data-confirm-facts="@Facts("replay", "Round", s.Rounds.CurrentRound.ToString())" data-confirm-title="@T("Replay the last round?")" data-confirm-yes="@T("Replay")">@T("Last round")</button>
                         </form>
                     </div>
                     }
@@ -358,27 +358,27 @@
                     {
                         <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                             <div class="row stack">
-                                <span class="label">Go back to round</span>
-                                <select name="round" aria-label="Round" @disabled>
+                                <span class="label">@T("Go back to round")</span>
+                                <select name="round" aria-label="@T("Round")" @disabled>
                                     @foreach (int round in s.Rounds.Backups.OrderByDescending(r => r))
                                     {
-                                        <option value="@round" data-label="@round">Round @round</option>
+                                        <option value="@round" data-label="@round">@F("Round {0}", round)</option>
                                     }
                                 </select>
                                 <button type="submit" name="command" value="restore_round" @disabled
-                                        data-confirm="Scores and money go back to the start of that round." data-confirm-from="round" data-confirm-facts="@Facts("replay", "Round", $"{s.Rounds.CurrentRound} → {{0}}")" data-confirm-title="Go back to that round?" data-confirm-yes="Go back">Go back</button>
+                                        data-confirm="@T("Scores and money go back to the start of that round.")" data-confirm-from="round" data-confirm-facts="@Facts("replay", "Round", $"{s.Rounds.CurrentRound} → {{0}}")" data-confirm-title="@T("Go back to that round?")" data-confirm-yes="@T("Go back")">@T("Go back")</button>
                             </div>
                         </form>
                     }
                     <div class="row">
-                        <span class="label">Freeze players <small>The round clock stands still while everyone is frozen</small></span>
+                        <span class="label">@T("Freeze players") <small>@T("The round clock stands still while everyone is frozen")</small></span>
                         <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                             <input type="hidden" name="on" value="@(s.Rounds.Frozen ? "false" : "true")">
                             <button type="submit" name="command" value="freeze" class="switch @(s.Rounds.Frozen ? "on" : "")" @disabled
                                     aria-label="@(s.Rounds.Frozen ? "Unfreeze" : "Freeze") players" aria-pressed="@(s.Rounds.Frozen ? "true" : "false")"></button>
                         </form>
                     </div>
-                    <p class="note">End round and Restart match appear here after a change that needs one.</p>
+                    <p class="note">@T("End round and Restart match appear here after a change that needs one.")</p>
                 </section>
                 }
 
@@ -387,10 +387,10 @@
                 {
                 <section class="pane" data-pane="actions">
                     <div class="pane-head"><h1>@T("Actions")</h1></div>
-                    <p class="note">Add or kick bots, swap teams and run other one-off commands.</p>
+                    <p class="note">@T("Add or kick bots, swap teams and run other one-off commands.")</p>
                     @if (s.Actions.Count == 0)
                     {
-                        <div class="empty">No action cfgs on this server.</div>
+                        <div class="empty">@T("No action cfgs on this server.")</div>
                     }
                     @* Grouped by the cfg's "// group:" (an older GameModeManager sent "Bots: Add bot CT" as the name) *@
                     @foreach (var group in s.Actions.Where(x => a.Has(x.Flag))
@@ -398,14 +398,14 @@
                                       Label: x.Group.Length == 0 && x.Label.Contains(": ") ? x.Label[(x.Label.IndexOf(": ") + 2)..] : x.Label))
                         .GroupBy(x => x.Group).OrderBy(g => g.Key.Length == 0 ? 1 : 0).ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
                     {
-                        @if (group.Key.Length > 0 || s.Actions.Any(x => x.Group.Length > 0 || x.Label.Contains(": "))) { <div class="group-title">@(group.Key.Length > 0 ? group.Key : "Other")</div> }
+                        @if (group.Key.Length > 0 || s.Actions.Any(x => x.Group.Length > 0 || x.Label.Contains(": "))) { <div class="group-title">@(group.Key.Length > 0 ? group.Key : T("Other"))</div> }
                         @foreach (var item in group.OrderBy(x => x.Label, StringComparer.OrdinalIgnoreCase))
                         {
                             <div class="row">
                                 <span class="label">@item.Label</span>
                                 <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                                     <input type="hidden" name="action" value="@item.Action.Name">
-                                    <button type="submit" name="command" value="run_action" @disabled>Run</button>
+                                    <button type="submit" name="command" value="run_action" @disabled>@T("Run")</button>
                                 </form>
                             </div>
                         }
@@ -418,7 +418,7 @@
                 {
                 <section class="pane" data-pane="rotation">
                     <div class="pane-head"><h1>@T("Rotation")</h1></div>
-                    <p class="note">Changes here last until the server restarts. GameModeManager.json keeps the defaults.</p>
+                    <p class="note">@T("Changes here last until the server restarts. GameModeManager.json keeps the defaults.")</p>
                     @{
                         var toggles = new (string Key, string Label, string Hint, bool On)[]
                         {
@@ -437,7 +437,7 @@
                                 <input type="hidden" name="key" value="@t.Key">
                                 <input type="hidden" name="value" value="@(t.On ? "false" : "true")">
                                 <button type="submit" name="command" value="set_rotation" class="switch @(t.On ? "on" : "")" @disabled
-                                        aria-label="Turn @t.Label @(t.On ? "off" : "on")" aria-pressed="@(t.On ? "true" : "false")"></button>
+                                        aria-label="@F(t.On ? "Turn {0} off" : "Turn {0} on", t.Label)" aria-pressed="@(t.On ? "true" : "false")"></button>
                             </form>
                         </div>
                     }
@@ -445,11 +445,11 @@
                         <input type="hidden" name="command" value="set_rotation">
                         <input type="hidden" name="key" value="interval">
                         <div class="row">
-                            <span class="label">Change mode every</span>
-                            <select name="value" aria-label="Change mode every" class="narrow-select" @disabled>
+                            <span class="label">@T("Change mode every")</span>
+                            <select name="value" aria-label="@T("Change mode every")" class="narrow-select" @disabled>
                                 @foreach (int n in s.Rotation.IntervalChoices)
                                 {
-                                    <option value="@n" selected="@(n == s.Rotation.Interval)">@n map@(n == 1 ? "" : "s")</option>
+                                    <option value="@n" selected="@(n == s.Rotation.Interval)">@N(n, "{0} map", "{0} maps")</option>
                                 }
                             </select>
                         </div>
@@ -458,10 +458,10 @@
                         <input type="hidden" name="command" value="set_rotation">
                         <input type="hidden" name="key" value="modeVote">
                         <div class="row">
-                            <span class="label">Mode change <small>From the next map</small></span>
-                            <select name="value" aria-label="Mode change" class="narrow-select" @disabled>
-                                <option value="random" selected="@(s.Rotation.ModeVote == "random")">Random mode</option>
-                                <option value="vote" selected="@(s.Rotation.ModeVote == "vote")">Vote on modes</option>
+                            <span class="label">@T("Mode change") <small>@T("From the next map")</small></span>
+                            <select name="value" aria-label="@T("Mode change")" class="narrow-select" @disabled>
+                                <option value="random" selected="@(s.Rotation.ModeVote == "random")">@T("Random mode")</option>
+                                <option value="vote" selected="@(s.Rotation.ModeVote == "vote")">@T("Vote on modes")</option>
                             </select>
                         </div>
                     </form>
@@ -469,8 +469,8 @@
                         <input type="hidden" name="command" value="set_rotation">
                         <input type="hidden" name="key" value="emptyMinutes">
                         <div class="row">
-                            <span class="label">Empty server wait</span>
-                            <select name="value" aria-label="Empty server wait" class="narrow-select" @disabled>
+                            <span class="label">@T("Empty server wait")</span>
+                            <select name="value" aria-label="@T("Empty server wait")" class="narrow-select" @disabled>
                                 @foreach (int n in s.Rotation.EmptyChoices)
                                 {
                                     <option value="@n" selected="@(n == s.Rotation.EmptyMinutes)">@n min</option>
@@ -478,8 +478,8 @@
                             </select>
                         </div>
                     </form>
-                    <div class="row"><span class="label">Schedules <small>Set in GameModeManager.json</small></span><span class="state @(s.Rotation.Schedules ? "on" : "")">@(s.Rotation.Schedules ? "On" : "Off")</span></div>
-                    <div class="row"><span class="label">This map ends with a mode change</span><span class="state @(s.Rotation.ModeChangeDue ? "on" : "")">@(s.Rotation.ModeChangeDue ? "Yes" : "No")</span></div>
+                    <div class="row"><span class="label">@T("Schedules") <small>@T("Set in GameModeManager.json")</small></span><span class="state @(s.Rotation.Schedules ? "on" : "")">@(s.Rotation.Schedules ? "On" : "Off")</span></div>
+                    <div class="row"><span class="label">@T("This map ends with a mode change")</span><span class="state @(s.Rotation.ModeChangeDue ? "on" : "")">@(s.Rotation.ModeChangeDue ? "Yes" : "No")</span></div>
                 </section>
                 }
 
@@ -490,26 +490,26 @@
                     {
                     <section class="pane" data-pane="matchzy">
                         @* The match state beside the title, in words, as Maps shows the map *@
-                        <div class="pane-head"><h1>@T("MatchZy")</h1><span class="crumb meta mz-state"><span class="@(mz.Live ? "ok" : mz.Practice || mz.Veto || mz.ReadyUp ? "warn" : "")">@(mz.Live ? "Match live" : mz.Practice ? "Practice" : mz.Veto ? "Veto" : mz.ReadyUp ? "Waiting for ready" : "No match")</span>@if (mz.Paused) { <span class="bad">Paused</span> }</span></div>
-                        <p class="note">Run a match or a practice with MatchZy.</p>
-                        <div class="group-title">Match</div>
+                        <div class="pane-head"><h1>@T("MatchZy")</h1><span class="crumb meta mz-state"><span class="@(mz.Live ? "ok" : mz.Practice || mz.Veto || mz.ReadyUp ? "warn" : "")">@(mz.Live ? "Match live" : mz.Practice ? "Practice" : mz.Veto ? "Veto" : mz.ReadyUp ? "Waiting for ready" : "No match")</span>@if (mz.Paused) { <span class="bad">@T("Paused")</span> }</span></div>
+                        <p class="note">@T("Run a match or a practice with MatchZy.")</p>
+                        <div class="group-title">@T("Match")</div>
                         <div class="row">
-                            <span class="label">Start the match <small>Starts without waiting for everyone to ready</small></span>
+                            <span class="label">@T("Start the match") <small>@T("Starts without waiting for everyone to ready")</small></span>
                             <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend"><input type="hidden" name="action" value="start">
                                 <button type="submit" name="command" value="matchzy" class="@(mz.Live ? "" : "primary")" @(live && !mz.Live ? "" : "disabled")
-                                        data-confirm="MatchZy starts the match now." data-confirm-facts="@Facts("random", T("Map"), s.Map.Label)" data-confirm-title="Start the match?" data-confirm-yes="Start">Start</button></form>
+                                        data-confirm="@T("MatchZy starts the match now.")" data-confirm-facts="@Facts("random", T("Map"), s.Map.Label)" data-confirm-title="@T("Start the match?")" data-confirm-yes="@T("Start")">@T("Start")</button></form>
                         </div>
                         @if (mz.Veto)
                         {
-                            <div class="row"><span class="label">Skip the veto</span>
+                            <div class="row"><span class="label">@T("Skip the veto")</span>
                                 <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend"><input type="hidden" name="action" value="skipveto">
-                                    <button type="submit" name="command" value="matchzy" @disabled>Skip veto</button></form></div>
+                                    <button type="submit" name="command" value="matchzy" @disabled>@T("Skip veto")</button></form></div>
                         }
                         @* Pause, restart and end only while a match is live: greyed-out buttons in a row said less than one line *@
                         @if (mz.Live)
                         {
                         <div class="row">
-                            <span class="label">Pause <small>A forced pause. Only an admin can unpause</small></span>
+                            <span class="label">@T("Pause") <small>@T("A forced pause. Only an admin can unpause")</small></span>
                             <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend"><input type="hidden" name="action" value="@(mz.Paused ? "unpause" : "pause")">
                                 <button type="submit" name="command" value="matchzy" @(live && mz.Live ? "" : "disabled") class="@(mz.Paused ? "primary" : "")">@(mz.Paused ? "Unpause" : "Pause")</button></form>
                         </div>
@@ -524,34 +524,34 @@
                             <div class="row">
                                 <span class="label">@t.Label <small>@t.Hint</small></span>
                                 <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend"><input type="hidden" name="action" value="@t.Action">
-                                    <button type="submit" name="command" value="matchzy" class="switch @(t.On ? "on" : "")" @disabled aria-label="Turn @t.Label @(t.On ? "off" : "on")" aria-pressed="@(t.On ? "true" : "false")"></button></form>
+                                    <button type="submit" name="command" value="matchzy" class="switch @(t.On ? "on" : "")" @disabled aria-label="@F(t.On ? "Turn {0} off" : "Turn {0} on", t.Label)" aria-pressed="@(t.On ? "true" : "false")"></button></form>
                             </div>
                         }
-                        <div class="group-title">Practice</div>
+                        <div class="group-title">@T("Practice")</div>
                         <div class="row">
-                            <span class="label">Practice mode <small>Bots, smokes and spawns stay in game, as they act on the player who uses them</small></span>
+                            <span class="label">@T("Practice mode") <small>@T("Bots, smokes and spawns stay in game, as they act on the player who uses them")</small></span>
                             <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend"><input type="hidden" name="action" value="@(mz.Practice ? "exitpractice" : "practice")">
                                 <button type="submit" name="command" value="matchzy" @(live && !mz.Live ? "" : "disabled")>@(mz.Practice ? "Exit practice" : "Start practice")</button></form>
                         </div>
                         @if (!mz.Live)
                         {
-                            <p class="note">Pause, Restart and End match appear once the match is live.</p>
+                            <p class="note">@T("Pause, Restart and End match appear once the match is live.")</p>
                         }
                         else
                         {
                         <div class="danger-zone">
-                            <div class="group-title">Interrupt the match</div>
+                            <div class="group-title">@T("Interrupt the match")</div>
                             <div class="row">
-                                <span class="label">Restart the match</span>
+                                <span class="label">@T("Restart the match")</span>
                                 <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend"><input type="hidden" name="action" value="restart">
                                     <button type="submit" name="command" value="matchzy" class="danger" @(live && mz.Live ? "" : "disabled")
-                                            data-confirm="MatchZy restarts the match from the start." data-confirm-facts="@Facts("random", T("Map"), s.Map.Label)" data-confirm-title="Restart the match?" data-confirm-yes="Restart" data-confirm-danger="true">Restart</button></form>
+                                            data-confirm="@T("MatchZy restarts the match from the start.")" data-confirm-facts="@Facts("random", T("Map"), s.Map.Label)" data-confirm-title="@T("Restart the match?")" data-confirm-yes="@T("Restart")" data-confirm-danger="true">@T("Restart")</button></form>
                             </div>
                             <div class="row">
-                                <span class="label">End the match</span>
+                                <span class="label">@T("End the match")</span>
                                 <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend"><input type="hidden" name="action" value="end">
                                     <button type="submit" name="command" value="matchzy" class="danger" @(live && mz.Live ? "" : "disabled")
-                                            data-confirm="MatchZy ends the match now. Nobody wins it." data-confirm-facts="@Facts("random", T("Map"), s.Map.Label)" data-confirm-title="End the match?" data-confirm-yes="End match" data-confirm-danger="true">End match</button></form>
+                                            data-confirm="@T("MatchZy ends the match now. Nobody wins it.")" data-confirm-facts="@Facts("random", T("Map"), s.Map.Label)" data-confirm-title="@T("End the match?")" data-confirm-yes="@T("End match")" data-confirm-danger="true">@T("End match")</button></form>
                             </div>
                         </div>
                         }
@@ -567,9 +567,9 @@
                         <div class="pane-head"><h1>@T("Console")</h1></div>
                         @if (!s.Console.Available)
                         {
-                            <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@(s.Console.Reason ?? "The console isn't available on this server.")</span></div>
+                            <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@(s.Console.Reason ?? T("The console isn't available on this server."))</span></div>
                         }
-                        <p class="note">Runs as if typed in the server's console. Owner only, and logged. Password commands aren't sent.</p>
+                        <p class="note">@T("Runs as if typed in the server's console. Owner only, and logged. Password commands aren't sent.")</p>
                         @{ bool canType = live && s.Console.Available; }
                         <div class="console">
                             @* A header like a hosting dashboard's: which server it is and whether it's up, then copy and clear
@@ -588,8 +588,8 @@
                                 <label class="con-field">
                                     <span class="con-prompt">&gt;</span>
                                     <input id="con-input-@view.Name" hx-preserve="true" name="line" autocomplete="off" spellcheck="false" maxlength="512"
-                                           placeholder="@(s.Console.Available ? "status, css_plugins list, mp_restartgame 1 ..." : "Not available")" aria-label="Console command" @(canType ? "" : "disabled")>
-                                    <kbd class="con-key">Enter</kbd>
+                                           placeholder="@(s.Console.Available ? "status, css_plugins list, mp_restartgame 1 ..." : T("Not available"))" aria-label="@T("Console command")" @(canType ? "" : "disabled")>
+                                    <kbd class="con-key">@T("Enter")</kbd>
                                 </label>
                             </form>
                         </div>
