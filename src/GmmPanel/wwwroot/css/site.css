@@ -2544,6 +2544,8 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 	.staff .me-head { flex-wrap: nowrap; gap: 24px; }
 	.staff .me-head .profile-head { flex: 1; min-width: 0; }
 	.staff .player-act { flex: 0 0 325px; }
+	.staff .player-act { gap: 8px; }   /* "Act" right over what it heads, as a field label over its field */
+	.player-act > .note { margin: 0; }
 	.staff .me-tiles { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 16px 0; }
 	.staff .me-tiles .stat-tile { padding: 8px 12px; }
 	.staff .me-tiles .stat-tile b { font-size: 18px; white-space: nowrap; }
