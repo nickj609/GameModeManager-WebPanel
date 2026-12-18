@@ -2254,7 +2254,7 @@ input[type="file"]:hover::file-selector-button { background: var(--button-hover)
 [data-list].list-busy { opacity: 0.55; transition: opacity 0.15s; pointer-events: none; }
 /* A report's page: who's looking at it, their chat before it was sent, their other reports */
 .claim-row { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; }
-.chat-before { max-height: 320px; overflow-y: auto; }
+.chat-before { max-height: 320px; overflow-y: auto; overflow-x: hidden; padding: 0 8px; margin: 0 -8px; }   /* Room for the lines' hover overhang inside the scroll box, with the words still level with the heading: no sideways scrollbar */
 .other-reports { display: grid; gap: 6px; }
 .other-report { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 4px; background: var(--row); color: var(--text); text-decoration: none; }
 .other-report:hover { background: rgb(var(--ink) / 0.08); }
