@@ -1679,6 +1679,7 @@ body.widget-body { margin: 0; padding: 8px; background: transparent; min-height:
 .data td.ticket-cell.one { max-width: 360px; }
 .ticket-count { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; color: var(--muted); font-size: 12px; vertical-align: -1px; }
 .ticket-count .ic { width: 14px; height: 14px; }
+.ticket-count.after { margin: 0 0 0 8px; }   /* After a name (a player's tickets), as the Reports list shows it before the words */
 /* Statuses in a list: the dot keeps its colour, handled ones (unbanned, expired, answered) go grey */
 .data .ind { font-weight: 500; }
 .data .ind.ok, .data .ind.off { color: var(--muted); }
