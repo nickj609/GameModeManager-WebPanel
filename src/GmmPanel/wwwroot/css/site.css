@@ -3463,3 +3463,48 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .mission-ring .tick { position: relative; width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .level-easy { color: var(--ok); } .level-medium { color: var(--caution); } .level-hard { color: var(--bad); } .level-weekly { color: var(--accent-text); }
 .scene-pic.banner-default { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 55%, var(--page-panel)), var(--page-panel)); }
+/* A server's public page (/server/x), as game server pages lead: the map's picture across the top with the server over its
+   lower edge and Connect beside it (under it on phones), what it's playing as tiles, then every part in a card */
+.sv { --sv-edge: 30px; --sv-top: 24px; position: relative; }
+.frame-body > .crumbs:has(+ .sv) { position: relative; z-index: 2; margin-bottom: 0; color: rgb(255 255 255 / 0.8); text-shadow: 0 1px 3px rgb(0 0 0 / 0.8); }
+.frame-body > .crumbs:has(+ .sv) a { color: #fff; }
+.sv-banner { position: relative; height: 200px; margin: 0 calc(var(--sv-edge) * -1); overflow: hidden;
+	background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel)); }
+.crumbs + .sv > .sv-banner { margin-top: calc(var(--sv-top) * -1 - var(--sv-crumbs, 26px)); }
+.sv-banner img { width: 100%; height: 100%; object-fit: cover; object-position: center 45%; }
+.sv-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(0 0 0 / 0.5), transparent 40%, var(--page-panel)); }
+.sv-hero { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 16px; margin-top: -72px; }
+.sv-who { min-width: 0; }
+.sv-who h1 { margin: 0; font-size: 40px; line-height: 1.05; }
+.sv-who h1 .ind { font: inherit; color: var(--title); }
+.sv-host { margin-top: 4px; overflow: hidden; color: var(--muted); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.sv-map { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 8px; color: var(--title); font-weight: 600; }
+.sv-map > span { display: inline-flex; align-items: center; gap: 8px; }
+.sv-map .ic { width: 16px; height: 16px; color: var(--icon); }
+.sv-acts { display: flex; gap: 8px; }
+.sv-acts .button { height: 44px; }
+.sv-acts .button.primary { padding: 0 24px; font-size: 16px; }
+.sv-acts .button.sv-icon { display: grid; place-items: center; width: 44px; padding: 0; }
+.sv-acts .button.sv-icon .ic { margin: 0; }
+.sv-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 20px; }
+.sv-tile { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--row); }
+.sv-tile b { overflow: hidden; color: var(--title); font: 700 22px/1.1 var(--font-title); text-overflow: ellipsis; white-space: nowrap; }
+.sv-tile b small { color: var(--muted); font-size: 16px; }
+.sv-tile > small { color: var(--muted); font-size: 12px; }
+.sv .sv-addr { display: inline-flex; align-items: center; gap: 6px; height: auto; min-height: 0; padding: 0; border: 0 !important; background: none !important; box-shadow: none !important; color: var(--muted); font-size: 13px; font-weight: 500; }
+.sv .sv-addr:hover { color: var(--accent-text); }
+.sv .sv-addr .ic { width: 14px; height: 14px; margin: 0; }
+.sv ~ .info-lists > section, .sv ~ .info-graphs > section, .sv ~ .countries { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 2); background: var(--row); }
+.sv ~ .info-lists, .sv ~ .info-graphs, .sv ~ .countries { gap: 16px; margin-top: 16px; padding-top: 0; border-top: 0; }
+.sv ~ .info-lists .group-title, .sv ~ .info-graphs .group-title, .sv ~ .countries > .group-title { margin: 0 0 12px; color: var(--title); font: 700 18px/1.2 var(--font-title); }
+.sv ~ .info-lists .group-title small, .sv ~ .info-graphs .group-title small, .sv ~ .countries > .group-title small { font-family: var(--font); }
+.sv ~ .info-lists .live-row, .sv ~ .info-lists .map-log-row { border-radius: calc(var(--radius) * 1.25); background: rgb(var(--ink) / 0.035); }
+@media (max-width: 640px) {
+	.sv { --sv-edge: 16px; --sv-top: 16px; }
+	.sv-banner { height: 168px; }
+	.sv-hero { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: -64px; }
+	.sv-who h1 { font-size: 32px; }
+	.sv-acts .button.primary { flex: 1; justify-content: center; }
+	.sv-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 16px; }
+	.sv ~ .info-lists > section, .sv ~ .info-graphs > section, .sv ~ .countries { padding: 12px; }
+}
