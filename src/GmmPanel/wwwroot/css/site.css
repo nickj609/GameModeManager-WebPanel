@@ -169,7 +169,6 @@ a { color: var(--accent-text); text-decoration: none; }
 a:hover { text-decoration: underline; }
 small { font-size: 13px; }   /* The browser makes it smaller than 12px */
 code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px 5px; border-radius: 4px; background: var(--code); color: var(--code-text); }   /* A grey chip, as Rules and the audit log */
-.muted { color: var(--muted); }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .ic { width: 20px; height: 20px; fill: currentColor; flex: none; }
 
@@ -285,8 +284,6 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 :root[data-theme="light"] { --brand-discord: #5865f2; }
 /* Community links: the accent colour, unless the owner gave a link its own (theme.css, .link-N) */
 .foot-icon, .drawer-links .head-link { color: var(--accent-text); }
-.link-color { display: flex; align-items: center; gap: 6px; }
-.link-color input[type="color"] { width: 34px; height: 28px; padding: 2px; }
 
 /* Plain reading pages (Privacy) */
 .prose { line-height: 1.6; color: var(--text); }   /* The full width of the panel, like every other page */
@@ -403,7 +400,6 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 .ind.warn::before { background: var(--warn); box-shadow: 0 0 8px color-mix(in srgb, var(--warn) 50%, transparent); }
 .ind.bad::before { background: var(--bad); box-shadow: 0 0 8px #e8554b80; }
 .ind.off { color: var(--muted); }
-.ind-row { display: flex; gap: 18px; flex-wrap: wrap; margin: 0 0 12px; }
 .row .label .ic.cheats-flag { width: 15px; height: 15px; margin-left: 6px; vertical-align: -2px; color: var(--warn-text); }   /* After a setting that turns on sv_cheats */
 
 /* Status strip */
@@ -639,7 +635,6 @@ td.time { color: var(--muted); white-space: nowrap; }
 	border-radius: var(--radius);
 	background: var(--page-solid);   /* A small page of the site: the solid page's colour, its ends a shade lighter */
 	color: var(--text);
-	box-shadow: 0 30px 80px rgb(0 0 0 / calc(0.816 * var(--shadow)));
 	overflow: visible;
 }
 /* Frosted, like the panel's glass: the page stays readable behind, a little dimmed, and the pop-up stands out by its
@@ -746,7 +741,6 @@ button.primary.yes-solid:hover { background: #28903e; }
 .bg-option:hover { background: var(--row-on); }
 .bg-option[aria-selected="true"]::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 5px 0 0 5px; background: var(--accent); }
 .bg-option small { color: var(--muted); font-size: 13px; }
-.bg-menu-sep { height: 1px; background: var(--line); margin: 8px 0; }
 
 /* Toasts, like GameModeManager's notifications */
 /* Toasts: top right under the header (where the bell keeps them), newest first, floating over the page so nothing moves.
@@ -771,7 +765,6 @@ button.primary.yes-solid:hover { background: #28903e; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-10px); } }
 @media (max-width: 640px) {
 	#toasts { left: 8px; right: 8px; top: calc(var(--top-height) + 8px); max-width: none; }
-	.toast { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
 	@keyframes toast-in { from { opacity: 0; } }
@@ -912,7 +905,7 @@ button.primary.yes-solid:hover { background: #28903e; }
 .nav-menu summary::-webkit-details-marker { display: none; }
 .nav-menu summary:hover, .nav-menu[open] summary { color: var(--bright); background: rgb(var(--ink) / 0.039); }
 .nav-menu .caret { width: 14px; height: 14px; color: var(--muted); }
-.nav-menu-list { position: absolute; top: calc(100% + 1px); left: 0; min-width: 200px; padding: 6px; border-radius: 0 0 var(--radius) var(--radius);
+.nav-menu-list { position: absolute; left: 0; min-width: 200px; padding: 6px; border-radius: 0 0 var(--radius) var(--radius);
 	box-shadow: 0 16px 40px rgb(0 0 0 / calc(0.5 * var(--shadow))); z-index: 8; display: flex; flex-direction: column; gap: 2px; }
 .nav-menu-item { position: relative; display: block; padding: 10px 14px; border-radius: 4px; color: var(--soft);
  font-size: 14px; font-weight: 500; white-space: nowrap; }
@@ -1097,7 +1090,6 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--tit
 	background: var(--pop);
 	color: var(--text);
 	box-shadow: -20px 0 60px rgb(0 0 0 / calc(0.753 * var(--shadow)));
-	border-left: 3px solid var(--accent);
 	transform: translateX(100%);
 	transition: transform 0.2s ease, display 0.2s allow-discrete, overlay 0.2s allow-discrete;
 }
@@ -1105,11 +1097,11 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--tit
 .drawer[open] { transform: translateX(0); }
 @starting-style { .drawer[open] { transform: translateX(100%); } }
 .drawer::backdrop { background: rgba(0, 0, 0, 0.3); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
-.drawer-head { display: flex; align-items: center; gap: 10px; padding: 16px 14px 14px 20px; background: var(--admin); color: var(--admin-text); }
+.drawer-head { display: flex; align-items: center; gap: 10px; padding: 16px 14px 14px 20px; }
 .drawer-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .drawer-who b { font-size: 18px; font-weight: 600; color: var(--bright); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.drawer-who small { font-size: 12px; opacity: 0.85; }
-.drawer-close { color: var(--admin-text); padding: 6px; }
+.drawer-who small { font-size: 12px; }
+.drawer-close { padding: 6px; }
 .drawer-close .ic { width: 22px; height: 22px; }
 .drawer-body { flex: 1; max-height: none; padding: 6px 14px 14px; position: relative; }   /* Holds hidden labels (.sr), so they don't stretch the menu itself */
 .drawer-group { font-size: 13px; color: var(--accent-text); font-weight: 600; margin: 16px 6px 8px; }
@@ -1137,9 +1129,6 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--tit
 .account { position: relative; margin-left: auto; }
 .account summary {
 	list-style: none;
-	display: flex;
-	align-items: center;
-	gap: 8px;
 	height: 38px;
 	padding: 0 10px 0 12px;
 	border-radius: 5px;
@@ -1154,7 +1143,6 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--tit
 .account .caret { width: 14px; height: 14px; color: var(--muted); }
 .account-menu {
 	position: absolute;
-	top: calc(100% + 8px);
 	right: 0;
 	width: 256px;
 	padding: 8px;
@@ -1229,8 +1217,7 @@ button.quiet.drawer-close:hover, button.quiet.drawer-close:focus-visible { color
 .snippet { position: relative; margin: 6px 0 12px; }
 .snippet pre { margin: 0; padding: 12px 14px; padding-right: 80px; border-radius: var(--radius); background: var(--code); border: 1px solid rgb(var(--ink) / 0.071); color: var(--code-text); font-family: var(--font-mono); font-size: 13px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .snippet button { position: absolute; top: 8px; right: 8px; }
-.banner.ok { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--text); }
-.banner.ok .ic { color: var(--ok); }
+.banner.ok { color: var(--text); }
 .dev-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .dev-row input { width: 200px; font-family: var(--font-mono); }
 .sign-in { margin-left: auto; height: 36px; }
@@ -1308,14 +1295,13 @@ svg.graph .area { fill: color-mix(in srgb, var(--accent) 18%, transparent); stro
 .line .role-tag { margin: 0; }
 
 /* Header: search, link icons, the Steam picture and the profile card */
-.search { position: relative; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 8px 0 10px; margin-left: auto; border-radius: 6px; background: var(--field); border: 1px solid var(--field-line); }
-.search .ic { width: 16px; height: 16px; color: var(--muted); }
-.search input { width: 150px; border: 0; background: transparent; color: var(--text); font: 500 14px var(--font); padding: 0; }
+.search { position: relative; display: flex; align-items: center; gap: 6px; }
+.search input { border: 0; background: transparent; color: var(--text); font: 500 14px var(--font); padding: 0; }
 .search input::-webkit-search-cancel-button { display: none; }
 .search kbd { font: 600 12px var(--font); color: var(--muted); border: 1px solid rgb(var(--ink) / 0.149); border-radius: 4px; padding: 2px 5px; white-space: nowrap; }
 .search-results { position: absolute; top: calc(100% + 6px); right: 0; width: 340px; max-height: 60vh; overflow: auto; z-index: 60; display: none; padding: 6px; border-radius: var(--radius); background: var(--pop); border: 1px solid rgb(var(--ink) / 0.102); box-shadow: 0 12px 30px rgb(0 0 0 / calc(0.667 * var(--shadow))); }
 .search:focus-within .search-results:not(:empty) { display: block; }
-.search-hit { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 6px; color: var(--text); text-decoration: none; }
+.search-hit { display: flex; align-items: center; gap: 10px; padding: 8px 10px; color: var(--text); }
 .search-hit:hover, .search-hit:focus { background: var(--row-on); }
 .search-hit .ic { width: 18px; height: 18px; color: var(--icon); flex: 0 0 auto; }
 .search-hit > span { display: flex; flex-direction: column; min-width: 0; }
@@ -1367,7 +1353,6 @@ img.avatar.huge { width: 96px; height: 96px; border-radius: 10px; box-shadow: 0 
 .name-end { white-space: nowrap; }   /* A name's last word and its flag wrap together */
 .profile-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
 .profile-tags .role-tag { margin: 0; }
-.profile-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .profile-head .discord-name { margin: 14px 0 0; }
 
 /* The phone menu's Sign out: at the bottom, quiet (an outline), so it's there but doesn't shout */
@@ -1419,7 +1404,6 @@ img.logo-img { max-height: 40px; max-width: 220px; object-fit: contain; display:
 .foot-brand > .logo-svg { color: var(--title); }
 .favicon-now { width: 32px; height: 32px; object-fit: contain; border-radius: 4px; display: block; }
 .site-form .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
-.upload-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 14px; }
 .page-dlg .site-grid { max-height: calc(100vh - 176px); max-height: calc(100dvh - 176px); overflow-y: auto; }
 .site-grid .checks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; color: var(--accent-text); font-size: 13px; font-weight: 600; }
 .icon-picks { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -1537,7 +1521,6 @@ a.c-card:hover { background: var(--row-on); }
 
 /* A player, for staff: facts under the head, Act and notes side by side */
 .player-facts { margin: 0 0 14px; }
-.player-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 8px 24px; }
 .avatar.huge.letter { display: inline-flex; width: 96px; height: 96px; font-size: 40px; }
 
 /* Audit log: the export bar */
@@ -1641,9 +1624,9 @@ body.widget-body { margin: 0; padding: 8px; background: transparent; min-height:
 .bell-menu { position: relative; }
 .bell-menu > summary { list-style: none; cursor: pointer; }
 .bell-menu > summary::-webkit-details-marker { display: none; }
-.bell-list { position: absolute; top: calc(100% + 10px); right: -8px; width: 340px; max-height: min(70vh, 480px); overflow: auto; padding: 8px;
-	border-radius: var(--radius); background: var(--notify); border: 1px solid rgb(var(--ink) / 0.102);
-	box-shadow: 0 16px 40px rgb(0 0 0 / calc(0.784 * var(--shadow))); z-index: 9; }
+.bell-list { position: absolute; right: -8px; width: 340px; max-height: min(70vh, 480px); overflow: auto; padding: 8px;
+	border-radius: var(--radius);
+ z-index: 9; }
 /* Notifications stand out from the themed page like the toasts: solid charcoal (the other menus follow the theme) */
 .bell-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px 8px; font-size: 13px; color: var(--accent-text); font-weight: 600; }
 .bell-list .notice { padding: 8px 10px; margin-bottom: 4px; font-size: 13px; }
@@ -1660,8 +1643,6 @@ body.widget-body { margin: 0; padding: 8px; background: transparent; min-height:
 .site-top details.account::before, .site-top .sign-in::before { content: ""; position: absolute; left: 0; top: 50%; height: 26px; transform: translateY(-50%); border-left: 1px solid rgb(var(--ink) / 0.122); }
 
 /* My profile's and a player page's buttons: compact, so the name and tags lead */
-.profile-buttons .button { height: 30px; min-height: 0; padding: 0 11px; gap: 6px; font-size: 13px; }
-.profile-buttons .button .ic { width: 14px; height: 14px; }
 
 /* Lists on small screens: the table keeps its columns readable and scrolls sideways instead of splitting words */
 .table-wrap { -webkit-overflow-scrolling: touch; }
@@ -1669,7 +1650,6 @@ body.widget-body { margin: 0; padding: 8px; background: transparent; min-height:
 .data td.time { white-space: nowrap; }
 
 /* ---------- Appeal and report page ---------- */
-.comment-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 /* A report or appeal on the profile: the whole row opens its pop-up */
 .row-button { width: 100%; justify-content: flex-start; padding: 6px 12px 6px 16px; font: inherit; white-space: normal; color: inherit; text-align: left; background: var(--row); }
 .row-button:hover { background: var(--row-on); }
@@ -1752,13 +1732,12 @@ select option, select optgroup { background: var(--option); color: var(--text); 
 }
 
 /* ---------- A player's public profile ---------- */
-.stat-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 18px 0 6px; }
+.stat-tiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin: 18px 0 6px; }
 .stat-tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 4px; background: var(--row); }
-.stat-tile small { font-size: 13px; color: var(--accent-text); font-weight: 600; }
+.stat-tile small { font-size: 13px; }
 .stat-tiles.plain { gap: 16px 32px; margin: 16px 0 24px; }   /* Perks: plain text under the intro */
 .stat-tiles.plain .stat-tile { min-width: 0; padding: 0; background: none; }
 .stat-tile b { font-family: var(--font-title); font-size: 24px; color: var(--title); line-height: 1.1; }
-.server-tags { display: flex; flex-wrap: wrap; gap: 8px; }
 .server-tag { padding: 6px 12px; border-radius: 4px; background: var(--row); color: var(--text); font-weight: 600; text-decoration: none; }
 .server-tag:hover { background: var(--row-on); color: var(--title); }
 /* My profile: the public profile switch, styled like the Discord field above it (a small label, then the control) */
@@ -1882,10 +1861,7 @@ img.face { border-radius: 50%; }
 }
 /* The rank across a profile, above its number tiles */
 .rank-bar { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px 48px; margin: 20px 0 10px; padding: 16px; }
-.group-title.part-title { margin: 24px 0 12px; font-family: var(--font-title); font-size: 26px; font-weight: 700; color: var(--title); }   /* "Stats" over the number tiles and rank bar (public profiles), sized like the Missions headings */
-.part-title + :is(.me-tiles, .rank-bar), .part-title + .only-you + :is(.me-tiles, .rank-bar) { margin-top: 0; }
-.me-tiles + .rank-bar { margin-top: -10px; }   /* Right under the tiles, as close as they are to each other */
-.rank-bar:has(.rank-name) { position: relative; padding-top: 28px; padding-bottom: 12px; }   /* "Rank" in the corner, like a tile's label, so the emblem stays level with the points */
+.rank-bar:has(.rank-name) { position: relative; }   /* "Rank" in the corner, like a tile's label, so the emblem stays level with the points */
 .rank-name { display: flex; }   /* Only as tall as the emblem, so it centres on it */
 .rank-name > small { position: absolute; top: 12px; left: 16px; font-size: 13px; color: var(--accent-text); font-weight: 600; }
 .rank-bar .rank { gap: 16px; font-family: var(--font-title); font-size: 28px; font-weight: 700; line-height: 1.1; color: var(--title); }
@@ -1896,10 +1872,10 @@ img.face { border-radius: 50%; }
 .rank-points > span { display: flex; align-items: baseline; justify-content: space-between; }
 .rank-points b { font-size: 20px; }
 .rank-points > small { color: var(--muted); font-weight: 500; }
-:is(.rank-points, .mission, .profile-missions, .points-tile) progress { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: rgb(var(--ink) / 0.12); }
-:is(.rank-points, .mission, .profile-missions, .points-tile) progress::-webkit-progress-bar { background: transparent; }
-:is(.rank-points, .mission, .profile-missions, .points-tile) progress::-webkit-progress-value { background: var(--accent); }
-:is(.rank-points, .mission, .profile-missions, .points-tile) progress::-moz-progress-bar { background: var(--accent); }
+:is(.rank-points, .mission, .profile-missions) progress { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: rgb(var(--ink) / 0.12); }
+:is(.rank-points, .mission, .profile-missions) progress::-webkit-progress-bar { background: transparent; }
+:is(.rank-points, .mission, .profile-missions) progress::-webkit-progress-value { background: var(--accent); }
+:is(.rank-points, .mission, .profile-missions) progress::-moz-progress-bar { background: var(--accent); }
 /* Missions as cards (My profile, public profiles) */
 .missions-part { margin-top: 32px; }
 .missions-part h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 12px; font-family: var(--font-title); font-size: 26px; font-weight: 700; color: var(--title); }
@@ -1921,7 +1897,6 @@ img.face { border-radius: 50%; }
 .mission-what b { display: block; color: var(--title); font-size: 16px; font-weight: 600; line-height: 1.25; }
 .mission-what small { color: var(--muted); font-size: 13px; font-weight: 500; }
 .mission-points { color: var(--accent-text); }
-.mission-progress { display: flex; align-items: center; gap: 12px; margin-top: 4px; color: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mission-when { align-self: flex-start; color: var(--muted); font-size: 13px; white-space: nowrap; }
 
 .missions-part > .rank-bar { margin-bottom: 12px; }
@@ -2060,9 +2035,7 @@ label.check.feature-check b { color: var(--title); font-size: 14px; font-weight:
 label.check.feature-check small { color: var(--muted); font-size: 13px; line-height: 1.4; font-weight: 500; }
 img.foot-logo { height: 22px; max-width: 160px; object-fit: contain; display: block; }   /* The owner's logo picture, small */
 /* Site settings → Backgrounds: each one's display name beside it */
-.bg-row .bg-rename { display: flex; gap: 6px; align-items: center; margin-left: auto; }
-.bg-row .bg-rename input { width: 200px; }
-@media (max-width: 640px) { .bg-row { flex-wrap: wrap; } .bg-row .bg-rename { margin-left: 0; width: 100%; } .bg-row .bg-rename input { flex: 1; width: auto; } }
+@media (max-width: 640px) { .bg-row { flex-wrap: wrap; } }
 
 /* My profile: who they are on the left, their two settings on the right; then the numbers; then one section at a time */
 .me-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 18px 48px; margin-bottom: 4px; }   /* The settings sit a fixed gap after who they are */
@@ -2078,7 +2051,7 @@ img.foot-logo { height: 22px; max-width: 160px; object-fit: contain; display: bl
 .parts-form .check { display: flex; gap: 8px; padding: 8px 20px; }
 .parts-form .check:first-of-type { padding-top: 16px; }
 .parts-form .dlg-actions { margin-top: 8px; }
-.me-tiles { margin: 20px 0 20px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }   /* The numbers fill the row */
+.me-tiles { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }   /* The numbers fill the row */
 .stat-tile.bad { border-left: 3px solid var(--bad); }
 .stat-tile.warn { border-left: 3px solid var(--warn); }
 .me-body .panes { min-width: 0; }
@@ -2442,9 +2415,7 @@ input[type="range"] { min-height: 24px; }
 .th-sort, button.addr-copy { position: relative; }
 .th-sort::before, button.addr-copy::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 24px; transform: translateY(-50%); }
 @media (max-width: 640px), (pointer: coarse) {
-	body button:not(.switch):not(.pick):not(.th-sort):not(.addr-copy):not(.copy-id), body a.button, body .servers-table td.acts .button, body .profile-buttons .button,
-	body .multi-pick summary, body select, body .foot-lang select, body .audit-export select,
-	body input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) { min-height: 36px; }   /* Fields and buttons 36 px, as on desktop */
+	body button:not(.switch):not(.pick):not(.th-sort):not(.addr-copy):not(.copy-id), body a.button, body .servers-table td.acts .button, body .multi-pick summary, body select, body .foot-lang select, body .audit-export select, body input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) { min-height: 36px; }   /* Fields and buttons 36 px, as on desktop */
 	body button.con-tool, body .plugin-act, body button.thumb-delete, body .head-link, body .menu-button, body button.drawer-close, body button.quiet { min-width: 40px; min-height: 40px; }
 	.seg a, .logo, .foot-brand { min-height: 40px; }
 	.foot-link { display: block; min-width: 40px; text-align: center; line-height: 40px; overflow: hidden; text-overflow: ellipsis; }   /* The language always fits */
@@ -2620,7 +2591,6 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .side-scope { margin: 12px 12px 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
 .side-counts + .staff-links > .side-scope:first-child, .side-switcher + .staff-links > .side-scope:first-child,
 .staff-links > :not(:first-child).side-scope { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line-soft); }
-.overview-tiles { margin-top: 12px; }
 /* All servers: the numbers above the tabs, the same on every tab. Boxes where there's room, one line on phones */
 .all-counts { margin: 0 0 8px; }
 @media (max-width: 640px) {
@@ -2640,7 +2610,7 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .spot-banner + .page-tabs { margin-top: 12px; }
 /* The open tab is the heading: kept for screen readers */
 #server-body .pane:is([data-pane="server"], [data-pane="plugins"], [data-pane="console"]) > .pane-head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-a.stat-tile { color: inherit; text-decoration: none; }
+a.stat-tile { color: inherit; }
 a.stat-tile:hover { background: var(--row-on); }
 /* The arrow is drawn beside the word here (not in the padding), so the gaps are the same all along the footer */
 @supports (appearance: base-select) { .foot-lang select { padding-right: 0; } }
@@ -2813,13 +2783,9 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 .case-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 .case-head .profile-id { margin: 0; }
 .case-head .facts { margin-top: 4px; }
-.case-acts { flex: none; align-items: center; justify-content: flex-end; }
-.case-acts .claim-row { flex-wrap: wrap; justify-content: flex-end; margin: 0; }
 @media (max-width: 900px) {
 	.staff .case-head { flex-wrap: wrap; align-items: flex-start; }
 	.case-head .profile-who { flex-basis: calc(100% - 80px); }
-	.case-acts { justify-content: flex-start; width: 100%; }
-	.case-acts .claim-row { justify-content: flex-start; }
 }
 
 /* Store: the player's cs2-store */
@@ -2878,12 +2844,9 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 }
 
 /* ---------- Public profile: rank at a glance, where they play, what you can do, missions as a history ---------- */
-.profile-rank { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; color: var(--title); font-family: var(--font-title); font-size: 18px; font-weight: 700; }
-.profile-rank:has(+ .profile-buttons) { margin-bottom: 12px; }   /* Straight above the buttons: the badge's solid edge needs more room than the status line's text */
 .medal.gold { color: #c08a00; }   /* The top 3 of a board, in both themes */
 .medal.silver { color: #8a949e; }
 .medal.bronze { color: #b0652b; }
-.points-tile progress { margin: 4px 0 0; }   /* Points toward the next rank, under the number */
 .server-tag small { margin-left: 8px; color: var(--muted); font-weight: 500; }
 .more-servers { display: flex; flex-wrap: wrap; gap: 8px; }
 .more-servers > summary { list-style: none; cursor: pointer; color: var(--muted); }
@@ -2927,15 +2890,12 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 :root[data-theme="light"] .stat-tile .tile-place.gold { color: #9a6d00; }
 :root[data-theme="light"] .stat-tile .tile-place.silver { color: #66707a; }
 :root[data-theme="light"] .stat-tile .tile-place.bronze { color: #9a4f1c; }
-.mission-box { position: relative; display: grid; place-items: center; flex: none; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid color-mix(in srgb, var(--muted) 60%, transparent); border-radius: 4px; }   /* An open mission: an empty box */
-.mission-box svg { position: absolute; width: 26px; height: 32px; left: 1px; bottom: 0; fill: none; stroke: var(--ok); stroke-width: 3.25; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 1.5px var(--row)) drop-shadow(0 0 1px var(--row)); }   /* Heavier than the box's 2px line, with a gap cut where it crosses it */   /* Ticked: a green check over the box, a little past its corner */
 
 /* Phones: stat tiles two to a row, a touch smaller, so a profile's numbers fit on one screen; Points (with its bar) takes a whole row */
 @media (max-width: 640px) {
 	.stat-tiles:not(.plain) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 	.stat-tiles:not(.plain) .stat-tile { padding: 8px 12px; }
 	.stat-tiles:not(.plain) .stat-tile b { font-size: 20px; }
-	.stat-tiles .points-tile { grid-column: 1 / -1; }
 }
 .staff-server[hidden] { display: none; }   /* Over a section for every server (panel.js, _StaffPick) */
 .only-you-lock { width: 14px !important; height: 14px !important; margin-left: 2px; color: var(--muted); }   /* On your own public profile: a button others don't see */
@@ -3107,34 +3067,31 @@ a.credits-way:hover { color: var(--accent-text); text-decoration: none; }
 .ver-odd { color: var(--warn-text); }   /* A server not on the usual version */
 .row .label .ic.link-row-ic { margin-right: 8px; }   /* Site settings → Social: the icon apart from its name */
 .side-count { margin-left: 8px; white-space: nowrap; }   /* The switcher: players apart from the map */
-.task-ago { margin-left: 8px; }
 /* Fields and the buttons beside them: one height (36px) everywhere they share a line */
 :is(.mod-form, .mod-tools, .theme-file, .row, .site-grid, .act-form) :is(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"]), select) { height: 36px; box-sizing: border-box; }
 :is(.mod-form, .mod-tools, .theme-file, .row, .site-grid, .act-form) button:is(:not([class]), .primary, .danger) { height: 36px; box-sizing: border-box; }
 /* Counts: a row of numbers with their labels, no boxes (Points and Rank keep theirs: they hold a bar) */
 .stat-tiles { display: flex; flex-wrap: wrap; gap: 16px 40px; }
-.stat-tiles .stat-tile:not(.points-tile, .rank-bar) { padding: 0; background: none; border: 0; border-radius: 0; }
-.stat-tile:not(.points-tile, .rank-bar) small { color: var(--muted); font-weight: 500; }
+.stat-tiles .stat-tile:not(.rank-bar) { padding: 0; background: none; border: 0; border-radius: 0; }
+.stat-tile:not(.rank-bar) small { color: var(--muted); font-weight: 500; }
 .stat-tile.bad, .stat-tile.warn { border-left: 0; }
 .stat-tile.bad b { color: var(--bad-text, var(--warn-text)); }
 .stat-tile.warn b { color: var(--warn-text); }
 .stat-tile.caution b { color: var(--caution); }   /* Warnings: amber, as their badge */
 a.stat-tile { text-decoration: none; }
 a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
-.stat-tiles :is(.points-tile, .rank-bar) { flex: 1 1 100%; }
-.stat-tiles .stat-tile:not(.points-tile, .rank-bar) { gap: 2px; }
-.stat-tiles .stat-tile:not(.points-tile, .rank-bar) b { font-size: 20px; }
+.stat-tiles :is(.rank-bar) { flex: 1 1 100%; }
+.stat-tiles .stat-tile:not(.rank-bar) { gap: 2px; }
+.stat-tiles .stat-tile:not(.rank-bar) b { font-size: 20px; }
 .pane > .group-title:first-child { margin-top: 0; }   /* Overview starts right under the tabs, as every other pane */
 .stat-tiles.all-counts { margin: 0 0 16px; }
 /* Rank and Points: unboxed like the counts above them, 24px between each block */
-.rank-bar, .stat-tiles .points-tile { background: none; border-radius: 0; padding-left: 0; padding-right: 0; }
+.rank-bar { background: none; border-radius: 0; padding-left: 0; padding-right: 0; }
 .rank-bar:has(.rank-name) { padding-top: 24px; padding-bottom: 0; }
 .rank-bar .rank-name > small { top: 0; left: 0; color: var(--muted); font-weight: 500; }
-.stat-tiles .points-tile { padding-top: 0; padding-bottom: 0; }
 .stat-tile small { color: var(--muted); font-weight: 500; }
 .me-tiles { margin: 24px 0; }
 .me-tiles + .rank-bar { margin-top: 0; margin-bottom: 24px; }
-.stat-tiles .points-tile { flex: 0 1 280px; order: -1; }   /* Points leads the row: the headline number, then the rest */   /* Points sits in the row with the counts, its bar under the number */
 .profile-stats .me-tiles { margin: 4px 0 0; }   /* Public profile: the numbers beside who they are */
 .stat-tiles:not(.plain), .staff .stat-tiles.me-tiles { gap: 16px 40px; }   /* The same spacing on every page and width */
 
@@ -3161,21 +3118,10 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 /* Public profile header: Points, then Played and This week together */
 @media (min-width: 861px) {
 	.profile-stats .me-tiles { margin: 0; gap: 16px 32px; }
-	.profile-stats .me-tiles > .points-tile { flex: 0 0 100%; }   /* Points on its own row; Played and This week stay together under it */
-	.profile-stats .points-tile > * { max-width: 280px; }
 }
 @media (min-width: 1600px) {
-	.me-head.public-head { flex-wrap: nowrap; align-items: stretch; padding-right: 0; }   /* Each divider as tall as the tallest column */
-	.me-head.public-head > .me-settings { flex: 1 1 auto; min-width: 240px; }   /* Plays on takes the room left, its chips wrapping whole */
-	.me-head.public-head > .profile-head { flex: none; }
-	.me-head.public-head > .profile-stats { flex: 0 0 auto; width: 304px; }   /* As wide as Points (280) plus its padding: sized as one row, it kept empty room on the right */   /* The name and the numbers keep their width; Plays on wraps its chips instead */
 }
-/* Too narrow for one row: the columns stack, so no divider at the start of a line */
-@media (min-width: 861px) and (max-width: 1599px) {
-	.me-head.public-head > .me-settings { padding-left: 0; border-left: 0; }
-}
-.server-tags .server-tag { white-space: nowrap; }   /* A server and its hours never split across lines */
-.profile-stats .me-tiles { margin-top: 0; } .profile-stats .stat-tiles .points-tile { padding: 0; }   /* Public profile: Points flush with Played and This week, 16px under the line on phones */
+.profile-stats .me-tiles { margin-top: 0; }
 .rail-item .count.bad { background: var(--bad); color: #fff; }   /* A ban or mute in force: red; answers waiting keep the heads-up colour */
 .rail-item .count.caution { background: var(--caution); color: #111; }   /* Warnings: amber, something to know about, not a sanction */
 .rail-item .count.plain { background: var(--row-on); color: var(--soft); }   /* Just how many (staff notes): no alert colour */
@@ -3188,7 +3134,6 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 @media (min-width: 861px) {
 	.me-head:has(+ .me-body) { display: grid; grid-template-columns: 292px minmax(0, 1fr); column-gap: 0; }
 	.me-head:has(+ .me-body) > .profile-head { min-width: 0; flex-wrap: nowrap; gap: 16px; }
-	.me-head:has(+ .me-body) .profile-buttons { flex-wrap: nowrap; }
 	.me-head:has(+ .me-body) .avatar.huge { width: 72px; height: 72px; }
 	.me-head:has(+ .me-body) > .profile-head h1 { overflow-wrap: break-word; }
 	.me-head:has(+ .me-body) > .profile-head > :last-child { min-width: 0; }
@@ -3233,7 +3178,6 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	body .me-head:has(+ .me-body) .discord-name:not(.set) :is(input, button):not(#_) { min-height: 32px; height: 32px; }
 	body .me-head:has(+ .me-body) .discord-name:not(.set) > button:not(#_) { padding: 0 12px; font-size: 13px; }
 }
-@media (max-width: 640px) { .me-head + .me-body { margin-top: 16px; } }   /* Phones: the Missions picker closer to the settings list */
 /* Phone menu: your name and role on one line, a My profile link under them (the whole card goes to My profile) */
 .drawer-name-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .drawer-who .drawer-name-row .role-tag { margin-top: 0; flex: none; }
@@ -3355,7 +3299,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	.me-head { row-gap: 12px; }
 	.me-head + .me-body { margin-top: 12px; }
 	.me-head > :is(.profile-stats, .player-stats) { margin-top: -4px; }   /* Under the icons' own room, the line as far from them as from the numbers */
-	.me-head.player-head > .player-act, .me-head > .me-settings.player-act, .me-head.public-head > .me-settings:not(.profile-stats) { padding-top: 12px; }
+	.me-head.player-head > .player-act, .me-head > .me-settings.player-act { padding-top: 12px; }
 }
 /* A player for staff, Act under the numbers: the line between as far from the numbers as from Act */
 @media (min-width: 861px) and (max-width: 1399px) { .me-head.player-head:has(+ .me-body) { row-gap: 8px; } }
@@ -3528,7 +3472,6 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 /* My profile: the public profile's banner across the top (the one others see), the picture over its bottom edge, as on the
    public page, so changing it shows at once */
 .me-banner { --pp-edge: 30px; height: 220px; margin-top: -24px; }   /* As tall as the public profile's */
-.me-banner + .me-head > .profile-head { align-items: flex-start; }
 .me-banner + .me-head .avatar.huge { position: relative; z-index: 2; width: 96px; height: 96px; margin-top: -52px; border: 4px solid var(--page-panel); border-radius: calc(var(--radius) * 2); box-sizing: content-box; }
 @media (max-width: 640px) {
 	.me-banner { --pp-edge: 16px; height: 136px; margin-top: -16px; }
@@ -3611,7 +3554,7 @@ button.look-card:not(#_) { box-shadow: none; }   /* One 1 px line like the other
 /* A player at the top of the admin view and of a report or appeal: one header, as My profile's. An 88 px picture level with the
    name; the name line; then the SteamID and the links on one line. The admin view's numbers as solid tiles, as the server page's */
 :is(.player-head > .profile-head, .case-head):not(#_) { align-items: flex-start; flex-wrap: nowrap; gap: 16px; }
-:is(.player-head > .profile-head, .case-head):not(#_) > .avatar.huge { flex: none; width: 88px; height: 88px; border-radius: calc(var(--radius) * 2); font-size: 36px; }
+:is(.player-head > .profile-head, .case-head):not(#_) > .avatar.huge { flex: none; width: 88px; height: 88px; font-size: 36px; }
 :is(.player-head, .case-head) .profile-who:not(#_) { display: block; min-width: 0; }   /* Block, not wrapping flex: as wide as its widest line, so the numbers stay beside it */
 :is(.player-head, .case-head) .profile-who:not(#_) > * { margin: 0 0 4px; }
 :is(.player-head, .case-head) .profile-who:not(#_) > :is(.profile-id, .profile-links) { display: inline-flex; vertical-align: middle; margin: 4px 0 0; }
