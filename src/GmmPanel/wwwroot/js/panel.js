@@ -65,6 +65,18 @@
         return body && body.dataset.tabkey ? body.dataset.tabkey : "gmm.tab";
     }
 
+    // The tab picked last, per kind of page. A page about one person (a player's admin view: data-tabfor, their SteamID) keeps it
+    // for that person only, so another player's page opens on its first tab, not on the one picked for someone else
+    function saveTab(name) {
+        var body = tabBody();
+        save(tabKey(), body && body.dataset.tabfor ? body.dataset.tabfor + "|" + name : name);
+    }
+    function loadTab() {
+        var saved = load(tabKey()), body = tabBody();
+        if (!saved || !body || !body.dataset.tabfor) return saved;
+        return saved.indexOf(body.dataset.tabfor + "|") === 0 ? saved.slice(body.dataset.tabfor.length + 1) : null;
+    }
+
     var openTab = "";   // This page's open section, so another tab of the browser can't change it at the next refresh
 
     function showTab(name) {
@@ -355,7 +367,7 @@
     document.addEventListener("click", function (event) {
         var item = event.target.closest(".rail-item, .tabs > .tab");
         if (item) {
-            save(tabKey(), item.dataset.tab);
+            saveTab(item.dataset.tab);
             showTab(item.dataset.tab);
         }
         // The sidebar's server list and the header's menus close on a click anywhere else
@@ -381,7 +393,7 @@
         var to = { ArrowRight: (at + 1) % all.length, ArrowLeft: (at + all.length - 1) % all.length, Home: 0, End: all.length - 1 }[event.key];
         if (to === undefined) return;
         event.preventDefault();
-        save(tabKey(), all[to].dataset.tab);
+        saveTab(all[to].dataset.tab);
         showTab(all[to].dataset.tab);
         all[to].focus();
     });
@@ -1927,7 +1939,7 @@
         if (toasts && event.target === toasts) {
             while (toasts.children.length > 4) toasts.removeChild(toasts.firstElementChild);
         }
-        if (document.getElementById("server-body")) showTab(openTab || load(tabKey()) || "");
+        if (document.getElementById("server-body")) showTab(openTab || loadTab() || "");
         // Its first report since the panel started: the sidebar was drawn without this server's sections, so draw the page again
         if (document.getElementById("server-body") && openTab && document.getElementById("staff-side") && !document.querySelector("#staff-side .side-link.on")) location.reload();
         restoreControls();   // After the section is shown again: a hidden control can't take the focus
@@ -1942,8 +1954,8 @@
     function startTab() {
         var wanted = location.hash.slice(1);
         var body = tabBody();
-        if (wanted && body && body.querySelector('.pane[data-pane="' + CSS.escape(wanted) + '"]')) { save(tabKey(), wanted); return wanted; }
-        return load(tabKey()) || "";
+        if (wanted && body && body.querySelector('.pane[data-pane="' + CSS.escape(wanted) + '"]')) { saveTab(wanted); return wanted; }
+        return loadTab() || "";
     }
     document.addEventListener("DOMContentLoaded", function () { showTab(startTab()); });
     // A #section link on the same page (the bell, a note) switches the section without a reload
