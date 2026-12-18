@@ -54,6 +54,8 @@
 	--warm: #c9ccd3;            /* Page descriptions and notes: a cool light grey, as the light theme's (the name is older than that) */
 	--code: #00000047;          /* Code boxes: a light dark tint, never black */
 	--code-text: #e2e2e6;
+	--team-ct: #8fb8ff;   /* The game's CT blue and T gold, for team chat */
+	--team-t: #eac15a;
 	--sticky: var(--page-panel);   /* Row buttons pinned over a sideways table: the colour of what they sit on */
 	--admin: var(--accent);       /* Pop-up and menu headers: the site colour itself, so they stand out over the darkened page */
 	--admin-text: var(--on-accent);
@@ -123,6 +125,8 @@
 	--warm: #4b5260;   /* Page descriptions and notes: a cool slate grey */
 	--code: rgb(16 24 40 / 0.05);
 	--code-text: #26262b;
+	--team-ct: #2f66c9;   /* Darker, readable on white */
+	--team-t: #9a6b0f;
 	--caution: #b7791f;   /* Darker amber, readable on white */
 	--accent-text: #895311;     /* Darker, for small labels and links on light */
 	--icon: #ae6915;
@@ -1268,8 +1272,21 @@ svg.graph .area { fill: color-mix(in srgb, var(--accent) 18%, transparent); stro
 .team-t { color: #e0a64b; }
 
 /* Player page and profile */
-.chat-line { padding: 6px 2px; border-bottom: 1px solid var(--line-soft); font-size: 14px; overflow-wrap: anywhere; }
-.chat-line .time, .chat-line .dim { color: var(--muted); font-size: 12px; margin-right: 6px; }
+/* Chat as chat apps lay it out: a day's heading, then each line's time, its words and where, with no lines between */
+.chat-day { display: flex; align-items: center; gap: 12px; margin: 16px 0 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.chat-day::after { content: ""; flex: 1; border-top: 1px solid var(--line-soft); }
+.chat-list > .chat-day:first-child { margin-top: 0; }
+/* Columns as wide as their longest entry (the server's up to 160px), the same 16px between each: every line a row of the list's grid */
+.chat-list { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); column-gap: 16px; }
+.chat-list > .chat-day { grid-column: 1 / -1; }
+.chat-line { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: baseline; padding: 4px 8px; margin: 0 -8px; border-radius: 4px; font-size: 15px; line-height: 1.45; }
+.chat-line:hover { background: var(--row-on); }
+.chat-time { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chat-text { min-width: 0; color: var(--text); overflow-wrap: anywhere; }
+.chat-team { margin-right: 8px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.chat-team.team-ct { color: var(--team-ct); }
+.chat-team.team-t { color: var(--team-t); }
+.chat-server { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); font-size: 13px; }
 .ticket-form { display: flex; flex-direction: column; gap: 12px; margin: 6px 0 16px; max-width: 640px; }
 .ticket-form label, .discord-form label:not(.check) { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--accent-text); font-weight: 600; }
 .ticket-form label small { color: var(--muted); font-weight: 500; }

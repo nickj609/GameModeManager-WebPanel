@@ -1226,5 +1226,9 @@
   "User": "Gebruiker",
   "Actions need a connected server.": "Acties hebben een verbonden server nodig.",
   "Actions return when {0} is online.": "Acties komen terug als {0} online is.",
-  "Since Monday": "Sinds maandag"
+  "Since Monday": "Sinds maandag",
+  "Today": "Vandaag",
+  "Yesterday": "Gisteren",
+  "Spectators": "Toeschouwers",
+  "{0} team": "Team {0}"
 }

@@ -1,0 +1,21 @@
+@model IEnumerable<GmmPanel.Data.History.ChatLine>
+@* Chat as chat apps lay it out: a heading for each day, then columns: the time, the server, the words (the most room, in the
+   text colour). Team chat says which team before the words, in the game's CT blue or T gold *@
+@{
+    DateOnly? shown = null;
+    DateOnly today = DateOnly.FromDateTime(DateTime.Now);
+    string DayName(DateOnly day) => day == today ? T("Today") : day == today.AddDays(-1) ? T("Yesterday") : Format.Day(day);
+}
+<div class="chat-list">
+    @foreach (var line in Model)
+    {
+        var local = line.At.ToLocalTime();
+        var day = DateOnly.FromDateTime(local.DateTime);
+        if (day != shown) { shown = day; <div class="chat-day">@DayName(day)</div> }
+        <div class="chat-line">
+            <time class="chat-time" datetime="@line.At.ToString("o")" title="@Format.Time(line.At)">@local.ToString("HH:mm")</time>
+            <span class="chat-server" title="@line.Server">@line.Server</span>
+            <span class="chat-text">@if (line.TeamOnly) { string side = line.Team.ToUpperInvariant() switch { "CT" => "ct", "T" => "t", _ => "spec" }; <span class="chat-team team-@side">@(side == "spec" ? T("Spectators") : F("{0} team", line.Team.ToUpperInvariant()))</span> }@line.Text</span>
+        </div>
+    }
+</div>

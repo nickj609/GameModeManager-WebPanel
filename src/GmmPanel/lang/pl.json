@@ -1226,5 +1226,9 @@
   "User": "Użytkownik",
   "Actions need a connected server.": "Akcje wymagają połączonego serwera.",
   "Actions return when {0} is online.": "Akcje wrócą, gdy {0} będzie online.",
-  "Since Monday": "Od poniedziałku"
+  "Since Monday": "Od poniedziałku",
+  "Today": "Dziś",
+  "Yesterday": "Wczoraj",
+  "Spectators": "Widzowie",
+  "{0} team": "Drużyna {0}"
 }

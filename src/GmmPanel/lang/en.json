@@ -1226,5 +1226,9 @@
   "User": "User",
   "Actions need a connected server.": "Actions need a connected server.",
   "Actions return when {0} is online.": "Actions return when {0} is online.",
-  "Since Monday": "Since Monday"
+  "Since Monday": "Since Monday",
+  "Today": "Today",
+  "Yesterday": "Yesterday",
+  "Spectators": "Spectators",
+  "{0} team": "{0} team"
 }

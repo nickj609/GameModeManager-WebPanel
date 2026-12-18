@@ -1226,5 +1226,9 @@
   "User": "Користувач",
   "Actions need a connected server.": "Для дій потрібен підключений сервер.",
   "Actions return when {0} is online.": "Дії повернуться, коли {0} буде онлайн.",
-  "Since Monday": "З понеділка"
+  "Since Monday": "З понеділка",
+  "Today": "Сьогодні",
+  "Yesterday": "Учора",
+  "Spectators": "Глядачі",
+  "{0} team": "Команда {0}"
 }

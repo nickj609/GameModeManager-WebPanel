@@ -164,10 +164,7 @@
                     {
                         <div class="empty">@(PanelData.Current.Retention.ChatDays > 0 ? F("Nothing in the last {0} days.", PanelData.Current.Retention.ChatDays) : T("Nothing logged."))</div>
                     }
-                    @foreach (var line in Model.Chat)
-                    {
-                        <div class="chat-line"><span class="time">@Format.Time(line.At)</span> <span class="dim">@line.Server@(line.TeamOnly ? $" ({line.Team})" : "")</span> @line.Text</div>
-                    }
+                    <partial name="_ChatLines" model="Model.Chat" />
                 </section>
             }
     </div>

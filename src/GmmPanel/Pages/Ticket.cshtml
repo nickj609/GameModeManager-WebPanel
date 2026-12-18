@@ -171,10 +171,7 @@
             else
             {
                 <div class="chat-before">
-                    @foreach (var line in Model.ChatBefore)
-                    {
-                        <div class="chat-line"><span class="time" title="@Format.Time(line.At)">@Format.Ago(line.At)</span>@if (line.TeamOnly) {<span class="dim">(@line.Team)</span>}@line.Text</div>
-                    }
+                    <partial name="_ChatLines" model="Model.ChatBefore" />
                 </div>
             }
         </section>

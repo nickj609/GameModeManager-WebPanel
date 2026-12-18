@@ -1226,5 +1226,9 @@
   "User": "Lietotājs",
   "Actions need a connected server.": "Darbībām vajag pievienotu serveri.",
   "Actions return when {0} is online.": "Darbības atgriezīsies, kad {0} būs tiešsaistē.",
-  "Since Monday": "Kopš pirmdienas"
+  "Since Monday": "Kopš pirmdienas",
+  "Today": "Šodien",
+  "Yesterday": "Vakar",
+  "Spectators": "Skatītāji",
+  "{0} team": "{0} komanda"
 }
