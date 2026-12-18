@@ -3599,3 +3599,7 @@ button.look-card:not(#_) { box-shadow: none; }   /* One 1 px line like the other
 /* A note beside the dialog's buttons sits on their middle line, not at the top; the button stays at the right */
 .details-links:has(> small) { align-items: center; }
 .details-links > small + button { margin-left: auto; }
+/* Small map pictures (server cards, the server picker, map lists): a thin line just inside the edge, so a pale picture keeps its shape
+   on a pale card (as Discord and Steam frame small icons); an outline, since an inset shadow can't draw over an <img> */
+.spot-thumb, .map-log-pic { outline: 1px solid rgb(var(--ink) / 0.14); outline-offset: -1px; }
+:root[data-theme="light"] :is(.spot-thumb, .map-log-pic) { outline-color: rgb(16 24 40 / 0.14); }   /* .card-art sets the dark theme's ink on the picture */
