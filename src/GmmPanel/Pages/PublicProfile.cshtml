@@ -23,7 +23,7 @@
     @if (Model.Avatar != null) { <img class="avatar huge" src="@Model.Avatar" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
     else { <span class="avatar huge letter">@(Model.Name.Length > 0 ? char.ToUpperInvariant(Model.Name[0]) : '?')</span> }
     <div class="profile-who">
-        <h1>@Model.Name@(Model.FeatureOn("countries") && Model.Shows("country") ? Format.Flag(Model.Record?.Country) : null)</h1>
+        <h1>@Format.NameWithFlag(Model.Name, Model.FeatureOn("countries") && Model.Shows("country") ? Model.Record?.Country : null)</h1>
         @if (Model.Rank != null && Model.Shows("ranks"))
         {
             <div class="profile-rank"><partial name="_Rank" model="@((Model.Rank.Rank, Model.Rank.Number))" /><a href="@SitePages.Href(PanelData.Current, "stats")?show=ranks&amp;q=@Model.SteamId">#@Model.Rank.Place</a></div>

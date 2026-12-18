@@ -19,7 +19,7 @@
     <div class="profile-head">
         @if (Model.Avatar != null) { <img class="avatar huge" src="@Model.Avatar" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
         <div class="profile-who">
-            <h1>@Model.Admin.Name@(Model.FeatureOn("countries") ? Format.Flag(Model.Country) : null)</h1>
+            <h1>@Format.NameWithFlag(Model.Admin.Name, Model.FeatureOn("countries") ? Model.Country : null)</h1>
             <div class="profile-tags">
                 @if (top != null) { <span class="role-tag @top.RoleClass">@T(top.RoleName)</span> }
                 @foreach (var (vip, servers) in Model.MyVips) { <span class="role-tag vip" title="@(vip.Ends is { } ends ? F("VIP ends {0}", Format.In(ends)) : T("Permanent VIP"))@(servers.Count > 1 ? $", {string.Join(", ", servers.Select(Label))}" : "")">@vip.Group</span> }

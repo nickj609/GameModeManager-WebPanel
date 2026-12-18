@@ -27,7 +27,7 @@
         @if (Model.Avatar != null) { <img class="avatar huge" src="@Model.Avatar" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
         else { <span class="avatar huge letter">@((r?.Name ?? Model.SteamName ?? "?")[..1].ToUpperInvariant())</span> }
         <div class="profile-who">
-            <h1>@(r?.Name ?? Model.SteamName ?? T("Not seen yet"))@(Model.FeatureOn("countries") ? Format.Flag(r?.Country) : null)</h1>
+            <h1>@Format.NameWithFlag(r?.Name ?? Model.SteamName ?? T("Not seen yet"), Model.FeatureOn("countries") ? r?.Country : null)</h1>
             @* Other names they've used, under the name as Steam shows them *@
             @if (r is { Names.Count: > 1 }) { <div class="player-also">@F("Also known as {0}", string.Join(", ", r.Names.Skip(1)))</div> }
             @* Where they are now, right under the name as Steam and Discord show it (since when is under Played) *@
