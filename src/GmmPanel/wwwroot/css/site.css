@@ -3583,3 +3583,7 @@ button.look-card:not(#_) { box-shadow: none; }   /* One 1 px line like the other
 	.look-card > .button { margin-right: 0; }
 	.look-cards + .profile-group { margin-top: 16px; }
 }
+/* Public profile and server page: the cards solid (their colour over the panel's), so the panel's pattern shows only between them,
+   not behind the text; the rank card keeps its purple */
+.pp-card, .pp-tile, .sv-tile, .sv ~ .info-lists > section, .sv ~ .info-graphs > section, .sv ~ .countries { background: linear-gradient(var(--row), var(--row)), var(--page-panel); }
+.pp-card.pp-rank { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 26%, transparent), var(--row) 70%), var(--page-panel); }
