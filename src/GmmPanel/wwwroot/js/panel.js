@@ -2072,3 +2072,31 @@
         if (img.complete) fit(img); else img.addEventListener("load", function () { fit(img); }, { once: true });
     });
 })();
+
+// ---------- The back link at a page's top (a report, a player, a server): to the page you came from ----------
+// Each page notes its address (with its open section) and name as you leave it, for this browser tab only. The next page's
+// back link then goes there, named after it ("‹ Dev Player" from a player's Appeals & reports), not to its fixed default; a page
+// opened from a bookmark or another site keeps the default.
+(function () {
+    var KEY = "gmm.from";
+    function pageName() {
+        if (document.getElementById("server-body") || document.getElementById("mod-body")) {
+            var lit = document.querySelector("#staff-side .side-link.on span");
+            if (lit) return lit.textContent.trim();
+        }
+        var heading = document.querySelector("main h1");
+        if (heading && heading.textContent.trim()) return heading.textContent.trim();
+        var parts = document.title.split(" · ");
+        return parts.length > 1 ? parts.slice(0, -1).join(" · ") : document.title;
+    }
+    var from = null;
+    try { from = JSON.parse(window.sessionStorage.getItem(KEY) || "null"); } catch (e) { }
+    var back = document.querySelector(".crumbs a");
+    if (back && from && from.path && from.name && from.path !== location.pathname && document.referrer && new URL(document.referrer).origin === location.origin) {
+        back.href = from.path + (from.hash || "");
+        back.textContent = "‹ " + from.name;
+    }
+    window.addEventListener("pagehide", function () {
+        try { window.sessionStorage.setItem(KEY, JSON.stringify({ path: location.pathname, hash: location.hash, name: pageName().slice(0, 40) })); } catch (e) { }
+    });
+})();

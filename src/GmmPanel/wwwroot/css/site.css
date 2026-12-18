@@ -3606,3 +3606,16 @@ button.look-card:not(#_) { box-shadow: none; }   /* One 1 px line like the other
 .spot-thumb:not(#_) { border-radius: 6px; }
 .map-log-pic:not(#_) { border-radius: 5px; }
 :root[data-theme="light"] :is(.spot-thumb, .map-log-pic) { outline-color: rgb(16 24 40 / 0.14); }   /* .card-art sets the dark theme's ink on the picture */
+/* A plain count (staff notes): no alert colour, but a clear grey chip with the text colour, so it doesn't fade into the row */
+:is(.tabs, .staff) .tab .count.plain, .rail-item .count.plain { background: rgb(var(--ink) / 0.16); color: var(--text); }
+/* A player at the top of the admin view and of a report or appeal: one header, as My profile's. An 88 px picture level with the
+   name; the name line; then the SteamID and the links on one line. The admin view's numbers as solid tiles, as the server page's */
+:is(.player-head > .profile-head, .case-head):not(#_) { align-items: flex-start; flex-wrap: nowrap; gap: 16px; }
+:is(.player-head > .profile-head, .case-head):not(#_) > .avatar.huge { flex: none; width: 88px; height: 88px; border-radius: calc(var(--radius) * 2); font-size: 36px; }
+:is(.player-head, .case-head) .profile-who:not(#_) { display: block; min-width: 0; }   /* Block, not wrapping flex: as wide as its widest line, so the numbers stay beside it */
+:is(.player-head, .case-head) .profile-who:not(#_) > * { margin: 0 0 4px; }
+:is(.player-head, .case-head) .profile-who:not(#_) > :is(.profile-id, .profile-links) { display: inline-flex; vertical-align: middle; margin: 4px 0 0; }
+:is(.player-head, .case-head) .profile-who:not(#_) > .profile-id { margin-right: 12px; }
+.player-head .stat-tiles.me-tiles:not(#_) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.player-head .stat-tiles .stat-tile:not(#_) { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: linear-gradient(var(--row), var(--row)), var(--page-panel); }
+@media (max-width: 640px) { :is(.player-head > .profile-head, .case-head):not(#_) > .avatar.huge { width: 72px; height: 72px; font-size: 30px; } }
