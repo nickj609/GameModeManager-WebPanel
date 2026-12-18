@@ -3500,7 +3500,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .me-banner + .me-head .profile-who { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-bottom: 4px; }
 .me-name, .me-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
 .me-name > h1 { margin: 0; overflow-wrap: anywhere; }
-.me-name > .profile-tags, .me-meta > .profile-id, .me-meta > .profile-links { margin: 0; }
+.me-name > .profile-tags, .me-meta > .profile-links { margin: 0; }
 /* Profile tab: Appearance as picture cards (clicked to change), then Privacy as rows */
 .profile-group { margin: 24px 0 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
 .pane-head + .profile-group { margin-top: 0; }
