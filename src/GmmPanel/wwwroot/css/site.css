@@ -3491,7 +3491,8 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .sv-tile b small { color: var(--muted); font-size: 16px; }
 .sv-tile > small { color: var(--muted); font-size: 12px; }
 .sv ~ .info-lists > section, .sv ~ .info-graphs > section, .sv ~ .countries { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 2); background: var(--row); }
-.sv ~ .info-lists, .sv ~ .info-graphs, .sv ~ .countries { gap: 16px; margin-top: 16px; padding-top: 0; border-top: 0; }
+.sv ~ .info-lists, .sv ~ .info-graphs { gap: 16px; margin-top: 16px; padding-top: 0; border-top: 0; }
+.sv ~ .countries { margin-top: 16px; }   /* A card itself, not a row of them: it keeps its padding and line all round */
 .sv ~ .info-lists .group-title, .sv ~ .info-graphs .group-title, .sv ~ .countries > .group-title { margin: 0 0 12px; color: var(--title); font: 700 18px/1.2 var(--font-title); }
 .sv ~ .info-lists .group-title small, .sv ~ .info-graphs .group-title small, .sv ~ .countries > .group-title small { font-family: var(--font); }
 .sv ~ .info-lists .live-row, .sv ~ .info-lists .map-log-row { border-radius: calc(var(--radius) * 1.25); background: rgb(var(--ink) / 0.035); }
@@ -3587,3 +3588,11 @@ button.look-card:not(#_) { box-shadow: none; }   /* One 1 px line like the other
    not behind the text; the rank card keeps its purple */
 .pp-card, .pp-tile, .sv-tile, .sv ~ .info-lists > section, .sv ~ .info-graphs > section, .sv ~ .countries { background: linear-gradient(var(--row), var(--row)), var(--page-panel); }
 .pp-card.pp-rank { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 26%, transparent), var(--row) 70%), var(--page-panel); }
+/* Light: a picture banner fading into near-white washes most of it out, so the fade starts lower and more of the picture stays clear
+   (dark fades into a shadow, which reads fine as it is) */
+:root[data-theme="light"] .pp-banner:has(> img)::after { background: linear-gradient(to bottom, transparent 55%, var(--page-panel)); }
+:root[data-theme="light"] .sv-banner:has(> img)::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.5), transparent 40%, transparent 55%, var(--page-panel)); }
+@media (min-width: 641px) {
+	:root[data-theme="light"] :is(.pp-banner, .sv-banner):has(> img) { -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
+	:root[data-theme="light"] .sv-banner:has(> img)::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.5), transparent 40%); }
+}
