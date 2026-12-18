@@ -3509,3 +3509,6 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 @media (min-width: 641px) {
 	.pp-banner:not(:has(img))::after, .sv-banner:not(:has(img))::after { background: linear-gradient(to bottom, transparent 15%, var(--page-panel) 70%); }
 }
+/* A small picture in a banner (panel.js): whole and sharp in the middle, over a blurred, darkened copy that fills the rest */
+.small-pic > .banner-blur { position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: blur(24px) brightness(0.6) saturate(1.2); }
+.small-pic > img:not(.banner-blur) { position: relative; object-fit: contain; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }

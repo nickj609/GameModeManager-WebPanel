@@ -2051,3 +2051,22 @@
     renderOptions();
     dust.start();
 })();
+// Banners (profiles, server pages): a picture much narrower than the banner would show blurry when stretched, so it shows whole
+// and sharp in the middle, over a blurred, darkened copy of itself that fills the rest (as music apps do with small covers)
+(function () {
+    "use strict";
+    function fit(img) {
+        var banner = img.parentElement;
+        if (!img.naturalWidth || img.naturalWidth >= banner.clientWidth * 0.75) return;
+        if (banner.classList.contains("small-pic")) return;
+        var back = img.cloneNode();
+        back.className = "banner-blur";
+        back.alt = "";
+        back.setAttribute("aria-hidden", "true");
+        banner.insertBefore(back, img);
+        banner.classList.add("small-pic");
+    }
+    document.querySelectorAll(".pp-banner > img, .sv-banner > img").forEach(function (img) {
+        if (img.complete) fit(img); else img.addEventListener("load", function () { fit(img); }, { once: true });
+    });
+})();
