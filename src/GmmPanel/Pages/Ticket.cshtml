@@ -39,9 +39,9 @@
                 @if (Model.Open && t.Reason.Length > 0) { <span>@T("Reason") <b>@T(Tickets.ReasonLabel(t.Reason))</b></span> }
             }
         </div>
-        <div class="profile-id"><button type="button" class="id-copy mono" data-copy-text="@t.TargetSteamId" title="@T("Copy SteamID")">@t.TargetSteamId</button></div>
-        @* Where else to look at them, as icons under the SteamID like on their player page *@
+        @* Copy the SteamID (shown on hover), then where else to look at them, as icons like on their player page *@
         <div class="profile-links">
+            <button type="button" class="copy-id shown" data-copy-text="@t.TargetSteamId" title="@T("Copy SteamID") · @t.TargetSteamId" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
             <a class="copy-id shown" href="https://steamcommunity.com/profiles/@t.TargetSteamId" target="_blank" rel="noopener noreferrer" title="@T("Steam")" aria-label="@T("Steam")"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg></a>
             <a class="copy-id shown" href="https://leetify.com/app/profile/@t.TargetSteamId" target="_blank" rel="noopener noreferrer" title="@T("Leetify")" aria-label="@T("Leetify")"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg></a>
             <a class="copy-id shown" href="/players/@t.TargetSteamId" title="@T("Admin view")" aria-label="@T("Admin view")"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></a>

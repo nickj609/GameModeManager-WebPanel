@@ -2210,9 +2210,6 @@ th[aria-sort="ascending"] .th-sort .ic { transform: rotate(180deg); }
 .th-sort.on { background: none; }
 .th-sort:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
 /* The staff player page: the SteamID on its own line under the name */
-.profile-id { display: flex; align-items: center; gap: 2px; margin: -2px 0 8px; color: var(--muted); font-size: 13px; }
-.profile-id:has(+ .profile-id) { margin-bottom: 2px; }   /* SteamID, then their Discord username (staff player page) */
-.profile-id > .ic:first-child { width: 14px; height: 14px; margin-right: 4px; }
 /* Manage: the offline banner sits 20px under the server card, like the other major blocks */
 .info-banner + .banner, .info-banner + .note { margin-top: 20px; }
 /* Tasks: one form, not a box per group of fields (the boxes are the settings rows' look elsewhere) */
@@ -2781,7 +2778,6 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 .staff .case-head { align-items: flex-start; margin-bottom: 24px; }   /* The picture level with the top of the text, as on a player's page */
 .case-head .profile-who { flex: 1; min-width: 0; }
 .case-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
-.case-head .profile-id { margin: 0; }
 .case-head .facts { margin-top: 4px; }
 @media (max-width: 900px) {
 	.staff .case-head { flex-wrap: wrap; align-items: flex-start; }
@@ -3119,8 +3115,6 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 @media (min-width: 861px) {
 	.profile-stats .me-tiles { margin: 0; gap: 16px 32px; }
 }
-@media (min-width: 1600px) {
-}
 .profile-stats .me-tiles { margin-top: 0; }
 .rail-item .count.bad { background: var(--bad); color: #fff; }   /* A ban or mute in force: red; answers waiting keep the heads-up colour */
 .rail-item .count.caution { background: var(--caution); color: #111; }   /* Warnings: amber, something to know about, not a sanction */
@@ -3204,7 +3198,6 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 }
 /* Profiles (staff, My profile, public): Steam, Leetify, Discord and the rest as icons like the pop-up's */
 .profile-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0; margin: 4px 0 4px -5px; }
-.profile-id + .profile-links { margin-top: -7px; }   /* Under the SteamID: close, as part of it */
 .profile-links .copy-id { position: relative; }
 .profile-links .only-you-lock { position: absolute; right: 0; bottom: 2px; width: 10px !important; height: 10px !important; margin: 0; }   /* Your own public profile: Discord only you see */   /* Under the SteamID, the first icon's glyph lined up with its digits */
 .profile-links .copy-id { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: 0; border-radius: 4px; }
@@ -3240,7 +3233,6 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .staff .case-top .case-head:not(#_) { margin-bottom: 0; }
 .case-head .profile-links { margin-bottom: -5px; }
 .staff .case-top + .case { margin-top: 0; }   /* Its own 24px would win over the header's 16 */
-.case-head .profile-id + .profile-links { margin-top: 1px; }   /* 10px from the SteamID to the icons, as on a player's page */
 /* An appeal or report: the answer on the right, as Act on a player's page; "Looking at it" on its label's line */
 .case-answer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .case-answer-head .claim-row { margin: 0; }
@@ -3557,8 +3549,7 @@ button.look-card:not(#_) { box-shadow: none; }   /* One 1 px line like the other
 :is(.player-head > .profile-head, .case-head):not(#_) > .avatar.huge { flex: none; width: 88px; height: 88px; font-size: 36px; }
 :is(.player-head, .case-head) .profile-who:not(#_) { display: block; min-width: 0; }   /* Block, not wrapping flex: as wide as its widest line, so the numbers stay beside it */
 :is(.player-head, .case-head) .profile-who:not(#_) > * { margin: 0 0 4px; }
-:is(.player-head, .case-head) .profile-who:not(#_) > :is(.profile-id, .profile-links) { display: inline-flex; vertical-align: middle; margin: 4px 0 0; }
-:is(.player-head, .case-head) .profile-who:not(#_) > .profile-id { margin-right: 0; }   /* The ID button's own 4px and the icon's inset: 12px of space, a little more than between the icons (10) */
+:is(.player-head, .case-head) .profile-who:not(#_) > .profile-links { display: inline-flex; vertical-align: middle; margin: 4px 0 0; }
 /* The tiles get a row of their own under who they are, at every width, as the server page's: beside the name they wrapped
    under it on a long name or row of links and kept the side layout's line and indent */
 .me-head.player-head:not(#_) { flex-wrap: wrap; row-gap: 16px; }
@@ -3571,8 +3562,6 @@ button.look-card:not(#_) { box-shadow: none; }   /* One 1 px line like the other
 .player-head .stat-tiles .stat-tile:not(#_) { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: linear-gradient(var(--row), var(--row)), var(--page-panel); }
 @media (max-width: 640px) { :is(.player-head > .profile-head, .case-head):not(#_) > .avatar.huge { width: 72px; height: 72px; font-size: 30px; } }
 /* A SteamID that is its own copy button (admin player view, report): the plain grey number, lit on hover */
-button.id-copy:not(#_) { min-height: 0; margin: 0 0 0 -4px; padding: 2px 4px; border: 0; border-radius: var(--radius); background: none; box-shadow: none; color: var(--muted); font: 13px/1.4 var(--font-mono, ui-monospace, monospace); cursor: copy; }
-button.id-copy:not(#_):hover, button.id-copy:not(#_):focus-visible { background: rgb(var(--ink) / 0.08); color: var(--title); }
 /* Phones: plain numbers, no boxes, as the public profile and Steam's and GitHub's apps show them (the boxes took most of the first screen) */
 @media (max-width: 640px) { .player-head .stat-tiles.me-tiles:not(#_) { gap: 16px 12px; } .player-head .stat-tiles .stat-tile:not(#_) { padding: 0; border: 0; border-radius: 0; background: none; } }
 /* One corner scale, as the admin pages: 8 px (the site's --radius) for cards, tiles and the panel; 6 px for rows inside a card;
