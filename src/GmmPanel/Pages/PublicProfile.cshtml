@@ -69,7 +69,7 @@
         @if (time)
         {
             <div class="stat-tile"><small>@T("Played")</small><b>@Format.Hours(Model.Played)</b>@if (Model.Record is { } first) { <span class="tile-note" title="@Format.Time(first.FirstSeen)">@F("First seen {0}", Format.Day(DateOnly.FromDateTime(first.FirstSeen.ToLocalTime().DateTime)))</span> }<partial name="_BoardPlace" model="@((Model.PlacePlayed, "played"))" /></div>
-            <div class="stat-tile"><small>@T("This week")</small><b>@Format.Hours(Model.PlayedThisWeek)</b><partial name="_BoardPlace" model="@((Model.PlaceWeek, "week"))" /></div>
+            <div class="stat-tile"><small>@T("This week")</small><b>@Format.Hours(Model.PlayedThisWeek)</b><span class="tile-note">@T("Since Monday")</span><partial name="_BoardPlace" model="@((Model.PlaceWeek, "week"))" /></div>
         }
         @if (ranked)
         {

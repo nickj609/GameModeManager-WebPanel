@@ -1225,5 +1225,6 @@
   "Named sets of flags to give admins.": "Adminlere verilecek adlandırılmış yetki setleri.",
   "User": "Kullanıcı",
   "Actions need a connected server.": "Eylemler için bağlı bir sunucu gerekir.",
-  "Actions return when {0} is online.": "Eylemler {0} çevrimiçi olunca geri gelir."
+  "Actions return when {0} is online.": "Eylemler {0} çevrimiçi olunca geri gelir.",
+  "Since Monday": "Pazartesiden beri"
 }

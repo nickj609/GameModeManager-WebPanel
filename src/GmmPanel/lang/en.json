@@ -1225,5 +1225,6 @@
   "Named sets of flags to give admins.": "Named sets of flags to give admins.",
   "User": "User",
   "Actions need a connected server.": "Actions need a connected server.",
-  "Actions return when {0} is online.": "Actions return when {0} is online."
+  "Actions return when {0} is online.": "Actions return when {0} is online.",
+  "Since Monday": "Since Monday"
 }

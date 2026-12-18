@@ -1225,5 +1225,6 @@
   "Named sets of flags to give admins.": "Conjuntos de flags com nome para dar a admins.",
   "User": "Usuário",
   "Actions need a connected server.": "As ações precisam de um servidor conectado.",
-  "Actions return when {0} is online.": "As ações voltam quando {0} estiver online."
+  "Actions return when {0} is online.": "As ações voltam quando {0} estiver online.",
+  "Since Monday": "Desde segunda"
 }

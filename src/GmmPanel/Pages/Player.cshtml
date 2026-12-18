@@ -86,7 +86,7 @@
 @* The numbers at a glance; a sanction in force gets the red stripe, an open report or appeal the heads-up one *@
 <div class="stat-tiles me-tiles">
     <div class="stat-tile"><small>@T("Played")</small><b>@Format.Hours(Model.Played)</b>@if (r != null) { <span class="tile-note" title="@Format.Time(r.FirstSeen)">@F("First seen {0}", Format.Day(DateOnly.FromDateTime(r.FirstSeen.ToLocalTime().DateTime)))</span> }</div>
-    <div class="stat-tile"><small>@T("This week")</small><b>@Format.Hours(Model.PlayedThisWeek)</b></div>
+    <div class="stat-tile"><small>@T("This week")</small><b>@Format.Hours(Model.PlayedThisWeek)</b><span class="tile-note">@T("Since Monday")</span></div>
     @if (Model.Sanctions.Any(s => s.Label == "Bans")) { <div class="stat-tile @(bans > 0 ? "bad" : "")"><small>@T("Active bans")</small><b>@bans</b></div> }
     @if (Model.Sanctions.Any(s => s.Label == "Mutes & gags")) { <div class="stat-tile @(mutes > 0 ? "bad" : "")"><small>@T("Active mutes")</small><b>@mutes</b></div> }
     @if (Model.Sanctions.Any(s => s.Label == "Warnings")) { <div class="stat-tile @(warns > 0 ? "caution" : "")"><small>@T("Warnings")</small><b>@warns</b></div> }

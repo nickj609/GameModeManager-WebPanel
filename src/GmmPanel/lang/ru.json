@@ -1225,5 +1225,6 @@
   "Named sets of flags to give admins.": "Именованные наборы флагов для админов.",
   "User": "Пользователь",
   "Actions need a connected server.": "Для действий нужен подключённый сервер.",
-  "Actions return when {0} is online.": "Действия вернутся, когда {0} будет онлайн."
+  "Actions return when {0} is online.": "Действия вернутся, когда {0} будет онлайн.",
+  "Since Monday": "С понедельника"
 }

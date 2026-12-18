@@ -1225,5 +1225,6 @@
   "Named sets of flags to give admins.": "Elnevezett flagcsoportok adminoknak.",
   "User": "Felhasználó",
   "Actions need a connected server.": "A műveletekhez csatlakozott szerver kell.",
-  "Actions return when {0} is online.": "A műveletek visszatérnek, amikor {0} online lesz."
+  "Actions return when {0} is online.": "A műveletek visszatérnek, amikor {0} online lesz.",
+  "Since Monday": "Hétfő óta"
 }

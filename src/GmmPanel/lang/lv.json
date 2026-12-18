@@ -1225,5 +1225,6 @@
   "Named sets of flags to give admins.": "Nosaukti karogu komplekti adminiem.",
   "User": "Lietotājs",
   "Actions need a connected server.": "Darbībām vajag pievienotu serveri.",
-  "Actions return when {0} is online.": "Darbības atgriezīsies, kad {0} būs tiešsaistē."
+  "Actions return when {0} is online.": "Darbības atgriezīsies, kad {0} būs tiešsaistē.",
+  "Since Monday": "Kopš pirmdienas"
 }

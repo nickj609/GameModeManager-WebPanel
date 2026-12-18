@@ -1225,5 +1225,6 @@
   "Named sets of flags to give admins.": "可分配给管理员的命名标志组。",
   "User": "用户",
   "Actions need a connected server.": "操作需要一个已连接的服务器。",
-  "Actions return when {0} is online.": "{0} 上线后即可使用操作。"
+  "Actions return when {0} is online.": "{0} 上线后即可使用操作。",
+  "Since Monday": "自周一起"
 }
