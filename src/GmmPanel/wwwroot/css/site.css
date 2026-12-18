@@ -3627,3 +3627,6 @@ button.look-card:not(#_) { box-shadow: none; }   /* One 1 px line like the other
 @media (max-width: 860px) { .player-head .stat-tiles.me-tiles:not(#_) { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .player-head .stat-tiles .stat-tile:not(#_) { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: linear-gradient(var(--row), var(--row)), var(--page-panel); }
 @media (max-width: 640px) { :is(.player-head > .profile-head, .case-head):not(#_) > .avatar.huge { width: 72px; height: 72px; font-size: 30px; } }
+/* A SteamID that is its own copy button (admin player view, report): the plain grey number, lit on hover */
+button.id-copy:not(#_) { min-height: 0; margin: 0 0 0 -4px; padding: 2px 4px; border: 0; border-radius: var(--radius); background: none; box-shadow: none; color: var(--muted); font: 13px/1.4 var(--font-mono, ui-monospace, monospace); cursor: copy; }
+button.id-copy:not(#_):hover, button.id-copy:not(#_):focus-visible { background: rgb(var(--ink) / 0.08); color: var(--title); }

@@ -37,7 +37,7 @@
                 else { <span class="ind off" title="@T("The panel hasn't seen this SteamID on a server since it started keeping history.")">@T("Not seen yet")</span> }   @* Where Online would be, so the header always says where they are *@
             </div>
             @* The SteamID and their Discord username on their own lines, each with a copy button *@
-            <div class="profile-id"><span class="mono" title="@T("SteamID64")">@Model.SteamId</span><button type="button" class="copy-id shown" data-copy-text="@Model.SteamId" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+            <div class="profile-id"><button type="button" class="id-copy mono" data-copy-text="@Model.SteamId" title="@T("Copy SteamID")">@Model.SteamId</button></div>   @* The ID is the copy button, as GitHub's commit IDs *@
             @* Outside profiles as icons, as in the player pop-up; under the SteamID *@
             <div class="profile-links">
                 <a class="copy-id shown" href="https://steamcommunity.com/profiles/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="@T("Steam")" aria-label="@T("Steam")"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg></a>
