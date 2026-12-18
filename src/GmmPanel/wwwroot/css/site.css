@@ -3359,3 +3359,107 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 }
 /* A player for staff, Act under the numbers: the line between as far from the numbers as from Act */
 @media (min-width: 861px) and (max-width: 1399px) { .me-head.player-head:has(+ .me-body) { row-gap: 8px; } }
+/* Public profiles (/u/id), as game profiles are: a banner with the picture over its lower edge, then cards. Phones: one column;
+   wide screens: rank, numbers, where they play and loadouts in a column beside the missions */
+.pp { --pp-edge: 30px; --pp-top: 24px; }
+.pp-banner { position: relative; height: 220px; margin: 0 calc(var(--pp-edge) * -1); overflow: hidden;
+	background: radial-gradient(circle at 75% 0%, color-mix(in srgb, var(--accent) 70%, transparent), transparent 70%), linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel)); }
+.pp:first-child > .pp-banner { margin-top: calc(var(--pp-top) * -1); }
+.pp-banner img { width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
+.pp-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 35%, var(--page-panel)); }
+.pp-top { position: relative; z-index: 1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "pic who links"; align-items: end; gap: 16px; margin-top: -64px; }
+.pp-avatar { grid-area: pic; display: grid; place-items: center; width: 128px; height: 128px; border: 4px solid var(--page-panel); border-radius: calc(var(--radius) * 2.5); background: var(--row-on); box-shadow: 0 4px 16px rgb(0 0 0 / 0.35); object-fit: cover; }
+.pp-avatar.letter { color: var(--title); font: 700 48px var(--font-title); }
+.pp-who { grid-area: who; min-width: 0; padding-bottom: 8px; }
+.pp-who h1 { margin: 0 0 4px; font-size: 36px; line-height: 1.1; }
+.pp-seen { color: var(--muted); font-size: 14px; }
+.pp-who .ind { font-size: 14px; }
+.pp-links { grid-area: links; display: flex; gap: 8px; padding-bottom: 12px; }
+.pp .pp-links .copy-id { display: grid; place-items: center; width: 36px; height: 36px; border-radius: calc(var(--radius) * 1.25); margin: 0; background: var(--row) !important; color: var(--icon); }
+.pp .pp-links .copy-id:hover { background: var(--row-on) !important; color: var(--accent-text); }
+.pp-links .copy-id .ic { width: 18px; height: 18px; }
+.pp { display: grid; grid-template-columns: 360px minmax(0, 1fr); grid-template-areas: "banner banner" "top top" "side main"; column-gap: 24px; align-items: start; }
+.pp-banner { grid-area: banner; } .pp-top { grid-area: top; } .pp-side { grid-area: side; } .pp-main { grid-area: main; }
+.pp-side, .pp-main { display: grid; gap: 16px; min-width: 0; margin-top: 24px; }
+.pp.pp-no-main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "banner" "top" "side"; }
+.pp.pp-no-main > .pp-side { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: start; }
+.pp.pp-one { grid-template-columns: minmax(0, 1fr); grid-template-areas: "banner" "top" "main"; }
+.pp-empty { grid-column: 1 / -1; margin-top: 24px; }
+.pp-card { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 2); background: var(--row); }
+.pp-card h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0 0 12px; color: var(--title); font: 700 20px/1.2 var(--font-title); }
+.pp-card h2 small { color: var(--muted); font: 500 13px var(--font); }
+.pp-card .only-you { margin-left: auto; font: 500 12px var(--font); }
+/* The rank card: emblem and rank, their place, then the points and how far the next rank is */
+.pp-rank { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 26%, transparent), var(--row) 70%); }
+.pp-rank-top { display: flex; align-items: center; gap: 12px; }
+.pp-rank-top .rank { gap: 12px; color: var(--title); font: 700 20px/1.1 var(--font-title); }
+.pp-rank-top .rank img { width: 72px; height: 28px; }
+.pp-place { margin-left: auto; padding: 4px 10px; border-radius: 999px; background: rgb(var(--ink) / 0.08); color: var(--accent-text); font-size: 14px; font-weight: 600; text-decoration: none; }
+.pp-place:hover { background: rgb(var(--ink) / 0.14); }
+.pp-points { display: grid; margin-top: 16px; }
+.pp-points small { display: flex; gap: 8px; color: var(--muted); font-size: 13px; }
+.pp-points b { color: var(--title); font: 700 36px/1 var(--font-title); font-variant-numeric: tabular-nums; }
+.pp-rank progress { display: block; width: 100%; height: 8px; margin-top: 12px; border: 0; border-radius: 999px; background: rgb(var(--ink) / 0.08); overflow: hidden; appearance: none; }
+.pp-rank progress::-webkit-progress-bar { background: transparent; }
+.pp-rank progress::-webkit-progress-value { border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-text)); }
+.pp-rank progress::-moz-progress-bar { border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-text)); }
+.pp-next { display: block; margin-top: 8px; color: var(--muted); font-size: 13px; }
+/* Play time as tiles: the number big, what it is under it */
+.pp-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pp-tile { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--row); }
+.pp-tile b { color: var(--title); font: 700 24px/1.1 var(--font-title); font-variant-numeric: tabular-nums; }
+.pp-tile small { color: var(--muted); font-size: 13px; }
+.pp-tile .tile-note { color: var(--muted); font-size: 12px; }
+.pp-tiles-note { margin-top: -8px; }
+/* Plays on: each server with its hours and a bar for its share of their time */
+.pp-servers { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.pp-servers li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; }
+.pp-servers a { overflow: hidden; color: var(--accent-text); font-weight: 600; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.pp-servers a:hover { text-decoration: underline; }
+.pp-servers small { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.pp-servers progress { grid-column: 1 / -1; width: 100%; height: 4px; border: 0; border-radius: 999px; background: rgb(var(--ink) / 0.08); overflow: hidden; appearance: none; }
+.pp-servers progress::-webkit-progress-bar { background: transparent; }
+.pp-servers progress::-webkit-progress-value { border-radius: 999px; background: var(--icon); }
+.pp-servers progress::-moz-progress-bar { border-radius: 999px; background: var(--icon); }
+.pp-card .more-servers { margin-top: 12px; }
+.pp-card .loadout-cards { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+/* Missions inside a card: rows on a lighter tint, no card of their own */
+.pp-card .missions, .pp-card .missions:has(> :nth-child(4):last-child) { grid-template-columns: minmax(0, 1fr); }
+.pp-card .mission { min-height: 0; padding: 10px 12px; border-radius: calc(var(--radius) * 1.5); background: rgb(var(--ink) / 0.035); }
+.pp-card .mission-icon { width: 44px; height: 44px; background: transparent; }
+.pp-card .missions + .note { margin: 12px 0 0; font-size: 13px; }
+.pp-card .mission-list { gap: 0; }
+.pp-card .mission-list li { grid-template-columns: 32px minmax(0, 1fr) auto; grid-template-areas: "pic what pts" "pic when pts"; gap: 0 12px; padding: 6px 0; background: none; }
+.pp-card .mission-list .mission-icon { grid-area: pic; width: 32px; height: 32px; background: transparent; }
+.pp-card .mission-list b { grid-area: what; color: var(--text); }
+.pp-card .mission-list small { display: none; }
+.pp-card .mission-list .mission-points { grid-area: pts; color: var(--text); font-weight: 600; font-size: 14px; }
+.pp-card .mission-list .mission-when { grid-area: when; text-align: left; font-size: 12px; }
+@media (max-width: 860px) {
+	.pp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "banner" "top" "side" "main"; }
+	.pp.pp-no-main > .pp-side { grid-template-columns: minmax(0, 1fr); }
+	.pp-main { margin-top: 16px; }
+}
+@media (max-width: 640px) {
+	.pp { --pp-edge: 16px; --pp-top: 16px; }
+	.pp-banner { height: 136px; }
+	.pp-top { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "pic links" "who who"; gap: 12px; margin-top: -48px; }
+	.pp-avatar { width: 88px; height: 88px; border-radius: calc(var(--radius) * 2); }
+	.pp-links { justify-content: flex-end; padding-bottom: 4px; }
+	.pp-who { padding: 0; }
+	.pp-who h1 { font-size: 28px; }
+	.pp-side { margin-top: 16px; }
+	.pp-rank-top .rank img { width: 64px; }
+	.pp-points b { font-size: 32px; }
+}
+:root[data-theme="light"] .pp-avatar { box-shadow: 0 4px 12px rgb(16 24 40 / 0.15); }
+/* A mission's ring: fills as it goes, with how far inside; ticked when it's done. Difficulty in its colour */
+.mission-ring { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; }
+.mission-ring .ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: 3.5; }
+.mission-ring .ring circle { stroke: rgb(var(--ink) / 0.1); }
+.mission-ring .ring .fill { stroke: var(--accent-text); stroke-linecap: round; }
+.mission-ring > span { position: relative; color: var(--text); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mission-ring.on .ring circle { fill: var(--accent); stroke: var(--accent); }
+.mission-ring .tick { position: relative; width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.level-easy { color: var(--ok); } .level-medium { color: var(--caution); } .level-hard { color: var(--bad); } .level-weekly { color: var(--accent-text); }
+.scene-pic.banner-default { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 55%, var(--page-panel)), var(--page-panel)); }

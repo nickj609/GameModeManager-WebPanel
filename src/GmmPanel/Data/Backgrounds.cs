@@ -73,6 +73,9 @@ public sealed class Backgrounds
             .ToList();
     }
 
+    // The pictures among them, for banners (a video would play across every profile's top)
+    public List<Background> Pictures() => Own().Where(b => b.Kind == "still").ToList();
+
     // One of them by its Id, or null when it isn't (or is no longer) in the folder
     public Background? Get(string id) => id.Length == 0 ? null : Own().FirstOrDefault(b => b.Id == id);
 

@@ -130,6 +130,10 @@
             <option value="" selected="@(look.Background.Length == 0)">@T("Default")</option>
             @foreach (var b in Model.OwnBackgrounds) { <option value="@b.Id" selected="@(look.Background == b.Id)">@(b.Scene ? b.Name : F("{0} (yours)", b.Name))</option> }
         </select></label>
+        <label>@T("Profile banner") <small>@T("Each player can pick another")</small><select name="banner">
+            <option value="" selected="@(look.Banner.Length == 0)">@T("Accent colour")</option>
+            @foreach (var b in Model.OwnBackgrounds.Where(b => b.Kind == "still")) { <option value="@b.Id" selected="@(look.Banner == b.Id)">@(b.Scene ? b.Name : F("{0} (yours)", b.Name))</option> }
+        </select></label>
         @{ Colour("page", "Behind the picture", look.Page, "#111113", "Shows while it loads"); }
         <label>@T("Darken") <small>@T("0% shows the picture as it is")</small><span class="range-row"><input type="range" name="dim" min="0" max="100" step="5" value="@look.Dim" data-percent="dim-out"><output id="dim-out">@look.Dim%</output></span></label>
         <div class="checks look-checks">

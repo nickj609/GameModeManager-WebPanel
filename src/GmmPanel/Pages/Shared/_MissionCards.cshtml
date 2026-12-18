@@ -7,19 +7,24 @@
             <partial name="_MissionIcon" model="m.Icon" />
             <div class="mission-what">
                 <b>@m.Text</b>
-                <small class="meta">@if (!m.Listed) { <span>@m.Level</span> }<span class="mission-points">@F("+{0} points", m.Reward.ToString("N0"))</span>@if (m.Credits > 0) { <span class="mission-points">@F("+{0} credits", m.Credits.Value.ToString("N0"))</span> }</small>
-                @if (!m.Done && !m.Listed)
-                {
-                    <span class="mission-progress"><progress value="@Math.Min(m.Progress, m.Target)" max="@m.Target" aria-label="@m.Text"></progress><span>@m.Progress.ToString("N0") / @m.Target.ToString("N0")</span></span>
-                }
+                <small class="meta">@if (!m.Listed) { <span class="level-@m.Difficulty">@m.Level</span> }<span class="mission-points">@F("+{0} points", m.Reward.ToString("N0"))</span>@if (m.Credits > 0) { <span class="mission-points">@F("+{0} credits", m.Credits.Value.ToString("N0"))</span> }</small>
             </div>
             <span class="mission-when">
                 @if (m.Listed) { }
                 else if (m.Finished) { @(m.Day is not { } day ? "" : m.Weekly ? F("Week of {0}", Format.Day(day)) : Format.Day(day)) }
                 else if (m.Weekly && m.Ends is { } ends) { @F("Ends {0}", Format.In(ends)) }
             </span>
-            @* A checklist box: empty until it's done, then ticked *@
-            @if (!m.Listed && !m.Finished) { <span class="mission-box @(m.Done ? "on" : null)" role="img" aria-label="@T(m.Done ? "Completed" : "In progress")" title="@T(m.Done ? "Completed" : "In progress")">@if (m.Done) { <svg viewBox="0 0 24 30" aria-hidden="true"><path d="M5 18l4.5 5.5L20 4"/></svg> }</span> }
+            @* A ring that fills as it goes, with how far inside (a share when the numbers are long); ticked when it's done *@
+            @if (!m.Listed && !m.Finished)
+            {
+                int share = m.Target > 0 ? Math.Clamp((int)(Math.Min(m.Progress, m.Target) * 100L / m.Target), 0, 100) : 0;
+                string count = m.Progress.ToString("N0") + "/" + m.Target.ToString("N0");
+                <span class="mission-ring @(m.Done ? "on" : null)" role="img" aria-label="@(m.Done ? T("Completed") : count)" title="@(m.Done ? T("Completed") : count)">
+                    <svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16"/>@if (!m.Done) { <circle class="fill" cx="18" cy="18" r="16" pathLength="100" stroke-dasharray="@share 100"/> }</svg>
+                    @if (m.Done) { <svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> }
+                    else { <span>@(count.Length <= 7 ? count : share + "%")</span> }
+                </span>
+            }
         </div>
     }
 </div>

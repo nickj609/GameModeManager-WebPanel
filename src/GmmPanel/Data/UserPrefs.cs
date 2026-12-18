@@ -30,6 +30,7 @@ public sealed class UserPrefs
         public bool Hidden { get; set; }        // Their public profile shows only that it's private (staff still see everything)
         public List<string>? HiddenParts { get; set; }   // Of a public one: what it leaves out (Parts)
         public string Background { get; set; } = "";   // Behind their public profile: a Background's Id; empty is the dust
+        public string Banner { get; set; } = "";       // Across the top of their public profile: a picture's Id; empty is the site's default
     }
 
     // The background they picked, or empty. The picture may be gone since: look it up before showing it
@@ -40,6 +41,15 @@ public sealed class UserPrefs
     }
 
     public void SetBackground(string steamId, string id) => Change(steamId, prefs => prefs.Background = id);
+
+    // The banner they picked, or empty (the site's default). Look it up before showing it, as the background
+    public string Banner(string steamId)
+    {
+        lock (_lock)
+            return _users.TryGetValue(steamId, out Prefs? prefs) ? prefs.Banner : "";
+    }
+
+    public void SetBanner(string steamId, string id) => Change(steamId, prefs => prefs.Banner = id);
 
     public bool IsHidden(string steamId)
     {
@@ -91,7 +101,7 @@ public sealed class UserPrefs
             if (!_users.TryGetValue(steamId, out Prefs? prefs))
                 _users[steamId] = prefs = new Prefs();
             change(prefs);
-            if (prefs.Discord.Length == 0 && !prefs.Hidden && prefs.HiddenParts == null && prefs.Background.Length == 0)
+            if (prefs.Discord.Length == 0 && !prefs.Hidden && prefs.HiddenParts == null && prefs.Background.Length == 0 && prefs.Banner.Length == 0)
                 _users.Remove(steamId);
             File.WriteAllText(_path + ".tmp", JsonSerializer.Serialize(_users, Json));
             File.Move(_path + ".tmp", _path, overwrite: true);

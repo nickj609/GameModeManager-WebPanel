@@ -109,6 +109,20 @@ public class ProfileModel : PanelPage
     public List<Background> BackgroundChoices => _backgrounds.Own();
     public Background? Background => _backgrounds.Get(_prefs.Background(Admin.SteamId));
 
+    // Across the top of their public profile: one of the panel's pictures, or null for the site's default
+    public List<Background> BannerChoices => _backgrounds.Pictures();
+    public Background? Banner => _backgrounds.Get(_prefs.Banner(Admin.SteamId));
+
+    public IActionResult OnPostBanner(string? banner)
+    {
+        banner ??= "";
+        if (banner.Length > 0 && _backgrounds.Get(banner) is not { Kind: "still" })
+            return BadRequest();
+        _prefs.SetBanner(Admin.SteamId, banner);
+        TempData["Sent"] = T("Profile banner saved.");
+        return RedirectToPage();
+    }
+
     public IActionResult OnPostBackground(string? background)
     {
         background ??= "";

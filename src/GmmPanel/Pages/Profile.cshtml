@@ -105,6 +105,27 @@
                 <div class="details-links"><small>@T("Everyone sees it on your public profile.")</small><button type="button" class="small" data-dlg-close>@T("Close")</button></div>
             </dialog>
         }
+        @if (Model.FeatureOn("profiles") && Model.BannerChoices is { Count: > 0 } banners)
+        {
+            var bannerPick = Model.Banner;
+            <div class="public-toggle" id="banner">
+                <span class="public-label">@T("Profile banner")</span>
+                <span class="public-row"><span>@(bannerPick?.Name ?? T("Default"))</span><button type="button" class="small" data-dlg="banner-dlg" aria-haspopup="dialog">@T("Change")</button></span>
+            </div>
+            <dialog class="dlg ticket-dlg" id="banner-dlg" aria-labelledby="banner-dlg-title">
+                <div class="dlg-head"><span id="banner-dlg-title">@T("Profile banner")</span></div>
+                <form method="post" asp-page-handler="Banner">
+                    <div class="scene-grid scroll">
+                        <button type="submit" name="banner" value="" class="scene-pick" aria-pressed="@(bannerPick == null ? "true" : "false")"><span class="scene-pic banner-default"></span><span>@T("Default")</span></button>
+                        @foreach (var b in banners)
+                        {
+                            <button type="submit" name="banner" value="@b.Id" class="scene-pick" aria-pressed="@(b.Id == bannerPick?.Id ? "true" : "false")"><img class="scene-pic" src="@b.Url" alt="" loading="lazy"><span>@b.Name</span></button>
+                        }
+                    </div>
+                </form>
+                <div class="details-links"><small>@T("Everyone sees it on your public profile.")</small><button type="button" class="small" data-dlg-close>@T("Close")</button></div>
+            </dialog>
+        }
     </div>
 </div>
 
