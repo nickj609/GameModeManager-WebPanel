@@ -1,5 +1,6 @@
 @model ModerateModel
 @inject GmmPanel.Auth.SteamProfile Steam
+@inject GmmPanel.Data.History History
 @{
     CommandResult? result = Model.Result;
     DataPage? data = result?.Data;
@@ -32,6 +33,12 @@
     bool phoneDetails = !tickets;
     string phoneHide = !phoneDetails ? "" : string.Join("", columns.Select((c, i) => (c, i))
         .Where(x => !(x.c.Key == "name" || (x.i == 0 && x.c.Kind != "time" && !columns.Any(c => c.Key == "name")) || x.c.Kind == "status" || x.c.Key is "type" or "group" or "text")).Where(x => x.i < 9).Select(x => $" ph-{x.i + 1}"));
+    // Details' title: the name the table's player cell shows (_Player): the row's, the one our servers saw, their Steam name,
+    // else the SteamID
+    string? Who(Dictionary<string, string?> row, string? steamId) =>
+        row.GetValueOrDefault("name") is { } named && !string.IsNullOrWhiteSpace(named) ? named
+        : steamId != null && CommandCatalog.IsSteamId(steamId) && (History.Player(steamId)?.Name is { Length: > 0 } seen ? seen : Steam.KnownName(steamId)) is { Length: > 0 } known ? known
+        : steamId;
     string Record(Dictionary<string, string?> row, string? steamId, string who) => System.Text.Json.JsonSerializer.Serialize(new
     {
         title = who,
@@ -90,7 +97,7 @@ else if (data.Rows.Count == 0)
 else
 {
     <div class="table-wrap scroll">
-        <table class="data fit-cols cols-@columns.Count @(list?.Id == "chat" ? "list-chat" : null) @(rowActions.Count > 0 && !tickets ? "with-acts" : "")@phoneHide">
+        <table class="data fit-cols cols-@columns.Count @(list?.Id == "chat" ? "list-chat" : null) @(rowActions.Count > 0 && !tickets ? "with-acts" : "")@(list?.Id is "admins" or "groups" ? " details-wide" : "")@phoneHide">
             <thead><tr>
                 @foreach (DataColumn column in columns)
                 {
@@ -154,7 +161,7 @@ else
                     @if (!tickets && rowActions.Count > 0)
                     {
                         string? steamId = row.GetValueOrDefault(steamKey);
-                        string rowWho = row.GetValueOrDefault("name") is { Length: > 0 } named ? named : steamId ?? row.GetValueOrDefault("group") ?? "";
+                        string rowWho = Who(row, steamId) ?? row.GetValueOrDefault("group") ?? "";
                         <td class="acts">
                           @* Phones: Details, which has these actions too. Wide: the buttons in a row; narrower (panel.js): folded into an
                              Actions menu, so none are cut off *@
@@ -245,7 +252,7 @@ else
                     {
                         @* No actions (Warnings, Chat log ...): on a phone, Details alone *@
                         string? rowSteam = row.GetValueOrDefault(steamKey);
-                        <td class="acts phone-only"><button type="button" class="small acts-details" data-details="@Record(row, rowSteam, row.GetValueOrDefault("name") is { Length: > 0 } rowName2 ? rowName2 : rowSteam ?? "")">@T("Details")</button></td>
+                        <td class="acts phone-only"><button type="button" class="small acts-details" data-details="@Record(row, rowSteam, Who(row, rowSteam) ?? "")">@T("Details")</button></td>
                     }
                 </tr>
             }

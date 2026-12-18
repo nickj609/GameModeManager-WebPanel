@@ -3581,3 +3581,6 @@ button.look-card:not(#_) { box-shadow: none; }   /* One 1 px line like the other
 .admin-who .page-name { min-width: 0; }
 a.admin-name { color: var(--title); font-weight: 600; text-decoration: none; }
 a.admin-name:hover { text-decoration: underline; }
+/* Server admins and groups: Details at every width, since their flags are cut short in the table */
+.data.details-wide td.acts .acts-details { display: inline-flex; vertical-align: middle; }
+@media (min-width: 641px) { .data.details-wide td.acts .acts-menu:has(form) { display: inline-block; margin-left: 4px; vertical-align: middle; } }   /* Beside Details, not under it (phones keep Details alone) */
