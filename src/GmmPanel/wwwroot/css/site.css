@@ -3596,3 +3596,6 @@ button.look-card:not(#_) { box-shadow: none; }   /* One 1 px line like the other
 	:root[data-theme="light"] :is(.pp-banner, .sv-banner):has(> img) { -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
 	:root[data-theme="light"] .sv-banner:has(> img)::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.5), transparent 40%); }
 }
+/* A note beside the dialog's buttons sits on their middle line, not at the top; the button stays at the right */
+.details-links:has(> small) { align-items: center; }
+.details-links > small + button { margin-left: auto; }

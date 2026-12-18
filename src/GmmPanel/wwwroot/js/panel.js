@@ -1220,6 +1220,8 @@
         var opener = event.target.closest && event.target.closest("[data-dlg]");
         if (opener) {
             var target = document.getElementById(opener.dataset.dlg);
+            // A pop-up inside a hidden tab (the banner's pencil opens one from the Profile tab) can't draw there: it moves to the page first
+            if (target && target.showModal && target.closest(".pane") && !target.closest(".pane").offsetParent) document.body.appendChild(target);
             if (target && target.showModal) target.showModal();
             return;
         }
