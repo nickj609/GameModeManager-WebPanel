@@ -3340,3 +3340,11 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 }
 /* Wide, a player for staff: who they are keeps its width; the numbers give way first (they're only as wide as they need) */
 @media (min-width: 1400px) { .me-head.player-head > .profile-head { flex: 0 0 auto; max-width: 360px; } .me-head.player-head > .player-stats { flex: 0 1 auto; } }
+/* Phones, every profile header: a little smaller (picture 80, name 28, flag 24), so a name and its flag keep room at the right */
+@media (max-width: 640px) {
+	.me-head > .profile-head { gap: 16px; }
+	.me-head > .profile-head > .avatar.huge { width: 80px; height: 80px; }
+	.me-head > .profile-head > .avatar.huge.letter { font-size: 34px; }
+	.me-head > .profile-head h1 { font-size: 28px; }
+	.me-head > .profile-head h1 img.flag { width: 24px; height: 18px; margin-left: 8px; vertical-align: 2px; }
+}
