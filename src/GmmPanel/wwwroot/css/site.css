@@ -2541,12 +2541,12 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .staff .profile-head { flex-wrap: nowrap; align-items: flex-start; gap: 16px; }
 .staff .profile-who { min-width: 0; }
 @media (min-width: 1000px) {
-	.staff .me-head { flex-wrap: nowrap; gap: 24px; }
+	.staff .me-head:not(.player-head) { flex-wrap: nowrap; gap: 24px; }
 	.staff .me-head .profile-head { flex: 1; min-width: 0; }
 	.staff .player-act { flex: 0 0 325px; }
 	.staff .player-act { gap: 8px; }   /* "Act" right over what it heads, as a field label over its field */
 	.player-act > .note { margin: 0; }
-	.staff .me-tiles { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 16px 0; }
+	.staff .me-tiles { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 0; }
 	.staff .me-tiles .stat-tile { padding: 8px 12px; }
 	.staff .me-tiles .stat-tile b { font-size: 18px; white-space: nowrap; }
 }
@@ -3120,7 +3120,6 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .facts .fact-link:hover { text-decoration: underline; }
 .pane > .missions-part:first-child { margin-top: 0; }   /* My profile: the first section level with the side tabs */
 .me-head + .me-tiles { margin: 16px 0 32px; }   /* My profile: the numbers with the header, apart from the tabs below */
-.me-tiles + .me-body { padding-top: 16px; border-top: 1px solid var(--line); }   /* A player, for staff: the line above the sections, as under My profile's header */
 .me-head + .missions-part { margin-top: 24px; }   /* Public profile: Missions closer to the header */
 @media (min-width: 861px) { .manage > .rail { align-self: stretch; } }   /* The side tabs' divider runs the page's full height, as on the admin pages */
 .mz-state > span { font-weight: 600; }   /* MatchZy: the state under the title, coloured by what it means */
@@ -3302,4 +3301,25 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 @media (min-width: 1000px) {
 	.staff .case-top > .case-head { flex: 1 1 0; }
 	.staff .case-top > .case-answer { flex: 1 1 0; min-width: 320px; max-width: 520px; }
+}
+
+/* A player, for staff: who they are | their numbers | Act, in one row as on the public profile, with the line under it as My profile.
+   After My profile's header rules, which this header also meets (it is followed by the sections). 32 px each side of a line */
+.me-head.player-head:has(+ .me-body) { display: flex; }
+.me-head.player-head > .player-stats { align-self: flex-start; min-width: 0; }
+.me-head.player-head > .player-stats .note { margin: 8px 0 0; }
+@media (min-width: 861px) {
+	.me-head.player-head:has(+ .me-body) { flex-wrap: wrap; column-gap: 32px; row-gap: 16px; }
+	.me-head.player-head > .profile-head { flex: 0 1 auto; max-width: none; }
+	.me-head.player-head > .player-stats { flex: 0 0 auto; padding-left: 32px; border-left: 1px solid var(--line-soft); }   /* As wide as its numbers */
+	.staff .me-head.player-head .stat-tiles.me-tiles { grid-template-columns: repeat(3, max-content); gap: 16px 32px; }
+	/* Act under them, the full width, behind a line: beside the numbers its form (300 px) has no room until the page is wide */
+	.me-head.player-head > .player-act { flex: 0 0 100%; align-self: flex-start; min-width: 0; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line-soft); }
+}
+@media (min-width: 1400px) {
+	.me-head.player-head:has(+ .me-body) { flex-wrap: nowrap; }
+	.me-head.player-head > .player-act { flex: 1 1 300px; padding: 0 0 0 32px; border-top: 0; border-left: 1px solid var(--line-soft); }   /* Room beside the numbers */
+}
+@media (max-width: 860px) {
+	.me-head.player-head > .player-stats { flex: 0 0 100%; padding-top: 16px; border-top: 1px solid var(--line-soft); }   /* Phones: under who they are, full width */
 }

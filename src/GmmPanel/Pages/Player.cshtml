@@ -22,7 +22,7 @@
 @* Everything about one player for staff, laid out like My profile: who they are with what to do beside it (Act), the
    numbers, then one tab at a time: staff notes, their CS2-SimpleAdmin record, appeals and reports, recent chat *@
 <div class="eyebrow crumbs"><a href="/moderate#seen">&lsaquo; @T("Player history")</a></div>
-<div class="me-head">
+<div class="me-head player-head">
     <div class="profile-head">
         @if (Model.Avatar != null) { <img class="avatar huge" src="@Model.Avatar" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
         else { <span class="avatar huge letter">@((r?.Name ?? Model.SteamName ?? "?")[..1].ToUpperInvariant())</span> }
@@ -45,6 +45,19 @@
                 @if (Model.FeatureOn("profiles")) { <a class="copy-id shown" href="/u/@Model.SteamId" title="@T("Public profile")" aria-label="@T("Public profile")"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></a> }
             </div>
         </div>
+    </div>
+    @* Beside who they are, as on the public profile: the numbers belong to the player, apart from the sections below *@
+    <div class="me-settings profile-stats player-stats">
+    @* The numbers at a glance; a sanction in force gets the red stripe, an open report or appeal the heads-up one *@
+    <div class="stat-tiles me-tiles">
+        <div class="stat-tile"><small>@T("Played")</small><b>@Format.Hours(Model.Played)</b>@if (r != null) { <span class="tile-note" title="@Format.Time(r.FirstSeen)">@F("First seen {0}", Format.Day(DateOnly.FromDateTime(r.FirstSeen.ToLocalTime().DateTime)))</span> }</div>
+        <div class="stat-tile"><small>@T("This week")</small><b>@Format.Hours(Model.PlayedThisWeek)</b><span class="tile-note">@T("Since Monday")</span></div>
+        @if (Model.Sanctions.Any(s => s.Label == "Bans")) { <div class="stat-tile @(bans > 0 ? "bad" : "")"><small>@T("Active bans")</small><b>@bans</b></div> }
+        @if (Model.Sanctions.Any(s => s.Label == "Mutes & gags")) { <div class="stat-tile @(mutes > 0 ? "bad" : "")"><small>@T("Active mutes")</small><b>@mutes</b></div> }
+        @if (Model.Sanctions.Any(s => s.Label == "Warnings")) { <div class="stat-tile @(warns > 0 ? "caution" : "")"><small>@T("Warnings")</small><b>@warns</b></div> }
+        <div class="stat-tile @(open > 0 ? "warn" : "")"><small>@T("Open tickets")</small><b>@open</b></div>
+    </div>
+        @if (r == null) { <p class="note">@T("The panel hasn't seen this SteamID on a server since it started keeping history.")</p> }
     </div>
     @* What to do: CS2-SimpleAdmin's actions (through @Model.Server, its database is shared) and Kick and Message where they are *@
     @if (Model.Acts.Count > 0 || Model.CanKick || Model.CanMessage)
@@ -76,21 +89,6 @@
             <p class="note">@(Model.Server == null ? T("Actions need a connected server.") : F("Actions return when {0} is online.", Model.Server))</p>
         </div>
     }
-</div>
-
-@if (r == null)
-{
-    <p class="note">@T("The panel hasn't seen this SteamID on a server since it started keeping history.")</p>
-}
-
-@* The numbers at a glance; a sanction in force gets the red stripe, an open report or appeal the heads-up one *@
-<div class="stat-tiles me-tiles">
-    <div class="stat-tile"><small>@T("Played")</small><b>@Format.Hours(Model.Played)</b>@if (r != null) { <span class="tile-note" title="@Format.Time(r.FirstSeen)">@F("First seen {0}", Format.Day(DateOnly.FromDateTime(r.FirstSeen.ToLocalTime().DateTime)))</span> }</div>
-    <div class="stat-tile"><small>@T("This week")</small><b>@Format.Hours(Model.PlayedThisWeek)</b><span class="tile-note">@T("Since Monday")</span></div>
-    @if (Model.Sanctions.Any(s => s.Label == "Bans")) { <div class="stat-tile @(bans > 0 ? "bad" : "")"><small>@T("Active bans")</small><b>@bans</b></div> }
-    @if (Model.Sanctions.Any(s => s.Label == "Mutes & gags")) { <div class="stat-tile @(mutes > 0 ? "bad" : "")"><small>@T("Active mutes")</small><b>@mutes</b></div> }
-    @if (Model.Sanctions.Any(s => s.Label == "Warnings")) { <div class="stat-tile @(warns > 0 ? "caution" : "")"><small>@T("Warnings")</small><b>@warns</b></div> }
-    <div class="stat-tile @(open > 0 ? "warn" : "")"><small>@T("Open tickets")</small><b>@open</b></div>
 </div>
 
 <div class="tab-body me-body" data-tabkey="gmm.tab.player">
