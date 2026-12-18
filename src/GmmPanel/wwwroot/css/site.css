@@ -1283,7 +1283,7 @@ svg.graph .area { fill: color-mix(in srgb, var(--accent) 18%, transparent); stro
 .chat-line:hover { background: var(--row-on); }
 .chat-time { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .chat-text { min-width: 0; color: var(--text); overflow-wrap: anywhere; }
-.chat-team { margin-right: 8px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.chat-team { margin-right: 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
 .chat-team.team-ct { color: var(--team-ct); }
 .chat-team.team-t { color: var(--team-t); }
 .chat-server { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); font-size: 13px; }
