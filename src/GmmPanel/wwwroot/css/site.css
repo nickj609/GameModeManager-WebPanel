@@ -3504,9 +3504,8 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	.sv-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 16px; }
 	.sv ~ .info-lists > section, .sv ~ .info-graphs > section, .sv ~ .countries { padding: 12px; }
 }
-/* No picture: the accent banner ends in a clean edge (as Discord's and X's do), not a glow fading into the page, so the
-   picture over it and the cards under it have something to stand on */
-.pp-banner:not(:has(img)), .sv-banner:not(:has(img)) {
-	background: radial-gradient(circle at 80% -20%, color-mix(in srgb, var(--accent) 85%, #fff 0%), transparent 60%), linear-gradient(120deg, color-mix(in srgb, var(--accent) 55%, var(--page-panel)), color-mix(in srgb, var(--accent) 30%, var(--page-panel)));
-	box-shadow: inset 0 -1px rgb(var(--ink) / 0.1); }
-.pp-banner:not(:has(img))::after, .sv-banner:not(:has(img))::after { display: none; }
+/* No picture: the accent glow fades to the page as on phones; on wide screens it's done fading behind the name, so the cards
+   under it start on the plain page rather than meeting the glow (the rank card's own purple then stands apart) */
+@media (min-width: 641px) {
+	.pp-banner:not(:has(img))::after, .sv-banner:not(:has(img))::after { background: linear-gradient(to bottom, transparent 15%, var(--page-panel) 70%); }
+}
