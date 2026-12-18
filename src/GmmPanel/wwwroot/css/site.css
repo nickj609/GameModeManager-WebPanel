@@ -2884,7 +2884,6 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 .profile-facts .ind { align-items: baseline; }   /* Its baseline from the word, not the dot, so the facts sit level with it */
 .profile-facts .ind::before { align-self: center; }
 .profile-facts span > a { margin-left: 2px; }   /* The font's space is under 3px: a touch more before the server name */
-.profile-facts .ind.off::before { background: var(--bad); }   /* Offline in red on the player pages (elsewhere off stays grey) */
 
 .stat-tile .tile-note { font-size: 13px; color: var(--muted); }   /* A plain line under a tile's number (Points: what's left to the next rank) */
 

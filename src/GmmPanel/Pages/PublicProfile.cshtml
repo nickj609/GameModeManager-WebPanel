@@ -38,7 +38,7 @@
                     @if (where)
                     {
                         @if (Model.Online != null) { <span class="ind ok">@T("Online")</span> }
-                        else { <span class="ind off">@T("Offline")</span><span>@F("Last online {0}", Format.Ago(r!.LastSeen))</span> }
+                        else { <span class="ind off">@F("Last online {0}", Format.Ago(r!.LastSeen))</span> }
                     }
                 </div>
             }

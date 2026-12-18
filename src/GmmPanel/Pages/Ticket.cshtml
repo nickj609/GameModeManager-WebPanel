@@ -28,7 +28,7 @@
         {
             <div class="profile-facts">
                 @if (Model.TargetOnline is { } now) { <span class="ind ok">@T("Online")</span><span>@T("Playing on") <a href="/server/@Uri.EscapeDataString(now.Server)">@Label(now.Server)</a></span> }
-                else { <span class="ind off">@T("Offline")</span><span>@F("Last online {0}", Format.Ago(Model.TargetLastSeen))</span> }
+                else { <span class="ind off">@F("Last online {0}", Format.Ago(Model.TargetLastSeen))</span> }
             </div>
         }
         @* Where and why, under the name while it's open; once answered they're with the answer on the right *@
