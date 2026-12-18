@@ -1276,8 +1276,8 @@ svg.graph .area { fill: color-mix(in srgb, var(--accent) 18%, transparent); stro
 .chat-day { display: flex; align-items: center; gap: 12px; margin: 16px 0 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
 .chat-day::after { content: ""; flex: 1; border-top: 1px solid var(--line-soft); }
 .chat-list > .chat-day:first-child { margin-top: 0; }
-/* Columns as wide as their longest entry (the server's up to 160px), the same 16px between each: every line a row of the list's grid */
-.chat-list { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); column-gap: 16px; }
+/* Columns as wide as their longest entry (the server's up to 160px), the same 32px between each: every line a row of the list's grid */
+.chat-list { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); column-gap: 32px; }
 .chat-list > .chat-day { grid-column: 1 / -1; }
 .chat-line { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: baseline; padding: 4px 8px; margin: 0 -8px; border-radius: 4px; font-size: 15px; line-height: 1.45; }
 .chat-line:hover { background: var(--row-on); }
