@@ -90,7 +90,7 @@ else if (data.Rows.Count == 0)
 else
 {
     <div class="table-wrap scroll">
-        <table class="data fit-cols cols-@columns.Count @(rowActions.Count > 0 && !tickets ? "with-acts" : "")@phoneHide">
+        <table class="data fit-cols cols-@columns.Count @(list?.Id == "chat" ? "list-chat" : null) @(rowActions.Count > 0 && !tickets ? "with-acts" : "")@phoneHide">
             <thead><tr>
                 @foreach (DataColumn column in columns)
                 {
@@ -119,6 +119,7 @@ else
                     {
                         string? value = row.GetValueOrDefault(column.Key);
                         if (tickets && column.Key == "text") { string? comments = row.GetValueOrDefault("comments"); <td class="ticket-cell one col-long" title="@value">@if (row.GetValueOrDefault("repeat") is { Length: > 0 } repeat) {<span class="ticket-repeat" title="@F("{0} open reports on them", repeat)">×@repeat</span>}@if (comments is { Length: > 0 } && comments != "0") {<span class="ticket-count" title="@F("{0} comments", comments)"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>@comments</span>}<a href="/tickets/@row.GetValueOrDefault("id")">@value</a></td> continue; }
+                        if (list?.Id == "chat" && column.Key == "text") { string side = (row.GetValueOrDefault("team") ?? "").ToUpperInvariant() switch { "CT" => "ct", "T" => "t", _ => "spec" }; <td class="one col-long col-wide">@if (row.GetValueOrDefault("teamonly") == "yes") { <span class="chat-team team-@side">(@(side switch { "ct" => T("Counter-Terrorist"), "t" => T("Terrorist"), _ => T("Spectator") }))</span> }@value</td> continue; }
                         if (fold && column.Key == "name") { ViewData["Country"] = row.GetValueOrDefault("country"); <td><partial name="_Player" model="@((value, row.GetValueOrDefault(steamKey)))" /></td> ViewData.Remove("Country"); continue; }
                         switch (column.Kind)
                         {

@@ -181,7 +181,7 @@ public sealed class PanelLists
         var (rows, total) = _history.Chat(null, History.IsSteamId(search) ? search : null, History.IsSteamId(search) ? "" : search, page, PageSize, allow, since);
         return new DataPage
         {
-            Columns = new() { Col("at", "When", "time"), Col("server", "Server"), Col("name", "Player"), Col("steamid", "SteamID", "steamid"), Col("text", "Said") },
+            Columns = new() { Col("at", "When", "time"), Col("server", "Server"), Col("name", "Player"), Col("steamid", "SteamID", "steamid"), Col("text", "Message") },
             Rows = rows.Select(l => new Dictionary<string, string?>
             {
                 ["at"] = Format.Time(l.At),
@@ -189,7 +189,9 @@ public sealed class PanelLists
                 ["server"] = l.Server,
                 ["name"] = l.Name,
                 ["steamid"] = l.SteamId,
-                ["text"] = (l.TeamOnly ? $"({l.Team}) " : "") + l.Text
+                ["text"] = l.Text,
+                ["team"] = l.Team,                     // Not columns: team chat's "(Counter-Terrorist)" before the words (_DataTable)
+                ["teamonly"] = l.TeamOnly ? "yes" : ""
             }).ToList(),
             Page = page,
             PageSize = PageSize,

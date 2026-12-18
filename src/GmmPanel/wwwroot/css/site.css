@@ -1678,7 +1678,7 @@ body.widget-body { margin: 0; padding: 8px; background: transparent; min-height:
 .data.board td.one { max-width: none; }   /* A board's columns are fixed already: the cell fills its column, so a row's tint or hover has no gap */
 .data td.ticket-cell.one { max-width: 360px; }
 .ticket-count { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; color: var(--muted); font-size: 12px; vertical-align: -1px; }
-.ticket-count .ic { width: 14px; height: 14px; }
+.ticket-count .ic { width: 14px; height: 14px; color: inherit; }   /* Grey as its number: it isn't a link */
 .ticket-count.after { margin: 0 0 0 8px; }   /* After a name (a player's tickets), as the Reports list shows it before the words */
 /* Statuses in a list: the dot keeps its colour, handled ones (unbanned, expired, answered) go grey */
 .data .ind { font-weight: 500; }
@@ -2287,6 +2287,11 @@ input[type="file"]:hover::file-selector-button { background: var(--button-hover)
 .data.fit-cols td.one { max-width: 200px; }
 .data.fit-cols td.one.col-long { max-width: clamp(120px, 16vw, 320px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .data.fit-cols td.one.col-wide { max-width: clamp(120px, 22vw, 420px); }   /* A message or flags: few columns beside it */
+/* The chat log: when, where and who only as wide as they need, the words take the rest, whole and in the text colour, with team chat's
+   "(Counter-Terrorist)" in the game's colours as on a player's Recent chat */
+.data.fit-cols.list-chat td:not(.col-wide) { white-space: nowrap; }
+.data.fit-cols.list-chat td.one.col-wide { max-width: none; white-space: normal; overflow-wrap: anywhere; color: var(--text); font-size: 15px; }
+@media (min-width: 1241px) { @supports (grid-template-columns: subgrid) { .data.fit-cols.list-chat { grid-template-columns: repeat(3, max-content) minmax(0, 1fr); } .data.fit-cols.list-chat.with-acts { grid-template-columns: repeat(3, max-content) minmax(0, 1fr) max-content; } } }
 .fit-cols th.col-acts { width: 1%; }
 /* Wide windows: every column gets the same share of the spare room, so the gaps are even (a plain table gives the widest
    column the most). Below that it stays a table: there's no spare room, and pinned buttons need one */
