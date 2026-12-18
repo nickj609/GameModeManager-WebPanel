@@ -587,8 +587,8 @@ select, input[type="text"], input[type="url"], textarea, .con-form input, .skin-
 
 /* Events and audit */
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
-th { text-align: left; font-size: 12px; color: var(--accent-text); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); }
-td { padding: 8px 10px; border-bottom: 1px solid var(--line-soft); vertical-align: top; overflow-wrap: break-word; }
+th { text-align: left; font-size: 12px; color: var(--accent-text); font-weight: 600; padding: 8px 12px; border-bottom: 1px solid var(--line); }   /* Every table: 8px above and below, 12px at the sides (the 4px grid) */
+td { padding: 8px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: top; overflow-wrap: break-word; }
 td.time { color: var(--muted); white-space: nowrap; }
 .table-wrap { overflow-x: auto; }
 
@@ -2140,7 +2140,7 @@ h1 img.flag { width: 30px; height: 22px; margin-left: 12px; vertical-align: 3px;
 .details-links #details-close { margin-left: auto; }
 .details-links [hidden] { display: none; }
 /* A leaderboard's place: only as wide as its numbers (1 or 1,000), so the player sits right beside it */
-.data th.place-col, .data td.place-col { width: 1%; white-space: nowrap; padding-right: 6px; text-align: right; color: var(--muted); }
+.data th.place-col, .data td.place-col { width: 1%; white-space: nowrap; padding-right: 4px; text-align: right; color: var(--muted); }
 /* Big screens: no enlarging the page by itself (that made it outgrow the header and squeezed big text into a narrow
    column). The page widens to 1600 px; the header and footer run the full width, their contents at its edges. Text size is
    left to the system and browser (no zoom of our own on wide screens: it skewed heights and overrode the user's choice). */
@@ -3582,3 +3582,6 @@ button.id-copy:not(#_):hover, button.id-copy:not(#_):focus-visible { background:
 :is(.pp-card .mission, .sv ~ .info-lists .live-row, .sv ~ .info-lists .map-log-row):not(#_) { border-radius: 6px; }
 :is(.pp-avatar, .me-banner + .me-head .avatar.huge):not(#_) { border-radius: 12px; }
 :is(.player-head > .profile-head, .case-head):not(#_) > .avatar.huge { border-radius: 12px; }
+/* Numbers line up on the right, under a right-aligned heading; a sortable one keeps its arrow on the left so the word stays over the digits */
+.data :is(th.col-number, td.number) { text-align: right; }
+.data th.col-number .th-sort { flex-direction: row-reverse; }
