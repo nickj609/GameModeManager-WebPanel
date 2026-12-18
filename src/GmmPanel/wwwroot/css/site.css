@@ -3572,4 +3572,14 @@ button.look-card:not(#_) { box-shadow: none; }   /* One 1 px line like the other
 .look-text > small { color: var(--muted); font-size: 12px; }
 .look-text > b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .look-card > .button { margin-right: 12px; pointer-events: none; }
-@media (max-width: 480px) { .look-cards { gap: 8px; } .look-card > .button { display: none; } .look-text { padding: 8px 10px; } }   /* Phones: still side by side, the whole card the button */
+/* Phones: one row each, as the Privacy rows under them (and as Discord's app lists them): a small picture, the name and choice,
+   then Change; the whole row opens the picker */
+@media (max-width: 640px) {
+	.look-cards { grid-template-columns: minmax(0, 1fr); gap: 0; }
+	button.look-card:not(#_) { grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; padding: 12px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+	button.look-card:not(#_):first-child { border-top: 0; padding-top: 0; }
+	.look-thumb { grid-column: auto; border-radius: var(--radius); }
+	.look-text { padding: 0; }
+	.look-card > .button { margin-right: 0; }
+	.look-cards + .profile-group { margin-top: 16px; }
+}
