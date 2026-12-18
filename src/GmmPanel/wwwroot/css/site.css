@@ -2082,10 +2082,8 @@ img.foot-logo { height: 22px; max-width: 160px; object-fit: contain; display: bl
    the box is the same whichever of them show */
 .details-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 4px 12px; position: relative; }
 .details-head > .details-name { grid-column: 1; }
-.details-head > .details-id { grid-column: 1; }
 .details-go { grid-column: 2; grid-row: 1; align-self: center; display: inline-flex; align-items: center; margin-right: -7px; }   /* Level with the name; -7 px: the last icon's edge 20 px in, as the picture on the left */
 .details-go > .copy-id[hidden], .details-go:not(:has(> :not([hidden]))) { display: none; }   /* A hidden icon takes no room, so the rest move into the corner */
-.details-id { display: inline-flex; align-items: center; }   /* The SteamID and its copy button */
 .details-head small { color: var(--muted); font-size: 13px; font-weight: 500; }
 .details-list .ind { margin: 0; font-size: 16px; line-height: 24px; vertical-align: top; }
 /* Where players come from: the world map (wwwroot/img/world.svg through <use>), each country shaded by its share, then the
@@ -2503,8 +2501,6 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .server-what small { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .server-state { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
 /* The dot before the name says whether it's up */
-:is(.info-banner, .sv-who) h1 .ind { gap: 16px; font: inherit; color: inherit; white-space: normal; }   /* A server's name as the page title: the dot sized to it, 16px from the name */
-:is(.info-banner, .sv-who) h1 .ind::before { width: 12px; height: 12px; }
 /* The map (and mode) now is bold, the next one is not */
 .map-now, .map-next { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .map-now { color: var(--text); font-weight: 600; }
@@ -2977,16 +2973,13 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 .details-name .avatar { width: 32px; height: 32px; border-radius: 6px; font-size: 15px; }
 .details-name .avatar[hidden] { display: none; }
 .details-name[href]:hover { text-decoration: underline; }
-.details-id { gap: 2px; }
-:is(.details-id, .details-go) .copy-id { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-left: 0; border-radius: 4px; }   /* Links (Steam, Leetify) centred as the copy button is; bigger here, the pop-up's only links to them */
-:is(.details-id, .details-go) .copy-id .ic { width: 18px; height: 18px; }
-.details-id #details-copy { width: 24px; height: 24px; margin-right: 4px; }   /* Copy belongs with the SteamID: its usual size, as everywhere else */
-.details-id #details-copy .ic { width: 14px; height: 14px; }
-:is(.details-id, .details-go) .copy-id:hover { background: none !important; }   /* Hover changes the icon's colour only: no box around it */
+.details-go .copy-id { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-left: 0; border-radius: 4px; }   /* Links (Steam, Leetify) centred as the copy button is; bigger here, the pop-up's only links to them */
+.details-go .copy-id .ic { width: 18px; height: 18px; }
+.details-go .copy-id:hover { background: none !important; }   /* Hover changes the icon's colour only: no box around it */
 /* Steam and Leetify: links, a muted accent (part accent, part grey) that turns full on hover; copy stays grey. The footer's
    icons are plain grey that brightens on hover */
-:is(.details-id, .details-go) a.copy-id { color: color-mix(in srgb, var(--accent-text) 55%, var(--muted)); }
-:is(.details-id, .details-go) a.copy-id:hover { color: var(--accent-text); }
+.details-go a.copy-id { color: color-mix(in srgb, var(--accent-text) 55%, var(--muted)); }
+.details-go a.copy-id:hover { color: var(--accent-text); }
 .details-acts[hidden] { display: none; }
 .details-acts form { margin: 0; }
 @media (max-width: 640px) {
@@ -3584,3 +3577,8 @@ a.admin-name:hover { text-decoration: underline; }
 /* Server admins and groups: Details at every width, since their flags are cut short in the table */
 .data.details-wide td.acts .acts-details { display: inline-flex; vertical-align: middle; }
 @media (min-width: 641px) { .data.details-wide td.acts .acts-menu:has(form) { display: inline-block; margin-left: 4px; vertical-align: middle; } }   /* Beside Details, not under it (phones keep Details alone) */
+/* Under a server's name: Online or Offline, then its in-game name when that isn't just the name again */
+:is(.sv-host, .info-host):not(#_) { display: flex; align-items: center; gap: 12px; min-width: 0; }
+:is(.sv-host, .info-host) .ind { flex: none; font-size: 14px; }
+:is(.sv-host, .info-host) .host-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) { .details-go .copy-id:not(#_) { width: 26px; } .details-go:not(#_) { margin-right: -4px; } }   /* Phones: the icons closer together, so the name keeps its room */

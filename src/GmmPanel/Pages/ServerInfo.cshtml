@@ -68,8 +68,10 @@
     <div class="sv-banner" data-map="@(s?.Map.Name ?? "")">@if (mapBanner && s != null && Model.BannerFor(s.Map.Name) is string banner) { <img src="@banner" alt=""> }</div>
     <div class="sv-hero">
         <div class="sv-who">
-            <h1><span class="ind @(view.Online ? "ok" : "bad")" title="@T(view.Online ? "Online" : "Offline")">@Label(view.Name)</span></h1>
-            @if (s?.Server?.Hostname is { Length: > 0 } host) { <div class="sv-host">@host</div> }
+            @* The name, then whether it's up and its in-game name, unless that only repeats the name ("Example | Retakes") *@
+            @{ string? host = s?.Server?.Hostname is { Length: > 0 } inGame && !inGame.Contains(Label(view.Name), StringComparison.OrdinalIgnoreCase) ? inGame : null; }
+            <h1 title="@s?.Server?.Hostname">@Label(view.Name)</h1>
+            <div class="sv-host"><span class="ind @(view.Online ? "ok" : "bad")">@T(view.Online ? "Online" : "Offline")</span>@if (host != null) { <span class="host-name">@host</span> }</div>
             @if (s != null) { <div class="sv-map"><svg class="ic" aria-hidden="true"><use href="#i-random"/></svg>@s.Map.Label</div> }
         </div>
         <div class="sv-acts">

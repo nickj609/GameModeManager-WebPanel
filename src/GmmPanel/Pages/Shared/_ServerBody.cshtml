@@ -47,10 +47,11 @@
         <div class="spot-banner info-banner">
             <partial name="_MapSquare" model="@((MapArt.UrlFor(s.Map.Name), s.Map.Label))" />
             <div class="spot-title">
-                <h1><span class="ind @(view.Online ? "ok" : "bad")" title="@T(view.Online ? "Online" : "Offline")">@Label(view.Name)</span></h1>
-                @if (s.Server?.Hostname is { Length: > 0 } host) { <div class="info-host">@host</div> }
+                @* The name, then whether it's up and its in-game name, unless that only repeats the name, as on the server page *@
+                @{ string? host = s.Server?.Hostname is { Length: > 0 } inGame && !inGame.Contains(Label(view.Name), StringComparison.OrdinalIgnoreCase) ? inGame : null; }
+                <h1 title="@s.Server?.Hostname">@Label(view.Name)</h1>
+                <div class="info-host"><span class="ind @(view.Online ? "ok" : "bad")">@T(view.Online ? "Online" : "Offline")</span>@if (host != null) { <span class="host-name">@host</span> }</div>
                 <div class="facts">
-                    @if (!view.Online) { <span>@T("Offline")</span> }
                     @* The mode only when the server isn't named after it *@
                     @if (s.Mode.Label != Label(view.Name)) { <span class="map-now" title="@T("Mode")"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>@s.Mode.Label</span> }
                     <partial name="_MapNow" model="s" />

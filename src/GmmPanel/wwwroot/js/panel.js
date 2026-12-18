@@ -1155,7 +1155,6 @@
         var steam = document.getElementById("details-steam");
         var leetify = document.getElementById("details-leetify");
         var staffView = document.getElementById("details-staff");
-        var sub = document.getElementById("details-sub");
         document.addEventListener("click", function (event) {
             var button = event.target.closest && event.target.closest("[data-details]");
             if (!button) return;
@@ -1170,10 +1169,9 @@
                 letter.hidden = !!record.avatar;
                 letter.textContent = (record.title || "?").charAt(0).toUpperCase();
             }
-            sub.textContent = record.steamid || "";
-            // The copy button beside it copies that SteamID (the copy icons' own handler, above)
+            // The copy icon copies their SteamID (the copy icons' own handler, above), and shows it on hover
             var copy = document.getElementById("details-copy");
-            if (copy) { copy.setAttribute("data-copy-text", record.steamid || ""); copy.hidden = !record.steamid; }
+            if (copy) { copy.setAttribute("data-copy-text", record.steamid || ""); copy.title = copy.getAttribute("aria-label") + " · " + (record.steamid || ""); copy.hidden = !record.steamid; }
             list.textContent = "";
             (record.rows || []).forEach(function (pair) {
                 if (!pair[1]) return;
