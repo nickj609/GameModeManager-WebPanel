@@ -2503,8 +2503,8 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .server-what small { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .server-state { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
 /* The dot before the name says whether it's up */
-.info-banner h1 .ind { gap: 12px; font: inherit; color: inherit; white-space: normal; }
-.info-banner h1 .ind::before { width: 10px; height: 10px; }
+:is(.info-banner, .sv-who) h1 .ind { gap: 16px; font: inherit; color: inherit; white-space: normal; }   /* A server's name as the page title: the dot sized to it, 16px from the name */
+:is(.info-banner, .sv-who) h1 .ind::before { width: 12px; height: 12px; }
 /* The map (and mode) now is bold, the next one is not */
 .map-now, .map-next { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .map-now { color: var(--text); font-weight: 600; }
