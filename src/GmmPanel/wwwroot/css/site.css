@@ -2097,7 +2097,13 @@ img.foot-logo { height: 22px; max-width: 160px; object-fit: contain; display: bl
 /* The record pop-up (Bans: Details): one line per field, then the links and a red Close */
 .details-dlg { width: 540px; }
 .details-links .button { font-size: 13px; }
-.details-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+/* Who on the left (name, then the SteamID under it); Steam, Leetify and Admin view in the top-right corner, so the space round
+   the box is the same whichever of them show */
+.details-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 4px 12px; position: relative; }
+.details-head > .details-name { grid-column: 1; }
+.details-head > .details-id { grid-column: 1; }
+.details-go { grid-column: 2; grid-row: 1; align-self: center; display: inline-flex; align-items: center; margin-right: -7px; }   /* Level with the name; -7 px: the last icon's edge 20 px in, as the picture on the left */
+.details-go > .copy-id[hidden], .details-go:not(:has(> :not([hidden]))) { display: none; }   /* A hidden icon takes no room, so the rest move into the corner */
 .details-id { display: inline-flex; align-items: center; }   /* The SteamID and its copy button */
 .details-head small { color: var(--muted); font-size: 13px; font-weight: 500; }
 .details-list .ind { margin: 0; font-size: 16px; line-height: 24px; vertical-align: top; }
@@ -3016,15 +3022,15 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 .details-name .avatar[hidden] { display: none; }
 .details-name[href]:hover { text-decoration: underline; }
 .details-id { gap: 2px; }
-.details-id .copy-id { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-left: 0; border-radius: 4px; }   /* Links (Steam, Leetify) centred as the copy button is; bigger here, the pop-up's only links to them */
-.details-id .copy-id .ic { width: 18px; height: 18px; }
+:is(.details-id, .details-go) .copy-id { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-left: 0; border-radius: 4px; }   /* Links (Steam, Leetify) centred as the copy button is; bigger here, the pop-up's only links to them */
+:is(.details-id, .details-go) .copy-id .ic { width: 18px; height: 18px; }
 .details-id #details-copy { width: 24px; height: 24px; margin-right: 4px; }   /* Copy belongs with the SteamID: its usual size, as everywhere else */
 .details-id #details-copy .ic { width: 14px; height: 14px; }
-.details-id .copy-id:hover { background: none !important; }   /* Hover changes the icon's colour only: no box around it */
+:is(.details-id, .details-go) .copy-id:hover { background: none !important; }   /* Hover changes the icon's colour only: no box around it */
 /* Steam and Leetify: links, a muted accent (part accent, part grey) that turns full on hover; copy stays grey. The footer's
    icons are plain grey that brightens on hover */
-.details-id a.copy-id { color: color-mix(in srgb, var(--accent-text) 55%, var(--muted)); }
-.details-id a.copy-id:hover { color: var(--accent-text); }
+:is(.details-id, .details-go) a.copy-id { color: color-mix(in srgb, var(--accent-text) 55%, var(--muted)); }
+:is(.details-id, .details-go) a.copy-id:hover { color: var(--accent-text); }
 .details-acts[hidden] { display: none; }
 .details-acts form { margin: 0; }
 @media (max-width: 640px) {
@@ -3197,13 +3203,6 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	body :is(button, a.button).small:not(#_) { min-height: 28px; position: relative; }
 	body :is(button, a.button).small:not(#_)::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 40px; transform: translateY(-50%); }
 }
-/* Phones, a record's popup: Steam and Leetify pinned top right, level with the name; the SteamID and its copy button stay under it */
-@media (max-width: 640px) {
-	.details-head { position: relative; padding-right: 96px; }
-	.details-head #details-steam, .details-head #details-leetify { position: absolute; top: 10px; }
-	.details-head #details-steam { right: 48px; }   /* About 12 px between the two icons */
-	.details-head #details-leetify { right: 20px; }
-}
 @media (max-width: 860px) { .manage:has(> .rail > .rail-pick) .pane > .pane-head + .note { margin-top: -8px; } }   /* Phones: a pane's one-line note sits under the section picker as it does under the title */
 @media (max-width: 860px) { .staff-pick:has(.title-pick:not([hidden])) ~ * .pane > .pane-head:has(+ .note) { margin-bottom: 0; } }   /* Phones, Admin: the note right under This server, as under a title */
 /* Phones, My profile: the settings as a list, one per row (name left, value and button right), no lines between: the lines above and below the list are enough */
@@ -3275,13 +3274,6 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .role-tag.power-tag { background: color-mix(in srgb, #e0484a 28%, transparent); color: #ff9c9a; }
 :root[data-theme="light"] .role-tag.power-tag { color: #8f1c16; }   /* As the Admin tag */
 .role-tag.warn-tag { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--warn-text); }
-/* Phones, the player pop-up for staff: Admin view joins Steam and Leetify in the top-right corner */
-@media (max-width: 640px) {
-	.details-head:has(#details-staff:not([hidden])) { padding-right: 124px; }
-	.details-head #details-staff { position: absolute; top: 10px; right: 20px; }
-	.details-head:has(#details-staff:not([hidden])) #details-leetify { right: 48px; }
-	.details-head:has(#details-staff:not([hidden])) #details-steam { right: 76px; }
-}
 /* Phones: a small button placed in a corner (Copy on a code box) keeps its place; the bigger tap area above made it relative */
 @media (max-width: 640px), (pointer: coarse) { body .snippet button.small:not(#_):not(#__) { position: absolute; } }
 /* Pop-ups taller than the screen: the header and the buttons stay, the middle scrolls (a short phone, or the address bar showing) */
