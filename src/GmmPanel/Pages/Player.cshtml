@@ -34,6 +34,7 @@
             <div class="profile-facts">
                 @if (Model.Online is { } on) { <span class="ind ok">@T("Online")</span><span>@T("Playing on") <a href="/server/@Uri.EscapeDataString(on.Server)">@GmmPanel.Data.ServerNames.Label(on.Server)</a></span> }
                 else if (r != null) { <span class="ind off">@F("Last online {0}", Format.Ago(r.LastSeen))</span> }
+                else { <span class="ind off" title="@T("The panel hasn't seen this SteamID on a server since it started keeping history.")">@T("Not seen yet")</span> }   @* Where Online would be, so the header always says where they are *@
             </div>
             @* The SteamID and their Discord username on their own lines, each with a copy button *@
             <div class="profile-id"><span class="mono" title="@T("SteamID64")">@Model.SteamId</span><button type="button" class="copy-id shown" data-copy-text="@Model.SteamId" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
@@ -57,7 +58,6 @@
         @if (Model.Sanctions.Any(s => s.Label == "Warnings")) { <div class="stat-tile @(warns > 0 ? "caution" : "")"><small>@T("Warnings")</small><b>@warns</b></div> }
         <div class="stat-tile @(open > 0 ? "warn" : "")"><small>@T("Open tickets")</small><b>@open</b></div>
     </div>
-        @if (r == null) { <p class="note">@T("The panel hasn't seen this SteamID on a server since it started keeping history.")</p> }
     </div>
     @* What to do: CS2-SimpleAdmin's actions (through @Model.Server, its database is shared) and Kick and Message where they are *@
     @if (Model.Acts.Count > 0 || Model.CanKick || Model.CanMessage)

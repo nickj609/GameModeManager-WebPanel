@@ -188,10 +188,11 @@
                 <div class="other-reports">
                     @foreach (var o in Model.Others.Take(8))
                     {
-                        <a class="other-report" href="/tickets/@o.Id">
+                        @* The whole reason on hover (the row cuts it); past a month a short day ("Nov 13"), as fits the row, the exact time on hover *@
+                        <a class="other-report" href="/tickets/@o.Id" title="@(o.Reason.Length > 0 ? T(Tickets.ReasonLabel(o.Reason)) + ": " : "")@o.Text">
                             <span class="ind @(o.Status == "OPEN" ? "warn" : "off")">@T(o.Status == "OPEN" ? "Open" : "Closed")</span>
                             <span class="other-text meta">@if (o.Reason.Length > 0) { <b>@T(Tickets.ReasonLabel(o.Reason))</b> }<span>@o.Text</span></span>
-                            <span class="time" title="@Format.Time(o.Created)">@Format.Ago(o.Created)</span>
+                            <span class="time" title="@Format.Time(o.Created)">@(DateTimeOffset.UtcNow - o.Created < TimeSpan.FromDays(30) ? Format.Ago(o.Created) : Format.Day(DateOnly.FromDateTime(o.Created.ToLocalTime().DateTime)))</span>
                         </a>
                     }
                 </div>
