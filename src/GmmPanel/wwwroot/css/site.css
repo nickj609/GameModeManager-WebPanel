@@ -3532,3 +3532,20 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 @media (max-width: 640px) {
 	.me-banner { --pp-edge: 16px; height: 136px; margin-top: -16px; }
 }
+/* My profile, Profile tab: one setting per row (name left, value and button right), lines between, at every width */
+.me-settings.profile-settings { display: flex; flex: none; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; min-width: 0; max-width: 640px; margin: 0; padding: 0; border: 0; }
+.profile-settings > :is(.public-toggle, .discord-name) { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 0; padding: 12px 0; border-top: 1px solid var(--line); }
+.profile-settings > :is(.public-toggle, .discord-name):first-child { border-top: 0; padding-top: 0; }
+.profile-settings .public-label, .profile-settings > .discord-name:not(.set) > label { margin: 0; color: var(--text); font-size: 14px; font-weight: 500; }
+.profile-settings .public-row { margin: 0; }
+.profile-settings > .discord-name:not(.set) { align-items: flex-end; }
+.profile-settings > .discord-name.set { flex-wrap: nowrap; min-width: 0; }
+.profile-settings > .discord-name.set:has(> [data-editor]:not([hidden])) { flex-wrap: wrap; }
+.profile-settings > .discord-name.set > .public-label { flex: none; }
+.profile-settings > .discord-name.set > .public-row { margin-left: auto; min-width: 0; flex-wrap: nowrap; }
+.profile-settings > .discord-name.set .discord-shown { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* My profile: the banner's edit button, top right, on the picture as on X and Discord; always shown, so it works on phones */
+.banner-edit { position: absolute; top: 12px; right: 12px; z-index: 3; display: grid; place-items: center; width: 36px; height: 36px; min-height: 0; padding: 0;
+	border: 0; border-radius: 50%; color: #fff; background: rgb(0 0 0 / 0.45); backdrop-filter: blur(6px); }
+.banner-edit:hover { background: rgb(0 0 0 / 0.65); }
+.banner-edit .ic { width: 16px; height: 16px; }
