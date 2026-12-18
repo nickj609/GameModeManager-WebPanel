@@ -1228,7 +1228,8 @@
   "Actions return when {0} is online.": "Actions return when {0} is online.",
   "Since Monday": "Since Monday",
   "Today": "Today",
-  "Yesterday": "Yesterday",
-  "Spectators": "Spectators",
-  "{0} team": "{0} team"
+  "Yesterday": "Yesterday",
+  "Counter-Terrorist": "Counter-Terrorist",
+  "Terrorist": "Terrorist",
+  "Spectator": "Spectator"
 }

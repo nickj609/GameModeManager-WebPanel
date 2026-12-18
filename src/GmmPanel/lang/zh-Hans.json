@@ -1228,7 +1228,8 @@
   "Actions return when {0} is online.": "{0} 上线后即可使用操作。",
   "Since Monday": "自周一起",
   "Today": "今天",
-  "Yesterday": "昨天",
-  "Spectators": "观众",
-  "{0} team": "{0} 队"
+  "Yesterday": "昨天",
+  "Counter-Terrorist": "反恐精英",
+  "Terrorist": "恐怖分子",
+  "Spectator": "观战者"
 }

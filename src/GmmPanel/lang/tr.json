@@ -1228,7 +1228,8 @@
   "Actions return when {0} is online.": "Eylemler {0} çevrimiçi olunca geri gelir.",
   "Since Monday": "Pazartesiden beri",
   "Today": "Bugün",
-  "Yesterday": "Dün",
-  "Spectators": "İzleyiciler",
-  "{0} team": "{0} takımı"
+  "Yesterday": "Dün",
+  "Counter-Terrorist": "Terörle Mücadele",
+  "Terrorist": "Terörist",
+  "Spectator": "İzleyici"
 }

@@ -1228,7 +1228,8 @@
   "Actions return when {0} is online.": "A műveletek visszatérnek, amikor {0} online lesz.",
   "Since Monday": "Hétfő óta",
   "Today": "Ma",
-  "Yesterday": "Tegnap",
-  "Spectators": "Nézők",
-  "{0} team": "{0} csapat"
+  "Yesterday": "Tegnap",
+  "Counter-Terrorist": "Terrorelhárító",
+  "Terrorist": "Terrorista",
+  "Spectator": "Néző"
 }

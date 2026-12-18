@@ -1228,7 +1228,8 @@
   "Actions return when {0} is online.": "Aktionen sind wieder da, wenn {0} online ist.",
   "Since Monday": "Seit Montag",
   "Today": "Heute",
-  "Yesterday": "Gestern",
-  "Spectators": "Zuschauer",
-  "{0} team": "Team {0}"
+  "Yesterday": "Gestern",
+  "Counter-Terrorist": "Anti-Terror",
+  "Terrorist": "Terrorist",
+  "Spectator": "Zuschauer"
 }
