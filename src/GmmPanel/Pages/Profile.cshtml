@@ -33,18 +33,22 @@
     <div class="profile-head">
         @if (Model.Avatar != null) { <img class="avatar huge" src="@Model.Avatar" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
         <div class="profile-who">
-            <h1>@Format.NameWithFlag(Model.Admin.Name, Model.FeatureOn("countries") ? Model.Country : null)</h1>
-            <div class="profile-tags">
-                @if (top != null) { <span class="role-tag @top.RoleClass">@T(top.RoleName)</span> }
-                @foreach (var (vip, servers) in Model.MyVips) { <span class="role-tag vip" title="@(vip.Ends is { } ends ? F("VIP ends {0}", Format.In(ends)) : T("Permanent VIP"))@(servers.Count > 1 ? $", {string.Join(", ", servers.Select(Label))}" : "")">@vip.Group</span> }
+            <div class="me-name">
+                <h1>@Format.NameWithFlag(Model.Admin.Name, Model.FeatureOn("countries") ? Model.Country : null)</h1>
+                <div class="profile-tags">
+                    @if (top != null) { <span class="role-tag @top.RoleClass">@T(top.RoleName)</span> }
+                    @foreach (var (vip, servers) in Model.MyVips) { <span class="role-tag vip" title="@(vip.Ends is { } ends ? F("VIP ends {0}", Format.In(ends)) : T("Permanent VIP"))@(servers.Count > 1 ? $", {string.Join(", ", servers.Select(Label))}" : "")">@vip.Group</span> }
+                </div>
             </div>
-            <div class="profile-id"><span class="mono" title="SteamID64">@Model.Admin.SteamId</span><button type="button" class="copy-id shown" data-copy-text="@Model.Admin.SteamId" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
-            @* Steam, Leetify and Discord as icons under the SteamID, as on every profile and the player pop-up *@
-            <div class="profile-links">
-                <a class="copy-id shown" href="https://steamcommunity.com/profiles/@Model.Admin.SteamId" target="_blank" rel="noopener noreferrer" title="Steam" aria-label="Steam"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg></a>
-                <a class="copy-id shown" href="https://leetify.com/app/profile/@Model.Admin.SteamId" target="_blank" rel="noopener noreferrer" title="@T("Your CS2 rank and stats on Leetify")" aria-label="@T("Your CS2 rank and stats on Leetify")"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg></a>
-                @if (Model.DiscordName != null) { <button type="button" class="copy-id shown" data-copy-text="@Model.DiscordName" title="@Model.DiscordName" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg></button> }
-                @if (Model.FeatureOn("reports") && !Model.Servers.Any(s => s.Access.IsStaff)) { <a class="copy-id shown" href="/report" title="@T("Report")" aria-label="@T("Report")"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg></a> }
+            <div class="me-meta">
+                <div class="profile-id"><span class="mono" title="SteamID64">@Model.Admin.SteamId</span><button type="button" class="copy-id shown" data-copy-text="@Model.Admin.SteamId" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+                @* Steam, Leetify and Discord as icons under the SteamID, as on every profile and the player pop-up *@
+                <div class="profile-links">
+                    <a class="copy-id shown" href="https://steamcommunity.com/profiles/@Model.Admin.SteamId" target="_blank" rel="noopener noreferrer" title="Steam" aria-label="Steam"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg></a>
+                    <a class="copy-id shown" href="https://leetify.com/app/profile/@Model.Admin.SteamId" target="_blank" rel="noopener noreferrer" title="@T("Your CS2 rank and stats on Leetify")" aria-label="@T("Your CS2 rank and stats on Leetify")"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg></a>
+                    @if (Model.DiscordName != null) { <button type="button" class="copy-id shown" data-copy-text="@Model.DiscordName" title="@Model.DiscordName" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg></button> }
+                    @if (Model.FeatureOn("reports") && !Model.Servers.Any(s => s.Access.IsStaff)) { <a class="copy-id shown" href="/report" title="@T("Report")" aria-label="@T("Report")"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg></a> }
+                </div>
             </div>
         </div>
     </div>
@@ -102,7 +106,70 @@
             }
             <section class="pane" data-pane="profile">
                 <div class="pane-head"><h2>@T("Profile")</h2></div>
-                @* What others see and how others reach you: one setting per row, as in Site settings *@
+                @if (Model.FeatureOn("profiles") && (Model.BackgroundChoices.Count > 0 || Model.BannerChoices.Count > 0))
+                {
+                    @* What others see: each as a picture, clicked to change (as Steam and Discord show them) *@
+                    <h3 class="profile-group">@T("Appearance")</h3>
+                    <div class="look-cards">
+                @if (Model.FeatureOn("profiles") && Model.BackgroundChoices is { Count: > 0 } choices)
+                {
+                    var picked = Model.Background;
+                    <button type="button" class="look-card" id="background" data-dlg="scene-dlg" aria-haspopup="dialog">
+                        <span class="look-thumb">
+                            @if (picked == null) { <span class="scene-pic dust"></span> }
+                            else if (picked.Kind == "video") { <video src="@picked.Url" preload="metadata" muted playsinline tabindex="-1"></video> }
+                            else { <img src="@picked.Url" alt=""> }
+                        </span>
+                        <span class="look-text"><small>@T("Profile background")</small><b>@(picked?.Name ?? T("Default"))</b></span>
+                        <span class="button small">@T("Change")</span>
+                    </button>
+                    <dialog class="dlg ticket-dlg" id="scene-dlg" aria-labelledby="scene-dlg-title">
+                        <div class="dlg-head"><span id="scene-dlg-title">@T("Profile background")</span></div>
+                        <form method="post" asp-page-handler="Background">
+                            <div class="scene-grid scroll">
+                                <button type="submit" name="background" value="" class="scene-pick" aria-pressed="@(picked == null ? "true" : "false")"><span class="scene-pic dust"></span><span>@T("Default")</span></button>
+                                @foreach (var b in choices)
+                                {
+                                    <button type="submit" name="background" value="@b.Id" class="scene-pick" aria-pressed="@(b.Id == picked?.Id ? "true" : "false")">
+                                        @if (b.Kind == "video") { <video class="scene-pic" src="@b.Url" preload="metadata" muted playsinline tabindex="-1"></video> }
+                                        else { <img class="scene-pic" src="@b.Url" alt="" loading="lazy"> }
+                                        <span>@b.Name</span>
+                                    </button>
+                                }
+                            </div>
+                        </form>
+                        <div class="details-links"><small>@T("Everyone sees it on your public profile.")</small><button type="button" class="small" data-dlg-close>@T("Close")</button></div>
+                    </dialog>
+                }
+                @if (Model.FeatureOn("profiles") && Model.BannerChoices is { Count: > 0 } banners)
+                {
+                    var bannerPick = Model.Banner;
+                    <button type="button" class="look-card wide" id="banner" data-dlg="banner-dlg" aria-haspopup="dialog">
+                        <span class="look-thumb">
+                            @if (Model.ShownBanner is { } shown) { <img src="@shown.Url" alt=""> }
+                            else { <span class="scene-pic banner-default"></span> }
+                        </span>
+                        <span class="look-text"><small>@T("Profile banner")</small><b>@(bannerPick?.Name ?? T("Default"))</b></span>
+                        <span class="button small">@T("Change")</span>
+                    </button>
+                    <dialog class="dlg ticket-dlg" id="banner-dlg" aria-labelledby="banner-dlg-title">
+                        <div class="dlg-head"><span id="banner-dlg-title">@T("Profile banner")</span></div>
+                        <form method="post" asp-page-handler="Banner">
+                            <div class="scene-grid scroll">
+                                <button type="submit" name="banner" value="" class="scene-pick" aria-pressed="@(bannerPick == null ? "true" : "false")"><span class="scene-pic banner-default"></span><span>@T("Default")</span></button>
+                                @foreach (var b in banners)
+                                {
+                                    <button type="submit" name="banner" value="@b.Id" class="scene-pick" aria-pressed="@(b.Id == bannerPick?.Id ? "true" : "false")"><img class="scene-pic" src="@b.Url" alt="" loading="lazy"><span>@b.Name</span></button>
+                                }
+                            </div>
+                        </form>
+                        <div class="details-links"><small>@T("Everyone sees it on your public profile.")</small><button type="button" class="small" data-dlg-close>@T("Close")</button></div>
+                    </dialog>
+                }
+                    </div>
+                }
+                <h3 class="profile-group">@T("Privacy")</h3>
+                @* How others reach you and what they see: one setting per row, as in Site settings *@
                 <div class="me-settings profile-settings">
                     @if (Model.DiscordName is { } discordName)
                     {
@@ -146,52 +213,6 @@
                                 @foreach (var (id, label, on) in parts) { <label class="check"><input type="checkbox" name="show" value="@id" checked="@on">@T(label)</label> }
                                 <div class="details-links dlg-actions"><button type="button" class="small" data-dlg-close>@T("Cancel")</button><button type="submit" class="small primary">@T("Save")</button></div>
                             </form>
-                        </dialog>
-                    }
-                    @if (Model.FeatureOn("profiles") && Model.BackgroundChoices is { Count: > 0 } choices)
-                    {
-                        var picked = Model.Background;
-                        <div class="public-toggle" id="background">
-                            <span class="public-label">@T("Profile background")</span>
-                            <span class="public-row"><span>@(picked?.Name ?? T("Default"))</span><button type="button" class="small" data-dlg="scene-dlg" aria-haspopup="dialog">@T("Change")</button></span>
-                        </div>
-                        <dialog class="dlg ticket-dlg" id="scene-dlg" aria-labelledby="scene-dlg-title">
-                            <div class="dlg-head"><span id="scene-dlg-title">@T("Profile background")</span></div>
-                            <form method="post" asp-page-handler="Background">
-                                <div class="scene-grid scroll">
-                                    <button type="submit" name="background" value="" class="scene-pick" aria-pressed="@(picked == null ? "true" : "false")"><span class="scene-pic dust"></span><span>@T("Default")</span></button>
-                                    @foreach (var b in choices)
-                                    {
-                                        <button type="submit" name="background" value="@b.Id" class="scene-pick" aria-pressed="@(b.Id == picked?.Id ? "true" : "false")">
-                                            @if (b.Kind == "video") { <video class="scene-pic" src="@b.Url" preload="metadata" muted playsinline tabindex="-1"></video> }
-                                            else { <img class="scene-pic" src="@b.Url" alt="" loading="lazy"> }
-                                            <span>@b.Name</span>
-                                        </button>
-                                    }
-                                </div>
-                            </form>
-                            <div class="details-links"><small>@T("Everyone sees it on your public profile.")</small><button type="button" class="small" data-dlg-close>@T("Close")</button></div>
-                        </dialog>
-                    }
-                    @if (Model.FeatureOn("profiles") && Model.BannerChoices is { Count: > 0 } banners)
-                    {
-                        var bannerPick = Model.Banner;
-                        <div class="public-toggle" id="banner">
-                            <span class="public-label">@T("Profile banner")</span>
-                            <span class="public-row"><span>@(bannerPick?.Name ?? T("Default"))</span><button type="button" class="small" data-dlg="banner-dlg" aria-haspopup="dialog">@T("Change")</button></span>
-                        </div>
-                        <dialog class="dlg ticket-dlg" id="banner-dlg" aria-labelledby="banner-dlg-title">
-                            <div class="dlg-head"><span id="banner-dlg-title">@T("Profile banner")</span></div>
-                            <form method="post" asp-page-handler="Banner">
-                                <div class="scene-grid scroll">
-                                    <button type="submit" name="banner" value="" class="scene-pick" aria-pressed="@(bannerPick == null ? "true" : "false")"><span class="scene-pic banner-default"></span><span>@T("Default")</span></button>
-                                    @foreach (var b in banners)
-                                    {
-                                        <button type="submit" name="banner" value="@b.Id" class="scene-pick" aria-pressed="@(b.Id == bannerPick?.Id ? "true" : "false")"><img class="scene-pic" src="@b.Url" alt="" loading="lazy"><span>@b.Name</span></button>
-                                    }
-                                </div>
-                            </form>
-                            <div class="details-links"><small>@T("Everyone sees it on your public profile.")</small><button type="button" class="small" data-dlg-close>@T("Close")</button></div>
                         </dialog>
                     }
                 </div>
