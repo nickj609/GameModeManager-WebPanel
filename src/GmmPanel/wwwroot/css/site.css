@@ -3504,11 +3504,12 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	.sv-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 16px; }
 	.sv ~ .info-lists > section, .sv ~ .info-graphs > section, .sv ~ .countries { padding: 12px; }
 }
-/* No picture, on wide screens: the same glow and fade as on phones, with the frame's pattern (Site settings) coming in over
-   the lower part, so where the banner ends it already matches the page under it */
+/* Wide screens: the panel is see-through over the site's background (Panel opacity), so a fade to the solid panel colour never
+   matched it. The banner fades out instead (a mask), ending in whatever the panel shows there, its pattern included */
 @media (min-width: 641px) {
-	.pp-banner:not(:has(img))::before, .sv-banner:not(:has(img))::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--pattern, ) transparent;
-		-webkit-mask-image: linear-gradient(to bottom, transparent 45%, #000); mask-image: linear-gradient(to bottom, transparent 45%, #000); }
+	.pp-banner, .sv-banner { -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent); mask-image: linear-gradient(to bottom, #000 35%, transparent); }
+	.pp-banner::after { content: none; }
+	.sv-banner::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.5), transparent 40%); }
 }
 /* A small picture in a banner (panel.js): whole and sharp in the middle, over a blurred, darkened copy that fills the rest */
 .small-pic > .banner-blur { position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: blur(24px) brightness(0.6) saturate(1.2); }
