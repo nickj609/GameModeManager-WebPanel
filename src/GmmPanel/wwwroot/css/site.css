@@ -3504,32 +3504,20 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	.sv-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 16px; }
 	.sv ~ .info-lists > section, .sv ~ .info-graphs > section, .sv ~ .countries { padding: 12px; }
 }
-/* No picture, on wide screens: the glow fades out to nothing (a mask, not a fill), so the frame's own pattern runs on under it
-   and the banner reads as part of the page; the site's pattern is drawn over the glow too, so it never stops. It's done fading
-   behind the name, so the cards start on the plain page. Phones keep the fade to the page */
+/* No picture, on wide screens: the same glow and fade as on phones, with the frame's pattern (Site settings) coming in over
+   the lower part, so where the banner ends it already matches the page under it */
 @media (min-width: 641px) {
-	.pp-banner:not(:has(img)), .sv-banner:not(:has(img)) {
-		background: var(--pattern, ) radial-gradient(ellipse 70% 120% at 75% 0%, color-mix(in srgb, var(--accent) 60%, transparent), transparent 70%),
-			linear-gradient(135deg, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%);
-		-webkit-mask-image: linear-gradient(to bottom, #000 20%, transparent 75%); mask-image: linear-gradient(to bottom, #000 20%, transparent 75%); }
-	.pp-banner:not(:has(img))::after, .sv-banner:not(:has(img))::after { content: none; }
-	/* Light: a soft wash, not a strong glow going muddy into white */
-	:root[data-theme="light"] :is(.pp-banner, .sv-banner):not(:has(img)) {
-		background: var(--pattern, ) radial-gradient(ellipse 70% 120% at 75% 0%, color-mix(in srgb, var(--accent) 32%, transparent), transparent 70%),
-			linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%); }
+	.pp-banner:not(:has(img))::before, .sv-banner:not(:has(img))::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--pattern, ) transparent;
+		-webkit-mask-image: linear-gradient(to bottom, transparent 45%, #000); mask-image: linear-gradient(to bottom, transparent 45%, #000); }
 }
 /* A small picture in a banner (panel.js): whole and sharp in the middle, over a blurred, darkened copy that fills the rest */
 .small-pic > .banner-blur { position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: blur(24px) brightness(0.6) saturate(1.2); }
 .small-pic > img:not(.banner-blur) { position: relative; object-fit: contain; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
-/* My profile: the header as a preview card of the public profile (Discord's profile settings do the same): the banner across
-   the top, the picture over its bottom edge, the name and links beside it */
-.me-head > .profile-head.me-card { flex-wrap: wrap; align-items: flex-start; gap: 0 16px; flex: 0 0 min(100%, 360px); min-width: 0; padding: 0 16px 16px; overflow: hidden;
-	border: 1px solid var(--line); border-radius: calc(var(--radius) * 2); background: var(--row); }
-.me-card-banner { position: relative; flex: 0 0 calc(100% + 32px); height: 96px; margin: 0 -16px;
-	background: radial-gradient(ellipse 70% 120% at 75% 0%, color-mix(in srgb, var(--accent) 60%, transparent), transparent 70%),
-		linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--row)), var(--row)); }
-:root[data-theme="light"] .me-card-banner { background: radial-gradient(ellipse 70% 120% at 75% 0%, color-mix(in srgb, var(--accent) 32%, transparent), transparent 70%),
-	linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--row)), var(--row)); }
-.me-card-banner img { width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
-.me-card > .avatar { position: relative; flex: none; margin-top: -40px; border: 4px solid var(--row); border-radius: calc(var(--radius) * 2); box-sizing: content-box; }
-.me-card > .profile-who { flex: 1; min-width: 0; padding-top: 12px; }
+/* My profile: the public profile's banner across the top (the one others see), the picture over its bottom edge, as on the
+   public page, so changing it shows at once */
+.me-banner { --pp-edge: 30px; height: 120px; margin-top: -24px; }
+.me-banner + .me-head > .profile-head { align-items: flex-start; }
+.me-banner + .me-head .avatar.huge { position: relative; z-index: 2; margin-top: -40px; border: 4px solid var(--page-panel); border-radius: calc(var(--radius) * 2); box-sizing: content-box; }
+@media (max-width: 640px) {
+	.me-banner { --pp-edge: 16px; height: 96px; margin-top: -16px; }
+}
