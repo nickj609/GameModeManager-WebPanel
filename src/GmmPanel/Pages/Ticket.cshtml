@@ -171,7 +171,7 @@
             else
             {
                 <div class="chat-before">
-                    <partial name="_ChatLines" model="Model.ChatBefore" />
+                    @{ ViewData["ChatOneServer"] = true; }<partial name="_ChatLines" model="Model.ChatBefore" />@{ ViewData.Remove("ChatOneServer"); }
                 </div>
             }
         </section>

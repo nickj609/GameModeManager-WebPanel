@@ -3,10 +3,11 @@
    text colour). Team chat says which team before the words as the game does, "(Counter-Terrorist)", in its CT blue or T gold *@
 @{
     DateOnly? shown = null;
+    bool oneServer = ViewData["ChatOneServer"] is true;   // A ticket: its heading names the server, so no column repeating it
     DateOnly today = DateOnly.FromDateTime(DateTime.Now);
     string DayName(DateOnly day) => day == today ? T("Today") : day == today.AddDays(-1) ? T("Yesterday") : Format.Day(day);
 }
-<div class="chat-list">
+<div class="chat-list @(oneServer ? "one-server" : null)">
     @foreach (var line in Model)
     {
         var local = line.At.ToLocalTime();
@@ -14,7 +15,7 @@
         if (day != shown) { shown = day; <div class="chat-day">@DayName(day)</div> }
         <div class="chat-line">
             <time class="chat-time" datetime="@line.At.ToString("o")" title="@Format.Time(line.At)">@local.ToString("HH:mm")</time>
-            <span class="chat-server" title="@line.Server">@line.Server</span>
+            @if (!oneServer) { <span class="chat-server" title="@line.Server">@line.Server</span> }
             <span class="chat-text">@if (line.TeamOnly) { string side = line.Team.ToUpperInvariant() switch { "CT" => "ct", "T" => "t", _ => "spec" }; <span class="chat-team team-@side">(@(side switch { "ct" => T("Counter-Terrorist"), "t" => T("Terrorist"), _ => T("Spectator") }))</span> }@line.Text</span>
         </div>
     }
