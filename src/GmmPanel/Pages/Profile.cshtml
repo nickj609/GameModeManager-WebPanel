@@ -16,7 +16,10 @@
 }
 
 <div class="me-head">
-    <div class="profile-head">
+    @* With public profiles on: a preview card, as others see the top of the profile (the banner, then the picture over it) *@
+    @{ bool card = Model.FeatureOn("profiles"); }
+    <div class="profile-head @(card ? "me-card" : "")">
+        @if (card) { <div class="me-card-banner">@if (Model.ShownBanner is { } shownBanner) { <img src="@shownBanner.Url" alt=""> }</div> }
         @if (Model.Avatar != null) { <img class="avatar huge" src="@Model.Avatar" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
         <div class="profile-who">
             <h1>@Format.NameWithFlag(Model.Admin.Name, Model.FeatureOn("countries") ? Model.Country : null)</h1>
