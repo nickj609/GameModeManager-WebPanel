@@ -3574,3 +3574,9 @@ button.look-card:not(#_) { box-shadow: none; }   /* One 1 px line like the other
 /* Numbers line up on the right, under a right-aligned heading; a sortable one keeps its arrow on the left so the word stays over the digits */
 .data :is(th.col-number, td.number) { text-align: right; }
 .data th.col-number .th-sort { flex-direction: row-reverse; }
+/* Panel admins: their Steam picture beside their name and servers, as people show elsewhere; the name opens their player page */
+.row > .label.admin-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.admin-face:not(#_) { width: 40px; height: 40px; border-radius: var(--radius); flex: none; font-size: 16px; }
+.admin-who .page-name { min-width: 0; }
+a.admin-name { color: var(--title); font-weight: 600; text-decoration: none; }
+a.admin-name:hover { text-decoration: underline; }

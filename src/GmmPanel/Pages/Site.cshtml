@@ -1,5 +1,6 @@
 @page "/site"
 @model SiteModel
+@inject GmmPanel.Auth.SteamProfile Steam
 @{
     ViewData["Title"] = "Site settings";
     var look = Model.Look;
@@ -463,11 +464,17 @@
 </section>
 <section class="pane" data-pane="admins"><div class="pane-head"><span class="crumb">@T("People")</span><h2>@T("Panel admins")</h2></div>
 <p class="note">@T("Panel admins can do everything. One limited to some servers can do everything on those, but can't open Site settings or the audit log. Everyone else gets what their admin flags allow on each server.")</p>
+@{
+    // Their Steam pictures, waited on for up to 1.5 s (as on Bans) so the list shows them the first time
+    var unknownFaces = Model.Data.Admins.Select(a => a.SteamId).Where(id => GmmPanel.Commands.CommandCatalog.IsSteamId(id) && Steam.KnownAvatar(id) == null).Take(25).Select(id => Steam.AvatarAsync(id)).ToList();
+    if (unknownFaces.Count > 0)
+        await Task.WhenAny(Task.WhenAll(unknownFaces), Task.Delay(1500));
+}
 @foreach (AdminEntry admin in Model.Data.Admins.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase))
 {
     <div class="row">
-        <span class="label"><span class="page-name">@admin.Name@if (admin.Servers.Count == 0) { <span class="role-tag page-tag power-tag">@T("All servers")</span> } else { foreach (string sv in admin.Servers) { <span class="role-tag page-tag">@sv</span> } }</span>
-            <small><a class="page-path" href="/players/@admin.SteamId">@admin.SteamId</a></small></span>
+        @* Their Steam picture and name, linking to their player page (the SteamID is copied there), then which servers *@
+        <span class="label admin-who">@{ var face = Steam.KnownAvatar(admin.SteamId); }@if (face != null) { <img class="avatar admin-face" src="@face" alt="" width="40" height="40" referrerpolicy="no-referrer"> } else { <span class="avatar admin-face letter">@(admin.Name.Length > 0 ? char.ToUpperInvariant(admin.Name[0]) : '?')</span> }<span class="page-name"><a class="admin-name" href="/players/@admin.SteamId">@admin.Name</a>@if (admin.Servers.Count == 0) { <span class="role-tag page-tag power-tag">@T("All servers")</span> } else { foreach (string sv in admin.Servers) { <span class="role-tag page-tag">@sv</span> } }</span></span>
         @if (admin.SteamId == Model.Admin.SteamId)
         {
             <span class="state on">@T("You")</span>
