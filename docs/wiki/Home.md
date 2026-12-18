@@ -4,7 +4,7 @@
 # Getting Started
 To get started, make sure all of the following prerequisites are met:
 
-- [GameModeManager](https://github.com/nickj609/GameModeManager) **2.4.0 or newer** is running on each game server.
+- [GameModeManager](https://github.com/nickj609/GameModeManager) **2.4.0 or newer** is running on each game server (2.5.0 for Skins, Store, VIP and Ranks & missions).
 - You have a domain for the panel's https address. The guide uses [Cloudflare](https://www.cloudflare.com/)'s free plan, but [any https setup works](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Installation#other-ways-to-host).
 - You have somewhere to run it that's always on: a Windows PC, a Raspberry Pi 4 or 5 with a 64-bit OS, or a server or Docker host.
 

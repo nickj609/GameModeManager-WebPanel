@@ -2,7 +2,7 @@
 > Nothing on your home network or the game host opens a port. `cloudflared`, next to the panel, connects out to Cloudflare, and GameModeManager connects out to Cloudflare too. RCON is never reached from outside.
 
 # Requirements
-- [GameModeManager](https://github.com/nickj609/GameModeManager) **2.4.0 or newer** on each game server.
+- [GameModeManager](https://github.com/nickj609/GameModeManager) **2.4.0 or newer** on each game server (2.5.0 for Skins, Store, VIP and Ranks & missions).
 - A domain for the panel's https address. These steps use [Cloudflare](https://www.cloudflare.com/) (the free plan is enough), but any https setup works: see [Other ways to host](#other-ways-to-host).
 - A computer that's always on: a Windows PC (x64), or a Raspberry Pi 4 or 5 with a 64-bit OS (with or without Docker). Or a server or Docker host on the internet.
 
