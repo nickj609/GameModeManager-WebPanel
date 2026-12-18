@@ -1432,6 +1432,7 @@ img.logo-img { max-height: 40px; max-width: 220px; object-fit: contain; display:
 .map-grid-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 8px; }
 .group-sub { font-size: 13px; color: var(--accent-text); font-weight: 600; }
 .map-filter { flex: 0 1 240px; }   /* The pages' search box (.mod-search), narrower beside the heading */
+.skin-picks > .map-filter { flex: none; }   /* The skins' search sits in a column: 240 px there would be its height */
 .map-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; max-height: 460px; overflow: auto; padding-right: 4px; }
 .map-thumb { position: relative; margin: 0; border-radius: var(--radius); overflow: hidden; background: var(--row); }
 .map-thumb img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
