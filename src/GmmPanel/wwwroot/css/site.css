@@ -3616,6 +3616,14 @@ button.look-card:not(#_) { box-shadow: none; }   /* One 1 px line like the other
 :is(.player-head, .case-head) .profile-who:not(#_) > * { margin: 0 0 4px; }
 :is(.player-head, .case-head) .profile-who:not(#_) > :is(.profile-id, .profile-links) { display: inline-flex; vertical-align: middle; margin: 4px 0 0; }
 :is(.player-head, .case-head) .profile-who:not(#_) > .profile-id { margin-right: 12px; }
-.player-head .stat-tiles.me-tiles:not(#_) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+/* The tiles get a row of their own under who they are, at every width, as the server page's: beside the name they wrapped
+   under it on a long name or row of links and kept the side layout's line and indent */
+.me-head.player-head:not(#_) { flex-wrap: wrap; row-gap: 16px; }
+.me-head.player-head > .profile-head:not(#_) { flex: 1 1 100%; max-width: none; }
+.me-head.player-head > .player-stats:not(#_) { flex: 0 0 100%; margin: 0; padding: 0; border: 0; }
+.me-head.player-head > .player-act:not(#_) { flex: 0 0 100%; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line-soft); }
+/* All of them on one row, however many show; three a row on narrow screens (never five and a stray one) */
+.player-head .stat-tiles.me-tiles:not(#_) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; gap: 8px; }
+@media (max-width: 860px) { .player-head .stat-tiles.me-tiles:not(#_) { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .player-head .stat-tiles .stat-tile:not(#_) { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: linear-gradient(var(--row), var(--row)), var(--page-panel); }
 @media (max-width: 640px) { :is(.player-head > .profile-head, .case-head):not(#_) > .avatar.huge { width: 72px; height: 72px; font-size: 30px; } }
