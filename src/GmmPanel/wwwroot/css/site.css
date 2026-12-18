@@ -3632,3 +3632,10 @@ button.id-copy:not(#_) { min-height: 0; margin: 0 0 0 -4px; padding: 2px 4px; bo
 button.id-copy:not(#_):hover, button.id-copy:not(#_):focus-visible { background: rgb(var(--ink) / 0.08); color: var(--title); }
 /* Phones: plain numbers, no boxes, as the public profile and Steam's and GitHub's apps show them (the boxes took most of the first screen) */
 @media (max-width: 640px) { .player-head .stat-tiles.me-tiles:not(#_) { gap: 16px 12px; } .player-head .stat-tiles .stat-tile:not(#_) { padding: 0; border: 0; border-radius: 0; background: none; } }
+/* One corner scale, as the admin pages: 8 px (the site's --radius) for cards, tiles and the panel; 6 px for rows inside a card;
+   12 px for a big profile picture. A card is never rounder than the panel it sits in (the cards were 16 px in an 8 px panel) */
+:is(.pp-card, .pp-tile, .sv-tile, .sv ~ .info-lists > section, .sv ~ .info-graphs > section, .sv ~ .countries):not(#_) { border-radius: var(--radius); }
+:is(.player-head .stat-tiles .stat-tile, .look-card):not(#_) { border-radius: var(--radius); }   /* Phones keep the picture rows square: button.look-card outranks this */
+:is(.pp-card .mission, .sv ~ .info-lists .live-row, .sv ~ .info-lists .map-log-row):not(#_) { border-radius: 6px; }
+:is(.pp-avatar, .me-banner + .me-head .avatar.huge):not(#_) { border-radius: 12px; }
+:is(.player-head > .profile-head, .case-head):not(#_) > .avatar.huge { border-radius: 12px; }
