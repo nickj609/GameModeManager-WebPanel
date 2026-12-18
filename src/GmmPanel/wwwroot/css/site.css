@@ -1399,7 +1399,7 @@ img.avatar.huge { width: 96px; height: 96px; border-radius: 10px; box-shadow: 0 
 .uploads .logo-now > :first-child { min-width: 0; flex: 0 1 auto; }   /* A wide logo shrinks to fit beside its button, never under the next column */
 .uploads .logo-now .logo-svg svg { max-width: 100%; }   /* Keeps its height; the drawing scales down inside */
 .uploads .logo-now img { max-width: 100%; }
-.uploads .wide-note { grid-column: 1 / -1; margin: 4px 0 0; padding-top: 8px; border-top: 1px solid rgb(var(--ink) / 0.08); color: var(--muted); font-size: 12px; }   /* A footnote to all three */
+.uploads .wide-note { grid-column: 1 / -1; margin: 0; padding-top: 10px; border-top: 1px solid rgb(var(--ink) / 0.08); color: var(--muted); font-size: 12px; }   /* A footnote to all three */
 .uploads .wide-note code { font-size: 11px; }
 .site-grid input[type="range"] { accent-color: var(--accent); }
 .site-grid input[type="file"] { color: var(--soft); font: 500 13px/28px var(--font); }
@@ -1799,7 +1799,7 @@ a.live-name { color: inherit; text-decoration: none; } a.live-name:hover { color
 .tier li small { display: block; color: var(--muted); font-size: 13px; }
 .tier .button { justify-content: center; }
 /* Plain text under the tiers, in line with the text in the cards */
-#tips .page-tabs { margin-bottom: 24px; }
+#tips .page-tabs { margin-bottom: 8px; }   /* VIP's bigger tabs sit closer to their line: what's under it as near as their words */
 #tips .page-tabs > .tab { font-size: 18px; }
 .vip-steps { counter-reset: step; display: grid; gap: 12px; margin: 0 0 24px; padding: 0 24px; list-style: none; color: var(--text); font-size: 18px; }
 .commands { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 24px 16px; margin: 0 0 24px; padding: 0; list-style: none; }   /* In the tiers' columns */
@@ -2559,7 +2559,7 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 /* Every staff page's title is one size. A player's own header (picture, name) is as on My profile and their public profile */
 .staff .page-title h1 { font-size: 26px; }
 /* Tabs across a page (a player's sections); on phones they scroll sideways */
-.tabs, .page-tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--line-soft); overflow-x: auto; scrollbar-width: none; }
+.tabs, .page-tabs { display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid var(--line-soft); overflow-x: auto; scrollbar-width: none; }
 .tabs > .tab, .page-tabs > .tab { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 4px 4px 0 0; background: none; box-shadow: none; color: var(--soft); font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .tabs > .tab:hover, .page-tabs > .tab:hover { background: var(--row); color: var(--title); }
 .tabs > .tab.on, .page-tabs > .tab.on { color: var(--bright); box-shadow: inset 0 -3px 0 var(--accent); }
@@ -3068,7 +3068,7 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 .theme-file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 .theme-file input[type="file"] { flex: 1; min-width: 200px; }
 /* Appearance's Save and Reset: bottom right, set off from the theme file above (Save, the main one, at the edge) */
-.look-buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line-soft); }
+.look-buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line-soft); }
 
 /* Form rows (.mod-form: uploads, adding an admin, a ban ...): a file picker as tall as the fields beside it, so their labels
    line up (the row lines up the boxes' bottoms), and the button as wide as its words, not its column */
@@ -3092,7 +3092,7 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 	border-radius: var(--radius); background: var(--menu-card); box-shadow: 0 12px 32px rgb(0 0 0 / calc(0.45 * var(--shadow))); }
 .credits-way { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; color: var(--soft); font-size: 14px; text-decoration: none; }
 a.credits-way:hover { color: var(--accent-text); text-decoration: none; }
-.credits-balance { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--line-soft); color: var(--muted); font-size: 13px; }
+.credits-balance { display: flex; align-items: center; gap: 8px; padding-bottom: 12px; margin-bottom: 8px; border-bottom: 1px solid var(--line-soft); color: var(--muted); font-size: 13px; }
 .credits-balance .ic.coin { width: 22px; height: 22px; }
 .credits-balance b { color: var(--title); font-family: var(--font-title); font-size: 22px; line-height: 1; font-variant-numeric: tabular-nums; }
 .credits-head { margin-bottom: 4px; color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
@@ -3349,3 +3349,13 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	.me-head > .profile-head h1 { font-size: 28px; }
 	.me-head > .profile-head h1 img.flag { width: 24px; height: 18px; margin-left: 8px; vertical-align: 2px; }
 }
+/* Phones, profile headers: the lines between who you are, the settings or numbers and what follows are as far from the words
+   above them as from those below (the rows' and icons' own room counted) */
+@media (max-width: 640px) {
+	.me-head { row-gap: 12px; }
+	.me-head + .me-body { margin-top: 12px; }
+	.me-head > :is(.profile-stats, .player-stats) { margin-top: -4px; }   /* Under the icons' own room, the line as far from them as from the numbers */
+	.me-head.player-head > .player-act, .me-head > .me-settings.player-act, .me-head.public-head > .me-settings:not(.profile-stats) { padding-top: 12px; }
+}
+/* A player for staff, Act under the numbers: the line between as far from the numbers as from Act */
+@media (min-width: 861px) and (max-width: 1399px) { .me-head.player-head:has(+ .me-body) { row-gap: 8px; } }
