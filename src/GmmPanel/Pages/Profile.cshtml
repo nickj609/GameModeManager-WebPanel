@@ -3,6 +3,13 @@
 @inject PanelStore PanelData
 @{
     ViewData["Title"] = "My profile";
+    // With public profiles on, the page sits on the background others see behind your public profile (yours, else the site's),
+    // as that page does, so the panel is framed the same and changing it shows here at once
+    if (Model.FeatureOn("profiles"))
+    {
+        ViewData["Scenery"] = Model.Background != null ? "player" : "pick";
+        ViewData["PlayerBackground"] = Model.Background;
+    }
     var top = Model.Servers.Select(s => s.Access).FirstOrDefault();
     int waiting = Model.Mine.Count(t => t.Status == "OPEN");
     var saved = Model.Saved;
