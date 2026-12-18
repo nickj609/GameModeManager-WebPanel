@@ -3478,8 +3478,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .sv-who h1 { margin: 0; font-size: 40px; line-height: 1.05; }
 .sv-who h1 .ind { font: inherit; color: var(--title); }
 .sv-host { margin-top: 4px; overflow: hidden; color: var(--muted); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
-.sv-map { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 8px; color: var(--title); font-weight: 600; }
-.sv-map > span { display: inline-flex; align-items: center; gap: 8px; }
+.sv-map { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--title); font-weight: 600; }
 .sv-map .ic { width: 16px; height: 16px; color: var(--icon); }
 .sv-acts { display: flex; gap: 8px; }
 .sv-acts .button { height: 44px; }
@@ -3491,9 +3490,6 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .sv-tile b { overflow: hidden; color: var(--title); font: 700 22px/1.1 var(--font-title); text-overflow: ellipsis; white-space: nowrap; }
 .sv-tile b small { color: var(--muted); font-size: 16px; }
 .sv-tile > small { color: var(--muted); font-size: 12px; }
-.sv .sv-addr { display: inline-flex; align-items: center; gap: 6px; height: auto; min-height: 0; padding: 0; border: 0 !important; background: none !important; box-shadow: none !important; color: var(--muted); font-size: 13px; font-weight: 500; }
-.sv .sv-addr:hover { color: var(--accent-text); }
-.sv .sv-addr .ic { width: 14px; height: 14px; margin: 0; }
 .sv ~ .info-lists > section, .sv ~ .info-graphs > section, .sv ~ .countries { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 2); background: var(--row); }
 .sv ~ .info-lists, .sv ~ .info-graphs, .sv ~ .countries { gap: 16px; margin-top: 16px; padding-top: 0; border-top: 0; }
 .sv ~ .info-lists .group-title, .sv ~ .info-graphs .group-title, .sv ~ .countries > .group-title { margin: 0 0 12px; color: var(--title); font: 700 18px/1.2 var(--font-title); }
