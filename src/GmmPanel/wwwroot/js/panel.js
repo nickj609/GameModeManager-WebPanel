@@ -1037,14 +1037,30 @@
     });
 
     // Leaving a settings form with changes not saved asks first, as GitHub's settings do. Plain POST forms only (htmx ones
-    // save as they go); a form marked data-no-guard (an export) never asks
-    var unsaved = null;
+    // save as they go); a form marked data-no-guard (an export) never asks. A form counts as changed only when its values
+    // differ from when it was first touched: phones fire input and change with nothing changed (autofill, a list opened and
+    // closed on the same choice, a form put back on Back), which asked "Leave page?" for nothing
+    var unsaved = null, before = new WeakMap();
     function guarded(form) { return form && form.matches("main form[method=post]:not([hx-post]):not([data-no-guard])"); }
-    document.addEventListener("input", function (event) { var form = event.target.form; if (guarded(form)) unsaved = form; });
-    document.addEventListener("change", function (event) { var form = event.target.form; if (guarded(form)) unsaved = form; });
+    function values(form) {
+        var out = [];
+        new FormData(form).forEach(function (value, key) { out.push(key + "=" + (typeof value === "string" ? value : value.name + ":" + value.size)); });
+        return out.join("&");
+    }
+    document.addEventListener("focusin", function (event) {   // Before anything is typed or picked: the values as they were
+        var form = event.target.form;
+        if (guarded(form) && !before.has(form)) before.set(form, values(form));
+    }, true);
+    function check(event) {
+        var form = event.target.form;
+        if (!guarded(form) || !before.has(form)) return;   // Changed without being touched (autofill on load): not the person's edit
+        unsaved = values(form) !== before.get(form) ? form : (unsaved === form ? null : unsaved);
+    }
+    document.addEventListener("input", check);
+    document.addEventListener("change", check);
     document.addEventListener("submit", function () { unsaved = null; }, true);
     window.addEventListener("beforeunload", function (event) {
-        if (!unsaved || !document.contains(unsaved)) return;
+        if (!unsaved || !document.contains(unsaved) || values(unsaved) === before.get(unsaved)) return;
         event.preventDefault();
         event.returnValue = "";
     });
