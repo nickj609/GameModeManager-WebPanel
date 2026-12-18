@@ -1162,9 +1162,7 @@
   "Your name": "Ваша назва",
   "Your own links in the header. One or two show beside the pages; three or more go in one menu. The panel's own pages are under": "Ваші власні посилання в хедері. Одне чи два показуються поруч зі сторінками; три чи більше — в одному меню. Власні сторінки панелі — у розділі",
   "Your own text": "Ваш власний текст",
-  "Your servers' maps without a picture. Click one to fill in its name.": "Мапи ваших серверів без зображення. Натисніть одну, щоб заповнити її назву.",
   "Your site's name and logos": "Назва та логотипи вашого сайту",
-  "and {0} more": "і ще {0}",
   "as the server, in every player's chat; up to 160 characters": "від імені сервера, у чаті кожного гравця; до 160 символів",
   "by {0}": "від {0}",
   "dots": "точки",
@@ -1228,8 +1226,9 @@
   "Actions return when {0} is online.": "Дії повернуться, коли {0} буде онлайн.",
   "Since Monday": "З понеділка",
   "Today": "Сьогодні",
-  "Yesterday": "Учора",
+  "Yesterday": "Учора",
   "Counter-Terrorist": "Спецпризначенець",
   "Terrorist": "Терорист",
-  "Spectator": "Глядач"
+  "Spectator": "Глядач",
+  "Add a picture for {0}": "Додати зображення для {0}"
 }

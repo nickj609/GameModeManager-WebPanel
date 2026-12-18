@@ -1756,6 +1756,8 @@
             chip.addEventListener("click", function () {
                 var box = document.querySelector("input[name='map']");
                 if (box) { box.value = chip.dataset.fillMap; box.focus(); }
+                var file = box && box.form ? box.form.querySelector("input[type='file']") : null;
+                if (file) file.click();   // An empty tile: straight on to picking its picture
             });
         });
     })();

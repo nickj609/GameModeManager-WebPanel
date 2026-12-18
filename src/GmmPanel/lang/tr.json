@@ -1162,9 +1162,7 @@
   "Your name": "Adın",
   "Your own links in the header. One or two show beside the pages; three or more go in one menu. The panel's own pages are under": "Üst bilgide kendi bağlantıların. Bir veya ikisi sayfaların yanında görünür; üç veya daha fazlası tek bir menüye girer. Panelin kendi sayfaları şurada:",
   "Your own text": "Kendi metnin",
-  "Your servers' maps without a picture. Click one to fill in its name.": "Sunucularının resmi olmayan haritaları. Adını doldurmak için birine tıkla.",
   "Your site's name and logos": "Sitenin adı ve logoları",
-  "and {0} more": "ve {0} tane daha",
   "as the server, in every player's chat; up to 160 characters": "sunucu olarak, her oyuncunun sohbetinde; en fazla 160 karakter",
   "by {0}": "{0} tarafından",
   "dots": "noktalar",
@@ -1228,8 +1226,9 @@
   "Actions return when {0} is online.": "Eylemler {0} çevrimiçi olunca geri gelir.",
   "Since Monday": "Pazartesiden beri",
   "Today": "Bugün",
-  "Yesterday": "Dün",
+  "Yesterday": "Dün",
   "Counter-Terrorist": "Terörle Mücadele",
   "Terrorist": "Terörist",
-  "Spectator": "İzleyici"
+  "Spectator": "İzleyici",
+  "Add a picture for {0}": "{0} için resim ekle"
 }

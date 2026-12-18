@@ -1444,6 +1444,12 @@ img.logo-img { max-height: 40px; max-width: 220px; object-fit: contain; display:
 .chip { padding: 2px 8px; margin: 2px 4px 2px 0; font-size: 13px; border-radius: 10px; background: var(--row-on); color: var(--soft); font-weight: 500; min-height: 0; }
 .chip:hover { background: var(--accent); color: var(--on-accent); }
 .map-thumb[hidden] { display: none; }
+/* A map with no picture: the same tile, dashed and empty, the picture icon where its picture goes */
+button.map-thumb.map-empty { display: block; width: 100%; min-height: 0; padding: 0; text-align: left; font: inherit; background: transparent; border: 0; outline: 1px dashed var(--line); outline-offset: -1px; color: var(--muted); cursor: pointer; }   /* An outline: the same size as a picture tile */
+button.map-thumb.map-empty:hover, button.map-thumb.map-empty:focus-visible { outline-color: var(--accent); color: var(--accent-text); background: transparent; }
+.map-empty-pic { display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; }
+.map-empty-pic .ic { width: 24px; height: 24px; }
+.map-empty-name { display: block; padding: 5px 8px; font-size: 13px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Every card carries a little of the accent (no grey bubbles); the picked one the most */
 

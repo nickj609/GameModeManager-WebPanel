@@ -1162,9 +1162,7 @@
   "Your name": "你的名称",
   "Your own links in the header. One or two show beside the pages; three or more go in one menu. The panel's own pages are under": "你自己在页眉中的链接。一两个会显示在页面旁边；三个或更多会合并到一个菜单中。面板自身的页面位于",
   "Your own text": "你自己的文字",
-  "Your servers' maps without a picture. Click one to fill in its name.": "你的服务器中没有图片的地图。点击一个即可填入其名称。",
   "Your site's name and logos": "你的站点名称和标志",
-  "and {0} more": "以及另外 {0} 个",
   "as the server, in every player's chat; up to 160 characters": "以服务器身份发到每位玩家的聊天中；最多 160 个字符",
   "by {0}": "由 {0}",
   "dots": "圆点",
@@ -1228,8 +1226,9 @@
   "Actions return when {0} is online.": "{0} 上线后即可使用操作。",
   "Since Monday": "自周一起",
   "Today": "今天",
-  "Yesterday": "昨天",
+  "Yesterday": "昨天",
   "Counter-Terrorist": "反恐精英",
   "Terrorist": "恐怖分子",
-  "Spectator": "观战者"
+  "Spectator": "观战者",
+  "Add a picture for {0}": "为 {0} 添加图片"
 }

@@ -1162,9 +1162,7 @@
   "Your name": "Ваше название",
   "Your own links in the header. One or two show beside the pages; three or more go in one menu. The panel's own pages are under": "Ваши ссылки в шапке. Одна или две показываются рядом со страницами; три и более — в одном меню. Собственные страницы панели — в разделе",
   "Your own text": "Свой текст",
-  "Your servers' maps without a picture. Click one to fill in its name.": "Карты ваших серверов без картинки. Нажмите на карту, чтобы подставить её название.",
   "Your site's name and logos": "Название и логотипы сайта",
-  "and {0} more": "и ещё {0}",
   "as the server, in every player's chat; up to 160 characters": "от имени сервера, в чате каждого игрока; до 160 символов",
   "by {0}": "от {0}",
   "dots": "точки",
@@ -1228,8 +1226,9 @@
   "Actions return when {0} is online.": "Действия вернутся, когда {0} будет онлайн.",
   "Since Monday": "С понедельника",
   "Today": "Сегодня",
-  "Yesterday": "Вчера",
+  "Yesterday": "Вчера",
   "Counter-Terrorist": "Спецназ",
   "Terrorist": "Террорист",
-  "Spectator": "Наблюдатель"
+  "Spectator": "Наблюдатель",
+  "Add a picture for {0}": "Добавить картинку для {0}"
 }

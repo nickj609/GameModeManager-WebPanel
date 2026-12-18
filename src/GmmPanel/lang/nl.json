@@ -1162,9 +1162,7 @@
   "Your name": "Je naam",
   "Your own links in the header. One or two show beside the pages; three or more go in one menu. The panel's own pages are under": "Je eigen links in de koptekst. Een of twee staan naast de pagina's; drie of meer gaan in één menu. De eigen pagina's van het paneel staan onder",
   "Your own text": "Je eigen tekst",
-  "Your servers' maps without a picture. Click one to fill in its name.": "Maps van je servers zonder afbeelding. Klik er een aan om de naam in te vullen.",
   "Your site's name and logos": "Naam en logo's van je site",
-  "and {0} more": "en nog {0}",
   "as the server, in every player's chat; up to 160 characters": "als de server, in de chat van elke speler; tot 160 tekens",
   "by {0}": "door {0}",
   "dots": "stippen",
@@ -1228,8 +1226,9 @@
   "Actions return when {0} is online.": "Acties komen terug als {0} online is.",
   "Since Monday": "Sinds maandag",
   "Today": "Vandaag",
-  "Yesterday": "Gisteren",
+  "Yesterday": "Gisteren",
   "Counter-Terrorist": "Contra-terrorist",
   "Terrorist": "Terrorist",
-  "Spectator": "Toeschouwer"
+  "Spectator": "Toeschouwer",
+  "Add a picture for {0}": "Afbeelding toevoegen voor {0}"
 }

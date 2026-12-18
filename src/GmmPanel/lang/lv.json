@@ -1162,9 +1162,7 @@
   "Your name": "Tavs nosaukums",
   "Your own links in the header. One or two show beside the pages; three or more go in one menu. The panel's own pages are under": "Tavas saites galvenē. Viena vai divas ir redzamas blakus lapām; trīs vai vairāk ir vienā izvēlnē. Paneļa paša lapas ir sadaļā",
   "Your own text": "Tavs teksts",
-  "Your servers' maps without a picture. Click one to fill in its name.": "Tavu serveru kartes bez attēla. Noklikšķini uz vienas, lai aizpildītu tās nosaukumu.",
   "Your site's name and logos": "Tavas vietnes nosaukums un logotipi",
-  "and {0} more": "un vēl {0}",
   "as the server, in every player's chat; up to 160 characters": "servera vārdā, katra spēlētāja čatā; līdz 160 rakstzīmēm",
   "by {0}": "– {0}",
   "dots": "punktiņi",
@@ -1228,8 +1226,9 @@
   "Actions return when {0} is online.": "Darbības atgriezīsies, kad {0} būs tiešsaistē.",
   "Since Monday": "Kopš pirmdienas",
   "Today": "Šodien",
-  "Yesterday": "Vakar",
+  "Yesterday": "Vakar",
   "Counter-Terrorist": "Pretterorists",
   "Terrorist": "Terorists",
-  "Spectator": "Skatītājs"
+  "Spectator": "Skatītājs",
+  "Add a picture for {0}": "Pievienot attēlu kartei {0}"
 }

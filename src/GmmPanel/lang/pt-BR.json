@@ -1162,9 +1162,7 @@
   "Your name": "Seu nome",
   "Your own links in the header. One or two show beside the pages; three or more go in one menu. The panel's own pages are under": "Seus próprios links no cabeçalho. Um ou dois aparecem ao lado das páginas; três ou mais ficam em um menu. As páginas próprias do painel ficam em",
   "Your own text": "Seu próprio texto",
-  "Your servers' maps without a picture. Click one to fill in its name.": "Mapas dos seus servidores sem imagem. Clique em um para preencher o nome.",
   "Your site's name and logos": "Nome e logos do seu site",
-  "and {0} more": "e mais {0}",
   "as the server, in every player's chat; up to 160 characters": "como o servidor, no chat de todos os jogadores; até 160 caracteres",
   "by {0}": "por {0}",
   "dots": "pontos",
@@ -1228,8 +1226,9 @@
   "Actions return when {0} is online.": "As ações voltam quando {0} estiver online.",
   "Since Monday": "Desde segunda",
   "Today": "Hoje",
-  "Yesterday": "Ontem",
+  "Yesterday": "Ontem",
   "Counter-Terrorist": "Contra-Terrorista",
   "Terrorist": "Terrorista",
-  "Spectator": "Espectador"
+  "Spectator": "Espectador",
+  "Add a picture for {0}": "Adicionar uma imagem para {0}"
 }

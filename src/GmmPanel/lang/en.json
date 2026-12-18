@@ -1162,9 +1162,7 @@
   "Your name": "Your name",
   "Your own links in the header. One or two show beside the pages; three or more go in one menu. The panel's own pages are under": "Your own links in the header. One or two show beside the pages; three or more go in one menu. The panel's own pages are under",
   "Your own text": "Your own text",
-  "Your servers' maps without a picture. Click one to fill in its name.": "Your servers' maps without a picture. Click one to fill in its name.",
   "Your site's name and logos": "Your site's name and logos",
-  "and {0} more": "and {0} more",
   "as the server, in every player's chat; up to 160 characters": "as the server, in every player's chat; up to 160 characters",
   "by {0}": "by {0}",
   "dots": "dots",
@@ -1228,8 +1226,9 @@
   "Actions return when {0} is online.": "Actions return when {0} is online.",
   "Since Monday": "Since Monday",
   "Today": "Today",
-  "Yesterday": "Yesterday",
+  "Yesterday": "Yesterday",
   "Counter-Terrorist": "Counter-Terrorist",
   "Terrorist": "Terrorist",
-  "Spectator": "Spectator"
+  "Spectator": "Spectator",
+  "Add a picture for {0}": "Add a picture for {0}"
 }

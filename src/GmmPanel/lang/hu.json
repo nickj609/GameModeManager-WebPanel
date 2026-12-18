@@ -1162,9 +1162,7 @@
   "Your name": "A neved",
   "Your own links in the header. One or two show beside the pages; three or more go in one menu. The panel's own pages are under": "Saját linkjeid a fejlécben. Egy vagy kettő az oldalak mellett jelenik meg; három vagy több egy menübe kerül. A panel saját oldalai itt találhatók:",
   "Your own text": "Saját szöveged",
-  "Your servers' maps without a picture. Click one to fill in its name.": "A szervereid kép nélküli pályái. Kattints egyre a neve kitöltéséhez.",
   "Your site's name and logos": "Az oldalad neve és logói",
-  "and {0} more": "és még {0}",
   "as the server, in every player's chat; up to 160 characters": "a szerver nevében, minden játékos chatjében; legfeljebb 160 karakter",
   "by {0}": "{0} által",
   "dots": "pöttyök",
@@ -1228,8 +1226,9 @@
   "Actions return when {0} is online.": "A műveletek visszatérnek, amikor {0} online lesz.",
   "Since Monday": "Hétfő óta",
   "Today": "Ma",
-  "Yesterday": "Tegnap",
+  "Yesterday": "Tegnap",
   "Counter-Terrorist": "Terrorelhárító",
   "Terrorist": "Terrorista",
-  "Spectator": "Néző"
+  "Spectator": "Néző",
+  "Add a picture for {0}": "Kép hozzáadása ehhez: {0}"
 }

@@ -208,20 +208,25 @@
 <p class="note">@T("Square pictures for the server cards, named after the map, up to 2 MB.")</p>
 <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="mod-form">
     <input type="hidden" name="kind" value="map">
-    <label>@T("Map") <small>@T("Its exact name, as the server uses it")</small><input type="text" name="map" required maxlength="80" placeholder="de_dust2" spellcheck="false"></label>
+    <label>@T("Map") <small>@T("Its exact name, as the server uses it")</small><input type="text" name="map" required maxlength="80" placeholder="de_dust2" spellcheck="false" list="maps-missing" autocomplete="off"></label>
     <label>@T("Picture") <small>@T("Square, about 512 × 512, up to 2 MB")</small><input type="file" name="file" required accept="image/png,image/jpeg,image/webp"></label>
     <button type="submit" class="primary">@T("Upload")</button>
 </form>
 @{ var missing = Model.MissingPictures; }
-@if (missing.Count > 0)
-{
-    <p class="note">@T("Your servers' maps without a picture. Click one to fill in its name.") @foreach (string m in missing.Take(30)) { <button type="button" class="chip" data-fill-map="@m">@m</button> }@(missing.Count > 30 ? " " + F("and {0} more", missing.Count - 30) : "")</p>
-}
 <div class="map-grid-head">
     <span class="group-sub">@T("Map pictures") <span class="role-tag page-tag">@Model.MapFiles.Count</span></span>
     <span class="mod-search map-filter"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input type="search" placeholder="@T("Filter maps")" aria-label="@T("Filter map pictures")" data-map-filter></span>
 </div>
+<datalist id="maps-missing">@foreach (string m in missing) { <option value="@m"></option> }</datalist>
+@* Your servers' maps with no picture yet come first, as empty tiles: one fills in the Map box and opens the file picker *@
 <div class="map-grid scroll">
+    @foreach (string m in missing)
+    {
+        <button type="button" class="map-thumb map-empty" data-name="@m.ToLowerInvariant()" data-fill-map="@m" title="@F("Add a picture for {0}", m)">
+            <span class="map-empty-pic"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg></span>
+            <span class="map-empty-name">@m</span>
+        </button>
+    }
     @foreach (string file in Model.MapFiles)
     {
         <figure class="map-thumb" data-name="@file.ToLowerInvariant()">
