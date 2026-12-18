@@ -30,10 +30,16 @@ public class SignInModel : PageModel
 
     public string? DevSignIn { get; private set; }
 
-    public void OnGet()
+    // Straight on to Steam, as most Steam sites do: this page only shows after a sign-in Steam didn't finish, or with the
+    // development sign-in. Starting it from a link is safe: Steam asks the person themselves, so nobody can be signed in as someone else.
+    public IActionResult OnGet()
     {
         DevSignIn = Auth.DevSignIn.SteamId(HttpContext);
         ReturnUrl = SafeReturn();   // Only a page of this panel goes into the form; anything else (another site, javascript:) becomes /
+        Failed |= Request.Query["failed"] == "1";   // Steam's failures come back as failed=1, which a bool doesn't bind
+        if (!Failed && DevSignIn == null)
+            return Challenge(new AuthenticationProperties { RedirectUri = ReturnUrl }, "Steam");
+        return Page();
     }
 
     // Steam's OpenID sign-in. The return address is this panel's own; the Steam handler checks what Steam signed.
