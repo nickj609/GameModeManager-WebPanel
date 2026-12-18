@@ -3511,6 +3511,16 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	.pp-banner::after { content: none; }
 	.sv-banner::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.5), transparent 40%); }
 }
+/* Server pages and My profile: the panel's pattern starts just under the banner (a short fade in) instead of showing through
+   it as the banner fades; the public profile keeps it coming in over the banner's lower part */
+@media (min-width: 641px) {
+	.frame:has(.sv-banner, .me-banner) { background: var(--frame-fill); }
+	.frame:has(.sv-banner, .me-banner) > .frame-body { position: relative; isolation: isolate; }
+	.frame:has(.sv-banner, .me-banner) > .frame-body::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--pattern, ) transparent;
+		-webkit-mask-image: linear-gradient(to bottom, transparent var(--dots-from), #000 calc(var(--dots-from) + 48px)); mask-image: linear-gradient(to bottom, transparent var(--dots-from), #000 calc(var(--dots-from) + 48px)); }
+	.frame:has(.sv-banner) > .frame-body { --dots-from: 176px; }
+	.frame:has(.me-banner) > .frame-body { --dots-from: 196px; }
+}
 /* A small picture in a banner (panel.js): whole and sharp in the middle, over a blurred, darkened copy that fills the rest */
 .small-pic > .banner-blur { position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: blur(24px) brightness(0.6) saturate(1.2); }
 .small-pic > img:not(.banner-blur) { position: relative; object-fit: contain; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
