@@ -2287,12 +2287,7 @@ input[type="file"]:hover::file-selector-button { background: var(--button-hover)
 .data.fit-cols td.one { max-width: 200px; }
 .data.fit-cols td.one.col-long { max-width: clamp(120px, 16vw, 320px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .data.fit-cols td.one.col-wide { max-width: clamp(120px, 22vw, 420px); }   /* A message or flags: few columns beside it */
-/* The chat log: when, where and who only as wide as they need, the words take the rest, whole and in the text colour, with team chat's
-   "(Counter-Terrorist)" in the game's colours as on a player's Recent chat */
-.data.fit-cols.list-chat td:not(.col-wide) { white-space: nowrap; }
-.data.fit-cols.list-chat td.one.col-wide { max-width: none; white-space: normal; overflow-wrap: anywhere; color: var(--text); font-size: 15px; }
-@media (min-width: 1241px) { @supports (grid-template-columns: subgrid) { .data.fit-cols.list-chat { grid-template-columns: repeat(3, max-content) minmax(0, 1fr); } .data.fit-cols.list-chat.with-acts { grid-template-columns: repeat(3, max-content) minmax(0, 1fr) max-content; } } }
-.fit-cols th.col-acts { width: 1%; }
+@media (min-width: 1241px) { @supports (grid-template-columns: subgrid) { .fit-cols th.col-acts { width: 1%; }
 /* Wide windows: every column gets the same share of the spare room, so the gaps are even (a plain table gives the widest
    column the most). Below that it stays a table: there's no spare room, and pinned buttons need one */
 @media (min-width: 1241px) {
