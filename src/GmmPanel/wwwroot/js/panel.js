@@ -1878,6 +1878,43 @@
         pick.querySelector("summary").focus();
     });
 
+    // A list too wide for its box: hide its ph-N columns (the ones phones hide), right to left, until it fits, and show Details
+    // (its pop-up has the rest), as on phones. Scrolling sideways instead slid columns under the pinned row buttons, so a
+    // heading sat over the wrong cells
+    var phoneWidth = window.matchMedia("(max-width: 640px)");
+    function fitTable(table) {
+        var wrap = table.parentElement;
+        (table.dataset.fitHide || "").split(" ").forEach(function (n) { if (n) table.classList.remove("fit-hide-" + n); });
+        table.classList.remove("fit-hid");
+        table.style.removeProperty("--cols");
+        table.dataset.fitHide = "";
+        if (phoneWidth.matches || !wrap.clientWidth) return;   // Phones hide them all already (site.css)
+        var spare = (table.className.match(/\bph-\d\b/g) || []).map(function (c) { return +c.slice(3); }).sort(function (a, b) { return b - a; });
+        var hidden = [];
+        while (wrap.scrollWidth > wrap.clientWidth + 1 && spare.length) {
+            var n = spare.shift();
+            hidden.push(n);
+            table.classList.add("fit-hide-" + n, "fit-hid");
+            // Wide windows lay a list out as a grid of --cols columns (+ the buttons): count only the ones still shown
+            var shown = Array.prototype.filter.call(table.querySelectorAll("thead th"), function (th) { return getComputedStyle(th).display !== "none"; }).length;
+            table.style.setProperty("--cols", table.classList.contains("with-acts") ? shown - 1 : shown);
+        }
+        table.dataset.fitHide = hidden.join(" ");
+    }
+    var fitWatch = window.ResizeObserver ? new ResizeObserver(function (entries) {
+        entries.forEach(function (entry) { var table = entry.target.querySelector(":scope > table.data.fit-cols"); if (table) fitTable(table); });
+    }) : null;
+    function fitTables() {
+        document.querySelectorAll(".table-wrap > table.data.fit-cols").forEach(function (table) {
+            if (!/\bph-\d\b/.test(table.className)) return;
+            fitTable(table);
+            if (fitWatch && !table.parentElement.dataset.fitWatched) { table.parentElement.dataset.fitWatched = "1"; fitWatch.observe(table.parentElement); }
+        });
+    }
+    fitTables();
+    document.addEventListener("htmx:afterSettle", fitTables);
+    if (phoneWidth.addEventListener) phoneWidth.addEventListener("change", fitTables);
+
     // List rows' Actions menus: open (just the buttons) when wide, folded when narrow, matching the 900px rule in site.css
     var narrow = window.matchMedia("(max-width: 900px)");
     function foldActions() {

@@ -3582,3 +3582,12 @@ a.admin-name:hover { text-decoration: underline; }
 :is(.sv-host, .info-host) .ind { flex: none; font-size: 14px; }
 :is(.sv-host, .info-host) .host-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { .details-go .copy-id:not(#_) { width: 26px; } .details-go:not(#_) { margin-right: -4px; } }   /* Phones: the icons closer together, so the name keeps its room */
+/* A list too wide for its box, at any width: panel.js hides its phone columns (ph-N) right to left until it fits, and Details
+   shows the rest, as on phones */
+.data.fit-hide-1 tr > :nth-child(1), .data.fit-hide-2 tr > :nth-child(2), .data.fit-hide-3 tr > :nth-child(3), .data.fit-hide-4 tr > :nth-child(4),
+.data.fit-hide-5 tr > :nth-child(5), .data.fit-hide-6 tr > :nth-child(6), .data.fit-hide-7 tr > :nth-child(7), .data.fit-hide-8 tr > :nth-child(8),
+.data.fit-hide-9 tr > :nth-child(9) { display: none; }
+.data.fit-hid td.acts .acts-details { display: inline-flex; vertical-align: middle; }
+.data.fit-hid td.acts .acts-menu.single { display: inline-block; margin-left: 4px; vertical-align: middle; }   /* One action (Unban) stays beside Details, as on Server groups */
+.data.fit-hid td.acts .acts-menu:not(.single) { display: none; }   /* A menu of several: the pop-up has them, as on phones */
+.data.fit-hid :is(th, td).phone-only { display: table-cell; }
