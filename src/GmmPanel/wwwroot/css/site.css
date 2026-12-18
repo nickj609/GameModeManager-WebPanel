@@ -2287,7 +2287,7 @@ input[type="file"]:hover::file-selector-button { background: var(--button-hover)
 .data.fit-cols td.one { max-width: 200px; }
 .data.fit-cols td.one.col-long { max-width: clamp(120px, 16vw, 320px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .data.fit-cols td.one.col-wide { max-width: clamp(120px, 22vw, 420px); }   /* A message or flags: few columns beside it */
-@media (min-width: 1241px) { @supports (grid-template-columns: subgrid) { .fit-cols th.col-acts { width: 1%; }
+.fit-cols th.col-acts { width: 1%; }
 /* Wide windows: every column gets the same share of the spare room, so the gaps are even (a plain table gives the widest
    column the most). Below that it stays a table: there's no spare room, and pinned buttons need one */
 @media (min-width: 1241px) {
