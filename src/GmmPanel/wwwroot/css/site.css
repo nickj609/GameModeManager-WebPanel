@@ -2883,6 +2883,7 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 .profile-facts .ind { margin-right: -8px; font-size: 14px; font-weight: 600; }   /* Online or Offline, then the muted facts beside it with no divider */
 .profile-facts .ind { align-items: baseline; }   /* Its baseline from the word, not the dot, so the facts sit level with it */
 .profile-facts .ind::before { align-self: center; }
+.profile-facts .ind.off { font-weight: 400; }   /* Last online: plain grey, quieter than a bold Online */
 .profile-facts span > a { margin-left: 2px; }   /* The font's space is under 3px: a touch more before the server name */
 
 .stat-tile .tile-note { font-size: 13px; color: var(--muted); }   /* A plain line under a tile's number (Points: what's left to the next rank) */
