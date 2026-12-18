@@ -1223,5 +1223,7 @@
   "Who has VIP, and until when.": "Quem tem VIP, e até quando.",
   "Who has admin rights here, with their flags.": "Quem tem permissões de admin aqui, com suas flags.",
   "Named sets of flags to give admins.": "Conjuntos de flags com nome para dar a admins.",
-  "User": "Usuário"
+  "User": "Usuário",
+  "Actions need a connected server.": "As ações precisam de um servidor conectado.",
+  "Actions return when {0} is online.": "As ações voltam quando {0} estiver online."
 }

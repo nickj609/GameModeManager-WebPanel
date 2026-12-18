@@ -2601,6 +2601,7 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 	.all-counts .stat-tile small { color: var(--muted); font-weight: 500; }
 	.all-counts .stat-tile b { font: 700 13px var(--font); }
 	.all-counts .stat-tile.warn b { color: var(--warn-text); }
+.stat-tile.caution b { color: var(--caution); }   /* Warnings: amber, as their badge */
 }
 .tab-note { margin: 0 0 16px; color: var(--warm); }
 /* Overview's tabs are links (two pages share them): only beside the sections they name */
@@ -3090,6 +3091,7 @@ a.credits-way:hover { color: var(--accent-text); text-decoration: none; }
 .stat-tile.bad, .stat-tile.warn { border-left: 0; }
 .stat-tile.bad b { color: var(--bad-text, var(--warn-text)); }
 .stat-tile.warn b { color: var(--warn-text); }
+.stat-tile.caution b { color: var(--caution); }   /* Warnings: amber, as their badge */
 a.stat-tile { text-decoration: none; }
 a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .stat-tiles :is(.points-tile, .rank-bar) { flex: 1 1 100%; }
@@ -3116,6 +3118,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .facts .fact-link:hover { text-decoration: underline; }
 .pane > .missions-part:first-child { margin-top: 0; }   /* My profile: the first section level with the side tabs */
 .me-head + .me-tiles { margin: 16px 0 32px; }   /* My profile: the numbers with the header, apart from the tabs below */
+.me-tiles + .me-body { padding-top: 16px; border-top: 1px solid var(--line); }   /* A player, for staff: the line above the sections, as under My profile's header */
 .me-head + .missions-part { margin-top: 24px; }   /* Public profile: Missions closer to the header */
 @media (min-width: 861px) { .manage > .rail { align-self: stretch; } }   /* The side tabs' divider runs the page's full height, as on the admin pages */
 .mz-state > span { font-weight: 600; }   /* MatchZy: the state under the title, coloured by what it means */
@@ -3147,7 +3150,9 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 }
 .server-tags .server-tag { white-space: nowrap; }   /* A server and its hours never split across lines */
 .profile-stats .me-tiles { margin-top: 0; } .profile-stats .stat-tiles .points-tile { padding: 0; }   /* Public profile: Points flush with Played and This week, 16px under the line on phones */
-.rail-item .count.bad { background: var(--bad); color: #fff; }   /* A ban or mute in force: red; warnings and answers waiting keep the heads-up colour */
+.rail-item .count.bad { background: var(--bad); color: #fff; }   /* A ban or mute in force: red; answers waiting keep the heads-up colour */
+.rail-item .count.caution { background: var(--caution); color: #111; }   /* Warnings: amber, something to know about, not a sanction */
+.rail-item .count.plain { background: var(--row-on); color: var(--soft); }   /* Just how many (staff notes): no alert colour */
 /* My profile: a line under the header, then the sections, as under a report's header */
 .me-head:has(+ .me-body) { margin-bottom: 0; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 .me-head + .me-body { margin-top: 16px; }

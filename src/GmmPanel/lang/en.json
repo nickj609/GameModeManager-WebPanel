@@ -1223,5 +1223,7 @@
   "Who has VIP, and until when.": "Who has VIP, and until when.",
   "Who has admin rights here, with their flags.": "Who has admin rights here, with their flags.",
   "Named sets of flags to give admins.": "Named sets of flags to give admins.",
-  "User": "User"
+  "User": "User",
+  "Actions need a connected server.": "Actions need a connected server.",
+  "Actions return when {0} is online.": "Actions return when {0} is online."
 }

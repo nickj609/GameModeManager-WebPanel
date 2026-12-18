@@ -60,6 +60,7 @@ public class PlayerModel : PanelPage
     // reason (ban, mute, gag, silence, warn), where their flag allows it
     public sealed record Act(string List, string Id, string Label, bool Minutes);
     public List<Act> Acts { get; } = new();
+    public bool ServerOnline { get; private set; }   // The header's server is reporting: with none, the Act panel says why it's empty
 
     public static readonly (int Minutes, string Label)[] Lengths = { (60, "1 hour"), (1440, "1 day"), (10080, "1 week"), (43200, "30 days"), (0, "Permanent") };
 
@@ -98,6 +99,7 @@ public class PlayerModel : PanelPage
 
         // CS2-SimpleAdmin's record, through the selected server, for the lists the viewer's flags allow
         ServerView? view = Server == null ? null : _registry.Find(Server);
+        ServerOnline = view?.Status != null;
         var simpleAdmin = view?.Status?.Data?.FirstOrDefault(d => d.Id == "simpleadmin" && d.Available);
         if (simpleAdmin != null)
             foreach (var list in simpleAdmin.Lists.Where(l => l.Id is "bans" or "mutes" or "warns" && access.Has(l.Flag)))
@@ -175,6 +177,7 @@ public class PlayerModel : PanelPage
         if (!access.Has(PanelPermissions.Need("history")))
             return null;
         ServerView? view = Server == null ? null : _registry.Find(Server);
+        ServerOnline = view?.Status != null;
         var simpleAdmin = view?.Status?.Data?.FirstOrDefault(d => d.Id == "simpleadmin" && d.Available);
         foreach (DataList list in simpleAdmin?.Lists.Where(l => l.Id is "bans" or "mutes" or "warns") ?? Enumerable.Empty<DataList>())
             foreach (DataAction action in list.Actions.Where(a => !a.Row && a.Fields.Contains("steamid") && a.Fields.All(f => f is "steamid" or "minutes" or "reason") && access.Has(a.Flag)))

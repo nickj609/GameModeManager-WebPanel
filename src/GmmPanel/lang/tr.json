@@ -1223,5 +1223,7 @@
   "Who has VIP, and until when.": "Kimde VIP var ve ne zamana kadar.",
   "Who has admin rights here, with their flags.": "Burada kimin admin yetkisi var, yetkileriyle.",
   "Named sets of flags to give admins.": "Adminlere verilecek adlandırılmış yetki setleri.",
-  "User": "Kullanıcı"
+  "User": "Kullanıcı",
+  "Actions need a connected server.": "Eylemler için bağlı bir sunucu gerekir.",
+  "Actions return when {0} is online.": "Eylemler {0} çevrimiçi olunca geri gelir."
 }

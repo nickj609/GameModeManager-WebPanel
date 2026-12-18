@@ -1223,5 +1223,7 @@
   "Who has VIP, and until when.": "Kinek van VIP-je, és meddig.",
   "Who has admin rights here, with their flags.": "Kinek van itt admin joga, a flagjeivel.",
   "Named sets of flags to give admins.": "Elnevezett flagcsoportok adminoknak.",
-  "User": "Felhasználó"
+  "User": "Felhasználó",
+  "Actions need a connected server.": "A műveletekhez csatlakozott szerver kell.",
+  "Actions return when {0} is online.": "A műveletek visszatérnek, amikor {0} online lesz."
 }

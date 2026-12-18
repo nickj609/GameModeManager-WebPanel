@@ -1223,5 +1223,7 @@
   "Who has VIP, and until when.": "Wie VIP heeft, en tot wanneer.",
   "Who has admin rights here, with their flags.": "Wie hier adminrechten heeft, met hun flags.",
   "Named sets of flags to give admins.": "Benoemde sets flags voor admins.",
-  "User": "Gebruiker"
+  "User": "Gebruiker",
+  "Actions need a connected server.": "Acties hebben een verbonden server nodig.",
+  "Actions return when {0} is online.": "Acties komen terug als {0} online is."
 }

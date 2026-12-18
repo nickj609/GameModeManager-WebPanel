@@ -124,7 +124,7 @@
             {
                 int count = Model.Active(label);
                 string icon = label switch { "Bans" => "ban", "Mutes & gags" => "mute", _ => "gavel" };
-                <button type="button" class="rail-item" data-tab="@label.ToLowerInvariant().Replace(" & ", "-")"><svg class="ic"><use href="#i-@icon"/></svg><span>@T(label)</span>@if (count > 0) { <span class="count @(label == "Warnings" ? "" : "bad")">@count</span> }<u>&rsaquo;</u></button>
+                <button type="button" class="rail-item" data-tab="@label.ToLowerInvariant().Replace(" & ", "-")"><svg class="ic"><use href="#i-@icon"/></svg><span>@T(label)</span>@if (count > 0) { <span class="count @(label == "Warnings" ? "caution" : "bad")">@count</span> }<u>&rsaquo;</u></button>
             }
             @if (tickets)
             {

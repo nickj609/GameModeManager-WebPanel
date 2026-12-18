@@ -1223,5 +1223,7 @@
   "Who has VIP, and until when.": "谁有 VIP，到何时为止。",
   "Who has admin rights here, with their flags.": "谁在这里有管理员权限，以及其标志。",
   "Named sets of flags to give admins.": "可分配给管理员的命名标志组。",
-  "User": "用户"
+  "User": "用户",
+  "Actions need a connected server.": "操作需要一个已连接的服务器。",
+  "Actions return when {0} is online.": "{0} 上线后即可使用操作。"
 }

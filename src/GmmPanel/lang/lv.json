@@ -1223,5 +1223,7 @@
   "Who has VIP, and until when.": "Kam ir VIP, un līdz kuram laikam.",
   "Who has admin rights here, with their flags.": "Kam šeit ir admina tiesības, ar karogiem.",
   "Named sets of flags to give admins.": "Nosaukti karogu komplekti adminiem.",
-  "User": "Lietotājs"
+  "User": "Lietotājs",
+  "Actions need a connected server.": "Darbībām vajag pievienotu serveri.",
+  "Actions return when {0} is online.": "Darbības atgriezīsies, kad {0} būs tiešsaistē."
 }

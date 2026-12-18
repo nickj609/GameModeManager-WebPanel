@@ -1223,5 +1223,7 @@
   "Who has VIP, and until when.": "У кого є VIP і до коли.",
   "Who has admin rights here, with their flags.": "У кого тут права адміна, з їхніми флагами.",
   "Named sets of flags to give admins.": "Іменовані набори флагів для адмінів.",
-  "User": "Користувач"
+  "User": "Користувач",
+  "Actions need a connected server.": "Для дій потрібен підключений сервер.",
+  "Actions return when {0} is online.": "Дії повернуться, коли {0} буде онлайн."
 }
