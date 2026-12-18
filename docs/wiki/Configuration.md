@@ -117,7 +117,7 @@ The site background is the one set in **Appearance**: dust unless you choose a p
 The panel ships none of the game's art. `tools/GameArt` takes it from an installed CS2 (your PC, or the game server's own install) and writes it into the data folder:
 
 - CS2's menu scenery (Ancient, Dust II, Mirage ...) as backgrounds, from each scene's full-HD map screenshot (`backgrounds/<map>.jpg`).
-- Every official map's screenshot, cropped square, as its map picture (`maps/<map>.jpg`).
+- Every official map's screenshot as its map picture: cropped square for the server cards (`maps/<map>.jpg`), and up to 1280×720 for the banners on server pages and profiles (`maps/<map>.wide.jpg`).
 - The competitive rank emblems, for Ranks & missions (`ranks/<number>.png`, 0 to 18 from the lowest). Your own `.png`, `.svg` or `.webp` there works too.
 - The killfeed and interface icons K4-System's missions use (`icons/<name>.png`).
 
@@ -125,7 +125,24 @@ The panel ships none of the game's art. `tools/GameArt` takes it from an install
 dotnet run --project tools/GameArt -- "C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive" <data folder>
 ```
 
-Options: `--only backgrounds,maps,ranks,icons`, and `--replace` to overwrite. Pictures already there are kept. Run it again after a CS2 update that adds maps. For Workshop maps, upload their pictures under **Site settings → Map pictures**.
+Options: `--only backgrounds,maps,ranks,icons`, and `--replace` to overwrite. Pictures already there are kept. Run it again after a CS2 update that adds maps.
+
+### Workshop maps
+Workshop maps aren't in the game, so GameArt asks Steam for them. Give it the server's `gamemodes_server.txt` (it reads the `workshop/<ID>/<map>` entries), or a text file with one `<map> <Workshop ID>` per line:
+
+```bash
+dotnet run --project tools/GameArt -- <data folder> --workshop gamemodes_server.txt
+```
+
+Each map gets the same two pictures as an official one, from its Workshop preview. The preview is small (about 640 wide), so banners look soft. For sharp banners, create a [Steam Web API key](https://steamcommunity.com/dev/apikey) and set it before running; the banner then comes from the map's first Workshop screenshot at least 1280 wide:
+
+```powershell
+$env:STEAM_WEB_API_KEY = "<your key>"   # PowerShell; on Linux: export STEAM_WEB_API_KEY=<your key>
+```
+
+The key goes only to Steam: GameArt doesn't save or print it. Run it again after adding maps; maps that already have their pictures are skipped, and with a key, banners made from a small preview are replaced by the big screenshot. The previews belong to their authors, so credit them as the Workshop page asks. A map Steam has no preview for is listed at the end; upload its picture under **Site settings → Map pictures**.
+
+Add the CS2 folder too (`<CS2 folder> <data folder> --workshop <file>`) to make the official and Workshop pictures in one run.
 
 # Discord
 Paste a channel's webhook address (channel settings, Integrations, Webhooks) and choose what to post:

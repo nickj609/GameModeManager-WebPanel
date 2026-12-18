@@ -9,35 +9,53 @@ using ValveResourceFormat.ResourceTypes;
 //   data/backgrounds/<map>.jpg   for each of CS2's menu scenes (Settings, Menu Scenery), its map's 1080p screenshot; the
 //                                panel shows it as the scene's name ("Dust II") and "Auto" while a server is on that map
 //   data/maps/<map>.jpg          the same, cropped square, for the server cards and pages
+//   data/maps/<map>.wide.jpg     the same, up to 1280x720, for the banners on server pages and profiles
 //   data/ranks/<0-18>.png        the competitive rank emblems, for K4-System's ranks (0 is unranked)
 //   data/icons/<name>.png        the killfeed and interface icons K4-System's missions use
 // Run it on a machine with CS2 (or the game server's own install) and point it at the panel's data folder; run it again
 // after a CS2 update that adds maps. Nothing is overwritten unless --replace is given, so the owner's own pictures stay.
 //
+// Workshop maps aren't in the game, so --workshop takes a list of them (the server's gamemodes_server.txt, or lines of
+// "<map> <Workshop ID>") and asks Steam for each map's preview: the square picture and a wide copy. The Workshop preview is
+// small (about 640 wide); with a Steam Web API key in STEAM_WEB_API_KEY the wide copy comes from the map's first Workshop
+// screenshot at least 1280 wide instead. Without a CS2 folder, only the Workshop maps are made.
+//
 //   dotnet run --project tools/GameArt -- <CS2 folder or pak01_dir.vpk> <panel data folder> [--only backgrounds,maps,ranks,icons] [--replace]
+//   dotnet run --project tools/GameArt -- <panel data folder> --workshop <gamemodes_server.txt or list> [--replace]
 
 const string Screenshots = "panorama/images/map_icons/screenshots/1080p/";
+// The banner size: wide enough for a desktop banner without stretching
+const int WideWidth = 1280, WideHeight = 720;
 // CS2's menu scenes (maps/<map>_vanity.vpk) that have a map screenshot, without Ancient's night one; Warehouse is menu-only,
 // with no picture in the game.
 // The panel names them (Data/Backgrounds.cs MenuScenes).
 string[] menuScenes = { "de_ancient", "de_anubis", "ar_baggage", "de_cache", "de_dust2", "de_inferno", "cs_italy",
     "de_mirage", "de_nuke", "cs_office", "de_overpass", "de_train", "de_vertigo" };
 
-if (args.Length < 2 || args.Contains("--help"))
+// The arguments that aren't options or their values: the CS2 folder (optional with --workshop) and the data folder
+string? workshopList = Value("--workshop");
+string[] positional = args.Where((a, i) => !a.StartsWith("--") && !(i > 0 && args[i - 1] is "--only" or "--workshop")).ToArray();
+if (positional.Length is < 1 or > 2 || (positional.Length < 2 && workshopList == null) || args.Contains("--help"))
 {
     Console.WriteLine("""
         GameArt: CS2's menu scenery as backgrounds, its map screenshots as map pictures, and its rank emblems and icons, for the GameModeManager panel.
+        With --workshop, also the pictures of your Workshop maps, from Steam.
 
           dotnet run --project tools/GameArt -- <CS2 folder or pak01_dir.vpk> <panel data folder> [options]
+          dotnet run --project tools/GameArt -- <panel data folder> --workshop <file> [--replace]
 
-          --only <list>    backgrounds, maps, ranks, icons (comma-separated; all without it)
-          --replace        overwrite pictures already there (the owner's own uploads are kept without it)
+          --only <list>      backgrounds, maps, ranks, icons (comma-separated; all without it)
+          --workshop <file>  Workshop maps to fetch: the server's gamemodes_server.txt, or lines of "<map> <Workshop ID>"
+          --replace          overwrite pictures already there (the owner's own uploads are kept without it)
+
+        Set STEAM_WEB_API_KEY (https://steamcommunity.com/dev/apikey) for sharper Workshop banners: the map's big Workshop
+        screenshot instead of its small preview.
         """);
     return 1;
 }
 
-string vpkPath = FindVpk(args[0]);
-string dataFolder = Path.GetFullPath(args[1]);
+string? vpkPath = positional.Length == 2 ? FindVpk(positional[0]) : null;
+string dataFolder = Path.GetFullPath(positional[^1]);
 bool replace = args.Contains("--replace");
 HashSet<string> only = (Value("--only") ?? "backgrounds,maps,ranks,icons").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -46,12 +64,22 @@ if (!Directory.Exists(dataFolder))
     Console.Error.WriteLine($"No folder at {dataFolder}. Point it at the panel's data folder (the one with panel.json).");
     return 1;
 }
-
-using var package = new Package();
-package.Read(vpkPath);
-Console.WriteLine($"Reading {vpkPath}");
+if (workshopList != null && !File.Exists(workshopList))
+{
+    Console.Error.WriteLine($"No file at {Path.GetFullPath(workshopList)}. Give the server's gamemodes_server.txt, or a list of \"<map> <Workshop ID>\" lines.");
+    return 1;
+}
 
 int written = 0, kept = 0;
+
+using var package = new Package();
+if (vpkPath != null)
+{
+    package.Read(vpkPath);
+    Console.WriteLine($"Reading {vpkPath}");
+}
+else
+    only.Clear();
 
 // Map screenshots: <map>_png.vtex_c. A map with several (ar_baggage_1, _2 ...) also has the plain one; only the plain one
 // is used, so each map gets one picture
@@ -73,11 +101,18 @@ if (only.Contains("backgrounds") || only.Contains("maps"))
             continue;
         }
         if (only.Contains("backgrounds") && menuScenes.Contains(map))
-            Save(picture, Path.Combine(dataFolder, "backgrounds"), map, ".jpg", 1920, 1080, square: false);
+            Save(picture, Path.Combine(dataFolder, "backgrounds"), map, ".jpg", 1920, 1080, Fit.Within);
         if (only.Contains("maps"))
-            Save(picture, Path.Combine(dataFolder, "maps"), map, ".jpg", 512, 512, square: true);
+        {
+            Save(picture, Path.Combine(dataFolder, "maps"), map, ".jpg", 512, 512, Fit.Square);
+            Save(picture, Path.Combine(dataFolder, "maps"), map + ".wide", ".jpg", WideWidth, WideHeight, Fit.Wide);
+        }
     }
 }
+
+// Workshop maps: each one's Steam preview, and with a key its first big Workshop screenshot for the wide copy
+if (workshopList != null)
+    await Workshop(workshopList);
 
 // The rank emblems are vector drawings of up to 550 KB: drawn here as small pictures
 if (only.Contains("ranks"))
@@ -140,8 +175,156 @@ bool Drawing(string path, string folder, string name, int width, int height)
         canvas.Translate(-size.Left, -size.Top);
         canvas.DrawPicture(picture);
     }
-    Save(bitmap, Path.Combine(dataFolder, folder), name, ".png", width, height, square: false);
+    Save(bitmap, Path.Combine(dataFolder, folder), name, ".png", width, height, Fit.Within);
     return true;
+}
+
+// The Workshop maps in a list: gamemodes_server.txt's "workshop/<ID>/<map>" entries, or "<map> <ID>" lines (any separator,
+// "#" starts a comment). The map is the name the server reports, so the panel finds the picture by it
+static Dictionary<string, string> ReadWorkshopList(string file)
+{
+    var maps = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    foreach (string raw in File.ReadLines(file))
+    {
+        string line = raw.Split('#', 2)[0].Split("//", 2)[0];
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(line, @"workshop/(\d+)/([\w.-]+)"))
+            maps.TryAdd(m.Groups[2].Value, m.Groups[1].Value);
+        if (!line.Contains("workshop/") && System.Text.RegularExpressions.Regex.Match(line, @"^\s*""?([\w.-]+)""?[\s=:,]+""?(?:ws:)?(\d{5,})""?\s*$") is { Success: true } plain)
+            maps.TryAdd(plain.Groups[1].Value, plain.Groups[2].Value);
+    }
+    return maps;
+}
+
+async Task Workshop(string file)
+{
+    Dictionary<string, string> maps = ReadWorkshopList(file);
+    Console.WriteLine($"{maps.Count} Workshop maps in {Path.GetFileName(file)}");
+    if (maps.Count == 0)
+        return;
+    string folder = Path.Combine(dataFolder, "maps");
+    string? key = Environment.GetEnvironmentVariable("STEAM_WEB_API_KEY");
+    if (string.IsNullOrWhiteSpace(key))
+    {
+        key = null;
+        Console.WriteLine("  No STEAM_WEB_API_KEY: banners use the small Workshop preview");
+    }
+    using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+    http.DefaultRequestHeaders.UserAgent.ParseAdd("GameArt/1.0");
+
+    // Only the maps missing a picture, or (with a key) a full-width banner; all of them with --replace
+    var todo = maps.Keys.Where(map => replace || Existing(folder, map).Length == 0 || Existing(folder, map + ".wide").Length == 0
+        || (key != null && WidthOf(Existing(folder, map + ".wide")[0]) < WideWidth)).ToList();
+    if (todo.Count < maps.Count)
+        Console.WriteLine($"  {maps.Count - todo.Count} already have their pictures");
+    var noPreview = new List<string>();
+    for (int start = 0; start < todo.Count; start += 100)
+    {
+        var batch = todo.Skip(start).Take(100).ToList();
+
+        // The previews: GetPublishedFileDetails needs no key
+        var form = new Dictionary<string, string> { ["itemcount"] = batch.Count.ToString() };
+        for (int i = 0; i < batch.Count; i++)
+            form[$"publishedfileids[{i}]"] = maps[batch[i]];
+        var previews = new Dictionary<string, string>();
+        try
+        {
+            using var answer = await http.PostAsync("https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/", new FormUrlEncodedContent(form));
+            answer.EnsureSuccessStatusCode();
+            using var json = System.Text.Json.JsonDocument.Parse(await answer.Content.ReadAsStringAsync());
+            foreach (var item in Items(json))
+                if (item.TryGetProperty("preview_url", out var url) && url.GetString() is { Length: > 0 } link)
+                    previews[Id(item)] = link;
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"  Steam didn't answer for the previews: {e.Message}");
+            return;
+        }
+
+        // The screenshots: GetDetails lists them with a key (the key goes only to Steam, never into a file or the output)
+        var screenshots = new Dictionary<string, List<string>>();
+        if (key != null)
+        {
+            var query = new StringBuilder($"key={Uri.EscapeDataString(key)}&includeadditionalpreviews=true");
+            for (int i = 0; i < batch.Count; i++)
+                query.Append($"&publishedfileids%5B{i}%5D={maps[batch[i]]}");
+            try
+            {
+                using var answer = await http.GetAsync($"https://api.steampowered.com/IPublishedFileService/GetDetails/v1/?{query}");
+                if (answer.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.Unauthorized)
+                    throw new InvalidOperationException("Steam refused the key; check STEAM_WEB_API_KEY");
+                answer.EnsureSuccessStatusCode();
+                using var json = System.Text.Json.JsonDocument.Parse(await answer.Content.ReadAsStringAsync());
+                foreach (var item in Items(json))
+                    if (item.TryGetProperty("previews", out var list) && list.ValueKind == System.Text.Json.JsonValueKind.Array)
+                        screenshots[Id(item)] = list.EnumerateArray()
+                            .Where(p => p.TryGetProperty("preview_type", out var type) && type.GetInt32() == 0 && p.TryGetProperty("url", out _))
+                            .Select(p => p.GetProperty("url").GetString()!).Take(4).ToList();
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"  No screenshots: {e.Message}");
+                key = null;
+            }
+        }
+
+        foreach (string map in batch)
+        {
+            if (!previews.TryGetValue(maps[map], out string? link) || await Download(http, link) is not { } preview)
+            {
+                noPreview.Add(map);
+                continue;
+            }
+            using (preview)
+            {
+                Save(preview, folder, map, ".jpg", 512, 512, Fit.Square);
+                // The banner from the first screenshot at least 1280 wide; else the preview, at its own size (the panel
+                // shows a small picture sharp over a blurred copy rather than stretched)
+                SKBitmap? wide = null;
+                foreach (string shot in screenshots.GetValueOrDefault(maps[map]) ?? new())
+                {
+                    wide = await Download(http, shot);
+                    if (wide is { Width: >= WideWidth })
+                        break;
+                    wide?.Dispose();
+                    wide = null;
+                }
+                using (wide)
+                    Save(wide ?? preview, folder, map + ".wide", ".jpg", WideWidth, WideHeight, Fit.Wide, upgradeBelow: wide != null ? WideWidth : 0);
+            }
+        }
+        Console.WriteLine($"  Workshop maps: {Math.Min(start + 100, todo.Count)} / {todo.Count}");
+    }
+    if (noPreview.Count > 0)
+        Console.WriteLine($"  No Steam preview for: {string.Join(", ", noPreview)} (check the Workshop ID, or upload a picture under Site settings)");
+    Console.WriteLine("  Workshop previews belong to their authors; credit them as the Workshop page asks.");
+
+    static IEnumerable<System.Text.Json.JsonElement> Items(System.Text.Json.JsonDocument json) =>
+        json.RootElement.TryGetProperty("response", out var response) && response.TryGetProperty("publishedfiledetails", out var items)
+            ? items.EnumerateArray() : Enumerable.Empty<System.Text.Json.JsonElement>();
+    static string Id(System.Text.Json.JsonElement item) => item.GetProperty("publishedfileid").ToString().Trim('"');
+}
+
+static async Task<SKBitmap?> Download(HttpClient http, string url)
+{
+    try
+    {
+        byte[] bytes = await http.GetByteArrayAsync(url);
+        return SKBitmap.Decode(bytes);
+    }
+    catch (Exception)
+    {
+        return null;
+    }
+}
+
+static string[] Existing(string folder, string name) =>
+    new[] { ".png", ".jpg", ".jpeg", ".webp", ".svg" }.Select(e => Path.Combine(folder, name + e)).Where(File.Exists).ToArray();
+
+static int WidthOf(string file)
+{
+    using var codec = SKCodec.Create(file);
+    return codec?.Info.Width ?? 0;
 }
 
 SKBitmap? Texture(PackageEntry entry)
@@ -152,13 +335,14 @@ SKBitmap? Texture(PackageEntry entry)
     return resource.DataBlock is Texture texture ? texture.GenerateBitmap() : null;
 }
 
-// Writes the picture at most width x height (the middle square when square), as JPEG or PNG; keeps a picture already
-// there (any type) unless --replace
-void Save(SKBitmap source, string folder, string name, string ext, int width, int height, bool square)
+// Writes the picture at most width x height, as JPEG or PNG: whole (Within), its middle square (Square), or its middle at
+// width:height (Wide). Keeps a picture already there (any type) unless --replace, or unless it's narrower than upgradeBelow
+// (a banner made from a small preview, now that a big screenshot is here)
+void Save(SKBitmap source, string folder, string name, string ext, int width, int height, Fit fit, int upgradeBelow = 0)
 {
     Directory.CreateDirectory(folder);
-    string[] existing = new[] { ".png", ".jpg", ".jpeg", ".webp", ".svg" }.Select(e => Path.Combine(folder, name + e)).Where(File.Exists).ToArray();
-    if (existing.Length > 0 && !replace)
+    string[] existing = Existing(folder, name);
+    if (existing.Length > 0 && !replace && !(upgradeBelow > 0 && WidthOf(existing[0]) < upgradeBelow))
     {
         kept++;
         return;
@@ -166,10 +350,10 @@ void Save(SKBitmap source, string folder, string name, string ext, int width, in
     foreach (string old in existing)
         File.Delete(old);
 
-    SKRectI crop = square
-        ? new SKRectI((source.Width - Math.Min(source.Width, source.Height)) / 2, (source.Height - Math.Min(source.Width, source.Height)) / 2,
-            (source.Width + Math.Min(source.Width, source.Height)) / 2, (source.Height + Math.Min(source.Width, source.Height)) / 2)
-        : new SKRectI(0, 0, source.Width, source.Height);
+    // The part of the picture used: all of it, or the largest centred box of the wanted shape
+    float aspect = fit switch { Fit.Square => 1f, Fit.Wide => (float)width / height, _ => (float)source.Width / source.Height };
+    int cw = Math.Min(source.Width, (int)Math.Round(source.Height * aspect)), ch = Math.Min(source.Height, (int)Math.Round(cw / aspect));
+    SKRectI crop = new((source.Width - cw) / 2, (source.Height - ch) / 2, (source.Width + cw) / 2, (source.Height + ch) / 2);
     float scale = Math.Min(1f, Math.Min((float)width / crop.Width, (float)height / crop.Height));
     int w = Math.Max(1, (int)Math.Round(crop.Width * scale)), h = Math.Max(1, (int)Math.Round(crop.Height * scale));
     using var output = new SKBitmap(w, h, SKColorType.Rgba8888, SKAlphaType.Premul);
@@ -183,3 +367,6 @@ void Save(SKBitmap source, string folder, string name, string ext, int width, in
     File.WriteAllBytes(Path.Combine(folder, name + ext), data.ToArray());
     written++;
 }
+
+// How Save shapes a picture
+enum Fit { Within, Square, Wide }

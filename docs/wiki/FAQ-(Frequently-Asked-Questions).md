@@ -166,7 +166,7 @@ The panel ships none of the game's art. Run `tools/GameArt` once to copy the emb
 <summary>Where do the backgrounds and map pictures come from?</summary>
 <br>
 
-The panel ships none of Counter-Strike 2's art. `tools/GameArt` takes CS2's menu scenery and map screenshots from an installed game into your data folder. You can also upload your own pictures and short videos under **Site settings → Backgrounds** and **Maps**. See [Backgrounds](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#backgrounds).
+The panel ships none of Counter-Strike 2's art. `tools/GameArt` takes CS2's menu scenery and map screenshots from an installed game into your data folder, and with `--workshop` your Workshop maps' pictures from Steam (sharper banners with a Steam Web API key). See [Workshop maps](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#workshop-maps). You can also upload your own pictures and short videos under **Site settings → Backgrounds** and **Maps**. See [Backgrounds](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#backgrounds).
 
 </details>
 

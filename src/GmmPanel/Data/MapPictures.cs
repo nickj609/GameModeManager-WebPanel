@@ -1,8 +1,8 @@
 namespace GmmPanel.Data;
 
 // Map pictures for the dashboard cards and server pages: data/maps/<map>.png (or .jpg, .webp), and <map>.wide.jpg for banners, shown to everyone. tools/GameArt
-// fills it with CS2's own map screenshots (cropped square) from the owner's installed game; the Workshop addon's pictures
-// (build-menu-images.ps1, from each Workshop map's Steam preview) cover Workshop maps. Nothing here is in git or a release.
+// fills it with CS2's own map screenshots from the owner's installed game, and with --workshop each Workshop map's Steam
+// preview (its big Workshop screenshot for the banner, with a Steam Web API key). Nothing here is in git or a release.
 public sealed class MapPictures
 {
     private static readonly Dictionary<string, string> Types = new(StringComparer.OrdinalIgnoreCase)
@@ -29,7 +29,7 @@ public sealed class MapPictures
         return null;
     }
 
-    // The map's wide copy for banners (<map>.wide.jpg, from the Workshop addon's build-menu-images.ps1), or null
+    // The map's wide copy for banners (<map>.wide.jpg, up to 1280x720, from tools/GameArt), or null
     public string? WideFor(string? map) => string.IsNullOrEmpty(map) ? null : UrlFor(map + ".wide");
 
     public (string Path, string Type)? Find(string file)

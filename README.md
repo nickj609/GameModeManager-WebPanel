@@ -76,7 +76,7 @@ For the full steps, see [Installation](https://github.com/nickj609/GameModeManag
 ## Credits
 The panel is built with [ASP.NET Core](https://dotnet.microsoft.com/apps/aspnet) and [htmx](https://htmx.org), with the [Barlow](https://github.com/jpt/barlow) fonts, [Phosphor Icons](https://phosphoricons.com), [flag-icons](https://github.com/lipis/flag-icons) and a [Natural Earth](https://www.naturalearthdata.com) world map. Player countries come from [DB-IP](https://db-ip.com)'s free country database, looked up by GameModeManager on the game server. The full list and licences are in [THIRD-PARTY.md](docs/THIRD-PARTY.md).
 
-Nothing from Counter-Strike 2 ships with the panel. The CS2 backgrounds and map pictures come from your own installed game, through `tools/GameArt`.
+Nothing from Counter-Strike 2 ships with the panel. The CS2 backgrounds and map pictures come from your own installed game, through `tools/GameArt`, which can also fetch your Workshop maps' pictures from Steam.
 
 ## Building
 ```bash
