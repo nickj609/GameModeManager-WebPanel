@@ -1910,7 +1910,7 @@ img.face { border-radius: 50%; }
 .missions-part h2 + .note { margin: -4px 0 0; }
 .missions-part h3 { margin: 20px 0 8px; color: var(--title); font-size: 16px; font-weight: 600; }   /* A level, in All missions */
 .me-head + .note { margin-top: 16px; }
-.own-note { margin: 0 0 8px; }   /* Your own profile: the note first, close over who you are (the picture, centred, sits lower still) */
+.own-note { margin: 0 0 12px; }   /* Your own profile: the note first, then who you are (between 8, too tight, and 16, too loose) */
 .mission { display: flex; align-items: center; gap: 16px; min-height: 80px; padding: 12px 16px 12px 12px; border-radius: 4px; background: var(--row); }
 .mission.done { opacity: 0.7; }
 .mission-icon { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 4px; background: var(--row-on); color: var(--icon); }
