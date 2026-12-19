@@ -5,7 +5,7 @@ namespace GmmPanel.Data;
 public static class BannerPatterns
 {
     public const string Prefix = "pattern:";
-    public static readonly (string Id, string Name)[] All = { ("lines", "Lines"), ("grid", "Grid"), ("dots", "Dots"), ("contours", "Contours") };
+    public static readonly (string Id, string Name)[] All = { ("lines", "Lines"), ("grid", "Grid"), ("dots", "Dots") };
 
     // The pattern's id when the pick is one, else null
     public static string? Find(string? pick) =>

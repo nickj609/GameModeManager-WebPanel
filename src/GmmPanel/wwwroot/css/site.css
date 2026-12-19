@@ -3682,7 +3682,7 @@ a.admin-name:hover { text-decoration: underline; }
 .frame-body > .crumbs:has(+ .sv) .crumb-back .ic { color: #fff; }
 .frame-body > .crumbs:has(+ .sv) .crumb-back:hover { background: rgb(0 0 0 / 0.35); }
 /* Profile banners drawn by the page: with no picture, the plain accent gradient (the page behind is neutral, so it stands
-   apart); a picked pattern adds fine lines, a grid, dots or contours over the same gradient. The picker's swatches match */
+   apart); a picked pattern adds fine lines, a grid or dots over the same gradient. The picker's swatches match */
 /* Banner patterns: the panel pattern's marks, spacing and strength (--pattern-ink, from Site settings' Pattern strength) */
 :root { --pp-ink: var(--pattern-ink, rgb(var(--ink) / 0.04)); }
 /* The default banner (no picture, no pattern): the server pages' banner exactly, a diagonal from the accent mixed into the panel down
@@ -3702,4 +3702,3 @@ a.admin-name:hover { text-decoration: underline; }
 .pp-banner.pattern-lines:not(:has(> img)), .scene-pic.banner-default.pattern-lines { background: repeating-linear-gradient(135deg, var(--pp-ink) 0 1px, transparent 1px 12px), var(--pp-plain); }
 .pp-banner.pattern-grid:not(:has(> img)), .scene-pic.banner-default.pattern-grid { background: linear-gradient(var(--pp-ink) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--pp-ink) 1px, transparent 1px) 0 0 / 24px 24px, var(--pp-plain); }
 .pp-banner.pattern-dots:not(:has(> img)), .scene-pic.banner-default.pattern-dots { background: radial-gradient(var(--pp-ink) 1px, transparent 1.6px) 0 0 / 14px 14px, var(--pp-plain); }
-.pp-banner.pattern-contours:not(:has(> img)), .scene-pic.banner-default.pattern-contours { background: repeating-radial-gradient(circle at 70% 130%, transparent 0 13px, var(--pp-ink) 13px 14px), var(--pp-plain); }
