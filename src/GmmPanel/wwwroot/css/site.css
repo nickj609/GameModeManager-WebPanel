@@ -215,7 +215,7 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 :root[data-room="smoke"] .bg:not(.has-scenes) { --bg-glow: rgb(225 230 240 / 0.42); --bg-glow2: rgb(200 205 215 / 0.24); --bg-base: #1e1f23; }
 :root[data-room="plain"] .bg:not(.has-scenes) { --bg-glow: transparent; --bg-glow2: transparent; --bg-base: #121315; }
 :root[data-theme="light"][data-room="smoke"] .bg:not(.has-scenes) { --bg-glow: rgb(255 255 255 / 0.7); --bg-glow2: rgb(255 255 255 / 0.4); --bg-base: #c2c6ce; }   /* A deeper grey, so its light shows */
-:root[data-theme="light"][data-room="plain"] .bg:not(.has-scenes) { --bg-base: #d9dce2; --bg-corner: transparent; }   /* Flat: no light, no corners, still below the panel */
+:root[data-theme="light"][data-room="plain"] .bg:not(.has-scenes) { --bg-base: #d9dce2; }   /* The room with the lights off: no glow, the same corners as the others */
 :root[data-theme="light"] .bg:not(.has-scenes) .bg-shade, :root[data-theme="light"] .bg:not(.has-scenes)::after { opacity: 0; }
 .bg-still {
 	position: absolute;
@@ -2554,7 +2554,7 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .scene-pic.dust.room-plain { --bg-glow: transparent; --bg-base: #121315; }
 :root[data-theme="light"] .scene-pic.dust { --bg-base: color-mix(in srgb, var(--accent) 10%, #d3d7df); }
 :root[data-theme="light"] .scene-pic.dust.room-smoke { --bg-glow: rgb(255 255 255 / 0.7); --bg-base: #c2c6ce; }
-:root[data-theme="light"] .scene-pic.dust.room-plain { --bg-base: #d9dce2; --bg-corner: transparent; }
+:root[data-theme="light"] .scene-pic.dust.room-plain { --bg-base: #d9dce2; }
 @media (max-width: 480px) { .scene-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; } }
 /* Motion (_LookPicks): a row in the background menu */
 .look-motion { display: flex; align-items: center; gap: 12px; min-height: 40px; margin: 4px 0; padding: 0 12px; border-radius: 4px; background: var(--row); color: var(--text); font-size: 15px; font-weight: 600; }
