@@ -358,9 +358,6 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 	box-shadow: 0 24px 70px rgb(0 0 0 / calc(0.753 * var(--shadow)));
 	overflow: hidden;
 }
-/* The panel runs down to the footer, however little is on the page (the shell's top and bottom padding taken off), so a short
-   profile doesn't end halfway down the screen. Up to 1000px the panel already runs to the footer (below) */
-@media (min-width: 1001px) { .frame:not(.narrow) { min-height: calc(100vh - var(--top-height) - 26px - 48px - var(--foot-height)); min-height: calc(100dvh - var(--top-height) - 26px - 48px - var(--foot-height)); } }
 .frame.narrow { max-width: 520px; margin-top: 8vh; }
 .frame::before, .frame::after { content: ""; position: absolute; top: 0; bottom: 0; width: 4px; background: var(--accent); z-index: 1; }
 .frame::before { left: 0; }
@@ -3625,3 +3622,20 @@ a.admin-name:hover { text-decoration: underline; }
 .case-go .act-open .ic { width: 16px; height: 16px; }
 @media (max-width: 480px) { .case-go .act-open { flex: 1 1 100%; justify-content: center; } }
 .act-dlg .act-form textarea { width: 100%; resize: vertical; }
+/* Banner fades on an eased curve, not a straight ramp: a straight one stops with a visible line where it ends (the dark shade
+   at the top, the picture fading into the panel, the dots coming in under it). Light: a lighter top shade, only behind the crumbs */
+@media (min-width: 641px) {
+	.pp-banner, .sv-banner { -webkit-mask-image: linear-gradient(to bottom, #000 30%, rgb(0 0 0 / 0.95) 40.5%, rgb(0 0 0 / 0.84) 51.0%, rgb(0 0 0 / 0.67) 61.5%, rgb(0 0 0 / 0.47) 72.0%, rgb(0 0 0 / 0.27) 82.5%, rgb(0 0 0 / 0.11) 90.9%, rgb(0 0 0 / 0.03) 96.5%, transparent 100%); mask-image: linear-gradient(to bottom, #000 30%, rgb(0 0 0 / 0.95) 40.5%, rgb(0 0 0 / 0.84) 51.0%, rgb(0 0 0 / 0.67) 61.5%, rgb(0 0 0 / 0.47) 72.0%, rgb(0 0 0 / 0.27) 82.5%, rgb(0 0 0 / 0.11) 90.9%, rgb(0 0 0 / 0.03) 96.5%, transparent 100%); }
+	:root[data-theme="light"] :is(.pp-banner, .sv-banner):has(> img) { -webkit-mask-image: linear-gradient(to bottom, #000 50%, rgb(0 0 0 / 0.95) 57.5%, rgb(0 0 0 / 0.84) 65.0%, rgb(0 0 0 / 0.67) 72.5%, rgb(0 0 0 / 0.47) 80.0%, rgb(0 0 0 / 0.27) 87.5%, rgb(0 0 0 / 0.11) 93.5%, rgb(0 0 0 / 0.03) 97.5%, transparent 100%); mask-image: linear-gradient(to bottom, #000 50%, rgb(0 0 0 / 0.95) 57.5%, rgb(0 0 0 / 0.84) 65.0%, rgb(0 0 0 / 0.67) 72.5%, rgb(0 0 0 / 0.47) 80.0%, rgb(0 0 0 / 0.27) 87.5%, rgb(0 0 0 / 0.11) 93.5%, rgb(0 0 0 / 0.03) 97.5%, transparent 100%); }
+	.sv-banner::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.5) 0%, rgb(0 0 0 / 0.36) 10.0%, rgb(0 0 0 / 0.225) 20.0%, rgb(0 0 0 / 0.11) 30.0%, rgb(0 0 0 / 0.035) 40.0%, rgb(0 0 0 / 0.0) 50%); }
+	:root[data-theme="light"] .sv-banner:has(> img)::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.3) 0%, rgb(0 0 0 / 0.216) 7.0%, rgb(0 0 0 / 0.135) 14.0%, rgb(0 0 0 / 0.066) 21.0%, rgb(0 0 0 / 0.021) 28.0%, rgb(0 0 0 / 0.0) 35%); }
+	.frame:has(.sv-banner, .me-banner) > .frame-body::before { -webkit-mask-image: linear-gradient(to bottom, transparent var(--dots-from), rgb(0 0 0 / 0.1) calc(var(--dots-from) + 16px), rgb(0 0 0 / 0.5) calc(var(--dots-from) + 40px), rgb(0 0 0 / 0.9) calc(var(--dots-from) + 64px), #000 calc(var(--dots-from) + 80px)); mask-image: linear-gradient(to bottom, transparent var(--dots-from), rgb(0 0 0 / 0.1) calc(var(--dots-from) + 16px), rgb(0 0 0 / 0.5) calc(var(--dots-from) + 40px), rgb(0 0 0 / 0.9) calc(var(--dots-from) + 64px), #000 calc(var(--dots-from) + 80px)); }
+}
+/* Phones: the same eased fade into the panel colour */
+@media (max-width: 640px) {
+	.pp-banner::after { background: linear-gradient(to bottom, transparent 30%, color-mix(in srgb, var(--page-panel) 5%, transparent) 40.5%, color-mix(in srgb, var(--page-panel) 16%, transparent) 51.0%, color-mix(in srgb, var(--page-panel) 33%, transparent) 61.5%, color-mix(in srgb, var(--page-panel) 53%, transparent) 72.0%, color-mix(in srgb, var(--page-panel) 73%, transparent) 82.5%, color-mix(in srgb, var(--page-panel) 89%, transparent) 90.9%, color-mix(in srgb, var(--page-panel) 97%, transparent) 96.5%, var(--page-panel) 100%); }
+	:root[data-theme="light"] .pp-banner:has(> img)::after { background: linear-gradient(to bottom, transparent 50%, color-mix(in srgb, var(--page-panel) 5%, transparent) 57.5%, color-mix(in srgb, var(--page-panel) 16%, transparent) 65.0%, color-mix(in srgb, var(--page-panel) 33%, transparent) 72.5%, color-mix(in srgb, var(--page-panel) 53%, transparent) 80.0%, color-mix(in srgb, var(--page-panel) 73%, transparent) 87.5%, color-mix(in srgb, var(--page-panel) 89%, transparent) 93.5%, color-mix(in srgb, var(--page-panel) 97%, transparent) 97.5%, var(--page-panel) 100%); }
+}
+/* The panel's end: room under the last card about where the title starts at the top (the 24px matched the crumbs' small text,
+   which a card's edge doesn't look like). The panel stays as tall as its content, as an in-game menu */
+@media (min-width: 641px) { .frame:not(.narrow) > .frame-body:not(#_) { padding-bottom: 40px; } }
