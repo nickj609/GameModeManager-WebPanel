@@ -180,12 +180,12 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 	inset: 0;
 	z-index: 0;
 	overflow: hidden;
-	/* No picture: a dark neutral room with a faint glow in the accent colour from the top right corner (and fainter top left), darker
-	   sides and bottom, so the dust has light to catch. Neutral so profile banners and buttons own the accent; Warm is the old
-	   accent-lit room, and the other drawn rooms (html data-room, the picker's first choices) set these three below */
-	--bg-glow: color-mix(in srgb, var(--accent) 20%, transparent);
-	--bg-glow2: color-mix(in srgb, var(--accent) 8%, transparent);
-	--bg-base: color-mix(in srgb, var(--accent) 4%, #141518);
+	/* No picture: a room lit in the accent colour, a glow from the top right corner (and a fainter one top left) that shows past the
+	   panel, darker sides and bottom, so the dust has light to catch. The drawn rooms (html data-room, the picker's first choices)
+	   set these three below; profile banners stay brighter than this glow (--pp-fill), so the two don't blend */
+	--bg-glow: color-mix(in srgb, var(--accent) 50%, transparent);
+	--bg-glow2: color-mix(in srgb, var(--accent) 22%, transparent);
+	--bg-base: color-mix(in srgb, var(--accent) 14%, #17140f);
 	--bg-corner: rgb(0 0 0 / 0.8);
 	background:
 		radial-gradient(ellipse 50% 45% at 92% 6%, var(--bg-glow) 0%, transparent 75%),
@@ -200,9 +200,9 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 :root[data-theme="light"] .bg:not(.has-scenes) {
 	/* The dark room exactly, its black tones swapped for the light palette's cool grey: the same glows in the same places,
 	   the base a cool light grey, the edges and corners a cool grey instead of black */
-	--bg-base: color-mix(in srgb, var(--accent) 4%, #eceef3);
-	--bg-glow: color-mix(in srgb, var(--accent) 20%, transparent);
-	--bg-glow2: color-mix(in srgb, var(--accent) 8%, transparent);
+	--bg-base: color-mix(in srgb, var(--accent) 14%, #eceef3);
+	--bg-glow: color-mix(in srgb, var(--accent) 50%, transparent);
+	--bg-glow2: color-mix(in srgb, var(--accent) 22%, transparent);
 	--bg-corner: rgb(201 207 217 / 0.8);
 	background:
 		radial-gradient(ellipse 50% 45% at 92% 6%, var(--bg-glow) 0%, transparent 75%),
@@ -210,12 +210,10 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 		radial-gradient(ellipse 40% 40% at 6% 4%, var(--bg-glow2), transparent 75%),
 		var(--bg-base);
 }
-/* Drawn rooms (Backgrounds.Rooms): the same room in other light. Warm is the accent-lit room the panel used to start with */
-:root[data-room="warm"] .bg:not(.has-scenes) { --bg-glow: color-mix(in srgb, var(--accent) 50%, transparent); --bg-glow2: color-mix(in srgb, var(--accent) 22%, transparent); --bg-base: color-mix(in srgb, var(--accent) 14%, #17140f); }
+/* Drawn rooms (Backgrounds.Rooms): the same room in other light */
 :root[data-room="smoke"] .bg:not(.has-scenes) { --bg-glow: rgb(225 230 240 / 0.42); --bg-glow2: rgb(200 205 215 / 0.24); --bg-base: #1e1f23; }
 :root[data-room="night"] .bg:not(.has-scenes) { --bg-glow: rgb(60 110 235 / 0.62); --bg-glow2: rgb(135 85 225 / 0.34); --bg-base: #0a1024; }
 :root[data-room="plain"] .bg:not(.has-scenes) { --bg-glow: transparent; --bg-glow2: transparent; --bg-base: #121315; }
-:root[data-theme="light"][data-room="warm"] .bg:not(.has-scenes) { --bg-base: color-mix(in srgb, var(--accent) 14%, #eceef3); }
 :root[data-theme="light"][data-room="smoke"] .bg:not(.has-scenes) { --bg-glow: rgb(255 255 255 / 0.7); --bg-glow2: rgb(255 255 255 / 0.4); --bg-base: #e4e5e8; }
 :root[data-theme="light"][data-room="night"] .bg:not(.has-scenes) { --bg-glow: rgb(90 130 220 / 0.28); --bg-glow2: rgb(140 105 215 / 0.14); --bg-base: #e3e7f1; }
 :root[data-theme="light"][data-room="plain"] .bg:not(.has-scenes) { --bg-base: #eceef3; }
@@ -2564,14 +2562,12 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .scene-pick > span:last-child { padding: 0 4px 4px; overflow-wrap: anywhere; }
 .scene-pic { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; background: var(--row); pointer-events: none; }
 /* The profile background picker's swatches: the room it draws (the neutral default, or a drawn room's light) */
-.scene-pic.dust { --bg-glow: color-mix(in srgb, var(--accent) 20%, transparent); --bg-base: color-mix(in srgb, var(--accent) 4%, #141518); background: radial-gradient(circle at 70% 20%, var(--bg-glow), transparent 65%), var(--bg-base); }
-.scene-pic.dust.room-warm { --bg-glow: color-mix(in srgb, var(--accent) 50%, transparent); --bg-base: color-mix(in srgb, var(--accent) 14%, #17140f); }
+.scene-pic.dust { --bg-glow: color-mix(in srgb, var(--accent) 50%, transparent); --bg-base: color-mix(in srgb, var(--accent) 14%, #17140f); background: radial-gradient(circle at 70% 20%, var(--bg-glow), transparent 65%), var(--bg-base); }
 .scene-pic.dust.room-smoke { --bg-glow: rgb(225 230 240 / 0.42); --bg-base: #1e1f23; }
 .scene-pic.dust.room-night { --bg-glow: rgb(60 110 235 / 0.62); --bg-base: #0a1024; }
 .scene-pic.dust.room-plain { --bg-glow: transparent; --bg-base: #121315; }
 :root[data-theme="light"] .look-scene { background: radial-gradient(circle at 70% 20%, color-mix(in srgb, var(--accent) 55%, #e0e3ea), #bcc2cc 75%); }
-:root[data-theme="light"] .scene-pic.dust { --bg-base: color-mix(in srgb, var(--accent) 4%, #eceef3); }
-:root[data-theme="light"] .scene-pic.dust.room-warm { --bg-base: color-mix(in srgb, var(--accent) 14%, #eceef3); }
+:root[data-theme="light"] .scene-pic.dust { --bg-base: color-mix(in srgb, var(--accent) 14%, #eceef3); }
 :root[data-theme="light"] .scene-pic.dust.room-smoke { --bg-glow: rgb(255 255 255 / 0.7); --bg-base: #e4e5e8; }
 :root[data-theme="light"] .scene-pic.dust.room-night { --bg-glow: rgb(90 130 220 / 0.28); --bg-base: #e3e7f1; }
 :root[data-theme="light"] .scene-pic.dust.room-plain { --bg-base: #eceef3; }
@@ -3316,7 +3312,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
    wide screens: rank, numbers, where they play and loadouts in a column beside the missions */
 .pp { --pp-edge: 30px; --pp-top: 24px; }
 .pp-banner { position: relative; height: 220px; margin: 0 calc(var(--pp-edge) * -1); overflow: hidden;
-	background: radial-gradient(circle at 75% 0%, color-mix(in srgb, var(--accent) 70%, transparent), transparent 70%), linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel)); }
+	background: var(--pp-fill); }
 .pp:first-child > .pp-banner { margin-top: calc(var(--pp-top) * -1); }
 .pp-banner img { width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
 .pp-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 35%, var(--page-panel)); }
@@ -3689,10 +3685,12 @@ a.admin-name:hover { text-decoration: underline; }
 .frame-body > .crumbs:has(+ .sv) .crumb-back:hover { background: rgb(0 0 0 / 0.35); }
 /* Profile banners drawn by the page: with no picture, the plain accent gradient (the page behind is neutral, so it stands
    apart); a picked pattern adds fine lines, a grid, dots or contours over it. The picker's swatches match */
-:root { --pp-ink: rgb(255 255 255 / 0.07); }
+/* The banner's own colour: the accent at full strength and lifted toward white at the top right, falling to the panel. Brighter
+   and more saturated than the backdrop's accent glow (50% of the accent over a dark room), so it reads as its own block over it */
+:root { --pp-ink: rgb(255 255 255 / 0.07); --pp-fill: radial-gradient(circle at 75% 0%, color-mix(in srgb, var(--accent) 85%, #fff), transparent 65%), linear-gradient(135deg, color-mix(in srgb, var(--accent) 70%, var(--page-panel)), color-mix(in srgb, var(--accent) 20%, var(--page-panel)) 70%, var(--page-panel)); }
 :root[data-theme="light"] { --pp-ink: rgb(0 0 0 / 0.07); }
-.pp-banner:not(:has(> img)), .scene-pic.banner-default { background: radial-gradient(circle at 75% 0%, color-mix(in srgb, var(--accent) 70%, transparent), transparent 70%), linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel)); }
-.pp-banner.pattern-lines:not(:has(> img)), .scene-pic.banner-default.pattern-lines { background: repeating-linear-gradient(135deg, var(--pp-ink) 0 1px, transparent 1px 12px), radial-gradient(circle at 75% 0%, color-mix(in srgb, var(--accent) 70%, transparent), transparent 70%), linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel)); }
-.pp-banner.pattern-grid:not(:has(> img)), .scene-pic.banner-default.pattern-grid { background: linear-gradient(var(--pp-ink) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--pp-ink) 1px, transparent 1px) 0 0 / 24px 24px, radial-gradient(circle at 75% 0%, color-mix(in srgb, var(--accent) 70%, transparent), transparent 70%), linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel)); }
-.pp-banner.pattern-dots:not(:has(> img)), .scene-pic.banner-default.pattern-dots { background: radial-gradient(circle, var(--pp-ink) 1.5px, transparent 2px) 0 0 / 16px 16px, radial-gradient(circle at 75% 0%, color-mix(in srgb, var(--accent) 70%, transparent), transparent 70%), linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel)); }
-.pp-banner.pattern-contours:not(:has(> img)), .scene-pic.banner-default.pattern-contours { background: repeating-radial-gradient(circle at 70% 130%, transparent 0 14px, var(--pp-ink) 14px 15px), radial-gradient(circle at 75% 0%, color-mix(in srgb, var(--accent) 70%, transparent), transparent 70%), linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel)); }
+.pp-banner:not(:has(> img)), .scene-pic.banner-default { background: var(--pp-fill); }
+.pp-banner.pattern-lines:not(:has(> img)), .scene-pic.banner-default.pattern-lines { background: repeating-linear-gradient(135deg, var(--pp-ink) 0 1px, transparent 1px 12px), var(--pp-fill); }
+.pp-banner.pattern-grid:not(:has(> img)), .scene-pic.banner-default.pattern-grid { background: linear-gradient(var(--pp-ink) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--pp-ink) 1px, transparent 1px) 0 0 / 24px 24px, var(--pp-fill); }
+.pp-banner.pattern-dots:not(:has(> img)), .scene-pic.banner-default.pattern-dots { background: radial-gradient(circle, var(--pp-ink) 1.5px, transparent 2px) 0 0 / 16px 16px, var(--pp-fill); }
+.pp-banner.pattern-contours:not(:has(> img)), .scene-pic.banner-default.pattern-contours { background: repeating-radial-gradient(circle at 70% 130%, transparent 0 14px, var(--pp-ink) 14px 15px), var(--pp-fill); }

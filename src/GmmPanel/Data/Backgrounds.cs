@@ -58,7 +58,7 @@ public sealed class Backgrounds
     // Backgrounds the page draws itself (site.css :root[data-room]): the room lit in other light, with the dust. Nothing to
     // upload or license, so every panel has them; they come first in the pickers, before the owner's files
     public const string RoomPrefix = "room:";
-    public static readonly (string Id, string Name)[] Rooms = { ("warm", "Warm"), ("smoke", "Smoke"), ("night", "Night"), ("plain", "Plain") };
+    public static readonly (string Id, string Name)[] Rooms = { ("smoke", "Smoke"), ("night", "Night"), ("plain", "Plain") };
     public static bool IsRoom(string id) => Rooms.Any(room => RoomPrefix + room.Id == id);
     public static List<Background> Drawn(Func<string, string> name) =>
         Rooms.Select(room => new Background(RoomPrefix + room.Id, name(room.Name), "", "room", room.Id, false)).ToList();
