@@ -2163,3 +2163,46 @@
         try { window.sessionStorage.setItem(KEY, JSON.stringify({ path: location.pathname, hash: location.hash, name: pageName().slice(0, 40) })); } catch (e) { }
     });
 })();
+
+// Bulk on Moderate's lists (_DataTable): ticked rows fill each bar button's form with their SteamIDs; a button shows only when
+// some ticked row can take it, with how many. The list's reload (htmx) brings a fresh bar with nothing ticked
+(function () {
+    function update(scope) {
+        var bar = scope.querySelector(".bulk-bar");
+        if (!bar) return;
+        var rows = Array.prototype.slice.call(scope.querySelectorAll(".pick-row"));
+        var ticked = rows.filter(function (box) { return box.checked; });
+        var all = scope.querySelector(".pick-all");
+        if (all) { all.checked = rows.length > 0 && ticked.length === rows.length; all.indeterminate = ticked.length > 0 && ticked.length < rows.length; }
+        bar.hidden = ticked.length === 0;
+        bar.querySelectorAll("form[data-bulk]").forEach(function (form) {
+            var act = form.dataset.bulk, seen = {};
+            form.querySelectorAll("input[name='steamid']").forEach(function (old) { old.remove(); });
+            ticked.forEach(function (box) {
+                if ((" " + box.dataset.acts + " ").indexOf(" " + act + " ") < 0 || seen[box.value]) return;
+                seen[box.value] = true;
+                var id = document.createElement("input");
+                id.type = "hidden";
+                id.name = "steamid";
+                id.value = box.value;
+                form.appendChild(id);
+            });
+            var count = Object.keys(seen).length, button = form.querySelector("button");
+            button.hidden = count === 0;
+            button.textContent = button.dataset.label + " (" + count + ")";
+            button.dataset.confirmTitle = button.dataset.label + " " + count + (count === 1 ? " player?" : " players?");
+        });
+    }
+    document.addEventListener("change", function (event) {
+        var box = event.target;
+        if (!box.classList || !(box.classList.contains("pick-row") || box.classList.contains("pick-all"))) return;
+        var scope = box.closest("[data-list]") || document;
+        if (box.classList.contains("pick-all"))
+            scope.querySelectorAll(".pick-row").forEach(function (row) { row.checked = box.checked; });
+        update(scope);
+    });
+    // A tick isn't a click on the row (rows that open something keep their own job)
+    document.addEventListener("click", function (event) {
+        if (event.target.classList && (event.target.classList.contains("pick-row") || event.target.classList.contains("pick-all"))) event.stopPropagation();
+    }, true);
+})();

@@ -50,6 +50,9 @@ public class PublicProfileModel : PanelPage
     public GmmPanel.Agents.Ranks.Standing? Rank { get; private set; }
     public List<GmmPanel.Agents.Ranks.Mission> Completed { get; private set; } = new();
     public List<GmmPanel.Agents.Ranks.Mission>? Today { get; private set; }   // Only on your own
+    public GmmPanel.Agents.Ranks.Stats? Stats { get; private set; }   // K4-System's numbers, under Rank & missions
+    public List<GmmPanel.Agents.Ranks.Achievement> Earned { get; private set; } = new();   // Unlocked achievements, newest first
+    public int AchievementCount { get; private set; }   // How many there are
     public long PlayedThisWeek { get; private set; }
     public int? PlacePlayed { get; private set; }   // Their places on Stats' play-time boards, while those are on (null: not on one)
     public int? PlaceWeek { get; private set; }
@@ -108,10 +111,17 @@ public class PublicProfileModel : PanelPage
             if (Own)
                 Today = await _ranks.MissionsAsync(SteamId);
         }
+        if (Shows("ranks"))
+        {
+            Stats = await _ranks.StatsAsync(SteamId);
+            var achievements = await _ranks.AchievementsAsync(SteamId);
+            AchievementCount = achievements.Count;
+            Earned = achievements.Where(a => a.Done).OrderByDescending(a => a.Unlocked).ToList();
+        }
         if (FeatureOn("skins") && Shows("loadouts"))
             Saved = _loadouts.Of(SteamId);
         // Nobody we know: never seen on a server, by the panel or by K4-System (which may have been there first)
-        if (Record == null && Rank == null && Saved.Count == 0)
+        if (Record == null && Rank == null && Stats == null && Saved.Count == 0)
             Response.StatusCode = 404;
         return Page();
     }

@@ -90,6 +90,17 @@
     </section>
 }
 
+@* K4-System's achievements: each unlocks once, for good. With the viewer's progress when they're signed in and have played *@
+@if (Model.Achievements.Count > 0)
+{
+    bool own = Model.Achievements.Any(a => a.Progress != null || a.Done);
+    <section class="missions-part" id="achievements">
+        <h2>@T("Achievements")<small>@(own ? F("{0} of {1}", Model.Achievements.Count(a => a.Done), Model.Achievements.Count) : F("{0} achievements", Model.Achievements.Count))</small></h2>
+        <p class="note">@T("Each one unlocks once, for good, and gives its points once.")</p>
+        <partial name="_Achievements" model="@((Model.Achievements, own))" />
+    </section>
+}
+
 @* Who finished the most: the whole board, searched and paged *@
 @if (Model.Offered(Model.Current))
 {

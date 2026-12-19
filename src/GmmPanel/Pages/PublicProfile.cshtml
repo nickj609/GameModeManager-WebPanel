@@ -12,10 +12,12 @@
     if (Model.Shows("playtime") && Model.Record != null) ViewData["Description"] = Format.Hours(Model.Played);
     if (!Model.Hidden && Model.Avatar != null) ViewData["Image"] = SteamProfile.Full(Model.Avatar);
     var r = Model.Record;
-    bool unknown = r == null && Model.Rank == null && Model.Saved.Count == 0;
+    bool unknown = r == null && Model.Rank == null && Model.Stats == null && Model.Saved.Count == 0;
     bool time = !Model.Hidden && !unknown && Model.Shows("playtime");
     bool ranked = !Model.Hidden && !unknown && Model.Rank != null && Model.Shows("ranks");
-    bool missions = !Model.Hidden && !unknown && (Model.Today != null || Model.Completed.Count > 0);
+    bool earned = !Model.Hidden && !unknown && Model.Earned.Count > 0;
+    bool missions = !Model.Hidden && !unknown && (Model.Today != null || Model.Completed.Count > 0 || earned);
+    var stats = Model.Hidden || unknown ? null : Model.Stats;
     bool side = ranked || time || Model.Servers.Count > 0 || Model.Saved.Count > 0;
 }
 @functions {
@@ -67,6 +69,8 @@
     }
     else if (!Model.Hidden)
     {
+        @* Their K4-System numbers in a strip under the name, as game profiles show them: the rates coloured good or bad *@
+        <partial name="_StatStrip" model="@((stats, Model.HiddenPart("ranks")))" />
         @if (side)
         {
             <div class="pp-side">
@@ -148,6 +152,23 @@
                     <section class="pp-card">
                         <h2>@T("Completed missions")<small>@F("{0} in the last 2 weeks", Model.Completed.Count)</small>@OnlyYou(Model.HiddenPart("ranks"))</h2>
                         <partial name="_MissionList" model="Model.Completed" />
+                    </section>
+                }
+                @* Achievements they unlocked, newest first: K4-System's, kept for good *@
+                @if (earned)
+                {
+                    <section class="pp-card">
+                        <h2>@T("Achievements")<small>@F("{0} of {1}", Model.Earned.Count, Model.AchievementCount)</small>@OnlyYou(Model.HiddenPart("ranks"))</h2>
+                        <ul class="badges">
+                            @foreach (var a in Model.Earned)
+                            {
+                                <li title="@a.Goal">
+                                    <partial name="_MissionIcon" model="a.Icon" />
+                                    <b>@a.Name</b>
+                                    <small>@Format.Day(DateOnly.FromDateTime(a.Unlocked!.Value.ToLocalTime().DateTime))</small>
+                                </li>
+                            }
+                        </ul>
                     </section>
                 }
             </div>

@@ -96,7 +96,7 @@
     // Site settings' categories are in the menu on every page, and on Site settings the page's title lists the open one's
     // sections, as on the staff pages: each opens its first section
     var siteCats = siteLink.Href != null
-        ? GmmPanel.Pages.SiteModel.Sections.Where(section => section.Id != "widget" || Features.On(Store.Current, "widget")).GroupBy(section => section.Group).ToList()
+        ? GmmPanel.Pages.SiteModel.Sections.GroupBy(section => section.Group).ToList()
         : null;
     var drawerAccount = account.Where(link => link.Href is not ("/site" or "/profile")).ToList();
     // The servers they're staff on and the picked one's sections: the sidebar on Admin pages, and the phone menu's Admin list on every page

@@ -66,7 +66,7 @@
    (under it on phones), then what it's playing as tiles *@
 <div class="sv">
     @{ string? svPicture = mapBanner && s != null ? Model.BannerFor(s.Map.Name) : null; }
-    <div class="sv-banner @(svPicture == null ? "plain" : null)" data-map="@(s?.Map.Name ?? "")">@if (svPicture != null) { <img src="@svPicture" alt=""> }</div>
+    <div class="sv-banner @(svPicture == null ? "plain" : null)" data-map="@(s?.Map.Name ?? "")">@if (svPicture != null) { <img src="@svPicture" alt=""><span class="sv-shade"></span> }</div>
     <div class="sv-hero">
         <div class="sv-who">
             @* The name, then whether it's up and its in-game name, unless that only repeats the name ("Example | Retakes") *@
@@ -90,8 +90,7 @@
             {
                 <a class="button sv-icon" href="/servers/@Uri.EscapeDataString(view.Name)" title="@T("Manage")" aria-label="@T("Manage")"><svg class="ic" aria-hidden="true"><use href="#i-crosshair"/></svg></a>
             }
-            @if (Model.FeatureOn("reports")) { <a class="button sv-icon" href="/report?server=@Uri.EscapeDataString(view.Name)" title="@F("Report a player on {0}", view.Name)" aria-label="@T("Report")"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg></a> }
-        </div>
+            @if (Model.FeatureOn("reports")) { <a class="button sv-icon" href="/report?server=@Uri.EscapeDataString(view.Name)" title="@F("Report a player on {0}", view.Name)" aria-label="@T("Report")"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg></a> }        </div>
     </div>
     <div class="sv-tiles">
         @if (s != null)

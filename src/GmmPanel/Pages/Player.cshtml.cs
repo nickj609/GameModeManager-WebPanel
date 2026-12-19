@@ -46,7 +46,7 @@ public class PlayerModel : PanelPage
 
     // How many of a list's rows are still in force (ACTIVE bans, mutes, warnings)
     public int Active(string label) => Sanctions.FirstOrDefault(s => s.Label == label).Result?.Data?.Rows
-        .Count(r => string.Equals(r.GetValueOrDefault("status"), "ACTIVE", StringComparison.OrdinalIgnoreCase)) ?? 0;
+        .Count(r => r.GetValueOrDefault("status")?.ToUpperInvariant() is "ACTIVE" or "BANNED") ?? 0;   // Linked accounts: the banned ones
     public string? Avatar { get; private set; }
     public List<(string Label, CommandResult Result)> Sanctions { get; } = new();
     public List<Tickets.Ticket> About { get; private set; } = new();
@@ -102,9 +102,11 @@ public class PlayerModel : PanelPage
         ServerOnline = view?.Status != null;
         var simpleAdmin = view?.Status?.Data?.FirstOrDefault(d => d.Id == "simpleadmin" && d.Available);
         if (simpleAdmin != null)
-            foreach (var list in simpleAdmin.Lists.Where(l => l.Id is "bans" or "mutes" or "warns" && access.Has(l.Flag)))
+            foreach (var list in simpleAdmin.Lists.Where(l => (l.Id is "bans" or "mutes" or "warns" || l.Id == "linked" && FeatureOn("alts")) && access.Has(l.Flag)))
                 Sanctions.Add((list.Label, await _commands.RunAsync(Admin, Server!, "query",
-                    new() { ["source"] = "simpleadmin", ["list"] = list.Id, ["search"] = SteamId, ["filter"] = "all" })));
+                    list.Filters.Contains("all")   // Linked accounts have no filter
+                        ? new() { ["source"] = "simpleadmin", ["list"] = list.Id, ["search"] = SteamId, ["filter"] = "all" }
+                        : new() { ["source"] = "simpleadmin", ["list"] = list.Id, ["search"] = SteamId })));
         return Page();
     }
 

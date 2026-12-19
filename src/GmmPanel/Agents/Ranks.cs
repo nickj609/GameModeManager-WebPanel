@@ -95,6 +95,89 @@ public sealed class Ranks
         return missions;
     }
 
+    // A player's K4 stats (GameModeManager 2.5.0 or newer, while K4's stats module is on), with the rates worked out here.
+    // Rates are null when there's too little to go on
+    public sealed record Stats(long Kills, long Deaths, long Assists, long Headshots, long Mvps, long RoundsWon, long RoundsLost, long Played)
+    {
+        public double? Kd => Kills + Deaths < 20 ? null : (double)Kills / Math.Max(1, Deaths);
+        public double? Hs => Kills < 20 ? null : 100.0 * Headshots / Kills;
+        public double? Wins => RoundsWon + RoundsLost < 20 ? null : 100.0 * RoundsWon / (RoundsWon + RoundsLost);
+
+        // Good, bad or neither, for the colour: around 1 K/D and half the rounds is the middle; a headshot share like most players'
+        public static string? KdClass(double? kd) => kd switch { null => null, >= 1.2 => "stat-good", < 0.8 => "stat-bad", _ => null };
+        public static string? HsClass(double? hs) => hs switch { null => null, >= 50 => "stat-good", < 25 => "stat-bad", _ => null };
+        public static string? WinClass(double? wins) => wins switch { null => null, >= 55 => "stat-good", < 45 => "stat-bad", _ => null };
+    }
+
+    public bool HasStats => On && Offers("stats");
+
+    // The kills board with K/D and headshot share worked out, each marked good or bad for its colour ("kd.tone"), in place of
+    // deaths, assists and headshots. Other boards are left as they are
+    public static CommandResult WithRates(CommandResult result)
+    {
+        if (result.Data is not { } data || !data.Columns.Any(c => c.Key == "deaths"))
+            return result;
+        var columns = data.Columns.Where(c => c.Key is not ("deaths" or "assists" or "headshots")).ToList();
+        int at = columns.FindIndex(c => c.Key == "kills") + 1;
+        columns.InsertRange(at, new[] { new DataColumn { Key = "kd", Label = "K/D", Kind = "number" }, new DataColumn { Key = "hs", Label = "HS%", Kind = "number" } });
+        var rows = data.Rows.Select(row =>
+        {
+            long Count(string key) => long.TryParse(row.GetValueOrDefault(key), NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out long n) ? n : 0;
+            var stats = new Stats(Count("kills"), Count("deaths"), 0, Count("headshots"), 0, 0, 0, 0);
+            var copy = new Dictionary<string, string?>(row)
+            {
+                ["kills"] = Count("kills").ToString("N0", CultureInfo.CurrentCulture),
+                ["mvp"] = Count("mvp").ToString("N0", CultureInfo.CurrentCulture),
+                ["kd"] = stats.Kd?.ToString("0.00", CultureInfo.CurrentCulture), ["kd.tone"] = Stats.KdClass(stats.Kd),
+                ["hs"] = stats.Hs is { } hs ? hs.ToString("0", CultureInfo.CurrentCulture) + "%" : null, ["hs.tone"] = Stats.HsClass(stats.Hs)
+            };
+            return copy;
+        }).ToList();
+        return result with { Data = new DataPage { Columns = columns, Rows = rows, Page = data.Page, PageSize = data.PageSize, Total = data.Total } };
+    }
+    public bool HasAchievements => On && Offers("allachievements");
+
+    public async Task<Stats?> StatsAsync(string steamId)
+    {
+        if (await RowsAsync("stats", steamId) is not [var row, ..])
+            return null;
+        long Count(string key) => long.TryParse(row.GetValueOrDefault(key), NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out long n) ? n : 0;
+        return new Stats(Count("kills"), Count("deaths"), Count("assists"), Count("headshots"), Count("mvp"), Count("round_win"), Count("round_lose"), Count("played"));
+    }
+
+    // An achievement: everyone's (Players: how many have it) or one player's (Progress, and Unlocked once they have it)
+    public sealed record Achievement(string Name, string Goal, int Target, int Points, string? Icon, int Players, int? Progress, DateTimeOffset? Unlocked)
+    {
+        public bool Done => Unlocked != null;
+    }
+
+    // Every achievement, in K4's order, in the reader's language
+    public async Task<List<Achievement>> AllAchievementsAsync()
+    {
+        var all = new List<Achievement>();
+        if (!On || !Offers("allachievements"))
+            return all;
+        for (int page = 1; page <= 4; page++)
+        {
+            if ((await ReadAsync("allachievements", "", page, Lang.Current)).Data is not { } data)
+                break;
+            all.AddRange(data.Rows.Where(row => !string.IsNullOrEmpty(row.GetValueOrDefault("name"))).Select(row => Achieve(row, false)));
+            if (data.Rows.Count == 0 || page * data.PageSize >= data.Total)
+                break;
+        }
+        return all;
+    }
+
+    // One player's: every achievement with how far they are
+    public async Task<List<Achievement>> AchievementsAsync(string steamId) =>
+        (await RowsAsync("achievements", steamId, Lang.Current)).Where(row => !string.IsNullOrEmpty(row.GetValueOrDefault("name"))).Select(row => Achieve(row, true)).ToList();
+
+    private static Achievement Achieve(Dictionary<string, string?> row, bool own) => new(row["name"]!, row.GetValueOrDefault("goal") ?? "", Math.Max(1, Number(row, "target")),
+        Number(row, "points"), row.GetValueOrDefault("icon"), Number(row, "players"),
+        own && row.GetValueOrDefault("progress") is { Length: > 0 } ? Number(row, "progress") : null,
+        own && DateTime.TryParseExact(row.GetValueOrDefault("unlocked"), "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out DateTime at)
+            ? new DateTimeOffset(at, TimeSpan.Zero) : null);
+
     private static int Number(Dictionary<string, string?> row, string key) => int.TryParse(row.GetValueOrDefault(key), NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? number : 0;
 
     private static DataSource? Find(ServerView? view) => view?.Status?.Data?.FirstOrDefault(d => d.Id == Source);

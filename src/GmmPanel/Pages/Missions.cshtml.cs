@@ -29,6 +29,7 @@ public class MissionsModel : PublicListModel
     public Ranks.Standing? MyRank { get; private set; }
     public List<Ranks.Mission>? MyMissions { get; private set; }   // Null: not signed in, or no missions to show
     public bool Ready => _ranks.Ready;                              // A server can show them
+    public List<Ranks.Achievement> Achievements { get; private set; } = new();   // Every one, with the viewer's progress when signed in
 
     // Daily ones are three a day (easy, medium, hard), plus one a week
     public static readonly string[] Levels = { "easy", "medium", "hard", "weekly" };
@@ -60,5 +61,10 @@ public class MissionsModel : PublicListModel
         Pool = await _ranks.PoolAsync();
         if (Viewer != null && (MyRank = await _ranks.OfAsync(Viewer.SteamId)) is { HasMissions: true })
             MyMissions = await _ranks.MissionsAsync(Viewer.SteamId);
+        // Theirs when they have any (everyone's count isn't in it), else everyone's
+        if (Viewer != null && await _ranks.AchievementsAsync(Viewer.SteamId) is { Count: > 0 } mine)
+            Achievements = mine;
+        else
+            Achievements = await _ranks.AllAchievementsAsync();
     }
 }

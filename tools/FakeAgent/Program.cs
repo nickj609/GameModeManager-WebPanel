@@ -364,8 +364,10 @@ void DescribeSkins(bool loaded)
     string filter = (string?)a["filter"] ?? "active";
     int number = int.TryParse((string?)a["page"], out int n) ? n : 1;
     var all = SampleRows(source, list, out var columns)
-        .Where(row => search.Length == 0 || row.Values.Any(v => v != null && v.ToLowerInvariant().Contains(search)))
-        .Where(row => filter != "active" || !row.ContainsKey("status") || row["status"] == "ACTIVE")
+        // Linked accounts: the other accounts on the sample player's IPs, for one of those players (the search is their SteamID)
+        .Where(row => list != "linked" || search is "76561198000000003" or "76561198001000000" or "76561198001000077" && row["steamid"] != search)
+        .Where(row => list == "linked" || search.Length == 0 || row.Values.Any(v => v != null && v.ToLowerInvariant().Contains(search)))
+        .Where(row => list is "linked" or "evaders" || filter != "active" || !row.ContainsKey("status") || row["status"] == "ACTIVE")
         .ToList();
     if (columns.Count == 0)
         return (false, "That list isn't offered.", null);
@@ -429,6 +431,20 @@ List<Dictionary<string, string?>> SampleRows(string source, string list, out Lis
             if (list == "bans")
                 rows.Insert(0, new() { ["name"] = "Dev Player", ["steamid"] = "76561198000000003", ["reason"] = "Toxic chat", ["admin"] = "Admin", ["created"] = When(0), ["length"] = "1 day", ["status"] = "ACTIVE" });
             break;
+        case "simpleadmin/linked":
+            // The sample player (...003, banned) shares IPs with two accounts, one of them banned too; IPs are never sent
+            columns.AddRange(new[] { Col("name", "Player"), Col("steamid", "SteamID", "steamid"), Col("shared", "Shared IPs", "number"), Col("lastseen", "Last seen", "time"), Col("status", "Status", "status") });
+            rows.Add(new() { ["name"] = "xX_Smurf_Xx", ["steamid"] = "76561198001000000", ["shared"] = "2", ["lastseen"] = When(1), ["status"] = "BANNED" });
+            rows.Add(new() { ["name"] = "Dev Player", ["steamid"] = "76561198000000003", ["shared"] = "2", ["lastseen"] = When(2), ["status"] = "BANNED" });
+            rows.Add(new() { ["name"] = "Little Brother", ["steamid"] = "76561198001000077", ["shared"] = "1", ["lastseen"] = When(5), ["status"] = "" });
+            break;
+        case "simpleadmin/evaders":
+            // Accounts with no ban that used a banned account's IP since its ban, in the last 30 days
+            columns.AddRange(new[] { Col("name", "Player"), Col("steamid", "SteamID", "steamid"), Col("banned", "Banned account"), Col("shared", "Shared IPs", "number"), Col("lastseen", "Last seen", "time") });
+            rows.Add(new() { ["name"] = "Little Brother", ["steamid"] = "76561198001000077", ["banned"] = "Dev Player", ["shared"] = "1", ["lastseen"] = When(0) });
+            rows.Add(new() { ["name"] = "fresh_acc_2", ["steamid"] = "76561198001000078", ["banned"] = "Toxic Tim", ["shared"] = "3", ["lastseen"] = When(3) });
+            rows.Add(new() { ["name"] = "Night Owl", ["steamid"] = "76561198001000079", ["banned"] = "Cheater McGee", ["shared"] = "1", ["lastseen"] = When(9) });
+            break;
         case "simpleadmin/admins":
             columns.AddRange(new[] { Col("name", "Admin"), Col("steamid", "SteamID", "steamid"), Col("group", "Group"), Col("flags", "Flags"), Col("immunity", "Immunity", "number"), Col("ends", "Ends", "time") });
             for (int i = 0; i < 6; i++)
@@ -486,6 +502,48 @@ List<Dictionary<string, string?>> SampleRows(string source, string list, out Lis
             foreach (string who in new[] { "76561198000000000", "76561198000000003" })   // The sample owner and player
             foreach (var (ago, level, text, reward, icon) in new[] { (0, "easy", "Get 15 kills", 150, "kill"), (1, "easy", "Win 5 rounds", 150, "trophy"), (1, "medium", "Get 8 headshot kills", 300, "kill_headshot"), (3, "hard", "Win 2 clutches", 600, "multipleenemieshere"), (6, "weekly", "Plant the bomb 25 times", 2500, "bomb_c4") })
                 rows.Add(new() { ["steamid"] = who, ["difficulty"] = level, ["mission"] = text, ["icon"] = icon, ["reward"] = reward.ToString(), ["done"] = "yes", ["day"] = DateTime.UtcNow.AddDays(-ago).ToString("yyyy-MM-dd") });
+            break;
+        case "k4system/stats":
+        case "k4system/statboard":
+            // Most kills first; the sample owner and player are on it
+            columns.AddRange(new[] { Col("place", "#", "number"), Col("name", "Player"), Col("steamid", "SteamID", "steamid"), Col("kills", "Kills", "number"), Col("deaths", "Deaths", "number"),
+                Col("assists", "Assists", "number"), Col("headshots", "Headshots", "number"), Col("mvp", "MVPs", "number"), Col("lastseen", "Last seen", "time") });
+            for (int i = 0; i < 40; i++)
+            {
+                int kills = 9000 * 10 / (10 + i * 2), deaths = kills * (70 + (i * 37) % 70) / 100, rounds = deaths * 2 + 40;
+                rows.Add(new()
+                {
+                    ["place"] = (i + 1).ToString(), ["name"] = i == 3 ? "Dev Player" : i == 6 ? "Dev Owner" : names[i % names.Length] + (i >= names.Length ? (i / names.Length).ToString() : ""),
+                    ["steamid"] = i == 3 ? "76561198000000003" : i == 6 ? "76561198000000000" : Steam(i), ["kills"] = kills.ToString(), ["deaths"] = deaths.ToString(), ["assists"] = (kills / 4).ToString(),
+                    ["headshots"] = (kills * (25 + (i * 13) % 35) / 100).ToString(), ["mvp"] = (kills / 12).ToString(), ["lastseen"] = When(i), ["firstblood"] = (kills / 9).ToString(),
+                    ["round_win"] = (rounds * (40 + (i * 7) % 25) / 100).ToString(), ["round_lose"] = (rounds * (60 - (i * 7) % 25) / 100).ToString(), ["game_win"] = (rounds / 30).ToString(),
+                    ["game_lose"] = (rounds / 34).ToString(), ["rounds_overall"] = rounds.ToString(), ["shoots"] = (kills * 11).ToString(), ["hits_given"] = (kills * 3).ToString(), ["played"] = (rounds * 110).ToString()
+                });
+            }
+            break;
+        case "k4system/achievements":
+        case "k4system/allachievements":
+            // K4's shipped list; the sample owner and player have the first few
+            columns.AddRange(new[] { Col("name", "Achievement"), Col("goal", "Goal"), Col("target", "Target", "number"), Col("points", "Points", "number"), Col("players", "Players", "number") });
+            var shipped = new[]
+            {
+                ("First Hundred", "Get 100 kills", 100, 100, "kill", 840), ("Veteran", "Get 1000 kills", 1000, 500, "kill", 212), ("Legend", "Get 10000 kills", 10000, 2500, "kill", 3),
+                ("Sharpshooter", "Get 100 headshot kills", 100, 150, "kill_headshot", 610), ("Headhunter", "Get 1000 headshot kills", 1000, 750, "kill_headshot", 64),
+                ("Team Player", "Get 500 assists", 500, 300, "stat_assists", 120), ("Most Valuable", "Earn 50 MVPs", 50, 300, "stat_mvps", 301), ("Champion", "Win 50 matches", 50, 500, "winner_ribbon", 41),
+                ("Demolition Expert", "Plant the bomb 100 times", 100, 300, "bomb_c4", 88), ("No Scope Needed", "Get 25 no-scope kills", 25, 250, "awp", 57),
+                ("Regular", "Play 10 hours", 10, 200, "clock", 455), ("Week of Missions", "Finish all daily missions 7 days in a row", 7, 1000, "icon_star", 19)
+            };
+            int[] mine = { 100, 1000, 1840, 100, 512, 233, 50, 31, 12, 25, 10, 4 };
+            for (int i = 0; i < shipped.Length; i++)
+            {
+                var (title, goal, target, points, icon, players) = shipped[i];
+                if (list == "allachievements")
+                    rows.Add(new() { ["name"] = title, ["goal"] = goal, ["target"] = target.ToString(), ["points"] = points.ToString(), ["icon"] = icon, ["players"] = players.ToString() });
+                else
+                    foreach (string who in new[] { "76561198000000000", "76561198000000003" })
+                        rows.Add(new() { ["steamid"] = who, ["name"] = title, ["goal"] = goal, ["target"] = target.ToString(), ["points"] = points.ToString(), ["icon"] = icon,
+                            ["progress"] = Math.Min(mine[i], target * 3).ToString(), ["unlocked"] = mine[i] >= target ? DateTime.UtcNow.AddDays(-i * 9).ToString("yyyy-MM-dd HH:mm") : "" });
+            }
             break;
         case "vipcore/vips":
             columns.AddRange(new[] { Col("name", "Player"), Col("steamid", "SteamID", "steamid"), Col("group", "Group"), Col("ends", "Ends", "time"), Col("visit", "Last visit", "time") });

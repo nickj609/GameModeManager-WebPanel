@@ -30,6 +30,9 @@ public class ModerateModel : PanelPage
             "Mutes and gags come from CS2-SimpleAdmin's database. It isn't installed on this server, or its database can't be read."),
         new("warns", "Warnings", "gavel", "Moderation", new[] { ("simpleadmin", "warns") },
             "Warnings come from CS2-SimpleAdmin's database. It isn't installed on this server, or its database can't be read."),
+        // Accounts with no ban that used a banned account's IP since the ban (GameModeManager compares the IPs; none are sent)
+        new("alts", "Possible alts", "warning", "Moderation", new[] { ("simpleadmin", "evaders") },
+            "Possible alts need GameModeManager 2.5.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on."),
         new("appeals", "Appeals", "appeal", "Moderation", new[] { (PanelLists.Id, "appeals") }, ""),
         new("reports", "Reports", "flag", "Moderation", new[] { (PanelLists.Id, "reports") }, ""),
         new("live", "Who's on", "players", "Players", new[] { (PanelLists.Id, "online") }, ""),
@@ -101,7 +104,7 @@ public class ModerateModel : PanelPage
         : tab.Group == "Moderation" && access.IsStaff);
 
     // Site settings, Features: what was sent before is kept, and comes back with the switch
-    private static bool SwitchedOff(string tab) => tab is "reports" or "appeals" && ServerNames.Store is { } store && !Features.On(store.Current, tab);
+    private static bool SwitchedOff(string tab) => tab is "reports" or "appeals" or "alts" && ServerNames.Store is { } store && !Features.On(store.Current, tab);
 
     public bool CanDo(DataAction action) => Access.Has(action.Flag);
 
@@ -263,6 +266,41 @@ public class ModerateModel : PanelPage
         if (result.Ok)
             Response.Headers["HX-Trigger"] = JsonSerializer.Serialize(new { refreshList = true });
         return Partial("_Toast", result);
+    }
+
+    // Bulk (the bar over CS2-SimpleAdmin's lists): one undo (Unban, Unmute ...) for each ticked SteamID, each sent and checked as
+    // a single row's would be (flags, audit log), then one toast with how many went through
+    public const int BulkMax = 50;
+    public async Task<IActionResult> OnPostBulkAsync()
+    {
+        if (!await LoadAsync())
+            return NotFound();
+        var args = Args(Request.Form);
+        args.Remove("steamid");
+        string action = args.GetValueOrDefault("action") ?? "";
+        var ids = Request.Form["steamid"].OfType<string>().Where(CommandCatalog.IsSteamId).Distinct().ToList();
+        if (args.GetValueOrDefault("source") != "simpleadmin" || action is not ("unban" or "unmute" or "ungag" or "unsilence"))
+            return Partial("_Toast", new CommandResult(false, "That can't be done to several at once."));
+        if (ids.Count == 0)
+            return Partial("_Toast", new CommandResult(false, "Nobody is ticked."));
+        if (ids.Count > BulkMax)
+            return Partial("_Toast", new CommandResult(false, $"Tick {BulkMax} or fewer at a time."));
+        int done = 0;
+        string? problem = null;
+        foreach (string id in ids)
+        {
+            var one = new Dictionary<string, string>(args) { ["steamid"] = id };
+            CommandResult result = await _commands.RunAsync(Admin, ServerFor("simpleadmin"), "moderate", one);
+            if (result.Ok)
+                done++;
+            else
+                problem ??= result.Message;
+        }
+        if (done > 0)
+            Response.Headers["HX-Trigger"] = JsonSerializer.Serialize(new { refreshList = true });
+        return Partial("_Toast", done == ids.Count
+            ? new CommandResult(true, $"Done for {done} {(done == 1 ? "player" : "players")}.")
+            : new CommandResult(false, $"Done for {done} of {ids.Count}. {problem}"));
     }
 
     // The panel's own lists' writes: only Kick and Message from Who's on (appeals and reports are answered on their own page, Pages/Ticket)

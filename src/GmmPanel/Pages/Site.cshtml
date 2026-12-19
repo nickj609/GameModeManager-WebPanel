@@ -1,6 +1,9 @@
 @page "/site"
 @model SiteModel
 @inject GmmPanel.Auth.SteamProfile Steam
+@inject GmmPanel.Data.PanelStatus PanelHealth
+@inject GmmPanel.Data.PanelStore PanelData
+@inject GmmPanel.Agents.AgentRegistry Registry
 @{
     ViewData["Title"] = "Site settings";
     var look = Model.Look;
@@ -11,6 +14,11 @@
     <h1>@T("Site settings")</h1>
     <p>@T("What everyone sees, and how the panel runs.")</p>
 </div>
+@if (!await GmmPanel.Auth.StepUp.FreshAsync(HttpContext))
+{
+    @* StepUp: a save from here first goes through Steam and back, so say so before anything is typed *@
+    <div class="banner warn"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T("Saving needs a sign-in from the last hour.")</span><a class="button small" href="/signin?ReturnUrl=%2Fsite">@T("Sign in again")</a></div>
+}
 @if (Model.Message != null && Model.NewToken == null && !Model.Failed) { ViewData["Toast"] = Model.Message; }
 @if (Model.Message != null && Model.NewToken == null && Model.Failed)
 {
@@ -45,7 +53,7 @@
 <div class="tab-body" data-tabkey="gmm.tab.site">
     <div class="manage">
         <nav class="rail" aria-label="@T("Sections")">
-            @foreach (var group in SiteModel.Sections.Where(s => s.Id != "widget" || Model.FeatureOn("widget")).GroupBy(s => s.Group))
+            @foreach (var group in SiteModel.Sections.GroupBy(s => s.Group))
             {
                 <div class="rail-group">@group.Key</div>
                 @foreach (var s in group)
@@ -172,6 +180,13 @@
     <label>@T("Display name") <small>@T("Shown in the picker")</small><input type="text" name="title" maxlength="40" placeholder="@T("Dust II at night")"></label>
     <button type="submit" class="primary">@T("Upload")</button>
 </form>
+@* The ones the page draws itself (the dust room in the theme's colour, and its other lights): in every picker, nothing to rename or delete *@
+@foreach (string room in new[] { "Default" }.Concat(GmmPanel.Data.Backgrounds.Rooms.Select(r => r.Name)))
+{
+    <div class="row bg-row">
+        <span class="label"><span class="page-name">@T(room)<span class="role-tag page-tag">@T("Built in")</span></span><small class="meta">@T("Drawn by the panel in the theme's colours")</small></span>
+    </div>
+}
 @{ int bgIndex = 0; }
 @foreach (var b in Model.OwnBackgrounds)
 {
@@ -411,37 +426,7 @@
 </form>
 <p class="note">@T("Used when there are three or more links, on narrow screens, and in the phone menu.")</p>
 </section>
-<section class="pane" data-pane="widget"><div class="pane-head"><span class="crumb">@T("Site")</span><h2>@T("Widget")</h2></div>
-<p class="note">@Code(T("A server card for your website, updated every minute. {0} has every server's status for bots."), "/status.json")</p>
-@{ string origin = $"{Request.Scheme}://{Request.Host}"; }
-@{ int n = 0; }
-@foreach (var server in Model.ServerNames)
-{
-    n++;
-    <div class="embed-card">
-        <div class="embed-head">
-            <b>@server</b>
-            <span class="embed-buttons">
-                <a class="button small" href="/widget/@Uri.EscapeDataString(server)" target="_blank" rel="noopener">@T("Preview")</a>
-                <button type="button" class="small" data-copy="embed-@n">@T("Copy")</button>
-            </span>
-        </div>
-        <pre class="embed-code" id="embed-@n">&lt;iframe src="@origin/widget/@Uri.EscapeDataString(server)" width="420" height="100" style="border:0" title="@server"&gt;&lt;/iframe&gt;</pre>
-    </div>
-}
-<div class="embed-card">
-    <div class="embed-head">
-        <b>@T("All servers, as JSON")</b>
-        <span class="embed-buttons">
-            <a class="button small" href="/status.json" target="_blank" rel="noopener">@T("Open")</a>
-            <button type="button" class="small" data-copy="embed-json">@T("Copy")</button>
-        </span>
-    </div>
-    <pre class="embed-code" id="embed-json">@origin/status.json</pre>
-</div>
-
 @* Features: the panel's own pages and parts; off hides them everywhere *@
-</section>
 <section class="pane" data-pane="integrations"><div class="pane-head"><span class="crumb">@T("Site")</span><h2>@T("Features")</h2></div>
 <p class="note">@T("Turn off what you don't use. Its pages and buttons disappear, and its data is kept.")</p>
 <form method="post" asp-page-handler="Integrations" class="site-form">
@@ -515,7 +500,28 @@
         <span class="label"><span class="ind @(view?.Online == true ? "ok" : "bad")" title="@(view?.Online == true ? "Online" : "Offline")">@GmmPanel.Data.ServerNames.Label(server.Name)</span>
             <small class="meta">@if (view?.Connection?.Hello is { } hello) { @if (Ver(hello.GmmVersion) != usualGmm) { <span class="ver-odd">GameModeManager @Ver(hello.GmmVersion)</span> }@if (hello.CssVersion.Length > 0 && Ver(hello.CssVersion) != usualCss) { <span class="ver-odd">CounterStrikeSharp @Ver(hello.CssVersion)</span> } } else { <span>@(view?.Online == true ? "Online" : "Not connected yet")</span> }@if (server.DisplayName.Length > 0) { <span class="role-tag page-tag server-id">ID @server.Name</span> }</small>
             @if (versionProblem != null) { <small class="version-warn">@versionProblem</small> }</span>
-        <button type="button" class="plugin-act" data-dlg="gmm-@server.Name" title="@T("Settings")" aria-label="@F("Settings for {0}", server.Name)"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></button>
+        <span class="plugin-acts">
+            @if (Model.FeatureOn("widget"))
+            {
+                <button type="button" class="plugin-act" data-dlg="embed-@server.Name" title="@T("Embed")" aria-label="@F("Embed {0}", server.Name)"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button>
+            }
+            <button type="button" class="plugin-act" data-dlg="gmm-@server.Name" title="@T("Settings")" aria-label="@F("Settings for {0}", server.Name)"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></button>
+        </span>
+        @* Embed: the server's card for another website (Features → Status widget), with the code to paste *@
+        @if (Model.FeatureOn("widget"))
+        {
+            string widgetPath = $"/widget/{Uri.EscapeDataString(server.Name)}";
+            string serverLabel = GmmPanel.Data.ServerNames.Label(server.Name);
+            <dialog class="dlg ticket-dlg embed-dlg" id="embed-@server.Name" aria-labelledby="embed-@server.Name-title">
+                <div class="dlg-head"><span id="embed-@server.Name-title">@F("Embed {0}", serverLabel)</span></div>
+                <div class="ticket-section">
+                    <p class="note">@T("This server's card for your website, updated every minute.")</p>
+                    <iframe class="embed-preview" src="@widgetPath" title="@serverLabel" loading="lazy"></iframe>
+                    <pre class="embed-code" id="embed-code-@server.Name">&lt;iframe src="@Request.Scheme://@Request.Host@widgetPath" width="420" height="100" style="border:0" title="@serverLabel"&gt;&lt;/iframe&gt;</pre>
+                </div>
+                <div class="details-links"><button type="button" class="small primary" data-copy="embed-code-@server.Name">@T("Copy")</button><button type="button" class="small" data-dlg-close>@T("Close")</button></div>
+            </dialog>
+        }
         <dialog class="dlg details-dlg ticket-dlg" id="gmm-@server.Name" aria-labelledby="gmm-@server.Name-title">
             <div class="dlg-head details-head"><span id="gmm-@server.Name-title">@GmmPanel.Data.ServerNames.Label(server.Name)</span><small class="mono">@server.Name</small></div>
             <div class="ticket-section">
@@ -550,7 +556,8 @@
     <label>@T("ID") <small>@T("Optional. Can't be changed later")</small><input type="text" name="server" maxlength="40" pattern="[A-Za-z0-9_\-]+" placeholder="@T("Deathmatch-2")"></label>
     <button type="submit" class="primary">@T("Add")</button>
 </form>
-<p class="note">@T("The") <a href="/setup">@T("setup page")</a> @T("walks through adding a server, with the GameModeManager settings to paste.")</p>
+@* One sentence: the setup page, then (Features → Status widget) where bots read every server's status *@
+<p class="note">@T("The") <a href="/setup">@T("setup page")</a> @if (Model.FeatureOn("widget")) { @Code(T("walks through adding a server, with the GameModeManager settings to paste; bots and scripts can read every server's status from {0}."), "/status.json") <button type="button" class="copy-id shown" data-copy-text="@Request.Scheme://@Request.Host/status.json" title="@T("Copy")" aria-label="@T("Copy")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> } else { @T("walks through adding a server, with the GameModeManager settings to paste.") }</p>
 <div class="group-title">@T("Agent address")</div>
 <form method="post" asp-page-handler="AgentUrl" class="mod-form">
     <label>@T("Where game servers connect") <small>@T("Moved domains? Change it, then paste each server's new Settings")</small>
@@ -596,6 +603,49 @@
         }
     </div>
 </form>
+
+@* Status: the panel's version against the newest release, how it runs, and each server's versions and console. Read only *@
+</section>
+<section class="pane" data-pane="status"><div class="pane-head"><span class="crumb">@T("Data")</span><h2>@T("Status")</h2></div>
+@{
+    var (latest, latestUrl) = await PanelHealth.LatestAsync();
+    bool? dataOpen = PanelHealth.DataOpen();
+}
+<p class="note">@T("How the panel and its servers are doing.")</p>
+<div class="table-wrap"><table class="data status-table"><tbody>
+    <tr><th>@T("Version")</th><td>@GmmPanel.Data.PanelStatus.Version</td>
+        <td>@if (latest == null) { <span class="ind off">@T("Couldn't check for updates")</span> }
+            else if (GmmPanel.Data.PanelStatus.IsNewer(latest)) { <span class="ind warn">@F("{0} is out", latest)</span> @if (latestUrl != null) { <a href="@latestUrl" target="_blank" rel="noopener noreferrer">@T("Release notes")</a> } }
+            else { <span class="ind ok">@T("Up to date")</span> }</td></tr>
+    <tr><th>@T("Mode")</th><td>@(PanelHealth.Development ? "Development" : "Production")</td>
+        <td>@if (PanelHealth.Development) { <span class="ind bad">@T("Never behind the tunnel: its sign-in skips Steam")</span> } else { <span class="ind ok">@T("OK")</span> }</td></tr>
+    @if (dataOpen is bool open)
+    {
+        <tr><th>@T("Data folder")</th><td>@T(open ? "Others can read it" : "Private")</td>
+            <td>@if (open) { <span class="ind bad">@Code(T("Run {0} on it"), "chmod 700")</span> } else { <span class="ind ok">@T("OK")</span> }</td></tr>
+    }
+    <tr><th>@T("Panel admins")</th><td>@PanelData.Current.Admins.Count</td><td>@if (PanelData.Current.Admins.Count > 3) { <span class="ind warn">@T("Keep panel admins few")</span> }</td></tr>
+</tbody></table></div>
+<div class="group-title">@T("Servers")</div>
+@if (PanelData.Current.Servers.Count == 0) { <div class="empty">@T("No servers yet.")</div> }
+else
+{
+    <div class="table-wrap scroll"><table class="data status-table">
+        <thead><tr><th>@T("Server")</th><th>@T("Status")</th><th>GameModeManager</th><th>CounterStrikeSharp</th><th>@T("Console")</th></tr></thead>
+        <tbody>
+        @foreach (var entry in PanelData.Current.Servers)
+        {
+            var sv = Registry.Get(entry.Name);
+            var hello = sv.Connection?.Hello;
+            <tr><td>@GmmPanel.Data.ServerNames.Label(entry.Name)</td>
+                <td><span class="ind @(sv.Online ? "ok" : "bad")">@T(sv.Online ? "Online" : "Offline")</span></td>
+                <td>@(hello?.GmmVersion is { Length: > 0 } gmm ? gmm : "—")</td>
+                <td>@(hello?.CssVersion is { Length: > 0 } css ? css : "—")</td>
+                <td>@if (sv.Status?.Console is { } con) { <span class="ind @(con.Available ? "warn" : "off")" title="@(con.Available ? T("Set Panel.Console to false where it isn't needed") : null)">@T(con.Available ? "On" : "Off")</span> } else { @("—") }</td></tr>
+        }
+        </tbody>
+    </table></div>
+}
 
 @* How long the panel keeps its own records, and what they take now. A cleanup runs every 6 hours; "Clean up now"
    runs it at once. Plugins' own data (bans, ranks ...) is theirs, not the panel's. *@

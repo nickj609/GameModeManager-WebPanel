@@ -40,7 +40,7 @@
     });
     static string StatusClass(string? value) => (value ?? "").ToUpperInvariant() switch
     {
-        "ACTIVE" => "bad",
+        "ACTIVE" or "BANNED" => "bad",
         "UNBANNED" or "UNMUTED" or "REMOVED" => "ok",
         _ => "off"
     };
@@ -99,7 +99,7 @@
                             <td class="one" title="@value"><partial name="_Rank" model="@((value, row.GetValueOrDefault("rank.no")))" /></td>
                             break;
                         case "number":
-                            <td class="number @(column.Key == "place" ? "place-col" : "")">@value</td>
+                            <td class="number @(column.Key == "place" ? "place-col" : "") @(row.GetValueOrDefault(column.Key + ".tone") is { Length: > 0 } tone ? tone : null)">@value</td>
                             break;
                         default:
                             <td class="one @(column.Key switch { "reason" => "col-long", "text" or "flags" => "col-long col-wide", _ => "" })" title="@value">@(column.Key == "type" ? Format.Sanction(value) : value)</td>

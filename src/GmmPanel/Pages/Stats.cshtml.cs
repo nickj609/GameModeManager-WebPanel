@@ -19,7 +19,8 @@ public class StatsModel : PublicListModel
     public StatsModel(PublicData data, History history, UserPrefs prefs, MapPictures maps, Ranks ranks) : base(data)
     {
         _ranks = ranks;
-        Lists = (ranks.Ready ? new[] { ("ranks", Ranks.Source, "ranks", "Ranks") } : Array.Empty<(string, string, string, string)>()).Concat(Boards).ToArray();
+        Lists = (ranks.Ready ? new[] { ("ranks", Ranks.Source, "ranks", "Ranks") } : Array.Empty<(string, string, string, string)>())
+            .Concat(ranks.HasStats ? new[] { ("kills", Ranks.Source, "statboard", "Kills") } : Array.Empty<(string, string, string, string)>()).Concat(Boards).ToArray();
         _maps = maps;
         _history = history;
         _prefs = prefs;
@@ -54,12 +55,12 @@ public class StatsModel : PublicListModel
     };
 
     protected override async Task<CommandResult?> OwnListAsync(string search, int page) =>
-        ShowsRanks ? WithoutHidden(await _ranks.BoardAsync(Current.List, search, page), _prefs) : null;
+        ShowsRanks ? Ranks.WithRates(WithoutHidden(await _ranks.BoardAsync(Current.List, search, page), _prefs)) : null;
 
     // Their own row: on the ranks and the play-time boards (Newest and Maps rank no one), unless they hide their profile
     protected override async Task<Dictionary<string, string?>?> MineAsync(string steamId) =>
         _prefs.IsHidden(steamId) ? null
-        : ShowsRanks ? RowOf((await _ranks.BoardAsync(Current.List, steamId, 1)).Data, steamId)
+        : ShowsRanks ? RowOf(Ranks.WithRates(await _ranks.BoardAsync(Current.List, steamId, 1)).Data, steamId)
         : Current.List is "played" or "week" ? RowOf(PanelList(Current.List, steamId, 1), steamId)
         : null;
 

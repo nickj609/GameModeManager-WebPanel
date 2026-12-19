@@ -1,6 +1,21 @@
 @model IndexModel
 @* The servers on this page of the list, busiest first. Asked for again every 10 s, with the same search, order and page; the
    ids keep the keyboard's place when it's swapped *@
+@if (Model.Featured is { Status: { } fs } featured)
+{
+    @* The busiest server over its map, as its own page's header: a dark side for the words, Connect beside them *@
+    string? fsPic = Model.BannerFor(fs.Map.Name);
+    string? fsAddress = featured.ConnectAddress;
+    <div class="featured @(fsPic == null ? "plain" : null)" translate="no">
+        @if (fsPic != null) { <img src="@fsPic" alt="" loading="lazy"> }
+        <div class="featured-who">
+            <small>@T("Busiest now")</small>
+            <a class="featured-name" href="/server/@Uri.EscapeDataString(featured.Name)">@Label(featured.Name)</a>
+            <span class="meta">@if (fs.Mode.Label != Label(featured.Name)) { <span>@fs.Mode.Label</span> }<span>@fs.Map.Label</span><span>@F("{0} / {1} players", fs.Players, fs.MaxPlayers)</span></span>
+        </div>
+        @if (fsAddress != null) { <a class="button primary" href="steam://connect/@fsAddress" title="@F("Opens CS2 and joins {0}", fsAddress)"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</a> }
+    </div>
+}
 @if (Model.Rows.Count == 0)
 {
     <div class="empty">@(Model.All == 0 ? T("No servers yet.") : T("Nothing matches."))</div>

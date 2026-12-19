@@ -31,6 +31,11 @@
     // chat line), and a Details button opens the rest with the row's actions (#details-dlg, panel.js). site.css hides the
     // other columns by place (ph-N), as on Bans. Appeals and reports open their own page instead
     bool phoneDetails = !tickets;
+    // Bulk: the actions that only undo and need only a SteamID (Unban, Unmute ...), for the ticked rows at once from the bar
+    // above the list. The tick sits in the player's cell, so the columns (and phones' and fitTable's numbering) stay as they are
+    var bulkActions = fold && !tickets ? rowActions.Where(a => a.Fields.Count == 1 && a.Fields[0] == "steamid" && a.Id.StartsWith("un", StringComparison.Ordinal)).ToList() : new();
+    string BulkActs(Dictionary<string, string?> row) => string.Join(' ', bulkActions
+        .Where(a => a.When.All(w => string.Equals(row.GetValueOrDefault(w.Key), w.Value, StringComparison.OrdinalIgnoreCase))).Select(a => a.Id));
     string phoneHide = !phoneDetails ? "" : string.Join("", columns.Select((c, i) => (c, i))
         .Where(x => !(x.c.Key == "name" || (x.i == 0 && x.c.Kind != "time" && !columns.Any(c => c.Key == "name")) || x.c.Kind == "status" || x.c.Key is "type" or "group" or "text")).Where(x => x.i < 9).Select(x => $" ph-{x.i + 1}"));
     // Appeals and reports, too narrow for every column: the least needed go first (panel.js fitTable), the player, what they
@@ -63,7 +68,7 @@
 
     static string StatusClass(string? value) => (value ?? "").ToUpperInvariant() switch
     {
-        "ACTIVE" or "OFFLINE" => "bad",
+        "ACTIVE" or "OFFLINE" or "BANNED" => "bad",
         "OPEN" => "warn",
         "UNBANNED" or "UNMUTED" or "REMOVED" or "ACCEPTED" or "ONLINE" => "ok",
         "EXPIRED" => "off",
@@ -100,6 +105,22 @@ else if (data.Rows.Count == 0)
 }
 else
 {
+    @if (bulkActions.Count > 0)
+    {
+        @* Shown once a row is ticked (panel.js bulk): each button counts the ticked rows it applies to and sends their SteamIDs *@
+        <div class="bulk-bar" hidden>
+            @foreach (DataAction action in bulkActions)
+            {
+                string bulkText = action.Id switch { "unban" => "They can join the servers again.", "unmute" => "They can use voice chat again.", "ungag" => "They can type in chat again.", "unsilence" => "They can talk and type in chat again.", _ => $"{action.Label}: the ticked players." };
+                <form hx-post="/moderate?handler=Bulk&amp;server=@q" hx-target="#toasts" hx-swap="beforeend" data-bulk="@action.Id">
+                    <input type="hidden" name="source" value="@Model.Source?.Id">
+                    <input type="hidden" name="list" value="@list?.Id">
+                    <input type="hidden" name="action" value="@action.Id">
+                    <button type="submit" class="small" hidden data-label="@action.Label" data-confirm="@bulkText" data-confirm-title="@action.Label?" data-confirm-yes="@action.Label">@action.Label</button>
+                </form>
+            }
+        </div>
+    }
     <div class="table-wrap scroll">
         <table class="data fit-cols cols-@columns.Count @(list?.Id == "chat" ? "list-chat" : null) @(rowActions.Count > 0 && !tickets ? "with-acts" : "")@(list?.Id is "admins" or "groups" ? " details-wide" : "")@phoneHide" data-fit-order="@fitOrder">
             <thead><tr>
@@ -112,6 +133,10 @@ else
                         bool desc = now && Model.Sort.StartsWith('-');
                         string next = now ? (desc ? column.Key : "-" + column.Key) : (column.Kind is "time" or "number" ? "-" + column.Key : column.Key);
                         <th class="col-@column.Kind col-key-@column.Key" aria-sort="@(now ? (desc ? "descending" : "ascending") : null)"><button type="button" class="th-sort @(now ? "on" : "")" hx-get="@PageUrl(1, next)" hx-target="closest [data-list]" hx-swap="innerHTML">@Heading(column)<svg class="ic" aria-hidden="true"><use href="#i-caret"/></svg></button></th>
+                    }
+                    else if (bulkActions.Count > 0 && column.Key == "name")
+                    {
+                        <th class="col-@column.Kind col-key-@column.Key"><input type="checkbox" class="pick-all" aria-label="@T("Select all")">@Heading(column)</th>
                     }
                     else
                     {
@@ -134,7 +159,15 @@ else
                         @* Reports and appeals: who sent it and who answered (or is looking at it), as their picture; the name beside it where
                            the window has room (site.css), on hover always *@
                         if (tickets && column.Key is "from" or "by") { bool looking = column.Key == "by" && row.GetValueOrDefault("by.looking") == "yes"; <td class="who-cell @(looking ? "who-looking" : null)" title="@(looking ? F("{0} is looking at it", value ?? "") : null)">@if (!string.IsNullOrEmpty(value) || row.GetValueOrDefault(column.Key + ".steam") is { Length: > 0 }) {<partial name="_Player" model="@((value, row.GetValueOrDefault(column.Key + ".steam")))" />}</td> continue; }
-                        if (fold && column.Key == "name") { ViewData["Country"] = row.GetValueOrDefault("country"); <td><partial name="_Player" model="@((value, row.GetValueOrDefault(steamKey)))" /></td> ViewData.Remove("Country"); continue; }
+                        if (fold && column.Key == "name")
+                        {
+                            ViewData["Country"] = row.GetValueOrDefault("country");
+                            string? pickId = row.GetValueOrDefault(steamKey);
+                            string acts = bulkActions.Count > 0 && pickId != null && CommandCatalog.IsSteamId(pickId) ? BulkActs(row) : "";
+                            <td class="@(bulkActions.Count > 0 ? "pick-cell" : null)">@if (acts.Length > 0) { <input type="checkbox" class="pick-row" value="@pickId" data-acts="@acts" aria-label="@F("Select {0}", value ?? pickId ?? "")"> } else if (bulkActions.Count > 0) { <span class="pick-none"></span> }<partial name="_Player" model="@((value, pickId))" /></td>
+                            ViewData.Remove("Country");
+                            continue;
+                        }
                         switch (column.Kind)
                         {
                             case "steamid":

@@ -571,7 +571,12 @@
                             <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@(s.Console.Reason ?? T("The console isn't available on this server."))</span></div>
                         }
                         <p class="note">@T("Runs as if typed in the server's console. Owner only, and logged. Password commands aren't sent.")</p>
-                        @{ bool canType = live && s.Console.Available; }
+                        @if (!Model.Fresh)
+                        {
+                            @* StepUp: the console needs a Steam sign-in from the last hour *@
+                            <div class="banner warn"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T("The console needs a sign-in from the last hour.")</span><a class="button small" href="/signin?ReturnUrl=@Uri.EscapeDataString(Model.PagePath(true))">@T("Sign in again")</a></div>
+                        }
+                        @{ bool canType = live && s.Console.Available && Model.Fresh; }
                         <div class="console">
                             @* A header like a hosting dashboard's: which server it is and whether it's up, then copy and clear
                                (panel.js; clear only empties this screen) *@
