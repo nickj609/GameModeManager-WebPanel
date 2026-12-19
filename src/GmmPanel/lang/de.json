@@ -1293,5 +1293,7 @@
   "Embed {0}": "{0} einbetten",
   "walks through adding a server, with the GameModeManager settings to paste; bots and scripts can read every server's status from {0}.": "führt durch das Hinzufügen eines Servers, mit den GameModeManager-Einstellungen zum Einfügen; Bots und Skripte können den Status aller Server unter {0} lesen.",
   "Built in": "Integriert",
-  "Drawn by the panel in the theme's colours": "Vom Panel in den Farben des Themes gezeichnet"
+  "Drawn by the panel in the theme's colours": "Vom Panel in den Farben des Themes gezeichnet",
+  "Most played this week": "Diese Woche am meisten gespielt",
+  "Peak {0} players": "Höchststand {0} Spieler"
 }

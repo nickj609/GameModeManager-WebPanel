@@ -38,11 +38,14 @@ string[] fakeNames = { "Alex", "Sam", "Jordan", "Riley", "Casey", "Morgan", "Tay
 string[] fakeLines = { "gg", "nice shot", "anyone up for another map?", "rtv", "lag?", "wp all", "who has the bomb", "!rank", "ez", "glhf" };
 var rng = new Random();
 var roster = new List<(string SteamId, string Name, string Team, int Score)> { ("76561198000000003", "Dev Player", "CT", 12) };
+bool empty = Environment.GetEnvironmentVariable("EMPTY") == "1";   // EMPTY=1 tools/demo.sh: nobody on, to see the quiet-hours page
 void Churn()
 {
+    if (empty)
+        roster.Clear();
     if (roster.Count > 0 && rng.Next(3) == 0)
         roster.RemoveAt(rng.Next(roster.Count));
-    if (roster.Count < 10 && rng.Next(2) == 0)
+    if (!empty && roster.Count < 10 && rng.Next(2) == 0)
     {
         int i = rng.Next(fakeNames.Length);
         string id = i == fakeNames.Length - 1 ? "76561198000000003" : $"76561198000{1000000 + i * 7919:D7}"[..17];

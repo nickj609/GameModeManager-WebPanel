@@ -1293,5 +1293,7 @@
   "Embed {0}": "嵌入 {0}",
   "walks through adding a server, with the GameModeManager settings to paste; bots and scripts can read every server's status from {0}.": "会引导你添加服务器，并提供要粘贴的 GameModeManager 设置；机器人和脚本可以从 {0} 读取所有服务器的状态。",
   "Built in": "内置",
-  "Drawn by the panel in the theme's colours": "由面板按主题颜色绘制"
+  "Drawn by the panel in the theme's colours": "由面板按主题颜色绘制",
+  "Most played this week": "本周最多人玩",
+  "Peak {0} players": "峰值 {0} 名玩家"
 }

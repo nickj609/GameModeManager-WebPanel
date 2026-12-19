@@ -1293,5 +1293,7 @@
   "Embed {0}": "{0} insluiten",
   "walks through adding a server, with the GameModeManager settings to paste; bots and scripts can read every server's status from {0}.": "helpt je een server toe te voegen, met de GameModeManager-instellingen om te plakken; bots en scripts kunnen de status van elke server lezen via {0}.",
   "Built in": "Ingebouwd",
-  "Drawn by the panel in the theme's colours": "Door het paneel getekend in de kleuren van het thema"
+  "Drawn by the panel in the theme's colours": "Door het paneel getekend in de kleuren van het thema",
+  "Most played this week": "Deze week het meest gespeeld",
+  "Peak {0} players": "Piek {0} spelers"
 }
