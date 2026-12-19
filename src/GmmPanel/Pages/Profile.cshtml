@@ -160,8 +160,10 @@
                         <div class="dlg-head"><span id="banner-dlg-title">@T("Profile banner")</span></div>
                         <form method="post" asp-page-handler="Banner">
                             <div class="scene-grid scroll">
-                                <button type="submit" name="banner" value="" class="scene-pick" aria-pressed="@(bannerPick == null && Model.BannerPattern == null ? "true" : "false")"><span class="scene-pic banner-default"></span><span>@T("Default")</span></button>
-                                @foreach (var (patternId, patternLabel) in BannerPatterns.All)
+                                @* Default first: the site's pattern (Site settings), so that one isn't listed twice *@
+                                @{ var sitePattern = BannerPatterns.OfSite(PanelData.Current.Site.Pattern); }
+                                <button type="submit" name="banner" value="" class="scene-pick" aria-pressed="@(bannerPick == null && (Model.BannerPattern == null || Model.BannerPattern == sitePattern) ? "true" : "false")"><span class="scene-pic banner-default"></span><span>@T("Default")</span></button>
+                                @foreach (var (patternId, patternLabel) in BannerPatterns.All.Where(p => p.Id != sitePattern))
                                 {
                                     <button type="submit" name="banner" value="@(BannerPatterns.Prefix + patternId)" class="scene-pick" aria-pressed="@(Model.BannerPattern == patternId ? "true" : "false")"><span class="scene-pic banner-default pattern-@patternId"></span><span>@T(patternLabel)</span></button>
                                 }
