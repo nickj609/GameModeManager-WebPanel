@@ -1227,7 +1227,6 @@
   "if you pick one on your profile. Everyone sees it on your public profile.": "如果你在你的资料中选择了一个。所有人都能在你的公开资料中看到。",
   "Profile banner": "个人资料横幅",
   "Each player can pick another": "每位玩家可以另选",
-  "Accent colour": "强调色",
   "Profile banner saved.": "个人资料横幅已保存。",
   "Next map": "下一张地图",
   "Online for": "已在线",
@@ -1239,5 +1238,6 @@
   "Lines": "线条",
   "Smoke": "烟雾",
   "Plain": "纯色",
-  "Panels and plain banners": "面板和纯色横幅"
+  "Panels and plain banners": "面板和纯色横幅",
+  "Panel opacity": "面板不透明度"
 }

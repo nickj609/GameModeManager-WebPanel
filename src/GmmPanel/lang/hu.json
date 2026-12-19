@@ -1227,7 +1227,6 @@
   "if you pick one on your profile. Everyone sees it on your public profile.": "ha választasz egyet a profilodban. Mindenki látja a nyilvános profilodon.",
   "Profile banner": "Profilszalag",
   "Each player can pick another": "Minden játékos választhat mást",
-  "Accent colour": "Kiemelőszín",
   "Profile banner saved.": "Profilszalag mentve.",
   "Next map": "Következő pálya",
   "Online for": "Online ennyi ideje",
@@ -1239,5 +1238,6 @@
   "Lines": "Vonalak",
   "Smoke": "Füst",
   "Plain": "Egyszerű",
-  "Panels and plain banners": "Panelek és egyszerű bannerek"
+  "Panels and plain banners": "Panelek és egyszerű bannerek",
+  "Panel opacity": "Panel átlátszatlansága"
 }

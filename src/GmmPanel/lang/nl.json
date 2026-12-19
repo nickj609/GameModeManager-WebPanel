@@ -1227,7 +1227,6 @@
   "if you pick one on your profile. Everyone sees it on your public profile.": "als je er een kiest op je profiel. Iedereen ziet hem op je openbare profiel.",
   "Profile banner": "Profielbanner",
   "Each player can pick another": "Elke speler kan een andere kiezen",
-  "Accent colour": "Accentkleur",
   "Profile banner saved.": "Profielbanner opgeslagen.",
   "Next map": "Volgende map",
   "Online for": "Online sinds",
@@ -1239,5 +1238,6 @@
   "Lines": "Lijnen",
   "Smoke": "Rook",
   "Plain": "Effen",
-  "Panels and plain banners": "Panelen en effen banners"
+  "Panels and plain banners": "Panelen en effen banners",
+  "Panel opacity": "Paneeldekking"
 }

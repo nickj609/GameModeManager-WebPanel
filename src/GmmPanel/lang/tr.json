@@ -1227,7 +1227,6 @@
   "if you pick one on your profile. Everyone sees it on your public profile.": "Profilinde birini seçersen. Herkese açık profilinde herkes görür.",
   "Profile banner": "Profil afişi",
   "Each player can pick another": "Her oyuncu başka birini seçebilir",
-  "Accent colour": "Vurgu rengi",
   "Profile banner saved.": "Profil afişi kaydedildi.",
   "Next map": "Sonraki harita",
   "Online for": "Çevrimiçi süresi",
@@ -1239,5 +1238,6 @@
   "Lines": "Çizgiler",
   "Smoke": "Duman",
   "Plain": "Sade",
-  "Panels and plain banners": "Paneller ve sade afişler"
+  "Panels and plain banners": "Paneller ve sade afişler",
+  "Panel opacity": "Panel opaklığı"
 }

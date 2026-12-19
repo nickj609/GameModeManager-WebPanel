@@ -2130,7 +2130,14 @@ img.flag { width: 20px; height: 15px; border-radius: 2px; flex: 0 0 auto; vertic
 .player img.flag { margin-left: -2px; }
 h1 img.flag { width: 30px; height: 22px; margin-left: 12px; vertical-align: 3px; border-radius: 3px; }
 /* Site settings' preview of the panel's pattern: the same drawings as theme.css (SiteTheme.cs) */
-.look-scene .look-panel { background: var(--pattern-bg), var(--page-panel); }
+.look-scene .look-panel { background: var(--page-panel); }   /* As a page with a banner: no pattern below it */
+/* The panel's plain banner: the server pages' gradient with the pattern picked, fading into the panel */
+.look-banner { height: 64px; margin: -16px -20px 12px; border-radius: var(--radius) var(--radius) 0 0;
+	background: var(--pattern-bg), linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel));
+	-webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent); mask-image: linear-gradient(to bottom, #000 40%, transparent); }
+/* The drawn backgrounds picked (Background): their light, as the page draws them */
+.look-scene[data-room="smoke"] { background: radial-gradient(circle at 70% 20%, rgb(225 230 240 / 0.42), transparent 65%), #1e1f23; }
+.look-scene[data-room="plain"] { background: #121315; }
 .look-scene[data-pattern="none"] { --pattern-bg: linear-gradient(transparent, transparent); }
 .look-scene[data-pattern="dots"] { --pattern-bg: radial-gradient(rgb(var(--ink) / var(--pattern-a, 0.04)) 1px, transparent 1.6px) 0 0 / 14px 14px; }
 .look-scene[data-pattern="grid"] { --pattern-bg: linear-gradient(rgb(var(--ink) / var(--pattern-a, 0.04)) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgb(var(--ink) / var(--pattern-a, 0.04)) 1px, transparent 1px) 0 0 / 24px 24px; }

@@ -115,6 +115,10 @@
             @foreach (string p in SiteLook.Patterns) { <option value="@p" selected="@(look.Pattern == p)">@T(p switch { "none" => "None", "dots" => "Dots", "grid" => "Grid", _ => "Lines" })</option> }
         </select></label>
         <label>@T("Pattern strength") <small>@T("1 is faint")</small><span class="range-row"><input type="range" name="patternStrength" min="1" max="20" value="@look.PatternStrength" data-percent="pattern-out" data-unit=""><output id="pattern-out">@look.PatternStrength</output></span></label>
+        <label>@T("Profile banner") <small>@T("Each player can pick another")</small><select name="banner">
+            <option value="" selected="@(look.Banner.Length == 0)">@T("Default")</option>
+            @foreach (var b in Model.OwnBackgrounds.Where(b => b.Kind == "still")) { <option value="@b.Id" selected="@(look.Banner == b.Id)">@(b.Scene ? b.Name : F("{0} (yours)", b.Name))</option> }
+        </select></label>
     </div>
     <div class="group-title">@T("Header and footer")</div>
     <div class="site-grid look-grid">
@@ -124,31 +128,25 @@
     </div>
     <div class="group-title">@T("Pages with a background") <small>@T("Server details, Stats, player profiles, Rules, reports and sign in")</small></div>
     <div class="site-grid look-grid">
-        <div class="look-sub">@T("Panel")</div>
-        <label>@T("Opacity") <small>@T("Below 100% shows the background through, blurred")</small><span class="range-row"><input type="range" name="pageOpacity" min="70" max="100" step="5" value="@look.PageOpacity" data-percent="page-opacity-out"><output id="page-opacity-out">@look.PageOpacity%</output></span></label>
-        <div class="look-sub">@T("Background")</div>
         <label>@T("Background") <small>@T("Each person can pick another")</small><select name="background">
             <option value="" selected="@(look.Background.Length == 0)">@T("Default")</option>
             @foreach (var room in Backgrounds.Drawn(n => T(n))) { <option value="@room.Id" selected="@(look.Background == room.Id)">@room.Name</option> }
-            @foreach (var b in Model.OwnBackgrounds) { <option value="@b.Id" selected="@(look.Background == b.Id)">@(b.Scene ? b.Name : F("{0} (yours)", b.Name))</option> }
+            @foreach (var b in Model.OwnBackgrounds) { <option value="@b.Id" selected="@(look.Background == b.Id)" data-url="@(b.Kind == "still" ? b.Url : null)">@(b.Scene ? b.Name : F("{0} (yours)", b.Name))</option> }
         </select></label>
-        <label>@T("Profile banner") <small>@T("Each player can pick another")</small><select name="banner">
-            <option value="" selected="@(look.Banner.Length == 0)">@T("Accent colour")</option>
-            @foreach (var b in Model.OwnBackgrounds.Where(b => b.Kind == "still")) { <option value="@b.Id" selected="@(look.Banner == b.Id)">@(b.Scene ? b.Name : F("{0} (yours)", b.Name))</option> }
-        </select></label>
-        @{ Colour("page", "Behind the picture", look.Page, "#111113", "Shows while it loads"); }
         <label>@T("Darken") <small>@T("0% shows the picture as it is")</small><span class="range-row"><input type="range" name="dim" min="0" max="100" step="5" value="@look.Dim" data-percent="dim-out"><output id="dim-out">@look.Dim%</output></span></label>
+        @{ Colour("page", "Behind the picture", look.Page, "#111113", "Shows while it loads"); }
+        <label>@T("Panel opacity") <small>@T("Below 100% shows the background through, blurred")</small><span class="range-row"><input type="range" name="pageOpacity" min="70" max="100" step="5" value="@look.PageOpacity" data-percent="page-opacity-out"><output id="page-opacity-out">@look.PageOpacity%</output></span></label>
         <div class="checks look-checks">
             <label class="check"><input type="checkbox" name="motion" value="true" checked="@look.Motion"> @T("Background motion")</label>
             <label class="check"><input type="checkbox" name="serverMaps" value="true" checked="@look.ServerMaps"> @T("Server pages show their map")</label>
         </div>
     </div>
-    @* The panel, pattern and darkness as they're set, before saving (panel.js): this page is a solid one *@
-    @{ var sample = Model.OwnBackgrounds.FirstOrDefault(b => b.Kind == "still" && b.Id == look.Background) ?? Model.OwnBackgrounds.FirstOrDefault(b => b.Kind == "still"); }
+    @* A server page as it's set, before saving (panel.js): the background picked, darkened, behind the panel, whose plain banner carries the pattern. This page is a solid one *@
+    @{ var sample = Model.OwnBackgrounds.FirstOrDefault(b => b.Kind == "still" && b.Id == look.Background); }   @* None: Default or a drawn room, as the scene's own light *@
     <div class="look-scene" id="look-scene" aria-hidden="true">
         @if (sample != null) { <img src="@sample.Url" alt=""> }
         <div class="bg-shade"></div>
-        <div class="look-panel"><b>@T("Server")</b>@T("Map and players")</div>
+        <div class="look-panel"><div class="look-banner"></div><b>@T("Server")</b>@T("Map and players")</div>
     </div>
     <p class="note">@T("Surface, header and background colours are for the dark theme, so keep them dark; light has its own greys, tinted by the surface. Unreadable colours aren't saved.")</p>
     <div class="site-grid">

@@ -1227,7 +1227,6 @@
   "if you pick one on your profile. Everyone sees it on your public profile.": "якщо ви виберете його у своєму профілі. Його бачать усі у вашому публічному профілі.",
   "Profile banner": "Банер профілю",
   "Each player can pick another": "Кожен гравець може вибрати інший",
-  "Accent colour": "Акцентний колір",
   "Profile banner saved.": "Банер профілю збережено.",
   "Next map": "Наступна мапа",
   "Online for": "У мережі",
@@ -1239,5 +1238,6 @@
   "Lines": "Лінії",
   "Smoke": "Дим",
   "Plain": "Простий",
-  "Panels and plain banners": "Панелі та прості банери"
+  "Panels and plain banners": "Панелі та прості банери",
+  "Panel opacity": "Непрозорість панелі"
 }

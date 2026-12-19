@@ -1227,7 +1227,6 @@
   "if you pick one on your profile. Everyone sees it on your public profile.": "si tu en choisis un dans ton profil. Tout le monde le voit sur ton profil public.",
   "Profile banner": "Bannière du profil",
   "Each player can pick another": "Chaque joueur peut en choisir une autre",
-  "Accent colour": "Couleur d'accent",
   "Profile banner saved.": "Bannière du profil enregistrée.",
   "Next map": "Carte suivante",
   "Online for": "En ligne depuis",
@@ -1239,5 +1238,6 @@
   "Lines": "Lignes",
   "Smoke": "Fumée",
   "Plain": "Uni",
-  "Panels and plain banners": "Panneaux et bannières unies"
+  "Panels and plain banners": "Panneaux et bannières unies",
+  "Panel opacity": "Opacité du panneau"
 }
