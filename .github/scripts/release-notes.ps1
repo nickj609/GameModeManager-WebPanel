@@ -40,6 +40,9 @@ function Get-Sections([string]$Body) {
     foreach ($match in [regex]::Matches("$Body`n", '(?ms)^## ([^\n]+)\n(.*?)(?=^## |\z)')) {
         $name = $match.Groups[1].Value.Trim()
         $text = $match.Groups[2].Value.Trim()
+        # Lines about the pull request itself ("No release: merging only updates the wiki") aren't changes
+        $text = (($text -split "`n") | Where-Object { $_ -notmatch '^\s*-\s*No release\b' }) -join "`n"
+        $text = $text.Trim()
         if ($headings -contains $name -and $text) { $found[$name] = $text }
     }
     return $found
@@ -92,7 +95,11 @@ else {
         }
     }
 
-    $parts = foreach ($name in $headings) { if ($groups[$name].Count -gt 0) { "## $name`n$($groups[$name] -join "`n")" } }
+    # Each line once: two pull requests can say the same thing ("Docs: README ...")
+    $parts = foreach ($name in $headings) {
+        $lines = @(($groups[$name] -join "`n") -split "`n" | Where-Object { $_.Trim() } | Select-Object -Unique)
+        if ($lines.Count -gt 0) { "## $name`n$($lines -join "`n")" }
+    }
     $notes = ($parts -join "`n`n").Trim()
 }
 
