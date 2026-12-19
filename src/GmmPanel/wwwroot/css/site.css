@@ -198,13 +198,12 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 .bg.has-scenes { background: #0b0a09; }
 /* Light: the dark room above, layer for layer, with its black tones swapped for the light palette's cool grey (below) */
 :root[data-theme="light"] .bg:not(.has-scenes) {
-	/* The dark room exactly, its black tones swapped for the light palette's cool grey: the same glows in the same places,
-	   the base a mid-light grey a few clear steps below the panel (so the panel lifts off it, as on dark), the edges and corners
-	   a deeper cool grey instead of black */
-	--bg-base: color-mix(in srgb, var(--accent) 14%, #d3d7df);   /* Dark's tint (14% accent) on the theme's own cool grey */
-	--bg-glow: color-mix(in srgb, var(--accent) 50%, transparent);
-	--bg-glow2: color-mix(in srgb, var(--accent) 22%, transparent);
-	--bg-corner: rgb(150 158 172 / 0.7);
+	/* The dark room's layers in the light palette: a light cool grey a step below the panel and between it and the header (the
+	   panel lifts off it by its shadow, as cards do on a light page), a faint warm hint of the accent, soft corners */
+	--bg-base: color-mix(in srgb, var(--accent) 5%, #e6e9ee);
+	--bg-glow: color-mix(in srgb, var(--accent) 26%, transparent);
+	--bg-glow2: color-mix(in srgb, var(--accent) 12%, transparent);
+	--bg-corner: rgb(150 158 172 / 0.3);
 	background:
 		radial-gradient(ellipse 50% 45% at 92% 6%, var(--bg-glow) 0%, transparent 75%),
 		radial-gradient(ellipse 85% 80% at 50% 35%, transparent 15%, var(--bg-corner) 85%),
@@ -214,8 +213,8 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 /* Drawn rooms (Backgrounds.Rooms): the same room in other light */
 :root[data-room="smoke"] .bg:not(.has-scenes) { --bg-glow: rgb(225 230 240 / 0.42); --bg-glow2: rgb(200 205 215 / 0.24); --bg-base: #1e1f23; }
 :root[data-room="plain"] .bg:not(.has-scenes) { --bg-glow: transparent; --bg-glow2: transparent; --bg-base: #121315; }
-:root[data-theme="light"][data-room="smoke"] .bg:not(.has-scenes) { --bg-glow: rgb(255 255 255 / 0.7); --bg-glow2: rgb(255 255 255 / 0.4); --bg-base: #c2c6ce; }   /* A deeper grey, so its light shows */
-:root[data-theme="light"][data-room="plain"] .bg:not(.has-scenes) { --bg-base: #d9dce2; }   /* The room with the lights off: no glow, the same corners as the others */
+:root[data-theme="light"][data-room="smoke"] .bg:not(.has-scenes) { --bg-glow: rgb(255 255 255 / 0.85); --bg-glow2: rgb(255 255 255 / 0.5); --bg-base: #dde0e6; }   /* A step deeper, so its white light shows */
+:root[data-theme="light"][data-room="plain"] .bg:not(.has-scenes) { --bg-base: #e6e9ee; }   /* The room with the lights off: no glow, the same corners as the others */
 :root[data-theme="light"] .bg:not(.has-scenes) .bg-shade, :root[data-theme="light"] .bg:not(.has-scenes)::after { opacity: 0; }
 .bg-still {
 	position: absolute;
@@ -2552,9 +2551,9 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .scene-pic.dust { --bg-glow: color-mix(in srgb, var(--accent) 50%, transparent); --bg-base: color-mix(in srgb, var(--accent) 14%, #17140f); background: radial-gradient(circle at 70% 20%, var(--bg-glow), transparent 65%), var(--bg-base); }
 .scene-pic.dust.room-smoke { --bg-glow: rgb(225 230 240 / 0.42); --bg-base: #1e1f23; }
 .scene-pic.dust.room-plain { --bg-glow: transparent; --bg-base: #121315; }
-:root[data-theme="light"] .scene-pic.dust { --bg-base: color-mix(in srgb, var(--accent) 14%, #d3d7df); }
-:root[data-theme="light"] .scene-pic.dust.room-smoke { --bg-glow: rgb(255 255 255 / 0.7); --bg-base: #c2c6ce; }
-:root[data-theme="light"] .scene-pic.dust.room-plain { --bg-base: #d9dce2; }
+:root[data-theme="light"] .scene-pic.dust { --bg-base: color-mix(in srgb, var(--accent) 5%, #e6e9ee); }
+:root[data-theme="light"] .scene-pic.dust.room-smoke { --bg-glow: rgb(255 255 255 / 0.85); --bg-base: #dde0e6; }
+:root[data-theme="light"] .scene-pic.dust.room-plain { --bg-base: #e6e9ee; }
 @media (max-width: 480px) { .scene-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; } }
 /* Motion (_LookPicks): a row in the background menu */
 .look-motion { display: flex; align-items: center; gap: 12px; min-height: 40px; margin: 4px 0; padding: 0 12px; border-radius: 4px; background: var(--row); color: var(--text); font-size: 15px; font-weight: 600; }
