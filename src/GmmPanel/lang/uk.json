@@ -831,7 +831,6 @@
   "Delete {0}": "Видалити {0}",
   "Description": "Опис",
   "Development sign-in as {0}": "Вхід для розробки як {0}",
-  "Diagonal lines": "Діагональні лінії",
   "Disconnected {0}. Showing what it last reported; the controls come back when it reconnects.": "{0} відключено. Показано останні дані; керування повернеться після підключення.",
   "Discord": "Discord",
   "Discord webhook": "Вебхук Discord",
@@ -1240,5 +1239,6 @@
   "Lines": "Лінії",
   "Smoke": "Дим",
   "Night": "Ніч",
-  "Plain": "Простий"
+  "Plain": "Простий",
+  "Panels and plain banners": "Панелі та прості банери"
 }

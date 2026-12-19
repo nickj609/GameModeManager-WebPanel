@@ -831,7 +831,6 @@
   "Delete {0}": "{0} sil",
   "Description": "Açıklama",
   "Development sign-in as {0}": "{0} olarak geliştirme girişi",
-  "Diagonal lines": "Çapraz çizgiler",
   "Disconnected {0}. Showing what it last reported; the controls come back when it reconnects.": "{0} bağlantısı kesildi. En son bildirdikleri gösteriliyor; kontroller yeniden bağlandığında geri gelir.",
   "Discord": "Discord",
   "Discord webhook": "Discord webhook",
@@ -1240,5 +1239,6 @@
   "Lines": "Çizgiler",
   "Smoke": "Duman",
   "Night": "Gece",
-  "Plain": "Sade"
+  "Plain": "Sade",
+  "Panels and plain banners": "Paneller ve sade afişler"
 }

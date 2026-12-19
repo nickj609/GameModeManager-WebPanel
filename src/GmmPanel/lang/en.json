@@ -831,7 +831,6 @@
   "Delete {0}": "Delete {0}",
   "Description": "Description",
   "Development sign-in as {0}": "Development sign-in as {0}",
-  "Diagonal lines": "Diagonal lines",
   "Disconnected {0}. Showing what it last reported; the controls come back when it reconnects.": "Disconnected {0}. Showing what it last reported; the controls come back when it reconnects.",
   "Discord": "Discord",
   "Discord webhook": "Discord webhook",
@@ -1240,5 +1239,6 @@
   "Lines": "Lines",
   "Smoke": "Smoke",
   "Night": "Night",
-  "Plain": "Plain"
+  "Plain": "Plain",
+  "Panels and plain banners": "Panels and plain banners"
 }

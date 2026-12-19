@@ -111,6 +111,10 @@
             @foreach (var (id, fontName) in SiteLook.Fonts) { <option value="@id" selected="@(SiteLook.FontOf(look.Font) == id)">@fontName</option> }
         </select></label>
         <label>@T("Corner rounding") <small>@T("0 is square")</small><span class="range-row"><input type="range" name="radius" min="0" max="16" value="@look.Radius" data-percent="radius-out" data-unit=" px"><output id="radius-out">@look.Radius px</output></span></label>
+        <label>@T("Pattern") <small>@T("Panels and plain banners")</small><select name="pattern">
+            @foreach (string p in SiteLook.Patterns) { <option value="@p" selected="@(look.Pattern == p)">@T(p switch { "none" => "None", "dots" => "Dots", "grid" => "Grid", _ => "Lines" })</option> }
+        </select></label>
+        <label>@T("Pattern strength") <small>@T("1 is faint")</small><span class="range-row"><input type="range" name="patternStrength" min="1" max="20" value="@look.PatternStrength" data-percent="pattern-out" data-unit=""><output id="pattern-out">@look.PatternStrength</output></span></label>
     </div>
     <div class="group-title">@T("Header and footer")</div>
     <div class="site-grid look-grid">
@@ -122,10 +126,6 @@
     <div class="site-grid look-grid">
         <div class="look-sub">@T("Panel")</div>
         <label>@T("Opacity") <small>@T("Below 100% shows the background through, blurred")</small><span class="range-row"><input type="range" name="pageOpacity" min="70" max="100" step="5" value="@look.PageOpacity" data-percent="page-opacity-out"><output id="page-opacity-out">@look.PageOpacity%</output></span></label>
-        <label>@T("Pattern")<select name="pattern">
-            @foreach (string p in SiteLook.Patterns) { <option value="@p" selected="@(look.Pattern == p)">@T(p switch { "none" => "None", "dots" => "Dots", "grid" => "Grid", _ => "Diagonal lines" })</option> }
-        </select></label>
-        <label>@T("Pattern strength") <small>@T("1 is faint")</small><span class="range-row"><input type="range" name="patternStrength" min="1" max="20" value="@look.PatternStrength" data-percent="pattern-out" data-unit=""><output id="pattern-out">@look.PatternStrength</output></span></label>
         <div class="look-sub">@T("Background")</div>
         <label>@T("Background") <small>@T("Each person can pick another")</small><select name="background">
             <option value="" selected="@(look.Background.Length == 0)">@T("Default")</option>

@@ -831,7 +831,6 @@
   "Delete {0}": "{0} verwijderen",
   "Description": "Beschrijving",
   "Development sign-in as {0}": "Ontwikkelaarslogin als {0}",
-  "Diagonal lines": "Diagonale lijnen",
   "Disconnected {0}. Showing what it last reported; the controls come back when it reconnects.": "Verbinding verbroken {0}. De laatst gemelde gegevens worden getoond; de bediening komt terug zodra hij weer verbindt.",
   "Discord": "Discord",
   "Discord webhook": "Discord-webhook",
@@ -1240,5 +1239,6 @@
   "Lines": "Lijnen",
   "Smoke": "Rook",
   "Night": "Nacht",
-  "Plain": "Effen"
+  "Plain": "Effen",
+  "Panels and plain banners": "Panelen en effen banners"
 }

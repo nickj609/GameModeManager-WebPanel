@@ -48,11 +48,11 @@ The panel keeps only the shapes and text: scripts, event handlers, styles, embed
 | Theme | Surface | The page, in the dark theme: solid pages and the panel over a background alike (menus and pop-ups follow it, toned down). The light theme keeps its pale greys with a faint tint of its hue. |
 | Theme | Title font | Barlow Condensed (the default), Barlow, the device's own font (titles and text) or a rounded one where the device has it. |
 | Theme | Corner rounding | 0 (square) to 16 px. |
+| Theme | Pattern, Pattern strength | None (the default), dots, grid or lines, on panels and on banners without a picture (profiles and server pages; pages with a banner have none below it). Players can pick one of the same patterns for their own banner. Not shown on phones. |
 | Header and footer | Dark theme, Light theme | The header and footer in each theme. The light one must be pale, as its text is dark. |
 | Header and footer | Logo size | The header logo's height, 24 to 48 px (31 by default). |
 | Header and footer | Opacity | 100% is solid. Down to 70% lets the page show through, blurred, as it scrolls under the header. Pages with a background stay solid. |
 | Pages with a background: Panel | Opacity | 100% is solid. Lower lets the background show faintly through the panel, blurred. 90% by default. |
-| Pages with a background: Panel | Pattern, Pattern strength | None (the default), dots, grid or diagonal lines. Not shown on phones. |
 | Pages with a background: Background | Background, Darken, Background motion | The scene behind all these pages, how dark scenes are, and whether they move. Each person can pick another background. |
 | Pages with a background: Background | Behind the picture | What shows before the scene loads. |
 | Pages with a background: Background | Server pages show their map | On (the default), a server's page shows its map. Off, it has the same background as the rest. |

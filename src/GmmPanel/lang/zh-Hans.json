@@ -831,7 +831,6 @@
   "Delete {0}": "删除 {0}",
   "Description": "描述",
   "Development sign-in as {0}": "以 {0} 身份进行开发登录",
-  "Diagonal lines": "斜线",
   "Disconnected {0}. Showing what it last reported; the controls come back when it reconnects.": "{0} 已断开连接。显示的是它最后报告的内容；重新连接后控制功能会恢复。",
   "Discord": "Discord",
   "Discord webhook": "Discord Webhook",
@@ -1240,5 +1239,6 @@
   "Lines": "线条",
   "Smoke": "烟雾",
   "Night": "夜晚",
-  "Plain": "纯色"
+  "Plain": "纯色",
+  "Panels and plain banners": "面板和纯色横幅"
 }

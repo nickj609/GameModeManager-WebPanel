@@ -831,7 +831,6 @@
   "Delete {0}": "Dzēst {0}",
   "Description": "Apraksts",
   "Development sign-in as {0}": "Izstrādes pieteikšanās kā {0}",
-  "Diagonal lines": "Slīpas līnijas",
   "Disconnected {0}. Showing what it last reported; the controls come back when it reconnects.": "{0} atvienojās. Rāda, ko tas pēdējo reizi ziņoja; vadīklas atgriezīsies, kad tas atkal pieslēgsies.",
   "Discord": "Discord",
   "Discord webhook": "Discord webhook",
@@ -1240,5 +1239,6 @@
   "Lines": "Līnijas",
   "Smoke": "Dūmi",
   "Night": "Nakts",
-  "Plain": "Vienkāršs"
+  "Plain": "Vienkāršs",
+  "Panels and plain banners": "Paneļi un vienkārši baneri"
 }

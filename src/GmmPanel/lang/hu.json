@@ -831,7 +831,6 @@
   "Delete {0}": "{0} törlése",
   "Description": "Leírás",
   "Development sign-in as {0}": "Fejlesztői bejelentkezés: {0}",
-  "Diagonal lines": "Átlós vonalak",
   "Disconnected {0}. Showing what it last reported; the controls come back when it reconnects.": "{0} lecsatlakozott. A legutóbb jelentett állapot látható; a vezérlők visszatérnek, amikor újracsatlakozik.",
   "Discord": "Discord",
   "Discord webhook": "Discord webhook",
@@ -1240,5 +1239,6 @@
   "Lines": "Vonalak",
   "Smoke": "Füst",
   "Night": "Éjszaka",
-  "Plain": "Egyszerű"
+  "Plain": "Egyszerű",
+  "Panels and plain banners": "Panelek és egyszerű bannerek"
 }
