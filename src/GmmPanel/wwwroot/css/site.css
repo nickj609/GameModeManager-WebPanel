@@ -3467,7 +3467,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	.frame:has(.sv-banner, .pp-banner) { background: var(--frame-fill); }
 	.frame:has(.sv-banner, .pp-banner) > .frame-body { position: relative; isolation: isolate; }
 	.frame:has(.sv-banner, .pp-banner) > .frame-body::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--pattern, ) transparent; -webkit-mask-image: linear-gradient(to bottom, transparent var(--dots-from), rgb(0 0 0 / 0.1) calc(var(--dots-from) + 16px), rgb(0 0 0 / 0.5) calc(var(--dots-from) + 40px), rgb(0 0 0 / 0.9) calc(var(--dots-from) + 64px), #000 calc(var(--dots-from) + 80px)); mask-image: linear-gradient(to bottom, transparent var(--dots-from), rgb(0 0 0 / 0.1) calc(var(--dots-from) + 16px), rgb(0 0 0 / 0.5) calc(var(--dots-from) + 40px), rgb(0 0 0 / 0.9) calc(var(--dots-from) + 64px), #000 calc(var(--dots-from) + 80px)); }
-	.frame:has(.sv-banner) > .frame-body { --dots-from: 128px; }   /* Of its 200px */
+	.frame:has(.sv-banner) > .frame-body { --dots-from: 96px; }   /* Of its 200px: half in by the top of the server's name (128px) */
 	.frame:has(.pp-banner) > .frame-body { --dots-from: 140px; }   /* Of its 220px */
 }
 /* A small picture in a banner (panel.js): whole and sharp in the middle, over a blurred, darkened copy that fills the rest */
