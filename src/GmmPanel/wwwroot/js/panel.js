@@ -1447,8 +1447,10 @@
             last = now;
             var w = window.innerWidth, h = window.innerHeight;
             context.clearRect(0, 0, w, h);
+            // Only in the drawn rooms (Default, Smoke, Plain): a map picture or video has its own light, so none over it
+            if (bg && bg.classList.contains("has-scenes")) { window.requestAnimationFrame(frame); return; }
             // Warm on a dark scene. In the light theme's pale room pure white at full strength, a little larger: dust catching the light
-            var day = document.documentElement.getAttribute("data-theme") === "light" && !(bg && bg.classList.contains("has-scenes"));
+            var day = document.documentElement.getAttribute("data-theme") === "light";
             var colour = day ? "rgba(255, 255, 255, " : "rgba(255, 214, 160, ";
             for (var i = 0; i < motes.length; i++) {
                 var m = motes[i];
