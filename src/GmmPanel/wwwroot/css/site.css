@@ -213,8 +213,8 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 /* Drawn rooms (Backgrounds.Rooms): the same room in other light */
 :root[data-room="smoke"] .bg:not(.has-scenes) { --bg-glow: rgb(225 230 240 / 0.42); --bg-glow2: rgb(200 205 215 / 0.24); --bg-base: #1e1f23; }
 :root[data-room="plain"] .bg:not(.has-scenes) { --bg-glow: transparent; --bg-glow2: transparent; --bg-base: #121315; }
-:root[data-theme="light"][data-room="smoke"] .bg:not(.has-scenes) { --bg-glow: rgb(255 255 255 / 0.7); --bg-glow2: rgb(255 255 255 / 0.4); --bg-base: #e4e5e8; }
-:root[data-theme="light"][data-room="plain"] .bg:not(.has-scenes) { --bg-base: #eceef3; }
+:root[data-theme="light"][data-room="smoke"] .bg:not(.has-scenes) { --bg-glow: rgb(255 255 255 / 0.85); --bg-glow2: rgb(255 255 255 / 0.55); --bg-base: #cfd2d8; }   /* A deeper grey, so its light shows */
+:root[data-theme="light"][data-room="plain"] .bg:not(.has-scenes) { --bg-base: #f1f2f5; --bg-corner: transparent; }   /* Flat and pale: no light, no corners */
 :root[data-theme="light"] .bg:not(.has-scenes) .bg-shade, :root[data-theme="light"] .bg:not(.has-scenes)::after { opacity: 0; }
 .bg-still {
 	position: absolute;
@@ -2552,8 +2552,8 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .scene-pic.dust.room-smoke { --bg-glow: rgb(225 230 240 / 0.42); --bg-base: #1e1f23; }
 .scene-pic.dust.room-plain { --bg-glow: transparent; --bg-base: #121315; }
 :root[data-theme="light"] .scene-pic.dust { --bg-base: color-mix(in srgb, var(--accent) 14%, #eceef3); }
-:root[data-theme="light"] .scene-pic.dust.room-smoke { --bg-glow: rgb(255 255 255 / 0.7); --bg-base: #e4e5e8; }
-:root[data-theme="light"] .scene-pic.dust.room-plain { --bg-base: #eceef3; }
+:root[data-theme="light"] .scene-pic.dust.room-smoke { --bg-glow: rgb(255 255 255 / 0.85); --bg-base: #cfd2d8; }
+:root[data-theme="light"] .scene-pic.dust.room-plain { --bg-base: #f1f2f5; --bg-corner: transparent; }
 @media (max-width: 480px) { .scene-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; } }
 /* Motion (_LookPicks): a row in the background menu */
 .look-motion { display: flex; align-items: center; gap: 12px; min-height: 40px; margin: 4px 0; padding: 0 12px; border-radius: 4px; background: var(--row); color: var(--text); font-size: 15px; font-weight: 600; }
@@ -3686,3 +3686,9 @@ a.admin-name:hover { text-decoration: underline; }
 .pp-banner.pattern-lines:not(:has(> img)), .scene-pic.banner-default.pattern-lines { background: repeating-linear-gradient(135deg, var(--pp-ink) 0 1px, transparent 1px 12px), var(--pp-plain); }
 .pp-banner.pattern-grid:not(:has(> img)), .scene-pic.banner-default.pattern-grid { background: linear-gradient(var(--pp-ink) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--pp-ink) 1px, transparent 1px) 0 0 / 24px 24px, var(--pp-plain); }
 .pp-banner.pattern-dots:not(:has(> img)), .scene-pic.banner-default.pattern-dots { background: radial-gradient(var(--pp-ink) 1px, transparent 1.6px) 0 0 / 14px 14px, var(--pp-plain); }
+
+/* Light: a picture banner keeps its colours to the bottom edge and gets a short dark shade there, as in dark, instead of fading
+   into the white panel (which reads as fog). Last here so it wins over the fades above, phones included */
+:root[data-theme="light"] :is(.pp-banner, .sv-banner):has(> img) { -webkit-mask-image: none; mask-image: none; }
+:root[data-theme="light"] .pp-banner:has(> img)::after { content: ""; background: linear-gradient(to bottom, rgb(0 0 0 / 0) 62%, rgb(0 0 0 / 0.03) 70%, rgb(0 0 0 / 0.1) 78%, rgb(0 0 0 / 0.2) 86%, rgb(0 0 0 / 0.3) 94%, rgb(0 0 0 / 0.34)); }
+:root[data-theme="light"] .sv-banner:has(> img)::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.3) 0%, rgb(0 0 0 / 0.135) 14%, rgb(0 0 0 / 0.02) 28%, rgb(0 0 0 / 0) 62%, rgb(0 0 0 / 0.03) 70%, rgb(0 0 0 / 0.1) 78%, rgb(0 0 0 / 0.2) 86%, rgb(0 0 0 / 0.3) 94%, rgb(0 0 0 / 0.34)); }
