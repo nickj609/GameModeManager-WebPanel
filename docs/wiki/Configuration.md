@@ -52,7 +52,7 @@ The panel keeps only the shapes and text: scripts, event handlers, styles, embed
 | Header and footer | Logo size | The header logo's height, 24 to 48 px (31 by default). |
 | Header and footer | Opacity | 100% is solid. Down to 70% lets the page show through, blurred, as it scrolls under the header. Pages with a background stay solid. |
 | Pages with a background: Panel | Opacity | 100% is solid. Lower lets the background show faintly through the panel, blurred. 90% by default. |
-| Pages with a background: Panel | Pattern, Pattern strength | None, dots (the default), grid or diagonal lines. Not shown on phones. |
+| Pages with a background: Panel | Pattern, Pattern strength | None (the default), dots, grid or diagonal lines. Not shown on phones. |
 | Pages with a background: Background | Background, Darken, Background motion | The scene behind all these pages, how dark scenes are, and whether they move. Each person can pick another background. |
 | Pages with a background: Background | Behind the picture | What shows before the scene loads. |
 | Pages with a background: Background | Server pages show their map | On (the default), a server's page shows its map. Off, it has the same background as the rest. |
