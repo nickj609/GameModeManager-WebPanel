@@ -3688,7 +3688,16 @@ a.admin-name:hover { text-decoration: underline; }
 :root { --pp-ink: rgb(255 255 255 / 0.07); --pp-fill: radial-gradient(circle at 75% 0%, color-mix(in srgb, var(--accent) 85%, #fff), transparent 65%), linear-gradient(135deg, color-mix(in srgb, var(--accent) 70%, var(--page-panel)), color-mix(in srgb, var(--accent) 20%, var(--page-panel)) 70%, var(--page-panel)); }
 /* The default banner (no picture, no pattern): the server pages' banner exactly, a diagonal from the accent mixed into the panel down
    to the panel, darker at the top, so a profile and a server look alike; the patterns keep the brighter accent fill */
-:root { --pp-plain: linear-gradient(to bottom, rgb(0 0 0 / 0.5), transparent 40%), linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel)); }
+:root { --pp-plain: linear-gradient(to bottom, rgb(0 0 0 / 0.32) 0%, rgb(0 0 0 / 0.24) 10%, rgb(0 0 0 / 0.15) 20%, rgb(0 0 0 / 0.07) 30%, rgb(0 0 0 / 0.02) 40%, transparent 50%), linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel)); }
+:root[data-theme="light"] { --pp-plain: linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel)); }
+/* A server banner with no map picture: the same softer shade (eased, so there's no edge where it ends), none in light, where
+   nothing white sits over it but the back link, which turns dark */
+.sv-banner.plain::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.32) 0%, rgb(0 0 0 / 0.24) 10%, rgb(0 0 0 / 0.15) 20%, rgb(0 0 0 / 0.07) 30%, rgb(0 0 0 / 0.02) 40%, transparent 50%) !important; }
+:root[data-theme="light"] .sv-banner.plain::after { background: none !important; }
+:root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner.plain) { color: var(--muted); text-shadow: none; }
+:root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner.plain) .crumb-back:not(#_) { color: var(--muted); }
+:root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner.plain) .crumb-back:not(#_) .ic { color: var(--accent-text); }
+:root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner.plain) .crumb-back:not(#_):hover { color: var(--title); background: var(--row); }
 :root[data-theme="light"] { --pp-ink: rgb(0 0 0 / 0.07); }
 .pp-banner:not(:has(> img)), .scene-pic.banner-default { background: var(--pp-plain); }
 .pp-banner.pattern-lines:not(:has(> img)), .scene-pic.banner-default.pattern-lines { background: repeating-linear-gradient(135deg, var(--pp-ink) 0 1px, transparent 1px 12px), var(--pp-fill); }

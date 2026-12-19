@@ -65,7 +65,8 @@
 @* The header, as game server pages lead: the map's picture across the top, the server over its edge with Connect beside it
    (under it on phones), then what it's playing as tiles *@
 <div class="sv">
-    <div class="sv-banner" data-map="@(s?.Map.Name ?? "")">@if (mapBanner && s != null && Model.BannerFor(s.Map.Name) is string banner) { <img src="@banner" alt=""> }</div>
+    @{ string? svPicture = mapBanner && s != null ? Model.BannerFor(s.Map.Name) : null; }
+    <div class="sv-banner @(svPicture == null ? "plain" : null)" data-map="@(s?.Map.Name ?? "")">@if (svPicture != null) { <img src="@svPicture" alt=""> }</div>
     <div class="sv-hero">
         <div class="sv-who">
             @* The name, then whether it's up and its in-game name, unless that only repeats the name ("Example | Retakes") *@
