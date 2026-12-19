@@ -2982,7 +2982,7 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 .details-go .copy-id:hover { background: none !important; }   /* Hover changes the icon's colour only: no box around it */
 /* Copy, Steam, Leetify and the admin view: a muted accent (part accent, part grey) that turns full on hover, as on the player pages. The footer's
    icons are plain grey that brightens on hover */
-.details-go .copy-id { color: color-mix(in srgb, var(--accent-text) 55%, var(--muted)); }
+.details-go .copy-id { color: var(--icon); }   /* The standard icon colour, as on profiles */
 .details-go .copy-id:hover { color: var(--accent-text); }
 .details-acts[hidden] { display: none; }
 .details-acts form { margin: 0; }
