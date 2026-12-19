@@ -3697,7 +3697,8 @@ a.admin-name:hover { text-decoration: underline; }
 :root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner.plain) .crumb-back:not(#_) .ic { color: var(--accent-text); }
 :root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner.plain) .crumb-back:not(#_):hover { color: var(--title); background: var(--row); }
 :root[data-theme="light"] { --pp-ink: rgb(0 0 0 / 0.07); }
-.pp-banner:not(:has(> img)), .scene-pic.banner-default { background: var(--pp-plain); }
+/* The default banner carries the site's panel pattern (Site settings; none draws nothing), since profiles have none below it */
+.pp-banner:not(:has(> img)), .scene-pic.banner-default { background: var(--pattern, ) var(--pp-plain); }
 .pp-banner.pattern-lines:not(:has(> img)), .scene-pic.banner-default.pattern-lines { background: repeating-linear-gradient(135deg, var(--pp-ink) 0 1px, transparent 1px 12px), var(--pp-plain); }
 .pp-banner.pattern-grid:not(:has(> img)), .scene-pic.banner-default.pattern-grid { background: linear-gradient(var(--pp-ink) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--pp-ink) 1px, transparent 1px) 0 0 / 24px 24px, var(--pp-plain); }
 .pp-banner.pattern-dots:not(:has(> img)), .scene-pic.banner-default.pattern-dots { background: radial-gradient(circle, var(--pp-ink) 1.5px, transparent 2px) 0 0 / 16px 16px, var(--pp-plain); }
