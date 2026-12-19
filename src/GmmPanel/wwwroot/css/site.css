@@ -3656,8 +3656,8 @@ a.admin-name:hover { text-decoration: underline; }
 .who-looking .avatar { outline: 2px dashed var(--caution); outline-offset: -2px; }   /* Inside the picture, so it stays the size of the others */
 /* Back links (a player, a report, a server): one link to where you came from, as GitHub's and Discord's, not a path of
    arrows. Grey, lit on hover, the chevron in the accent and nudging back */
-.crumbs:not(#_) { display: flex; margin: 0 0 12px -8px; font-size: 13px; }
-.crumb-back { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: var(--radius); color: var(--muted); font-weight: 600; text-decoration: none; transition: color .15s, background-color .15s; }
+.crumbs:not(#_) { display: flex; margin: 0 0 12px -6px; font-size: 13px; }
+.crumb-back { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px 4px 6px; border-radius: var(--radius); color: var(--muted); font-weight: 600; text-decoration: none; transition: color .15s, background-color .15s; }   /* 6px on the left: the chevron has 4px of its own space, less the 2px it moves on hover, so the hovered box is even all round */
 .crumb-back .ic { width: 14px; height: 14px; color: var(--accent-text); transition: transform .15s; }
 .crumb-back:hover { color: var(--title); background: var(--row); }
 .crumb-back:hover .ic { transform: translateX(-2px); }
