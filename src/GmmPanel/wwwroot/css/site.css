@@ -180,14 +180,17 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 	inset: 0;
 	z-index: 0;
 	overflow: hidden;
-	/* No picture: a room lit in the accent colour, a glow from the top right corner (and a faint one top left) that shows past the panel, darker sides and bottom, so the dust has light to catch */
-	--bg-glow: color-mix(in srgb, var(--accent) 50%, transparent);
-	--bg-base: color-mix(in srgb, var(--accent) 14%, #17140f);
+	/* No picture: a dark neutral room with a faint glow in the accent colour from the top right corner (and fainter top left), darker
+	   sides and bottom, so the dust has light to catch. Neutral so profile banners and buttons own the accent; Warm is the old
+	   accent-lit room, and the other drawn rooms (html data-room, the picker's first choices) set these three below */
+	--bg-glow: color-mix(in srgb, var(--accent) 20%, transparent);
+	--bg-glow2: color-mix(in srgb, var(--accent) 8%, transparent);
+	--bg-base: color-mix(in srgb, var(--accent) 4%, #141518);
 	--bg-corner: rgb(0 0 0 / 0.8);
 	background:
 		radial-gradient(ellipse 50% 45% at 92% 6%, var(--bg-glow) 0%, transparent 75%),
 		radial-gradient(ellipse 85% 80% at 50% 35%, transparent 15%, var(--bg-corner) 85%),
-		radial-gradient(ellipse 40% 40% at 6% 4%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 75%),
+		radial-gradient(ellipse 40% 40% at 6% 4%, var(--bg-glow2), transparent 75%),
 		var(--bg-base);
 }
 /* With pictures, what's behind the picture is dark: a page's first frame can draw before the picture is decoded, and a
@@ -197,14 +200,25 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 :root[data-theme="light"] .bg:not(.has-scenes) {
 	/* The dark room exactly, its black tones swapped for the light palette's cool grey: the same glows in the same places,
 	   the base a cool light grey, the edges and corners a cool grey instead of black */
-	--bg-base: color-mix(in srgb, var(--accent) 14%, #eceef3);
+	--bg-base: color-mix(in srgb, var(--accent) 4%, #eceef3);
+	--bg-glow: color-mix(in srgb, var(--accent) 20%, transparent);
+	--bg-glow2: color-mix(in srgb, var(--accent) 8%, transparent);
 	--bg-corner: rgb(201 207 217 / 0.8);
 	background:
 		radial-gradient(ellipse 50% 45% at 92% 6%, var(--bg-glow) 0%, transparent 75%),
 		radial-gradient(ellipse 85% 80% at 50% 35%, transparent 15%, var(--bg-corner) 85%),
-		radial-gradient(ellipse 40% 40% at 6% 4%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 75%),
+		radial-gradient(ellipse 40% 40% at 6% 4%, var(--bg-glow2), transparent 75%),
 		var(--bg-base);
 }
+/* Drawn rooms (Backgrounds.Rooms): the same room in other light. Warm is the accent-lit room the panel used to start with */
+:root[data-room="warm"] .bg:not(.has-scenes) { --bg-glow: color-mix(in srgb, var(--accent) 50%, transparent); --bg-glow2: color-mix(in srgb, var(--accent) 22%, transparent); --bg-base: color-mix(in srgb, var(--accent) 14%, #17140f); }
+:root[data-room="smoke"] .bg:not(.has-scenes) { --bg-glow: rgb(225 230 240 / 0.42); --bg-glow2: rgb(200 205 215 / 0.24); --bg-base: #1e1f23; }
+:root[data-room="night"] .bg:not(.has-scenes) { --bg-glow: rgb(60 110 235 / 0.62); --bg-glow2: rgb(135 85 225 / 0.34); --bg-base: #0a1024; }
+:root[data-room="plain"] .bg:not(.has-scenes) { --bg-glow: transparent; --bg-glow2: transparent; --bg-base: #121315; }
+:root[data-theme="light"][data-room="warm"] .bg:not(.has-scenes) { --bg-base: color-mix(in srgb, var(--accent) 14%, #eceef3); }
+:root[data-theme="light"][data-room="smoke"] .bg:not(.has-scenes) { --bg-glow: rgb(255 255 255 / 0.7); --bg-glow2: rgb(255 255 255 / 0.4); --bg-base: #e4e5e8; }
+:root[data-theme="light"][data-room="night"] .bg:not(.has-scenes) { --bg-glow: rgb(90 130 220 / 0.28); --bg-glow2: rgb(140 105 215 / 0.14); --bg-base: #e3e7f1; }
+:root[data-theme="light"][data-room="plain"] .bg:not(.has-scenes) { --bg-base: #eceef3; }
 :root[data-theme="light"] .bg:not(.has-scenes) .bg-shade, :root[data-theme="light"] .bg:not(.has-scenes)::after { opacity: 0; }
 .bg-still {
 	position: absolute;

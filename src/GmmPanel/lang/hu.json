@@ -1238,5 +1238,9 @@
   "Other reports": "További jelentések",
   "Back": "Vissza",
   "Lines": "Vonalak",
-  "Contours": "Szintvonalak"
+  "Contours": "Szintvonalak",
+  "Warm": "Meleg",
+  "Smoke": "Füst",
+  "Night": "Éjszaka",
+  "Plain": "Egyszerű"
 }

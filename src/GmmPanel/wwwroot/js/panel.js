@@ -1295,11 +1295,13 @@
         if (shown !== undefined && (next && next.id) === (shown && shown.id)) { syncVideo(); return; }
         shown = next;
 
-        bg.classList.toggle("has-scenes", !!next);
+        bg.classList.toggle("has-scenes", !!next && kind !== "room");
+        if (kind === "room") document.documentElement.setAttribute("data-room", next.map);   // A drawn room: site.css lights it
+        else document.documentElement.removeAttribute("data-room");
         still.hidden = kind !== "still";
         video.hidden = kind !== "video";
         if (kind === "still") still.style.backgroundImage = 'url("' + next.url + '")';
-        if (scenery !== "player") save("gmm.bg.shown." + scenery, kind === "still" ? next.url : "");   // appearance.js preloads it on the next page like this
+        if (scenery !== "player") save("gmm.bg.shown." + scenery, kind === "still" ? next.url : kind === "room" ? "room:" + next.map : "");   // appearance.js preloads it on the next page like this
         if (kind === "video") {
             video.src = next.url;
         } else {
@@ -1361,7 +1363,7 @@
         options.textContent = "";
         options.appendChild(option("", t("Default")));
         choices.forEach(function (c) {
-            options.appendChild(option(c.id, c.name, c.kind === "video" ? "video" : c.scene ? "" : "yours"));
+            options.appendChild(option(c.id, c.name, c.kind === "video" ? "video" : c.scene || c.kind === "room" ? "" : "yours"));
         });
     }
 

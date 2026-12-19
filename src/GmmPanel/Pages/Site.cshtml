@@ -129,6 +129,7 @@
         <div class="look-sub">@T("Background")</div>
         <label>@T("Background") <small>@T("Each person can pick another")</small><select name="background">
             <option value="" selected="@(look.Background.Length == 0)">@T("Default")</option>
+            @foreach (var room in Backgrounds.Drawn(n => T(n))) { <option value="@room.Id" selected="@(look.Background == room.Id)">@room.Name</option> }
             @foreach (var b in Model.OwnBackgrounds) { <option value="@b.Id" selected="@(look.Background == b.Id)">@(b.Scene ? b.Name : F("{0} (yours)", b.Name))</option> }
         </select></label>
         <label>@T("Profile banner") <small>@T("Each player can pick another")</small><select name="banner">

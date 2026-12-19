@@ -30,7 +30,7 @@
     {
         null => new List<Background>(),
         "player" => ViewData["PlayerBackground"] is Background theirs ? new() { theirs } : new(),
-        _ => BackgroundFiles.Own()
+        _ => Backgrounds.Drawn(n => T(n)).Concat(BackgroundFiles.Own()).ToList()
     };
     string backgroundJson = JsonSerializer.Serialize(backgrounds, new JsonSerializerOptions(JsonSerializerDefaults.Web));
     var mine = me == null ? new List<ServerEntry>() : Store.Current.Servers.Where(server => me.CanUse(server.Name)).ToList();
