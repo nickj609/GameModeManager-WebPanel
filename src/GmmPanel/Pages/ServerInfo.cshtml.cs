@@ -18,9 +18,11 @@ public class ServerInfoModel : PanelPage
     private readonly MapPictures _maps;
     private readonly SteamProfile _steam;
     private readonly UserPrefs _prefs;
+    private readonly Backgrounds _backgrounds;
 
-    public ServerInfoModel(PanelStore store, AgentRegistry registry, History history, MapPictures maps, SteamProfile steam, UserPrefs prefs)
+    public ServerInfoModel(PanelStore store, AgentRegistry registry, History history, MapPictures maps, SteamProfile steam, UserPrefs prefs, Backgrounds backgrounds)
     {
+        _backgrounds = backgrounds;
         _prefs = prefs;
         _store = store;
         _registry = registry;
@@ -40,6 +42,11 @@ public class ServerInfoModel : PanelPage
 
     // The map's picture (data/maps) for the header's square, and the Steam pictures already known for who's on
     public string? ArtFor(string map) => _maps.UrlFor(map);
+
+    // The banner: the map's full-size picture among the backgrounds (CS2's menu scenes, or the owner's file named after it),
+    // else its wide copy (a Workshop map's Steam preview), else its thumbnail
+    public string? BannerFor(string map) =>
+        _backgrounds.Pictures().FirstOrDefault(b => b.Map.Equals(map, StringComparison.OrdinalIgnoreCase))?.Url ?? _maps.WideFor(map) ?? _maps.UrlFor(map);
     public (List<(string Country, int Players)> Countries, int Other, int Total)? Countries { get; private set; }   // Player countries (Features: countries)
     public List<History.MapPlay> Maps { get; private set; } = new();   // The last maps played, the current one first
     public string? AvatarOf(string steamId) => _steam.KnownAvatar(steamId);

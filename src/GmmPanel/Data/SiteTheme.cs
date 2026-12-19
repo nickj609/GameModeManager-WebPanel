@@ -119,7 +119,7 @@ public sealed class SiteTheme
         // The surface is the dark look's colour; the light look keeps its own pale greys with a faint tint of it (its dark text
         // stays readable), so a site's colour shows in both
         string surface = Use("surface", look.SurfaceColour) ? look.SurfaceColour : "";
-        css.Append("}\n:root[data-theme=\"light\"] {\n" + Shades(accent, SiteLook.LightSurface, false, 0.30, 0.18));
+        css.Append("}\n:root[data-theme=\"light\"] {\n" + Shades(accent, SiteLook.LightSurface, false, 0, 0));   // Light: the accent itself when it's dark enough, darker only as far as it must be
         if (Use("barslight", look.BarsLight))
             css.Append($"\t--bar: {look.BarsLight};\n");
         if (surface.Length > 0)
@@ -143,6 +143,7 @@ public sealed class SiteTheme
 
         double strength = Math.Clamp(look.PatternStrength, 1, 20) / 100.0;
         string ink = $"rgb(var(--ink) / {strength.ToString("0.00", CultureInfo.InvariantCulture)})";
+        css.Append($":root {{ --pattern-ink: {ink}; }}\n");   // Whatever the pattern, so profile banner patterns match its strength (site.css)
         string? pattern = look.Pattern switch
         {
             "dots" => $"radial-gradient({ink} 1px, transparent 1.6px) 0 0 / 14px 14px",
@@ -164,7 +165,7 @@ public sealed class SiteTheme
     // The accent as words, as an icon and as the keyboard's outline, readable on that theme's surfaces. On light the words get a
     // little more, since tiles there are darker than the surface
     private static string Shades(string accent, string surface, bool lighter, double text, double icon) =>
-        $"\t--accent-text: {SiteLook.Shade(accent, surface, lighter ? 4.5 : 5, lighter, text)};\n\t--icon: {SiteLook.Shade(accent, surface, 3, lighter, icon)};\n"
+        $"\t--accent-text: {SiteLook.Shade(accent, surface, lighter ? 4.5 : 5, lighter, text)};\n\t--icon: {SiteLook.Shade(accent, surface, lighter ? 3 : 3.5, lighter, icon)};\n"
         + $"\t--focus: {SiteLook.Shade(accent, surface, 3, lighter, 0)};\n"
         + $"\t--on-accent: {SiteLook.OnAccent(accent, light: !lighter)};\n\t--accent-hover: {SiteLook.AccentHover(accent, light: !lighter)};\n";
 

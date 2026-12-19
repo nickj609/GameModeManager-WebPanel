@@ -10,7 +10,7 @@ namespace GmmPanel.Pages;
 public static class StaffMenu
 {
     // Id is the section's name on its page (its pane); Href ends in it, so a section has its own address
-    public sealed record Item(string Id, string Label, string Icon, string Href, int Open = 0, string Also = "");   // Also: other sections this link stands for (tabs on its page)
+    public sealed record Item(string Id, string Label, string Icon, string Href, int Open = 0, string Also = "", List<Item>? Parts = null);   // Also: other sections this link stands for (tabs on its page). Parts: a pair's own two links, for the narrow-window picker
     public sealed record Group(string Label, List<Item> Items, bool Everywhere = false);   // No label: its links stand on their own. Everywhere: covers all the servers, not the chosen one
 
     private static readonly (string Id, string Label, string Icon)[] Game =
@@ -37,12 +37,13 @@ public static class StaffMenu
         _ => true
     };
 
-    // The groups with something in them: the chosen server's, then those that cover every server. A server that never reported has no Game or Server sections to open
+    // The groups with something in them: the chosen server's, then those that cover every server. A server that never reported has its
+    // Overview (which says how to connect it) but no Game or Server sections to open
     public static List<Group> Groups(PanelUser me, Access a, ServerView? view, Tickets tickets, DataSource? vips, bool several = false)
     {
         var groups = new List<Group>();
         StatusSnapshot? s = view?.Status;
-        if (view != null && s != null)
+        if (view != null)
         {
             string manage = $"/servers/{Uri.EscapeDataString(view.Name)}";
             List<Item> Sections((string Id, string Label, string Icon)[] all, string page) => all
@@ -52,7 +53,7 @@ public static class StaffMenu
             var tabs = Tabs(a, view);
             if (tabs.Count > 0)
                 groups.Add(new("", new() { tabs[0] with { Also = string.Join(' ', tabs.Skip(1).Select(tab => tab.Id)) } }));
-            if (a.CanManage)
+            if (a.CanManage && s != null)
                 groups.Add(new("Game", Sections(Game, manage)));
         }
         // The panel's own lists and VIPs cover every server; the rest are read from the chosen one
@@ -94,7 +95,7 @@ public static class StaffMenu
             else if (pair[0].Id == tab.Id)
             {
                 Item opens = pair[0].Open == 0 && pair[1].Open > 0 ? pair[1] : pair[0];
-                items.Add(opens with { Label = Pairs.First(p => p.First == tab.Id).Label, Icon = tab.Icon, Open = pair.Sum(x => x.Open), Also = pair.First(x => x != opens).Id });
+                items.Add(opens with { Label = Pairs.First(p => p.First == tab.Id).Label, Icon = tab.Icon, Open = pair.Sum(x => x.Open), Also = pair.First(x => x != opens).Id, Parts = pair });
             }
         }
         return items;
@@ -106,10 +107,10 @@ public static class StaffMenu
     {
         string page = $"/servers/{Uri.EscapeDataString(view.Name)}";
         var tabs = new List<Item>();
-        if (view.Status == null)
-            return tabs;
         if (a.CanManage)
             tabs.Add(new("overview", "Overview", "list", $"{page}#overview"));
+        if (view.Status == null)   // Never reported: only the overview, which says how to connect it
+            return tabs;
         if (a.CanAdminister)
             tabs.AddRange(Server.Where(x => Allowed(x.Id, a, view.Status) && (x.Id != "server" || !a.CanManage)).Select(x => new Item(x.Id, x.Label, x.Icon, $"{page}/admin#{x.Id}")));
         return tabs;

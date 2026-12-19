@@ -29,6 +29,10 @@ public sealed partial class SteamProfile
         return name.Length is > 0 and <= 64 ? name : steamId;
     }
 
+    // The same picture at full size (184 px), for the big ones (profiles at 96-128 px, the account menu): the 64 px one blurs
+    // when stretched. Steam keeps every size beside the medium one, named _full
+    public static string? Full(string? medium) => medium?.Replace("_medium.", "_full.", StringComparison.Ordinal);
+
     // The medium (64 px) picture's address, or null. Asked at most every 6 hours per person (a failure: every 10 minutes).
     public async Task<string?> AvatarAsync(string steamId)
     {

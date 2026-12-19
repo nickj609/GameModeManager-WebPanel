@@ -61,11 +61,12 @@ public sealed class SiteLook
     public string Page { get; set; } = "";          // Behind everything (shows round the backdrop scene's edges and while it loads)
     public string Font { get; set; } = "condensed"; // Titles' font (Fonts below); the text stays Barlow unless it's "system"
     public int LogoHeight { get; set; } = 31;       // The header logo's height, 24 to 48 px
-    public string Pattern { get; set; } = "dots";   // none, dots, grid, lines
+    public string Pattern { get; set; } = "none";   // none, dots, grid, lines (none by default, so profile banner patterns stand out)
     public int PatternStrength { get; set; } = 4;    // 1 to 20 (percent)
     public int Radius { get; set; } = 8;            // Corner rounding, 0 to 16 px
     public string Background { get; set; } = "";   // Behind every framed page: "" = the dust in the accent colour, or "own:<file>"; each person can pick another
-    public bool ServerMaps { get; set; } = true;    // A server's page shows its map's scene; off = the background above
+    public string Banner { get; set; } = "";       // Across the top of public profiles: "" = a gradient in the accent colour, or "own:<file>" (a picture); each player can pick another
+    public bool ServerMaps { get; set; } = true;    // A server's page shows its map in its banner; off = a gradient in the accent colour
     public bool Motion { get; set; } = true;        // The backdrop's slow drift and dust, on or off to start with; each person can switch it
     public int Dim { get; set; } = 5;               // How dark the backdrop starts, 0 to 100 percent
     public string Language { get; set; } = "";      // The default language (lang/<code>.json); "" = each browser's own

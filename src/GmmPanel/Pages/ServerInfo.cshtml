@@ -4,7 +4,9 @@
     ServerView view = Model.View;
     StatusSnapshot? s = view.Status;
     ViewData["Title"] = Label(view.Name);
-    ViewData["Scenery"] = Store?.Current.Site.ServerMaps != false ? "map" : "pick";
+    // The site's background behind it, as other pages; the map shows in the banner instead (Site settings: Server pages show their map)
+    ViewData["Scenery"] = "pick";
+    bool mapBanner = Store?.Current.Site.ServerMaps != false;
     // The link preview: what it's playing and who's on, with the map's picture
     if (s != null) ViewData["Description"] = $"{s.Mode.Label} · {s.Map.Label} · {s.Players}/{s.MaxPlayers}";
     if (s != null && Model.ArtFor(s.Map.Name) is string preview) ViewData["Image"] = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}{preview}";
@@ -58,42 +60,47 @@
                 }
     }
 }
-<div class="eyebrow crumbs"><a href="/">@T("Servers")</a> &rsaquo; @T("Server")</div>
+<nav class="crumbs" aria-label="@T("Back")"><a class="crumb-back" href="/"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span>@T("Servers")</span></a></nav>
 
-@* The header, as on the dashboard: the map's picture in a square, the server and what it's playing, then the buttons together *@
-<div class="spot-banner info-banner" data-map="@(s?.Map.Name ?? "")">
-    <partial name="_MapSquare" model="@((art, s?.Map.Label ?? ""))" />
-    <div class="spot-title">
-        <h1><span class="ind @(view.Online ? "ok" : "bad")" title="@T(view.Online ? "Online" : "Offline")">@Label(view.Name)</span></h1>
-        @if (s?.Server?.Hostname is { Length: > 0 } host) { <div class="info-host">@host</div> }
-        <div class="facts">
-            @if (!view.Online) { <span>@T("Offline")</span> }
-            @if (s != null)
-            {
-                @* The mode only when the server isn't named after it *@
-                @if (s.Mode.Label != Label(view.Name)) { <span class="map-now" title="@T("Mode")"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>@s.Mode.Label</span> }
-                <partial name="_MapNow" model="s" />
-                <span class="server-count" role="img" aria-label="@F("{0} / {1} players", view.Online ? s.Players : 0, s.MaxPlayers)"><svg class="ic" aria-hidden="true"><use href="#i-teamplayer"/></svg><b>@(view.Online ? s.Players : 0)</b>/@s.MaxPlayers</span>
-            }
-            @if (view.Online) { <span class="up">@F("Online for {0}", Format.Span(now - (view.OnlineSince ?? now)))</span> }
+@* The header, as game server pages lead: the map's picture across the top, the server over its edge with Connect beside it
+   (under it on phones), then what it's playing as tiles *@
+<div class="sv">
+    @{ string? svPicture = mapBanner && s != null ? Model.BannerFor(s.Map.Name) : null; }
+    <div class="sv-banner @(svPicture == null ? "plain" : null)" data-map="@(s?.Map.Name ?? "")">@if (svPicture != null) { <img src="@svPicture" alt=""> }</div>
+    <div class="sv-hero">
+        <div class="sv-who">
+            @* The name, then whether it's up and its in-game name, unless that only repeats the name ("Example | Retakes") *@
+            @{ string? host = s?.Server?.Hostname is { Length: > 0 } inGame && !inGame.Contains(Label(view.Name), StringComparison.OrdinalIgnoreCase) ? inGame : null; }
+            <h1 title="@s?.Server?.Hostname">@Label(view.Name)</h1>
+            <div class="sv-host"><span class="ind @(view.Online ? "ok" : "bad")">@T(view.Online ? "Online" : "Offline")</span>@if (host != null) { <span class="host-name">@host</span> }</div>
+            @if (s != null) { <div class="sv-map"><svg class="ic" aria-hidden="true"><use href="#i-random"/></svg>@s.Map.Label</div> }
         </div>
-        @* The address to paste into the console (steam:// links do nothing without Steam, on a phone say): click to copy *@
-        @if (address != null) { <button type="button" class="addr-copy" data-copy-text="@address" title="@F("Copy {0}: paste it after connect in the game's console", address)"><span class="mono">@address</span><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }
+        <div class="sv-acts">
+            @if (address != null)
+            {
+                <a class="button primary" href="steam://connect/@address" title="@F("Opens CS2 and joins {0}", address)"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</a>
+            }
+            else
+            {
+                <span class="button primary disabled" title="@T(view.Online ? "The server didn't report its public address" : "The server is offline")"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</span>
+            }
+            @* The address to paste into the console, for when Connect can't open the game (a phone, no Steam): copied, not shown *@
+            @if (address != null) { <button type="button" class="button sv-icon" data-copy-text="@address" title="@F("Copy {0}: paste it after connect in the game's console", address)" aria-label="@F("Copy {0}: paste it after connect in the game's console", address)"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }
+            @if (Model.CanManage)
+            {
+                <a class="button sv-icon" href="/servers/@Uri.EscapeDataString(view.Name)" title="@T("Manage")" aria-label="@T("Manage")"><svg class="ic" aria-hidden="true"><use href="#i-crosshair"/></svg></a>
+            }
+            @if (Model.FeatureOn("reports")) { <a class="button sv-icon" href="/report?server=@Uri.EscapeDataString(view.Name)" title="@F("Report a player on {0}", view.Name)" aria-label="@T("Report")"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg></a> }
+        </div>
     </div>
-    <div class="spot-actions">
-        @if (address != null)
+    <div class="sv-tiles">
+        @if (s != null)
         {
-            <a class="button primary" href="steam://connect/@address" title="@F("Opens CS2 and joins {0}", address)"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</a>
+            <div class="sv-tile"><b>@(view.Online ? s.Players : 0)<small> / @s.MaxPlayers</small></b><small>@T("Players")</small></div>
+            <div class="sv-tile"><b>@s.Mode.Label</b><small>@T("Mode")</small></div>
+            @if (s.NextMap != null) { <div class="sv-tile"><b>@s.NextMap</b><small>@T("Next map")</small></div> }
         }
-        else
-        {
-            <span class="button primary disabled" title="@T(view.Online ? "The server didn't report its public address" : "The server is offline")"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</span>
-        }
-        @if (Model.CanManage)
-        {
-            <a class="button" href="/servers/@Uri.EscapeDataString(view.Name)"><svg class="ic" aria-hidden="true"><use href="#i-crosshair"/></svg>@T("Manage")</a>
-        }
-        @if (Model.FeatureOn("reports")) { <a class="button" href="/report?server=@Uri.EscapeDataString(view.Name)" title="@F("Report a player on {0}", view.Name)"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>@T("Report")</a> }
+        <div class="sv-tile"><b>@(view.Online ? Format.Span(now - (view.OnlineSince ?? now)) : T("Offline"))</b><small>@T(view.Online ? "Online for" : "Status")</small></div>
     </div>
 </div>
 
@@ -102,7 +109,7 @@
             <div class="group-title">@T("Who's on") @if (s != null) { <small>@roster.Count / @s.MaxPlayers</small> }</div>
             @if (roster.Count == 0)
             {
-                <div class="empty">@T(s == null ? "This server hasn't reported in since the panel started." : view.Online ? "Nobody right now. Be the first." : "The server is offline.")</div>
+                <div class="empty">@T(s == null ? "This server hasn't connected since the panel started." : view.Online ? "Nobody right now. Be the first." : "The server is offline.")</div>
             }
             else
             {

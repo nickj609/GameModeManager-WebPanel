@@ -75,6 +75,24 @@ public static class Format
         return F("{0} d {1} h", seconds / 86400, seconds % 86400 / 3600);
     }
 
+    // When a ban or mute ends, from its Issued time and Length as the agent writes them ("2026-12-17 22:52", "1 day", "3 hours",
+    // "30 min", "Permanent"): the date and how long is left while it's on, "Never" for a permanent one, "Ended" once it's over.
+    // Nothing when it was lifted early (its status says so) or the values can't be read
+    public static string Ends(string? created, string? length, string? status)
+    {
+        string state = (status ?? "").ToUpperInvariant();
+        if (state is "UNBANNED" or "UNMUTED" or "REMOVED") return "";
+        if (string.Equals(length, "Permanent", StringComparison.OrdinalIgnoreCase)) return state is "" or "ACTIVE" ? T("Never") : "";
+        var match = System.Text.RegularExpressions.Regex.Match(length ?? "", @"^(\d+) (day|days|hour|hours|min)$");
+        if (!match.Success || !DateTime.TryParseExact(created, new[] { "yyyy-MM-dd HH:mm", "yyyy-MM-dd HH:mm:ss" }, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out DateTime from)) return "";
+        long minutes = long.Parse(match.Groups[1].Value) * (match.Groups[2].Value.StartsWith("day") ? 1440 : match.Groups[2].Value.StartsWith("hour") ? 60 : 1);
+        DateTime end = from.AddMinutes(minutes);
+        string when = Short(end.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture));
+        TimeSpan left = end - DateTime.UtcNow;
+        return state is "" or "ACTIVE" && left > TimeSpan.Zero ? $"{when} ({F("in {0}", Span(left))})" : F("Ended {0}", when);
+    }
+
     // How long: "2 h 5 min"
     public static string Span(TimeSpan span) => span.TotalMinutes < 1 ? T("under a minute")
         : span.TotalHours < 1 ? F("{0} min", (int)span.TotalMinutes)
@@ -87,4 +105,18 @@ public static class Format
     public static Microsoft.AspNetCore.Html.IHtmlContent Flag(string? country) => country is { Length: 2 } && FlagCodes.Contains(country)
         ? new Microsoft.AspNetCore.Html.HtmlString($"<img class=\"flag\" src=\"/img/flags/{country.ToLowerInvariant()}.svg\" alt=\"{country.ToUpperInvariant()}\" title=\"{country.ToUpperInvariant()}\" data-region=\"{country.ToUpperInvariant()}\" width=\"20\" height=\"15\" loading=\"lazy\">")
         : Microsoft.AspNetCore.Html.HtmlString.Empty;
+
+    // A profile's name with its flag: the last word and the flag held together, so a long name wraps a word with the flag
+    // rather than leaving the flag alone on a line (a narrow phone header)
+    public static Microsoft.AspNetCore.Html.IHtmlContent NameWithFlag(string name, string? country)
+    {
+        var flag = Flag(country);
+        string encoded = System.Net.WebUtility.HtmlEncode(name);
+        if (ReferenceEquals(flag, Microsoft.AspNetCore.Html.HtmlString.Empty))
+            return new Microsoft.AspNetCore.Html.HtmlString(encoded);
+        int cut = name.TrimEnd().LastIndexOf(' ') + 1;
+        string head = System.Net.WebUtility.HtmlEncode(name[..cut]), last = System.Net.WebUtility.HtmlEncode(name[cut..]);
+        string img = ((Microsoft.AspNetCore.Html.HtmlString)flag).Value ?? "";
+        return new Microsoft.AspNetCore.Html.HtmlString($"{head}<span class=\"name-end\">{last}{img}</span>");
+    }
 }

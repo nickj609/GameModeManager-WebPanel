@@ -32,6 +32,9 @@ public abstract class PublicListModel : PanelPage
     // Another answer than the page: a list that moved to its own page, or a page that's switched off
     protected virtual IActionResult? Instead() => null;
 
+    // Shown in place of the search and table when no connected server offers any of the lists (null: the table says it)
+    public virtual string? NoneOffered => null;
+
     // What else the page shows (not when searching or paging)
     protected virtual Task LoadPageAsync() => Task.CompletedTask;
 

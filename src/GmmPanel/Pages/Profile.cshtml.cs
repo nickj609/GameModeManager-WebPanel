@@ -106,8 +106,35 @@ public class ProfileModel : PanelPage
     }
 
     // What's behind their public profile: one of the panel's backgrounds, or null for the dust
-    public List<Background> BackgroundChoices => _backgrounds.Own();
+    public List<Background> BackgroundChoices => Backgrounds.Drawn(name => T(name)).Concat(_backgrounds.Own()).ToList();   // Drawn rooms first
     public Background? Background => _backgrounds.Get(_prefs.Background(Admin.SteamId));
+
+    // Across the top of their public profile: one of the panel's pictures, or null for the site's default
+    public List<Background> BannerChoices => _backgrounds.Pictures();
+    public Background? Banner => _backgrounds.Get(_prefs.Banner(Admin.SteamId));
+    public string? BannerPattern => BannerPatterns.Find(_prefs.Banner(Admin.SteamId));   // A pattern they picked (beats the site's banner)
+    // The banner others see on the public profile (their pick, else the site's; null: the accent gradient), for the preview card
+    public Background? ShownBanner
+    {
+        get
+        {
+            var site = HttpContext.RequestServices.GetRequiredService<PanelStore>().Current.Site;
+            if (BannerPattern != null)
+                return null;
+            var shown = Banner ?? _backgrounds.Get(site.Banner);
+            return shown is { Kind: "still" } ? shown : null;
+        }
+    }
+
+    public IActionResult OnPostBanner(string? banner)
+    {
+        banner ??= "";
+        if (banner.Length > 0 && BannerPatterns.Find(banner) == null && _backgrounds.Get(banner) is not { Kind: "still" })
+            return BadRequest();
+        _prefs.SetBanner(Admin.SteamId, banner);
+        TempData["Sent"] = T("Profile banner saved.");
+        return RedirectToPage();
+    }
 
     public IActionResult OnPostBackground(string? background)
     {

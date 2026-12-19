@@ -15,9 +15,11 @@ public sealed class PanelLists
     private readonly History _history;
     private readonly Tickets _tickets;
     private readonly AgentRegistry _registry;
+    private readonly PanelStore _store;
 
-    public PanelLists(History history, Tickets tickets, AgentRegistry registry)
+    public PanelLists(History history, Tickets tickets, AgentRegistry registry, PanelStore store)
     {
+        _store = store;
         _registry = registry;
         _history = history;
         _tickets = tickets;
@@ -111,8 +113,8 @@ public sealed class PanelLists
         if (by != null)
             rows = (desc ? rows.OrderByDescending(by) : rows.OrderBy(by)).ToList();
         var columns = appeals
-            ? new List<DataColumn> { Col("name", "Player", sortable: true), Col("steamid", "SteamID", "steamid"), Col("text", "Appeal"), Col("created", "Sent", "time", true), Col("status", "Status", "status", true), Col("by", "Answered by") }
-            : new List<DataColumn> { Col("name", "Reported", sortable: true), Col("steamid", "SteamID", "steamid"), Col("server", "Server", sortable: true), Col("reason", "Type", sortable: true), Col("text", "What happened"), Col("from", "From", sortable: true), Col("created", "Sent", "time", true), Col("status", "Status", "status", true), Col("by", "Answered by") };
+            ? new List<DataColumn> { Col("name", "Player", sortable: true), Col("steamid", "SteamID", "steamid"), Col("text", "Details"), Col("created", "When", "time", true), Col("status", "Status", "status", true), Col("by", "Answered by") }
+            : new List<DataColumn> { Col("name", "Reported", sortable: true), Col("steamid", "SteamID", "steamid"), Col("server", "Server", sortable: true), Col("reason", "Reason", sortable: true), Col("text", "Details"), Col("from", "From", sortable: true), Col("created", "When", "time", true), Col("status", "Status", "status", true), Col("by", "Answered by") };
         return new DataPage
         {
             Columns = columns,
@@ -124,11 +126,18 @@ public sealed class PanelLists
                 ["server"] = t.Server,
                 ["text"] = t.Text,
                 ["from"] = t.Name,
+                ["from.steam"] = t.SteamId,   // The From and Answered by columns: their pictures (_DataTable)
                 ["created"] = Format.Time(t.Created),
                 ["created.at"] = t.Created.ToUnixTimeSeconds().ToString(),   // The moment, for "ago" (_DataTable)
                 ["status"] = t.Status,
                 // Open and claimed: who's looking at it, in the answered-by column
-                ["by"] = t.Status == "OPEN" && t.ClaimedBy.Length > 0 ? $"Looking: {t.ClaimedBy}" : t.HandledBy,
+                ["by"] = t.Status == "OPEN" && t.ClaimedBy.Length > 0 ? t.ClaimedBy : t.HandledBy,
+                ["by.looking"] = t.Status == "OPEN" && t.ClaimedBy.Length > 0 ? "yes" : null,
+                // Answers before the SteamID was kept: the one their comment on it was written with, else a panel admin's
+                ["by.steam"] = t.Status == "OPEN" ? (t.ClaimedBy.Length > 0 ? t.ClaimedBySteamId : null)
+                    : t.HandledBySteamId.Length > 0 ? t.HandledBySteamId
+                    : t.Comments.LastOrDefault(c => c.Name == t.HandledBy && c.SteamId.Length > 0)?.SteamId
+                      ?? _store.Current.Admins.FirstOrDefault(a => a.Name == t.HandledBy)?.SteamId,   // Else the panel admin of that name
                 ["comments"] = t.Comments.Count.ToString(),
                 ["reason"] = Data.Tickets.ReasonLabel(t.Reason),
                 ["repeat"] = repeats.TryGetValue(t.Id, out int count) && count > 1 ? count.ToString() : null
@@ -181,7 +190,7 @@ public sealed class PanelLists
         var (rows, total) = _history.Chat(null, History.IsSteamId(search) ? search : null, History.IsSteamId(search) ? "" : search, page, PageSize, allow, since);
         return new DataPage
         {
-            Columns = new() { Col("at", "When", "time"), Col("server", "Server"), Col("name", "Player"), Col("steamid", "SteamID", "steamid"), Col("text", "Said") },
+            Columns = new() { Col("at", "When", "time"), Col("server", "Server"), Col("name", "Player"), Col("steamid", "SteamID", "steamid"), Col("text", "Message") },
             Rows = rows.Select(l => new Dictionary<string, string?>
             {
                 ["at"] = Format.Time(l.At),
@@ -189,7 +198,9 @@ public sealed class PanelLists
                 ["server"] = l.Server,
                 ["name"] = l.Name,
                 ["steamid"] = l.SteamId,
-                ["text"] = (l.TeamOnly ? $"({l.Team}) " : "") + l.Text
+                ["text"] = l.Text,
+                ["team"] = l.Team,                     // Not columns: team chat's "(Counter-Terrorist)" before the words (_DataTable)
+                ["teamonly"] = l.TeamOnly ? "yes" : ""
             }).ToList(),
             Page = page,
             PageSize = PageSize,

@@ -52,11 +52,17 @@ public class TicketModel : PanelPage
     public List<Tickets.Ticket> Others { get; private set; } = new();
     public string? KickOn { get; private set; }
 
+    // Where the player it's about is now, as every player card shows it: the server they're on, else when they were last on
+    public (string Server, DateTimeOffset Since)? TargetOnline { get; private set; }
+    public DateTimeOffset? TargetLastSeen { get; private set; }
+
     public async Task<IActionResult> OnGetAsync()
     {
         if (!await LoadAsync())
             return LocalRedirect("/denied");
         TargetAvatar = CommandCatalog.IsSteamId(Ticket.TargetSteamId) ? await _steam.AvatarAsync(Ticket.TargetSteamId) : null;
+        TargetOnline = _history.OnlineNow(Ticket.TargetSteamId);
+        TargetLastSeen = _history.Player(Ticket.TargetSteamId)?.LastSeen;
         WriterAvatar = Report && CommandCatalog.IsSteamId(Ticket.SteamId) ? _steam.KnownAvatar(Ticket.SteamId) : null;
         if (Report)
         {
@@ -79,6 +85,8 @@ public class TicketModel : PanelPage
         string who = Ticket.TargetName.Length > 0 ? Ticket.TargetName : Ticket.TargetSteamId;
         string status;
         string done;
+        string outcome = "", outcomeServer = "";
+        int? outcomeMinutes = null;
 
         if (Report && pick == "kick")
         {
@@ -89,6 +97,8 @@ public class TicketModel : PanelPage
                 return Partial("_Toast", kicked);
             status = "CLOSED";
             done = $"Kicked {who} from {ServerNames.Label(KickOn)}. The report is closed.";
+            outcome = "kick";
+            outcomeServer = KickOn;
             _audit.Write(Admin.Audit, $"report {Ticket.Id} kick ({Ticket.TargetName} {Ticket.TargetSteamId})", KickOn, true, "");
         }
         else if (Report && pick != "close")
@@ -108,12 +118,15 @@ public class TicketModel : PanelPage
                 return Partial("_Toast", result);
             status = "CLOSED";
             done = $"{act.Label}: {who}. The report is closed.";
+            outcome = act.Label;
+            outcomeMinutes = act.Minutes ? int.Parse(args["minutes"]) : null;
             _audit.Write(Admin.Audit, $"report {Ticket.Id} {act.Id} ({Ticket.TargetName} {Ticket.TargetSteamId})", Server, true, "");
         }
         else if (Report)
         {
             status = "CLOSED";
             done = "Report closed.";
+            outcome = "close";
             _audit.Write(Admin.Audit, $"report {Ticket.Id} closed ({Ticket.TargetName} {Ticket.TargetSteamId})", Server, true, "");
         }
         else if (pick == "accept")
@@ -139,7 +152,7 @@ public class TicketModel : PanelPage
 
         if (comment.Length > 0)
             _tickets.AddComment(Ticket.Id, new Tickets.Comment(Admin.Name, Admin.SteamId, DateTimeOffset.UtcNow, comment, show));
-        if (!_tickets.SetStatus(Ticket.Id, status, Admin.Name))
+        if (!_tickets.SetStatus(Ticket.Id, status, Admin.Name, Admin.SteamId, outcome, outcomeMinutes, outcomeServer))
             return Toast(false, "Someone already answered it.");
         // The same answer for their other open reports, when asked
         if (Report && others)
@@ -170,13 +183,15 @@ public class TicketModel : PanelPage
         return Toast(true, "Comment saved.");
     }
 
-    // "Looking at it": claim the report, or let it go
-    public async Task<IActionResult> OnPostClaimAsync(bool claim)
+    // "Looking at it": claim the report, or let it go. Quiet: the Answer pop-up opening and closing (no toast, no reload)
+    public async Task<IActionResult> OnPostClaimAsync(bool claim, bool quiet)
     {
         if (!await LoadAsync())
             return Forbid();
         if (!_tickets.Claim(Ticket.Id, Admin.Name, Admin.SteamId, claim))
             return Toast(false, Open ? $"{Ticket.ClaimedBy} is looking at it." : "Someone already answered it.");
+        if (quiet)
+            return new EmptyResult();
         Response.Headers["HX-Refresh"] = "true";
         return Toast(true, claim ? "You're looking at it: other staff see that." : "Let go.");
     }

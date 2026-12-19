@@ -90,6 +90,20 @@ public static class TaskKinds
     }
 
     // "Change mode: Casual" for lists and the audit
+    // The task list's two columns: what kind of task (translated by the page) and what it sets
+    public static string Value(Kind kind, Dictionary<string, string> fields) => kind.Id switch
+    {
+        "mode" or "nextmode" => fields.GetValueOrDefault("modeLabel") ?? fields.GetValueOrDefault("mode") ?? "",
+        "map" => fields.GetValueOrDefault("map") ?? "",
+        "setting" => Lang.F(fields.GetValueOrDefault("on") == "true" ? "{0} on" : "{0} off", fields.GetValueOrDefault("settingLabel") ?? fields.GetValueOrDefault("setting")),
+        "action" => fields.GetValueOrDefault("actionLabel") ?? fields.GetValueOrDefault("action") ?? "",
+        "say" => $"\"{fields.GetValueOrDefault("text")}\"",
+        "console" => fields.GetValueOrDefault("line") ?? "",
+        "value" => fields.GetValueOrDefault("pickLabel") ?? fields.GetValueOrDefault("pick") ?? "",
+        "rotation" => (fields.GetValueOrDefault("rotationLabel") ?? fields.GetValueOrDefault("rotation") ?? "") + (fields.GetValueOrDefault("save") == "true" ? " " + Lang.T("(saved in GameModeManager.json)") : ""),
+        _ => ""
+    };
+
     public static string Describe(Kind kind, Dictionary<string, string> fields) => kind.Id switch
     {
         "mode" or "nextmode" => $"{kind.Label}: {fields.GetValueOrDefault("modeLabel") ?? fields.GetValueOrDefault("mode")}",

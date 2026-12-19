@@ -1,8 +1,8 @@
 namespace GmmPanel.Data;
 
-// Map pictures for the dashboard cards and server pages: data/maps/<map>.png (or .jpg, .webp), shown to everyone. tools/GameArt
-// fills it with CS2's own map screenshots (cropped square) from the owner's installed game; the Workshop addon's pictures
-// (build-menu-images.ps1, from each Workshop map's Steam preview) cover Workshop maps. Nothing here is in git or a release.
+// Map pictures for the dashboard cards and server pages: data/maps/<map>.png (or .jpg, .webp), and <map>.wide.jpg for banners, shown to everyone. tools/GameArt
+// fills it with CS2's own map screenshots from the owner's installed game, and with --workshop each Workshop map's Steam
+// preview (its big Workshop screenshot for the banner, with a Steam Web API key). Nothing here is in git or a release.
 public sealed class MapPictures
 {
     private static readonly Dictionary<string, string> Types = new(StringComparer.OrdinalIgnoreCase)
@@ -28,6 +28,23 @@ public sealed class MapPictures
                 return $"/maps/{Uri.EscapeDataString(map + ext)}";
         return null;
     }
+
+    // A profile's banner when they haven't picked one: the map played most (the last 90 days) on the server they play on most,
+    // tried on their next servers when it has no wide picture. Null: no play history yet, or no wide pictures (the pattern shows)
+    public string? MainMapFor(History history, string steamId)
+    {
+        if (history.Player(steamId) is not { ServerSeconds.Count: > 0 } player)
+            return null;
+        DateTimeOffset since = DateTimeOffset.UtcNow.AddDays(-90);
+        foreach (string server in player.ServerSeconds.OrderByDescending(s => s.Value).Take(3).Select(s => s.Key))
+            foreach (History.MapTotal map in history.TopMaps(new[] { server }, since, 5))
+                if (WideFor(map.Map) is { } url)   // The wide copy only: a small card picture blurs across a banner
+                    return url;
+        return null;
+    }
+
+    // The map's wide copy for banners (<map>.wide.jpg, up to 1280x720, from tools/GameArt), or null
+    public string? WideFor(string? map) => string.IsNullOrEmpty(map) ? null : UrlFor(map + ".wide");
 
     public (string Path, string Type)? Find(string file)
     {

@@ -55,6 +55,14 @@ public sealed class Backgrounds
 
     public string Folder { get; }
 
+    // Backgrounds the page draws itself (site.css :root[data-room]): the room lit in other light, with the dust. Nothing to
+    // upload or license, so every panel has them; they come first in the pickers, before the owner's files
+    public const string RoomPrefix = "room:";
+    public static readonly (string Id, string Name)[] Rooms = { ("smoke", "Smoke"), ("plain", "Plain") };
+    public static bool IsRoom(string id) => Rooms.Any(room => RoomPrefix + room.Id == id);
+    public static List<Background> Drawn(Func<string, string> name) =>
+        Rooms.Select(room => new Background(RoomPrefix + room.Id, name(room.Name), "", "room", room.Id, false)).ToList();
+
     // The owner's files, by name
     public List<Background> Own()
     {
@@ -73,8 +81,13 @@ public sealed class Backgrounds
             .ToList();
     }
 
+    // The pictures among them, for banners (a video would play across every profile's top)
+    public List<Background> Pictures() => Own().Where(b => b.Kind == "still").ToList();
+
     // One of them by its Id, or null when it isn't (or is no longer) in the folder
-    public Background? Get(string id) => id.Length == 0 ? null : Own().FirstOrDefault(b => b.Id == id);
+    public Background? Get(string id) => id.Length == 0 ? null
+        : IsRoom(id) ? Drawn(name => name).First(b => b.Id == id)   // A drawn room, by its English name (pages translate it)
+        : Own().FirstOrDefault(b => b.Id == id);
 
     // The owner's display name for a file, or null
     public string? DisplayName(string file) =>

@@ -11,6 +11,6 @@ else
 {
     @foreach (var hit in Model.Hits)
     {
-        <a class="search-hit" href="@hit.Href"><svg class="ic" aria-hidden="true"><use href="#i-@hit.Icon"/></svg><span>@hit.Label<small>@hit.Detail</small></span></a>
+        <a class="search-hit" href="@hit.Href"><svg class="ic" aria-hidden="true"><use href="#i-@hit.Icon"/></svg><span>@hit.Label<small>@foreach (string part in hit.Detail.Split(" · ")) { <span>@part</span> }</small></span></a>
     }
 }

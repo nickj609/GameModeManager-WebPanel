@@ -29,15 +29,17 @@
     </div>
 }
 <div class="staff-pick">
-    @foreach (var group in Model.Categories.Where(group => group.Items.Count > 1))
+    @* A pair (Appeals & reports) is two choices here, so the title says which list is open and its tabs can go *@
+    @foreach (var group in Model.Categories.Select(group => group.Items.SelectMany(item => item.Parts ?? new List<StaffMenu.Item> { item }).ToList()).Zip(Model.Categories).Where(x => x.First.Count > 1))
     {
-        var lit = group.Items.FirstOrDefault(Model.IsLit);
+        var (choices, category) = group;
+        var lit = choices.FirstOrDefault(Model.IsLit);
         <label class="title-pick" hidden="@(lit == null)">
-            <svg class="ic" aria-hidden="true"><use href="#i-@((lit ?? group.Items[0]).Icon)"/></svg>
-            <span aria-hidden="true">@T((lit ?? group.Items[0]).Label)</span>
+            <svg class="ic" aria-hidden="true"><use href="#i-@((lit ?? choices[0]).Icon)"/></svg>
+            <span aria-hidden="true">@T((lit ?? choices[0]).Label)</span>
             <svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg>
-            <select aria-label="@T(group.Label)" autocomplete="off" data-go="section">
-                @foreach (var item in group.Items)
+            <select aria-label="@T(category.Label)" autocomplete="off" data-go="section">
+                @foreach (var item in choices)
                 {
                     string open = item.Open > 0 ? $" ({item.Open})" : "";
                     <option value="@item.Href" data-section="@item.Id" data-also="@(item.Also.Length > 0 ? item.Also : null)" data-icon="@item.Icon" data-name="@T(item.Label)" selected="@Model.IsLit(item)">@T(item.Label)@open</option>

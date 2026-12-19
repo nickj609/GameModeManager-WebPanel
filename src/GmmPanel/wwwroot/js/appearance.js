@@ -8,7 +8,9 @@
     try {
         var scenery = document.documentElement.getAttribute("data-scenery");
         var shown = scenery && window.localStorage.getItem("gmm.bg.shown." + scenery);
-        if (shown && /^\/media\/[^"'()\\]+$/.test(shown)) {
+        if (shown && /^room:[a-z]+$/.test(shown))
+            document.documentElement.setAttribute("data-room", shown.slice(5));   // A drawn room: lit from the first frame
+        else if (shown && /^\/media\/[^"'()\\]+$/.test(shown)) {
             var link = document.createElement("link");
             link.rel = "preload";
             link.as = "image";

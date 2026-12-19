@@ -1,13 +1,11 @@
 @page "/"
 @model IndexModel
-@inject SiteTheme Theme
 @{
     ViewData["Title"] = SitePages.Title("servers", "Servers");
 }
 @* No notices here: those are the bell's. Top to bottom: the community's numbers, every server, then your
    stats and signs of life. A server's own page has who's on, its graphs and its map behind it. *@
 <div class="page-title">
-    <div class="eyebrow">@Theme.Brand</div>
     <h1>@SitePages.Title("servers", T("Servers"))</h1>
     @if (SitePages.About("servers", Model.Viewer == null ? T("Join a server from here, or sign in with Steam.") : T("Join a server from here, or open one to see who's on.")) is { Length: > 0 } about) { <p>@about</p> }
 </div>

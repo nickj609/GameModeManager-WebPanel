@@ -21,7 +21,7 @@
     string path = Context.Request.Path.Value ?? "/";
     string title = ViewData["Title"] as string ?? "Servers";
     bool narrow = ViewData["Narrow"] as bool? == true;
-    // The background, for pages that ask for one: "map" (the server's map), "pick" (the viewer's own, else the site's) or "player" (the one a player picked for their profile). Others are plain
+    // The background, for pages that ask for one: "map" (the server's map), "pick" (the viewer's own, else the site's), "site" (the site's, whatever the viewer picked: a profile without its own) or "player" (the one a player picked for their profile). Others are plain
     string? scenery = ViewData["Scenery"] as string ?? (narrow ? "pick" : null);   // A small card (sign in, setup, report) has the site's
     // Changes with every build, so browsers fetch the new stylesheet and script after an update
     string Build = typeof(Program).Assembly.ManifestModule.ModuleVersionId.ToString("N")[..8];
@@ -30,7 +30,7 @@
     {
         null => new List<Background>(),
         "player" => ViewData["PlayerBackground"] is Background theirs ? new() { theirs } : new(),
-        _ => BackgroundFiles.Own()
+        _ => Backgrounds.Drawn(n => T(n)).Concat(BackgroundFiles.Own()).ToList()
     };
     string backgroundJson = JsonSerializer.Serialize(backgrounds, new JsonSerializerOptions(JsonSerializerDefaults.Web));
     var mine = me == null ? new List<ServerEntry>() : Store.Current.Servers.Where(server => me.CanUse(server.Name)).ToList();
@@ -160,7 +160,7 @@
     <link rel="stylesheet" href="/theme.css?v=@Theme.CssVersion">
     @* data-cfasync: Cloudflare's Rocket Loader would hold these back, and the page would draw before the viewer's theme is set *@
     <script data-cfasync="false" src="/js/appearance.js?v=@Build"></script>
-    <script data-cfasync="false" src="/js/htmx-2.0.4.min.js" defer></script>
+    <script data-cfasync="false" src="/js/htmx-2.0.11.min.js" defer></script>
     <script data-cfasync="false" src="/js/panel.js?v=@Build" defer></script>
 </head>
 <body>
@@ -237,7 +237,7 @@
                             var standing = RankData.Ready ? await RankData.OfAsync(me.SteamId) : null;
                             var today = standing is { HasMissions: true } ? await RankData.MissionsAsync(me.SteamId) : null;
                         }
-                        @if (avatar != null) { <img class="avatar big" src="@avatar" alt="" width="56" height="56" referrerpolicy="no-referrer"> }
+                        @if (avatar != null) { <img class="avatar big" src="@SteamProfile.Full(avatar)" alt="" width="56" height="56" referrerpolicy="no-referrer"> }
                         <div>
                             <b>@me.Name</b>
                             <span class="role-tag @access.RoleClass">@T(access.RoleName)</span>
@@ -475,6 +475,12 @@
         <div class="details-links dlg-actions" id="dlg-actions"></div>
     </dialog>
 
-    <div id="toasts" aria-live="polite"></div>
+    @* A page's "done" message after a save (ViewData["Toast"]) comes as a toast; one that needs reading (ToastStay: a partial
+       success) is red and stays until clicked. Problems stay on the page, where they can be read and fixed *@
+    <div id="toasts" aria-live="polite">@if (ViewData["Toast"] is string toastText && toastText.Length > 0)
+    {
+        bool toastStay = ViewData["ToastStay"] as bool? == true;
+        <div class="toast @(toastStay ? "err stay" : "ok")" role="@(toastStay ? "alert" : "status")"><span class="toast-ic" aria-hidden="true"></span><span>@toastText</span></div>
+    }</div>
 </body>
 </html>

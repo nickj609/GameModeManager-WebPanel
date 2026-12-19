@@ -79,6 +79,7 @@ export async function create(box, source, name, cloth) {
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.NeutralToneMapping;   // Keeps a finish's colours as they are in its picture
+    renderer.toneMappingExposure = 0.7;   // A little less light than the default 1: light finishes stopped blowing out to white and colours fading, so they match the game's picture
     const scene = new THREE.Scene();
     const light = new THREE.PMREMGenerator(renderer);
     scene.environment = light.fromScene(new RoomEnvironment(), 0.04).texture;
