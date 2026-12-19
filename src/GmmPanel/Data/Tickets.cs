@@ -35,6 +35,7 @@ public sealed class Tickets
         public DateTimeOffset Created { get; set; }
         public string Status { get; set; } = "OPEN";        // OPEN, ACCEPTED, REJECTED, CLOSED
         public string HandledBy { get; set; } = "";
+        public string HandledBySteamId { get; set; } = "";   // Their picture in the lists ("" on answers before it was kept)
         public DateTimeOffset? HandledAt { get; set; }
         public string Outcome { get; set; } = "";           // Reports: what staff did with the answer: CS2-SimpleAdmin's action label (Ban), "kick", "close" (no action), or "" (answered before this was kept)
         public int? OutcomeMinutes { get; set; }            // Its length, when it has one (0: permanent)
@@ -156,7 +157,7 @@ public sealed class Tickets
         }
     }
 
-    public bool SetStatus(string id, string status, string by, string outcome = "", int? minutes = null, string server = "")
+    public bool SetStatus(string id, string status, string by, string bySteamId, string outcome = "", int? minutes = null, string server = "")
     {
         lock (_lock)
         {
@@ -165,6 +166,7 @@ public sealed class Tickets
                 return false;
             ticket.Status = status;
             ticket.HandledBy = by;
+            ticket.HandledBySteamId = bySteamId;
             ticket.HandledAt = DateTimeOffset.UtcNow;
             ticket.Outcome = outcome;
             ticket.OutcomeMinutes = minutes;
@@ -185,6 +187,7 @@ public sealed class Tickets
             {
                 t.Status = "CLOSED";
                 t.HandledBy = by;
+                t.HandledBySteamId = bySteamId;
                 t.HandledAt = DateTimeOffset.UtcNow;
                 t.Comments.Add(new Comment(by, bySteamId, DateTimeOffset.UtcNow, note, false));
             }

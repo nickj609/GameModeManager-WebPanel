@@ -152,7 +152,7 @@ public class TicketModel : PanelPage
 
         if (comment.Length > 0)
             _tickets.AddComment(Ticket.Id, new Tickets.Comment(Admin.Name, Admin.SteamId, DateTimeOffset.UtcNow, comment, show));
-        if (!_tickets.SetStatus(Ticket.Id, status, Admin.Name, outcome, outcomeMinutes, outcomeServer))
+        if (!_tickets.SetStatus(Ticket.Id, status, Admin.Name, Admin.SteamId, outcome, outcomeMinutes, outcomeServer))
             return Toast(false, "Someone already answered it.");
         // The same answer for their other open reports, when asked
         if (Report && others)

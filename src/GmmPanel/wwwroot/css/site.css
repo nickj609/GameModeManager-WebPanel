@@ -3647,3 +3647,8 @@ a.admin-name:hover { text-decoration: underline; }
 	.case-answer > .case-go:not(#_) { flex: none; flex-direction: column; align-items: flex-end; margin-left: auto; }
 }
 @media (min-width: 1000px) { .staff .case-top > .case-answer:has(> .case-go):not(#_) { max-width: none; } }
+/* Reports and appeals: From and Answered by as the person's picture, the name on hover (the link's title) and beside it where
+   the window has room, as assignee columns elsewhere. Looking at it (open): a dashed amber ring */
+.who-cell .player-name { display: none; }
+@media (min-width: 1500px) { .who-cell .player-name { display: inline; } }
+.who-looking .avatar { outline: 2px dashed var(--caution); outline-offset: 1px; }
