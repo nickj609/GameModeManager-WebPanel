@@ -3667,7 +3667,7 @@ a.admin-name:hover { text-decoration: underline; }
 /* Profile banners drawn by the page: with no picture, the plain accent gradient (the page behind is neutral, so it stands
    apart); a picked pattern adds fine lines, a grid or dots over the same gradient. The picker's swatches match */
 /* Banner patterns: the panel pattern's marks, spacing and strength (--pattern-ink, from Site settings' Pattern strength) */
-:root { --pp-ink: var(--pattern-ink, rgb(var(--ink) / 0.04)); }
+:root { --pp-ink: var(--pattern-ink, rgb(var(--ink) / 0.06)); }
 /* A banner with no picture: neutral, from the theme's own surface. A diagonal from the panel lifted toward the text colour (grey in
    dark, a darker grey in light) down to the panel, so the colour stays in the background; the site's pattern draws over it */
 :root { --banner-fill: linear-gradient(135deg, color-mix(in srgb, rgb(var(--ink)) 9%, var(--page-panel)), var(--page-panel)); }
