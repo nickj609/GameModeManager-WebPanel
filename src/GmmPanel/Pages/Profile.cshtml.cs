@@ -2,6 +2,7 @@ using static GmmPanel.Data.Lang;
 using GmmPanel.Agents;
 using GmmPanel.Auth;
 using GmmPanel.Data;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -30,9 +31,11 @@ public class ProfileModel : PanelPage
     private readonly Vips _vips;
     private readonly Ranks _ranks;
     private readonly Loadouts _loadouts;
+    private readonly Sessions _sessions;
 
-    public ProfileModel(PublicData data, PanelStore store, Tickets tickets, History history, Discord discord, AuditLog audit, UserPrefs prefs, Backgrounds backgrounds, Vips vips, Ranks ranks, Loadouts loadouts)
+    public ProfileModel(PublicData data, PanelStore store, Tickets tickets, History history, Discord discord, AuditLog audit, UserPrefs prefs, Backgrounds backgrounds, Vips vips, Ranks ranks, Loadouts loadouts, Sessions sessions)
     {
+        _sessions = sessions;
         _loadouts = loadouts;
         _ranks = ranks;
         _vips = vips;
@@ -53,6 +56,8 @@ public class ProfileModel : PanelPage
     public Ranks.Standing? MyRank { get; private set; }
     public List<Ranks.Mission> Completed { get; private set; } = new();   // Your missions done in the last 2 weeks
     public List<Ranks.Mission>? MyMissions { get; private set; }   // Null: no missions to show
+    public Ranks.Stats? MyStats { get; private set; }   // K4-System's numbers, while its stats module is on
+    public List<Ranks.Achievement> MyAchievements { get; private set; } = new();   // Every achievement, with your progress
     public List<Loadouts.Loadout> Saved => FeatureOn("skins") ? _loadouts.Of(Admin.SteamId) : new();   // The loadouts they saved on Skins
     public bool Banned { get; private set; }
     public string? Message { get; private set; }
@@ -81,6 +86,38 @@ public class ProfileModel : PanelPage
         .Select(g => (g.Select(x => x.Server).ToList(), g.First().Access, g.Key.Detail))
         .ToList();
     public bool ProfileHidden => _prefs.IsHidden(Admin.SteamId);
+
+    // Where they're signed in: this browser first, then the others, newest first
+    public List<(string Id, Sessions.Session Session, bool Here)> SignIns { get; private set; } = new();
+
+    private async Task<string?> ThisSignInAsync() =>
+        (await HttpContext.AuthenticateAsync(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme))
+            .Properties?.Items.TryGetValue(Sessions.Key, out string? id) == true ? id : null;
+
+    public async Task LoadSignInsAsync()
+    {
+        string? here = await ThisSignInAsync();
+        SignIns = _sessions.Of(Admin.SteamId).Select(s => (s.Id, s.Session, s.Id == here)).OrderByDescending(s => s.Item3).ToList();
+    }
+
+    // Sign out one other browser (a lost phone, a shared PC): its next click goes to the sign-in page. Everywhere: every
+    // device, this one too, as other sites' "Sign out everywhere" does
+    public async Task<IActionResult> OnPostSignOutAsync(string? id, bool everywhere = false)
+    {
+        if (everywhere)
+        {
+            int all = _sessions.End(Admin.SteamId);
+            _audit.Write(Admin.Audit, "signed out everywhere", null, true, $"{all} sign-ins");
+            await HttpContext.SignOutAsync(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme);
+            return LocalRedirect("/");
+        }
+        string? here = await ThisSignInAsync();
+        int ended = id != null && id != here ? _sessions.End(Admin.SteamId, only: id) : 0;
+        if (ended > 0)
+            _audit.Write(Admin.Audit, "signed out elsewhere", null, true, "1 sign-in");
+        TempData["Sent"] = ended == 0 ? T("Nothing to sign out.") : T("Signed out on 1 other device.");
+        return RedirectToPage(null, null, "signins");
+    }
 
     // Hide or show their public profile (/u/<steamid>)
     public IActionResult OnPostPublic(bool hide)
@@ -166,6 +203,7 @@ public class ProfileModel : PanelPage
     public async Task OnGetAsync()
     {
         await LoadAsync();
+        await LoadSignInsAsync();
         // After a sent appeal or report (post, then redirect, so a reload doesn't send it twice)
         if (TempData["Sent"] is string sent)
             Done(sent);
@@ -235,6 +273,8 @@ public class ProfileModel : PanelPage
         if (MyRank != null) Completed = await _ranks.CompletedAsync(Admin.SteamId);
         if (MyRank is { HasMissions: true })
             MyMissions = await _ranks.MissionsAsync(Admin.SteamId);
+        MyStats = await _ranks.StatsAsync(Admin.SteamId);
+        MyAchievements = await _ranks.AchievementsAsync(Admin.SteamId);
         Avatar = await HttpContext.RequestServices.GetRequiredService<SteamProfile>().AvatarAsync(Admin.SteamId);
         Mine = _tickets.By(Admin.SteamId).Where(t => t.SteamId == Admin.SteamId).ToList();
         if (_history.Player(Admin.SteamId) is { } me)

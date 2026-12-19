@@ -95,7 +95,11 @@
         { "id": "missions", "label": "Missions", "search": true, "flag": "@css/root", "filters": [ "en", "de", "es", "fr", "hu", "lv", "nl", "pl", "pt-BR", "ru", "tr", "uk", "zh-Hans" ], "actions": [] },
         { "id": "completed", "label": "Completed missions", "search": true, "flag": "@css/root", "filters": [ "en", "de", "es", "fr", "hu", "lv", "nl", "pl", "pt-BR", "ru", "tr", "uk", "zh-Hans" ], "actions": [] },
         { "id": "top", "label": "Missions", "search": true, "flag": "@css/root", "filters": [], "actions": [] },
-        { "id": "pool", "label": "All missions", "search": false, "flag": "@css/root", "filters": [ "en", "de", "es", "fr", "hu", "lv", "nl", "pl", "pt-BR", "ru", "tr", "uk", "zh-Hans" ], "actions": [] } ] },
+        { "id": "pool", "label": "All missions", "search": false, "flag": "@css/root", "filters": [ "en", "de", "es", "fr", "hu", "lv", "nl", "pl", "pt-BR", "ru", "tr", "uk", "zh-Hans" ], "actions": [] },
+        { "id": "stats", "label": "Stats", "search": true, "flag": "@css/root", "filters": [], "actions": [] },
+        { "id": "statboard", "label": "Stats", "search": true, "flag": "@css/root", "filters": [], "actions": [] },
+        { "id": "achievements", "label": "Achievements", "search": true, "flag": "@css/root", "filters": [ "en", "de", "es", "fr", "hu", "lv", "nl", "pl", "pt-BR", "ru", "tr", "uk", "zh-Hans" ], "actions": [] },
+        { "id": "allachievements", "label": "All achievements", "search": false, "flag": "@css/root", "filters": [ "en", "de", "es", "fr", "hu", "lv", "nl", "pl", "pt-BR", "ru", "tr", "uk", "zh-Hans" ], "actions": [] } ] },
       { "id": "vipcore", "name": "VIPCore", "available": true, "reason": null, "lists": [
         { "id": "vips", "label": "VIPs", "search": true, "flag": "@css/root", "filters": [], "groups": [ "Silver", "Gold", "Platinum" ], "actions": [
           { "id": "addvip", "label": "Add VIP", "row": false, "flag": "@css/root", "fields": [ "steamid", "group", "minutes" ], "when": {} },
@@ -121,7 +125,9 @@
             { "id": "removeadmin", "label": "Remove", "row": true, "flag": "@css/root", "fields": [ "steamid" ], "when": {} } ] },
           { "id": "groups", "label": "Groups", "search": false, "flag": "@css/root", "filters": [], "actions": [
             { "id": "addgroup", "label": "Add group", "row": false, "flag": "@css/root", "fields": [ "group", "flags", "immunity" ], "when": {} },
-            { "id": "removegroup", "label": "Remove", "row": true, "flag": "@css/root", "fields": [ "group" ], "when": {} } ] }
+            { "id": "removegroup", "label": "Remove", "row": true, "flag": "@css/root", "fields": [ "group" ], "when": {} } ] },
+          { "id": "linked", "label": "Linked accounts", "search": true, "flag": "@css/ban", "filters": [], "actions": [] },
+          { "id": "evaders", "label": "Possible alts", "search": true, "flag": "@css/ban", "filters": [], "actions": [] }
         ]
       }
     ]

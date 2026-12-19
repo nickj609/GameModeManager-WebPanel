@@ -1,0 +1,30 @@
+@model (List<GmmPanel.Agents.Ranks.Achievement> List, bool Own)
+@* K4-System's achievements as mission cards (Missions page): CS2's icon for what it counts, its name and goal, then the
+   viewer's progress ring (ticked once unlocked), or how many players have it when it's nobody's own *@
+<div class="missions achievements">
+    @foreach (var a in Model.List)
+    {
+        <div class="mission @(a.Done ? "done" : null)">
+            <partial name="_MissionIcon" model="a.Icon" />
+            <div class="mission-what">
+                <b>@a.Name</b>
+                <small class="meta"><span>@a.Goal</span><span class="mission-points">@F("+{0} points", a.Points.ToString("N0"))</span>@if (a.Unlocked is { } day) { <span class="ach-day">@Format.Day(DateOnly.FromDateTime(day.ToLocalTime().DateTime))</span> } else if (!Model.Own) { <span class="ach-day">@F("{0} players", a.Players.ToString("N0"))</span> }</small>
+            </div>
+            <span class="mission-when">
+                @if (a.Unlocked is { } at) { @Format.Day(DateOnly.FromDateTime(at.ToLocalTime().DateTime)) }
+                else if (!Model.Own) { @F("{0} players", a.Players.ToString("N0")) }
+            </span>
+            @if (Model.Own && (a.Done || a.Progress != null))
+            {
+                int progress = a.Progress ?? 0;
+                int share = Math.Clamp((int)(Math.Min(progress, a.Target) * 100L / a.Target), 0, 100);
+                string count = Math.Min(progress, a.Target).ToString("N0") + "/" + a.Target.ToString("N0");
+                <span class="mission-ring @(a.Done ? "on" : null)" role="img" aria-label="@(a.Done ? T("Unlocked") : count)" title="@(a.Done ? T("Unlocked") : count)">
+                    <svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16"/>@if (!a.Done) { <circle class="fill" cx="18" cy="18" r="16" pathLength="100" stroke-dasharray="@share 100"/> }</svg>
+                    @if (a.Done) { <svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> }
+                    else { <span>@(count.Length <= 7 ? count : share + "%")</span> }
+                </span>
+            }
+        </div>
+    }
+</div>

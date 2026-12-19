@@ -18,9 +18,11 @@ public class IndexModel : PanelPage
     private readonly MapPictures _maps;
     private readonly SteamProfile _steam;
     private readonly UserPrefs _prefs;
+    private readonly Backgrounds _backgrounds;
 
-    public IndexModel(PanelStore store, AgentRegistry registry, History history, MapPictures maps, SteamProfile steam, UserPrefs prefs)
+    public IndexModel(PanelStore store, AgentRegistry registry, History history, MapPictures maps, SteamProfile steam, UserPrefs prefs, Backgrounds backgrounds)
     {
+        _backgrounds = backgrounds;
         _prefs = prefs;
         _steam = steam;
         _maps = maps;
@@ -109,6 +111,11 @@ public class IndexModel : PanelPage
         Total = list.Count;
         P = Math.Clamp(P, 1, Pages);
         Rows = list.Skip((P - 1) * PageSize).Take(PageSize).ToList();
+        // The banner over the list: the busiest server, when more than one is up and someone plays, on the plain first page
+        var playing = Servers.Where(v => v.Online && v.Status is { Players: > 0 }).ToList();
+        Featured = P == 1 && Q.Length == 0 && Mode.Length == 0 && !On && Servers.Count(v => v.Online) > 1 && playing.Count > 0
+            ? playing.OrderByDescending(v => v.Status!.Players).ThenBy(v => ServerNames.Label(v.Name), StringComparer.OrdinalIgnoreCase).First()
+            : null;
         foreach (ServerView view in Rows)
             if (Rights.TryGetValue(view.Name, out Access? access))
             {
@@ -143,6 +150,11 @@ public class IndexModel : PanelPage
     public List<History.MapTotal> TopMaps { get; private set; } = new();
 
     public string? ArtFor(string? map) => _maps.UrlFor(map);
+
+    // The featured server, and its map at full size as on its own page
+    public ServerView? Featured { get; private set; }
+    public string? BannerFor(string map) =>
+        _backgrounds.Pictures().FirstOrDefault(b => b.Map.Equals(map, StringComparison.OrdinalIgnoreCase))?.Url ?? _maps.WideFor(map) ?? _maps.UrlFor(map);
 
     private async Task LoadAsync()
     {
@@ -183,7 +195,7 @@ public class IndexModel : PanelPage
             }
         }
         Everyone = together.Select(t => (DateTimeOffset.FromUnixTimeSeconds(t.Key * Slot + Slot / 2), (int)Math.Round(t.Value), 0)).ToList();
-        TopMaps = _history.TopMaps(Servers.Select(s => s.Name), now.AddDays(-7), 5);
+        TopMaps = _history.TopMaps(Servers.Select(s => s.Name), now.AddDays(-7), 5).Where(m => m.Seconds >= 60).ToList();   // Not "0 min"
         if (samples.Sum() >= 24 * 6)
         {
             double Avg(int h) => samples[h % 24] == 0 ? 0 : byHour[h % 24] / samples[h % 24];

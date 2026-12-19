@@ -11,6 +11,7 @@ namespace GmmPanel.Pages;
 // Restoring a backup can be big (pictures, backgrounds): up to Backup.MaxRestoreBytes on this page
 [RequestSizeLimit(Backup.MaxRestoreBytes)]
 [RequestFormLimits(MultipartBodyLengthLimit = Backup.MaxRestoreBytes)]
+[GmmPanel.Auth.StepUp]   // Saving needs a Steam sign-in from the last hour
 public partial class SiteModel : PanelPage
 {
     // The rail's sections, in order (Id = the pane and the #link)
@@ -18,11 +19,11 @@ public partial class SiteModel : PanelPage
     public static readonly Section[] Sections =
     {
         new("look", "Appearance", "settings", "Site"), new("pages", "Pages", "edit", "Site"), new("menu", "Menu", "list", "Site"), new("links", "Social", "link", "Site"),
-        new("integrations", "Features", "plugins", "Site"), new("widget", "Widget", "server", "Site"),
+        new("integrations", "Features", "plugins", "Site"),
         new("backgrounds", "Backgrounds", "image", "Pictures"), new("maps", "Maps", "crosshair", "Pictures"),
         new("admins", "Panel admins", "shield", "People"), new("permissions", "Permissions", "list", "People"),
         new("servers", "Servers", "server", "Servers"), new("discord", "Discord", "discord", "Servers"),
-        new("retention", "Retention", "clock", "Data"), new("backup", "Backup", "refresh", "Data")
+        new("status", "Status", "check", "Data"), new("retention", "Retention", "clock", "Data"), new("backup", "Backup", "refresh", "Data")
     };
 
     private readonly PanelStore _store;

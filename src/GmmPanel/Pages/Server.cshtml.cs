@@ -42,6 +42,7 @@ public class ServerModel : PanelPage
     // Shown in the Console section's log
     public string ConsoleLine { get; private set; } = "";
     public CommandResult? ConsoleResult { get; private set; }
+    public bool Fresh { get; private set; }   // Signed in through Steam within the hour: the console works (StepUp)
 
     public async Task<IActionResult> OnGetAsync()
     {
@@ -86,7 +87,8 @@ public class ServerModel : PanelPage
         if (await LoadAsync() is IActionResult refused)
             return refused;
         ConsoleLine = (line ?? "").Trim();
-        ConsoleResult = await _commands.RunAsync(Admin, View.Name, "console", new Dictionary<string, string> { ["line"] = ConsoleLine });
+        ConsoleResult = Fresh ? await _commands.RunAsync(Admin, View.Name, "console", new Dictionary<string, string> { ["line"] = ConsoleLine })
+            : new CommandResult(false, Lang.T("Not sent: sign in again to use the console."));
         return Partial("_ConsoleEntry", this);
     }
 
@@ -121,6 +123,7 @@ public class ServerModel : PanelPage
             return NotFound();
         View = _registry.Get(entry.Name);
         Access = await AccessAsync(entry.Name);
+        Fresh = await StepUp.FreshAsync(HttpContext);
         bool allowed = IsAdmin ? Access.CanAdminister : Access.CanManage;
         if (!allowed)
             return Access.CanManage || Access.CanAdminister ? LocalRedirect(PagePath(!IsAdmin)) : LocalRedirect("/denied");

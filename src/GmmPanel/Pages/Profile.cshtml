@@ -57,6 +57,9 @@
     </div>
 </div>
 
+@* Your K4-System numbers, as on your public profile *@
+<partial name="_StatStrip" model="@((Model.MyStats, false))" />
+
 <div class="tab-body me-body" data-tabkey="gmm.tab.me">
     <div class="manage">
         <nav class="rail" aria-label="Sections">
@@ -64,12 +67,17 @@
             {
                 <button type="button" class="rail-item" data-tab="missions"><svg class="ic"><use href="#i-check"/></svg><span>@T("Missions")</span><u>&rsaquo;</u></button>
             }
+            @if (Model.MyAchievements.Count > 0)
+            {
+                <button type="button" class="rail-item" data-tab="achievements"><svg class="ic"><use href="#i-trophy"/></svg><span>@T("Achievements")</span><u>&rsaquo;</u></button>
+            }
             @if (saved.Count > 0)
             {
                 <button type="button" class="rail-item" data-tab="loadouts"><svg class="ic"><use href="#i-crosshair"/></svg><span>@T("Loadouts")</span><u>&rsaquo;</u></button>
             }
             <button type="button" class="rail-item" data-tab="profile"><svg class="ic"><use href="#i-edit"/></svg><span>@T("Profile")</span><u>&rsaquo;</u></button>
             <button type="button" class="rail-item" data-tab="access"><svg class="ic"><use href="#i-shield"/></svg><span>@T("Server roles")</span><u>&rsaquo;</u></button>
+            <button type="button" class="rail-item" data-tab="signins"><svg class="ic"><use href="#i-lock"/></svg><span>@T("Sign-ins")</span><u>&rsaquo;</u></button>
             @foreach (var (label, _) in Model.Sections)
             {
                 int count = Model.Active(label);
@@ -98,6 +106,15 @@
                             <partial name="_MissionList" model="Model.Completed" />
                         </section>
                     }
+                </section>
+            }
+            @if (Model.MyAchievements.Count > 0)
+            {
+                <section class="pane" data-pane="achievements">
+                    <section class="missions-part">
+                        <h2>@T("Achievements")<small>@F("{0} of {1}", Model.MyAchievements.Count(a => a.Done), Model.MyAchievements.Count)</small></h2>
+                        <partial name="_Achievements" model="@((Model.MyAchievements, true))" />
+                    </section>
                 </section>
             }
             @if (saved.Count > 0)
@@ -244,6 +261,33 @@
                                 else { foreach (string flag in access.Flags.OrderBy(f => f)) { <code class="role-tag page-tag">@flag</code> } foreach (string group in access.Groups) { <code class="role-tag page-tag">@group</code> } }</span></span>
                         <span class="role-tag @access.RoleClass">@T(access.RoleName)</span>
                     </div>
+                }
+            </section>
+
+            @* Where they're signed in, never with an IP: sign out a lost phone or a shared PC from here *@
+            <section class="pane" data-pane="signins">
+                <div class="pane-head"><h2>@T("Sign-ins")</h2></div>
+                <p class="note">@T("Where you're signed in. Sign out everywhere ends every sign-in, this one too.")</p>
+                @foreach (var (id, session, here) in Model.SignIns)
+                {
+                    string device = session.Browser.Length > 0 && session.System.Length > 0 ? F("{0} on {1}", session.Browser, session.System)
+                        : session.Browser.Length > 0 ? session.Browser : session.System.Length > 0 ? session.System : T("Unknown device");
+                    <div class="row signin-row">
+                        <span class="label">@device
+                            <small class="meta" title="@Format.Time(session.Started)">@F("Signed in {0}", Format.Ago(session.Started))@if (!here) { <text> · </text>@F("last used {0}", Format.Ago(session.LastSeen)) }</small></span>
+                        @if (here)
+                        {
+                            <span class="role-tag page-tag">@T("This device")</span>
+                        }
+                        else
+                        {
+                            <form method="post" asp-page-handler="SignOut"><input type="hidden" name="id" value="@id"><button type="submit" class="small">@T("Sign out")</button></form>
+                        }
+                    </div>
+                }
+                @if (Model.SignIns.Any(s => !s.Here))
+                {
+                    <form method="post" asp-page-handler="SignOut" class="signin-all"><input type="hidden" name="everywhere" value="true"><button type="submit" class="small danger">@T("Sign out everywhere")</button></form>
                 }
             </section>
 

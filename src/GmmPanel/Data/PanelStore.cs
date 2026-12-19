@@ -364,6 +364,7 @@ public static class Features
         ("rules", "Rules page", "Linked in the footer and on reports"),
         ("playtime", "Play-time leaderboards", "Play time and Maps on Stats"),
         ("countries", "Player countries", "A world map on server pages and Stats; never IPs"),
+        ("alts", "Linked accounts", "Staff see accounts that shared an IP, and possible ban evasion; never IPs"),
         ("widget", "Status widget", "A server card and /status.json for websites"),
         ("skins", "Skins", "Players pick their own WeaponPaints skins. Valve can ban servers for it"),
         ("store", "Store", "Players use their cs2-store credits and items. No custom models or gameplay items"),

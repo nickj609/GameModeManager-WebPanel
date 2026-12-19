@@ -44,6 +44,7 @@ builder.Services.AddSingleton<Stores>();
 builder.Services.AddSingleton<Vips>();
 builder.Services.AddSingleton<Ranks>();
 builder.Services.AddHttpClient<SteamProfile>();
+builder.Services.AddHttpClient<PanelStatus>();
 builder.Services.AddSingleton<History>();
 builder.Services.AddSingleton<Tickets>();
 builder.Services.AddSingleton<PlayerNotes>();
@@ -59,6 +60,7 @@ builder.Services.AddSingleton<MapPictures>();
 builder.Services.AddSingleton<RankPictures>();
 builder.Services.AddSingleton<MissionIcons>();
 builder.Services.AddSingleton<UserPrefs>();
+builder.Services.AddSingleton<Sessions>();
 builder.Services.AddSingleton<Loadouts>();
 builder.Services.AddSingleton<SiteTheme>();
 builder.Services.AddHttpClient("discord", client => client.Timeout = TimeSpan.FromSeconds(10));
@@ -94,10 +96,27 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
                 context.Response.Redirect(context.RedirectUri);
             return Task.CompletedTask;
         };
-        // panel.json is the truth on every request: a removed panel admin is a player from the next click
+        // Every sign-in (Steam or development) is listed in Sessions, its id in the cookie. A sign-in in a browser that was
+        // already signed in replaces that one rather than listing the browser twice
+        options.Events.OnSigningIn = async context =>
+        {
+            Sessions sessions = context.HttpContext.RequestServices.GetRequiredService<Sessions>();
+            string? steamId = context.Principal?.FindFirst(PanelUser.SteamIdClaim)?.Value;
+            if (steamId == null)
+                return;
+            AuthenticateResult before = await context.HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            if (before.Properties?.Items.TryGetValue(Sessions.Key, out string? old) == true && old != null)
+                sessions.End(steamId, only: old);
+            context.Properties.Items[Sessions.Key] = sessions.Start(steamId, context.HttpContext.Request.Headers.UserAgent);
+        };
+        // panel.json is the truth on every request: a removed panel admin is a player from the next click. A sign-in ended
+        // on My profile (or one from before sign-ins were listed) is signed out
         options.Events.OnValidatePrincipal = async context =>
         {
             PanelUser? user = context.Principal == null ? null : PanelUser.From(context.Principal, store);
+            if (user != null && !context.HttpContext.RequestServices.GetRequiredService<Sessions>()
+                    .Touch(context.Properties.Items.TryGetValue(Sessions.Key, out string? sid) ? sid : null, user.SteamId))
+                user = null;
             if (user == null)
             {
                 context.RejectPrincipal();
@@ -138,6 +157,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             if (entry != null)
                 audit.Write($"{name} ({steamId})", "sign in", null, true, $"panel admin, from {from}");
             context.Principal = PanelUser.Principal(steamId, name, entry != null ? Roles.Admin : Roles.Player, CookieAuthenticationDefaults.AuthenticationScheme);
+            StepUp.Stamp(context.Properties ??= new AuthenticationProperties());
             // A panel admin's sign-in while no server is added yet (the admin came from "admin add", so the setup code was
             // never asked for): the setup page, for the first server and its token
             if (entry != null && store.Current.Servers.Count == 0)

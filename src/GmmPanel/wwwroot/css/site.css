@@ -1016,6 +1016,11 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--tit
 .acts-trigger .ic { color: currentColor; }   /* As the pickers' arrow, not orange */
 .acts-menu .acts-list { display: inline-flex; gap: 6px; justify-content: flex-end; }
 .acts-menu:not(:has(form)) { display: none; }
+/* Bulk (Moderate's sanction lists): a tick before each player, and the bar of buttons over the list once one is ticked */
+.bulk-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.bulk-bar[hidden], .bulk-bar button[hidden] { display: none; }
+.pick-cell { white-space: nowrap; }
+.pick-cell > :is(.pick-row, .pick-none), th > .pick-all { display: inline-block; width: 16px; height: 16px; margin: 0 8px 0 0; vertical-align: middle; }
 @media (max-width: 900px) {
 	.acts-menu:not(.single) { position: relative; }
 	td.acts:has(.acts-menu[open]:not(.single)) { z-index: 5; }   /* Each sticky cell is its own layer: the open one above the rows under it */
@@ -1606,7 +1611,8 @@ label.tick input:focus-visible + span { outline: 2px solid var(--focus); outline
 @media (max-width: 560px) { .live-stat.ping { display: none; } }
 
 /* The status widget: one card, for another site's iframe */
-body.widget-body { margin: 0; padding: 8px; background: transparent; min-height: 0; overflow: hidden; }
+html:has(> body.widget-body) { background: transparent; }   /* Another site's page shows around the card, not the panel's dark */
+body.widget-body { margin: 0; padding: 0; background: transparent; min-height: 0; overflow: hidden; }   /* The card fills the 100 px frame the embed code asks for */
 .widget { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: var(--radius); background: var(--panel, #121214); border: 1px solid rgb(var(--ink) / 0.078); color: var(--text); font: 500 14px var(--font); }
 .widget .spot-thumb.card-art { width: 64px; height: 64px; }
 .widget-text { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
@@ -2840,6 +2846,7 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 
 /* ---------- Public profile: rank at a glance, where they play, what you can do, missions as a history ---------- */
 .medal.gold { color: #c08a00; }   /* The top 3 of a board, in both themes */
+:root[data-theme="light"] .medal.gold { color: #8f6700; }   /* Darker on white, so "#1" is readable (4.5:1) */
 .medal.silver { color: #8a949e; }
 .medal.bronze { color: #b0652b; }
 .server-tag small { margin-left: 8px; color: var(--muted); font-weight: 500; }
@@ -3294,7 +3301,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 /* Public profiles (/u/id), as game profiles are: a banner with the picture over its lower edge, then cards. Phones: one column;
    wide screens: rank, numbers, where they play and loadouts in a column beside the missions */
 .pp { --pp-edge: 30px; --pp-top: 24px; }
-.pp-banner { position: relative; height: 220px; margin: 0 calc(var(--pp-edge) * -1); overflow: hidden;
+.pp-banner { position: relative; height: 260px; margin: 0 calc(var(--pp-edge) * -1); overflow: hidden;
 	background: var(--pp-plain); }
 .pp:first-child > .pp-banner { margin-top: calc(var(--pp-top) * -1); }
 .pp-banner img { width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
@@ -3302,7 +3309,9 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .pp-top { position: relative; z-index: 1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "pic who links"; align-items: end; gap: 16px; margin-top: -64px; }
 .pp-avatar { grid-area: pic; display: grid; place-items: center; width: 128px; height: 128px; border: 4px solid var(--page-panel); border-radius: calc(var(--radius) * 2.5); background: var(--row-on); box-shadow: 0 4px 16px rgb(0 0 0 / 0.35); object-fit: cover; }
 .pp-avatar.letter { color: var(--title); font: 700 48px var(--font-title); }
-.pp-who { grid-area: who; min-width: 0; padding-bottom: 8px; }
+.pp-avatar.letter { background: linear-gradient(var(--row-on), var(--row-on)), var(--page-panel); }   /* Solid, so the banner's line doesn't show through */
+.pp-who { grid-area: who; align-self: start; min-width: 0; padding: 76px 0 8px; }   /* The name 12px under the banner (the row starts 64px over it), whatever lines follow */
+.pp-top > .pp-avatar { align-self: start; }   /* Always half over the banner, however tall the name beside it */
 .pp-who h1 { margin: 0 0 4px; font-size: 36px; line-height: 1.1; }
 .pp-seen { color: var(--muted); font-size: 14px; }
 .pp-who .ind { font-size: 14px; }
@@ -3310,13 +3319,44 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .pp .pp-links .copy-id { display: grid; place-items: center; width: 36px; height: 36px; border-radius: calc(var(--radius) * 1.25); margin: 0; background: var(--row) !important; color: var(--icon); }
 .pp .pp-links .copy-id:hover { background: var(--row-on) !important; color: var(--accent-text); }
 .pp-links .copy-id .ic { width: 18px; height: 18px; }
-.pp { display: grid; grid-template-columns: 360px minmax(0, 1fr); grid-template-areas: "banner banner" "top top" "side main"; column-gap: 24px; align-items: start; }
-.pp-banner { grid-area: banner; } .pp-top { grid-area: top; } .pp-side { grid-area: side; } .pp-main { grid-area: main; }
+.pp { display: grid; grid-template-columns: 360px minmax(0, 1fr); grid-template-areas: "banner banner" "top top" "stats stats" "side main"; column-gap: 24px; align-items: start; }
+.pp-banner { grid-area: banner; } .pp-top { grid-area: top; } .pp-side { grid-area: side; } .pp-main { grid-area: main; } .pp-stats { grid-area: stats; }
 .pp-side, .pp-main { display: grid; gap: 16px; min-width: 0; margin-top: 24px; }
-.pp.pp-no-main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "banner" "top" "side"; }
+.pp.pp-no-main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "banner" "top" "stats" "side"; }
 .pp.pp-no-main > .pp-side { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: start; }
-.pp.pp-one { grid-template-columns: minmax(0, 1fr); grid-template-areas: "banner" "top" "main"; }
+.pp.pp-one { grid-template-columns: minmax(0, 1fr); grid-template-areas: "banner" "top" "stats" "main"; }
 .pp-empty { grid-column: 1 / -1; margin-top: 24px; }
+/* K4-System's numbers under the name: a strip of five, the rates coloured good or bad */
+.pp-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 24px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 2); background: linear-gradient(var(--row), var(--row)), var(--page-panel); }
+.pp-stats > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 16px; }
+.pp-stats > div + div { border-left: 1px solid var(--line); }
+.pp-stats b { color: var(--title); font: 700 24px/1.1 var(--font-title); font-variant-numeric: tabular-nums; }
+.pp-stats small { overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.pp-stats > .only-you { grid-column: 1 / -1; padding: 0 16px 8px; }
+.pp-stats:has(+ .me-body) { margin-bottom: 24px; }   /* My profile: as far from the sections under it as from the name above */
+.stat-good, .pp-stats b.stat-good, td.number.stat-good { color: var(--ok); }
+.stat-bad, .pp-stats b.stat-bad, td.number.stat-bad { color: var(--bad); }
+/* Phones: the three rates on top, kills and MVPs sharing the row under them */
+@media (max-width: 640px) { .pp-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); } .pp-stats > div { grid-column: span 2; padding: 12px; } .pp-stats > div:nth-child(n + 4) { grid-column: span 3; border-top: 1px solid var(--line); } .pp-stats > div:nth-child(4) { border-left: 0; } .pp-stats b { font-size: 20px; } }
+/* Unlocked achievements: badges, the icon over the name and when */
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.badges li { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; border-radius: calc(var(--radius) * 1.5); background: rgb(var(--ink) / 0.035); text-align: center; }
+.badges .mission-icon { width: 44px; height: 44px; background: transparent; }
+.badges b { color: var(--title); font-size: 13px; font-weight: 600; line-height: 1.2; }
+.badges small { color: var(--muted); font-size: 12px; }
+.achievements .meta > span { white-space: nowrap; }
+.achievements .ach-day { display: none; }
+/* Phones: badges three to a row, smaller; achievement cards shorter, the day they were unlocked with the goal */
+@media (max-width: 640px) {
+	.badges { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.badges li { padding: 8px 4px; }
+	.badges .mission-icon { width: 32px; height: 32px; }
+	.badges b { font-size: 12px; }
+	.achievements .mission { min-height: 0; gap: 12px; padding: 8px 12px 8px 8px; }
+	.achievements .mission-icon { width: 40px; height: 40px; }
+	.achievements .mission-when { display: none; }
+	.achievements .ach-day { display: inline; }
+}
 .pp-card { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 2); background: var(--row); }
 .pp-card h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0 0 12px; color: var(--title); font: 700 20px/1.2 var(--font-title); }
 .pp-card h2 small { color: var(--muted); font: 500 13px var(--font); }
@@ -3368,7 +3408,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .pp-card .mission-list .mission-points { grid-area: pts; color: var(--text); font-weight: 600; font-size: 14px; }
 .pp-card .mission-list .mission-when { grid-area: when; text-align: left; font-size: 12px; }
 @media (max-width: 860px) {
-	.pp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "banner" "top" "side" "main"; }
+	.pp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "banner" "top" "stats" "side" "main"; }
 	.pp.pp-no-main > .pp-side { grid-template-columns: minmax(0, 1fr); }
 	.pp-main { margin-top: 16px; }
 }
@@ -3394,6 +3434,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .mission-ring.on .ring circle { fill: var(--accent); stroke: var(--accent); }
 .mission-ring .tick { position: relative; width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .level-easy { color: var(--ok); } .level-medium { color: var(--caution); } .level-hard { color: var(--bad); } .level-weekly { color: var(--accent-text); }
+:root[data-theme="light"] :is(.level-medium, .status-text.warn) { color: #8a5b0c; }   /* Small amber text: --caution is for badges and icons, too pale for words on white */
 .scene-pic.banner-default { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 55%, var(--page-panel)), var(--page-panel)); }
 /* A server's public page (/server/x), as game server pages lead: the map's picture across the top with the server over its
    lower edge and Connect beside it (under it on phones), what it's playing as tiles, then every part in a card */
@@ -3409,6 +3450,11 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .sv-banner.plain { background: var(--pattern, ) var(--banner-fill); }   /* No map picture: the site's pattern, as a profile's default banner */
 .sv-banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 45%; }   /* Fills the banner; the header sets its height */
 .sv-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(0 0 0 / 0.5), transparent 40%, var(--page-panel)); }
+/* A dark side under the name, as the home page's featured server: the picture shows on the right, behind the buttons. Its own
+   layer (over the picture, under the top and bottom shading), so the theme and phone shadings above stay as they are */
+.sv-shade { position: absolute; inset: 0; background: linear-gradient(90deg, var(--page-panel) 12%, color-mix(in srgb, var(--page-panel) 60%, transparent) 38%, transparent 65%); pointer-events: none; }
+:root[data-theme="light"] .sv-shade { background: linear-gradient(90deg, rgb(23 23 26 / 0.85) 12%, rgb(23 23 26 / 0.5) 38%, transparent 65%); }   /* The light theme's header text is white over the picture */
+@media (max-width: 640px) { .sv-shade { display: none; } }   /* Phones: the name sits under the picture's middle, with the bottom shading */
 .sv-hero { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; align-self: end; gap: 16px; padding: 16px 0; }   /* 13px above the banner's line */
 .sv-who { min-width: 0; }
 .sv-who h1 { margin: 0; font-size: 40px; line-height: 1.05; }
@@ -3428,6 +3474,25 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .sv-tile > small { color: var(--muted); font-size: 12px; }
 .sv ~ .info-lists > section, .sv ~ .info-graphs > section, .sv ~ .countries { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 2); background: var(--row); }
 .sv ~ .info-lists, .sv ~ .info-graphs { gap: 16px; margin-top: 16px; padding-top: 0; border-top: 0; }
+.status-table .ind + a { margin-left: 12px; }   /* Site settings → Status: "1.3.1 is out", then its release notes */
+/* The home page's featured server: its map on the right, fading into the page on the left where the words sit, as its own page's header */
+.featured { position: relative; display: flex; align-items: center; gap: 16px; min-height: 136px; margin-bottom: 16px; padding: 20px 24px; overflow: hidden;
+	border: 1px solid var(--line); border-radius: calc(var(--radius) * 2); background: var(--banner-fill); }
+.featured.plain { background: var(--pattern, ) var(--banner-fill); }
+.featured > img { position: absolute; inset: 0 0 0 30%; width: 70%; height: 100%; object-fit: cover; object-position: center 45%; }
+.featured::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, var(--page-panel) 30%, color-mix(in srgb, var(--page-panel) 55%, transparent) 60%, transparent); }
+.featured > :not(img) { position: relative; z-index: 2; }   /* Over the fade, which is over the picture */
+.featured-who { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }
+.featured-who > small { color: var(--accent-text); font-size: 13px; font-weight: 600; }
+.featured-name { overflow: hidden; color: var(--title); font: 700 28px/1.1 var(--font-title); text-overflow: ellipsis; white-space: nowrap; }
+.featured-name:hover { color: var(--accent-text); }
+.featured .button.primary { flex: none; height: 44px; padding: 0 24px; font-size: 16px; }
+@media (max-width: 640px) {
+	.featured { flex-direction: column; align-items: stretch; padding: 16px; }
+	.featured > img { inset: 0; width: 100%; }
+	.featured::before { background: linear-gradient(0deg, var(--page-panel) 45%, color-mix(in srgb, var(--page-panel) 40%, transparent)); }
+	.featured-name { font-size: 22px; }
+}
 .sv ~ .countries { margin-top: 16px; }   /* A card itself, not a row of them: it keeps its padding and line all round */
 .sv ~ .info-lists .group-title, .sv ~ .info-graphs .group-title, .sv ~ .countries > .group-title { margin: 0 0 12px; color: var(--title); font: 700 18px/1.2 var(--font-title); }
 .sv ~ .info-lists .group-title small, .sv ~ .info-graphs .group-title small, .sv ~ .countries > .group-title small { font-family: var(--font); }
@@ -3458,7 +3523,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .small-pic > img:not(.banner-blur) { position: relative; object-fit: contain; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
 /* My profile: the public profile's banner across the top (the one others see), the picture over its bottom edge, as on the
    public page, so changing it shows at once */
-.me-banner { --pp-edge: 30px; height: 220px; margin-top: -24px; }   /* As tall as the public profile's */
+.me-banner { --pp-edge: 30px; height: 260px; margin-top: -24px; }   /* As tall as the public profile's */
 .me-banner + .me-head .avatar.huge { position: relative; z-index: 2; width: 96px; height: 96px; margin-top: -52px; border: 4px solid var(--page-panel); border-radius: calc(var(--radius) * 2); box-sizing: content-box; }
 @media (max-width: 640px) {
 	.me-banner { --pp-edge: 16px; height: 136px; margin-top: -16px; }
@@ -3705,3 +3770,33 @@ a.admin-name:hover { text-decoration: underline; }
  accent's own shades are the site's, so the icon and links use the accent itself) */
 :root[data-theme="light"] .sv:has(> .sv-banner > img) > .sv-hero { --ink: 255 255 255; --text: #eceef1; --title: #f4f5f7; --bright: #fff; --muted: #9a9a9e; --soft: #c8c8cc; --icon: color-mix(in srgb, var(--accent) 85%, #fff); --accent-text: color-mix(in srgb, var(--accent) 70%, #fff); --ok: #5fbf6a; --bad: #e8554b; --off: #6f6f74; --button: #3a3a41; --button-hover: #4b4b53; --button-text: #fff; --shadow: 1; color: var(--text); text-shadow: 0 1px 3px rgb(0 0 0 / 0.6); }   /* The shade is softer here: a shadow keeps the text clear */
 :root[data-theme="light"] .sv:has(> .sv-banner > img) > .sv-hero :is(a, button).button.sv-icon:not(#_) { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.102), 0 1px 2px rgb(0 0 0 / 0.4); }
+
+/* Light theme, wide screens, a map picture: the header fades to the page from the left, as the home page's featured server, so the
+   picture shows on the right and the words sit on white in the light theme's own colours (phones keep the dark shading above) */
+@media (min-width: 641px) {
+	:root[data-theme="light"] .sv-banner:has(> img) { --line-end: var(--page-panel); }
+	:root[data-theme="light"] .sv-banner:has(> img) > .sv-shade { background: linear-gradient(90deg, var(--page-panel) 15%, color-mix(in srgb, var(--page-panel) 75%, transparent) 40%, transparent 72%); }
+	:root[data-theme="light"] .sv-banner:has(> img)::after { background: linear-gradient(to bottom, transparent 70%, color-mix(in srgb, var(--page-panel) 60%, transparent)); }
+	:root[data-theme="light"] .sv:has(> .sv-banner > img) > .sv-hero:not(#_) { --ink: inherit; --text: inherit; --title: inherit; --bright: inherit; --muted: inherit; --soft: inherit; --icon: inherit;
+		--accent-text: inherit; --ok: inherit; --bad: inherit; --off: inherit; --button: inherit; --button-hover: inherit; --button-text: inherit; --shadow: inherit; text-shadow: none; }
+	/* The icon buttons sit over the picture: a solid light grey from the page's own colour (light's see-through tint vanishes on a photo) */
+	:root[data-theme="light"] .sv:has(> .sv-banner > img) > .sv-hero :is(a, button).button.sv-icon:not(#_) { background: color-mix(in srgb, var(--page-panel) 86%, rgb(16 24 40)); box-shadow: none; }
+	:root[data-theme="light"] .sv:has(> .sv-banner > img) > .sv-hero :is(a, button).button.sv-icon:not(#_):hover { background: color-mix(in srgb, var(--page-panel) 78%, rgb(16 24 40)); }
+	:root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner > img):not(#_) { color: var(--muted); text-shadow: none; }
+	:root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner > img) .crumb-back:not(#_) { color: var(--muted); }
+	:root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner > img) .crumb-back:not(#_) .ic { color: var(--accent-text); }
+	:root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner > img) .crumb-back:not(#_):hover { color: var(--title); background: var(--row); }
+}
+
+/* Profiles in the light theme, as the server page: the picture fades into the white panel at the bottom (no dark band), and
+   the accent line ends in the panel's white */
+:root[data-theme="light"] .pp-banner:has(> img):not(#_) { -webkit-mask-image: none; mask-image: none; --line-end: var(--page-panel); }
+:root[data-theme="light"] .pp-banner:has(> img):not(#_)::after { content: ""; background: linear-gradient(to bottom, transparent 45%, color-mix(in srgb, var(--page-panel) 12%, transparent) 60%,
+	color-mix(in srgb, var(--page-panel) 45%, transparent) 78%, color-mix(in srgb, var(--page-panel) 85%, transparent) 94%, var(--page-panel)); }
+
+.signin-all { margin-top: 12px; }   /* My profile, Sign-ins: below the list */
+.signin-row .role-tag { height: 28px; padding: 0 11px; font-size: 12px; }   /* This device: as tall as the Sign out buttons below it, so the column lines up and the low-sitting Barlow text has room */
+.embed-dlg .ticket-section { display: grid; gap: 12px; padding: 16px 20px; }   /* Site settings → Servers → Embed: note, preview, code, evenly spaced */
+.embed-dlg .note { margin: 0; }
+.embed-preview { display: block; width: 420px; max-width: 100%; height: 100px; border: 0; background: transparent; }   /* The card as a website shows it, at the size the code asks for */
+.embed-dlg .embed-code { margin: 0; }

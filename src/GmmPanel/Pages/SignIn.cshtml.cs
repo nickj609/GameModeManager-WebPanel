@@ -60,13 +60,19 @@ public class SignInModel : PageModel
             return LocalRedirect("/setup");
         string name = entry?.Name is { Length: > 0 } known ? known : $"Dev player {id[^4..]}";
         _audit.Write($"{name} ({id})", "sign in", null, true, entry != null ? "development sign-in, panel admin" : "development sign-in, player");
+        var properties = new AuthenticationProperties();
+        StepUp.Stamp(properties);
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
-            PanelUser.Principal(id, name, entry != null ? Roles.Admin : Roles.Player, CookieAuthenticationDefaults.AuthenticationScheme));
+            PanelUser.Principal(id, name, entry != null ? Roles.Admin : Roles.Player, CookieAuthenticationDefaults.AuthenticationScheme), properties);
         return LocalRedirect(SafeReturn());
     }
 
     public async Task<IActionResult> OnPostSignOutAsync()
     {
+        // Off the list of sign-ins too, so the cookie can't come back
+        AuthenticateResult auth = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        if (auth.Succeeded && PanelUser.From(auth.Principal, _store) is { } me && auth.Properties.Items.TryGetValue(Sessions.Key, out string? sid) && sid != null)
+            HttpContext.RequestServices.GetRequiredService<Sessions>().End(me.SteamId, only: sid);
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return LocalRedirect("/");
     }

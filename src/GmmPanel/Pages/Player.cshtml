@@ -10,6 +10,7 @@
     string self = $"/players/{Model.SteamId}";
     int bans = Model.Active("Bans"), mutes = Model.Active("Mutes & gags"), warns = Model.Active("Warnings");
     int open = Model.About.Count(t => t.Status == "OPEN");
+    int alts = Model.Active("Linked accounts");   // Banned accounts that used one of their IPs
     // The sections: name, label and what's active or open in it
     await Message.LoadPicturesAsync(Faces, Model.Notes.Select(n => n.BySteamId).Append(Model.Admin.SteamId));
     var tabs = new List<(string Id, string Label, int Count)> { ("notes", "Staff notes", Model.Notes.Count) };
@@ -17,11 +18,16 @@
     if (Model.About.Count > 0) tabs.Add(("tickets", "Appeals & reports", open));
     if (Model.Chat != null) tabs.Add(("chat", "Recent chat", 0));
 
-    string Pane(string label) => label.ToLowerInvariant().Replace(" & ", "-");
+    string Pane(string label) => label.ToLowerInvariant().Replace(" & ", "-").Replace(' ', '-');
 }
 @* Everything about one player for staff, laid out like My profile: who they are with what to do beside it (Act), the
    numbers, then one tab at a time: staff notes, their CS2-SimpleAdmin record, appeals and reports, recent chat *@
 <nav class="crumbs" aria-label="@T("Back")"><a class="crumb-back" href="/moderate#seen"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span>@T("Player history")</span></a></nav>
+@* A heads-up when they shared an IP with a banned account: maybe ban evasion, maybe a household or a LAN (see Linked accounts) *@
+@if (alts > 0)
+{
+    <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@(alts == 1 ? T("Shared an IP with a banned account.") : F("Shared an IP with {0} banned accounts.", alts)) @T("It may be ban evasion, or a shared home or LAN.")</span></div>
+}
 <div class="me-head player-head">
     <div class="profile-head">
         @if (Model.Avatar != null) { <img class="avatar huge" src="@SteamProfile.Full(Model.Avatar)" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
@@ -97,7 +103,7 @@
     <nav class="rail" aria-label="@T("Sections")">
         @foreach (var (id, label, count) in tabs)
         {
-            string icon = id switch { "notes" => "edit", "bans" => "ban", "mutes-gags" => "mute", "warnings" => "gavel", "tickets" => "appeal", _ => "chat" };
+            string icon = id switch { "notes" => "edit", "bans" => "ban", "mutes-gags" => "mute", "warnings" => "gavel", "linked-accounts" => "players", "tickets" => "appeal", _ => "chat" };
             bool sanction = id is "bans" or "mutes-gags";   // In force: red. Warnings amber, open tickets the heads-up red, notes grey
             <button type="button" class="rail-item" data-tab="@id"><svg class="ic"><use href="#i-@icon"/></svg><span>@T(label)</span>@if (count > 0) { <span class="count @(sanction ? "bad" : id == "warnings" ? "caution" : id == "notes" ? "plain" : "")">@count</span> }<u>&rsaquo;</u></button>
         }

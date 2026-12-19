@@ -1,0 +1,15 @@
+@model (GmmPanel.Agents.Ranks.Stats? Stats, bool OnlyYou)
+@* K4-System's numbers in a strip, as game profiles show them: the rates coloured good or bad (both profiles). OnlyYou: others
+   don't see it, so it says so *@
+@if (Model.Stats is { } stats)
+{
+    var c = System.Globalization.CultureInfo.CurrentCulture;
+    <div class="pp-stats">
+        <div><b class="@GmmPanel.Agents.Ranks.Stats.KdClass(stats.Kd)">@(stats.Kd?.ToString("0.00", c) ?? "–")</b><small>@T("K/D")</small></div>
+        <div><b class="@GmmPanel.Agents.Ranks.Stats.HsClass(stats.Hs)">@(stats.Hs is { } hs ? hs.ToString("0", c) + "%" : "–")</b><small>@T("Headshots")</small></div>
+        <div><b class="@GmmPanel.Agents.Ranks.Stats.WinClass(stats.Wins)">@(stats.Wins is { } wins ? wins.ToString("0", c) + "%" : "–")</b><small>@T("Rounds won")</small></div>
+        <div><b>@stats.Kills.ToString("N0", c)</b><small>@T("Kills")</small></div>
+        <div><b>@stats.Mvps.ToString("N0", c)</b><small>@T("MVPs")</small></div>
+        @if (Model.OnlyYou) { <span class="only-you"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>@T("Only you see this")</span> }
+    </div>
+}
