@@ -106,7 +106,7 @@ public class ProfileModel : PanelPage
     }
 
     // What's behind their public profile: one of the panel's backgrounds, or null for the dust
-    public List<Background> BackgroundChoices => _backgrounds.Own();
+    public List<Background> BackgroundChoices => Backgrounds.Drawn(name => T(name)).Concat(_backgrounds.Own()).ToList();   // Drawn rooms first
     public Background? Background => _backgrounds.Get(_prefs.Background(Admin.SteamId));
 
     // Across the top of their public profile: one of the panel's pictures, or null for the site's default

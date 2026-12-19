@@ -119,10 +119,11 @@
                     <button type="button" class="look-card" id="background" data-dlg="scene-dlg" aria-haspopup="dialog">
                         <span class="look-thumb">
                             @if (picked == null) { <span class="scene-pic dust"></span> }
+                            else if (picked.Kind == "room") { <span class="scene-pic dust room-@picked.Map"></span> }
                             else if (picked.Kind == "video") { <video src="@picked.Url" preload="metadata" muted playsinline tabindex="-1"></video> }
                             else { <img src="@picked.Url" alt=""> }
                         </span>
-                        <span class="look-text"><small>@T("Profile background")</small><b>@(picked?.Name ?? T("Default"))</b></span>
+                        <span class="look-text"><small>@T("Profile background")</small><b>@(picked == null ? T("Default") : picked.Kind == "room" ? T(picked.Name) : picked.Name)</b></span>
                         <span class="button small">@T("Change")</span>
                     </button>
                     <dialog class="dlg ticket-dlg" id="scene-dlg" aria-labelledby="scene-dlg-title">
@@ -133,7 +134,8 @@
                                 @foreach (var b in choices)
                                 {
                                     <button type="submit" name="background" value="@b.Id" class="scene-pick" aria-pressed="@(b.Id == picked?.Id ? "true" : "false")">
-                                        @if (b.Kind == "video") { <video class="scene-pic" src="@b.Url" preload="metadata" muted playsinline tabindex="-1"></video> }
+                                        @if (b.Kind == "room") { <span class="scene-pic dust room-@b.Map"></span> }
+                                        else if (b.Kind == "video") { <video class="scene-pic" src="@b.Url" preload="metadata" muted playsinline tabindex="-1"></video> }
                                         else { <img class="scene-pic" src="@b.Url" alt="" loading="lazy"> }
                                         <span>@b.Name</span>
                                     </button>

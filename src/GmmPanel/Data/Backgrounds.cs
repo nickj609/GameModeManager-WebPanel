@@ -85,7 +85,9 @@ public sealed class Backgrounds
     public List<Background> Pictures() => Own().Where(b => b.Kind == "still").ToList();
 
     // One of them by its Id, or null when it isn't (or is no longer) in the folder
-    public Background? Get(string id) => id.Length == 0 ? null : Own().FirstOrDefault(b => b.Id == id);
+    public Background? Get(string id) => id.Length == 0 ? null
+        : IsRoom(id) ? Drawn(name => name).First(b => b.Id == id)   // A drawn room, by its English name (pages translate it)
+        : Own().FirstOrDefault(b => b.Id == id);
 
     // The owner's display name for a file, or null
     public string? DisplayName(string file) =>
