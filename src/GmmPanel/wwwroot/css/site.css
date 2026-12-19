@@ -3613,8 +3613,15 @@ a.admin-name:hover { text-decoration: underline; }
 .me-head.player-head > .player-stats:not(#_) { order: 2; }   /* The counts on their own line under both */
 @media (max-width: 480px) { .me-head.player-head > .profile-head:not(#_) { flex-basis: 100%; } .me-head.player-head > .act-open:not(#_) { flex: 1 1 100%; justify-content: center; margin-left: 0; } }   /* Small phones: Act under the icons, the full width */
 .act-dlg .act-form { display: flex; flex-direction: column; gap: 8px; }
-.act-dlg .act-form .act-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.act-dlg .act-form .act-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }   /* One menu or two, the full width */
 .act-dlg .ticket-section { padding-top: 16px; }
 .act-dlg .act-form { width: 100%; max-width: none; }
-.act-dlg .act-form :is(select, input) { width: 100%; }
+.act-dlg .act-form :is(select, input:not([type=checkbox])) { width: 100%; }
+.act-dlg .act-form label.check { display: flex; align-items: center; gap: 8px; width: auto; }
 .act-dlg .act-go { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }   /* Cancel, then the act itself, at the bottom right as every pop-up */
+/* A report or appeal: Answer under its details, the claim beside it; small phones, the full width as a player's Act */
+.case-go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 16px; }
+.case-go .act-open { display: inline-flex; align-items: center; gap: 8px; }
+.case-go .act-open .ic { width: 16px; height: 16px; }
+@media (max-width: 480px) { .case-go .act-open { flex: 1 1 100%; justify-content: center; } }
+.act-dlg .act-form textarea { width: 100%; resize: vertical; }

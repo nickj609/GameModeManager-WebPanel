@@ -183,13 +183,15 @@ public class TicketModel : PanelPage
         return Toast(true, "Comment saved.");
     }
 
-    // "Looking at it": claim the report, or let it go
-    public async Task<IActionResult> OnPostClaimAsync(bool claim)
+    // "Looking at it": claim the report, or let it go. Quiet: the Answer pop-up opening and closing (no toast, no reload)
+    public async Task<IActionResult> OnPostClaimAsync(bool claim, bool quiet)
     {
         if (!await LoadAsync())
             return Forbid();
         if (!_tickets.Claim(Ticket.Id, Admin.Name, Admin.SteamId, claim))
             return Toast(false, Open ? $"{Ticket.ClaimedBy} is looking at it." : "Someone already answered it.");
+        if (quiet)
+            return new EmptyResult();
         Response.Headers["HX-Refresh"] = "true";
         return Toast(true, claim ? "You're looking at it: other staff see that." : "Let go.");
     }

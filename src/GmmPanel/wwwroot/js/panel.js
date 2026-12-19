@@ -2072,6 +2072,18 @@
     });
     document.addEventListener("htmx:afterSettle", actLabels);
     actLabels();
+    // A report or appeal's Answer pop-up: opening it tells other staff you're answering ("… is looking at it"), closing it
+    // without sending lets go. Sending reloads the page, so nothing is let go then
+    (function () {
+        var dialog = document.getElementById("answer-dlg");
+        var opener = document.querySelector("[data-dlg='answer-dlg'][data-claim]");
+        if (!dialog || !opener || !window.htmx) return;
+        var url = opener.dataset.claim, sent = false;
+        var claim = function (on) { window.htmx.ajax("POST", url, { target: "#toasts", swap: "beforeend", values: { claim: on, quiet: true } }); };
+        opener.addEventListener("click", function () { sent = false; claim(true); });
+        dialog.querySelector("form.act-form").addEventListener("htmx:beforeRequest", function () { sent = true; });
+        dialog.addEventListener("close", function () { if (!sent) claim(false); });
+    })();
     // The player page's Act pop-up closes once what was picked is sent (its toast says how it went)
     document.body.addEventListener("htmx:afterRequest", function (event) {
         var form = event.target.closest && event.target.closest("#act-dlg form.act-form");

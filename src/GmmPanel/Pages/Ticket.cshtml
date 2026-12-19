@@ -22,7 +22,7 @@
     else { <span class="avatar huge letter">@((target.Length > 0 ? target : "?")[..1].ToUpperInvariant())</span> }
     <div class="profile-who">
         <div class="eyebrow">@(Model.Report ? T("Player report") : T("Ban appeal"))</div>
-        <div class="case-name"><h1>@target</h1>@if (Model.Open) { <span class="ind @statusClass">@statusText</span> }</div>
+        <div class="case-name"><h1>@target</h1></div>
         @* Where they are now, under the name as on every player card *@
         @if (Model.TargetOnline is { } on || Model.TargetLastSeen != null)
         {
@@ -31,14 +31,6 @@
                 else { <span class="ind off">@F("Last online {0}", Format.Ago(Model.TargetLastSeen))</span> }
             </div>
         }
-        @* Where and why, under the name while it's open; once answered they're with the answer on the right *@
-        <div class="facts player-facts">
-            @if (Model.Report)
-            {
-                @if (Model.Open && t.Server.Length > 0) { <span>@T("On") <b>@Label(t.Server)</b></span> }
-                @if (Model.Open && t.Reason.Length > 0) { <span>@T("Reason") <b>@T(Tickets.ReasonLabel(t.Reason))</b></span> }
-            }
-        </div>
         @* Copy the SteamID (shown on hover), then where else to look at them, as icons like on their player page *@
         <div class="profile-links">
             <button type="button" class="copy-id shown" data-copy-text="@t.TargetSteamId" title="@T("Copy SteamID") · @t.TargetSteamId" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
@@ -48,79 +40,71 @@
         </div>
     </div>
 </div>
-@* What to do, on the right as on a player's page (under it on a phone): the answer while it's open, with "Looking at it" so
-   two staff don't answer the same one (anyone can take over a claim over 2 hours old); once answered, who did and what *@
+@* The case at a glance on the right (under it on a phone), open or answered: its status, where, why and when. While it's open,
+   Answer opens the answer in a pop-up, as Act on a player's page; opening it tells other staff you're answering (panel.js),
+   so two don't answer the same one, and closing it without sending lets go. Once answered, what was done *@
 <div class="me-settings player-act case-answer">
+    <dl class="case-outcome">
+        <dt>@T("Status")</dt><dd><span class="ind @statusClass">@statusText</span></dd>
+        @if (Model.Report && t.Server.Length > 0) { <dt>@T("Server")</dt><dd><b>@Label(t.Server)</b></dd> }
+        @if (Model.Report && t.Reason.Length > 0) { <dt>@T("Reason")</dt><dd><b>@T(Tickets.ReasonLabel(t.Reason))</b></dd> }
+        @if ((Model.Open ? t.Created : t.HandledAt) is { } when)
+        {
+            <dt>@T("When")</dt><dd>@Format.Time(when) <span class="muted">@Format.Ago(when)</span></dd>
+        }
+        @if (Model.Report && t.Outcome.Length > 0)
+        {
+            <dt>@T("Action")</dt>
+            <dd>@if (t.Outcome == "kick") { @F("Kick from {0}", Label(t.OutcomeServer)) }
+                else if (t.Outcome == "close") { @T("No action") }
+                else { <b>@t.Outcome</b>@if (t.OutcomeMinutes is { } length && PlayerModel.Lengths.FirstOrDefault(l => l.Minutes == length).Label is { } span) { <span class="muted">@T(span)</span> } }</dd>
+        }
+    </dl>
     @if (Model.Open)
     {
         bool mine = t.ClaimedBySteamId == Model.Admin.SteamId;
         bool taken = t.ClaimedBySteamId.Length > 0 && !mine && t.ClaimedAt > DateTimeOffset.UtcNow.AddHours(-2);
-        <div class="case-answer-head">
-            <div class="public-label">@T("Answer")</div>
-            <form class="claim-row" hx-post="@self?handler=Claim" hx-target="#toasts" hx-swap="beforeend">
-                @if (t.ClaimedBySteamId.Length > 0)
-                {
-                    <span class="ind warn meta"><span>@(mine ? T("You're looking at it") : F("{0} is looking at it", t.ClaimedBy))</span><span class="muted">@Format.Ago(t.ClaimedAt)</span></span>
-                }
-                @if (!taken)
-                {
-                    <input type="hidden" name="claim" value="@(mine ? "false" : "true")">
-                    <button type="submit" class="small">@(mine ? T("Let go") : T("Looking at it"))</button>
-                }
-            </form>
+        <div class="case-go">
+            <button type="button" class="danger act-open" data-dlg="answer-dlg" data-claim="@(taken ? null : self + "?handler=Claim")"><svg class="ic" aria-hidden="true"><use href="#i-gavel"/></svg>@T("Answer")</button>
+            @if (taken) { <span class="ind warn meta"><span>@F("{0} is looking at it", t.ClaimedBy)</span><span class="muted">@Format.Ago(t.ClaimedAt)</span></span> }
         </div>
-        <form class="act-form" hx-post="@self?handler=Answer" hx-target="#toasts" hx-swap="beforeend">
-            <div class="act-row">
-                <select name="pick" aria-label="@T("What")">
-                    @if (Model.Report)
-                    {
-                        @if (Model.KickOn != null) { <option value="kick" data-fields="comment">@F("Kick from {0}", Label(Model.KickOn))</option> }
-                        @foreach (var a in Model.Acts) { <option value="@a.List:@a.Id" data-fields="@(a.Minutes ? "minutes reason comment" : "reason comment")">@a.Label</option> }
-                        <option value="close" data-fields="comment" data-calm="true" selected="@(Model.Acts.Count > 0 ? null : "selected")">@T("Close")</option>
-                    }
-                    else
-                    {
-                        <option value="accept">@T("Accept and unban")</option>
-                        <option value="reject">@T("Reject")</option>
-                    }
-                </select>
-                @if (Model.Report && Model.Acts.Count > 0)
-                {
-                    <select name="minutes" aria-label="@T("How long")" data-field="minutes">
-                        @foreach (var (m, label) in PlayerModel.Lengths) { <option value="@m" selected="@(m == 1440)">@T(label)</option> }
+        <dialog class="dlg details-dlg ticket-dlg act-dlg" id="answer-dlg" aria-labelledby="answer-dlg-title">
+            <div class="dlg-head details-head"><span id="answer-dlg-title">@T("Answer")</span><small>@target</small></div>
+            <div class="ticket-section">
+            <form class="act-form" hx-post="@self?handler=Answer" hx-target="#toasts" hx-swap="beforeend">
+                <div class="act-row">
+                    <select name="pick" aria-label="@T("What")">
+                        @if (Model.Report)
+                        {
+                            @if (Model.KickOn != null) { <option value="kick" data-fields="comment">@F("Kick from {0}", Label(Model.KickOn))</option> }
+                            @foreach (var a in Model.Acts) { <option value="@a.List:@a.Id" data-fields="@(a.Minutes ? "minutes reason comment" : "reason comment")">@a.Label</option> }
+                            <option value="close" data-fields="comment" data-calm="true" selected="@(Model.Acts.Count > 0 ? null : "selected")">@T("Close")</option>
+                        }
+                        else
+                        {
+                            <option value="accept">@T("Accept and unban")</option>
+                            <option value="reject">@T("Reject")</option>
+                        }
                     </select>
+                    @if (Model.Report && Model.Acts.Count > 0)
+                    {
+                        <select name="minutes" aria-label="@T("How long")" data-field="minutes">
+                            @foreach (var (m, label) in PlayerModel.Lengths) { <option value="@m" selected="@(m == 1440)">@T(label)</option> }
+                        </select>
+                    }
+                </div>
+                @if (Model.Report && Model.Acts.Count > 0) { <input type="text" name="reason" maxlength="120" placeholder="@T("Empty: the report's text")" aria-label="@T("Reason")" data-field="reason"> }
+                <textarea name="comment" rows="2" maxlength="@Tickets.MaxComment" placeholder="@T("Comment")" aria-label="@T("Comment")" data-field="comment"></textarea>
+                <label class="check" data-field="comment"><input type="checkbox" name="show" value="true"> @F("Show the comment to {0}", writer)</label>
+                @if (Model.Report && Model.Others.Count(o => o.Status == "OPEN") is > 0 and int more)
+                {
+                    <label class="check"><input type="checkbox" name="others" value="true" checked> @(more == 1 ? F("Also close the other open report on {0}", target) : F("Also close the other {0} open reports on {1}", more, target))</label>
                 }
+                <div class="act-go"><button type="button" data-dlg-close>@T("Cancel")</button><button type="submit" class="danger" data-confirm="@target (@t.TargetSteamId)." data-confirm-title="@T("Confirm?")" data-confirm-yes="@T("Confirm")" data-confirm-danger="true" data-act-from="pick">@T("Confirm")</button></div>
+            </form>
+                @if (Model.Report && Model.Acts.Count == 0) { <p class="note">@T("Ban, mute and gag need CS2-SimpleAdmin and the matching admin flag.")</p> }
             </div>
-            @if (Model.Report && Model.Acts.Count > 0) { <input type="text" name="reason" maxlength="120" placeholder="@T("Empty: the report's text")" aria-label="@T("Reason")" data-field="reason"> }
-            <textarea name="comment" rows="2" maxlength="@Tickets.MaxComment" placeholder="@T("Comment")" aria-label="@T("Comment")" data-field="comment"></textarea>
-            <label class="check" data-field="comment"><input type="checkbox" name="show" value="true"> @F("Show the comment to {0}", writer)</label>
-            @if (Model.Report && Model.Others.Count(o => o.Status == "OPEN") is > 0 and int more)
-            {
-                <label class="check"><input type="checkbox" name="others" value="true" checked> @(more == 1 ? F("Also close the other open report on {0}", target) : F("Also close the other {0} open reports on {1}", more, target))</label>
-            }
-            <button type="submit" class="danger" data-confirm="@target (@t.TargetSteamId)." data-confirm-title="@T("Confirm?")" data-confirm-yes="@T("Confirm")" data-confirm-danger="true" data-act-from="pick">@T("Confirm")</button>
-        </form>
-        @if (Model.Report && Model.Acts.Count == 0) { <p class="note">@T("Ban, mute and gag need CS2-SimpleAdmin and the matching admin flag.")</p> }
-    }
-    else
-    {
-        @* Answered: its status here (not by the name), where, why, when and what was done (who answered is in the thread) (kept since answers record it; older ones leave Action out) *@
-        <dl class="case-outcome">
-            <dt>@T("Status")</dt><dd><span class="ind @statusClass">@statusText</span></dd>
-            @if (Model.Report && t.Server.Length > 0) { <dt>@T("Server")</dt><dd><b>@Label(t.Server)</b></dd> }
-            @if (Model.Report && t.Reason.Length > 0) { <dt>@T("Reason")</dt><dd><b>@T(Tickets.ReasonLabel(t.Reason))</b></dd> }
-            @if (t.HandledAt is { } handled)
-            {
-                <dt>@T("When")</dt><dd>@Format.Time(handled) <span class="muted">@Format.Ago(handled)</span></dd>
-            }
-            @if (Model.Report && t.Outcome.Length > 0)
-            {
-                <dt>@T("Action")</dt>
-                <dd>@if (t.Outcome == "kick") { @F("Kick from {0}", Label(t.OutcomeServer)) }
-                    else if (t.Outcome == "close") { @T("No action") }
-                    else { <b>@t.Outcome</b>@if (t.OutcomeMinutes is { } length && PlayerModel.Lengths.FirstOrDefault(l => l.Minutes == length).Label is { } span) { <span class="muted">@T(span)</span> } }</dd>
-            }
-        </dl>
+        </dialog>
     }
 </div>
 </div>
