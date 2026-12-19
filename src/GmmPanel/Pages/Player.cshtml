@@ -21,7 +21,7 @@
 }
 @* Everything about one player for staff, laid out like My profile: who they are with what to do beside it (Act), the
    numbers, then one tab at a time: staff notes, their CS2-SimpleAdmin record, appeals and reports, recent chat *@
-<div class="eyebrow crumbs"><a href="/moderate#seen">&lsaquo; @T("Player history")</a></div>
+<nav class="crumbs" aria-label="@T("Back")"><a class="crumb-back" href="/moderate#seen"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span>@T("Player history")</span></a></nav>
 <div class="me-head player-head">
     <div class="profile-head">
         @if (Model.Avatar != null) { <img class="avatar huge" src="@Model.Avatar" alt="" width="96" height="96" referrerpolicy="no-referrer"> }

@@ -15,7 +15,7 @@
     await Message.LoadPicturesAsync(Steam, t.Comments.Select(c => c.SteamId).Append(t.SteamId).Append(Model.Admin.SteamId));
 }
 @* One appeal or report: what was said, the answer, and staff's comments *@
-<div class="eyebrow crumbs"><a href="/moderate#@(Model.Report ? "reports" : "appeals")">&lsaquo; @(Model.Report ? T("Reports") : T("Appeals"))</a></div>
+<nav class="crumbs" aria-label="@T("Back")"><a class="crumb-back" href="/moderate#@(Model.Report ? "reports" : "appeals")"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span>@(Model.Report ? T("Reports") : T("Appeals"))</span></a></nav>
 <div class="me-head case-top">
 <div class="profile-head case-head">
     @if (Model.TargetAvatar != null) { <img class="avatar huge" src="@Model.TargetAvatar" alt="" width="96" height="96" referrerpolicy="no-referrer"> }

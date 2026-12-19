@@ -1889,7 +1889,9 @@
         table.style.removeProperty("--cols");
         table.dataset.fitHide = "";
         if (phoneWidth.matches || !wrap.clientWidth) return;   // Phones hide them all already (site.css)
-        var spare = (table.className.match(/\bph-\d\b/g) || []).map(function (c) { return +c.slice(3); }).sort(function (a, b) { return b - a; });
+        // The columns to hide, in turn: the table's own order (appeals, reports), else the phone ones from the right
+        var spare = table.dataset.fitOrder ? table.dataset.fitOrder.split(" ").map(Number)
+            : (table.className.match(/\bph-\d\b/g) || []).map(function (c) { return +c.slice(3); }).sort(function (a, b) { return b - a; });
         var hidden = [];
         while (wrap.scrollWidth > wrap.clientWidth + 1 && spare.length) {
             var n = spare.shift();
@@ -1906,7 +1908,7 @@
     }) : null;
     function fitTables() {
         document.querySelectorAll(".table-wrap > table.data.fit-cols").forEach(function (table) {
-            if (!/\bph-\d\b/.test(table.className)) return;
+            if (!/\bph-\d\b/.test(table.className) && !table.dataset.fitOrder) return;
             fitTable(table);
             if (fitWatch && !table.parentElement.dataset.fitWatched) { table.parentElement.dataset.fitWatched = "1"; fitWatch.observe(table.parentElement); }
         });
@@ -2155,10 +2157,10 @@
     }
     var from = null;
     try { from = JSON.parse(window.sessionStorage.getItem(KEY) || "null"); } catch (e) { }
-    var back = document.querySelector(".crumbs a");
+    var back = document.querySelector(".crumbs .crumb-back");
     if (back && from && from.path && from.name && from.path !== location.pathname && document.referrer && new URL(document.referrer).origin === location.origin) {
         back.href = from.path + (from.hash || "");
-        back.textContent = "‹ " + from.name;
+        back.querySelector("span").textContent = from.name;
     }
     window.addEventListener("pagehide", function () {
         try { window.sessionStorage.setItem(KEY, JSON.stringify({ path: location.pathname, hash: location.hash, name: pageName().slice(0, 40) })); } catch (e) { }

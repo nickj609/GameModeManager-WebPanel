@@ -3212,7 +3212,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .ticket-dlg[open] > :not(.dlg-head):not(.details-links) { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 /* Where the sidebar doesn't fit: a page about one thing (a player, a ticket) is titled by it, under its "‹ back" link, so the section picker above
    would say the section's name a second time. The menu still has the sections */
-.frame-body:has(> .eyebrow.crumbs) > .staff-pick { display: none; }   /* Any width the picker shows at (below 1000px) */
+.frame-body:has(> .crumbs) > .staff-pick { display: none; }   /* Any width the picker shows at (below 1000px) */
 /* Where the sidebar doesn't fit: the section picker lists a pair's two lists itself (Appeals, Reports), so their tabs would repeat it */
 @media (max-width: 999px) { .staff-pick:has(.title-pick:not([hidden])) ~ * .pair-tabs { display: none; } }
 /* Narrow windows, Site settings: the section picker is the title, as on the other Admin pages; the page's own for screen readers */
@@ -3638,7 +3638,7 @@ a.admin-name:hover { text-decoration: underline; }
 }
 /* The panel's end: room under the last card about where the title starts at the top (the 24px matched the crumbs' small text,
    which a card's edge doesn't look like). The panel stays as tall as its content, as an in-game menu */
-@media (min-width: 641px) { .frame:not(.narrow) > .frame-body:not(#_) { padding-bottom: 40px; } }
+@media (min-width: 641px) { .frame:not(.narrow) > .frame-body:not(#_) { padding-bottom: 48px; } }
 /* An open case: Answer at the top right of the header, level with Status, as Act on a player's page (the details beside it,
    ending about where who they are does); who else is answering under it. Small phones: under the details, the full width */
 @media (min-width: 481px) {
@@ -3651,4 +3651,15 @@ a.admin-name:hover { text-decoration: underline; }
    the window has room, as assignee columns elsewhere. Looking at it (open): a dashed amber ring */
 .who-cell .player-name { display: none; }
 @media (min-width: 1500px) { .who-cell .player-name { display: inline; } }
-.who-looking .avatar { outline: 2px dashed var(--caution); outline-offset: 1px; }
+.who-looking .avatar { outline: 2px dashed var(--caution); outline-offset: -2px; }   /* Inside the picture, so it stays the size of the others */
+/* Back links (a player, a report, a server): one link to where you came from, as GitHub's and Discord's, not a path of
+   arrows. Grey, lit on hover, the chevron in the accent and nudging back */
+.crumbs:not(#_) { display: flex; margin: 0 0 12px -8px; font-size: 13px; }
+.crumb-back { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: var(--radius); color: var(--muted); font-weight: 600; text-decoration: none; transition: color .15s, background-color .15s; }
+.crumb-back .ic { width: 14px; height: 14px; color: var(--accent-text); transition: transform .15s; }
+.crumb-back:hover { color: var(--title); background: var(--row); }
+.crumb-back:hover .ic { transform: translateX(-2px); }
+/* Over a server's banner: white on a soft shadow, a dark hover */
+.frame-body > .crumbs:has(+ .sv) .crumb-back { color: #fff; }
+.frame-body > .crumbs:has(+ .sv) .crumb-back .ic { color: #fff; }
+.frame-body > .crumbs:has(+ .sv) .crumb-back:hover { background: rgb(0 0 0 / 0.35); }

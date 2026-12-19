@@ -33,6 +33,10 @@
     bool phoneDetails = !tickets;
     string phoneHide = !phoneDetails ? "" : string.Join("", columns.Select((c, i) => (c, i))
         .Where(x => !(x.c.Key == "name" || (x.i == 0 && x.c.Kind != "time" && !columns.Any(c => c.Key == "name")) || x.c.Kind == "status" || x.c.Key is "type" or "group" or "text")).Where(x => x.i < 9).Select(x => $" ph-{x.i + 1}"));
+    // Appeals and reports, too narrow for every column: the least needed go first (panel.js fitTable), the player, what they
+    // wrote and its status always stay. Phones keep their own layout
+    string? fitOrder = !tickets ? null : string.Join(" ", new[] { "from", "server", "by", "reason", "created" }
+        .Select(k => columns.FindIndex(c => c.Key == k)).Where(i => i >= 0 && i < 9).Select(i => i + 1));
     // Details' title: the name the table's player cell shows (_Player): the row's, the one our servers saw, their Steam name,
     // else the SteamID
     string? Who(Dictionary<string, string?> row, string? steamId) =>
@@ -97,7 +101,7 @@ else if (data.Rows.Count == 0)
 else
 {
     <div class="table-wrap scroll">
-        <table class="data fit-cols cols-@columns.Count @(list?.Id == "chat" ? "list-chat" : null) @(rowActions.Count > 0 && !tickets ? "with-acts" : "")@(list?.Id is "admins" or "groups" ? " details-wide" : "")@phoneHide">
+        <table class="data fit-cols cols-@columns.Count @(list?.Id == "chat" ? "list-chat" : null) @(rowActions.Count > 0 && !tickets ? "with-acts" : "")@(list?.Id is "admins" or "groups" ? " details-wide" : "")@phoneHide" data-fit-order="@fitOrder">
             <thead><tr>
                 @foreach (DataColumn column in columns)
                 {
