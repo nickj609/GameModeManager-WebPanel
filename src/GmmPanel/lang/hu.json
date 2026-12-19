@@ -188,8 +188,6 @@
   "Sent": "Elküldve",
   "From": "Feladó",
   "by": "ezzel:",
-  "What happened": "Mi történt",
-  "Why it should be lifted": "Miért kellene feloldani",
   "Answer": "Válasz",
   "What": "Mit",
   "Close only": "Csak lezárás",
@@ -382,11 +380,8 @@
   "Let go": "Elengedés",
   "Looking at it": "Megnézem",
   "Nothing they said there before it was sent.": "Előtte nem írt ott semmit.",
-  "Other reports on {0}": "{0} további jelentései",
-  "Their chat on {0}": "Csevegése itt: {0}",
   "This is the only one.": "Ez az egyetlen.",
   "You're looking at it": "Te nézed",
-  "before it was sent": "elküldés előtt",
   "none": "nincs",
   "{0} is looking at it": "{0} nézi",
   "{0} open reports on them": "{0} nyitott jelentés róla",
@@ -1237,5 +1232,8 @@
   "Profile banner saved.": "Profilszalag mentve.",
   "Next map": "Következő pálya",
   "Online for": "Online ennyi ideje",
-  "Profile": "Profil"
+  "Profile": "Profil",
+  "Report details": "Jelentés részletei",
+  "Appeal details": "Fellebbezés részletei",
+  "Other reports": "További jelentések"
 }

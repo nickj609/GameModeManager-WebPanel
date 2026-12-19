@@ -188,8 +188,6 @@
   "Sent": "Envoyé",
   "From": "De",
   "by": "par",
-  "What happened": "Ce qui s'est passé",
-  "Why it should be lifted": "Pourquoi il devrait être levé",
   "Answer": "Répondre",
   "What": "Quoi",
   "Close only": "Fermer seulement",
@@ -382,11 +380,8 @@
   "Let go": "Libérer",
   "Looking at it": "Je m'en occupe",
   "Nothing they said there before it was sent.": "Rien dit là-bas avant l'envoi.",
-  "Other reports on {0}": "Autres signalements sur {0}",
-  "Their chat on {0}": "Son chat sur {0}",
   "This is the only one.": "C'est le seul.",
   "You're looking at it": "Vous vous en occupez",
-  "before it was sent": "avant l'envoi",
   "none": "aucun",
   "{0} is looking at it": "{0} s'en occupe",
   "{0} open reports on them": "{0} signalements ouverts sur cette personne",
@@ -1237,5 +1232,8 @@
   "Profile banner saved.": "Bannière du profil enregistrée.",
   "Next map": "Carte suivante",
   "Online for": "En ligne depuis",
-  "Profile": "Profil"
+  "Profile": "Profil",
+  "Report details": "Détails du signalement",
+  "Appeal details": "Détails du recours",
+  "Other reports": "Autres signalements"
 }

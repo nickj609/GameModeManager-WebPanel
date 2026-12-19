@@ -188,8 +188,6 @@
   "Sent": "Sent",
   "From": "From",
   "by": "by",
-  "What happened": "What happened",
-  "Why it should be lifted": "Why it should be lifted",
   "Answer": "Answer",
   "What": "What",
   "Close only": "Close only",
@@ -382,11 +380,8 @@
   "Let go": "Let go",
   "Looking at it": "Looking at it",
   "Nothing they said there before it was sent.": "Nothing they said there before it was sent.",
-  "Other reports on {0}": "Other reports on {0}",
-  "Their chat on {0}": "Their chat on {0}",
   "This is the only one.": "This is the only one.",
   "You're looking at it": "You're looking at it",
-  "before it was sent": "before it was sent",
   "none": "none",
   "{0} is looking at it": "{0} is looking at it",
   "{0} open reports on them": "{0} open reports on them",
@@ -1237,5 +1232,8 @@
   "Profile banner saved.": "Profile banner saved.",
   "Next map": "Next map",
   "Online for": "Online for",
-  "Profile": "Profile"
+  "Profile": "Profile",
+  "Report details": "Report details",
+  "Appeal details": "Appeal details",
+  "Other reports": "Other reports"
 }

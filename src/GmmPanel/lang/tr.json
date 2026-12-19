@@ -188,8 +188,6 @@
   "Sent": "Gönderildi",
   "From": "Gönderen",
   "by": "yapan:",
-  "What happened": "Ne oldu",
-  "Why it should be lifted": "Neden kaldırılmalı",
   "Answer": "Yanıtla",
   "What": "Ne",
   "Close only": "Yalnızca kapat",
@@ -382,11 +380,8 @@
   "Let go": "Bırak",
   "Looking at it": "İnceliyorum",
   "Nothing they said there before it was sent.": "Gönderilmeden önce orada bir şey yazmadı.",
-  "Other reports on {0}": "{0} hakkındaki diğer raporlar",
-  "Their chat on {0}": "{0} sohbeti",
   "This is the only one.": "Tek rapor bu.",
   "You're looking at it": "Sen inceliyorsun",
-  "before it was sent": "gönderilmeden önce",
   "none": "yok",
   "{0} is looking at it": "{0} inceliyor",
   "{0} open reports on them": "Bu oyuncu hakkında {0} açık rapor",
@@ -1237,5 +1232,8 @@
   "Profile banner saved.": "Profil afişi kaydedildi.",
   "Next map": "Sonraki harita",
   "Online for": "Çevrimiçi süresi",
-  "Profile": "Profil"
+  "Profile": "Profil",
+  "Report details": "Şikâyet ayrıntıları",
+  "Appeal details": "İtiraz ayrıntıları",
+  "Other reports": "Diğer şikâyetler"
 }

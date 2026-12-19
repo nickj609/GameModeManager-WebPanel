@@ -188,8 +188,6 @@
   "Sent": "Verstuurd",
   "From": "Van",
   "by": "door",
-  "What happened": "Wat er gebeurde",
-  "Why it should be lifted": "Waarom het opgeheven moet worden",
   "Answer": "Beantwoorden",
   "What": "Wat",
   "Close only": "Alleen sluiten",
@@ -382,11 +380,8 @@
   "Let go": "Vrijgeven",
   "Looking at it": "Ik kijk ernaar",
   "Nothing they said there before it was sent.": "Daar niets gezegd voor het verzenden.",
-  "Other reports on {0}": "Andere meldingen over {0}",
-  "Their chat on {0}": "Chat op {0}",
   "This is the only one.": "Dit is de enige.",
   "You're looking at it": "Jij kijkt ernaar",
-  "before it was sent": "voor het verzenden",
   "none": "geen",
   "{0} is looking at it": "{0} kijkt ernaar",
   "{0} open reports on them": "{0} open meldingen over deze speler",
@@ -1237,5 +1232,8 @@
   "Profile banner saved.": "Profielbanner opgeslagen.",
   "Next map": "Volgende map",
   "Online for": "Online sinds",
-  "Profile": "Profiel"
+  "Profile": "Profiel",
+  "Report details": "Meldingsdetails",
+  "Appeal details": "Bezwaardetails",
+  "Other reports": "Andere meldingen"
 }

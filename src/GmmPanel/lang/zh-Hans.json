@@ -188,8 +188,6 @@
   "Sent": "发送于",
   "From": "来自",
   "by": "处理人",
-  "What happened": "发生了什么",
-  "Why it should be lifted": "为什么应解除",
   "Answer": "处理",
   "What": "操作",
   "Close only": "仅关闭",
@@ -382,11 +380,8 @@
   "Let go": "放手",
   "Looking at it": "我来处理",
   "Nothing they said there before it was sent.": "发送前没有在那里说过话。",
-  "Other reports on {0}": "关于 {0} 的其他举报",
-  "Their chat on {0}": "在 {0} 的聊天",
   "This is the only one.": "只有这一条。",
   "You're looking at it": "你在处理",
-  "before it was sent": "发送之前",
   "none": "无",
   "{0} is looking at it": "{0} 正在处理",
   "{0} open reports on them": "关于此人的 {0} 条未处理举报",
@@ -1237,5 +1232,8 @@
   "Profile banner saved.": "个人资料横幅已保存。",
   "Next map": "下一张地图",
   "Online for": "已在线",
-  "Profile": "个人资料"
+  "Profile": "个人资料",
+  "Report details": "举报详情",
+  "Appeal details": "申诉详情",
+  "Other reports": "其他举报"
 }

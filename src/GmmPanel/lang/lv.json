@@ -188,8 +188,6 @@
   "Sent": "Nosūtīts",
   "From": "No",
   "by": "–",
-  "What happened": "Kas notika",
-  "Why it should be lifted": "Kāpēc to vajadzētu atcelt",
   "Answer": "Atbildēt",
   "What": "Ko",
   "Close only": "Tikai aizvērt",
@@ -382,11 +380,8 @@
   "Let go": "Atlaist",
   "Looking at it": "Skatos",
   "Nothing they said there before it was sent.": "Tur pirms nosūtīšanas neko nerakstīja.",
-  "Other reports on {0}": "Citi ziņojumi par {0}",
-  "Their chat on {0}": "Tērzēšana uz {0}",
   "This is the only one.": "Šis ir vienīgais.",
   "You're looking at it": "Tu to skati",
-  "before it was sent": "pirms nosūtīšanas",
   "none": "nav",
   "{0} is looking at it": "{0} to skata",
   "{0} open reports on them": "{0} atvērti ziņojumi par šo spēlētāju",
@@ -1237,5 +1232,8 @@
   "Profile banner saved.": "Profila reklāmkarogs saglabāts.",
   "Next map": "Nākamā karte",
   "Online for": "Tiešsaistē jau",
-  "Profile": "Profils"
+  "Profile": "Profils",
+  "Report details": "Ziņojuma informācija",
+  "Appeal details": "Apelācijas informācija",
+  "Other reports": "Citi ziņojumi"
 }

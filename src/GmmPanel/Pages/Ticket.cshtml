@@ -113,7 +113,7 @@
    right (below it on a phone) *@
 <div class="case">
     <section class="thread">
-        <div class="group-title">@(Model.Report ? T("What happened") : T("Why it should be lifted"))</div>
+        <div class="group-title">@(Model.Report ? T("Report details") : T("Appeal details"))</div>
         <partial name="_Message" model="@(new Message(t.SteamId, t.Name.Length > 0 ? t.Name : t.SteamId, t.Created, t.Text) { Link = true })" />
         @{ bool answered = t.HandledAt == null || t.Status == "OPEN"; }
         @foreach (var c in t.Comments.OrderBy(c => c.At))
@@ -147,7 +147,7 @@
     {
         @* What they said on that server just before it was sent *@
         <section>
-            <div class="group-title">@F("Their chat on {0}", Label(t.Server)) <small>@T("before it was sent")</small></div>
+            <div class="group-title">@T("Recent chat") <small>@Label(t.Server)</small></div>
             @if (Model.ChatBefore.Count == 0)
             {
                 <div class="empty">@T("Nothing they said there before it was sent.")</div>
@@ -162,7 +162,7 @@
         @* Their other reports: repeat players stand out, and nobody answers the same thing twice *@
         <section>
             @{ int openOthers = Model.Others.Count(o => o.Status == "OPEN"); }
-            <div class="group-title">@F("Other reports on {0}", target) <small class="meta">@if (Model.Others.Count == 0) { <span>@T("none")</span> } else { <span>@Model.Others.Count</span><span>@F("{0} open", openOthers)</span> }</small></div>
+            <div class="group-title">@T("Other reports") <small class="meta">@if (Model.Others.Count == 0) { <span>@T("none")</span> } else { <span>@Model.Others.Count</span><span>@F("{0} open", openOthers)</span> }</small></div>
             @if (Model.Others.Count == 0)
             {
                 <div class="empty">@T("This is the only one.")</div>

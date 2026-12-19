@@ -188,8 +188,6 @@
   "Sent": "Wysłano",
   "From": "Od",
   "by": "przez",
-  "What happened": "Co się stało",
-  "Why it should be lifted": "Dlaczego powinien zostać zdjęty",
   "Answer": "Odpowiedź",
   "What": "Co",
   "Close only": "Tylko zamknij",
@@ -382,11 +380,8 @@
   "Let go": "Zwolnij",
   "Looking at it": "Zajmuję się tym",
   "Nothing they said there before it was sent.": "Nic tam nie napisał przed wysłaniem.",
-  "Other reports on {0}": "Inne zgłoszenia na {0}",
-  "Their chat on {0}": "Czat na {0}",
   "This is the only one.": "To jedyne.",
   "You're looking at it": "Zajmujesz się tym",
-  "before it was sent": "przed wysłaniem",
   "none": "brak",
   "{0} is looking at it": "{0} się tym zajmuje",
   "{0} open reports on them": "Otwarte zgłoszenia na tego gracza: {0}",
@@ -1237,5 +1232,8 @@
   "Profile banner saved.": "Baner profilu zapisany.",
   "Next map": "Następna mapa",
   "Online for": "Online od",
-  "Profile": "Profil"
+  "Profile": "Profil",
+  "Report details": "Szczegóły zgłoszenia",
+  "Appeal details": "Szczegóły odwołania",
+  "Other reports": "Inne zgłoszenia"
 }

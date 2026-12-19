@@ -188,8 +188,6 @@
   "Sent": "Отправлено",
   "From": "От",
   "by": "—",
-  "What happened": "Что случилось",
-  "Why it should be lifted": "Почему его стоит снять",
   "Answer": "Ответ",
   "What": "Что",
   "Close only": "Только закрыть",
@@ -382,11 +380,8 @@
   "Let go": "Отпустить",
   "Looking at it": "Смотрю",
   "Nothing they said there before it was sent.": "До отправки ничего там не писал.",
-  "Other reports on {0}": "Другие жалобы на {0}",
-  "Their chat on {0}": "Чат на {0}",
   "This is the only one.": "Это единственная.",
   "You're looking at it": "Вы смотрите",
-  "before it was sent": "до отправки",
   "none": "нет",
   "{0} is looking at it": "{0} смотрит",
   "{0} open reports on them": "Открытых жалоб на игрока: {0}",
@@ -1237,5 +1232,8 @@
   "Profile banner saved.": "Баннер профиля сохранён.",
   "Next map": "Следующая карта",
   "Online for": "В сети",
-  "Profile": "Профиль"
+  "Profile": "Профиль",
+  "Report details": "Детали жалобы",
+  "Appeal details": "Детали апелляции",
+  "Other reports": "Другие жалобы"
 }

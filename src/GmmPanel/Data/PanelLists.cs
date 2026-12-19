@@ -111,8 +111,8 @@ public sealed class PanelLists
         if (by != null)
             rows = (desc ? rows.OrderByDescending(by) : rows.OrderBy(by)).ToList();
         var columns = appeals
-            ? new List<DataColumn> { Col("name", "Player", sortable: true), Col("steamid", "SteamID", "steamid"), Col("text", "Appeal"), Col("created", "Sent", "time", true), Col("status", "Status", "status", true), Col("by", "Answered by") }
-            : new List<DataColumn> { Col("name", "Reported", sortable: true), Col("steamid", "SteamID", "steamid"), Col("server", "Server", sortable: true), Col("reason", "Type", sortable: true), Col("text", "What happened"), Col("from", "From", sortable: true), Col("created", "Sent", "time", true), Col("status", "Status", "status", true), Col("by", "Answered by") };
+            ? new List<DataColumn> { Col("name", "Player", sortable: true), Col("steamid", "SteamID", "steamid"), Col("text", "Details"), Col("created", "When", "time", true), Col("status", "Status", "status", true), Col("by", "Answered by") }
+            : new List<DataColumn> { Col("name", "Reported", sortable: true), Col("steamid", "SteamID", "steamid"), Col("server", "Server", sortable: true), Col("reason", "Reason", sortable: true), Col("text", "Details"), Col("from", "From", sortable: true), Col("created", "When", "time", true), Col("status", "Status", "status", true), Col("by", "Answered by") };
         return new DataPage
         {
             Columns = columns,
