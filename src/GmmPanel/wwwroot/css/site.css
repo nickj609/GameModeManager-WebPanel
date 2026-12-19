@@ -772,6 +772,7 @@ button.primary.yes-solid:hover { background: #28903e; }
 	animation: toast-in 0.22s ease-out, toast-out 0.3s ease-in 6s forwards;
 }
 .toast.dismiss { animation: toast-out 0.2s ease-in forwards; }
+.toast.stay:not(.dismiss) { animation: toast-in 0.22s ease-out; }   /* Needs reading: stays until clicked */
 @keyframes toast-in { from { opacity: 0; transform: translateY(-10px); } }
 @media (max-width: 640px) {
 	#toasts { left: 8px; right: 8px; top: calc(var(--top-height) + 8px); max-width: none; }

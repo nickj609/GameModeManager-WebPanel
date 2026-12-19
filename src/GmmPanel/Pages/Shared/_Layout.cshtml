@@ -475,6 +475,12 @@
         <div class="details-links dlg-actions" id="dlg-actions"></div>
     </dialog>
 
-    <div id="toasts" aria-live="polite"></div>
+    @* A page's "done" message after a save (ViewData["Toast"]) comes as a toast; one that needs reading (ToastStay: a partial
+       success) is red and stays until clicked. Problems stay on the page, where they can be read and fixed *@
+    <div id="toasts" aria-live="polite">@if (ViewData["Toast"] is string toastText && toastText.Length > 0)
+    {
+        bool toastStay = ViewData["ToastStay"] as bool? == true;
+        <div class="toast @(toastStay ? "err stay" : "ok")" role="@(toastStay ? "alert" : "status")"><span class="toast-ic" aria-hidden="true"></span><span>@toastText</span></div>
+    }</div>
 </body>
 </html>

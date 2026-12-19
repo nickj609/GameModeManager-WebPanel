@@ -27,9 +27,10 @@
         <button type="button" class="banner-edit" data-dlg="banner-dlg" aria-haspopup="dialog" title="@T("Profile banner")" aria-label="@T("Profile banner")"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
     </div>
 }
-@if (Model.Message != null)
+@if (Model.Message != null && Model.MessageOk) { ViewData["Toast"] = T(Model.Message); }
+@if (Model.Message != null && !Model.MessageOk)
 {
-    <div class="banner @(Model.MessageOk ? "ok" : "")"><svg class="ic" aria-hidden="true"><use href="#i-@(Model.MessageOk ? "ok" : "warning")"/></svg><span>@T(Model.Message)</span></div>
+    <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T(Model.Message)</span></div>
 }
 
 <div class="me-head">

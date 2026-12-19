@@ -11,9 +11,10 @@
     <h1>@T("Site settings")</h1>
     <p>@T("What everyone sees, and how the panel runs.")</p>
 </div>
-@if (Model.Message != null && Model.NewToken == null)
+@if (Model.Message != null && Model.NewToken == null && !Model.Failed) { ViewData["Toast"] = Model.Message; }
+@if (Model.Message != null && Model.NewToken == null && Model.Failed)
 {
-    <div class="banner @(Model.Failed ? "" : "ok")"><svg class="ic" aria-hidden="true"><use href="#i-@(Model.Failed ? "warning" : "ok")"/></svg><span>@Model.Message</span></div>
+    <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@Model.Message</span></div>
 }
 @if (Model.NewToken != null)
 {

@@ -77,6 +77,7 @@ public class SkinsModel : PanelPage
     public List<Finish> Finishes { get; private set; } = new();
     public string? Problem { get; private set; }
     public string? Sent { get; private set; }
+    public bool SentPartly { get; private set; }   // Saved, but not on every server: its toast stays until read
 
     // What the form starts with: the look both teams share, else the team it was opened from, else the one that has a look
     public Look Current => Team switch { "t" => Picked!.T, "ct" => Picked!.Ct, _ => Picked!.T };
@@ -88,6 +89,7 @@ public class SkinsModel : PanelPage
             return NotFound();
         Side = team == "ct" ? "ct" : "t";
         Sent = TempData["Sent"] as string;
+        SentPartly = TempData["Partial"] as bool? == true;
         await LoadAsync(weapon, group);
         Open = OnLoadouts ? Saved.FirstOrDefault(l => l.Id == set) : null;
         return weapon != null && Picked == null && Problem == null && Offered ? NotFound() : Page();
@@ -114,6 +116,7 @@ public class SkinsModel : PanelPage
         });
         if (result.Ok)
         {
+            if (missed.Count > 0) TempData["Partial"] = true;
             TempData["Sent"] = missed.Count == 0 ? T("Saved. In game, type !wp if it doesn't show.") : F("Saved, but not on: {0}.", string.Join(", ", missed));
             return Redirect($"/skins?weapon={weapon}&team={Side}");
         }

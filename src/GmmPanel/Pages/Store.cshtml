@@ -33,7 +33,7 @@
     else if (Model.Loaded) { <p class="store-credits" title="@Amount(Model.Credits) @T("credits")"><svg class="ic coin" aria-hidden="true"><use href="#i-coin"/></svg><b>@Amount(Model.Credits)</b><span class="sr">@T("credits")</span></p> }
 </div>
 @if (SitePages.About("store", T("Spend the credits you earn playing on trails, tracers, tags and more.")) is { Length: > 0 } intro) { <p class="page-about">@intro</p> }
-@if (Model.Sent != null) { <div class="banner ok" role="status"><svg class="ic" aria-hidden="true"><use href="#i-ok"/></svg><span>@T(Model.Sent)</span></div> }
+@if (Model.Sent != null) { ViewData["Toast"] = T(Model.Sent); }
 @if (Model.Problem != null) { <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T(Model.Problem)</span></div> }
 @if (Model.Servers.Count > 1)
 {
