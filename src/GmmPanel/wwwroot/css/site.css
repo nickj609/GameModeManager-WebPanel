@@ -182,7 +182,7 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 	overflow: hidden;
 	/* No picture: a room lit in the accent colour, a glow from the top right corner (and a fainter one top left) that shows past the
 	   panel, darker sides and bottom, so the dust has light to catch. The drawn rooms (html data-room, the picker's first choices)
-	   set these three below; the default profile banner is a neutral gradient (--pp-plain), so the two don't blend */
+	   set these three below; the default profile banner is the server banner's gradient (--pp-plain) */
 	--bg-glow: color-mix(in srgb, var(--accent) 50%, transparent);
 	--bg-glow2: color-mix(in srgb, var(--accent) 22%, transparent);
 	--bg-base: color-mix(in srgb, var(--accent) 14%, #17140f);
@@ -3419,7 +3419,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .frame-body > .crumbs:has(+ .sv) a { color: #fff; }
 .sv-banner { position: relative; height: 200px; margin: 0 calc(var(--sv-edge) * -1); overflow: hidden;
 	background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel)); }
-.crumbs + .sv > .sv-banner { margin-top: calc(var(--sv-top) * -1 - var(--sv-crumbs, 26px)); }
+.crumbs + .sv > .sv-banner { margin-top: calc(var(--sv-top) * -1 - var(--sv-crumbs, 38px)); }   /* The back link (26px) and the 12px under it */
 .sv-banner img { width: 100%; height: 100%; object-fit: cover; object-position: center 45%; }
 .sv-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(0 0 0 / 0.5), transparent 40%, var(--page-panel)); }
 .sv-hero { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 16px; margin-top: -72px; }
@@ -3460,16 +3460,6 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	.pp-banner, .sv-banner { -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent); mask-image: linear-gradient(to bottom, #000 35%, transparent); }
 	.pp-banner::after { content: none; }
 	.sv-banner::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.5), transparent 40%); }
-}
-/* Server pages and My profile: the panel's pattern starts just under the banner (a short fade in) instead of showing through
-   it as the banner fades; the public profile keeps it coming in over the banner's lower part */
-@media (min-width: 641px) {
-	.frame:has(.sv-banner, .me-banner) { background: var(--frame-fill); }
-	.frame:has(.sv-banner, .me-banner) > .frame-body { position: relative; isolation: isolate; }
-	.frame:has(.sv-banner, .me-banner) > .frame-body::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--pattern, ) transparent;
-		-webkit-mask-image: linear-gradient(to bottom, transparent var(--dots-from), #000 calc(var(--dots-from) + 48px)); mask-image: linear-gradient(to bottom, transparent var(--dots-from), #000 calc(var(--dots-from) + 48px)); }
-	.frame:has(.sv-banner) > .frame-body { --dots-from: 176px; }
-	.frame:has(.me-banner) > .frame-body { --dots-from: 196px; }
 }
 /* A small picture in a banner (panel.js): whole and sharp in the middle, over a blurred, darkened copy that fills the rest */
 .small-pic > .banner-blur { position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: blur(24px) brightness(0.6) saturate(1.2); }
@@ -3649,7 +3639,6 @@ a.admin-name:hover { text-decoration: underline; }
 	:root[data-theme="light"] :is(.pp-banner, .sv-banner):has(> img) { -webkit-mask-image: linear-gradient(to bottom, #000 50%, rgb(0 0 0 / 0.95) 57.5%, rgb(0 0 0 / 0.84) 65.0%, rgb(0 0 0 / 0.67) 72.5%, rgb(0 0 0 / 0.47) 80.0%, rgb(0 0 0 / 0.27) 87.5%, rgb(0 0 0 / 0.11) 93.5%, rgb(0 0 0 / 0.03) 97.5%, transparent 100%); mask-image: linear-gradient(to bottom, #000 50%, rgb(0 0 0 / 0.95) 57.5%, rgb(0 0 0 / 0.84) 65.0%, rgb(0 0 0 / 0.67) 72.5%, rgb(0 0 0 / 0.47) 80.0%, rgb(0 0 0 / 0.27) 87.5%, rgb(0 0 0 / 0.11) 93.5%, rgb(0 0 0 / 0.03) 97.5%, transparent 100%); }
 	.sv-banner::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.5) 0%, rgb(0 0 0 / 0.36) 10.0%, rgb(0 0 0 / 0.225) 20.0%, rgb(0 0 0 / 0.11) 30.0%, rgb(0 0 0 / 0.035) 40.0%, rgb(0 0 0 / 0.0) 50%); }
 	:root[data-theme="light"] .sv-banner:has(> img)::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.3) 0%, rgb(0 0 0 / 0.216) 7.0%, rgb(0 0 0 / 0.135) 14.0%, rgb(0 0 0 / 0.066) 21.0%, rgb(0 0 0 / 0.021) 28.0%, rgb(0 0 0 / 0.0) 35%); }
-	.frame:has(.sv-banner, .me-banner) > .frame-body::before { -webkit-mask-image: linear-gradient(to bottom, transparent var(--dots-from), rgb(0 0 0 / 0.1) calc(var(--dots-from) + 16px), rgb(0 0 0 / 0.5) calc(var(--dots-from) + 40px), rgb(0 0 0 / 0.9) calc(var(--dots-from) + 64px), #000 calc(var(--dots-from) + 80px)); mask-image: linear-gradient(to bottom, transparent var(--dots-from), rgb(0 0 0 / 0.1) calc(var(--dots-from) + 16px), rgb(0 0 0 / 0.5) calc(var(--dots-from) + 40px), rgb(0 0 0 / 0.9) calc(var(--dots-from) + 64px), #000 calc(var(--dots-from) + 80px)); }
 }
 /* Phones: the same eased fade into the panel colour */
 @media (max-width: 640px) {
@@ -3688,10 +3677,9 @@ a.admin-name:hover { text-decoration: underline; }
 /* The banner's own colour: the accent at full strength and lifted toward white at the top right, falling to the panel. Brighter
    and more saturated than the backdrop's accent glow (50% of the accent over a dark room), so it reads as its own block over it */
 :root { --pp-ink: rgb(255 255 255 / 0.07); --pp-fill: radial-gradient(circle at 75% 0%, color-mix(in srgb, var(--accent) 85%, #fff), transparent 65%), linear-gradient(135deg, color-mix(in srgb, var(--accent) 70%, var(--page-panel)), color-mix(in srgb, var(--accent) 20%, var(--page-panel)) 70%, var(--page-panel)); }
-/* The default banner (no picture, no pattern): a plain neutral gradient, lighter at the top right and falling to the panel. Not the
-   accent, so it never blends into the accent-lit backdrop; the patterns keep the accent fill */
-:root { --pp-plain: radial-gradient(circle at 75% 0%, rgb(255 255 255 / 0.12), transparent 65%), linear-gradient(135deg, #3b3e45, #26282d 60%, var(--page-panel)); }
-:root[data-theme="light"] { --pp-plain: radial-gradient(circle at 75% 0%, rgb(255 255 255 / 0.7), transparent 65%), linear-gradient(135deg, #cdd2db, #e2e5eb 60%, var(--page-panel)); }
+/* The default banner (no picture, no pattern): the server pages' banner exactly, a diagonal from the accent mixed into the panel down
+   to the panel, darker at the top, so a profile and a server look alike; the patterns keep the brighter accent fill */
+:root { --pp-plain: linear-gradient(to bottom, rgb(0 0 0 / 0.5), transparent 40%), linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel)); }
 :root[data-theme="light"] { --pp-ink: rgb(0 0 0 / 0.07); }
 .pp-banner:not(:has(> img)), .scene-pic.banner-default { background: var(--pp-plain); }
 .pp-banner.pattern-lines:not(:has(> img)), .scene-pic.banner-default.pattern-lines { background: repeating-linear-gradient(135deg, var(--pp-ink) 0 1px, transparent 1px 12px), var(--pp-fill); }
