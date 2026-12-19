@@ -3668,6 +3668,7 @@ a.admin-name:hover { text-decoration: underline; }
 /* A banner with no picture: neutral, from the theme's own surface. A diagonal from the panel lifted toward the text colour (grey in
    dark, a darker grey in light) down to the panel, so the colour stays in the background; the site's pattern draws over it */
 :root { --banner-fill: linear-gradient(135deg, color-mix(in srgb, rgb(var(--ink)) 9%, var(--page-panel)), var(--page-panel)); }
+:root[data-theme="light"] { --banner-fill: linear-gradient(135deg, color-mix(in srgb, rgb(var(--ink)) 18%, var(--page-panel)), var(--page-panel)); }   /* 9% of dark ink on near-white barely shows */
 /* The default banner (no picture, no pattern): the server pages' banner exactly, the neutral diagonal above, down
    to the panel, darker at the top, so a profile and a server look alike; the patterns draw over the same gradient */
 :root { --pp-plain: linear-gradient(to bottom, rgb(0 0 0 / 0.32) 0%, rgb(0 0 0 / 0.24) 10%, rgb(0 0 0 / 0.15) 20%, rgb(0 0 0 / 0.07) 30%, rgb(0 0 0 / 0.02) 40%, transparent 50%), var(--banner-fill); }
