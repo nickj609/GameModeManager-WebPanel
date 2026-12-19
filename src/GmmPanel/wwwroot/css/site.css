@@ -3445,7 +3445,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .sv > .sv-banner, .sv > .sv-hero { grid-area: 1 / 1; }
 .frame-body > .crumbs:has(+ .sv) { position: relative; z-index: 2; margin-bottom: 0; color: rgb(255 255 255 / 0.8); text-shadow: 0 1px 3px rgb(0 0 0 / 0.8); }
 .frame-body > .crumbs:has(+ .sv) a { color: #fff; }
-.sv-banner { position: relative; min-height: 200px; margin: 0 calc(var(--sv-edge) * -1); overflow: hidden;
+.sv-banner { position: relative; min-height: 240px; margin: 0 calc(var(--sv-edge) * -1); overflow: hidden;
 	background: var(--banner-fill); }
 .crumbs + .sv > .sv-banner { margin-top: calc(var(--sv-top) * -1 - var(--sv-crumbs, 38px)); }   /* The back link (26px) and the 12px under it */
 .sv-banner.plain { background: var(--pattern, ) var(--banner-fill); }   /* No map picture: the site's pattern, as a profile's default banner */
