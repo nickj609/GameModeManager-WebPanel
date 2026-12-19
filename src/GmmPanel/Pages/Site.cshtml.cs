@@ -133,7 +133,9 @@ public partial class SiteModel : PanelPage
         site.Radius = Math.Clamp(radius, 0, 16);
         site.Theme = SiteLook.ThemeOf(Request.Form["theme"].ToString());
         string background = Request.Form["background"].ToString();
-        site.Background = OwnBackgrounds.Any(b => b.Id == background) ? background : "";
+        site.Background = Backgrounds.IsRoom(background ?? "") || OwnBackgrounds.Any(b => b.Id == background) ? background ?? "" : "";
+        string banner = Request.Form["banner"].ToString();
+        site.Banner = OwnBackgrounds.Any(b => b.Id == banner && b.Kind == "still") ? banner : "";
         site.Motion = Request.Form["motion"] == "true";
         site.ServerMaps = Request.Form["serverMaps"] == "true";
         site.Dim = int.TryParse(Request.Form["dim"], out int dim) ? Math.Clamp(dim, 0, 100) : 5;

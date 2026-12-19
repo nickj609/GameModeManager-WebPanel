@@ -30,7 +30,7 @@
     {
         null => new List<Background>(),
         "player" => ViewData["PlayerBackground"] is Background theirs ? new() { theirs } : new(),
-        _ => BackgroundFiles.Own()
+        _ => Backgrounds.Drawn(n => T(n)).Concat(BackgroundFiles.Own()).ToList()
     };
     string backgroundJson = JsonSerializer.Serialize(backgrounds, new JsonSerializerOptions(JsonSerializerDefaults.Web));
     var mine = me == null ? new List<ServerEntry>() : Store.Current.Servers.Where(server => me.CanUse(server.Name)).ToList();
@@ -160,7 +160,7 @@
     <link rel="stylesheet" href="/theme.css?v=@Theme.CssVersion">
     @* data-cfasync: Cloudflare's Rocket Loader would hold these back, and the page would draw before the viewer's theme is set *@
     <script data-cfasync="false" src="/js/appearance.js?v=@Build"></script>
-    <script data-cfasync="false" src="/js/htmx-2.0.4.min.js" defer></script>
+    <script data-cfasync="false" src="/js/htmx-2.0.11.min.js" defer></script>
     <script data-cfasync="false" src="/js/panel.js?v=@Build" defer></script>
 </head>
 <body>
@@ -237,7 +237,7 @@
                             var standing = RankData.Ready ? await RankData.OfAsync(me.SteamId) : null;
                             var today = standing is { HasMissions: true } ? await RankData.MissionsAsync(me.SteamId) : null;
                         }
-                        @if (avatar != null) { <img class="avatar big" src="@avatar" alt="" width="56" height="56" referrerpolicy="no-referrer"> }
+                        @if (avatar != null) { <img class="avatar big" src="@SteamProfile.Full(avatar)" alt="" width="56" height="56" referrerpolicy="no-referrer"> }
                         <div>
                             <b>@me.Name</b>
                             <span class="role-tag @access.RoleClass">@T(access.RoleName)</span>

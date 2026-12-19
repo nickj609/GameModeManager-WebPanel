@@ -65,6 +65,18 @@
         return body && body.dataset.tabkey ? body.dataset.tabkey : "gmm.tab";
     }
 
+    // The tab picked last, per kind of page. A page about one person (a player's admin view: data-tabfor, their SteamID) keeps it
+    // for that person only, so another player's page opens on its first tab, not on the one picked for someone else
+    function saveTab(name) {
+        var body = tabBody();
+        save(tabKey(), body && body.dataset.tabfor ? body.dataset.tabfor + "|" + name : name);
+    }
+    function loadTab() {
+        var saved = load(tabKey()), body = tabBody();
+        if (!saved || !body || !body.dataset.tabfor) return saved;
+        return saved.indexOf(body.dataset.tabfor + "|") === 0 ? saved.slice(body.dataset.tabfor.length + 1) : null;
+    }
+
     var openTab = "";   // This page's open section, so another tab of the browser can't change it at the next refresh
 
     function showTab(name) {
@@ -73,7 +85,8 @@
         var panes = body.querySelectorAll(".pane");
         var found = false;
         panes.forEach(function (pane) { if (pane.dataset.pane === name) found = true; });
-        if (!found) name = panes.length ? panes[0].dataset.pane : "";
+        // No panes (a server that never connected shows only how to connect it): that is its overview
+        if (!found) name = panes.length ? panes[0].dataset.pane : body.id === "server-body" ? "overview" : "";
         openTab = name;
         sideLinks(name);
         body.querySelectorAll(".rail-item").forEach(function (item) {
@@ -354,7 +367,7 @@
     document.addEventListener("click", function (event) {
         var item = event.target.closest(".rail-item, .tabs > .tab");
         if (item) {
-            save(tabKey(), item.dataset.tab);
+            saveTab(item.dataset.tab);
             showTab(item.dataset.tab);
         }
         // The sidebar's server list and the header's menus close on a click anywhere else
@@ -380,7 +393,7 @@
         var to = { ArrowRight: (at + 1) % all.length, ArrowLeft: (at + all.length - 1) % all.length, Home: 0, End: all.length - 1 }[event.key];
         if (to === undefined) return;
         event.preventDefault();
-        save(tabKey(), all[to].dataset.tab);
+        saveTab(all[to].dataset.tab);
         showTab(all[to].dataset.tab);
         all[to].focus();
     });
@@ -1036,14 +1049,30 @@
     });
 
     // Leaving a settings form with changes not saved asks first, as GitHub's settings do. Plain POST forms only (htmx ones
-    // save as they go); a form marked data-no-guard (an export) never asks
-    var unsaved = null;
+    // save as they go); a form marked data-no-guard (an export) never asks. A form counts as changed only when its values
+    // differ from when it was first touched: phones fire input and change with nothing changed (autofill, a list opened and
+    // closed on the same choice, a form put back on Back), which asked "Leave page?" for nothing
+    var unsaved = null, before = new WeakMap();
     function guarded(form) { return form && form.matches("main form[method=post]:not([hx-post]):not([data-no-guard])"); }
-    document.addEventListener("input", function (event) { var form = event.target.form; if (guarded(form)) unsaved = form; });
-    document.addEventListener("change", function (event) { var form = event.target.form; if (guarded(form)) unsaved = form; });
+    function values(form) {
+        var out = [];
+        new FormData(form).forEach(function (value, key) { out.push(key + "=" + (typeof value === "string" ? value : value.name + ":" + value.size)); });
+        return out.join("&");
+    }
+    document.addEventListener("focusin", function (event) {   // Before anything is typed or picked: the values as they were
+        var form = event.target.form;
+        if (guarded(form) && !before.has(form)) before.set(form, values(form));
+    }, true);
+    function check(event) {
+        var form = event.target.form;
+        if (!guarded(form) || !before.has(form)) return;   // Changed without being touched (autofill on load): not the person's edit
+        unsaved = values(form) !== before.get(form) ? form : (unsaved === form ? null : unsaved);
+    }
+    document.addEventListener("input", check);
+    document.addEventListener("change", check);
     document.addEventListener("submit", function () { unsaved = null; }, true);
     window.addEventListener("beforeunload", function (event) {
-        if (!unsaved || !document.contains(unsaved)) return;
+        if (!unsaved || !document.contains(unsaved) || values(unsaved) === before.get(unsaved)) return;
         event.preventDefault();
         event.returnValue = "";
     });
@@ -1106,6 +1135,15 @@
         show();
     })();
 
+    // ---------- Header: "scrolled" on the page once it's off the top, so light mode's header can lift off what slides under it ----------
+
+    (function () {
+        var root = document.documentElement;
+        var mark = function () { root.classList.toggle("scrolled", window.scrollY > 0); };
+        window.addEventListener("scroll", mark, { passive: true });
+        mark();
+    })();
+
     // ---------- 2e. Details pop-up (Bans): one record in full, from the row's data-details ----------
 
     (function () {
@@ -1117,17 +1155,23 @@
         var steam = document.getElementById("details-steam");
         var leetify = document.getElementById("details-leetify");
         var staffView = document.getElementById("details-staff");
-        var sub = document.getElementById("details-sub");
         document.addEventListener("click", function (event) {
             var button = event.target.closest && event.target.closest("[data-details]");
             if (!button) return;
             var record;
             try { record = JSON.parse(button.dataset.details); } catch (e) { return; }
             title.textContent = record.title || "";
-            sub.textContent = record.steamid || "";
-            // The copy button beside it copies that SteamID (the copy icons' own handler, above)
+            // Their picture by the name, as on every player card: Steam's, else their first letter
+            var face = document.getElementById("details-face"), letter = document.getElementById("details-letter");
+            if (face && letter) {
+                face.hidden = !record.avatar;
+                if (record.avatar) face.src = record.avatar; else face.removeAttribute("src");
+                letter.hidden = !!record.avatar;
+                letter.textContent = (record.title || "?").charAt(0).toUpperCase();
+            }
+            // The copy icon copies their SteamID (the copy icons' own handler, above), and shows it on hover
             var copy = document.getElementById("details-copy");
-            if (copy) { copy.setAttribute("data-copy-text", record.steamid || ""); copy.hidden = !record.steamid; }
+            if (copy) { copy.setAttribute("data-copy-text", record.steamid || ""); copy.title = copy.getAttribute("aria-label") + " · " + (record.steamid || ""); copy.hidden = !record.steamid; }
             list.textContent = "";
             (record.rows || []).forEach(function (pair) {
                 if (!pair[1]) return;
@@ -1186,6 +1230,8 @@
         var opener = event.target.closest && event.target.closest("[data-dlg]");
         if (opener) {
             var target = document.getElementById(opener.dataset.dlg);
+            // A pop-up inside a hidden tab (the banner's pencil opens one from the Profile tab) can't draw there: it moves to the page first
+            if (target && target.showModal && target.closest(".pane") && !target.closest(".pane").offsetParent) document.body.appendChild(target);
             if (target && target.showModal) target.showModal();
             return;
         }
@@ -1236,7 +1282,7 @@
         var own = find(choice) || find(bg.dataset.default || "");
         if (scenery === "player") return choices[0] || null;   // A profile: the one its player picked
         if (scenery !== "map") return own;
-        var onScreen = document.querySelector(".info-banner[data-map]");
+        var onScreen = document.querySelector(".info-banner[data-map], .sv-banner[data-map]");
         var map = ((onScreen && onScreen.dataset.map) || "").toLowerCase();
         for (var i = 0; map && i < choices.length; i++) if ((choices[i].map || "").toLowerCase() === map) return choices[i];
         return own;
@@ -1249,11 +1295,13 @@
         if (shown !== undefined && (next && next.id) === (shown && shown.id)) { syncVideo(); return; }
         shown = next;
 
-        bg.classList.toggle("has-scenes", !!next);
+        bg.classList.toggle("has-scenes", !!next && kind !== "room");
+        if (kind === "room") document.documentElement.setAttribute("data-room", next.map);   // A drawn room: site.css lights it
+        else document.documentElement.removeAttribute("data-room");
         still.hidden = kind !== "still";
         video.hidden = kind !== "video";
         if (kind === "still") still.style.backgroundImage = 'url("' + next.url + '")';
-        if (scenery !== "player") save("gmm.bg.shown." + scenery, kind === "still" ? next.url : "");   // appearance.js preloads it on the next page like this
+        if (scenery !== "player") save("gmm.bg.shown." + scenery, kind === "still" ? next.url : kind === "room" ? "room:" + next.map : "");   // appearance.js preloads it on the next page like this
         if (kind === "video") {
             video.src = next.url;
         } else {
@@ -1315,7 +1363,7 @@
         options.textContent = "";
         options.appendChild(option("", t("Default")));
         choices.forEach(function (c) {
-            options.appendChild(option(c.id, c.name, c.kind === "video" ? "video" : c.scene ? "" : "yours"));
+            options.appendChild(option(c.id, c.name, c.kind === "video" ? "video" : c.scene || c.kind === "room" ? "" : "yours"));
         });
     }
 
@@ -1738,6 +1786,8 @@
             chip.addEventListener("click", function () {
                 var box = document.querySelector("input[name='map']");
                 if (box) { box.value = chip.dataset.fillMap; box.focus(); }
+                var file = box && box.form ? box.form.querySelector("input[type='file']") : null;
+                if (file) file.click();   // An empty tile: straight on to picking its picture
             });
         });
     })();
@@ -1830,6 +1880,45 @@
         pick.querySelector("summary").focus();
     });
 
+    // A list too wide for its box: hide its ph-N columns (the ones phones hide), right to left, until it fits, and show Details
+    // (its pop-up has the rest), as on phones. Scrolling sideways instead slid columns under the pinned row buttons, so a
+    // heading sat over the wrong cells
+    var phoneWidth = window.matchMedia("(max-width: 640px)");
+    function fitTable(table) {
+        var wrap = table.parentElement;
+        (table.dataset.fitHide || "").split(" ").forEach(function (n) { if (n) table.classList.remove("fit-hide-" + n); });
+        table.classList.remove("fit-hid");
+        table.style.removeProperty("--cols");
+        table.dataset.fitHide = "";
+        if (phoneWidth.matches || !wrap.clientWidth) return;   // Phones hide them all already (site.css)
+        // The columns to hide, in turn: the table's own order (appeals, reports), else the phone ones from the right
+        var spare = table.dataset.fitOrder ? table.dataset.fitOrder.split(" ").map(Number)
+            : (table.className.match(/\bph-\d\b/g) || []).map(function (c) { return +c.slice(3); }).sort(function (a, b) { return b - a; });
+        var hidden = [];
+        while (wrap.scrollWidth > wrap.clientWidth + 1 && spare.length) {
+            var n = spare.shift();
+            hidden.push(n);
+            table.classList.add("fit-hide-" + n, "fit-hid");
+            // Wide windows lay a list out as a grid of --cols columns (+ the buttons): count only the ones still shown
+            var shown = Array.prototype.filter.call(table.querySelectorAll("thead th"), function (th) { return getComputedStyle(th).display !== "none"; }).length;
+            table.style.setProperty("--cols", table.classList.contains("with-acts") ? shown - 1 : shown);
+        }
+        table.dataset.fitHide = hidden.join(" ");
+    }
+    var fitWatch = window.ResizeObserver ? new ResizeObserver(function (entries) {
+        entries.forEach(function (entry) { var table = entry.target.querySelector(":scope > table.data.fit-cols"); if (table) fitTable(table); });
+    }) : null;
+    function fitTables() {
+        document.querySelectorAll(".table-wrap > table.data.fit-cols").forEach(function (table) {
+            if (!/\bph-\d\b/.test(table.className) && !table.dataset.fitOrder) return;
+            fitTable(table);
+            if (fitWatch && !table.parentElement.dataset.fitWatched) { table.parentElement.dataset.fitWatched = "1"; fitWatch.observe(table.parentElement); }
+        });
+    }
+    fitTables();
+    document.addEventListener("htmx:afterSettle", fitTables);
+    if (phoneWidth.addEventListener) phoneWidth.addEventListener("change", fitTables);
+
     // List rows' Actions menus: open (just the buttons) when wide, folded when narrow, matching the 900px rule in site.css
     var narrow = window.matchMedia("(max-width: 900px)");
     function foldActions() {
@@ -1889,7 +1978,7 @@
         if (toasts && event.target === toasts) {
             while (toasts.children.length > 4) toasts.removeChild(toasts.firstElementChild);
         }
-        if (document.getElementById("server-body")) showTab(openTab || load(tabKey()) || "");
+        if (document.getElementById("server-body")) showTab(openTab || loadTab() || "");
         // Its first report since the panel started: the sidebar was drawn without this server's sections, so draw the page again
         if (document.getElementById("server-body") && openTab && document.getElementById("staff-side") && !document.querySelector("#staff-side .side-link.on")) location.reload();
         restoreControls();   // After the section is shown again: a hidden control can't take the focus
@@ -1904,8 +1993,8 @@
     function startTab() {
         var wanted = location.hash.slice(1);
         var body = tabBody();
-        if (wanted && body && body.querySelector('.pane[data-pane="' + CSS.escape(wanted) + '"]')) { save(tabKey(), wanted); return wanted; }
-        return load(tabKey()) || "";
+        if (wanted && body && body.querySelector('.pane[data-pane="' + CSS.escape(wanted) + '"]')) { saveTab(wanted); return wanted; }
+        return loadTab() || "";
     }
     document.addEventListener("DOMContentLoaded", function () { showTab(startTab()); });
     // A #section link on the same page (the bell, a note) switches the section without a reload
@@ -1987,6 +2076,23 @@
     });
     document.addEventListener("htmx:afterSettle", actLabels);
     actLabels();
+    // A report or appeal's Answer pop-up: opening it tells other staff you're answering ("… is looking at it"), closing it
+    // without sending lets go. Sending reloads the page, so nothing is let go then
+    (function () {
+        var dialog = document.getElementById("answer-dlg");
+        var opener = document.querySelector("[data-dlg='answer-dlg'][data-claim]");
+        if (!dialog || !opener || !window.htmx) return;
+        var url = opener.dataset.claim, sent = false;
+        var claim = function (on) { window.htmx.ajax("POST", url, { target: "#toasts", swap: "beforeend", values: { claim: on, quiet: true } }); };
+        opener.addEventListener("click", function () { sent = false; claim(true); });
+        dialog.querySelector("form.act-form").addEventListener("htmx:beforeRequest", function () { sent = true; });
+        dialog.addEventListener("close", function () { if (!sent) claim(false); });
+    })();
+    // The player page's Act pop-up closes once what was picked is sent (its toast says how it went)
+    document.body.addEventListener("htmx:afterRequest", function (event) {
+        var form = event.target.closest && event.target.closest("#act-dlg form.act-form");
+        if (form && event.detail.successful && form.closest("dialog").open) form.closest("dialog").close();
+    });
     document.addEventListener("htmx:afterSettle", graphMarks);
     graphMarks();
 
@@ -2014,4 +2120,51 @@
     apply();
     renderOptions();
     dust.start();
+})();
+// Banners (profiles, server pages): a picture much narrower than the banner would show blurry when stretched, so it shows whole
+// and sharp in the middle, over a blurred, darkened copy of itself that fills the rest (as music apps do with small covers)
+(function () {
+    "use strict";
+    function fit(img) {
+        var banner = img.parentElement;
+        if (!img.naturalWidth || img.naturalWidth >= banner.clientWidth * 0.75) return;
+        if (banner.classList.contains("small-pic")) return;
+        var back = img.cloneNode();
+        back.className = "banner-blur";
+        back.alt = "";
+        back.setAttribute("aria-hidden", "true");
+        banner.insertBefore(back, img);
+        banner.classList.add("small-pic");
+    }
+    document.querySelectorAll(".pp-banner > img, .sv-banner > img").forEach(function (img) {
+        if (img.complete) fit(img); else img.addEventListener("load", function () { fit(img); }, { once: true });
+    });
+})();
+
+// ---------- The back link at a page's top (a report, a player, a server): to the page you came from ----------
+// Each page notes its address (with its open section) and name as you leave it, for this browser tab only. The next page's
+// back link then goes there, named after it ("‹ Dev Player" from a player's Appeals & reports), not to its fixed default; a page
+// opened from a bookmark or another site keeps the default.
+(function () {
+    var KEY = "gmm.from";
+    function pageName() {
+        if (document.getElementById("server-body") || document.getElementById("mod-body")) {
+            var lit = document.querySelector("#staff-side .side-link.on span");
+            if (lit) return lit.textContent.trim();
+        }
+        var heading = document.querySelector("main h1");
+        if (heading && heading.textContent.trim()) return heading.textContent.trim();
+        var parts = document.title.split(" · ");
+        return parts.length > 1 ? parts.slice(0, -1).join(" · ") : document.title;
+    }
+    var from = null;
+    try { from = JSON.parse(window.sessionStorage.getItem(KEY) || "null"); } catch (e) { }
+    var back = document.querySelector(".crumbs .crumb-back");
+    if (back && from && from.path && from.name && from.path !== location.pathname && document.referrer && new URL(document.referrer).origin === location.origin) {
+        back.href = from.path + (from.hash || "");
+        back.querySelector("span").textContent = from.name;
+    }
+    window.addEventListener("pagehide", function () {
+        try { window.sessionStorage.setItem(KEY, JSON.stringify({ path: location.pathname, hash: location.hash, name: pageName().slice(0, 40) })); } catch (e) { }
+    });
 })();

@@ -60,7 +60,7 @@ Please drop a ⭐ star in the repository
 The pictures in this README come from the panel's demo servers, so the players and numbers are made up.
 
 ## Requirements
-- [GameModeManager](https://github.com/nickj609/GameModeManager) **2.4.0 or newer** on each game server (2.4.1 for a mode's map picture in Discord posts)
+- [GameModeManager](https://github.com/nickj609/GameModeManager) **2.4.0 or newer** on each game server (2.4.1 for a mode's map picture in Discord posts; 2.5.0 for Skins, Store, VIP and Ranks & missions)
 - A domain for its https address: [Cloudflare](https://www.cloudflare.com/)'s free plan is the easiest, but [any https setup works](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Installation#other-ways-to-host)
 - Somewhere that's always on: Windows (x64), a Raspberry Pi 4 or 5 with a 64-bit OS, or a server or Docker host
 - Optional: [CS2-SimpleAdmin](https://github.com/daffyyyy/CS2-SimpleAdmin) for bans, mutes and warnings, and [MatchZy](https://github.com/shobhit-pathak/MatchZy) for match controls
@@ -76,7 +76,7 @@ For the full steps, see [Installation](https://github.com/nickj609/GameModeManag
 ## Credits
 The panel is built with [ASP.NET Core](https://dotnet.microsoft.com/apps/aspnet) and [htmx](https://htmx.org), with the [Barlow](https://github.com/jpt/barlow) fonts, [Phosphor Icons](https://phosphoricons.com), [flag-icons](https://github.com/lipis/flag-icons) and a [Natural Earth](https://www.naturalearthdata.com) world map. Player countries come from [DB-IP](https://db-ip.com)'s free country database, looked up by GameModeManager on the game server. The full list and licences are in [THIRD-PARTY.md](docs/THIRD-PARTY.md).
 
-Nothing from Counter-Strike 2 ships with the panel. The CS2 backgrounds and map pictures come from your own installed game, through `tools/GameArt`.
+Nothing from Counter-Strike 2 ships with the panel. The CS2 backgrounds and map pictures come from your own installed game, through `tools/GameArt`, which can also fetch your Workshop maps' pictures from Steam.
 
 ## Building
 ```bash

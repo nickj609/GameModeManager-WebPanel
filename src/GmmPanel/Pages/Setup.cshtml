@@ -6,8 +6,8 @@
     string[] steps = { "Setup code", "Sign in", "First server", "Connect", "Make it yours" };
     int at = Model.Step switch { "code" => 0, "signin" => 1, "server" or "token" => 2, "look" => 4, _ => 3 };
 }
-<h2 class="menu-heading">Set up the panel</h2>
-<ol class="steps" aria-label="Steps">
+<h2 class="menu-heading">@T("Set up the panel")</h2>
+<ol class="steps" aria-label="@T("Steps")">
     @for (int i = 0; i < steps.Length; i++)
     {
         @* Only the current step's name shows (the narrow card had all five wrapping); the others are numbered dots, named on hover *@
@@ -23,86 +23,86 @@
 @switch (Model.Step)
 {
     case "code":
-        <p class="note">The panel printed a setup code in its console when it started. On Docker, run <code>docker logs gmmpanel</code>.</p>
+        <p class="note">@Code(T("The panel printed a setup code in its console when it started. On Docker, run {0}."), "docker logs gmmpanel")</p>
         <form method="post" asp-page-handler="Code" class="setup-form">
-            <label>Setup code<input type="text" name="code" required autocomplete="off" spellcheck="false" maxlength="20" placeholder="XXXXX-XXXXX" autofocus></label>
-            <label>Your name<input type="text" name="name" required maxlength="40" placeholder="Shown in the panel and its audit log"></label>
-            <button type="submit" class="primary">Next</button>
+            <label>@T("Setup code")<input type="text" name="code" required autocomplete="off" spellcheck="false" maxlength="20" placeholder="@T("XXXXX-XXXXX")" autofocus></label>
+            <label>@T("Your name")<input type="text" name="name" required maxlength="40" placeholder="@T("Shown in the panel and its audit log")"></label>
+            <button type="submit" class="primary">@T("Next")</button>
         </form>
         break;
 
     case "signin":
-        <p class="note">Sign in with the Steam account that will run the panel. Everyone else gets what their admin flags allow.</p>
+        <p class="note">@T("Sign in with the Steam account that will run the panel. Everyone else gets what their admin flags allow.")</p>
         <form method="post" asp-page-handler="Steam">
-            <button class="primary big" type="submit">Sign in through Steam</button>
+            <button class="primary big" type="submit">@T("Sign in through Steam")</button>
         </form>
         @if (Model.DevSteamId != null)
         {
             <form method="post" asp-page="/SignIn" asp-page-handler="Dev" class="setup-dev">
                 <input type="hidden" name="returnUrl" value="/setup">
                 <input type="hidden" name="steamId" value="@Model.DevSteamId">
-                <button type="submit">Development sign-in as @Model.DevSteamId</button>
+                <button type="submit">@F("Development sign-in as {0}", Model.DevSteamId)</button>
             </form>
         }
         break;
 
     case "server":
-        <p class="note">Each server gets its own token and connects out to the panel, so no ports need opening.</p>
+        <p class="note">@T("Each server gets its own token and connects out to the panel, so no ports need opening.")</p>
         <form method="post" asp-page-handler="Server" class="setup-form">
-            <label>Server name <small>Shown on its tab and card, like Deathmatch #2</small><input type="text" name="name" required maxlength="@GmmPanel.Data.ServerNames.MaxLabel" placeholder="Production" value="@Model.Server"></label>
-            <label>Agent address<input type="text" name="agentUrl" required value="@Model.AgentUrl" spellcheck="false">
-                <small>The tunnel's hostname for agents, with /agent at the end</small></label>
-            <button type="submit" class="primary">New token</button>
+            <label>@T("Server name") <small>@T("Shown on its tab and card, like Deathmatch #2")</small><input type="text" name="name" required maxlength="@GmmPanel.Data.ServerNames.MaxLabel" placeholder="@T("Production")" value="@Model.Server"></label>
+            <label>@T("Agent address")<input type="text" name="agentUrl" required value="@Model.AgentUrl" spellcheck="false">
+                <small>@T("The tunnel's hostname for agents, with /agent at the end")</small></label>
+            <button type="submit" class="primary">@T("New token")</button>
         </form>
-        <p class="note">Already set up? <a href="/">Go to the dashboard</a>. Panel admins and servers are in <a href="/site#admins">Site settings</a>.</p>
+        <p class="note">@T("Already set up?") <a href="/">@T("Go to the dashboard")</a>@T(". Panel admins and servers are in") <a href="/site#admins">@T("Site settings")</a>.</p>
         break;
 
     case "token":
         string panelBlock = GmmPanel.Data.GmmSettings.PanelBlock(Model.AgentUrl ?? "", Model.Server ?? "");
         string secrets = "{\n  \"Token\": \"" + Model.Token + "\"\n}";
-        <p class="note">This token is shown once, as the panel keeps only its hash. Lost it? Make a new one in Site settings, Servers; the old one stops working.</p>
-        <div class="group-title">1. In GameModeManager.json on @Model.Server</div>
-        <p class="note">Replace its <code>Panel</code> block (in <code>addons/counterstrikesharp/configs/plugins/GameModeManager/</code>).</p>
-        <div class="snippet"><pre id="snip-panel">@panelBlock</pre><button type="button" class="small" data-copy="snip-panel">Copy</button></div>
-        <div class="group-title">2. New file panel-secrets.json, next to it</div>
-        <p class="note">Keep it out of git. Behind Cloudflare Access? Also add <code>"AccessClientId"</code> and <code>"AccessClientSecret"</code>.</p>
-        <div class="snippet"><pre id="snip-secrets">@secrets</pre><button type="button" class="small" data-copy="snip-secrets">Copy</button></div>
-        <div class="group-title">3. Restart the server or change the map</div>
-        <a class="button primary" href="/setup?server=@Uri.EscapeDataString(Model.Server ?? "")">Done</a>
+        <p class="note">@T("This token is shown once, as the panel keeps only its hash. Lost it? Make a new one in Site settings, Servers; the old one stops working.")</p>
+        <div class="group-title">@F("1. In GameModeManager.json on {0}", Model.Server)</div>
+        <p class="note">@Code(T("Replace its {0} block (in {1})."), "Panel", "addons/counterstrikesharp/configs/plugins/GameModeManager/")</p>
+        <div class="snippet"><pre id="snip-panel">@panelBlock</pre><button type="button" class="small" data-copy="snip-panel">@T("Copy")</button></div>
+        <div class="group-title">@T("2. New file panel-secrets.json, next to it")</div>
+        <p class="note">@Code(T("Keep it out of git. Behind Cloudflare Access? Also add {0} and {1}."), "\"AccessClientId\"", "\"AccessClientSecret\"")</p>
+        <div class="snippet"><pre id="snip-secrets">@secrets</pre><button type="button" class="small" data-copy="snip-secrets">@T("Copy")</button></div>
+        <div class="group-title">@T("3. Restart the server or change the map")</div>
+        <a class="button primary" href="/setup?server=@Uri.EscapeDataString(Model.Server ?? "")">@T("Done")</a>
         break;
 
     case "wait":
-        <p class="note">It connects within a minute of a map change or restart.</p>
+        <p class="note">@T("It connects within a minute of a map change or restart.")</p>
         <div class="setup-wait" hx-get="/setup?handler=Wait&amp;server=@Uri.EscapeDataString(Model.Server ?? "")" hx-trigger="load, every 3s" hx-swap="innerHTML">
-            <span class="ind warn">Waiting for the server to connect</span>
+            <span class="ind warn">@T("Waiting for the server to connect")</span>
         </div>
-        <p class="note">Not connecting? Check the agent address and the token, then <a href="/setup">start this step again</a>.</p>
+        <p class="note">@T("Not connecting? Check the agent address and the token, then") <a href="/setup">@T("start this step again")</a>.</p>
         break;
 
     case "look":
         var look = Model.Look;
-        <p class="note">Your community's name, logo, colour and background. You can change all of it later in <a href="/site">Site settings</a>.</p>
+        <p class="note">@T("Your community's name, logo, colour and background. You can change all of it later in") <a href="/site">@T("Site settings")</a>.</p>
         <form method="post" action="/site?handler=Site" enctype="multipart/form-data" class="setup-form">
             @Html.AntiForgeryToken()
-            <label>Community name<input type="text" name="name" maxlength="40" value="@look.Name" placeholder="Example.gg"></label>
-            <label>Logo picture <small>PNG, JPEG or WebP, up to 512 KB</small><input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label>
-            <label>Colour<input type="color" name="accent" value="@(look.Accent.Length > 0 ? look.Accent : "#d4801a")"></label>
-            <label>Language <small>for everyone who hasn't picked one; each can change it in the footer</small><select name="language">
-                <option value="" selected="@(look.Language.Length == 0)">Auto</option>
+            <label>@T("Community name")<input type="text" name="name" maxlength="40" value="@look.Name" placeholder="Example.gg"></label>
+            <label>@T("Logo picture") <small>@T("PNG, JPEG or WebP, up to 512 KB")</small><input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label>
+            <label>@T("Colour")<input type="color" name="accent" value="@(look.Accent.Length > 0 ? look.Accent : "#d4801a")"></label>
+            <label>@T("Language") <small>@T("for everyone who hasn't picked one; each can change it in the footer")</small><select name="language">
+                <option value="" selected="@(look.Language.Length == 0)">@T("Auto")</option>
                 @foreach (var (code, langName) in Lang.Languages) { <option value="@code" selected="@(look.Language == code)">@langName</option> }
             </select></label>
             @foreach (var (field, value) in new[] { ("sub", look.Sub), ("footer", look.Footer), ("warn", look.Warn), ("bars", look.Bars), ("barslight", look.BarsLight), ("surface", look.SurfaceColour), ("page", look.Page), ("theme", look.Theme), ("barsOpacity", look.BarsOpacity.ToString()), ("pageOpacity", look.PageOpacity.ToString()), ("font", look.Font), ("logoHeight", look.LogoSize.ToString()), ("pattern", look.Pattern), ("patternStrength", look.PatternStrength.ToString()), ("radius", look.Radius.ToString()), ("background", look.Background), ("dim", look.Dim.ToString()), ("motion", look.Motion ? "true" : ""), ("serverMaps", look.ServerMaps ? "true" : "") })
             {
                 <input type="hidden" name="@field" value="@value">
             }
-            <button type="submit" class="primary">Save</button>
+            <button type="submit" class="primary">@T("Save")</button>
         </form>
         <form method="post" action="/site?handler=Upload" enctype="multipart/form-data" class="setup-form">
             @Html.AntiForgeryToken()
             <input type="hidden" name="kind" value="background">
-            <label>Background <small>A picture or a short WebM / MP4 video of your own, up to 25 MB</small><input type="file" name="file" required accept="image/png,image/jpeg,image/webp,video/webm,video/mp4"></label>
-            <button type="submit">Upload</button>
+            <label>@T("Background") <small>@T("A picture or a short WebM / MP4 video of your own, up to 25 MB")</small><input type="file" name="file" required accept="image/png,image/jpeg,image/webp,video/webm,video/mp4"></label>
+            <button type="submit">@T("Upload")</button>
         </form>
-        <p class="note"><a href="/">Skip: go to the dashboard</a></p>
+        <p class="note"><a href="/">@T("Skip: go to the dashboard")</a></p>
         break;
 }
