@@ -4,8 +4,8 @@
 @inject GmmPanel.Data.MapPictures MapPics
 @inject GmmPanel.Data.History PlayHistory
 @{
-    // The background they picked on My profile, else the site's
-    ViewData["Scenery"] = Model.Background != null ? "player" : "pick";
+    // The background they picked on My profile, else the site's for every visitor (not each visitor's own pick)
+    ViewData["Scenery"] = Model.Background != null ? "player" : "site";
     ViewData["PlayerBackground"] = Model.Background;
     ViewData["Title"] = Model.Hidden ? T("Private profile") : Model.Name;
     // The link preview: their play time, with their Steam picture

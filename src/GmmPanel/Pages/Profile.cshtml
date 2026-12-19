@@ -9,7 +9,7 @@
     // as that page does, so the panel is framed the same and changing it shows here at once
     if (Model.FeatureOn("profiles"))
     {
-        ViewData["Scenery"] = Model.Background != null ? "player" : "pick";
+        ViewData["Scenery"] = Model.Background != null ? "player" : "site";
         ViewData["PlayerBackground"] = Model.Background;
     }
     var top = Model.Servers.Select(s => s.Access).FirstOrDefault();

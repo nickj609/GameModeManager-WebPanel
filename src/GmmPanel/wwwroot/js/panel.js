@@ -1274,6 +1274,7 @@
     function resolve() {
         var own = find(choice) || find(bg.dataset.default || "");
         if (scenery === "player") return choices[0] || null;   // A profile: the one its player picked
+        if (scenery === "site") return find(bg.dataset.default || "");   // A profile without one: the site's, the same for every visitor
         if (scenery !== "map") return own;
         var onScreen = document.querySelector(".info-banner[data-map], .sv-banner[data-map]");
         var map = ((onScreen && onScreen.dataset.map) || "").toLowerCase();

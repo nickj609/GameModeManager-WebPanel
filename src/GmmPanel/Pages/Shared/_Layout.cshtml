@@ -21,7 +21,7 @@
     string path = Context.Request.Path.Value ?? "/";
     string title = ViewData["Title"] as string ?? "Servers";
     bool narrow = ViewData["Narrow"] as bool? == true;
-    // The background, for pages that ask for one: "map" (the server's map), "pick" (the viewer's own, else the site's) or "player" (the one a player picked for their profile). Others are plain
+    // The background, for pages that ask for one: "map" (the server's map), "pick" (the viewer's own, else the site's), "site" (the site's, whatever the viewer picked: a profile without its own) or "player" (the one a player picked for their profile). Others are plain
     string? scenery = ViewData["Scenery"] as string ?? (narrow ? "pick" : null);   // A small card (sign in, setup, report) has the site's
     // Changes with every build, so browsers fetch the new stylesheet and script after an update
     string Build = typeof(Program).Assembly.ManifestModule.ModuleVersionId.ToString("N")[..8];
