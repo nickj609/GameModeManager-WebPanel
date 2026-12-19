@@ -95,7 +95,7 @@ public sealed class Ranks
         return missions;
     }
 
-    // A player's K4 stats (GameModeManager 2.5.0 or newer, while K4's stats module is on), with the rates worked out here.
+    // A player's K4 stats (GameModeManager 2.6.0 or newer, while K4's stats module is on), with the rates worked out here.
     // Rates are null when there's too little to go on
     public sealed record Stats(long Kills, long Deaths, long Assists, long Headshots, long Mvps, long RoundsWon, long RoundsLost, long Played)
     {

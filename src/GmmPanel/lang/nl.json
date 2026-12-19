@@ -1277,7 +1277,7 @@
   "Shared an IP with a banned account.": "Deelde een IP met een verbannen account.",
   "Shared an IP with {0} banned accounts.": "Deelde een IP met {0} verbannen accounts.",
   "Players with no ban who used a banned player's IP after the ban, in the last 30 days. A shared home or LAN looks the same.": "Spelers zonder ban die na de ban het IP van een verbannen speler gebruikten, in de laatste 30 dagen. Een gedeeld huis of LAN ziet er hetzelfde uit.",
-  "Possible alts need GameModeManager 2.5.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Mogelijke alts hebben GameModeManager 2.5.0 of nieuwer nodig, en CS2-SimpleAdmin met CheckMultiAccountsByIp aan.",
+  "Possible alts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Mogelijke alts hebben GameModeManager 2.6.0 of nieuwer nodig, en CS2-SimpleAdmin met CheckMultiAccountsByIp aan.",
   "Sign-ins": "Aanmeldingen",
   "{0} on {1}": "{0} op {1}",
   "Unknown device": "Onbekend apparaat",
