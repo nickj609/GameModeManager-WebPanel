@@ -1446,10 +1446,10 @@
             last = now;
             var w = window.innerWidth, h = window.innerHeight;
             context.clearRect(0, 0, w, h);
-            // Warm on a dark scene. In the light theme's room the dark ink, faint and a little larger: white specks vanish on
-            // a light grey page
+            // Warm on a dark scene. In the light theme's grey room pure white at full strength, a little larger: dust catching
+            // the light, as on dark
             var day = document.documentElement.getAttribute("data-theme") === "light" && !(bg && bg.classList.contains("has-scenes"));
-            var colour = day ? "rgba(36, 42, 56, " : "rgba(255, 214, 160, ";
+            var colour = day ? "rgba(255, 255, 255, " : "rgba(255, 214, 160, ";
             for (var i = 0; i < motes.length; i++) {
                 var m = motes[i];
                 m.t += dt * 0.6;
@@ -1458,7 +1458,7 @@
                 if (m.x > w + 10) m.x = -10;
                 if (m.y < -10) m.y = h + 10;
                 if (m.y > h + 10) m.y = -10;
-                var alpha = (day ? 0.08 + m.a * 0.55 : m.a) * (0.75 + Math.sin(m.t * 1.7) * 0.25), r = day ? m.r * 1.2 : m.r;
+                var alpha = day ? 1 : m.a * (0.75 + Math.sin(m.t * 1.7) * 0.25), r = day ? m.r * 1.2 : m.r;
                 context.beginPath();
                 context.fillStyle = colour + alpha.toFixed(3) + ")";
                 context.arc(m.x, m.y, r, 0, Math.PI * 2);
