@@ -3690,5 +3690,5 @@ a.admin-name:hover { text-decoration: underline; }
 /* Light: a picture banner keeps its colours to the bottom edge and gets a short dark shade there, as in dark, instead of fading
    into the white panel (which reads as fog). Last here so it wins over the fades above, phones included */
 :root[data-theme="light"] :is(.pp-banner, .sv-banner):has(> img) { -webkit-mask-image: none; mask-image: none; }
-:root[data-theme="light"] .pp-banner:has(> img)::after { content: ""; background: linear-gradient(to bottom, rgb(0 0 0 / 0) 62%, rgb(0 0 0 / 0.03) 70%, rgb(0 0 0 / 0.1) 78%, rgb(0 0 0 / 0.2) 86%, rgb(0 0 0 / 0.3) 94%, rgb(0 0 0 / 0.34)); }
-:root[data-theme="light"] .sv-banner:has(> img)::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.3) 0%, rgb(0 0 0 / 0.135) 14%, rgb(0 0 0 / 0.02) 28%, rgb(0 0 0 / 0) 62%, rgb(0 0 0 / 0.03) 70%, rgb(0 0 0 / 0.1) 78%, rgb(0 0 0 / 0.2) 86%, rgb(0 0 0 / 0.3) 94%, rgb(0 0 0 / 0.34)); }
+:root[data-theme="light"] .pp-banner:has(> img)::after { content: ""; background: linear-gradient(to bottom, rgb(0 0 0 / 0) 40%, rgb(0 0 0 / 0.06) 50%, rgb(0 0 0 / 0.18) 60%, rgb(0 0 0 / 0.34) 70%, rgb(0 0 0 / 0.5) 80%, rgb(0 0 0 / 0.62) 90%, rgb(0 0 0 / 0.68)); }
+:root[data-theme="light"] .sv-banner:has(> img)::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.3) 0%, rgb(0 0 0 / 0.135) 14%, rgb(0 0 0 / 0.02) 28%, rgb(0 0 0 / 0) 40%, rgb(0 0 0 / 0.06) 50%, rgb(0 0 0 / 0.18) 60%, rgb(0 0 0 / 0.34) 70%, rgb(0 0 0 / 0.5) 80%, rgb(0 0 0 / 0.62) 90%, rgb(0 0 0 / 0.68)); }
