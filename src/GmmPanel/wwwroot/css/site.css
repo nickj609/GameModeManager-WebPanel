@@ -201,7 +201,7 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 	/* The dark room exactly, its black tones swapped for the light palette's cool grey: the same glows in the same places,
 	   the base a mid-light grey a few clear steps below the panel (so the panel lifts off it, as on dark), the edges and corners
 	   a deeper cool grey instead of black */
-	--bg-base: color-mix(in srgb, var(--accent) 10%, #d3d7df);
+	--bg-base: color-mix(in srgb, var(--accent) 14%, #d3d7df);   /* Dark's tint (14% accent) on the theme's own cool grey */
 	--bg-glow: color-mix(in srgb, var(--accent) 50%, transparent);
 	--bg-glow2: color-mix(in srgb, var(--accent) 22%, transparent);
 	--bg-corner: rgb(150 158 172 / 0.7);
@@ -2552,7 +2552,7 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .scene-pic.dust { --bg-glow: color-mix(in srgb, var(--accent) 50%, transparent); --bg-base: color-mix(in srgb, var(--accent) 14%, #17140f); background: radial-gradient(circle at 70% 20%, var(--bg-glow), transparent 65%), var(--bg-base); }
 .scene-pic.dust.room-smoke { --bg-glow: rgb(225 230 240 / 0.42); --bg-base: #1e1f23; }
 .scene-pic.dust.room-plain { --bg-glow: transparent; --bg-base: #121315; }
-:root[data-theme="light"] .scene-pic.dust { --bg-base: color-mix(in srgb, var(--accent) 10%, #d3d7df); }
+:root[data-theme="light"] .scene-pic.dust { --bg-base: color-mix(in srgb, var(--accent) 14%, #d3d7df); }
 :root[data-theme="light"] .scene-pic.dust.room-smoke { --bg-glow: rgb(255 255 255 / 0.7); --bg-base: #c2c6ce; }
 :root[data-theme="light"] .scene-pic.dust.room-plain { --bg-base: #d9dce2; }
 @media (max-width: 480px) { .scene-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; } }
