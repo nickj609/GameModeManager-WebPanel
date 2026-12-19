@@ -18,8 +18,7 @@
 	--on-accent: #ffffff;       /* Text on the accent: white, or its own darkest shade on a pale one */
 	--accent-hover: #ae6915;
 	--accent-text: #e2a963;     /* Lighter, for small labels and links on dark */
-	--icon: #d98f35;            /* The admin menu's row icons */
-	--icon-link: color-mix(in srgb, var(--icon), var(--accent-text));   /* Link icons (Steam, Leetify, copy, the footer's): halfway between the menu icons and accent text */
+	--icon: #dd9c4c;            /* Every icon: halfway between the quieter accent shade and accent text (SiteTheme makes it from the accent) */
 	--focus: #d4801a;           /* The keyboard's outline */
 	--dim: 0.05;                /* How dark the backdrop is: 0 the scene as it is, 1 darkest (Site settings) */
 	--page-panel: var(--page-solid);   /* The panel over a background: the same, unless the site gives it its own (Panel) */
@@ -130,7 +129,7 @@
 	--team-t: #9a6b0f;
 	--caution: #b7791f;   /* Darker amber, readable on white */
 	--accent-text: #895311;     /* Darker, for small labels and links on light */
-	--icon: #ae6915;
+	--icon: #995c13;
 	--focus: #bb7117;
 	--on-accent: #2a1a05;       /* Dark, like the other buttons' text on light */
 	--accent-hover: #dc9743;
@@ -294,7 +293,7 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 :root { --brand-discord: #7b84f6; }
 :root[data-theme="light"] { --brand-discord: #5865f2; }
 /* Community links: the accent colour, unless the owner gave a link its own (theme.css, .link-N) */
-.foot-icon, .drawer-links .head-link { color: var(--icon-link); }
+.foot-icon, .drawer-links .head-link { color: var(--icon); }
 
 /* Plain reading pages (Privacy) */
 .prose { line-height: 1.6; color: var(--text); }   /* The full width of the panel, like every other page */
@@ -620,7 +619,7 @@ td.time { color: var(--muted); white-space: nowrap; }
 .console { border: 1px solid rgb(255 255 255 / 0.1); }
 .con-head { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px 14px; background: rgb(255 255 255 / 0.03); border-bottom: 1px solid var(--line); }
 .con-title { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--title); }
-.con-title .ic { width: 16px; height: 16px; color: var(--accent-text); }
+.con-title .ic { width: 16px; height: 16px; color: var(--icon); }
 .con-server { font-size: 13px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .con-tools { margin-left: auto; display: flex; gap: 4px; flex: none; }
 .con-tool { width: 28px; height: 28px; min-height: 0; padding: 0; justify-content: center; background: none !important; box-shadow: none !important; color: var(--muted); }
@@ -688,7 +687,7 @@ button.primary.yes-solid:hover { background: #28903e; }
 .dlg-facts { display: grid; grid-template-columns: auto 1fr; gap: 8px 20px; margin: 0; padding: 16px 20px; font-size: 15px; }
 .dlg-facts > div { display: contents; }
 .dlg-facts dt { display: flex; align-items: center; gap: 8px; color: var(--muted); }
-.dlg-facts .ic { width: 16px; height: 16px; color: var(--accent-text); }
+.dlg-facts .ic { width: 16px; height: 16px; color: var(--icon); }
 .dlg-facts dd { margin: 0; color: var(--title); font-weight: 600; overflow-wrap: anywhere; }
 .dlg-text:not(:empty) + .dlg-facts { padding-top: 0; }
 .dlg-picture { display: grid; grid-template: 100% / 100%; place-items: center; height: 144px; overflow: hidden; color: var(--title); background: var(--tier-card); border-bottom: 1px solid var(--line); }
@@ -1714,7 +1713,7 @@ body.widget-body { margin: 0; padding: 0; background: transparent; min-height: 0
 
 .c-card.cta { position: relative; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, transparent), var(--row) 70%); }
 .c-card.cta:hover { border-color: var(--accent); }
-.c-card.cta > .ic { position: absolute; top: 12px; right: 14px; width: 26px; height: 26px; color: var(--icon-link); }
+.c-card.cta > .ic { position: absolute; top: 12px; right: 14px; width: 26px; height: 26px; color: var(--icon); }
 
 /* The dashboard's numbers: plain text (no bubble), the parts split by thin bars */
 .stats-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 0; margin: 0 0 16px; color: var(--soft); font-size: 14px; }
@@ -2027,7 +2026,7 @@ img.face { border-radius: 50%; }
 
 /* The Discord card on the dashboard: Discord's own colour, not the accent */
 /* The Discord card is in the site's accent like the sign-in card; only its logo keeps Discord's colour */
-.c-card.cta.discord > .ic { color: var(--icon-link); }   /* The link icons' colour, as everywhere: Discord's blue clashed with the card */
+.c-card.cta.discord > .ic { color: var(--icon); }   /* The link icons' colour, as everywhere: Discord's blue clashed with the card */
 /* A private profile: one quiet tag under the name */
 .role-tag.hidden-tag { gap: 5px; }
 .role-tag.hidden-tag .ic { width: 11px; height: 11px; }
@@ -2989,7 +2988,7 @@ img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
 .details-go .copy-id:hover { background: none !important; }   /* Hover changes the icon's colour only: no box around it */
 /* Copy, Steam, Leetify and the admin view: a muted accent (part accent, part grey) that turns full on hover, as on the player pages. The footer's
    icons are plain grey that brightens on hover */
-.details-go .copy-id { color: var(--icon-link); }   /* Link icons: one colour everywhere (footer, profiles, pop-ups) */
+.details-go .copy-id { color: var(--icon); }   /* Link icons: one colour everywhere (footer, profiles, pop-ups) */
 .details-go .copy-id:hover { color: var(--accent-text); }
 .details-acts[hidden] { display: none; }
 .details-acts form { margin: 0; }
@@ -3205,7 +3204,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .profile-links .copy-id { position: relative; }
 .profile-links .only-you-lock { position: absolute; right: 0; bottom: 2px; width: 10px !important; height: 10px !important; margin: 0; }   /* Your own public profile: Discord only you see */   /* Under the SteamID, the first icon's glyph lined up with its digits */
 .profile-links .copy-id { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: 0; border-radius: 4px; }
-.profile-links .copy-id { color: var(--icon-link); }   /* The same as every other icon (the sidebar's); brighter on hover */
+.profile-links .copy-id { color: var(--icon); }   /* The same as every other icon (the sidebar's); brighter on hover */
 .profile-links .copy-id:hover { color: var(--accent-text); }
 .profile-links .copy-id .ic { width: 18px; height: 18px; }
 .profile-links ~ .profile-facts:last-child { margin-bottom: -2px; }   /* A player's page: the facts close the header now, as far above the divider as Act is below it */
@@ -3317,7 +3316,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .pp-seen { color: var(--muted); font-size: 14px; }
 .pp-who .ind { font-size: 14px; }
 .pp-links { grid-area: links; display: flex; gap: 8px; padding-bottom: 12px; }
-.pp .pp-links .copy-id { display: grid; place-items: center; width: 36px; height: 36px; border-radius: calc(var(--radius) * 1.25); margin: 0; background: var(--row) !important; color: var(--icon-link); }
+.pp .pp-links .copy-id { display: grid; place-items: center; width: 36px; height: 36px; border-radius: calc(var(--radius) * 1.25); margin: 0; background: var(--row) !important; color: var(--icon); }
 .pp .pp-links .copy-id:hover { background: var(--row-on) !important; color: var(--accent-text); }
 .pp-links .copy-id .ic { width: 18px; height: 18px; }
 .pp { display: grid; grid-template-columns: 360px minmax(0, 1fr); grid-template-areas: "banner banner" "top top" "stats stats" "side main"; column-gap: 24px; align-items: start; }
@@ -3724,7 +3723,7 @@ a.admin-name:hover { text-decoration: underline; }
    arrows. Grey, lit on hover, the chevron in the accent and nudging back */
 .crumbs:not(#_) { display: flex; margin: 0 0 12px -6px; font-size: 13px; }
 .crumb-back { display: inline-flex; align-items: center; gap: 4px; padding: 3.5px 8px 4.5px 6px; border-radius: var(--radius); color: var(--muted); font-weight: 600; text-decoration: none; transition: color .15s, background-color .15s; }   /* 6px on the left: the chevron has 4px of its own space, less the 2px it moves on hover, so the hovered box is even all round; half a pixel higher, as the font's capitals sit 1px low in their line */
-.crumb-back .ic { width: 14px; height: 14px; color: var(--accent-text); transition: transform .15s; }
+.crumb-back .ic { width: 14px; height: 14px; color: var(--icon); transition: transform .15s; }
 .crumb-back:hover { color: var(--title); background: var(--row); text-decoration: none; }   /* The box shows it's a link: no underline under the text */
 .crumb-back:hover .ic { transform: translateX(-2px); }
 /* Over a server's banner: white on a soft shadow, a dark hover */
@@ -3749,7 +3748,7 @@ a.admin-name:hover { text-decoration: underline; }
 :root[data-theme="light"] .sv-banner.plain::after { background: none !important; }
 :root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner.plain) { color: var(--muted); text-shadow: none; }
 :root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner.plain) .crumb-back:not(#_) { color: var(--muted); }
-:root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner.plain) .crumb-back:not(#_) .ic { color: var(--accent-text); }
+:root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner.plain) .crumb-back:not(#_) .ic { color: var(--icon); }
 :root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner.plain) .crumb-back:not(#_):hover { color: var(--title); background: var(--row); }
 /* The default banner carries the site's panel pattern (Site settings; none draws nothing), since profiles have none below it */
 .pp-banner:not(:has(> img)), .scene-pic.banner-default { background: var(--pattern, ) var(--pp-plain); }
@@ -3786,7 +3785,7 @@ a.admin-name:hover { text-decoration: underline; }
 	:root[data-theme="light"] .sv:has(> .sv-banner > img) > .sv-hero :is(a, button).button.sv-icon:not(#_):hover { background: color-mix(in srgb, var(--page-panel) 78%, rgb(16 24 40)); }
 	:root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner > img):not(#_) { color: var(--muted); text-shadow: none; }
 	:root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner > img) .crumb-back:not(#_) { color: var(--muted); }
-	:root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner > img) .crumb-back:not(#_) .ic { color: var(--accent-text); }
+	:root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner > img) .crumb-back:not(#_) .ic { color: var(--icon); }
 	:root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner > img) .crumb-back:not(#_):hover { color: var(--title); background: var(--row); }
 }
 
