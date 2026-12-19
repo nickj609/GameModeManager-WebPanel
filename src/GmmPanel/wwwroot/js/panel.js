@@ -1128,12 +1128,6 @@
         show();
     })();
 
-    // Banners with a picture: the picture as a CSS variable too, for light mode's blurred copy along the bottom (site.css)
-    document.querySelectorAll(".pp-banner > img, .sv-banner > img").forEach(function (img) {
-        var url = img.currentSrc || img.src;
-        if (url) img.parentNode.style.setProperty("--banner-pic", 'url("' + url.replace(/"/g, "%22") + '")');
-    });
-
     // ---------- Header: "scrolled" on the page once it's off the top, so light mode's header can lift off what slides under it ----------
 
     (function () {
