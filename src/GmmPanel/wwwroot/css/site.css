@@ -3682,12 +3682,10 @@ a.admin-name:hover { text-decoration: underline; }
 .frame-body > .crumbs:has(+ .sv) .crumb-back .ic { color: #fff; }
 .frame-body > .crumbs:has(+ .sv) .crumb-back:hover { background: rgb(0 0 0 / 0.35); }
 /* Profile banners drawn by the page: with no picture, the plain accent gradient (the page behind is neutral, so it stands
-   apart); a picked pattern adds fine lines, a grid, dots or contours over it. The picker's swatches match */
-/* The banner's own colour: the accent at full strength and lifted toward white at the top right, falling to the panel. Brighter
-   and more saturated than the backdrop's accent glow (50% of the accent over a dark room), so it reads as its own block over it */
-:root { --pp-ink: rgb(255 255 255 / 0.07); --pp-fill: radial-gradient(circle at 75% 0%, color-mix(in srgb, var(--accent) 85%, #fff), transparent 65%), linear-gradient(135deg, color-mix(in srgb, var(--accent) 70%, var(--page-panel)), color-mix(in srgb, var(--accent) 20%, var(--page-panel)) 70%, var(--page-panel)); }
+   apart); a picked pattern adds fine lines, a grid, dots or contours over the same gradient. The picker's swatches match */
+:root { --pp-ink: rgb(255 255 255 / 0.07); }
 /* The default banner (no picture, no pattern): the server pages' banner exactly, a diagonal from the accent mixed into the panel down
-   to the panel, darker at the top, so a profile and a server look alike; the patterns keep the brighter accent fill */
+   to the panel, darker at the top, so a profile and a server look alike; the patterns draw over the same gradient */
 :root { --pp-plain: linear-gradient(to bottom, rgb(0 0 0 / 0.32) 0%, rgb(0 0 0 / 0.24) 10%, rgb(0 0 0 / 0.15) 20%, rgb(0 0 0 / 0.07) 30%, rgb(0 0 0 / 0.02) 40%, transparent 50%), linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel)); }
 :root[data-theme="light"] { --pp-plain: linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel)); }
 /* A server banner with no map picture: the same softer shade (eased, so there's no edge where it ends), none in light, where
@@ -3700,7 +3698,7 @@ a.admin-name:hover { text-decoration: underline; }
 :root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner.plain) .crumb-back:not(#_):hover { color: var(--title); background: var(--row); }
 :root[data-theme="light"] { --pp-ink: rgb(0 0 0 / 0.07); }
 .pp-banner:not(:has(> img)), .scene-pic.banner-default { background: var(--pp-plain); }
-.pp-banner.pattern-lines:not(:has(> img)), .scene-pic.banner-default.pattern-lines { background: repeating-linear-gradient(135deg, var(--pp-ink) 0 1px, transparent 1px 12px), var(--pp-fill); }
-.pp-banner.pattern-grid:not(:has(> img)), .scene-pic.banner-default.pattern-grid { background: linear-gradient(var(--pp-ink) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--pp-ink) 1px, transparent 1px) 0 0 / 24px 24px, var(--pp-fill); }
-.pp-banner.pattern-dots:not(:has(> img)), .scene-pic.banner-default.pattern-dots { background: radial-gradient(circle, var(--pp-ink) 1.5px, transparent 2px) 0 0 / 16px 16px, var(--pp-fill); }
-.pp-banner.pattern-contours:not(:has(> img)), .scene-pic.banner-default.pattern-contours { background: repeating-radial-gradient(circle at 70% 130%, transparent 0 14px, var(--pp-ink) 14px 15px), var(--pp-fill); }
+.pp-banner.pattern-lines:not(:has(> img)), .scene-pic.banner-default.pattern-lines { background: repeating-linear-gradient(135deg, var(--pp-ink) 0 1px, transparent 1px 12px), var(--pp-plain); }
+.pp-banner.pattern-grid:not(:has(> img)), .scene-pic.banner-default.pattern-grid { background: linear-gradient(var(--pp-ink) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--pp-ink) 1px, transparent 1px) 0 0 / 24px 24px, var(--pp-plain); }
+.pp-banner.pattern-dots:not(:has(> img)), .scene-pic.banner-default.pattern-dots { background: radial-gradient(circle, var(--pp-ink) 1.5px, transparent 2px) 0 0 / 16px 16px, var(--pp-plain); }
+.pp-banner.pattern-contours:not(:has(> img)), .scene-pic.banner-default.pattern-contours { background: repeating-radial-gradient(circle at 70% 130%, transparent 0 14px, var(--pp-ink) 14px 15px), var(--pp-plain); }
