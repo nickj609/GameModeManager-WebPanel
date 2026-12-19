@@ -213,7 +213,7 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 /* Drawn rooms (Backgrounds.Rooms): the same room in other light */
 :root[data-room="smoke"] .bg:not(.has-scenes) { --bg-glow: rgb(225 230 240 / 0.42); --bg-glow2: rgb(200 205 215 / 0.24); --bg-base: #1e1f23; }
 :root[data-room="plain"] .bg:not(.has-scenes) { --bg-glow: transparent; --bg-glow2: transparent; --bg-base: #121315; }
-:root[data-theme="light"][data-room="smoke"] .bg:not(.has-scenes) { --bg-glow: rgb(255 255 255 / 0.85); --bg-glow2: rgb(255 255 255 / 0.5); --bg-base: #dde0e6; }   /* A step deeper, so its white light shows */
+:root[data-theme="light"][data-room="smoke"] .bg:not(.has-scenes) { --bg-glow: rgb(255 255 255 / 0.85); --bg-glow2: rgb(255 255 255 / 0.5); --bg-base: #e6e9ee; }   /* The same grey as the others, lit white */
 :root[data-theme="light"][data-room="plain"] .bg:not(.has-scenes) { --bg-base: #e6e9ee; }   /* The room with the lights off: no glow, the same corners as the others */
 :root[data-theme="light"] .bg:not(.has-scenes) .bg-shade, :root[data-theme="light"] .bg:not(.has-scenes)::after { opacity: 0; }
 .bg-still {
@@ -2552,7 +2552,7 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .scene-pic.dust.room-smoke { --bg-glow: rgb(225 230 240 / 0.42); --bg-base: #1e1f23; }
 .scene-pic.dust.room-plain { --bg-glow: transparent; --bg-base: #121315; }
 :root[data-theme="light"] .scene-pic.dust { --bg-base: color-mix(in srgb, var(--accent) 5%, #e6e9ee); }
-:root[data-theme="light"] .scene-pic.dust.room-smoke { --bg-glow: rgb(255 255 255 / 0.85); --bg-base: #dde0e6; }
+:root[data-theme="light"] .scene-pic.dust.room-smoke { --bg-glow: rgb(255 255 255 / 0.85); --bg-base: #e6e9ee; }
 :root[data-theme="light"] .scene-pic.dust.room-plain { --bg-base: #e6e9ee; }
 @media (max-width: 480px) { .scene-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; } }
 /* Motion (_LookPicks): a row in the background menu */
