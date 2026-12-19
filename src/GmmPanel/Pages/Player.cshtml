@@ -24,7 +24,7 @@
 <nav class="crumbs" aria-label="@T("Back")"><a class="crumb-back" href="/moderate#seen"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span>@T("Player history")</span></a></nav>
 <div class="me-head player-head">
     <div class="profile-head">
-        @if (Model.Avatar != null) { <img class="avatar huge" src="@Model.Avatar" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
+        @if (Model.Avatar != null) { <img class="avatar huge" src="@SteamProfile.Full(Model.Avatar)" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
         else { <span class="avatar huge letter">@((r?.Name ?? Model.SteamName ?? "?")[..1].ToUpperInvariant())</span> }
         <div class="profile-who">
             <h1>@Format.NameWithFlag(r?.Name ?? Model.SteamName ?? T("Not seen yet"), Model.FeatureOn("countries") ? r?.Country : null)</h1>

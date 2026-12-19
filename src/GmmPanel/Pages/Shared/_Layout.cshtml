@@ -237,7 +237,7 @@
                             var standing = RankData.Ready ? await RankData.OfAsync(me.SteamId) : null;
                             var today = standing is { HasMissions: true } ? await RankData.MissionsAsync(me.SteamId) : null;
                         }
-                        @if (avatar != null) { <img class="avatar big" src="@avatar" alt="" width="56" height="56" referrerpolicy="no-referrer"> }
+                        @if (avatar != null) { <img class="avatar big" src="@SteamProfile.Full(avatar)" alt="" width="56" height="56" referrerpolicy="no-referrer"> }
                         <div>
                             <b>@me.Name</b>
                             <span class="role-tag @access.RoleClass">@T(access.RoleName)</span>

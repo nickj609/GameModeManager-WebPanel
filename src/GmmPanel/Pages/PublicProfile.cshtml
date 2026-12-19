@@ -10,7 +10,7 @@
     ViewData["Title"] = Model.Hidden ? T("Private profile") : Model.Name;
     // The link preview: their play time, with their Steam picture
     if (Model.Shows("playtime") && Model.Record != null) ViewData["Description"] = Format.Hours(Model.Played);
-    if (!Model.Hidden && Model.Avatar != null) ViewData["Image"] = Model.Avatar;
+    if (!Model.Hidden && Model.Avatar != null) ViewData["Image"] = SteamProfile.Full(Model.Avatar);
     var r = Model.Record;
     bool unknown = r == null && Model.Rank == null && Model.Saved.Count == 0;
     bool time = !Model.Hidden && !unknown && Model.Shows("playtime");
@@ -36,7 +36,7 @@
     @* Their banner, else the site's, else the map they play most (when their play time shows), else the gradient *@
     <div class="pp-banner @(Model.BannerPattern != null ? "pattern-" + Model.BannerPattern : null)">@if (Model.Banner != null) { <img src="@Model.Banner.Url" alt=""> } else if (Model.BannerPattern == null && time && MapPics.MainMapFor(PlayHistory, Model.SteamId) is { } mainMap) { <img class="map-banner" src="@mainMap" alt=""> }</div>
     <div class="pp-top">
-        @if (Model.Avatar != null) { <img class="pp-avatar" src="@Model.Avatar" alt="" width="128" height="128" referrerpolicy="no-referrer"> }
+        @if (Model.Avatar != null) { <img class="pp-avatar" src="@SteamProfile.Full(Model.Avatar)" alt="" width="128" height="128" referrerpolicy="no-referrer"> }
         else { <span class="pp-avatar letter">@(Model.Name.Length > 0 ? char.ToUpperInvariant(Model.Name[0]) : '?')</span> }
         <div class="pp-who">
             <h1>@Format.NameWithFlag(Model.Name, Model.FeatureOn("countries") && Model.Shows("country") ? Model.Record?.Country : null)</h1>
