@@ -21,10 +21,10 @@
    settings): what they may do on the servers, their bans, mutes and warnings, and their appeals and reports *@
 @if (Model.FeatureOn("profiles"))
 {
-    <div class="pp-banner me-banner">
+    <div class="pp-banner me-banner @(Model.BannerPattern != null ? "pattern-" + Model.BannerPattern : null)">
         @if (Model.ShownBanner is { } shownBanner) { <img src="@shownBanner.Url" alt=""> }
-        else if (MapPics.MainMapFor(PlayHistory, Model.Admin.SteamId) is { } mainMap) { <img class="map-banner" src="@mainMap" alt=""> }   @* None picked: the map they play most *@
-        @if (Model.BannerChoices.Count > 0) { <button type="button" class="banner-edit" data-dlg="banner-dlg" aria-haspopup="dialog" title="@T("Profile banner")" aria-label="@T("Profile banner")"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button> }
+        else if (Model.BannerPattern == null && MapPics.MainMapFor(PlayHistory, Model.Admin.SteamId) is { } mainMap) { <img class="map-banner" src="@mainMap" alt=""> }   @* None picked: the map they play most *@
+        <button type="button" class="banner-edit" data-dlg="banner-dlg" aria-haspopup="dialog" title="@T("Profile banner")" aria-label="@T("Profile banner")"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
     </div>
 }
 @if (Model.Message != null)
@@ -143,22 +143,26 @@
                         <div class="details-links"><small>@T("Everyone sees it on your public profile.")</small><button type="button" class="small" data-dlg-close>@T("Close")</button></div>
                     </dialog>
                 }
-                @if (Model.FeatureOn("profiles") && Model.BannerChoices is { Count: > 0 } banners)
+                @if (Model.FeatureOn("profiles") && Model.BannerChoices is { } banners)   @* Patterns are always there, pictures when the site has any *@
                 {
                     var bannerPick = Model.Banner;
                     <button type="button" class="look-card wide" id="banner" data-dlg="banner-dlg" aria-haspopup="dialog">
                         <span class="look-thumb">
                             @if (Model.ShownBanner is { } shown) { <img src="@shown.Url" alt=""> }
-                            else { <span class="scene-pic banner-default"></span> }
+                            else { <span class="scene-pic banner-default @(Model.BannerPattern != null ? "pattern-" + Model.BannerPattern : null)"></span> }
                         </span>
-                        <span class="look-text"><small>@T("Profile banner")</small><b>@(bannerPick?.Name ?? T("Default"))</b></span>
+                        <span class="look-text"><small>@T("Profile banner")</small><b>@(bannerPick?.Name ?? (BannerPatterns.All.FirstOrDefault(p => p.Id == Model.BannerPattern).Name is { } patternName ? T(patternName) : T("Default")))</b></span>
                         <span class="button small">@T("Change")</span>
                     </button>
                     <dialog class="dlg ticket-dlg" id="banner-dlg" aria-labelledby="banner-dlg-title">
                         <div class="dlg-head"><span id="banner-dlg-title">@T("Profile banner")</span></div>
                         <form method="post" asp-page-handler="Banner">
                             <div class="scene-grid scroll">
-                                <button type="submit" name="banner" value="" class="scene-pick" aria-pressed="@(bannerPick == null ? "true" : "false")"><span class="scene-pic banner-default"></span><span>@T("Default")</span></button>
+                                <button type="submit" name="banner" value="" class="scene-pick" aria-pressed="@(bannerPick == null && Model.BannerPattern == null ? "true" : "false")"><span class="scene-pic banner-default"></span><span>@T("Default")</span></button>
+                                @foreach (var (patternId, patternLabel) in BannerPatterns.All)
+                                {
+                                    <button type="submit" name="banner" value="@(BannerPatterns.Prefix + patternId)" class="scene-pick" aria-pressed="@(Model.BannerPattern == patternId ? "true" : "false")"><span class="scene-pic banner-default pattern-@patternId"></span><span>@T(patternLabel)</span></button>
+                                }
                                 @foreach (var b in banners)
                                 {
                                     <button type="submit" name="banner" value="@b.Id" class="scene-pick" aria-pressed="@(b.Id == bannerPick?.Id ? "true" : "false")"><img class="scene-pic" src="@b.Url" alt="" loading="lazy"><span>@b.Name</span></button>

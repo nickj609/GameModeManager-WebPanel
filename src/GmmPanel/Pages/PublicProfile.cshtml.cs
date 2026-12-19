@@ -42,6 +42,7 @@ public class PublicProfileModel : PanelPage
     public bool Closed => _prefs.IsHidden(SteamId);
     public string? Discord => Shows("discord") ? _prefs.Discord(SteamId) : null;   // The Discord username they set on My profile, unless they hide it from others (staff see it on theirs)
     public Background? Background { get; private set; }   // Their pick from My profile; null: the dust
+    public string? BannerPattern { get; private set; }   // A pattern they picked, drawn by the page (beats the site's banner)
     public Background? Banner { get; private set; }       // Across the top: their pick, else the site's; null: a gradient in the accent colour
     public bool Own => Viewer?.SteamId == SteamId;
     public (string Server, DateTimeOffset Since)? Online { get; private set; }
@@ -73,7 +74,8 @@ public class PublicProfileModel : PanelPage
             StaffLink = (await AccessAsync(Selection.Get(HttpContext, Viewer, HttpContext.RequestServices.GetRequiredService<PanelStore>())))
                 .Has(PanelPermissions.Need("history"));
         var site = HttpContext.RequestServices.GetRequiredService<PanelStore>().Current.Site;
-        Banner = (Hidden ? null : _backgrounds.Get(_prefs.Banner(SteamId))) ?? _backgrounds.Get(site.Banner);
+        BannerPattern = Hidden ? null : BannerPatterns.Find(_prefs.Banner(SteamId));
+        Banner = BannerPattern != null ? null : (Hidden ? null : _backgrounds.Get(_prefs.Banner(SteamId))) ?? _backgrounds.Get(site.Banner);
         if (Banner is { Kind: not "still" })
             Banner = null;
         if (Hidden)
