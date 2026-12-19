@@ -3611,7 +3611,7 @@ a.admin-name:hover { text-decoration: underline; }
 .me-head.player-head > .act-open .ic { width: 16px; height: 16px; }
 .me-head.player-head > .act-open:not(#_) { order: 1; }
 .me-head.player-head > .player-stats:not(#_) { order: 2; }   /* The counts on their own line under both */
-@media (max-width: 640px) { .me-head.player-head > .profile-head:not(#_) { flex-basis: 100%; } .me-head.player-head > .act-open:not(#_) { margin-left: 0; } }   /* Phones: Act under the icons */
+@media (max-width: 480px) { .me-head.player-head > .profile-head:not(#_) { flex-basis: 100%; } .me-head.player-head > .act-open:not(#_) { flex: 1 1 100%; justify-content: center; margin-left: 0; } }   /* Small phones: Act under the icons, the full width */
 .act-dlg .act-form { display: flex; flex-direction: column; gap: 8px; }
 .act-dlg .act-form .act-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .act-dlg .ticket-section { padding-top: 16px; }
