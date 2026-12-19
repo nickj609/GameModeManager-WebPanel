@@ -25,7 +25,7 @@ public partial class SiteModel
         public int LogoHeight { get; set; } = 31;
         public int Radius { get; set; } = 8;
         public string Pattern { get; set; } = "dots";
-        public int PatternStrength { get; set; } = 4;
+        public int PatternStrength { get; set; } = 6;
         public int Dim { get; set; } = 5;
         public bool Motion { get; set; } = true;
         public bool ServerMaps { get; set; } = true;

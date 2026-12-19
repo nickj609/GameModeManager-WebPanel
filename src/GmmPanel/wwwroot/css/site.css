@@ -198,13 +198,12 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 .bg.has-scenes { background: #0b0a09; }
 /* Light: the dark room above, layer for layer, with its black tones swapped for the light palette's cool grey (below) */
 :root[data-theme="light"] .bg:not(.has-scenes) {
-	/* The dark room exactly, its black tones swapped for the light palette's cool grey: the same glows in the same places,
-	   the base a mid-light grey a few clear steps below the panel (so the panel lifts off it, as on dark), the edges and corners
-	   a deeper cool grey instead of black */
-	--bg-base: color-mix(in srgb, var(--accent) 14%, #d3d7df);   /* Dark's tint (14% accent) on the theme's own cool grey */
-	--bg-glow: color-mix(in srgb, var(--accent) 50%, transparent);
-	--bg-glow2: color-mix(in srgb, var(--accent) 22%, transparent);
-	--bg-corner: rgb(150 158 172 / 0.7);
+	/* The dark room's layers in the light palette: a light cool grey a step below the panel and between it and the header (the
+	   panel lifts off it by its shadow, as cards do on a light page), a faint warm hint of the accent, soft corners */
+	--bg-base: color-mix(in srgb, var(--accent) 5%, #e6e9ee);
+	--bg-glow: color-mix(in srgb, var(--accent) 26%, transparent);
+	--bg-glow2: color-mix(in srgb, var(--accent) 12%, transparent);
+	--bg-corner: rgb(150 158 172 / 0.3);
 	background:
 		radial-gradient(ellipse 50% 45% at 92% 6%, var(--bg-glow) 0%, transparent 75%),
 		radial-gradient(ellipse 85% 80% at 50% 35%, transparent 15%, var(--bg-corner) 85%),
@@ -214,8 +213,8 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 /* Drawn rooms (Backgrounds.Rooms): the same room in other light */
 :root[data-room="smoke"] .bg:not(.has-scenes) { --bg-glow: rgb(225 230 240 / 0.42); --bg-glow2: rgb(200 205 215 / 0.24); --bg-base: #1e1f23; }
 :root[data-room="plain"] .bg:not(.has-scenes) { --bg-glow: transparent; --bg-glow2: transparent; --bg-base: #121315; }
-:root[data-theme="light"][data-room="smoke"] .bg:not(.has-scenes) { --bg-glow: rgb(255 255 255 / 0.7); --bg-glow2: rgb(255 255 255 / 0.4); --bg-base: #c2c6ce; }   /* A deeper grey, so its light shows */
-:root[data-theme="light"][data-room="plain"] .bg:not(.has-scenes) { --bg-base: #d9dce2; }   /* The room with the lights off: no glow, the same corners as the others */
+:root[data-theme="light"][data-room="smoke"] .bg:not(.has-scenes) { --bg-glow: rgb(255 255 255 / 0.85); --bg-glow2: rgb(255 255 255 / 0.5); --bg-base: #e6e9ee; }   /* The same grey as the others, lit white */
+:root[data-theme="light"][data-room="plain"] .bg:not(.has-scenes) { --bg-base: #e6e9ee; }   /* The room with the lights off: no glow, the same corners as the others */
 :root[data-theme="light"] .bg:not(.has-scenes) .bg-shade, :root[data-theme="light"] .bg:not(.has-scenes)::after { opacity: 0; }
 .bg-still {
 	position: absolute;
@@ -1764,7 +1763,7 @@ a.live-name { color: inherit; text-decoration: none; } a.live-name:hover { color
 
 /* VIP perks: a card per tier, a shade lighter than the page, with the site's pattern (SiteTheme.cs) */
 .tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; margin: 16px 0 24px; }
-.tier { display: flex; flex-direction: column; gap: 16px; max-width: 480px; padding: 24px; border: 1px solid var(--field-line); border-radius: var(--radius); background: var(--tier-card); }
+.tier { display: flex; flex-direction: column; gap: 16px; padding: 24px; border: 1px solid var(--field-line); border-radius: var(--radius); background: var(--tier-card); }
 .tier.mine { border-color: var(--accent); }
 .tier { transition: border-color 0.15s; }
 .tier:not(.mine):hover { border-color: rgb(var(--ink) / 0.35); }   /* The one being looked at; yours keeps the accent */
@@ -1893,7 +1892,7 @@ img.face { border-radius: 50%; }
 .me-head + .note { margin-top: 16px; }
 .own-note { margin: 0 0 12px; }   /* Your own profile: the note first, then who you are (between 8, too tight, and 16, too loose) */
 .mission { display: flex; align-items: center; gap: 16px; min-height: 80px; padding: 12px 16px 12px 12px; border-radius: 4px; background: var(--row); }
-.mission.done { opacity: 0.7; }
+.mission.done > :not(.mission-ring) { opacity: 0.7; }   /* Done: the words fade, the ticked ring stays bright, its tick white */
 .mission-icon { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 4px; background: var(--row-on); color: var(--icon); }
 .mission-icon img { width: 40px; height: 32px; object-fit: contain; }
 .mission-icon .ic { width: 28px; height: 28px; }
@@ -2552,9 +2551,9 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .scene-pic.dust { --bg-glow: color-mix(in srgb, var(--accent) 50%, transparent); --bg-base: color-mix(in srgb, var(--accent) 14%, #17140f); background: radial-gradient(circle at 70% 20%, var(--bg-glow), transparent 65%), var(--bg-base); }
 .scene-pic.dust.room-smoke { --bg-glow: rgb(225 230 240 / 0.42); --bg-base: #1e1f23; }
 .scene-pic.dust.room-plain { --bg-glow: transparent; --bg-base: #121315; }
-:root[data-theme="light"] .scene-pic.dust { --bg-base: color-mix(in srgb, var(--accent) 14%, #d3d7df); }
-:root[data-theme="light"] .scene-pic.dust.room-smoke { --bg-glow: rgb(255 255 255 / 0.7); --bg-base: #c2c6ce; }
-:root[data-theme="light"] .scene-pic.dust.room-plain { --bg-base: #d9dce2; }
+:root[data-theme="light"] .scene-pic.dust { --bg-base: color-mix(in srgb, var(--accent) 5%, #e6e9ee); }
+:root[data-theme="light"] .scene-pic.dust.room-smoke { --bg-glow: rgb(255 255 255 / 0.85); --bg-base: #e6e9ee; }
+:root[data-theme="light"] .scene-pic.dust.room-plain { --bg-base: #e6e9ee; }
 @media (max-width: 480px) { .scene-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; } }
 /* Motion (_LookPicks): a row in the background menu */
 .look-motion { display: flex; align-items: center; gap: 12px; min-height: 40px; margin: 4px 0; padding: 0 12px; border-radius: 4px; background: var(--row); color: var(--text); font-size: 15px; font-weight: 600; }
@@ -3376,9 +3375,9 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 @media (max-width: 640px) {
 	.pp { --pp-edge: 16px; --pp-top: 16px; }
 	.pp-banner { height: 136px; }
-	.pp-top { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "pic links" "who who"; gap: 12px; margin-top: -48px; }
+	.pp-top { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "pic links" "who who"; gap: 12px; margin-top: -40px; }
 	.pp-avatar { width: 88px; height: 88px; border-radius: calc(var(--radius) * 2); }
-	.pp-links { justify-content: flex-end; padding-bottom: 4px; }
+	.pp-links { justify-content: flex-end; padding-bottom: 0; }   /* Level with the picture's foot: 12px under the banner's line */
 	.pp-who { padding: 0; }
 	.pp-who h1 { font-size: 28px; }
 	.pp-side { margin-top: 16px; }
@@ -3390,7 +3389,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .mission-ring { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; }
 .mission-ring .ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: 3.5; }
 .mission-ring .ring circle { stroke: rgb(var(--ink) / 0.1); }
-.mission-ring .ring .fill { stroke: var(--accent-text); stroke-linecap: round; }
+.mission-ring .ring .fill { stroke: var(--accent); stroke-linecap: round; }   /* The accent itself, as the done ring: its text shade is a dark brown on light */
 .mission-ring > span { position: relative; color: var(--text); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .mission-ring.on .ring circle { fill: var(--accent); stroke: var(--accent); }
 .mission-ring .tick { position: relative; width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
@@ -3436,10 +3435,10 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 @media (max-width: 640px) {
 	.sv { --sv-edge: 16px; --sv-top: 16px; }
 	.sv-banner { min-height: 168px; }
-	.sv-hero { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+	.sv-hero { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-bottom: 23px; }   /* 20px over the line: the buttons are heavier than a line of text */
 	.sv-who h1 { font-size: 32px; }
 	.sv-acts .button.primary { flex: 1; justify-content: center; }
-	.sv-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; }
+	.sv-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 16px; }
 	.sv ~ .info-lists > section, .sv ~ .info-graphs > section, .sv ~ .countries { padding: 12px; }
 }
 /* Wide screens: the panel is see-through over the site's background (Panel opacity), so a fade to the solid panel colour never
@@ -3485,7 +3484,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
    and links on one under it, ending level with the picture's bottom; the full width, now the settings are in their tab */
 .me-banner + .me-head { display: block; }
 .me-banner + .me-head > .profile-head { align-items: flex-end; flex-wrap: nowrap; gap: 16px; }
-.me-banner + .me-head .profile-who { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-bottom: 4px; }
+.me-banner + .me-head .profile-who { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-top: 8px; }   /* The name off the banner's line, as far as the icons are from the divider below */
 .me-name, .me-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
 .me-name > h1 { margin: 0; overflow-wrap: anywhere; }
 .me-name > .profile-tags, .me-meta > .profile-links { margin: 0; }
@@ -3668,7 +3667,7 @@ a.admin-name:hover { text-decoration: underline; }
 /* Profile banners drawn by the page: with no picture, the plain accent gradient (the page behind is neutral, so it stands
    apart); a picked pattern adds fine lines, a grid or dots over the same gradient. The picker's swatches match */
 /* Banner patterns: the panel pattern's marks, spacing and strength (--pattern-ink, from Site settings' Pattern strength) */
-:root { --pp-ink: var(--pattern-ink, rgb(var(--ink) / 0.04)); }
+:root { --pp-ink: var(--pattern-ink, rgb(var(--ink) / 0.06)); }
 /* A banner with no picture: neutral, from the theme's own surface. A diagonal from the panel lifted toward the text colour (grey in
    dark, a darker grey in light) down to the panel, so the colour stays in the background; the site's pattern draws over it */
 :root { --banner-fill: linear-gradient(135deg, color-mix(in srgb, rgb(var(--ink)) 9%, var(--page-panel)), var(--page-panel)); }

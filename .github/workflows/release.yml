@@ -90,6 +90,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: read   # The notes read the merged pull requests' descriptions
       packages: write
       id-token: write        # With attestations: signs where the files and the image were built (gh attestation verify)
       attestations: write
@@ -140,8 +141,13 @@ jobs:
           RUNTIME: ${{ needs.build.outputs.runtime }}
           REASON: ${{ inputs.reason }}
         run: |
+          # What changed: the merged pull requests' sections (or docs/release-notes-<version>.md), as GameModeManager's notes
+          pwsh -NoProfile -File .github/scripts/release-notes.ps1 -Version "$VERSION" -Repo "${{ github.repository }}" -OutFile changes.md
           {
             [ -n "$REASON" ] && echo "$REASON" && echo
+            cat changes.md
+            echo
+            echo "## Downloads"
             echo "Built with ASP.NET Core runtime $RUNTIME."
             echo
             echo "- Windows: \`gmmpanel-$VERSION-win-x64.zip\`"
@@ -153,3 +159,4 @@ jobs:
             echo "<!-- runtime:$RUNTIME -->"
           } > notes.md
           gh release create "v$VERSION" out/* --title "v$VERSION" --notes-file notes.md --target "${{ github.sha }}"
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"   # For the Discord post, pasted by hand

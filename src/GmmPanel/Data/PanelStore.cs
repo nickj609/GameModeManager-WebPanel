@@ -62,7 +62,7 @@ public sealed class SiteLook
     public string Font { get; set; } = "condensed"; // Titles' font (Fonts below); the text stays Barlow unless it's "system"
     public int LogoHeight { get; set; } = 31;       // The header logo's height, 24 to 48 px
     public string Pattern { get; set; } = "none";   // none, dots, grid, lines (none by default, so profile banner patterns stand out)
-    public int PatternStrength { get; set; } = 4;    // 1 to 20 (percent)
+    public int PatternStrength { get; set; } = 6;    // 1 to 20 (percent); 6 shows on light panels too
     public int Radius { get; set; } = 8;            // Corner rounding, 0 to 16 px
     public string Background { get; set; } = "";   // Behind every framed page: "" = the dust in the accent colour, or "own:<file>"; each person can pick another
     public string Banner { get; set; } = "";       // Across the top of public profiles: "" = a gradient in the accent colour, or "own:<file>" (a picture); each player can pick another
