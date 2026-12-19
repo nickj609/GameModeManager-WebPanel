@@ -843,13 +843,6 @@ button.primary.yes-solid:hover { background: #28903e; }
 .bg::after { content: ""; position: absolute; inset: 0; background: #050506; opacity: max(0, calc((var(--dim) - 0.5) * 1.4)); pointer-events: none; }
 
 /* ---------- Site settings: the look's preview ---------- */
-.look-scene { position: relative; isolation: isolate; height: 180px; margin-top: 4px; border-radius: 5px; overflow: hidden; background: radial-gradient(circle at 70% 20%, color-mix(in srgb, var(--accent) 45%, #14110d), #0c0b0a 75%); }
-.look-scene > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.look-scene > .bg-shade { z-index: 1; }
-.look-scene::after { content: ""; position: absolute; inset: 0; z-index: 1; background: #050506; opacity: max(0, calc((var(--dim) - 0.5) * 1.4)); }
-.look-panel { position: absolute; inset: 24px 15% 0; z-index: 2; padding: 16px 20px; border-radius: var(--radius) var(--radius) 0 0; border-inline: 4px solid var(--accent); background: var(--page-panel); }
-.look-panel b { display: block; font-family: var(--font-title); font-size: 26px; color: var(--title); }
-@media (max-width: 640px) { .look-panel { inset-inline: 24px; } }
 
 .who button.small .ic { width: 17px; height: 17px; }
 
@@ -2129,19 +2122,6 @@ img.foot-logo { height: 22px; max-width: 160px; object-fit: contain; display: bl
 img.flag { width: 20px; height: 15px; border-radius: 2px; flex: 0 0 auto; vertical-align: -2px; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15); object-fit: cover; }
 .player img.flag { margin-left: -2px; }
 h1 img.flag { width: 30px; height: 22px; margin-left: 12px; vertical-align: 3px; border-radius: 3px; }
-/* Site settings' preview of the panel's pattern: the same drawings as theme.css (SiteTheme.cs) */
-.look-scene .look-panel { background: var(--page-panel); }   /* As a page with a banner: no pattern below it */
-/* The panel's plain banner: the server pages' gradient with the pattern picked, fading into the panel */
-.look-banner { height: 64px; margin: -16px -20px 12px; border-radius: var(--radius) var(--radius) 0 0;
-	background: var(--pattern-bg), linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel));
-	-webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent); mask-image: linear-gradient(to bottom, #000 40%, transparent); }
-/* The drawn backgrounds picked (Background): their light, as the page draws them */
-.look-scene[data-room="smoke"] { background: radial-gradient(circle at 70% 20%, rgb(225 230 240 / 0.42), transparent 65%), #1e1f23; }
-.look-scene[data-room="plain"] { background: #121315; }
-.look-scene[data-pattern="none"] { --pattern-bg: linear-gradient(transparent, transparent); }
-.look-scene[data-pattern="dots"] { --pattern-bg: radial-gradient(rgb(var(--ink) / var(--pattern-a, 0.04)) 1px, transparent 1.6px) 0 0 / 14px 14px; }
-.look-scene[data-pattern="grid"] { --pattern-bg: linear-gradient(rgb(var(--ink) / var(--pattern-a, 0.04)) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgb(var(--ink) / var(--pattern-a, 0.04)) 1px, transparent 1px) 0 0 / 24px 24px; }
-.look-scene[data-pattern="lines"] { --pattern-bg: repeating-linear-gradient(135deg, rgb(var(--ink) / var(--pattern-a, 0.04)) 0 1px, transparent 1px 12px); }
 .range-row { display: flex; align-items: center; gap: 10px; }
 .range-row input[type="range"] { flex: 1; min-width: 0; }
 .range-row output { min-width: 40px; text-align: right; color: var(--title); font-variant-numeric: tabular-nums; }
@@ -2570,7 +2550,6 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .scene-pic.dust { --bg-glow: color-mix(in srgb, var(--accent) 50%, transparent); --bg-base: color-mix(in srgb, var(--accent) 14%, #17140f); background: radial-gradient(circle at 70% 20%, var(--bg-glow), transparent 65%), var(--bg-base); }
 .scene-pic.dust.room-smoke { --bg-glow: rgb(225 230 240 / 0.42); --bg-base: #1e1f23; }
 .scene-pic.dust.room-plain { --bg-glow: transparent; --bg-base: #121315; }
-:root[data-theme="light"] .look-scene { background: radial-gradient(circle at 70% 20%, color-mix(in srgb, var(--accent) 55%, #e0e3ea), #bcc2cc 75%); }
 :root[data-theme="light"] .scene-pic.dust { --bg-base: color-mix(in srgb, var(--accent) 14%, #eceef3); }
 :root[data-theme="light"] .scene-pic.dust.room-smoke { --bg-glow: rgb(255 255 255 / 0.7); --bg-base: #e4e5e8; }
 :root[data-theme="light"] .scene-pic.dust.room-plain { --bg-base: #eceef3; }

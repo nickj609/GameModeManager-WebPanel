@@ -1092,31 +1092,15 @@
         show();
     })();
 
-    // Site settings, Appearance: the colours, pattern, darkness, logo size and font show as they're picked. The surfaces are the dark theme's
+    // Site settings, Appearance: the header's logo size and the title font show as they're picked, and the page's surface (dark theme)
     (function () {
-        var scene = document.getElementById("look-scene");
-        var form = scene && scene.closest("form");
+        var pick = document.querySelector('select[name="pattern"]');
+        var form = pick && pick.form;
         if (!form) return;
         function picked(name) { return /^#[0-9a-fA-F]{6}$/.test(form.elements[name].value) ? form.elements[name].value : ""; }
         function colour(name) { return picked(name) || form.elements[name].placeholder; }
         function show() {
             var dark = document.documentElement.dataset.theme !== "light";
-            scene.dataset.pattern = form.elements.pattern.value;
-            // The background picked: its picture, else a drawn room's light (Default: the accent-lit room)
-            var choice = form.elements.background.selectedOptions[0], url = choice && choice.dataset.url;
-            var picture = scene.querySelector(":scope > img");
-            if (url) {
-                if (!picture) { picture = document.createElement("img"); picture.alt = ""; scene.insertBefore(picture, scene.firstChild); }
-                if (picture.getAttribute("src") !== url) picture.src = url;
-            } else if (picture) {
-                picture.remove();
-            }
-            var room = /^room:/.test(form.elements.background.value) ? form.elements.background.value.slice(5) : "";
-            if (room) scene.dataset.room = room; else delete scene.dataset.room;
-            scene.style.setProperty("--pattern-a", String(form.elements.patternStrength.value / 100));
-            scene.style.setProperty("--dim", String(form.elements.dim.value / 100));
-            scene.style.setProperty("--radius", form.elements.radius.value + "px");
-            scene.style.setProperty("--accent", colour("accent"));
             // The header itself: its logo at the size picked, and the titles in the font picked (only on this page until saved)
             var root = document.documentElement.style;
             if (form.elements.logoHeight) root.setProperty("--logo-h", form.elements.logoHeight.value + "px");
@@ -1133,10 +1117,8 @@
             }
             if (dark) {
                 // Either one left empty follows the other
-                scene.style.setProperty("--page-panel", colour("surface"));
                 document.documentElement.style.setProperty("--page-solid", colour("surface"));
             } else {
-                scene.style.removeProperty("--page-panel");
                 document.documentElement.style.removeProperty("--page-solid");
             }
         }
