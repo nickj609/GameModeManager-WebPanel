@@ -3398,16 +3398,19 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .scene-pic.banner-default { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 55%, var(--page-panel)), var(--page-panel)); }
 /* A server's public page (/server/x), as game server pages lead: the map's picture across the top with the server over its
    lower edge and Connect beside it (under it on phones), what it's playing as tiles, then every part in a card */
-.sv { --sv-edge: 30px; --sv-top: 24px; position: relative; }
+.sv { --sv-edge: 30px; --sv-top: 24px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
+/* The banner and the header share the first row, so the banner grows to fit a taller header (an online server's map row,
+   a phone's buttons) and its line is always under the last row */
+.sv > .sv-banner, .sv > .sv-hero { grid-area: 1 / 1; }
 .frame-body > .crumbs:has(+ .sv) { position: relative; z-index: 2; margin-bottom: 0; color: rgb(255 255 255 / 0.8); text-shadow: 0 1px 3px rgb(0 0 0 / 0.8); }
 .frame-body > .crumbs:has(+ .sv) a { color: #fff; }
-.sv-banner { position: relative; height: 200px; margin: 0 calc(var(--sv-edge) * -1); overflow: hidden;
+.sv-banner { position: relative; min-height: 200px; margin: 0 calc(var(--sv-edge) * -1); overflow: hidden;
 	background: var(--banner-fill); }
 .crumbs + .sv > .sv-banner { margin-top: calc(var(--sv-top) * -1 - var(--sv-crumbs, 38px)); }   /* The back link (26px) and the 12px under it */
 .sv-banner.plain { background: var(--pattern, ) var(--banner-fill); }   /* No map picture: the site's pattern, as a profile's default banner */
-.sv-banner img { width: 100%; height: 100%; object-fit: cover; object-position: center 45%; }
+.sv-banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 45%; }   /* Fills the banner; the header sets its height */
 .sv-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(0 0 0 / 0.5), transparent 40%, var(--page-panel)); }
-.sv-hero { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 16px; margin-top: -82px; }   /* 10px above the banner's line, not on it */
+.sv-hero { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; align-self: end; gap: 16px; padding: 16px 0; }   /* 13px above the banner's line */
 .sv-who { min-width: 0; }
 .sv-who h1 { margin: 0; font-size: 40px; line-height: 1.05; }
 .sv-who h1 .ind { font: inherit; color: var(--title); }
@@ -3419,7 +3422,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .sv-acts .button.primary { padding: 0 24px; font-size: 16px; }
 .sv-acts .button.sv-icon { display: grid; place-items: center; width: 44px; padding: 0; }
 .sv-acts .button.sv-icon .ic { margin: 0; }
-.sv-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 30px; }   /* The 10px the name moved up: the tiles stay put */
+.sv-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 16px; }
 .sv-tile { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--row); }
 .sv-tile b { overflow: hidden; color: var(--title); font: 700 22px/1.1 var(--font-title); text-overflow: ellipsis; white-space: nowrap; }
 .sv-tile b small { color: var(--muted); font-size: 16px; }
@@ -3432,11 +3435,11 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .sv ~ .info-lists .live-row, .sv ~ .info-lists .map-log-row { border-radius: calc(var(--radius) * 1.25); background: rgb(var(--ink) / 0.035); }
 @media (max-width: 640px) {
 	.sv { --sv-edge: 16px; --sv-top: 16px; }
-	.sv-banner { height: 168px; }
-	.sv-hero { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: -74px; }
+	.sv-banner { min-height: 168px; }
+	.sv-hero { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 	.sv-who h1 { font-size: 32px; }
 	.sv-acts .button.primary { flex: 1; justify-content: center; }
-	.sv-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 26px; }
+	.sv-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 12px; }
 	.sv ~ .info-lists > section, .sv ~ .info-graphs > section, .sv ~ .countries { padding: 12px; }
 }
 /* Wide screens: the panel is see-through over the site's background (Panel opacity), so a fade to the solid panel colour never
@@ -3699,3 +3702,7 @@ a.admin-name:hover { text-decoration: underline; }
 :root[data-theme="light"] :is(.pp-banner, .sv-banner):has(> img) { -webkit-mask-image: none; mask-image: none; --line-end: rgb(23 23 26); }   /* The line ends in the shading's dark, not the white panel */
 :root[data-theme="light"] .pp-banner:has(> img)::after { content: ""; background: linear-gradient(to bottom, rgb(23 23 26 / 0) 30%, rgb(23 23 26 / 0.05) 40.5%, rgb(23 23 26 / 0.16) 51.0%, rgb(23 23 26 / 0.33) 61.5%, rgb(23 23 26 / 0.53) 72.0%, rgb(23 23 26 / 0.73) 82.5%, rgb(23 23 26 / 0.89) 90.9%, rgb(23 23 26 / 0.97) 96.5%, rgb(23 23 26 / 1) 100%); }   /* Dark's shading exactly: its fade's curve, into the dark panel's colour */
 :root[data-theme="light"] .sv-banner:has(> img)::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.135) 14%, transparent 28%), linear-gradient(to bottom, rgb(23 23 26 / 0) 30%, rgb(23 23 26 / 0.05) 40.5%, rgb(23 23 26 / 0.16) 51.0%, rgb(23 23 26 / 0.33) 61.5%, rgb(23 23 26 / 0.53) 72.0%, rgb(23 23 26 / 0.73) 82.5%, rgb(23 23 26 / 0.89) 90.9%, rgb(23 23 26 / 0.97) 96.5%, rgb(23 23 26 / 1) 100%); }   /* Behind the back link, and the shadow down to the line */
+/* Light theme, a map picture: the header sits on the same dark shade as on dark, so it takes dark's text and buttons (the
+ accent's own shades are the site's, so the icon and links use the accent itself) */
+:root[data-theme="light"] .sv:has(> .sv-banner > img) > .sv-hero { --ink: 255 255 255; --text: #eceef1; --title: #f4f5f7; --bright: #fff; --muted: #9a9a9e; --soft: #c8c8cc; --icon: var(--accent); --accent-text: color-mix(in srgb, var(--accent) 70%, #fff); --button: #3a3a41; --button-hover: #4b4b53; --button-text: #fff; --shadow: 1; color: var(--text); }
+:root[data-theme="light"] .sv:has(> .sv-banner > img) > .sv-hero :is(a, button).button.sv-icon:not(#_) { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.102), 0 1px 2px rgb(0 0 0 / 0.4); }
