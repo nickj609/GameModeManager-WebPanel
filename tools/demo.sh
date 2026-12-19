@@ -5,6 +5,7 @@
 #
 #   tools/demo.sh
 #   OFFLINE=Retakes tools/demo.sh      (that one stays offline; several: "Retakes Surf")
+#   EMPTY=1 tools/demo.sh              (every server up with nobody on)
 set -u
 cd "$(dirname "$0")/.."
 PANEL_URL="${PANEL_URL:-ws://127.0.0.1:5085/agent}"

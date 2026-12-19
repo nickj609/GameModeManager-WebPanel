@@ -1293,5 +1293,7 @@
   "Embed {0}": "{0} beágyazása",
   "walks through adding a server, with the GameModeManager settings to paste; bots and scripts can read every server's status from {0}.": "végigvezet egy szerver hozzáadásán a beillesztendő GameModeManager-beállításokkal; a botok és szkriptek minden szerver állapotát olvashatják itt: {0}.",
   "Built in": "Beépített",
-  "Drawn by the panel in the theme's colours": "A panel rajzolja a téma színeivel"
+  "Drawn by the panel in the theme's colours": "A panel rajzolja a téma színeivel",
+  "Most played this week": "A héten a legtöbbet játszott",
+  "Peak {0} players": "Csúcs: {0} játékos"
 }

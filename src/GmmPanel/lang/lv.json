@@ -1293,5 +1293,7 @@
   "Embed {0}": "Iegult {0}",
   "walks through adding a server, with the GameModeManager settings to paste; bots and scripts can read every server's status from {0}.": "palīdz pievienot serveri ar ielīmējamiem GameModeManager iestatījumiem; boti un skripti var nolasīt visu serveru statusu no {0}.",
   "Built in": "Iebūvēts",
-  "Drawn by the panel in the theme's colours": "Paneļa zīmēts tēmas krāsās"
+  "Drawn by the panel in the theme's colours": "Paneļa zīmēts tēmas krāsās",
+  "Most played this week": "Šonedēļ visvairāk spēlētais",
+  "Peak {0} players": "Maksimums {0} spēlētāji"
 }

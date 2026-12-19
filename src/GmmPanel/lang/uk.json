@@ -1293,5 +1293,7 @@
   "Embed {0}": "Вбудувати {0}",
   "walks through adding a server, with the GameModeManager settings to paste; bots and scripts can read every server's status from {0}.": "допоможе додати сервер і дасть налаштування GameModeManager для вставлення; боти та скрипти можуть читати статус усіх серверів з {0}.",
   "Built in": "Вбудований",
-  "Drawn by the panel in the theme's colours": "Малюється панеллю в кольорах теми"
+  "Drawn by the panel in the theme's colours": "Малюється панеллю в кольорах теми",
+  "Most played this week": "Найпопулярніший цього тижня",
+  "Peak {0} players": "Пік: {0} гравців"
 }

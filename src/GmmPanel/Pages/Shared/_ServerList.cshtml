@@ -9,9 +9,9 @@
     <div class="featured @(fsPic == null ? "plain" : null)" translate="no">
         @if (fsPic != null) { <img src="@fsPic" alt="" loading="lazy"> }
         <div class="featured-who">
-            <small>@T("Busiest now")</small>
+            <small>@(Model.FeaturedWeekPeak == null ? T("Busiest now") : T("Most played this week"))</small>
             <a class="featured-name" href="/server/@Uri.EscapeDataString(featured.Name)">@Label(featured.Name)</a>
-            <span class="meta">@if (fs.Mode.Label != Label(featured.Name)) { <span>@fs.Mode.Label</span> }<span>@fs.Map.Label</span><span>@F("{0} / {1} players", fs.Players, fs.MaxPlayers)</span></span>
+            <span class="meta">@if (fs.Mode.Label != Label(featured.Name)) { <span>@fs.Mode.Label</span> }<span>@fs.Map.Label</span><span>@(Model.FeaturedWeekPeak is { } peak ? F("Peak {0} players", peak) : F("{0} / {1} players", fs.Players, fs.MaxPlayers))</span></span>
         </div>
         @if (fsAddress != null) { <a class="button primary" href="steam://connect/@fsAddress" title="@F("Opens CS2 and joins {0}", fsAddress)"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</a> }
     </div>

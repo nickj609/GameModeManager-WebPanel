@@ -1293,5 +1293,7 @@
   "Embed {0}": "Встроить {0}",
   "walks through adding a server, with the GameModeManager settings to paste; bots and scripts can read every server's status from {0}.": "поможет добавить сервер и даст настройки GameModeManager для вставки; боты и скрипты могут читать статус всех серверов из {0}.",
   "Built in": "Встроенный",
-  "Drawn by the panel in the theme's colours": "Рисуется панелью в цветах темы"
+  "Drawn by the panel in the theme's colours": "Рисуется панелью в цветах темы",
+  "Most played this week": "Самый популярный за неделю",
+  "Peak {0} players": "Пик: {0} игроков"
 }

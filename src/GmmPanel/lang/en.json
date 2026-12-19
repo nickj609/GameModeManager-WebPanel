@@ -1293,5 +1293,7 @@
   "Embed {0}": "Embed {0}",
   "walks through adding a server, with the GameModeManager settings to paste; bots and scripts can read every server's status from {0}.": "walks through adding a server, with the GameModeManager settings to paste; bots and scripts can read every server's status from {0}.",
   "Built in": "Built in",
-  "Drawn by the panel in the theme's colours": "Drawn by the panel in the theme's colours"
+  "Drawn by the panel in the theme's colours": "Drawn by the panel in the theme's colours",
+  "Most played this week": "Most played this week",
+  "Peak {0} players": "Peak {0} players"
 }

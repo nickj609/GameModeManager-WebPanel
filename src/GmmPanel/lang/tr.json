@@ -1293,5 +1293,7 @@
   "Embed {0}": "{0} yerleştir",
   "walks through adding a server, with the GameModeManager settings to paste; bots and scripts can read every server's status from {0}.": "sunucu eklemeyi, yapıştırılacak GameModeManager ayarlarıyla anlatır; botlar ve betikler her sunucunun durumunu {0} adresinden okuyabilir.",
   "Built in": "Yerleşik",
-  "Drawn by the panel in the theme's colours": "Panel tarafından temanın renkleriyle çizilir"
+  "Drawn by the panel in the theme's colours": "Panel tarafından temanın renkleriyle çizilir",
+  "Most played this week": "Bu hafta en çok oynanan",
+  "Peak {0} players": "En fazla {0} oyuncu"
 }

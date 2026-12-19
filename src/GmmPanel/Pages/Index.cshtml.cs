@@ -111,11 +111,25 @@ public class IndexModel : PanelPage
         Total = list.Count;
         P = Math.Clamp(P, 1, Pages);
         Rows = list.Skip((P - 1) * PageSize).Take(PageSize).ToList();
-        // The banner over the list: the busiest server, when more than one is up and someone plays, on the plain first page
+        // The banner over the list, on the plain first page when more than one server is up: the busiest one while someone plays
         var playing = Servers.Where(v => v.Online && v.Status is { Players: > 0 }).ToList();
-        Featured = P == 1 && Q.Length == 0 && Mode.Length == 0 && !On && Servers.Count(v => v.Online) > 1 && playing.Count > 0
+        bool plain = P == 1 && Q.Length == 0 && Mode.Length == 0 && !On && Servers.Count(v => v.Online) > 1;
+        Featured = plain && playing.Count > 0
             ? playing.OrderByDescending(v => v.Status!.Players).ThenBy(v => ServerNames.Label(v.Name), StringComparer.OrdinalIgnoreCase).First()
             : null;
+        // Everyone's away: the server played most this week instead (its player samples added up), so the top isn't bare
+        if (plain && playing.Count == 0)
+        {
+            DateTimeOffset since = DateTimeOffset.UtcNow.AddDays(-7);
+            var week = Servers.Where(v => v.Online && v.Status != null)
+                .Select(v => (View: v, Counts: _history.Counts(v.Name, since)))
+                .Select(s => (s.View, Total: s.Counts.Sum(c => (long)c.Players), Peak: s.Counts.Count > 0 ? s.Counts.Max(c => c.Players) : 0))
+                .Where(s => s.Total > 0)
+                .OrderByDescending(s => s.Total).ThenBy(s => ServerNames.Label(s.View.Name), StringComparer.OrdinalIgnoreCase)
+                .FirstOrDefault();
+            if (week.View != null)
+                (Featured, FeaturedWeekPeak) = (week.View, week.Peak);
+        }
         foreach (ServerView view in Rows)
             if (Rights.TryGetValue(view.Name, out Access? access))
             {
@@ -153,6 +167,7 @@ public class IndexModel : PanelPage
 
     // The featured server, and its map at full size as on its own page
     public ServerView? Featured { get; private set; }
+    public int? FeaturedWeekPeak { get; private set; }   // Set when it's the most played this week, not the busiest now
     public string? BannerFor(string map) =>
         _backgrounds.Pictures().FirstOrDefault(b => b.Map.Equals(map, StringComparison.OrdinalIgnoreCase))?.Url ?? _maps.WideFor(map) ?? _maps.UrlFor(map);
 
