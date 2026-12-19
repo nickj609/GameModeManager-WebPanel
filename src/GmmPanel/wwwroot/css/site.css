@@ -3400,9 +3400,9 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .frame-body > .crumbs:has(+ .sv) { position: relative; z-index: 2; margin-bottom: 0; color: rgb(255 255 255 / 0.8); text-shadow: 0 1px 3px rgb(0 0 0 / 0.8); }
 .frame-body > .crumbs:has(+ .sv) a { color: #fff; }
 .sv-banner { position: relative; height: 200px; margin: 0 calc(var(--sv-edge) * -1); overflow: hidden;
-	background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel)); }
+	background: var(--banner-fill); }
 .crumbs + .sv > .sv-banner { margin-top: calc(var(--sv-top) * -1 - var(--sv-crumbs, 38px)); }   /* The back link (26px) and the 12px under it */
-.sv-banner.plain { background: var(--pattern, ) linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel)); }   /* No map picture: the site's pattern, as a profile's default banner */
+.sv-banner.plain { background: var(--pattern, ) var(--banner-fill); }   /* No map picture: the site's pattern, as a profile's default banner */
 .sv-banner img { width: 100%; height: 100%; object-fit: cover; object-position: center 45%; }
 .sv-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(0 0 0 / 0.5), transparent 40%, var(--page-panel)); }
 .sv-hero { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 16px; margin-top: -72px; }
@@ -3664,10 +3664,13 @@ a.admin-name:hover { text-decoration: underline; }
    apart); a picked pattern adds fine lines, a grid or dots over the same gradient. The picker's swatches match */
 /* Banner patterns: the panel pattern's marks, spacing and strength (--pattern-ink, from Site settings' Pattern strength) */
 :root { --pp-ink: var(--pattern-ink, rgb(var(--ink) / 0.04)); }
-/* The default banner (no picture, no pattern): the server pages' banner exactly, a diagonal from the accent mixed into the panel down
+/* A banner with no picture: neutral, from the theme's own surface. A diagonal from the panel lifted toward the text colour (grey in
+   dark, a darker grey in light) down to the panel, so the colour stays in the background; the site's pattern draws over it */
+:root { --banner-fill: linear-gradient(135deg, color-mix(in srgb, rgb(var(--ink)) 9%, var(--page-panel)), var(--page-panel)); }
+/* The default banner (no picture, no pattern): the server pages' banner exactly, the neutral diagonal above, down
    to the panel, darker at the top, so a profile and a server look alike; the patterns draw over the same gradient */
-:root { --pp-plain: linear-gradient(to bottom, rgb(0 0 0 / 0.32) 0%, rgb(0 0 0 / 0.24) 10%, rgb(0 0 0 / 0.15) 20%, rgb(0 0 0 / 0.07) 30%, rgb(0 0 0 / 0.02) 40%, transparent 50%), linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel)); }
-:root[data-theme="light"] { --pp-plain: linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel)); }
+:root { --pp-plain: linear-gradient(to bottom, rgb(0 0 0 / 0.32) 0%, rgb(0 0 0 / 0.24) 10%, rgb(0 0 0 / 0.15) 20%, rgb(0 0 0 / 0.07) 30%, rgb(0 0 0 / 0.02) 40%, transparent 50%), var(--banner-fill); }
+:root[data-theme="light"] { --pp-plain: var(--banner-fill); }
 /* A server banner with no map picture: the same softer shade (eased, so there's no edge where it ends), none in light, where
    nothing white sits over it but the back link, which turns dark */
 .sv-banner.plain::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.32) 0%, rgb(0 0 0 / 0.24) 10%, rgb(0 0 0 / 0.15) 20%, rgb(0 0 0 / 0.07) 30%, rgb(0 0 0 / 0.02) 40%, transparent 50%) !important; }
