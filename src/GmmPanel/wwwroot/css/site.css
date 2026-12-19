@@ -3617,7 +3617,7 @@ a.admin-name:hover { text-decoration: underline; }
 .act-dlg .act-form label.check { display: flex; align-items: center; gap: 8px; width: auto; }
 .act-dlg .act-go { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }   /* Cancel, then the act itself, at the bottom right as every pop-up */
 /* A report or appeal: Answer under its details, the claim beside it; small phones, the full width as a player's Act */
-.case-go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 16px; }
+.case-go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; }
 .case-go .act-open { display: inline-flex; align-items: center; gap: 8px; }
 .case-go .act-open .ic { width: 16px; height: 16px; }
 @media (max-width: 480px) { .case-go .act-open { flex: 1 1 100%; justify-content: center; } }
