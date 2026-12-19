@@ -3639,3 +3639,11 @@ a.admin-name:hover { text-decoration: underline; }
 /* The panel's end: room under the last card about where the title starts at the top (the 24px matched the crumbs' small text,
    which a card's edge doesn't look like). The panel stays as tall as its content, as an in-game menu */
 @media (min-width: 641px) { .frame:not(.narrow) > .frame-body:not(#_) { padding-bottom: 40px; } }
+/* An open case: Answer at the top right of the header, level with Status, as Act on a player's page (the details beside it,
+   ending about where who they are does); who else is answering under it. Small phones: under the details, the full width */
+@media (min-width: 481px) {
+	.case-answer:has(> .case-go):not(#_) { flex-direction: row; align-items: flex-start; }
+	.case-answer > .case-outcome { flex: 1 1 auto; min-width: 0; }
+	.case-answer > .case-go:not(#_) { flex: none; flex-direction: column; align-items: flex-end; margin-left: auto; }
+}
+@media (min-width: 1000px) { .staff .case-top > .case-answer:has(> .case-go):not(#_) { max-width: none; } }
