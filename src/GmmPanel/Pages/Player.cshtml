@@ -58,35 +58,36 @@
         <div class="stat-tile @(open > 0 ? "warn" : "")"><small>@T("Open tickets")</small><b>@open</b></div>
     </div>
     </div>
-    @* What to do: CS2-SimpleAdmin's actions (through @Model.Server, its database is shared) and Kick and Message where they are *@
+    @* What to do, as a button at the right of the header (BattleMetrics, Discord): CS2-SimpleAdmin's actions (through
+       @Model.Server, its database is shared) and Kick and Message where they are, in a pop-up, so the numbers sit right under
+       who they are. With the header's server away, the button is off and says why *@
     @if (Model.Acts.Count > 0 || Model.CanKick || Model.CanMessage)
     {
-        <div class="me-settings player-act">
-            <div class="public-label">@T("Act")</div>
-            <form class="act-form" hx-post="@self?handler=Act" hx-target="#toasts" hx-swap="beforeend">
-                <div class="act-row">
-                    <select name="pick" aria-label="@T("What")">
-                        @foreach (var a in Model.Acts) { <option value="@a.List:@a.Id" data-fields="@(a.Minutes ? "minutes reason" : "reason")">@a.Label</option> }
-                        @if (Model.CanKick) { <option value="kick" data-fields="reason" data-yes="@T("Kick")">@F("Kick (from {0})", Model.Online!.Value.Server)</option> }
-                        @if (Model.CanMessage) { <option value="message" data-fields="text" data-calm="true" data-ask-first="false">@T("Message")</option> }
-                    </select>
-                    <select name="minutes" aria-label="@T("How long")" data-field="minutes">
-                        @foreach (var (m, label) in PlayerModel.Lengths) { <option value="@m" selected="@(m == 1440)">@label</option> }
-                    </select>
-                </div>
-                <input type="text" name="reason" maxlength="128" placeholder="@T("Reason: what they did")" aria-label="@T("Reason")" data-field="reason">
-                @if (Model.CanMessage) { <input type="text" name="text" maxlength="@GmmPanel.Commands.CommandCatalog.MaxMessage" placeholder="@T("Only they see it, in chat")" aria-label="@T("Message")" data-field="text"> }
-                <button type="submit" class="danger" data-confirm="@(r?.Name ?? Model.SteamId) (@Model.SteamId)." data-confirm-title="@T("Confirm?")" data-confirm-yes="@T("Confirm")" data-confirm-danger="true" data-act-from="pick">@T("Confirm")</button>
-            </form>
-        </div>
+        <button type="button" class="danger act-open" data-dlg="act-dlg"><svg class="ic" aria-hidden="true"><use href="#i-gavel"/></svg>@T("Act")</button>
+        <dialog class="dlg details-dlg ticket-dlg act-dlg" id="act-dlg" aria-labelledby="act-dlg-title">
+            <div class="dlg-head details-head"><span id="act-dlg-title">@T("Act")</span><small>@(r?.Name ?? Model.SteamName ?? Model.SteamId)</small></div>
+            <div class="ticket-section">
+                <form class="act-form" hx-post="@self?handler=Act" hx-target="#toasts" hx-swap="beforeend">
+                    <div class="act-row">
+                        <select name="pick" aria-label="@T("What")">
+                            @foreach (var a in Model.Acts) { <option value="@a.List:@a.Id" data-fields="@(a.Minutes ? "minutes reason" : "reason")">@a.Label</option> }
+                            @if (Model.CanKick) { <option value="kick" data-fields="reason" data-yes="@T("Kick")">@F("Kick (from {0})", Model.Online!.Value.Server)</option> }
+                            @if (Model.CanMessage) { <option value="message" data-fields="text" data-calm="true" data-ask-first="false">@T("Message")</option> }
+                        </select>
+                        <select name="minutes" aria-label="@T("How long")" data-field="minutes">
+                            @foreach (var (m, label) in PlayerModel.Lengths) { <option value="@m" selected="@(m == 1440)">@label</option> }
+                        </select>
+                    </div>
+                    <input type="text" name="reason" maxlength="128" placeholder="@T("Reason: what they did")" aria-label="@T("Reason")" data-field="reason">
+                    @if (Model.CanMessage) { <input type="text" name="text" maxlength="@GmmPanel.Commands.CommandCatalog.MaxMessage" placeholder="@T("Only they see it, in chat")" aria-label="@T("Message")" data-field="text"> }
+                    <div class="act-go"><button type="button" class="dlg-close" data-dlg-close>@T("Cancel")</button><button type="submit" class="danger" data-confirm="@(r?.Name ?? Model.SteamId) (@Model.SteamId)." data-confirm-title="@T("Confirm?")" data-confirm-yes="@T("Confirm")" data-confirm-danger="true" data-act-from="pick">@T("Confirm")</button></div>
+                </form>
+            </div>
+        </dialog>
     }
     else if (!Model.ServerOnline)
     {
-        @* Nothing to act with while the header's server is away: say so, rather than an empty space beside the player *@
-        <div class="me-settings player-act">
-            <div class="public-label">@T("Act")</div>
-            <p class="note">@(Model.Server == null ? T("Actions need a connected server.") : F("Actions return when {0} is online.", Model.Server))</p>
-        </div>
+        <button type="button" class="danger act-open" disabled title="@(Model.Server == null ? T("Actions need a connected server.") : F("Actions return when {0} is online.", Model.Server))"><svg class="ic" aria-hidden="true"><use href="#i-gavel"/></svg>@T("Act")</button>
     }
 </div>
 

@@ -2072,6 +2072,11 @@
     });
     document.addEventListener("htmx:afterSettle", actLabels);
     actLabels();
+    // The player page's Act pop-up closes once what was picked is sent (its toast says how it went)
+    document.body.addEventListener("htmx:afterRequest", function (event) {
+        var form = event.target.closest && event.target.closest("#act-dlg form.act-form");
+        if (form && event.detail.successful && form.closest("dialog").open) form.closest("dialog").close();
+    });
     document.addEventListener("htmx:afterSettle", graphMarks);
     graphMarks();
 

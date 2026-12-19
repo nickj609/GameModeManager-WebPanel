@@ -358,6 +358,9 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 	box-shadow: 0 24px 70px rgb(0 0 0 / calc(0.753 * var(--shadow)));
 	overflow: hidden;
 }
+/* The panel runs down to the footer, however little is on the page (the shell's top and bottom padding taken off), so a short
+   profile doesn't end halfway down the screen. Up to 1000px the panel already runs to the footer (below) */
+@media (min-width: 1001px) { .frame:not(.narrow) { min-height: calc(100vh - var(--top-height) - 26px - 48px - var(--foot-height)); min-height: calc(100dvh - var(--top-height) - 26px - 48px - var(--foot-height)); } }
 .frame.narrow { max-width: 520px; margin-top: 8vh; }
 .frame::before, .frame::after { content: ""; position: absolute; top: 0; bottom: 0; width: 4px; background: var(--accent); z-index: 1; }
 .frame::before { left: 0; }
@@ -3546,7 +3549,7 @@ button.look-card:not(#_) { box-shadow: none; }   /* One 1 px line like the other
 /* The tiles get a row of their own under who they are, at every width, as the server page's: beside the name they wrapped
    under it on a long name or row of links and kept the side layout's line and indent */
 .me-head.player-head:not(#_) { flex-wrap: wrap; row-gap: 16px; }
-.me-head.player-head > .profile-head:not(#_) { flex: 1 1 100%; max-width: none; }
+.me-head.player-head > .profile-head:not(#_) { flex: 1 1 0; min-width: 0; max-width: none; }   /* The rest of the line, beside Act */
 .me-head.player-head > .player-stats:not(#_) { flex: 0 0 100%; margin: 0; padding: 0; border: 0; }
 .me-head.player-head > .player-act:not(#_) { flex: 0 0 100%; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line-soft); }
 /* All of them on one row, however many show; three a row on narrow screens (never five and a stray one) */
@@ -3591,3 +3594,27 @@ a.admin-name:hover { text-decoration: underline; }
 .data.fit-hid td.acts .acts-menu.single { display: inline-block; margin-left: 4px; vertical-align: middle; }   /* One action (Unban) stays beside Details, as on Server groups */
 .data.fit-hid td.acts .acts-menu:not(.single) { display: none; }   /* A menu of several: the pop-up has them, as on phones */
 .data.fit-hid :is(th, td).phone-only { display: table-cell; }
+/* Your stats: the picture or, without one, the first letter, both 40px (the letter had no size of its own) */
+.me-who .avatar { width: 40px; height: 40px; flex: none; }
+.me-who .avatar.letter { font-size: 16px; }
+/* All servers' counts (Online, Playing, Reports, Appeals): cards in a row, as a player's counts, wider than a phone; phones
+   keep the plain line (above) */
+@media (min-width: 641px) {
+	.stat-tiles.all-counts:not(#_) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 24px; }
+	.all-counts .stat-tile:not(#_) { flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: linear-gradient(var(--row), var(--row)), var(--page-panel); }
+	.all-counts .stat-tile:not(#_) b { font-size: 20px; }   /* As a player's counts */
+	.all-counts a.stat-tile:not(#_):hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+}
+/* A player's Act: a red button at the right of the header, level with the name; on phones, under the icons. Its pop-up holds
+   the same form as before */
+.me-head.player-head > .act-open:not(#_) { flex: none; align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+.me-head.player-head > .act-open .ic { width: 16px; height: 16px; }
+.me-head.player-head > .act-open:not(#_) { order: 1; }
+.me-head.player-head > .player-stats:not(#_) { order: 2; }   /* The counts on their own line under both */
+@media (max-width: 640px) { .me-head.player-head > .profile-head:not(#_) { flex-basis: 100%; } .me-head.player-head > .act-open:not(#_) { margin-left: 0; } }   /* Phones: Act under the icons */
+.act-dlg .act-form { display: flex; flex-direction: column; gap: 8px; }
+.act-dlg .act-form .act-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.act-dlg .ticket-section { padding-top: 16px; }
+.act-dlg .act-form { width: 100%; max-width: none; }
+.act-dlg .act-form :is(select, input) { width: 100%; }
+.act-dlg .act-go { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }   /* Cancel, then the act itself, at the bottom right as every pop-up */
