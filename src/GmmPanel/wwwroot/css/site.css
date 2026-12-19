@@ -3683,7 +3683,8 @@ a.admin-name:hover { text-decoration: underline; }
 .frame-body > .crumbs:has(+ .sv) .crumb-back:hover { background: rgb(0 0 0 / 0.35); }
 /* Profile banners drawn by the page: with no picture, the plain accent gradient (the page behind is neutral, so it stands
    apart); a picked pattern adds fine lines, a grid, dots or contours over the same gradient. The picker's swatches match */
-:root { --pp-ink: rgb(255 255 255 / 0.07); }
+/* Banner patterns: the panel pattern's marks, spacing and strength (--pattern-ink, from Site settings' Pattern strength) */
+:root { --pp-ink: var(--pattern-ink, rgb(var(--ink) / 0.04)); }
 /* The default banner (no picture, no pattern): the server pages' banner exactly, a diagonal from the accent mixed into the panel down
    to the panel, darker at the top, so a profile and a server look alike; the patterns draw over the same gradient */
 :root { --pp-plain: linear-gradient(to bottom, rgb(0 0 0 / 0.32) 0%, rgb(0 0 0 / 0.24) 10%, rgb(0 0 0 / 0.15) 20%, rgb(0 0 0 / 0.07) 30%, rgb(0 0 0 / 0.02) 40%, transparent 50%), linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel)); }
@@ -3696,10 +3697,9 @@ a.admin-name:hover { text-decoration: underline; }
 :root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner.plain) .crumb-back:not(#_) { color: var(--muted); }
 :root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner.plain) .crumb-back:not(#_) .ic { color: var(--accent-text); }
 :root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner.plain) .crumb-back:not(#_):hover { color: var(--title); background: var(--row); }
-:root[data-theme="light"] { --pp-ink: rgb(0 0 0 / 0.07); }
 /* The default banner carries the site's panel pattern (Site settings; none draws nothing), since profiles have none below it */
 .pp-banner:not(:has(> img)), .scene-pic.banner-default { background: var(--pattern, ) var(--pp-plain); }
 .pp-banner.pattern-lines:not(:has(> img)), .scene-pic.banner-default.pattern-lines { background: repeating-linear-gradient(135deg, var(--pp-ink) 0 1px, transparent 1px 12px), var(--pp-plain); }
 .pp-banner.pattern-grid:not(:has(> img)), .scene-pic.banner-default.pattern-grid { background: linear-gradient(var(--pp-ink) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--pp-ink) 1px, transparent 1px) 0 0 / 24px 24px, var(--pp-plain); }
-.pp-banner.pattern-dots:not(:has(> img)), .scene-pic.banner-default.pattern-dots { background: radial-gradient(circle, var(--pp-ink) 1.5px, transparent 2px) 0 0 / 16px 16px, var(--pp-plain); }
-.pp-banner.pattern-contours:not(:has(> img)), .scene-pic.banner-default.pattern-contours { background: repeating-radial-gradient(circle at 70% 130%, transparent 0 14px, var(--pp-ink) 14px 15px), var(--pp-plain); }
+.pp-banner.pattern-dots:not(:has(> img)), .scene-pic.banner-default.pattern-dots { background: radial-gradient(var(--pp-ink) 1px, transparent 1.6px) 0 0 / 14px 14px, var(--pp-plain); }
+.pp-banner.pattern-contours:not(:has(> img)), .scene-pic.banner-default.pattern-contours { background: repeating-radial-gradient(circle at 70% 130%, transparent 0 13px, var(--pp-ink) 13px 14px), var(--pp-plain); }

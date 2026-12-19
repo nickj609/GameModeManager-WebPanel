@@ -143,6 +143,7 @@ public sealed class SiteTheme
 
         double strength = Math.Clamp(look.PatternStrength, 1, 20) / 100.0;
         string ink = $"rgb(var(--ink) / {strength.ToString("0.00", CultureInfo.InvariantCulture)})";
+        css.Append($":root {{ --pattern-ink: {ink}; }}\n");   // Whatever the pattern, so profile banner patterns match its strength (site.css)
         string? pattern = look.Pattern switch
         {
             "dots" => $"radial-gradient({ink} 1px, transparent 1.6px) 0 0 / 14px 14px",
