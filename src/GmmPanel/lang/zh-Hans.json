@@ -1277,7 +1277,7 @@
   "Shared an IP with a banned account.": "曾与一个被封禁的账号共用 IP。",
   "Shared an IP with {0} banned accounts.": "曾与 {0} 个被封禁的账号共用 IP。",
   "Players with no ban who used a banned player's IP after the ban, in the last 30 days. A shared home or LAN looks the same.": "最近 30 天内，在封禁之后使用过被封禁玩家 IP 的未封禁玩家。同一住所或局域网看起来也一样。",
-  "Possible alts need GameModeManager 2.5.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "可能的小号需要 GameModeManager 2.5.0 或更新版本，以及开启了 CheckMultiAccountsByIp 的 CS2-SimpleAdmin。",
+  "Possible alts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "可能的小号需要 GameModeManager 2.6.0 或更新版本，以及开启了 CheckMultiAccountsByIp 的 CS2-SimpleAdmin。",
   "Sign-ins": "登录设备",
   "{0} on {1}": "{1} 上的 {0}",
   "Unknown device": "未知设备",

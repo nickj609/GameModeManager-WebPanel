@@ -1277,7 +1277,7 @@
   "Shared an IP with a banned account.": "Hat eine IP mit einem gesperrten Konto geteilt.",
   "Shared an IP with {0} banned accounts.": "Hat eine IP mit {0} gesperrten Konten geteilt.",
   "Players with no ban who used a banned player's IP after the ban, in the last 30 days. A shared home or LAN looks the same.": "Spieler ohne Sperre, die nach der Sperre die IP eines gesperrten Spielers genutzt haben, in den letzten 30 Tagen. Ein gemeinsames Zuhause oder LAN sieht genauso aus.",
-  "Possible alts need GameModeManager 2.5.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Mögliche Zweitkonten brauchen GameModeManager 2.5.0 oder neuer und CS2-SimpleAdmin mit eingeschaltetem CheckMultiAccountsByIp.",
+  "Possible alts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Mögliche Zweitkonten brauchen GameModeManager 2.6.0 oder neuer und CS2-SimpleAdmin mit eingeschaltetem CheckMultiAccountsByIp.",
   "Sign-ins": "Anmeldungen",
   "{0} on {1}": "{0} auf {1}",
   "Unknown device": "Unbekanntes Gerät",
