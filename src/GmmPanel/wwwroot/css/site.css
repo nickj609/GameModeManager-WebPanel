@@ -3461,15 +3461,14 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 	.pp-banner::after { content: none; }
 	.sv-banner::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.5), transparent 40%); }
 }
-/* Under a banner (server pages, profiles): the panel's pattern on its own layer, coming up into the banner's lower part with an
+/* Under a server's banner: the panel's pattern on its own layer, coming up into the banner's lower part with an
    eased fade but stopping short of its middle, instead of showing wherever the banner has faded */
 @media (min-width: 641px) {
 	.frame:has(.sv-banner, .pp-banner) { background: var(--frame-fill); }
 	.frame:has(.sv-banner, .pp-banner) > .frame-body { position: relative; isolation: isolate; }
 	.frame:has(.sv-banner, .pp-banner) > .frame-body::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--pattern, ) transparent; -webkit-mask-image: linear-gradient(to bottom, transparent var(--dots-from), rgb(0 0 0 / 0.1) calc(var(--dots-from) + 16px), rgb(0 0 0 / 0.5) calc(var(--dots-from) + 40px), rgb(0 0 0 / 0.9) calc(var(--dots-from) + 64px), #000 calc(var(--dots-from) + 80px)); mask-image: linear-gradient(to bottom, transparent var(--dots-from), rgb(0 0 0 / 0.1) calc(var(--dots-from) + 16px), rgb(0 0 0 / 0.5) calc(var(--dots-from) + 40px), rgb(0 0 0 / 0.9) calc(var(--dots-from) + 64px), #000 calc(var(--dots-from) + 80px)); }
 	.frame:has(.sv-banner) > .frame-body { --dots-from: 96px; }   /* Of its 200px: half in by the top of the server's name (128px) */
-	.frame:has(.pp-banner) > .frame-body { --dots-from: 140px; }   /* Of its 220px */
-	.frame:has(.pp-banner[class*="pattern-"]) > .frame-body { --dots-from: 220px; }   /* A patterned banner: the panel's pattern starts under it, so the two never overlap */
+	.frame:has(.pp-banner) > .frame-body::before { content: none; }   /* Profiles: no panel pattern whatever the site's, so the banner (and its pattern, if picked) stands alone */
 }
 /* A small picture in a banner (panel.js): whole and sharp in the middle, over a blurred, darkened copy that fills the rest */
 .small-pic > .banner-blur { position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: blur(24px) brightness(0.6) saturate(1.2); }
