@@ -1,6 +1,8 @@
 @page "/u/{steamId}"
 @model PublicProfileModel
 @inject PanelStore PanelData
+@inject GmmPanel.Data.MapPictures MapPics
+@inject GmmPanel.Data.History PlayHistory
 @{
     // The background they picked on My profile, else the site's
     ViewData["Scenery"] = Model.Background != null ? "player" : "pick";
@@ -31,7 +33,8 @@
 @* A player's public profile, as game profiles are: a banner with their picture over its edge, then their rank, numbers and
    where they play (on wide screens a column beside their missions), then the missions *@
 <div class="pp @(side ? null : "pp-one") @(missions ? null : "pp-no-main")">
-    <div class="pp-banner">@if (Model.Banner != null) { <img src="@Model.Banner.Url" alt=""> }</div>
+    @* Their banner, else the site's, else the map they play most (when their play time shows), else the gradient *@
+    <div class="pp-banner">@if (Model.Banner != null) { <img src="@Model.Banner.Url" alt=""> } else if (time && MapPics.MainMapFor(PlayHistory, Model.SteamId) is { } mainMap) { <img class="map-banner" src="@mainMap" alt=""> }</div>
     <div class="pp-top">
         @if (Model.Avatar != null) { <img class="pp-avatar" src="@Model.Avatar" alt="" width="128" height="128" referrerpolicy="no-referrer"> }
         else { <span class="pp-avatar letter">@(Model.Name.Length > 0 ? char.ToUpperInvariant(Model.Name[0]) : '?')</span> }

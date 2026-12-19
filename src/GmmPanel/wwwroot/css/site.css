@@ -3663,3 +3663,7 @@ a.admin-name:hover { text-decoration: underline; }
 .frame-body > .crumbs:has(+ .sv) .crumb-back { color: #fff; }
 .frame-body > .crumbs:has(+ .sv) .crumb-back .ic { color: #fff; }
 .frame-body > .crumbs:has(+ .sv) .crumb-back:hover { background: rgb(0 0 0 / 0.35); }
+/* A profile with no banner and no play history yet: fine diagonal lines over the accent gradient, so it reads as a banner
+   and not more of the site's background (the same fade below). The default swatch in the banner picker matches */
+.pp-banner:not(:has(> img)), .scene-pic.banner-default { background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.06) 0 1px, transparent 1px 12px), radial-gradient(circle at 75% 0%, color-mix(in srgb, var(--accent) 70%, transparent), transparent 70%), linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel)); }
+:root[data-theme="light"] :is(.pp-banner:not(:has(> img)), .scene-pic.banner-default) { background-image: repeating-linear-gradient(135deg, rgb(0 0 0 / 0.06) 0 1px, transparent 1px 12px), radial-gradient(circle at 75% 0%, color-mix(in srgb, var(--accent) 70%, transparent), transparent 70%), linear-gradient(135deg, color-mix(in srgb, var(--accent) 35%, var(--page-panel)), var(--page-panel)); }

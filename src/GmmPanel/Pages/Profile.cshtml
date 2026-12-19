@@ -1,6 +1,8 @@
 @page "/profile"
 @model ProfileModel
 @inject PanelStore PanelData
+@inject GmmPanel.Data.MapPictures MapPics
+@inject GmmPanel.Data.History PlayHistory
 @{
     ViewData["Title"] = "My profile";
     // With public profiles on, the page sits on the background others see behind your public profile (yours, else the site's),
@@ -21,6 +23,7 @@
 {
     <div class="pp-banner me-banner">
         @if (Model.ShownBanner is { } shownBanner) { <img src="@shownBanner.Url" alt=""> }
+        else if (MapPics.MainMapFor(PlayHistory, Model.Admin.SteamId) is { } mainMap) { <img class="map-banner" src="@mainMap" alt=""> }   @* None picked: the map they play most *@
         @if (Model.BannerChoices.Count > 0) { <button type="button" class="banner-edit" data-dlg="banner-dlg" aria-haspopup="dialog" title="@T("Profile banner")" aria-label="@T("Profile banner")"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button> }
     </div>
 }

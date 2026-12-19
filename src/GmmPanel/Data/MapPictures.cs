@@ -29,6 +29,20 @@ public sealed class MapPictures
         return null;
     }
 
+    // A profile's banner when they haven't picked one: the map played most (the last 90 days) on the server they play on most,
+    // tried on their next servers when it has no wide picture. Null: no play history yet, or no wide pictures (the pattern shows)
+    public string? MainMapFor(History history, string steamId)
+    {
+        if (history.Player(steamId) is not { ServerSeconds.Count: > 0 } player)
+            return null;
+        DateTimeOffset since = DateTimeOffset.UtcNow.AddDays(-90);
+        foreach (string server in player.ServerSeconds.OrderByDescending(s => s.Value).Take(3).Select(s => s.Key))
+            foreach (History.MapTotal map in history.TopMaps(new[] { server }, since, 5))
+                if (WideFor(map.Map) is { } url)   // The wide copy only: a small card picture blurs across a banner
+                    return url;
+        return null;
+    }
+
     // The map's wide copy for banners (<map>.wide.jpg, up to 1280x720, from tools/GameArt), or null
     public string? WideFor(string? map) => string.IsNullOrEmpty(map) ? null : UrlFor(map + ".wide");
 
