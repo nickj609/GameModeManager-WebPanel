@@ -3198,7 +3198,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .profile-links .copy-id { position: relative; }
 .profile-links .only-you-lock { position: absolute; right: 0; bottom: 2px; width: 10px !important; height: 10px !important; margin: 0; }   /* Your own public profile: Discord only you see */   /* Under the SteamID, the first icon's glyph lined up with its digits */
 .profile-links .copy-id { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: 0; border-radius: 4px; }
-.profile-links .copy-id { color: color-mix(in srgb, var(--accent-text) 55%, var(--muted)); }
+.profile-links .copy-id { color: var(--icon); }   /* The same as every other icon (the sidebar's); brighter on hover */
 .profile-links .copy-id:hover { color: var(--accent-text); }
 .profile-links .copy-id .ic { width: 18px; height: 18px; }
 .profile-links ~ .profile-facts:last-child { margin-bottom: -2px; }   /* A player's page: the facts close the header now, as far above the divider as Act is below it */
