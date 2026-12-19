@@ -808,7 +808,7 @@ button.primary.yes-solid:hover { background: #28903e; }
 }
 
 @media (max-width: 640px) {
-	:root { --top-height: 54px; --foot-height: 44px; }
+	:root { --top-height: 54px; --foot-height: 128px; }
 	/* The panel fills the width and runs down to the footer: no strip of background under it, and no background
 	   button (it's the automatic background, the map being played; the picker is for wider screens) */
 	.shell { padding: var(--top-height) 0 0; }
@@ -2011,17 +2011,21 @@ img.face { border-radius: 50%; }
 :root[data-theme="light"] .account-role.vip { color: #7247d1; }
 :root[data-theme="light"] .ind.ok::before, :root[data-theme="light"] .ind.warn::before, :root[data-theme="light"] .ind.bad::before { box-shadow: none; }
 
-/* Phones: the footer keeps the name, the pages and the language; the community's links are in the menu (☰) */
+/* Phones: two centred rows, the name and the community's links, then the pages and the language. The links scroll
+   sideways when there are more than fit */
 @media (max-width: 640px) {
-	.foot-icons { display: none; }
-	.site-foot { gap: 10px; }
+	.site-foot { height: auto; min-height: var(--foot-height); flex-wrap: wrap; justify-content: center; align-content: center; row-gap: 8px; column-gap: 16px; padding: 16px; }   /* Grows to a third row when the links need their own */
 	.foot-brand small { display: none; }
-	.foot-brand { flex-shrink: 1000; }   /* The name makes room before the links do */
+	.foot-brand { flex: 0 1 auto; max-width: 100%; }
 	.foot-brand b { font-size: 15px; letter-spacing: 1.2px; }
-	.foot-pages { gap: 12px; min-width: 0; }
-	.foot-lang { flex: none; }
-	.foot-lang { padding-left: 10px; }
-	.foot-lang select { max-width: 90px; }   /* Sized by the longest language otherwise, which squeezes the name */
+	.foot-icons { gap: 0; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+	.foot-icon { flex: none; width: 32px; height: 32px; }
+	.foot-icon .ic { width: 18px; height: 18px; }
+	.site-foot::after { content: ""; order: 1; flex-basis: 100%; height: 0; }   /* The break between the two rows */
+	.foot-pages, .foot-lang { order: 2; }
+	.foot-pages { margin-left: 0; justify-content: center; flex-wrap: wrap; gap: 4px 16px; min-width: 0; }
+	.foot-lang { flex: none; padding-left: 16px; }
+	.foot-lang select { max-width: 120px; }
 }
 
 /* The Discord card on the dashboard: Discord's own colour, not the accent */
