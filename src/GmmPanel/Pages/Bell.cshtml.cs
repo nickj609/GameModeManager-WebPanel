@@ -33,7 +33,7 @@ public class BellModel : PanelPage
         Items = _notices.For(Viewer.SteamId).Take(12).ToList();
         Access access = await AccessAsync(Selection.Get(HttpContext, Viewer, _store));
         if (FeatureOn("appeals") && access.Has(PanelPermissions.Need("appeals")))
-            Appeals = _tickets.Open("appeal");
+            Appeals = _tickets.Open("appeal", await ServersWithAsync(PanelPermissions.Need("appeals")));   // Only those they may answer
         if (FeatureOn("reports") && access.Has(PanelPermissions.Need("reports")))
             Reports = _tickets.Open("report");
         return Page();

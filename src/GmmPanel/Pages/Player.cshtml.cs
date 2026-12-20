@@ -79,14 +79,17 @@ public class PlayerModel : PanelPage
         Avatar = await _steam.AvatarAsync(SteamId);
         SteamName = _steam.KnownName(SteamId);
         Discord = HttpContext.RequestServices.GetRequiredService<UserPrefs>().Discord(SteamId);
-        Notes = _notes.For(SteamId);
-        // Their appeals (a ban counts on every server), and reports and chat only from servers where the viewer has that flag
+        // Notes written on servers where the viewer reads player history (and those from before notes kept a server)
+        Func<string, bool>? notesFrom = await ServersWithAsync(PanelPermissions.Need("history"));
+        Notes = _notes.For(SteamId).Where(n => notesFrom == null || n.Server.Length == 0 || notesFrom(n.Server)).ToList();
+        // Their appeals (to the servers that issued the ban), reports and chat, only from servers where the viewer has that flag
         if (access.Has(PanelPermissions.Need("appeals")) || access.Has(PanelPermissions.Need("reports")))
         {
             Func<string, bool>? reportsFrom = await ServersWithAsync(PanelPermissions.Need("reports"));
+            Func<string, bool>? appealsFrom = await ServersWithAsync(PanelPermissions.Need("appeals"));
             About = _tickets.By(SteamId).Where(t => t.Kind == "appeal"
-                ? access.Has(PanelPermissions.Need("appeals"))
-                : reportsFrom == null || reportsFrom(t.Server)).ToList();
+                ? access.Has(PanelPermissions.Need("appeals")) && Tickets.Visible(t, appealsFrom)
+                : Tickets.Visible(t, reportsFrom)).ToList();
         }
         if (access.Has(PanelPermissions.Need("chat")))
             Chat = _history.Chat(null, SteamId, "", 1, 20, await ServersWithAsync(PanelPermissions.Need("chat"))).Rows;
@@ -152,7 +155,7 @@ public class PlayerModel : PanelPage
         text = (text ?? "").Trim();
         if (text.Length is < 2 or > PlayerNotes.MaxText)
             return Partial("_Toast", new CommandResult(false, $"A note is 2 to {PlayerNotes.MaxText} characters."));
-        _notes.Add(SteamId, Admin.SteamId, Admin.Name, text);
+        _notes.Add(SteamId, Admin.SteamId, Admin.Name, text, Server ?? "");   // Kept with the server picked in the header: its staff read it
         _audit.Write(Admin.Audit, $"note added on {SteamId}", null, true, "");
         Response.Headers["HX-Refresh"] = "true";
         return Partial("_Toast", new CommandResult(true, "Note saved."));

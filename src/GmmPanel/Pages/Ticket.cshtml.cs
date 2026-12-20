@@ -206,11 +206,24 @@ public class TicketModel : PanelPage
             return false;
         Ticket = ticket;
         // A report is about one server: the viewer's rights there decide (staff on another server don't read it). An appeal
-        // is about a ban, which counts everywhere: the server picked in the header
+        // is about the servers that issued the ban: the first of those where the viewer may answer appeals; one naming none
+        // (before 2.7.0, or a ban from a server not on this panel) goes by the server picked in the header
         bool ownServer = Report && _store.Current.Servers.Any(s => s.Name.Equals(ticket.Server, StringComparison.OrdinalIgnoreCase));
         Server = ownServer ? ticket.Server : Selection.Get(HttpContext, Admin, _store);
         if (ownServer && !Admin.CanUse(ticket.Server))
             return false;
+        if (!Report && ticket.Servers.Count > 0)
+        {
+            Server = null;
+            foreach (string issuer in ticket.Servers.Where(Admin.CanUse))
+                if ((await AccessAsync(issuer)).Has(PanelPermissions.Need("appeals")))
+                {
+                    Server = issuer;
+                    break;
+                }
+            if (Server == null)
+                return false;
+        }
         // Nobody handles one about themselves, or their own appeal: other staff do (panel admins have nobody above them)
         if (Ticket.TargetSteamId == Admin.SteamId && !Admin.IsPanelAdmin)
             return false;

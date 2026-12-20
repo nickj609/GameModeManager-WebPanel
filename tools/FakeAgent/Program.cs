@@ -30,7 +30,11 @@ JsonObject status = message["status"]!.AsObject();
 if (fakeMode != null) { status["mode"] = new JsonObject { ["name"] = fakeMode, ["displayName"] = fakeMode }; }
 if (fakeMap != null) { status["map"] = new JsonObject { ["name"] = fakeMap, ["displayName"] = fakeMap }; }
 // Each stand-in server gets its own example address (documentation range), so Connect and the address show in dev
-if (fakeHost != null) { status["server"]!["hostname"] = fakeHost; status["server"]!["address"] = $"203.0.113.10:{27015 + name.Sum(c => c) % 40}"; }
+static string AddressOf(string server) => $"203.0.113.10:{27015 + server.Sum(c => c) % 40}";
+if (fakeHost != null) { status["server"]!["hostname"] = fakeHost; status["server"]!["address"] = AddressOf(name); }
+// CS2-SimpleAdmin names each server by that address in its database (sa_servers), as a ban's origin: one database for all
+if (status["data"]!.AsArray().FirstOrDefault(d => (string?)d!["id"] == "simpleadmin") is { } simpleAdminSource)
+    simpleAdminSource["serverKey"] = AddressOf(name);
 if (fakeMax > 0) { status["maxPlayers"] = fakeMax; }
 
 // Players come and go, and some chat, so the panel's player history, graphs and chat log fill up
@@ -457,11 +461,13 @@ List<Dictionary<string, string?>> SampleRows(string source, string list, out Lis
                 // Bans: as the agent sends it, from the ban's IP. Mutes and warnings: a live server's players were on when muted, so
                 // the panel's history has their country; these made-up players were never on, so the demo sends it
                 row["country"] = FakeCountry(row["steamid"]!);
+                if (list == "bans") row["origin"] = AddressOf(new[] { "Production", "Deathmatch", "Surf" }[i % 3]);   // The server that issued it
                 rows.Add(row);
             }
-            // The sample player (...003) has an active ban, so My profile's appeal form can be tried
+            // The sample player (...003) has an active ban, from Production, so My profile's appeal form can be tried: the appeal
+            // goes to Production's staff (...005 moderates there only)
             if (list == "bans")
-                rows.Insert(0, new() { ["name"] = "Dev Player", ["steamid"] = "76561198000000003", ["reason"] = "Toxic chat", ["admin"] = "Admin", ["created"] = When(0), ["length"] = "1 day", ["status"] = "ACTIVE" });
+                rows.Insert(0, new() { ["name"] = "Dev Player", ["steamid"] = "76561198000000003", ["reason"] = "Toxic chat", ["admin"] = "Admin", ["created"] = When(0), ["length"] = "1 day", ["status"] = "ACTIVE", ["origin"] = AddressOf("Production") });
             break;
         case "simpleadmin/linked":
             // The sample player (...003, banned) shares IPs with two accounts, one of them banned too; IPs are never sent

@@ -27,6 +27,7 @@ public sealed class Tickets
         public string Id { get; set; } = "";
         public string Kind { get; set; } = "";              // appeal or report
         public string Server { get; set; } = "";            // Reports: where it happened
+        public List<string> Servers { get; set; } = new();  // Appeals: the servers whose bans it's about, whose staff answer it (empty: not known, all staff)
         public string SteamId { get; set; } = "";           // Who wrote it
         public string Name { get; set; } = "";
         public string TargetSteamId { get; set; } = "";     // Appeals: the writer; reports: who's reported
@@ -51,8 +52,25 @@ public sealed class Tickets
         {
             var copy = (Ticket)MemberwiseClone();
             copy.Comments = Comments.ToList();
+            copy.Servers = Servers.ToList();
             return copy;
         }
+    }
+
+    // Whether staff who have the list's flag on the servers allow lets through see this one (allow null: every server, panel
+    // admins). A report is about the server it was sent from; an appeal about the servers whose bans it asks to lift, and
+    // one that names none (sent before 2.7.0, or about a ban from a server not on this panel) is for all staff.
+    public static bool Visible(Ticket ticket, Func<string, bool>? allow) =>
+        allow == null || (ticket.Kind == "appeal" ? ticket.Servers.Count == 0 || ticket.Servers.Any(allow) : allow(ticket.Server));
+
+    // The panel's servers that issued these active bans: each ban's origin (sa_servers' "ip:port", GameModeManager 2.7.0+)
+    // matched with the server whose CS2-SimpleAdmin names itself that (its ServerKey)
+    public static List<string> Issuers(IEnumerable<Dictionary<string, string?>> bans, IEnumerable<(string Server, string? Key)> servers)
+    {
+        var origins = bans.Where(b => string.Equals(b.GetValueOrDefault("status"), "ACTIVE", StringComparison.OrdinalIgnoreCase))
+            .Select(b => b.GetValueOrDefault("origin")).OfType<string>().Where(o => o.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return servers.Where(s => s.Key is { Length: > 0 } key && origins.Contains(key)).Select(s => s.Server)
+            .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(s => s, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     public sealed record Comment(string Name, string SteamId, DateTimeOffset At, string Text, bool Public);
@@ -133,10 +151,11 @@ public sealed class Tickets
             return _tickets.FirstOrDefault(t => t.Id == id) is { } t ? Copy(t) : null;
     }
 
-    public int Open(string kind)
+    // Open ones the viewer may read (Visible): allow null for every server
+    public int Open(string kind, Func<string, bool>? allow = null)
     {
         lock (_lock)
-            return _tickets.Count(t => t.Kind == kind && t.Status == "OPEN");
+            return _tickets.Count(t => t.Kind == kind && t.Status == "OPEN" && Visible(t, allow));
     }
 
     // Null when added; otherwise why not

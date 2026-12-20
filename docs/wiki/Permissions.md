@@ -19,7 +19,7 @@ A panel admin can be limited to some servers (**Site settings → Panel admins �
 Console commands, on the Console tab or in Tasks, also need a Steam sign-in from the last hour. Only panel admins of those servers can schedule one, and each run checks they still are.
 
 > [!WARNING]
-> Connect only servers whose admins you trust. A ban counts on every server, so staff on any connected server can read every server's ban appeals and the staff notes on a player, and a server's token can add players and chat to the shared player history.
+> Connect only servers whose admins you trust. A ban counts on every server that shares CS2-SimpleAdmin's database, so their staff can lift each other's bans, and a server's token can add players and chat to the shared player history.
 
 # Panel Permissions
 **Site settings → Permissions** sets the flag each part of the panel needs. These are the defaults:
@@ -37,8 +37,8 @@ Console commands, on the Console tab or in Tasks, also need a Steam sign-in from
 | Kick | `@css/kick` | Admin: Kick on Who's on |
 | Message a player | `@css/chat` | Admin: Message on Who's on and a player's page, with CS2-SimpleAdmin |
 | Chat log | `@css/chat` | Admin: Chat log |
-| Player history | `@css/generic` | Admin: Player history, and each player's page |
-| Ban appeals | `@css/unban` | Admin: Appeals & reports, to read, accept (unban) and reject appeals |
+| Player history | `@css/generic` | Admin: Player history, and each player's page, with the staff notes written on that server (and those from before 2.7.0) |
+| Ban appeals | `@css/unban` | Admin: Appeals & reports, to read, accept (unban) and reject appeals about bans from that server (GameModeManager 2.7.0 or newer; older appeals, and those about bans from servers not on the panel, go to all staff with this flag) |
 | Player reports | `@css/kick` | Admin: Appeals & reports, to read, claim and close reports, and kick the reported player |
 | Server admins | `@css/generic` | Admin: Server admins, CounterStrikeSharp's admins and groups, read only |
 

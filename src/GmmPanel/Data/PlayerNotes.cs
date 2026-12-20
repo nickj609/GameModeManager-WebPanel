@@ -4,7 +4,8 @@ using System.Text.Json;
 namespace GmmPanel.Data;
 
 // Staff's private notes on a player ("warned about mic spam"), in data/notes.json by SteamID. Only staff who can open the
-// player page see them; the player never does. The writer, or a panel admin, can delete one.
+// player page see them, and only notes from servers where they read player history; the player never does. The writer, or
+// a panel admin, can delete one.
 public sealed class PlayerNotes
 {
     public const int MaxText = 500;
@@ -19,7 +20,8 @@ public sealed class PlayerNotes
         _notes = JsonFile.Load<Dictionary<string, List<Note>>>(_path, Json, logger);
     }
 
-    public sealed record Note(string Id, DateTimeOffset At, string BySteamId, string ByName, string Text);
+    // Server: the one picked when it was written, whose staff read it ("" before 2.7.0: every server's staff)
+    public sealed record Note(string Id, DateTimeOffset At, string BySteamId, string ByName, string Text, string Server = "");
 
     public List<Note> For(string steamId)
     {
@@ -33,13 +35,13 @@ public sealed class PlayerNotes
             return _notes.TryGetValue(steamId, out var list) ? list.Count : 0;
     }
 
-    public void Add(string steamId, string bySteamId, string byName, string text)
+    public void Add(string steamId, string bySteamId, string byName, string text, string server = "")
     {
         lock (_lock)
         {
             if (!_notes.TryGetValue(steamId, out var list))
                 _notes[steamId] = list = new();
-            list.Add(new Note(Convert.ToHexString(RandomNumberGenerator.GetBytes(5)).ToLowerInvariant(), DateTimeOffset.UtcNow, bySteamId, byName, text));
+            list.Add(new Note(Convert.ToHexString(RandomNumberGenerator.GetBytes(5)).ToLowerInvariant(), DateTimeOffset.UtcNow, bySteamId, byName, text, server));
             Save();
         }
     }

@@ -196,6 +196,7 @@ public sealed class DataSource
     public bool Available { get; set; }
     public string? Reason { get; set; }               // Why not: no database settings, unsupported database type ...
     public string? Database { get; set; }             // WeaponPaints, K4-System: which database it is (a hash), to compare servers
+    public string? ServerKey { get; set; }            // CS2-SimpleAdmin (GameModeManager 2.7.0+): this server as its database names it ("ip:port"), a ban's origin
     public List<DataList> Lists { get; set; } = new();
 }
 

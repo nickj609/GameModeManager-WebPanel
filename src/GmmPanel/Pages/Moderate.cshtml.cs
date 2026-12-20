@@ -126,9 +126,13 @@ public class ModerateModel : PanelPage
     // The servers the viewer may pick for those
     public List<string> PickableServers => _store.Current.Servers.Where(s => Admin.CanUse(s.Name)).Select(s => s.Name).Order(StringComparer.OrdinalIgnoreCase).ToList();      // A sortable header's order: "key", or "-key" for descending
 
+    // The servers where the viewer answers appeals, for the open count on the Appeals tab (null: every server)
+    public Func<string, bool>? AppealsFrom { get; private set; }
+
     public async Task<IActionResult> OnGetAsync()
     {
         await LoadAsync();
+        AppealsFrom = await ServersWithAsync(PanelPermissions.Need("appeals"));
         if (Server != null)
             Selection.Set(HttpContext, Server);
         // Moderate is for people with some admin flag on that server (or panel admins)

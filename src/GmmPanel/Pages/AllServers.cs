@@ -41,7 +41,10 @@ public sealed class AllServers
         all.Servers = all.Servers.OrderBy(server => server.View.Online).ThenByDescending(server => Players(server.View))
             .ThenBy(server => ServerNames.Label(server.View.Name), StringComparer.OrdinalIgnoreCase).ToList();
         all.Reports = lists.Contains("reports") ? tickets.Open("report") : null;
-        all.Appeals = lists.Contains("appeals") ? tickets.Open("appeal") : null;
+        // Appeals: those for servers where they answer appeals (Tickets.Visible)
+        all.Appeals = lists.Contains("appeals")
+            ? tickets.Open("appeal", user.IsPanelAdmin ? null : server => known.GetValueOrDefault(server)?.Has(PanelPermissions.Need("appeals")) == true)
+            : null;
         return all;
     }
 }

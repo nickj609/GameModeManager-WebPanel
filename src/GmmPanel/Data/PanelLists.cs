@@ -57,8 +57,8 @@ public sealed class PanelLists
         }
     };
 
-    // allow: the servers whose rows the viewer may see (they have the list's permission there); null for all. Appeals
-    // aren't per server (a ban counts everywhere), so they aren't filtered.
+    // allow: the servers whose rows the viewer may see (they have the list's permission there); null for all. An appeal
+    // goes to the servers whose bans it's about, or to all staff when it names none (Tickets.Visible).
     // onlyServer: Moderate's server picker (chat, player history, reports); range: the chat log's time range (hour, day, week)
     public CommandResult Page(string list, string filter, string search, int page, Func<string, bool>? allow = null, string sort = "", string onlyServer = "", string range = "")
     {
@@ -75,7 +75,7 @@ public sealed class PanelLists
         DateTimeOffset? since = range switch { "hour" => DateTimeOffset.UtcNow.AddHours(-1), "day" => DateTimeOffset.UtcNow.AddDays(-1), "week" => DateTimeOffset.UtcNow.AddDays(-7), _ => null };
         DataPage data = list switch
         {
-            "appeals" => Tickets("appeals", filter, search, page, null, sort),
+            "appeals" => Tickets("appeals", filter, search, page, allow, sort),
             "reports" => Tickets("reports", filter, search, page, allow, sort),
             "online" => Online(search, page, allow, sort),
             "chat" => Chat(search, page, allow, since),
@@ -90,7 +90,7 @@ public sealed class PanelLists
         bool appeals = list == "appeals";
         var rows = _tickets.List(appeals ? "appeal" : "report", filter == "all" ? "all" : "open", search);
         if (allow != null)
-            rows = rows.Where(t => allow(t.Server)).ToList();
+            rows = rows.Where(t => GmmPanel.Data.Tickets.Visible(t, allow)).ToList();
         // Open reports: one row per reported player (the newest, with how many), as a moderation queue groups them; the
         // report's page lists the others and can close them with it
         var repeats = new Dictionary<string, int>();

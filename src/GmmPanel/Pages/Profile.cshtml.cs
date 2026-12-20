@@ -220,7 +220,7 @@ public class ProfileModel : PanelPage
             Fail("You have no active ban to appeal.");
         else if (text.Length is < 10 or > Tickets.MaxText)
             Fail($"Say why, in 10 to {Tickets.MaxText} characters.");
-        else if (_tickets.Add(new Tickets.Ticket { Kind = "appeal", SteamId = Admin.SteamId, Name = Admin.Name, TargetSteamId = Admin.SteamId, TargetName = Admin.Name, Text = text }) is string refused)
+        else if (_tickets.Add(new Tickets.Ticket { Kind = "appeal", SteamId = Admin.SteamId, Name = Admin.Name, TargetSteamId = Admin.SteamId, TargetName = Admin.Name, Text = text, Servers = Issuers() }) is string refused)
             Fail(refused);
         else
         {
@@ -257,6 +257,16 @@ public class ProfileModel : PanelPage
         await LoadAsync();
         Mine = _tickets.By(Admin.SteamId).Where(t => t.SteamId == Admin.SteamId).ToList();
         return Page();
+    }
+
+    // The servers that issued their active bans, whose staff answer the appeal (Tickets.Issuers). A server that isn't
+    // reporting now isn't matched: with none matched, all staff with the appeals flag see it, as before 2.7.0.
+    private List<string> Issuers()
+    {
+        var registry = HttpContext.RequestServices.GetRequiredService<AgentRegistry>();
+        var bans = Sections.Where(s => s.Label == "Bans").SelectMany(s => s.Result.Data?.Rows ?? new());
+        var keys = _store.Current.Servers.Select(s => (s.Name, registry.Find(s.Name)?.Status?.Data?.FirstOrDefault(d => d.Id == "simpleadmin")?.ServerKey));
+        return Tickets.Issuers(bans, keys);
     }
 
     private void Fail(string message) { Message = message; MessageOk = false; }

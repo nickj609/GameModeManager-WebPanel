@@ -17,10 +17,11 @@ public sealed class PublicData
         ["simpleadmin/mutes"] = new[] { "name", "steamid", "country", "type", "reason", "created", "length", "status" }
     };
 
-    // A signed-in player's own rows ("My profile")
+    // A signed-in player's own rows ("My profile"). A ban's origin (the server that issued it, GameModeManager 2.7.0+) isn't
+    // shown: it sends their appeal to that server's staff
     private static readonly Dictionary<string, string[]> Own = new()
     {
-        ["simpleadmin/bans"] = Public["simpleadmin/bans"],
+        ["simpleadmin/bans"] = [.. Public["simpleadmin/bans"], "origin"],
         ["simpleadmin/mutes"] = Public["simpleadmin/mutes"],
         ["simpleadmin/warns"] = new[] { "reason", "created", "length", "status" }
     };
@@ -59,7 +60,7 @@ public sealed class PublicData
         if (filter.Length > 0 && filters)
             args["filter"] = filter;
 
-        string key = $"public:{string.Join('|', args.OrderBy(a => a.Key).Select(a => a.Key + "=" + a.Value))}";
+        string key = $"{(own != null ? "own" : "public")}:{string.Join('|', args.OrderBy(a => a.Key).Select(a => a.Key + "=" + a.Value))}";
         if (_cache.TryGetValue(key, out CommandResult? cached) && cached != null)
             return cached;
         if (CommandCatalog.Check("query", view.Status, args) is string refused)
