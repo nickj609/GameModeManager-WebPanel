@@ -214,6 +214,9 @@ builder.Services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(180));
 
 var app = builder.Build();
 
+// A backup restore waiting from Site settings goes in now, before any store reads the data folder (they load on first use)
+new Backup(store).ApplyPending(app.Logger);
+
 if (app.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(panel["DevSignInAs"]))
     app.Logger.LogWarning("Development sign-in is on for {SteamId}. It only answers requests from this machine that didn't come through Cloudflare. Never run Development behind the tunnel.", panel["DevSignInAs"]);
 

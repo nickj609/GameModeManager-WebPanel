@@ -18,9 +18,9 @@ Site settings has one section at a time, picked in the menu on the left. A link 
 | People | **Permissions** | The admin flag each part of the panel needs. See [Permissions](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Permissions). |
 | Servers | **Servers** | Add and remove game servers, make a new token for one, see the `Panel` settings for its `GameModeManager.json`, and change the address game servers connect to. |
 | Servers | **Discord** | A channel's webhook, and what to post there. See [Discord](#discord). |
-| Data | **Status** | The panel's version and whether a newer one is out, whether it runs in Development, whether others can read its data folder (Linux), and each server's GameModeManager and CounterStrikeSharp versions and console. |
+| Data | **Status** | The panel's version and whether a newer one is out, whether it runs in Development, whether others can read its data folder (Linux), a restore waiting for a restart (or how the last one went), data files it couldn't read, and each server's GameModeManager and CounterStrikeSharp versions and console. |
 | Data | **Retention** | How long records are kept. See [What the panel keeps](#what-the-panel-keeps). |
-| Data | **Backup** | Download the settings and records as one zip, and restore it on a new machine. |
+| Data | **Backup** | Download the settings and records as one zip, and restore it on a new machine. A restore goes in when the panel next starts: restart it to finish, or **Cancel restore** before then. What was there is kept as `data/before-restore-<time>.zip`; if the restore fails, nothing changes and the zip is kept as `data/restore-failed-<time>.zip`. |
 
 ## SVG Logos
 An SVG logo is drawn inside the page instead of as a picture, so it follows the theme, in the header and the footer:
@@ -184,5 +184,7 @@ Everything is in the `data` folder next to the program. Keep it private (`chmod 
 | `users.json` | What people set about themselves (their Discord username, a hidden profile, a profile background) | Always |
 | `loadouts.json` | The loadouts players saved on Skins | Until they delete them |
 | `backgrounds/`, `maps/`, `branding/` | Your backgrounds, map pictures and logo | Always |
+
+Each file is saved whole, so a crash or power cut mid-save never leaves half of one. A file the panel can't read is kept as `<name>.corrupt-<time>.json` and that list starts empty; **Site settings → Status** shows it. `panel.json` is the exception: the panel doesn't start until it's fixed, as starting without it would drop every admin and server.
 
 Visitors see only the graphs and who's on now (names, no SteamIDs). The **Privacy** page, linked in the footer, tells players what's kept about them, using your Retention settings.

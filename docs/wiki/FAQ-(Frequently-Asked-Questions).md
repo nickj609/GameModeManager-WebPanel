@@ -182,7 +182,15 @@ GameModeManager looks each player's country up on the game server when they join
 <summary>How do I move the panel to another computer?</summary>
 <br>
 
-Download a backup under **Site settings → Backup**, set up the panel on the new computer, and restore it there. Point cloudflared's tunnel at the new computer. Game servers don't need any change, because their address and tokens stay the same.
+Download a backup under **Site settings → Backup**, set up the panel on the new computer, restore it there and restart the panel. Point cloudflared's tunnel at the new computer. Game servers don't need any change, because their address and tokens stay the same.
+
+</details>
+
+<details>
+<summary>Status says a file couldn't be read. What do I do?</summary>
+<br>
+
+The panel kept it as `data/<name>.corrupt-<time>.json` and started that list empty. To get it back, stop the panel, fix the file (or take it from a backup zip, such as `data/before-restore-*.zip`), name it back, and start the panel; anything added since it was set aside is lost. If nothing in it is needed, delete the copy. If `panel.json` can't be read, the panel doesn't start and its log says which line to fix.
 
 </details>
 

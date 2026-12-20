@@ -13,10 +13,10 @@ public sealed class PlayerNotes
     private readonly object _lock = new();
     private readonly Dictionary<string, List<Note>> _notes;
 
-    public PlayerNotes(PanelStore store)
+    public PlayerNotes(PanelStore store, ILogger<PlayerNotes> logger)
     {
         _path = Path.Combine(store.DataDirectory, "notes.json");
-        _notes = File.Exists(_path) ? JsonSerializer.Deserialize<Dictionary<string, List<Note>>>(File.ReadAllText(_path), Json) ?? new() : new();
+        _notes = JsonFile.Load<Dictionary<string, List<Note>>>(_path, Json, logger);
     }
 
     public sealed record Note(string Id, DateTimeOffset At, string BySteamId, string ByName, string Text);
@@ -61,9 +61,5 @@ public sealed class PlayerNotes
         }
     }
 
-    private void Save()
-    {
-        File.WriteAllText(_path + ".tmp", JsonSerializer.Serialize(_notes, Json));
-        File.Move(_path + ".tmp", _path, overwrite: true);
-    }
+    private void Save() => JsonFile.Save(_path, _notes, Json);
 }

@@ -261,11 +261,26 @@ public sealed class PanelStore
                 DateTime written = File.GetLastWriteTimeUtc(_path);
                 if (written != _loadedWriteTime)
                 {
-                    _data = JsonSerializer.Deserialize<PanelData>(File.ReadAllText(_path), Json) ?? new PanelData();
+                    _data = Read();
                     _loadedWriteTime = written;
                 }
                 return _data;
             }
+        }
+    }
+
+    // Unlike the other stores' files, panel.json never starts empty when it can't be read: that would drop every admin and
+    // server token, and reopen the setup wizard to anyone with its code. The panel stops, saying what to do
+    private PanelData Read()
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<PanelData>(File.ReadAllText(_path), Json) ?? new PanelData();
+        }
+        catch (JsonException error)
+        {
+            throw new InvalidDataException($"{_path} can't be read: {error.Message} It holds the panel admins and server tokens, so the " +
+                "panel won't run without it. Fix that line by hand, or take panel.json from a backup zip (each data/before-restore-*.zip is one).", error);
         }
     }
 
@@ -292,9 +307,7 @@ public sealed class PanelStore
     {
         lock (_lock)
         {
-            string temp = _path + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(data, Json));
-            File.Move(temp, _path, overwrite: true);
+            JsonFile.Save(_path, data, Json);
             _checkedAt = DateTime.MinValue;
         }
         Changed?.Invoke();

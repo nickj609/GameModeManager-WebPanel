@@ -15,17 +15,10 @@ public sealed class Sessions
     private readonly object _lock = new();
     private readonly Dictionary<string, Session> _all;
 
-    public Sessions(PanelStore store)
+    public Sessions(PanelStore store, ILogger<Sessions> logger)
     {
         _path = Path.Combine(store.DataDirectory, "sessions.json");
-        try
-        {
-            _all = File.Exists(_path) ? JsonSerializer.Deserialize<Dictionary<string, Session>>(File.ReadAllText(_path), Json) ?? new() : new();
-        }
-        catch (JsonException)
-        {
-            _all = new();
-        }
+        _all = JsonFile.Load<Dictionary<string, Session>>(_path, Json, logger);
     }
 
     public sealed class Session
@@ -98,12 +91,7 @@ public sealed class Sessions
             _all.Remove(id);
     }
 
-    private void Save()
-    {
-        string temp = _path + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(_all, Json));
-        File.Move(temp, _path, overwrite: true);
-    }
+    private void Save() => JsonFile.Save(_path, _all, Json);
 
     // The browser and system only ("Firefox", "Android"); either may be empty
     public static (string Browser, string System) DeviceOf(string? ua)
