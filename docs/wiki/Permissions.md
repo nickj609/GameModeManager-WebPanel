@@ -16,6 +16,11 @@ Admin flags come from each server: CounterStrikeSharp's `admins.json` and `admin
 
 A panel admin can be limited to some servers (**Site settings → Panel admins → Servers**). They can do everything on those, but can't open Site settings or the audit log, and on other servers they see what a player sees.
 
+Console commands, on the Console tab or in Tasks, also need a Steam sign-in from the last hour. Only panel admins of those servers can schedule one, and each run checks they still are.
+
+> [!WARNING]
+> Connect only servers whose admins you trust. A ban counts on every server, so staff on any connected server can read every server's ban appeals and the staff notes on a player, and a server's token can add players and chat to the shared player history.
+
 # Panel Permissions
 **Site settings → Permissions** sets the flag each part of the panel needs. These are the defaults:
 
@@ -41,6 +46,6 @@ A panel admin can be limited to some servers (**Site settings → Panel admins �
 Some flags aren't in Permissions, because the server decides them, the same as in game:
 
 - **Settings and actions:** each cfg's `// permission:` header, else `@css/cvar`. See GameModeManager's [FAQ](https://github.com/nickj609/GameModeManager/wiki/FAQ-(Frequently-Asked-Questions)).
-- **Rounds:** GameModeManager's rounds flag.
+- **Rounds:** GameModeManager's rounds flag, also for End round and Restart match after a setting change (with `@css/cvar`).
 - **CS2-SimpleAdmin:** its own command flags. Ban `@css/ban`, unban `@css/unban`, mute and gag `@css/chat`, warn `@css/kick`, and admins and groups `@css/root`.
 - **VIPCore:** its VIPs need `@css/root`.

@@ -3,14 +3,16 @@ using GmmPanel.Agents;
 using GmmPanel.Auth;
 using GmmPanel.Commands;
 using GmmPanel.Data;
+using GmmPanel.Protocol;
+using Microsoft.AspNetCore.Html;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GmmPanel.Pages;
 
 public class ServerModel : PanelPage
 {
-    // The only form fields a command can carry
-    private static readonly string[] ArgNames = { "mode", "map", "setting", "on", "value", "action", "round", "team", "kind", "key", "confirm", "line", "settings", "plugin" };
+    // The only form fields a command can carry (a console line goes through OnPostConsoleAsync)
+    private static readonly string[] ArgNames = { "mode", "map", "setting", "on", "value", "action", "round", "team", "kind", "key", "confirm", "settings", "plugin" };
 
     private readonly PanelStore _store;
     private readonly AgentRegistry _registry;
@@ -64,6 +66,9 @@ public class ServerModel : PanelPage
 
     public async Task<IActionResult> OnPostCommandAsync(string command)
     {
+        // The console only through its own handler, which asks for the fresh sign-in
+        if (command == "console")
+            return BadRequest();
         if (await LoadAsync() is IActionResult refused)
             return refused;
 
@@ -87,7 +92,9 @@ public class ServerModel : PanelPage
         if (await LoadAsync() is IActionResult refused)
             return refused;
         ConsoleLine = (line ?? "").Trim();
-        ConsoleResult = Fresh ? await _commands.RunAsync(Admin, View.Name, "console", new Dictionary<string, string> { ["line"] = ConsoleLine })
+        // CommandService sends a console line only with StepUp's proof of a Steam sign-in from the last hour
+        StepUp.Proof? signIn = await StepUp.Proof.OfAsync(HttpContext);
+        ConsoleResult = signIn != null ? await _commands.RunAsync(Admin, View.Name, "console", new Dictionary<string, string> { ["line"] = ConsoleLine }, signIn)
             : new CommandResult(false, Lang.T("Not sent: sign in again to use the console."));
         return Partial("_ConsoleEntry", this);
     }
@@ -131,4 +138,13 @@ public class ServerModel : PanelPage
     }
 
     public string PagePath(bool admin) => $"/servers/{Uri.EscapeDataString(View.Name)}{(admin ? "/admin" : "")}";
+
+    // Why the console can't be used, for its tab. GameModeManager's reasons come in English; the two an owner fixes get the
+    // steps in the viewer's language: Panel.Console is off (its default), or RCON isn't set up
+    public static HtmlString ConsoleHelp(ConsoleInfo console) =>
+        GmmSettings.ConsoleOff(console)
+            ? Lang.Code(Lang.T("The console is off. To turn it on, set {0} in the {1} block of {2} and a strong {3}, then restart the server with {4}."), "\"Console\": true", "Panel", "GameModeManager.json", "rcon_password", "-usercon")
+        : console.Reason?.Contains("-usercon", StringComparison.Ordinal) == true
+            ? Lang.Code(Lang.T("RCON isn't set up. Set a strong {0}, then restart the server with {1}."), "rcon_password", "-usercon")
+        : Lang.Code(console.Reason ?? Lang.T("The console isn't available on this server."));
 }

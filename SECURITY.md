@@ -21,10 +21,12 @@ Please don't open a public issue for a vulnerability.
 We appreciate your help in keeping the GameModeManager Panel secure!
 
 ## How the panel is built to be safe
-- **No open ports.** The panel and GameModeManager both connect *out* to Cloudflare. Nothing on your home network or the game host listens to the internet, and RCON is never reached from outside.
+- **No open ports.** The panel and GameModeManager both connect *out* to Cloudflare. Nothing on your home network or the game host listens to the internet for the panel.
+- **The web console is off by default.** It runs commands through the server's own RCON, and starting CS2 with `-usercon` makes it accept RCON on the game port over TCP, from anywhere. If you turn it on (`Panel.Console`), block TCP on the game port from the internet where your host allows (the console only connects from the server itself), and use a long, random `rcon_password`.
 - **Steam sign-in.** No passwords are stored. Panel admins are listed in `panel.json`; everyone else gets only what their admin flags allow on each server, which the panel asks that server for.
-- **The panel is trusted.** A game server checks that a command is valid, not who sent it, so anyone who takes over the panel controls every server connected to it. Keep it updated, keep panel admins few, and set `Panel.Console` to `false` in GameModeManager.json on servers that don't need the web console.
-- **A fresh sign-in for the riskiest parts.** The web console and saving Site settings need a Steam sign-in from the last hour, so a stolen or forgotten session can't use them.
+- **The panel is trusted.** A game server checks that a command is valid, not who sent it, so anyone who takes over the panel controls every server connected to it. Keep it updated, keep panel admins few, and turn on `Panel.Console` only on servers that need the web console.
+- **A fresh sign-in for the riskiest parts.** The web console (its tab and Tasks), backups and saving Site settings need a Steam sign-in from the last hour, so a stolen or forgotten session can't use them. Only panel admins can schedule a console command, and each run checks they still are.
+- **Connect only servers whose admins you trust.** A ban counts on every server, so staff on any connected server can read every server's ban appeals and the staff notes on a player. A server's token can also add players and chat to the shared player history. Run a separate panel for servers whose admins you don't trust.
 - **Each game server has its own token**, stored only as a hash. For an extra lock, game servers can get their own address behind a Cloudflare Access service token that browsers can't pass.
 - **A strict Content Security Policy** (no inline scripts or styles) and anti-forgery checks on every form.
 - **An audit log** of every sign-in, refusal and command.

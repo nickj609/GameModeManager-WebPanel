@@ -1,5 +1,5 @@
 > [!NOTE]
-> Nothing on your home network or the game host opens a port. `cloudflared`, next to the panel, connects out to Cloudflare, and GameModeManager connects out to Cloudflare too. RCON is never reached from outside.
+> Nothing on your home network or the game host opens a port. `cloudflared`, next to the panel, connects out to Cloudflare, and GameModeManager connects out to Cloudflare too. The web console is off by default: turning it on needs RCON (see step 4).
 
 # Requirements
 - [GameModeManager](https://github.com/nickj609/GameModeManager) **2.4.0 or newer** on each game server (2.5.0 for Skins, Store, VIP and Ranks & missions).
@@ -89,7 +89,7 @@ In `addons/counterstrikesharp/configs/plugins/GameModeManager/GameModeManager.js
   "Url": "wss://panel.<your domain>/agent",
   "ServerName": "Production",
   "SecretsFile": "panel-secrets.json",
-  "Console": true,
+  "Console": false,
   "PublicAddress": "",
   "PluginData": true,
   "Countries": true
@@ -108,6 +108,8 @@ With Cloudflare Access in front of the address (step 1), add the service token t
 
 > [!CAUTION]
 > **Never put `panel-secrets.json` in git.** Upload it once per server through your host's file manager.
+
+The web console (Overview's **Console** tab) stays off. To turn it on, set `"Console": true`, a strong `rcon_password`, and start the server with `-usercon`. That makes CS2 accept RCON on the game port over TCP from anywhere, so block TCP on that port from the internet if your host lets you: the console only connects from the server itself.
 
 Change map or restart the server: the panel shows it **Online** within a minute. What each `Panel` setting does is in GameModeManager's [Configuration](https://github.com/nickj609/GameModeManager/wiki/Configuration#panel-settings).
 

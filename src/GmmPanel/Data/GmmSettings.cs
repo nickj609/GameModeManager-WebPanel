@@ -1,3 +1,5 @@
+using GmmPanel.Protocol;
+
 namespace GmmPanel.Data;
 
 // What goes in a game server's GameModeManager.json for the panel: the setup page and Site settings, Servers show it. The
@@ -21,8 +23,16 @@ public static class GmmSettings
                 ? "The agent address ends with /agent, like wss://panel.example.com/agent."
                 : null;
 
-    // GameModeManager.json's Panel block for one server
-    public static string PanelBlock(string url, string server) =>
+    // GameModeManager.json's Panel block for one server. The web console is off, as in GameModeManager, unless the server has
+    // it on now: pasting the block again (a new address or token) keeps what it had
+    public static string PanelBlock(string url, string server, bool console = false) =>
         "\"Panel\": {\n  \"Enabled\": true,\n  \"Url\": \"" + url + "\",\n  \"ServerName\": \"" + server + "\",\n  \"SecretsFile\": \"panel-secrets.json\",\n"
-        + "  \"Console\": true,\n  \"PublicAddress\": \"\",\n  \"PluginData\": true,\n  \"Countries\": true\n}";
+        + "  \"Console\": " + (console ? "true" : "false") + ",\n  \"PublicAddress\": \"\",\n  \"PluginData\": true,\n  \"Countries\": true\n}";
+
+    // Whether a server's last status has Panel.Console on (RCON may still need setting up); false when it hasn't reported
+    public static bool ConsoleOn(StatusSnapshot? status) => status?.Console is { } console && !ConsoleOff(console);
+
+    // Panel.Console is off: GameModeManager's reason, in English, names the setting
+    public static bool ConsoleOff(ConsoleInfo console) =>
+        !console.Available && console.Reason?.Contains("Panel.Console", StringComparison.Ordinal) == true;
 }

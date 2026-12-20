@@ -9,7 +9,8 @@ namespace GmmPanel.Data;
 
 // Tasks: one action on several servers, now (bulk) or on a schedule (once, every day at a time, or every few minutes).
 // Each run goes through CommandService as the person who made it, so their admin flags on each server are checked again
-// every time, refusals come back as on a click, and everything is in the audit log. Kept in data/jobs.json.
+// every time, refusals come back as on a click, and everything is in the audit log. A console line (Run command) also
+// needs a Steam sign-in from the last hour, and only panel admins schedule one. Kept in data/jobs.json.
 public static class TaskKinds
 {
     // What a task can do, in the in-game menus' words, with the command it sends and the fields it needs
@@ -78,16 +79,18 @@ public static class TaskKinds
         foreach (string field in kind.Fields)
             if (string.IsNullOrWhiteSpace(fields.GetValueOrDefault(field)))
                 return field switch { "text" => "Write the message.", "line" => "Type the command.", _ => $"Choose the {field}." };
-        if (kind.Id == "say")
-        {
-            string text = fields["text"];
-            if (text.Length > 160 || text.IndexOfAny(new[] { ';', '"', '\n', '\r' }) >= 0)
-                return "A message is up to 160 characters, without quotes or semicolons.";
-        }
+        // Sent as a console say: GameModeManager checks a console line only for passwords, so the panel keeps it one chat
+        // line (no quotes, semicolons, backslashes or control characters, as its CleanText)
+        if (kind.Id == "say" && CommandCatalog.TextProblem(fields["text"], CommandCatalog.MaxMessage, "The message", allowEmpty: false) is string bad)
+            return bad;
         if (kind.Id == "setting" && fields.GetValueOrDefault("on") is not ("true" or "false"))
             return "Choose on or off.";
         return null;
     }
+
+    // A console line other than a chat line: it needs a Steam sign-in from the last hour, and only panel admins schedule one
+    public static bool IsConsole(Kind kind, Dictionary<string, string> fields) =>
+        kind.Command == "console" && !CommandCatalog.IsChatLine(Args(kind, fields).GetValueOrDefault("line") ?? "");
 
     // "Change mode: Casual" for lists and the audit
     // The task list's two columns: what kind of task (translated by the page) and what it sets
@@ -277,9 +280,13 @@ public sealed class TaskRunner
 
     public sealed record ServerResult(string Server, bool Ok, bool Skipped, string Message);
 
-    public async Task<List<ServerResult>> RunAsync(PanelUser user, TaskKinds.Kind kind, Dictionary<string, string> fields, IEnumerable<string> servers, bool onlyWithPlayers)
+    // signIn: the Tasks page's proof of a fresh sign-in, or a scheduled run's (StepUp.Proof.ForTask); console lines need one
+    public async Task<List<ServerResult>> RunAsync(PanelUser user, TaskKinds.Kind kind, Dictionary<string, string> fields, IEnumerable<string> servers, bool onlyWithPlayers, StepUp.Proof? signIn)
     {
         var results = new List<ServerResult>();
+        // Checked again on every run: a task saved before a check was added, or from a restored backup
+        if (TaskKinds.Problem(kind, fields) is string problem)
+            return servers.Distinct(StringComparer.OrdinalIgnoreCase).Select(server => new ServerResult(server, false, false, problem)).ToList();
         var args = TaskKinds.Args(kind, fields);
         foreach (string server in servers.Distinct(StringComparer.OrdinalIgnoreCase))
         {
@@ -289,7 +296,7 @@ public sealed class TaskRunner
                 results.Add(new(server, true, true, "Skipped: nobody on."));
                 continue;
             }
-            CommandResult result = await _commands.RunAsync(user, server, kind.Command, new Dictionary<string, string>(args));
+            CommandResult result = await _commands.RunAsync(user, server, kind.Command, new Dictionary<string, string>(args), signIn);
             results.Add(new(server, result.Ok, false, result.Message));
         }
         return results;
@@ -361,8 +368,9 @@ public sealed class JobClock : BackgroundService
                         _jobs.Ran(job.Id, now, "This kind of task isn't offered any more.", missed: true);
                         continue;
                     }
+                    // Their rights as they are now: each server's flags, and for a console line still a panel admin there
                     PanelUser user = PanelUser.ForTask(job.BySteamId, job.ByName, _store);
-                    var results = await _runner.RunAsync(user, kind, job.Fields, _runner.ServersOf(job, user), job.OnlyWithPlayers);
+                    var results = await _runner.RunAsync(user, kind, job.Fields, _runner.ServersOf(job, user), job.OnlyWithPlayers, StepUp.Proof.ForTask(user));
                     _jobs.Ran(job.Id, now, TaskRunner.Summary(results), missed: false);
                 }
                 catch (Exception error)

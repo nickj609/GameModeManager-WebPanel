@@ -75,7 +75,7 @@ Fields: `kind`, `settings` (the changed settings' names), `canReplay`, `canEndRo
 | `rotation` | `{ maps, modes, interval, intervalChoices, modeVote: random / vote, countSkipped, rtv, whenEmpty, emptyMinutes, emptyChoices, schedules, mapsCounted, modeChangeDue }` |
 | `rounds` | `{ enabled, pause: Running / Pending / Paused, pauseUnavailable, canTimeout, timeoutsByMatchZy, matchZyLive, frozen, canEndRound, currentRound, backups: [round numbers, newest first] }`. `enabled` is `Actions.Rounds` |
 | `matchZy` | `{ live, practice, veto, readyUp, paused, knifeRound, playout, whitelist }`, or null when MatchZy isn't loaded |
-| `console` | `{ available, reason }`: whether the agent can reach the server's own RCON on 127.0.0.1 |
+| `console` | `{ available, reason }`: whether the agent can reach the server's own RCON. False while `Panel.Console` is off, its default |
 | `integrations` | `[{ name, found, detail }]` |
 | `server` | `{ hostname, address, port, teamCt, teamT }`. `address` is the public `ip:port` for `steam://connect` (GameModeManager's `Panel.PublicAddress`, else `net_public_adr`, else a public `ip`), or null; then the panel uses the public address the agent connected from with `port` (`hostport`). `teamCt`/`teamT` are `mp_teamname_1`/`_2` |
 | `plugins` | `[{ name, module, version, author, description, state, protected }]`, or null when CounterStrikeSharp's plugin list can't be read. `name` is the `plugins/` folder; `state` is `loaded`, `unloaded`, `loading`, `notloaded` (a folder never loaded) or `disabled` (in `plugins/disabled`, which CounterStrikeSharp skips at start); `protected` is GameModeManager itself |
@@ -119,11 +119,11 @@ status; the agent checks them again.
 | `replay_round` / `replay_last` | | Replay this round / Replay last round: the newest and second-newest backup |
 | `restore_round` | `round` | `RestoreRound` |
 | `freeze` | `on` | Freeze players |
-| `end_round` | `settings` | The follow-up's End round: ends the round as a draw and names the settings in chat |
-| `restart_match` | `settings` | The follow-up's Restart now / Restart match, naming the settings in chat |
+| `end_round` | `settings` | The follow-up's End round: ends the round as a draw and names the settings in chat. The panel asks for `rounds.flag` and `@css/cvar` |
+| `restart_match` | `settings` | The follow-up's Restart now / Restart match, naming the settings in chat. The panel asks for `rounds.flag` and `@css/cvar` |
 | `set_rotation` | `key`, `value`, optional `save` | The Rotation page and Tasks. Lasts until the server restarts; with `save=true` GameModeManager also writes it into GameModeManager.json (the panel asks for `@css/config` then; the file from before the first save is kept as `GameModeManager.json.before-panel.bak`). Keys: `maps`, `modes`, `countSkipped`, `rtv`, `whenEmpty` (`true`/`false`), `interval`, `emptyMinutes` (a listed choice), `modeVote` (`random`/`vote`) |
 | `matchzy` | `action`: `start`, `restart`, `end`, `skipveto`, `knife`, `playout`, `whitelist`, `practice`, `exitpractice`, `pause`, `unpause` | MatchZy's console commands, as the !matchzy page runs them (`knife`, `playout`, `whitelist` toggle). Player-bound ones (ready, coach, bots, smokes, spawns) aren't offered |
-| `console` | `line` | **@css/rcon.** Sent to the server's own RCON on 127.0.0.1; the reply comes back as `output` (cap it at 64 KB). Both sides refuse lines that show or change `rcon_password` or `sv_password` |
+| `console` | `line` | **@css/rcon.** Sent to the server's own RCON; the reply comes back as `output` (cap it at 64 KB). Both sides refuse lines that show or change `rcon_password` or `sv_password`. The panel also asks for a Steam sign-in from the last hour; in Tasks, only panel admins schedule one |
 | `set_hostname` | `value` | `hostname "<value>"`: 1–64 characters. Lasts until the server restarts or a cfg sets it; no cfg is written |
 | `set_teamname` | `team`: `ct` / `t`, `value` | `mp_teamname_1` / `mp_teamname_2`: up to 32 characters, empty for the default |
 | `plugin` | `action`: `load` / `unload` / `reload`, `plugin` (a `plugins` name) | **@css/root.** `css_plugins load <folder>` (a `disabled` one by its path, for this run only: it stays in `disabled`), or `unload` / `reload` by the plugin's id. Refused for GameModeManager itself |
@@ -144,8 +144,13 @@ Players see the usual chat lines. GameModeManager's log adds `[Panel] <adminName
 
 CounterStrikeSharp can't read the server console's output, so the agent opens a TCP connection to the server's own RCON
 (the `ip` ConVar's address, else 127.0.0.1, on `hostport`, with `rcon_password`) for each `console` command, runs it and returns the reply.
-Nothing is exposed: the RCON port is only reached from inside the game server. When RCON isn't enabled (`-usercon` and a
-password), `console.available` is false with the reason, and the panel shows it.
+`Panel.Console` is off by default. While it's off, or RCON isn't enabled (`-usercon` and a password), `console.available`
+is false with the reason. The panel finds `Panel.Console` or `-usercon` in the reason and shows its own steps to turn it on,
+translated, so keep those words in it.
+
+`-usercon` makes CS2 accept RCON on the game port over TCP from any address, not only the agent's. Owners who turn the
+console on should block TCP on the game port from the internet (the agent connects from the server itself) and use a long,
+random `rcon_password`.
 
 ## Who may do what
 

@@ -17,7 +17,7 @@
 @if (!await GmmPanel.Auth.StepUp.FreshAsync(HttpContext))
 {
     @* StepUp: a save from here first goes through Steam and back, so say so before anything is typed *@
-    <div class="banner warn"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T("Saving needs a sign-in from the last hour.")</span><a class="button small" href="/signin?ReturnUrl=%2Fsite">@T("Sign in again")</a></div>
+    <div class="banner warn"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T("Saving and backups need a sign-in from the last hour.")</span><a class="button small" href="/signin?ReturnUrl=%2Fsite">@T("Sign in again")</a></div>
 }
 @if (Model.Message != null && Model.NewToken == null && !Model.Failed) { ViewData["Toast"] = Model.Message; }
 @if (Model.Message != null && Model.NewToken == null && Model.Failed)
@@ -36,7 +36,7 @@
             @if (Model.Message != null) { <p class="note">@Model.Message</p> }
             <div class="group-title">@T("1. GameModeManager.json")</div>
             <p class="note">@Code(T("Replace its {0} block."), "Panel")</p>
-            <div class="snippet"><pre id="token-panel">@GmmSettings.PanelBlock(Model.AgentUrl, tokenServer)</pre><button type="button" class="small" data-copy="token-panel">@T("Copy")</button></div>
+            <div class="snippet"><pre id="token-panel">@GmmSettings.PanelBlock(Model.AgentUrl, tokenServer, GmmSettings.ConsoleOn(Model.Find(tokenServer)?.Status))</pre><button type="button" class="small" data-copy="token-panel">@T("Copy")</button></div>
             <div class="group-title">@T("2. panel-secrets.json, next to it")</div>
             <p class="note">@T("Shown once. Lost it? Use New token in its Settings.")</p>
             <div class="snippet"><pre id="token-secrets">@secrets</pre><button type="button" class="small" data-copy="token-secrets">@T("Copy")</button></div>
@@ -533,7 +533,7 @@
                 <p class="note">@T("Shown on its tab, card and pages. Its ID, token and history stay the same.")</p>
                 <div class="group-title">GameModeManager.json</div>
                 <p class="note">@Code(T("Replace the {0} block in its {1}, then change the map. Its token stays the same."), "Panel", "GameModeManager.json")</p>
-                <div class="snippet"><pre id="gmm-block-@server.Name">@GmmSettings.PanelBlock(Model.AgentUrl, server.Name)</pre><button type="button" class="small" data-copy="gmm-block-@server.Name">@T("Copy")</button></div>
+                <div class="snippet"><pre id="gmm-block-@server.Name">@GmmSettings.PanelBlock(Model.AgentUrl, server.Name, GmmSettings.ConsoleOn(Model.Find(server.Name)?.Status))</pre><button type="button" class="small" data-copy="gmm-block-@server.Name">@T("Copy")</button></div>
             </div>
             <div class="details-links">
                 <form method="post" asp-page-handler="Token">

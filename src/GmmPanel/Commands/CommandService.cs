@@ -98,9 +98,8 @@ public static class CommandCatalog
         ["freeze"] = new((s, a) => a.GetValueOrDefault("on") is "true" or "false" ? null : "Choose on or off."),
 
         // The answers to a setting's follow-up question: they name the changed settings in chat, as in game
-        ["end_round"] = new((s, a) => TextProblem(a.GetValueOrDefault("settings"), 128, "The setting", allowEmpty: true)
-            ?? (s.Rounds.CanEndRound ? null : "Ending this round would end the match.")),
-        ["restart_match"] = new((s, a) => TextProblem(a.GetValueOrDefault("settings"), 128, "The setting", allowEmpty: true)),
+        ["end_round"] = new((s, a) => FollowUpProblem(a) ?? (s.Rounds.CanEndRound ? null : "Ending this round would end the match.")),
+        ["restart_match"] = new((s, a) => FollowUpProblem(a)),
 
         // Rotation
         ["set_rotation"] = new((s, a) => RotationKeys.TryGetValue(a.GetValueOrDefault("key") ?? "", out var valid) && valid(s.Rotation, a.GetValueOrDefault("value") ?? "")
@@ -110,7 +109,7 @@ public static class CommandCatalog
         ["matchzy"] = new((s, a) => s.MatchZy == null ? "MatchZy isn't loaded on this server."
             : MatchZyActions.Contains(a.GetValueOrDefault("action") ?? "") ? null : "That isn't a MatchZy command the panel can run."),
 
-        // Console: the owner only, and never the passwords
+        // Console: @css/rcon, a fresh sign-in (CommandService.ConsoleProblem), and never the passwords
         ["console"] = new((s, a) =>
         {
             string line = (a.GetValueOrDefault("line") ?? "").Trim();
@@ -177,7 +176,7 @@ public static class CommandCatalog
                 string value = a.GetValueOrDefault(field) ?? "";
                 string? problem = field switch
                 {
-                    "steamid" => IsSteamId(value) ? null : "Enter a SteamID64 (17 digits, starting 7656119).",
+                    "steamid" => History.IsSteamId(value) ? null : "Enter a SteamID64 (17 digits, starting 7656119).",
                     "minutes" => int.TryParse(value, out int minutes) && minutes is >= 0 and <= 5256000 ? null : "Enter the length in minutes (0 is permanent).",
                     "text" => TextProblem(value, MaxMessage, "The message", allowEmpty: false),
                     "reason" => TextProblem(value, 128, "The reason", allowEmpty: true),
@@ -196,7 +195,7 @@ public static class CommandCatalog
         }),
     };
 
-    public const int MaxMessage = 160;   // A private message to a player
+    public const int MaxMessage = 160;   // A private message to a player, or a chat line to everyone (Tasks' Send message)
 
     // Whether a server offers Message on its players: an older GameModeManager, or one without CS2-SimpleAdmin, doesn't
     public static bool CanMessage(ServerView? server) => server is { Online: true } && server.Status?.Data?.FirstOrDefault(d => d.Id == "server" && d.Available)?
@@ -222,10 +221,17 @@ public static class CommandCatalog
             : "That list isn't offered.";
     }
 
-    public static bool IsSteamId(string value) =>
-        // 17 digits, from the first real account (76561197960265728) up
-        value.Length == 17 && value.StartsWith("7656119", StringComparison.Ordinal) && value.All(char.IsAsciiDigit)
-        && string.CompareOrdinal(value, "76561197960265728") >= 0;
+    // History's check, under the name the pages already use
+    public static bool IsSteamId(string value) => History.IsSteamId(value);
+
+    // A setting's follow-up names the changed settings: when it's there, it can't be empty
+    private static string? FollowUpProblem(Dictionary<string, string> a) =>
+        a.TryGetValue("settings", out string? names) ? TextProblem(names, 128, "The setting", allowEmpty: false) : null;
+
+    // A chat line: "say" and text that can't end it (TextProblem, as GameModeManager's CleanText), so it runs nothing else.
+    // Tasks' Send message sends these; unlike other console lines they need no fresh sign-in
+    public static bool IsChatLine(string line) =>
+        line.StartsWith("say ", StringComparison.Ordinal) && TextProblem(line[4..], MaxMessage, "The message", allowEmpty: false) == null;
 
     // Text that goes into a console command inside quotes: no quotes, semicolons or control characters to break out of it
     public static string? TextProblem(string? value, int max, string what, bool allowEmpty)
@@ -260,6 +266,12 @@ public static class CommandCatalog
 // panel gives nobody more than the game does
 public static class CommandFlags
 {
+    // Every flag the command needs, usually one. A setting's follow-up (End round, Restart match) names the changed
+    // settings: @css/cvar for those, and the Rounds page's own flag too, so an owner's stricter Actions.RoundsPermission
+    // can't be skipped by adding settings
+    public static IEnumerable<string> All(string name, StatusSnapshot s, Dictionary<string, string> a) =>
+        name is "end_round" or "restart_match" && a.ContainsKey("settings") ? new[] { For(name, s, a), Flags.Cvar } : new[] { For(name, s, a) };
+
     public static string For(string name, StatusSnapshot s, Dictionary<string, string> a) => name switch
     {
         "change_mode" or "set_next_mode" or "random_mode" or "change_map" or "set_next_map" or "random_map" or "start_vote" => PanelPermissions.Need("maps"),
@@ -270,9 +282,8 @@ public static class CommandFlags
         // Saving it into GameModeManager.json changes the server's config file: @css/config, as a cfg change would
         "set_rotation" => a.GetValueOrDefault("save") == "true" ? "@css/config" : PanelPermissions.Need("rotation"),
         "set_hostname" or "set_teamname" => PanelPermissions.Need("server"),
-        // A setting's follow-up (End round, Restart match) comes with the setting's own flag; the Rounds page has its own
-        "end_round" or "restart_match" => a.ContainsKey("settings") ? Flags.Cvar : s.Rounds.Flag,
-        "pause" or "cancel_pause" or "unpause" or "timeout" or "replay_round" or "replay_last" or "restore_round" or "freeze" => s.Rounds.Flag,
+        // The Rounds page's, a setting's follow-up included (All adds @css/cvar for its settings)
+        "end_round" or "restart_match" or "pause" or "cancel_pause" or "unpause" or "timeout" or "replay_round" or "replay_last" or "restore_round" or "freeze" => s.Rounds.Flag,
         "matchzy" => PanelPermissions.Need("matchzy"),
         "console" => PanelPermissions.Need("console"),
         "plugin" => PanelPermissions.Need("plugins"),
@@ -309,11 +320,12 @@ public sealed class CommandService
         _access = access;
     }
 
-    public async Task<CommandResult> RunAsync(PanelUser user, string server, string name, Dictionary<string, string> args)
+    // signIn: StepUp's proof of a fresh Steam sign-in, which a console line needs (ConsoleProblem)
+    public async Task<CommandResult> RunAsync(PanelUser user, string server, string name, Dictionary<string, string> args, StepUp.Proof? signIn = null)
     {
         string what = $"{name} {string.Join(" ", args.Where(arg => arg.Key != "confirm").Select(arg => $"{arg.Key}={arg.Value}"))}".Trim();
         bool vip = name == "moderate" && args.GetValueOrDefault("source") == Vips.Source;
-        CommandResult result = vip ? await EveryVipServerAsync(user, server, args) : await TryRunAsync(user, server, name, args);
+        CommandResult result = vip ? await EveryVipServerAsync(user, server, args) : await TryRunAsync(user, server, name, args, signIn);
         // Reading a list isn't logged (every page and search would be); a refused read is, as a refused command is
         if (name != "query" || !result.Ok)
             _audit.Write(user.Audit, what, server, result.Ok, result.Message);
@@ -350,12 +362,14 @@ public sealed class CommandService
     }
 
     // Not counted: the same command again on another server, already counted once
-    private async Task<CommandResult> TryRunAsync(PanelUser user, string server, string name, Dictionary<string, string> args, bool counted = true)
+    private async Task<CommandResult> TryRunAsync(PanelUser user, string server, string name, Dictionary<string, string> args, StepUp.Proof? signIn = null, bool counted = true)
     {
         if (!user.CanUse(server))
             return new CommandResult(false, "You can't use this server.");
         if (!CommandCatalog.Exists(name))
             return new CommandResult(false, "Unknown command.");
+        if (name == "console" && ConsoleProblem(user, server, args, signIn) is string stale)
+            return new CommandResult(false, stale);
         if (args.GetValueOrDefault("source") == Vips.Source && !_vips.On)
             return new CommandResult(false, "VIP is off in Site settings.");
 
@@ -368,10 +382,9 @@ public sealed class CommandService
         if (view?.Status == null || connection == null)
             return new CommandResult(false, "The server isn't connected.");
 
-        // The same flag the game would ask for, from this server's own admin list (panel admins have them all)
-        string flag = CommandFlags.For(name, view.Status, args);
+        // The same flags the game would ask for, from this server's own admin list (panel admins have them all)
         Access access = await _access.ForAsync(user, server);
-        if (!access.Has(flag))
+        if (CommandFlags.All(name, view.Status, args).FirstOrDefault(f => !access.Has(f)) is string flag)
             return new CommandResult(false, $"You need the {flag} admin flag on {server} for that.");
 
         string? refused = CommandCatalog.Check(name, view.Status, args);
@@ -381,6 +394,19 @@ public sealed class CommandService
             return new CommandResult(false, protectedTarget);
 
         return await connection.RunAsync(name, args, user.SteamId, user.Name);
+    }
+
+    // The console is full control of the server, so a line needs StepUp's proof that whoever sends it signed in through Steam
+    // within the hour. Checked here, where every console line passes, so no page can skip it. A scheduled one runs with
+    // nobody signed in: its maker must still be a panel admin for that server (panel.json, read now). A chat line runs
+    // nothing else, so it's exempt
+    internal static string? ConsoleProblem(PanelUser user, string server, Dictionary<string, string> args, StepUp.Proof? signIn)
+    {
+        if (CommandCatalog.IsChatLine(args.GetValueOrDefault("line") ?? ""))
+            return null;
+        if (signIn == null || signIn.SteamId != user.SteamId)
+            return Lang.T("Not sent: sign in again to use the console.");
+        return signIn.Scheduled && !user.IsServerAdmin(server) ? Lang.T("Only panel admins can schedule console commands.") : null;
     }
 
     private static readonly HashSet<string> Punishments = new() { "ban", "mute", "gag", "silence", "warn", "kick" };

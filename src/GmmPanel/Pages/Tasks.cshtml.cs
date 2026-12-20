@@ -78,7 +78,11 @@ public class TasksModel : PanelPage
             Problem = problem;
             return Partial("_TaskResults", this);
         }
-        Results = await _runner.RunAsync(Admin, kind!, fields, servers, Request.Form["onlyPlayers"] == "true");
+        // A console line needs a Steam sign-in from the last hour, as on the Console tab (CommandService asks for the proof)
+        StepUp.Proof? signIn = await StepUp.Proof.OfAsync(HttpContext);
+        if (signIn == null && TaskKinds.IsConsole(kind!, fields))
+            return SignInFirst();
+        Results = await _runner.RunAsync(Admin, kind!, fields, servers, Request.Form["onlyPlayers"] == "true", signIn);
         return Partial("_TaskResults", this);
     }
 
@@ -90,6 +94,18 @@ public class TasksModel : PanelPage
         {
             Problem = problem;
             return Partial("_TaskResults", this);
+        }
+        // A console line runs later with nobody signed in: only panel admins of its servers schedule one, with a Steam sign-in
+        // from the last hour (each run checks they still are)
+        if (TaskKinds.IsConsole(kind!, fields))
+        {
+            if (!servers.All(Admin.IsServerAdmin))
+            {
+                Problem = Lang.T("Only panel admins can schedule console commands.");
+                return Partial("_TaskResults", this);
+            }
+            if (!await StepUp.FreshAsync(HttpContext))
+                return SignInFirst();
         }
         var job = new Jobs.Job
         {
@@ -131,6 +147,16 @@ public class TasksModel : PanelPage
     }
 
     public string? Scheduled { get; private set; }
+
+    // The problem is a stale sign-in: the banner links to Steam and back
+    public bool NeedsSignIn { get; private set; }
+
+    private IActionResult SignInFirst()
+    {
+        Problem = Lang.T("The console needs a sign-in from the last hour.");
+        NeedsSignIn = true;
+        return Partial("_TaskResults", this);
+    }
 
     public async Task<IActionResult> OnGetJobsAsync()
     {
