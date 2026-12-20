@@ -71,6 +71,7 @@ public class StatsModel : PublicListModel
     public override string Note => Current.Id switch
     {
         "missions" => "Missions completed in the last 2 weeks.",
+        "kills" => "Kills on our servers, with K/D and HS%.",
         _ when ShowsRanks => "Points earned by playing on our servers.",
         "played" => "Hours played on all our servers, since the panel started counting.",
         "week" => "Hours played this week (from Monday).",

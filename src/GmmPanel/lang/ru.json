@@ -1430,5 +1430,6 @@
   "Your role includes it": "Входит в вашу роль",
   "{0} VIP": "VIP {0}",
   "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Для общих IP нужен GameModeManager 2.6.0 или новее и CS2-SimpleAdmin с включённым CheckMultiAccountsByIp.",
-  "Your achievements": "Ваши достижения"
+  "Your achievements": "Ваши достижения",
+  "Kills on our servers, with K/D and HS%.": "Убийства на наших серверах, с K/D и HS%."
 }

@@ -1414,5 +1414,6 @@
   "Your role includes it": "Seu cargo inclui isso",
   "{0} VIP": "VIP {0}",
   "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "IPs compartilhados precisam do GameModeManager 2.6.0 ou mais recente e do CS2-SimpleAdmin com CheckMultiAccountsByIp ativado.",
-  "Your achievements": "Suas conquistas"
+  "Your achievements": "Suas conquistas",
+  "Kills on our servers, with K/D and HS%.": "Abates em nossos servidores, com K/D e HS%."
 }
