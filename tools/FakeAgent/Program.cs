@@ -953,9 +953,7 @@ object? Attached(string? value, List<(int Id, string Name)> all, string file) =>
         ["earn.vip"] = Store.Vip(steamId) ? null : "20", ["earn.missions"] = "50-500" } };
     foreach (var (id, title, category, type, price, team, lasts, vip, value) in Store.Items)
     {
-        bool free = id == "stowner" && steamId.EndsWith("000"), has = box.Items.ContainsKey(id);
-        if (id == "stowner" && !free)
-            continue;
+        bool free = id == "stking" && steamId.EndsWith("000"), has = box.Items.ContainsKey(id);   // The owner gets King free, as with a flag
         rows.Add(new()
         {
             ["id"] = id, ["name"] = title, ["category"] = category, ["type"] = type, ["price"] = price.ToString(), ["team"] = team, ["lasts"] = lasts > 0 ? lasts.ToString() : "", ["viponly"] = vip ? "yes" : "", ["value"] = value,
@@ -973,7 +971,7 @@ object? Attached(string? value, List<(int Id, string Name)> all, string file) =>
     var item = Store.Items.FirstOrDefault(i => i.Id == id);
     if (Store.Away(steamId)) return (false, "Join the server to use the store.", null);
     if (item.Id == null) return (false, "That item isn't in the store.", null);
-    bool has = box.Items.ContainsKey(id) || (id == "stowner" && steamId.EndsWith("000"));
+    bool has = box.Items.ContainsKey(id) || (id == "stking" && steamId.EndsWith("000"));
     switch (action)
     {
         case "buy":
@@ -1137,8 +1135,8 @@ sealed record FakeVip(string SteamId, string Name, string Group, DateTimeOffset?
 sealed class StoreBox
 {
     public int Credits = 2500;
-    public Dictionary<string, DateTimeOffset> Items = new() { ["trailgreen"] = DateTimeOffset.UtcNow };
-    public HashSet<string> On = new() { "trailgreen" };
+    public Dictionary<string, DateTimeOffset> Items = new() { ["trailgreencolor"] = DateTimeOffset.UtcNow };
+    public HashSet<string> On = new() { "trailgreencolor" };
 }
 
 static class Store
@@ -1150,24 +1148,15 @@ static class Store
 
     public static readonly (string Id, string Name, string Category, string Type, int Price, string Team, long Lasts, bool VipOnly, string Value)[] Items =
     {
-        ("trailgreen", "Green trail", "Trails", "trail", 1000, "", 0, false, "0 255 0"), ("trailrandom", "Random color trail", "Trails", "trail", 1500, "", 0, false, "random"),
-        ("trailenergy", "Energy circle", "Trails", "trail", 4000, "", 0, true, ""), ("nademolotov", "Molotov effect", "Trails", "grenadetrail", 800, "", 0, false, ""),
-        ("tracer", "Energy tracer", "Tracers", "tracer", 1200, "", 2592000, false, ""), ("smokered", "Red smoke", "Smoke", "smoke", 500, "", 0, false, "255 0 0"),
-        ("smokeblue", "Blue smoke", "Smoke", "smoke", 500, "T", 0, false, "40 90 255"), ("bodygreen", "Green player", "Player color", "coloredskin", 1000, "", 0, false, "0 255 0"),
-        ("chicken", "Pet chicken", "Accessories", "equipment", 3000, "", 0, false, ""), ("chatred", "Red chat", "Tags", "chatcolor", 600, "", 0, false, "{Red}"),
-        ("namegold", "Gold name", "Tags", "namecolor", 600, "", 0, true, "{Gold}"), ("ctqueen", "Queen", "Tags", "chattag", 300, "", 0, false, "{Red}[Queen] "), ("stowner", "Owner", "Tags", "scoretag", 1, "", 0, false, "[Owner]"),
-        ("ctvip", "VIP tag", "Tags", "chattag", 0, "", 0, true, "{Gold}[{Red}VIP{Gold}] "), ("wingsangel", "Angel wings", "Wings", "wings", 4000, "", 0, false, ""),
-        ("petdog", "Dog", "Pets", "equipment", 3500, "", 0, false, ""), ("hattop", "Top hat", "Accessories", "equipment", 2000, "", 0, false, ""),
-        // Every other look the page draws: each type in a colour, at random and as a particle; every accessory it knows and one
-        // it doesn't; and tags written without brackets, as the game shows them
-        ("nadeblue", "Blue grenade trail", "Trails", "grenadetrail", 800, "", 0, false, "0 140 255"), ("naderandom", "Random grenade trail", "Trails", "grenadetrail", 1200, "", 0, false, "random"),
-        ("tracerred", "Red tracer", "Tracers", "tracer", 1000, "", 0, false, "255 60 60"), ("tracerrandom", "Random tracer", "Tracers", "tracer", 1500, "", 0, false, "random"),
-        ("smokerandom", "Random smoke", "Smoke", "smoke", 800, "", 0, false, "random"), ("bodyrandom", "Random player color", "Player color", "coloredskin", 1500, "", 0, false, "random"),
-        ("crowngold", "Gold crown", "Accessories", "equipment", 5000, "", 0, true, ""), ("halo", "Halo", "Accessories", "equipment", 4000, "", 0, false, ""),
-        ("horns", "Devil horns", "Accessories", "equipment", 4000, "", 0, false, ""), ("mask", "Mask", "Accessories", "equipment", 2500, "", 0, false, ""),
-        ("shades", "Sunglasses", "Accessories", "equipment", 1500, "", 0, false, ""), ("backpack", "Backpack", "Accessories", "equipment", 2000, "", 0, false, ""),
-        ("statue", "Statue", "Accessories", "equipment", 3000, "", 0, false, ""), ("ctregular", "Regular", "Tags", "chattag", 2500, "", 0, false, "{Gold}Regular"),
-        ("stking", "King", "Tags", "scoretag", 500, "", 0, false, "King"), ("wingshostage", "Wings hostage", "Wings", "wings", 3000, "", 0, false, ""),
-        ("wingsjet", "Jet trail", "Wings", "wings", 3500, "", 0, false, "")
+        // cs2-store's own example items (cs2-store-example.json) of the types the page sells, as GameModeManager reads them: the same
+        // ids, names, categories, prices and values (but "colored player" for "coloredskin"). Nothing else, so the page shows only what the plugin offers
+        ("colorsmoke", "Random Smoke Color", "Smoke", "smoke", 1000, "", 0, false, "random"), ("redsmoke", "Red Smoke", "Smoke", "smoke", 1000, "", 0, false, "255 0 0"),
+        ("energycircltrail", "Energycirc Trail", "Trail", "trail", 1000, "", 0, false, ""), ("trailrandomcolor", "Random color trail", "Trail", "trail", 1000, "", 0, false, "random"),
+        ("trailgreencolor", "Green color trail", "Trail", "trail", 1000, "", 0, false, "0 255 0"), ("molotovfire01", "Molotov effect", "Trail", "grenadetrail", 1000, "", 0, false, ""),
+        ("energycirctracer", "Energycirc Tracer", "Tracer", "tracer", 1000, "", 0, false, ""),
+        ("coloredskin_random", "Random colored player", "Colored player", "coloredskin", 1000, "", 0, false, "random"), ("coloredskin_green", "Green colored player", "Colored player", "coloredskin", 1000, "", 0, false, "0 255 0"),
+        ("mychicken", "Chicken", "Pet", "equipment", 1000, "", 0, false, ""), ("mywings", "Wings hostage", "Wings", "wings", 1000, "", 0, false, ""),
+        ("chatcolorred", "Red", "Tags", "chatcolor", 1000, "", 0, false, "{Red}"), ("ncred", "Red", "Tags", "namecolor", 1000, "", 0, false, "{Red}"),
+        ("stking", "King", "Tags", "scoretag", 1000, "", 0, false, "King"), ("ctqueen", "Queen", "Tags", "chattag", 1000, "", 0, false, "{red}Queen")
     };
 }

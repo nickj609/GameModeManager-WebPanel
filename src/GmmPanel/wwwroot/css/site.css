@@ -2833,9 +2833,8 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 .good-art.plain { color: var(--soft); }
 .good-art.energy { color: var(--title); }   /* Energy strands are bright, as in the game */
 .good-art .edge { stroke: var(--tier-card); }
-.good-art .hole { fill: var(--tier-card); }
 .good-art.angel { color: var(--tier-card); }   /* The wings' seams: a colour, as a turned-over copy takes no class rules */
-:root[data-theme="light"] .good-art.angel { color: rgb(var(--ink) / 0.2); }   /* White on a pale card needs a dark seam */
+:root[data-theme="light"] .good-art.angel { color: rgb(var(--ink) / 0.45); }   /* White on a pale card needs a dark seam */
 /* Chat in the game's dark box; a scoreboard tag on its row, after the player's picture */
 .good-chat { box-sizing: border-box; width: calc(100% - 32px); padding: 8px 12px; border-radius: 6px; background: rgb(0 0 0 / 0.3); }
 :root[data-theme="light"] .good-chat { background: rgb(var(--ink) / 0.06); }
