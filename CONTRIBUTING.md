@@ -10,11 +10,21 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), a
 
 ```bash
 dotnet build GmmPanel.slnx -c Release          # the panel, its tests and the tools, with no warnings
-dotnet test GmmPanel.slnx -c Release           # tests/GmmPanel.Tests
+dotnet test tests/GmmPanel.Tests -c Release    # the unit tests
 dotnet run --project tools/LangTool -- check   # every language has every string: 0 problems
 ```
 
-Pull requests run these three and build the Docker image ([checks.yml](.github/workflows/checks.yml)); any warning fails the build there.
+Pull requests run these three and the browser tests, and build the Docker image ([checks.yml](.github/workflows/checks.yml)); any warning fails the build there.
+
+### Browser tests
+`tests/GmmPanel.BrowserTests` opens the panel in Chromium with [Playwright](https://playwright.dev/dotnet/): Home, Manage, Moderate, Missions, Leaderboards and a public profile load with no console errors, a Manage button posts through htmx, and Manage in Polish and Russian has no label wider than its box. They start their own panel (Development, a free local port, a temporary data folder) with two FakeAgents and use the Development sign-in. Install Chromium once after a build, then run them:
+
+```bash
+pwsh tests/GmmPanel.BrowserTests/bin/Release/net10.0/playwright.ps1 install --only-shell chromium   # Linux: add --with-deps
+dotnet test tests/GmmPanel.BrowserTests -c Release
+```
+
+A failure leaves a screenshot and the panel's log in `tests/GmmPanel.BrowserTests/bin/Release/net10.0/browser-results`; on a pull request they're the run's `browser-results` artifact.
 
 ## Try it in the browser
 ```bash
@@ -35,7 +45,7 @@ Changes to GameModeManager's agent need a real game server too.
 * **Every word people see is translated.** Add new strings to all 13 `lang/*.json` files with LangTool: `missing` lists them, `add rows.json` adds them.
 * **Keep labels short and plain**, and match the wording of GameModeManager's in-game menus.
 * **A protocol change touches both sides:** the panel, GameModeManager's agent, `docs/samples/status.json` and [the agent protocol](docs/wiki/Agent-Protocol.md).
-* **Tests** (xUnit) go in `tests/GmmPanel.Tests`: add one with a bug fix when the code runs without a game server.
+* **Tests** (xUnit) go in `tests/GmmPanel.Tests`: add one with a bug fix when the code runs without a game server. A check that needs a browser goes in `tests/GmmPanel.BrowserTests`.
 * **Spacing** follows [.editorconfig](.editorconfig).
 
 ## Pull requests

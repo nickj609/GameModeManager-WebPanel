@@ -3,6 +3,7 @@
     <Project Path="src/GmmPanel/GmmPanel.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/GmmPanel.BrowserTests/GmmPanel.BrowserTests.csproj" />
     <Project Path="tests/GmmPanel.Tests/GmmPanel.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
