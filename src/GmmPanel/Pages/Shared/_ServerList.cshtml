@@ -5,22 +5,30 @@
 {
     @* The busiest server over its map, as its own page's header: a dark side for the words, Connect beside them *@
     string? fsPic = Model.BannerFor(fs.Map.Name);
-    string? fsAddress = featured.ConnectAddress;
+    string? fsAddress = featured.Online ? featured.ConnectAddress : null;
+    string fsWhy = Model.FeaturedWhy switch { "week" => T("Most played this week"), "featured" => T("Featured"), "online" => T("Online"), "offline" => T("Offline"), _ => T("Busiest now") };
     <div class="featured @(fsPic == null ? "plain" : null)" translate="no">
         @if (fsPic != null) { <img src="@fsPic" alt="" loading="lazy"> }
         <div class="featured-who">
-            <small>@(Model.FeaturedWeekPeak == null ? T("Busiest now") : T("Most played this week"))</small>
+            <small class="@(Model.FeaturedWhy == "offline" ? "off" : null)">@fsWhy</small>
             <a class="featured-name" href="/server/@Uri.EscapeDataString(featured.Name)">@Label(featured.Name)</a>
-            <span class="meta">@if (fs.Mode.Label != Label(featured.Name)) { <span>@fs.Mode.Label</span> }<span>@fs.Map.Label</span><span>@(Model.FeaturedWeekPeak is { } peak ? F("Peak {0} players", peak) : F("{0} / {1} players", fs.Players, fs.MaxPlayers))</span></span>
+            <span class="meta">@if (fs.Mode.Label != Label(featured.Name)) { <span>@fs.Mode.Label</span> }<span>@fs.Map.Label</span><span>@(Model.FeaturedWeekPeak is { } peak ? F("Peak {0} players", peak) : F("{0} / {1} players", featured.Online ? fs.Players : 0, fs.MaxPlayers))</span></span>
         </div>
-        @if (fsAddress != null) { <a class="button primary" href="steam://connect/@fsAddress" title="@F("Opens CS2 and joins {0}", fsAddress)"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</a> }
+        @* As its own page's header: Connect, then copy the address and the staff link as icons *@
+        <div class="sv-acts">
+            @if (fsAddress != null) { <a class="button primary" href="steam://connect/@fsAddress" title="@F("Opens CS2 and joins {0}", fsAddress)"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</a> }
+            else { <span class="button primary disabled" title="@T(featured.Online ? "The server didn't report its public address" : "The server is offline")"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</span> }
+            @if (fsAddress != null) { <button type="button" class="button sv-icon" data-copy-text="@fsAddress" title="@F("Copy {0}: paste it after connect in the game's console", fsAddress)" aria-label="@F("Copy {0}: paste it after connect in the game's console", fsAddress)"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }
+            @if (Model.StaffLinks.TryGetValue(featured.Name, out var fsStaff)) { <a class="button sv-icon" href="@fsStaff.Url" title="@T(fsStaff.Label)" aria-label="@T(fsStaff.Label)"><svg class="ic" aria-hidden="true"><use href="@(fsStaff.Label == "Manage" ? "#i-crosshair" : "#i-shield")"/></svg></a> }
+        </div>
     </div>
 }
-@if (Model.Rows.Count == 0)
+@* One server: the banner above is the list *@
+@if (!Model.Solo && Model.Rows.Count == 0)
 {
     <div class="empty">@(Model.All == 0 ? T("No servers yet.") : T("Nothing matches."))</div>
 }
-else
+else if (!Model.Solo)
 {
     <div class="table-wrap scroll">
         <table class="data fixed-cols servers-table@(Model.StaffLinks.Count > 0 ? " with-manage" : "")">

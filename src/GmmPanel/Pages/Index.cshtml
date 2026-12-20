@@ -17,7 +17,8 @@
     @if (Model.BusyHours != null) { <span>@F("Peak hours {0}", Model.BusyHours)</span> }
 </div>
 
-@* A plain GET form, like the audit log's: a search can be bookmarked or shared *@
+@* A plain GET form, like the audit log's: a search can be bookmarked or shared. Not with one server: its banner is the list *@
+@if (!Model.Solo) {
 <form class="audit-export" method="get" action="/">
     <span class="mod-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
         <input type="search" name="q" value="@Model.Q" maxlength="64" placeholder="@T("Search servers, modes or maps")" aria-label="@T("Search servers")"></span>
@@ -30,6 +31,7 @@
     <button type="submit">@T("Search")</button>
     @if (Model.Q.Length > 0 || Model.Mode.Length > 0 || Model.On) { <a class="button small" href="/">@T("Clear")</a> }
 </form>
+}
 
 <div id="servers" hx-get="@Model.PageUrl(Model.P)&amp;handler=List" hx-trigger="every 10s" hx-swap="innerHTML">
     <partial name="_ServerList" model="Model" />

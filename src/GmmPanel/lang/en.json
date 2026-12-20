@@ -1549,5 +1549,6 @@
   "{0} VIP": "{0} VIP",
   "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.",
   "Your achievements": "Your achievements",
-  "Kills on our servers, with K/D and HS%.": "Kills on our servers, with K/D and HS%."
+  "Kills on our servers, with K/D and HS%.": "Kills on our servers, with K/D and HS%.",
+  "Featured": "Featured"
 }

@@ -3493,6 +3493,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .featured > :not(img) { position: relative; z-index: 2; }   /* Over the fade, which is over the picture */
 .featured-who { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }
 .featured-who > small { color: var(--accent-text); font-size: 13px; font-weight: 600; }
+.featured-who > small.off { color: var(--bad); }   /* The only server, down */
 .featured-name { overflow: hidden; color: var(--title); font: 700 28px/1.1 var(--font-title); text-overflow: ellipsis; white-space: nowrap; }
 .featured-name:hover { color: var(--accent-text); }
 .featured .button.primary { flex: none; height: 44px; padding: 0 24px; font-size: 16px; }

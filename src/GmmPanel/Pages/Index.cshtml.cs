@@ -114,12 +114,19 @@ public class IndexModel : PanelPage
         Total = list.Count;
         P = Math.Clamp(P, 1, Pages);
         Rows = list.Skip((P - 1) * PageSize).Take(PageSize).ToList();
-        // The banner over the list, on the plain first page when more than one server is up: the busiest one while someone plays
+        // One server: the banner alone, in place of a one-row list (once it has reported, so there's a map to show)
+        if (Single)
+        {
+            if (Servers[0].Status != null)
+                (Featured, FeaturedWhy) = (Servers[0], Servers[0].Online ? "online" : "offline");
+            StaffLink(Servers[0]);
+            return;
+        }
+        // The banner over the list, on the plain first page while any server is up: the busiest one while someone plays
         var playing = Servers.Where(v => v.Online && v.Status is { Players: > 0 }).ToList();
-        bool plain = P == 1 && Q.Length == 0 && Mode.Length == 0 && !On && Servers.Count(v => v.Online) > 1;
-        Featured = plain && playing.Count > 0
-            ? playing.OrderByDescending(v => v.Status!.Players).ThenBy(v => ServerNames.Label(v.Name), StringComparer.OrdinalIgnoreCase).First()
-            : null;
+        bool plain = P == 1 && Q.Length == 0 && Mode.Length == 0 && !On;
+        if (plain && playing.Count > 0)
+            (Featured, FeaturedWhy) = (playing.OrderByDescending(v => v.Status!.Players).ThenBy(v => ServerNames.Label(v.Name), StringComparer.OrdinalIgnoreCase).First(), "busiest");
         // Everyone's away: the server played most this week instead (its player samples added up), so the top isn't bare
         if (plain && playing.Count == 0)
         {
@@ -129,16 +136,25 @@ public class IndexModel : PanelPage
                 .OrderByDescending(s => s.Week.Total).ThenBy(s => ServerNames.Label(s.View.Name), StringComparer.OrdinalIgnoreCase)
                 .FirstOrDefault();
             if (week.View != null)
-                (Featured, FeaturedWeekPeak) = (week.View, week.Week.Peak);
+                (Featured, FeaturedWeekPeak, FeaturedWhy) = (week.View, week.Week.Peak, "week");
+            // Nobody all week: the first one up, by name, so the banner shows whenever a server is online
+            else if (Servers.Where(v => v.Online && v.Status != null).OrderBy(v => ServerNames.Label(v.Name), StringComparer.OrdinalIgnoreCase).FirstOrDefault() is { } first)
+                (Featured, FeaturedWhy) = (first, "featured");
         }
         foreach (ServerView view in Rows)
-            if (Rights.TryGetValue(view.Name, out Access? access))
-            {
-                if (access.CanManage || access.CanAdminister)
-                    StaffLinks[view.Name] = ($"/servers/{Uri.EscapeDataString(view.Name)}{(access.CanManage ? "" : "/admin")}", "Manage");
-                else if (access.IsStaff)
-                    StaffLinks[view.Name] = ($"/moderate?server={Uri.EscapeDataString(view.Name)}", "Moderate");
-            }
+            StaffLink(view);
+        StaffLink(Featured);
+    }
+
+    // Staff: the button beside Connect, Manage or else Moderate
+    private void StaffLink(ServerView? view)
+    {
+        if (view == null || !Rights.TryGetValue(view.Name, out Access? access))
+            return;
+        if (access.CanManage || access.CanAdminister)
+            StaffLinks[view.Name] = ($"/servers/{Uri.EscapeDataString(view.Name)}{(access.CanManage ? "" : "/admin")}", "Manage");
+        else if (access.IsStaff)
+            StaffLinks[view.Name] = ($"/moderate?server={Uri.EscapeDataString(view.Name)}", "Moderate");
     }
 
     public string? AvatarOf(string steamId) => _steam.KnownAvatar(steamId);
@@ -179,6 +195,9 @@ public class IndexModel : PanelPage
     // The featured server, and its map at full size as on its own page
     public ServerView? Featured { get; private set; }
     public int? FeaturedWeekPeak { get; private set; }   // Set when it's the most played this week, not the busiest now
+    public string FeaturedWhy { get; private set; } = "";   // busiest, week, featured; online or offline when it's the only server
+    public bool Single => All == 1;   // One server the viewer can see: the banner stands in for the list and its search
+    public bool Solo => Single && Featured != null;
     public string? BannerFor(string map) =>
         _backgrounds.Pictures().FirstOrDefault(b => b.Map.Equals(map, StringComparison.OrdinalIgnoreCase))?.Url ?? _maps.WideFor(map) ?? _maps.UrlFor(map);
 
