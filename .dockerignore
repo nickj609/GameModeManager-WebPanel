@@ -1,0 +1,24 @@
+# The image is built from src/ alone (see Dockerfile). A local build's bin/ and obj/ stay out: COPY src/ would otherwise
+# put this PC's obj/ (its restore) over the container's own before the --no-restore publish.
+**/bin
+**/obj
+**/.vs
+**/.vscode
+**/.idea
+**/*.user
+**/*.suo
+publish
+out
+.git
+.github
+docs
+tests
+tools
+deploy
+
+# The panel's data and secrets are never part of an image
+data
+**/panel.json
+**/audit.jsonl
+**/.env
+**/appsettings.Development.json
