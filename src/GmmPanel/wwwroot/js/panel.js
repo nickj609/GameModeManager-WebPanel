@@ -10,10 +10,22 @@
 (function () {
     "use strict";
 
-    // The page's own translations of this script's text (meta i18n, in the viewer's language); English when missing
+    // The page's own translations of this script's text (meta i18n, in the viewer's language); English when missing.
+    // Every text here is listed in Data/ScriptTexts.cs, which fills that meta
     var I18N = {};
     try { I18N = JSON.parse((document.querySelector('meta[name="i18n"]') || {}).content || "{}"); } catch (e) { }
     function t(english) { return I18N[english] || english; }
+
+    // A count's words, in the form the page's language needs for it (Polish 2 gracze, 5 graczy; Russian 21 игрок), as Lang.N
+    // picks them: the browser knows each language's plural rules
+    var plurals = null;
+    try { plurals = new Intl.PluralRules(document.documentElement.lang || "en"); } catch (e) { }
+    function tn(count, one, many) {
+        var category = plurals ? plurals.select(count) : count === 1 ? "one" : "other";
+        if (category === "one") return t(one);
+        return (category !== "other" && I18N[many + "|" + category]) || t(many);
+    }
+    window.GmmText = { t: t, tn: tn };   // For the parts after this one (Moderate's bulk bar)
 
     // This script's ?v=<build>, for the ones it loads itself, so an update never runs with an old copy
     var build = ((document.currentScript || {}).src || "").split("?")[1] || "";
@@ -635,8 +647,8 @@
         unit.value = start === 0 ? "0" : String(pick[0]);
         // "1 day", "2 days": the units' names follow the number
         function names() {
-            var one = +number.value === 1;
-            UNITS.forEach(function (u, i) { unit.options[i].textContent = t(one ? u[1] : u[2]); });
+            var count = Math.max(0, +number.value || 0);
+            UNITS.forEach(function (u, i) { unit.options[i].textContent = tn(count, u[1], u[2]); });
             number.disabled = unit.value === "0";
         }
         number.addEventListener("input", names);
@@ -689,7 +701,7 @@
         var unit = UNITS[0];
         UNITS.forEach(function (u) { if (left >= 2 * u[0]) unit = u; });
         var amount = Math.floor(left / unit[0]), text = left > 0 && submitter.dataset.lengthWho
-            ? t("{0} has {1} left.").replace("{0}", submitter.dataset.lengthWho).replace("{1}", amount + " " + t(amount === 1 ? unit[1] : unit[2]))
+            ? t("{0} has {1} left.").replace("{0}", submitter.dataset.lengthWho).replace("{1}", amount + " " + tn(amount, unit[1], unit[2]))
             : submitter.dataset.confirm || "";
         ask(submitter.dataset.confirmTitle || t("How long"), text,
             [{ label: left > 0 ? t("Add") : t("Save"), kind: "go", run: function () { go(left > 0); } }, { label: t("Cancel"), kind: "cancel" }]);
@@ -1854,7 +1866,7 @@
         var text = pick.querySelector("[data-picked]");
         text.textContent = on.length === 0 ? text.dataset.none
             : on.length <= 2 ? on.map(function (box) { return box.dataset.name; }).join(", ")
-            : on.length === boxes.length ? text.dataset.all : on.length + " of " + boxes.length + " servers";
+            : on.length === boxes.length ? text.dataset.all : tn(boxes.length, "{0} of {1} server", "{0} of {1} servers").replace("{0}", on.length).replace("{1}", boxes.length);
     }
     document.addEventListener("change", function (event) {
         var pick = event.target.closest("[data-multi-pick]");
@@ -2190,7 +2202,7 @@
             var count = Object.keys(seen).length, button = form.querySelector("button");
             button.hidden = count === 0;
             button.textContent = button.dataset.label + " (" + count + ")";
-            button.dataset.confirmTitle = button.dataset.label + " " + count + (count === 1 ? " player?" : " players?");
+            button.dataset.confirmTitle = window.GmmText.tn(count, "{0} {1} player?", "{0} {1} players?").replace("{0}", button.dataset.label).replace("{1}", count);
         });
     }
     document.addEventListener("change", function (event) {

@@ -62,8 +62,8 @@
                     @if (s.VoteInProgress) { <span class="ind warn">@T("Vote running")</span> }
                     @* Open reports and appeals, only when there are any and only to staff who can read them *@
                     @{ var openLists = ModerateModel.ShownTo(a, ModerateModel.SourcesOf(view, vips: null)).Select(tab => tab.Id).ToHashSet(); int openReports = openLists.Contains("reports") ? TicketList.Open("report") : 0, openAppeals = openLists.Contains("appeals") ? TicketList.Open("appeal") : 0; }
-                    @if (openReports > 0) { <a class="fact-link" href="/moderate#reports"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>@F(openReports == 1 ? "{0} open report" : "{0} open reports", openReports)</a> }
-                    @if (openAppeals > 0) { <a class="fact-link" href="/moderate#appeals"><svg class="ic" aria-hidden="true"><use href="#i-appeal"/></svg>@F(openAppeals == 1 ? "{0} open appeal" : "{0} open appeals", openAppeals)</a> }
+                    @if (openReports > 0) { <a class="fact-link" href="/moderate#reports"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>@N(openReports, "{0} open report", "{0} open reports")</a> }
+                    @if (openAppeals > 0) { <a class="fact-link" href="/moderate#appeals"><svg class="ic" aria-hidden="true"><use href="#i-appeal"/></svg>@N(openAppeals, "{0} open appeal", "{0} open appeals")</a> }
                 </div>
             </div>
             <div class="spot-actions">

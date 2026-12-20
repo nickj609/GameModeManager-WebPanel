@@ -54,20 +54,21 @@ public static class Lang
         }
     }
 
-    // panel.js's text (its t("...")), for the page's meta name="i18n": only what this language translates
-    private static readonly string[] ScriptTexts =
+    // panel.js's text (ScriptTexts.cs), for the page's meta name="i18n": only what this language translates, and the plurals'
+    // own forms ("minutes|few"), which panel.js's tn() picks as N does
+    public static Dictionary<string, string> Script()
     {
-        "Too many requests. Wait a moment.", "You're signed out. Reload the page.", "The panel couldn't do that ({0}).", "Copied",
-        "Are you sure?", "Cancel", "Yes", "Turn on sv_cheats?", "Turn it on", "Save to GameModeManager.json?", "Schedule it", "Save it",
-        "It also writes the change into GameModeManager.json on each ticked server, so it lasts after a restart. The file's comments go; a copy from before the panel's first change is kept as GameModeManager.json.before-panel.bak. A deploy that uploads its own GameModeManager.json replaces it.",
-        "Setting changed", "After a restart", "Restart now", "Restart later", "Replay round",
-        "End round", "Restart match", "Next round", "Apply it sooner", "Wait", "Undo", "Applies", "On", "Off",
-        "Cleared.", "Nothing to copy.", "Couldn't copy.", "Couldn't clear.", "Default",
-        "How long", "Unit", "Permanent", "Save", "Add", "Replace", "{0} has {1} left.", "Current", "Upgrade", "Downgrade", "Sections", "minute", "minutes", "hour", "hours", "day", "days", "week", "weeks", "month", "months", "year", "years"
-    };
-
-    public static Dictionary<string, string> Script() =>
-        ScriptTexts.Select(s => (s, T(s))).Where(p => p.Item2 != p.s).ToDictionary(p => p.s, p => p.Item2);
+        var script = new Dictionary<string, string>();
+        foreach (string s in ScriptTexts.Texts.Concat(ScriptTexts.Plurals.SelectMany(p => new[] { p.One, p.Many })))
+            if (T(s) is var text && text != s)
+                script[s] = text;
+        if (Texts.TryGetValue(Current, out var texts))
+            foreach (var (_, many) in ScriptTexts.Plurals)
+                foreach (string category in Plurals.Allowed(Current))
+                    if (texts.TryGetValue(many + Plurals.Mark + category, out string? form) && form.Length > 0)
+                        script[many + Plurals.Mark + category] = form;
+        return script;
+    }
 
     // A date and time in the request's language's own order (the build is culture-invariant, so the patterns are here):
     // 2026-11-13 21:05 in English, 13.11.2026 21:05 in German ...
@@ -86,8 +87,33 @@ public static class Lang
         return (utc ? at.ToUniversalTime() : at.ToLocalTime()).ToString($"{pattern} {time}", System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    // English, singular or plural: N(1, "{0} new player", "{0} new players")
-    public static string N(long count, string one, string many) => F(count == 1 ? one : many, count.ToString("N0"));
+    // A count with its words: N(1, "{0} new player", "{0} new players"). Each language takes the form its grammar needs for the
+    // count (Plurals.cs): Polish "2 nowi gracze" but "5 nowych graczy", Russian "21 новый игрок". {0} is the count, more
+    // values are {1} ...: N(2, "{0} server runs {1}", "{0} servers run {1}", version)
+    public static string N(long count, string one, string many, params object?[] more)
+    {
+        object?[] values = [count.ToString("N0"), .. more];
+        try
+        {
+            return string.Format(Form(count, one, many), values);
+        }
+        catch (FormatException)
+        {
+            return string.Format(count == 1 ? one : many, values);   // A translation with broken placeholders: English
+        }
+    }
+
+    // The words N fills in: the one-form's translation, else the plural's own form for the count's category when the
+    // language has one ("{0} new players|few"), else the plural's translation
+    internal static string Form(long count, string one, string many)
+    {
+        string category = Plurals.Category(Current, count);
+        if (category == "one")
+            return T(one);
+        if (category != "other" && Texts.TryGetValue(Current, out var texts) && texts.TryGetValue(many + Plurals.Mark + category, out string? form) && form.Length > 0)
+            return form;
+        return T(many);
+    }
 
     // The person's own pick (the cookie), else the site's default (Site settings), else the browser's best match, else English
     public static string Pick(string? cookie, string? siteDefault, string? acceptLanguage)
