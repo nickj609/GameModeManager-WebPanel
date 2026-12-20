@@ -23,7 +23,7 @@
 {
     <div class="pp-banner me-banner @(Model.BannerPattern != null ? "pattern-" + Model.BannerPattern : null)">
         @if (Model.ShownBanner is { } shownBanner) { <img src="@shownBanner.Url" alt=""> }
-        else if (Model.BannerPattern == null && MapPics.MainMapFor(PlayHistory, Model.Admin.SteamId) is { } mainMap) { <img class="map-banner" src="@mainMap" alt=""> }   @* None picked: the map they play most *@
+        else if (Model.BannerUnset && MapPics.MainMapFor(PlayHistory, Model.Admin.SteamId) is { } mainMap) { <img class="map-banner" src="@mainMap" alt=""> }   @* None picked: the map they play most *@
         <button type="button" class="banner-edit" data-dlg="banner-dlg" aria-haspopup="dialog" title="@T("Profile banner")" aria-label="@T("Profile banner")"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
     </div>
 }
@@ -180,7 +180,7 @@
                             <div class="scene-grid scroll">
                                 @* Default first: the site's pattern (Site settings), so that one isn't listed twice *@
                                 @{ var sitePattern = BannerPatterns.OfSite(PanelData.Current.Site.Pattern); }
-                                <button type="submit" name="banner" value="" class="scene-pick" aria-pressed="@(bannerPick == null && (Model.BannerPattern == null || Model.BannerPattern == sitePattern) ? "true" : "false")"><span class="scene-pic banner-default"></span><span>@T("Default")</span></button>
+                                <button type="submit" name="banner" value="@BannerPatterns.Default" class="scene-pick" aria-pressed="@(bannerPick == null && (Model.BannerPattern == null || Model.BannerPattern == sitePattern) ? "true" : "false")"><span class="scene-pic banner-default"></span><span>@T("Default")</span></button>
                                 @foreach (var (patternId, patternLabel) in BannerPatterns.All.Where(p => p.Id != sitePattern))
                                 {
                                     <button type="submit" name="banner" value="@(BannerPatterns.Prefix + patternId)" class="scene-pick" aria-pressed="@(Model.BannerPattern == patternId ? "true" : "false")"><span class="scene-pic banner-default pattern-@patternId"></span><span>@T(patternLabel)</span></button>

@@ -150,6 +150,7 @@ public class ProfileModel : PanelPage
     public List<Background> BannerChoices => _backgrounds.Pictures();
     public Background? Banner => _backgrounds.Get(_prefs.Banner(Admin.SteamId));
     public string? BannerPattern => BannerPatterns.Find(_prefs.Banner(Admin.SteamId));   // A pattern they picked (beats the site's banner)
+    public bool BannerUnset => _prefs.Banner(Admin.SteamId).Length == 0;   // Nothing picked yet: the map they play most shows
     // The banner others see on the public profile (their pick, else the site's; null: the accent gradient), for the preview card
     public Background? ShownBanner
     {
@@ -166,7 +167,7 @@ public class ProfileModel : PanelPage
     public IActionResult OnPostBanner(string? banner)
     {
         banner ??= "";
-        if (banner.Length > 0 && BannerPatterns.Find(banner) == null && _backgrounds.Get(banner) is not { Kind: "still" })
+        if (banner.Length > 0 && banner != BannerPatterns.Default && BannerPatterns.Find(banner) == null && _backgrounds.Get(banner) is not { Kind: "still" })
             return BadRequest();
         _prefs.SetBanner(Admin.SteamId, banner);
         TempData["Sent"] = T("Profile banner saved.");

@@ -6,6 +6,8 @@ namespace GmmPanel.Data;
 public static class BannerPatterns
 {
     public const string Prefix = "pattern:";
+    // Default picked on purpose: the site's banner, never the map they play most (that's only for an empty pick: none yet)
+    public const string Default = "default";
     public static readonly (string Id, string Name)[] All = { ("gradient", "Gradient"), ("lines", "Lines"), ("grid", "Grid"), ("dots", "Dots") };
 
     // The one Default draws: the site's pattern (Site settings), the plain gradient when it has none
