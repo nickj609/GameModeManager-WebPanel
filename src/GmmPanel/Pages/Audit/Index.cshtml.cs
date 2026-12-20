@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Text.Json;
+using GmmPanel.Auth;
 using GmmPanel.Data;
 using Microsoft.AspNetCore.Mvc;
 
@@ -76,9 +77,13 @@ public class IndexModel : PanelPage
     public string PageUrl(int page, string? sort = null) => $"/audit?q={Uri.EscapeDataString(Q)}&server={Uri.EscapeDataString(Server)}&result={Result}&days={Days}&p={page}" +
         ((sort ?? Sort) is { Length: > 0 } order ? $"&sort={Uri.EscapeDataString(order)}" : "");
 
-    // What the search shows (q, server, result, days), every page of it; format: json or csv
-    public IActionResult OnGetExport(string? format)
+    // What the search shows (q, server, result, days), every page of it; format: json or csv. What everyone did, console
+    // lines included, so a Steam sign-in from the last hour first, as the backup's download asks (StepUp's attribute only
+    // covers POSTs), then back to this search
+    public async Task<IActionResult> OnGetExportAsync(string? format)
     {
+        if (!await StepUp.FreshAsync(HttpContext))
+            return LocalRedirect("/signin?ReturnUrl=" + Uri.EscapeDataString(PageUrl(1)));
         List<AuditEntry> entries = Filtered();
         string filters = string.Join(", ", new[] { Q.Trim().Length > 0 ? $"\"{Q.Trim()}\"" : null, Server.Length > 0 ? Server : null, Result.Length > 0 ? Result : null, Days > 0 ? $"{Days} days" : "everything" }.Where(f => f != null));
         _audit.Write(Admin.Audit, $"audit export {(format == "csv" ? "csv" : "json")} ({filters}, {entries.Count} entries)", null, true, "");
