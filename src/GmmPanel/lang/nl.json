@@ -179,8 +179,6 @@
   "Say what happened, in 10 to 1000 characters.": "Beschrijf wat er gebeurde, in 10 tot 1000 tekens.",
   "Sign in with Steam. Server admins see what their admin flags allow; everyone else sees their own profile.": "Log in met Steam. Admins zien wat hun rechten toestaan; anderen zien hun eigen profiel.",
   "Steam didn't finish the sign-in. Try again.": "Steam heeft het inloggen niet afgerond. Probeer het opnieuw.",
-  "Not allowed": "Niet toegestaan",
-  "Your Steam account can't open that page. On a server's pages you see what your admin flags on that server allow, as in game; the panel's own pages are for panel admins.": "Je Steam-account kan die pagina niet openen. Op de pagina's van een server zie je wat je rechten daar toestaan, zoals in het spel; de eigen pagina's van het paneel zijn voor paneeladmins.",
   "Back to the servers": "Terug naar de servers",
   "What this panel keeps about you, why, and for how long. It's run by {0}'s owners, not by Valve or Steam.": "Wat dit paneel over je bewaart, waarom en hoe lang. Het wordt beheerd door de eigenaars van {0}, niet door Valve of Steam.",
   "Signing in": "Inloggen",
@@ -1540,7 +1538,6 @@
   "Drawn by the panel in the theme's colours": "Door het paneel getekend in de kleuren van het thema",
   "Most played this week": "Deze week het meest gespeeld",
   "Peak {0} players": "Piek {0} spelers",
-  "Join {0} to buy, equip or sell.": "Join {0} om te kopen, uit te rusten of te verkopen.",
   "What you equip stays on between visits.": "Wat je uitrust blijft aan tussen bezoeken.",
   "Join": "Joinen",
   "Included": "Inbegrepen",
@@ -1551,6 +1548,10 @@
   "Your achievements": "Jouw prestaties",
   "Kills on our servers, with K/D and HS%.": "Kills op onze servers, met K/D en HS%.",
   "Featured": "Uitgelicht",
-  "You're on {0}: your picks load right away.": "Je zit op {0}: je keuzes laden meteen.",
-  "Your picks load in game when you join one of our servers.": "Je keuzes laden in het spel zodra je op een van onze servers komt."
+  "Unauthorized": "Geen toegang",
+  "Your account doesn't have access to this page. Ask an admin if you need it.": "Je account heeft geen toegang tot deze pagina. Vraag een admin als je die nodig hebt.",
+  "Your picks load when you join the server.": "Je keuzes laden zodra je op de server komt.",
+  "Your picks load when you join a server.": "Je keuzes laden zodra je op een server komt.",
+  "Join the server to buy, equip or sell.": "Join de server om te kopen, uit te rusten of te verkopen.",
+  "Join a server to buy, equip or sell.": "Join een server om te kopen, uit te rusten of te verkopen."
 }

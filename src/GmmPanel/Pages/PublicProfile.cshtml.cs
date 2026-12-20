@@ -44,6 +44,7 @@ public class PublicProfileModel : PanelPage
     public Background? Background { get; private set; }   // Their pick from My profile; null: the dust
     public string? BannerPattern { get; private set; }   // A pattern they picked, drawn by the page (beats the site's banner)
     public bool BannerUnset { get; private set; }         // Nothing picked yet: the map they play most shows
+    public string? BannerMap { get; private set; }        // A map they picked: its wide picture
     public Background? Banner { get; private set; }       // Across the top: their pick, else the site's; null: a gradient in the accent colour
     public bool Own => Viewer?.SteamId == SteamId;
     public (string Server, DateTimeOffset Since)? Online { get; private set; }
@@ -80,7 +81,8 @@ public class PublicProfileModel : PanelPage
         var site = HttpContext.RequestServices.GetRequiredService<PanelStore>().Current.Site;
         BannerPattern = Hidden ? null : BannerPatterns.Find(_prefs.Banner(SteamId));
         BannerUnset = _prefs.Banner(SteamId).Length == 0;
-        Banner = BannerPattern != null ? null : (Hidden ? null : _backgrounds.Get(_prefs.Banner(SteamId))) ?? _backgrounds.Get(site.Banner);
+        BannerMap = !Hidden && BannerMaps.Find(_prefs.Banner(SteamId)) is { } map ? HttpContext.RequestServices.GetRequiredService<MapPictures>().WideFor(map) : null;
+        Banner = BannerPattern != null || BannerMap != null ? null : (Hidden ? null : _backgrounds.Get(_prefs.Banner(SteamId))) ?? _backgrounds.Get(site.Banner);
         if (Banner is { Kind: not "still" })
             Banner = null;
         if (Hidden)

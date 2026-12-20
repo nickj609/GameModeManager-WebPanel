@@ -59,13 +59,12 @@ public class BellModel : PanelPage
     public static async Task<Access> HighestAsync(PanelPage page, PanelStore store)
     {
         Access best = Access.Visitor;
-        int Rank(Access a) => a.RoleClass switch { "admin" => 4, "moderator" => 3, "vip" => 2, "player" => 1, _ => 0 };
         var names = store.Current.Servers.Select(s => s.Name).Where(page.Viewer!.CanUse).ToList();
         var rights = await page.AccessForAll(names);   // At once: a slow server holds up none of the others
         foreach (string name in names)
         {
             Access a = rights[name];
-            if (Rank(a) > Rank(best))
+            if (a.Rank > best.Rank)
                 best = a;
         }
         return best;

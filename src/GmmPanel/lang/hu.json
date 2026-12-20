@@ -179,8 +179,6 @@
   "Say what happened, in 10 to 1000 characters.": "Írd le, mi történt, 10–1000 karakterben.",
   "Sign in with Steam. Server admins see what their admin flags allow; everyone else sees their own profile.": "Jelentkezz be Steammel. Az adminok azt látják, amit a jogaik engednek; mindenki más a saját profilját.",
   "Steam didn't finish the sign-in. Try again.": "A Steam nem fejezte be a bejelentkezést. Próbáld újra.",
-  "Not allowed": "Nem engedélyezett",
-  "Your Steam account can't open that page. On a server's pages you see what your admin flags on that server allow, as in game; the panel's own pages are for panel admins.": "A Steam-fiókod nem nyithatja meg ezt az oldalt. Egy szerver oldalain azt látod, amit ott a jogaid engednek, mint a játékban; a panel saját oldalai a panel adminjainak valók.",
   "Back to the servers": "Vissza a szerverekhez",
   "What this panel keeps about you, why, and for how long. It's run by {0}'s owners, not by Valve or Steam.": "Mit tárol rólad ez a panel, miért és meddig. A(z) {0} tulajdonosai üzemeltetik, nem a Valve vagy a Steam.",
   "Signing in": "Bejelentkezés",
@@ -1540,7 +1538,6 @@
   "Drawn by the panel in the theme's colours": "A panel rajzolja a téma színeivel",
   "Most played this week": "A héten a legtöbbet játszott",
   "Peak {0} players": "Csúcs: {0} játékos",
-  "Join {0} to buy, equip or sell.": "Csatlakozz ide: {0}, hogy vásárolj, felszerelj vagy eladj.",
   "What you equip stays on between visits.": "Amit felszerelsz, látogatások között is megmarad.",
   "Join": "Csatlakozás",
   "Included": "Benne van",
@@ -1551,6 +1548,10 @@
   "Your achievements": "Teljesítményeid",
   "Kills on our servers, with K/D and HS%.": "Ölések a szervereinken, K/D és HS% értékkel.",
   "Featured": "Kiemelt",
-  "You're on {0}: your picks load right away.": "A(z) {0} szerveren vagy: a választásaid azonnal betöltődnek.",
-  "Your picks load in game when you join one of our servers.": "A választásaid a játékban töltődnek be, amikor csatlakozol valamelyik szerverünkhöz."
+  "Unauthorized": "Nincs jogosultság",
+  "Your account doesn't have access to this page. Ask an admin if you need it.": "A fiókodnak nincs hozzáférése ehhez az oldalhoz. Ha szükséged van rá, kérdezz meg egy admint.",
+  "Your picks load when you join the server.": "A választásaid betöltődnek, amikor csatlakozol a szerverhez.",
+  "Your picks load when you join a server.": "A választásaid betöltődnek, amikor csatlakozol egy szerverhez.",
+  "Join the server to buy, equip or sell.": "Csatlakozz a szerverhez, hogy vásárolj, felszerelj vagy eladj.",
+  "Join a server to buy, equip or sell.": "Csatlakozz egy szerverhez, hogy vásárolj, felszerelj vagy eladj."
 }

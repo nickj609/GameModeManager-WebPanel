@@ -180,8 +180,6 @@
   "Say what happened, in 10 to 1000 characters.": "Опишіть, що сталося, від 10 до 1000 символів.",
   "Sign in with Steam. Server admins see what their admin flags allow; everyone else sees their own profile.": "Увійдіть через Steam. Адміни бачать те, що дозволяють їхні права; решта — свій профіль.",
   "Steam didn't finish the sign-in. Try again.": "Steam не завершив вхід. Спробуйте ще раз.",
-  "Not allowed": "Доступ заборонено",
-  "Your Steam account can't open that page. On a server's pages you see what your admin flags on that server allow, as in game; the panel's own pages are for panel admins.": "Ваш акаунт Steam не може відкрити цю сторінку. На сторінках сервера ви бачите те, що дозволяють ваші права на ньому, як у грі; власні сторінки панелі — для її адмінів.",
   "Back to the servers": "До серверів",
   "What this panel keeps about you, why, and for how long. It's run by {0}'s owners, not by Valve or Steam.": "Що ця панель зберігає про вас, навіщо і як довго. Її ведуть власники {0}, а не Valve чи Steam.",
   "Signing in": "Вхід",
@@ -1563,7 +1561,6 @@
   "Drawn by the panel in the theme's colours": "Малюється панеллю в кольорах теми",
   "Most played this week": "Найпопулярніший цього тижня",
   "Peak {0} players": "Пік: {0} гравців",
-  "Join {0} to buy, equip or sell.": "Зайдіть на {0}, щоб купувати, вдягати або продавати.",
   "What you equip stays on between visits.": "Вдягнене зберігається між заходами.",
   "Join": "Зайти",
   "Included": "Включено",
@@ -1574,6 +1571,10 @@
   "Your achievements": "Ваші досягнення",
   "Kills on our servers, with K/D and HS%.": "Вбивства на наших серверах, з K/D і HS%.",
   "Featured": "Рекомендований",
-  "You're on {0}: your picks load right away.": "Ви на {0}: ваш вибір завантажиться одразу.",
-  "Your picks load in game when you join one of our servers.": "Ваш вибір завантажиться в грі, коли ви зайдете на один із наших серверів."
+  "Unauthorized": "Немає доступу",
+  "Your account doesn't have access to this page. Ask an admin if you need it.": "Ваш акаунт не має доступу до цієї сторінки. Якщо він потрібен, зверніться до адміна.",
+  "Your picks load when you join the server.": "Ваш вибір завантажиться, коли ви зайдете на сервер.",
+  "Your picks load when you join a server.": "Ваш вибір завантажиться, коли ви зайдете на будь-який сервер.",
+  "Join the server to buy, equip or sell.": "Зайдіть на сервер, щоб купувати, вдягати або продавати.",
+  "Join a server to buy, equip or sell.": "Зайдіть на будь-який сервер, щоб купувати, вдягати або продавати."
 }

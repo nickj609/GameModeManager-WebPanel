@@ -23,12 +23,11 @@
 @if (picked == null && SitePages.About("skins", T("Pick the weapon skins, knives and gloves you have on our servers.")) is { Length: > 0 } about) { <p class="page-about">@about</p> }
 @if (Model.Sent != null) { ViewData["Toast"] = Model.Sent; ViewData["ToastStay"] = Model.SentPartly; }
 @if (Model.Problem != null) { <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T(Model.Problem)</span></div> }
-@* When picks reach the game: right away on the server they're on (GameModeManager has WeaponPaints read them again there),
-   else when they next join *@
-@if (Model.Offered)
+@* Picks reach the game when they join (on the server they're on, GameModeManager has WeaponPaints read them again at once,
+   so then nothing needs saying) *@
+@if (Model.Offered && History.OnlineNow(Model.Admin.SteamId) == null)
 {
-    if (History.OnlineNow(Model.Admin.SteamId) is { } on) { <div class="banner ok"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>@F("You're on {0}: your picks load right away.", ServerNames.Label(on.Server))</span></div> }
-    else { <div class="banner info"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>@T("Your picks load in game when you join one of our servers.")</span></div> }
+    <p class="page-note">@T(Model.OneServer ? "Your picks load when you join the server." : "Your picks load when you join a server.")</p>   @* A quiet line, not a banner: nothing to do about it *@
 }
 @if (!Model.Offered)
 {

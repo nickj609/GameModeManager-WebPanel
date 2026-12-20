@@ -179,8 +179,6 @@
   "Say what happened, in 10 to 1000 characters.": "Ne olduğunu 10 ile 1000 karakter arasında anlat.",
   "Sign in with Steam. Server admins see what their admin flags allow; everyone else sees their own profile.": "Steam ile giriş yap. Adminler yetkilerinin izin verdiklerini görür; diğer herkes kendi profilini görür.",
   "Steam didn't finish the sign-in. Try again.": "Steam girişi tamamlamadı. Tekrar dene.",
-  "Not allowed": "İzin yok",
-  "Your Steam account can't open that page. On a server's pages you see what your admin flags on that server allow, as in game; the panel's own pages are for panel admins.": "Steam hesabın bu sayfayı açamaz. Bir sunucunun sayfalarında, oyundaki gibi oradaki yetkilerinin izin verdiklerini görürsün; panelin kendi sayfaları panel adminleri içindir.",
   "Back to the servers": "Sunuculara dön",
   "What this panel keeps about you, why, and for how long. It's run by {0}'s owners, not by Valve or Steam.": "Bu panelin senin hakkında ne tuttuğu, neden ve ne kadar süre. Paneli Valve ya da Steam değil, {0} sahipleri işletir.",
   "Signing in": "Giriş",
@@ -1540,7 +1538,6 @@
   "Drawn by the panel in the theme's colours": "Panel tarafından temanın renkleriyle çizilir",
   "Most played this week": "Bu hafta en çok oynanan",
   "Peak {0} players": "En fazla {0} oyuncu",
-  "Join {0} to buy, equip or sell.": "Satın almak, kuşanmak veya satmak için {0} sunucusuna katıl.",
   "What you equip stays on between visits.": "Kuşandıkların ziyaretler arasında kalır.",
   "Join": "Katıl",
   "Included": "Dahil",
@@ -1551,6 +1548,10 @@
   "Your achievements": "Başarımların",
   "Kills on our servers, with K/D and HS%.": "Sunucularımızdaki öldürmeler, K/D ve HS% ile.",
   "Featured": "Öne çıkan",
-  "You're on {0}: your picks load right away.": "{0} sunucusundasın: seçimlerin hemen yüklenir.",
-  "Your picks load in game when you join one of our servers.": "Seçimlerin, sunucularımızdan birine katıldığında oyunda yüklenir."
+  "Unauthorized": "Yetkiniz yok",
+  "Your account doesn't have access to this page. Ask an admin if you need it.": "Hesabının bu sayfaya erişimi yok. Gerekirse bir yöneticiye sor.",
+  "Your picks load when you join the server.": "Seçimlerin sunucuya katıldığında yüklenir.",
+  "Your picks load when you join a server.": "Seçimlerin bir sunucuya katıldığında yüklenir.",
+  "Join the server to buy, equip or sell.": "Satın almak, kuşanmak veya satmak için sunucuya katıl.",
+  "Join a server to buy, equip or sell.": "Satın almak, kuşanmak veya satmak için bir sunucuya katıl."
 }

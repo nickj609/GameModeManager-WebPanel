@@ -180,8 +180,6 @@
   "Say what happened, in 10 to 1000 characters.": "Опишите, что случилось, от 10 до 1000 символов.",
   "Sign in with Steam. Server admins see what their admin flags allow; everyone else sees their own profile.": "Войдите через Steam. Админы видят то, что разрешают их права; остальные — свой профиль.",
   "Steam didn't finish the sign-in. Try again.": "Steam не завершил вход. Попробуйте ещё раз.",
-  "Not allowed": "Доступ запрещён",
-  "Your Steam account can't open that page. On a server's pages you see what your admin flags on that server allow, as in game; the panel's own pages are for panel admins.": "Ваш аккаунт Steam не может открыть эту страницу. На страницах сервера вы видите то, что разрешают ваши права на нём, как в игре; собственные страницы панели — для её админов.",
   "Back to the servers": "К серверам",
   "What this panel keeps about you, why, and for how long. It's run by {0}'s owners, not by Valve or Steam.": "Что эта панель хранит о вас, зачем и как долго. Её ведут владельцы {0}, а не Valve или Steam.",
   "Signing in": "Вход",
@@ -1563,7 +1561,6 @@
   "Drawn by the panel in the theme's colours": "Рисуется панелью в цветах темы",
   "Most played this week": "Самый популярный за неделю",
   "Peak {0} players": "Пик: {0} игроков",
-  "Join {0} to buy, equip or sell.": "Зайдите на {0}, чтобы покупать, надевать или продавать.",
   "What you equip stays on between visits.": "Надетое сохраняется между заходами.",
   "Join": "Зайти",
   "Included": "Включено",
@@ -1574,6 +1571,10 @@
   "Your achievements": "Ваши достижения",
   "Kills on our servers, with K/D and HS%.": "Убийства на наших серверах, с K/D и HS%.",
   "Featured": "Рекомендуемый",
-  "You're on {0}: your picks load right away.": "Вы на {0}: ваш выбор загрузится сразу.",
-  "Your picks load in game when you join one of our servers.": "Ваш выбор загрузится в игре, когда вы зайдёте на один из наших серверов."
+  "Unauthorized": "Нет доступа",
+  "Your account doesn't have access to this page. Ask an admin if you need it.": "У вашего аккаунта нет доступа к этой странице. Если он нужен, обратитесь к админу.",
+  "Your picks load when you join the server.": "Ваш выбор загрузится, когда вы зайдёте на сервер.",
+  "Your picks load when you join a server.": "Ваш выбор загрузится, когда вы зайдёте на любой сервер.",
+  "Join the server to buy, equip or sell.": "Зайдите на сервер, чтобы покупать, надевать или продавать.",
+  "Join a server to buy, equip or sell.": "Зайдите на любой сервер, чтобы покупать, надевать или продавать."
 }

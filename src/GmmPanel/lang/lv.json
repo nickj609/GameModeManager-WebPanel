@@ -180,8 +180,6 @@
   "Say what happened, in 10 to 1000 characters.": "Apraksti, kas notika, 10 līdz 1000 rakstzīmēs.",
   "Sign in with Steam. Server admins see what their admin flags allow; everyone else sees their own profile.": "Piesakies ar Steam. Admini redz to, ko atļauj viņu tiesības; pārējie redz savu profilu.",
   "Steam didn't finish the sign-in. Try again.": "Steam nepabeidza pieteikšanos. Mēģini vēlreiz.",
-  "Not allowed": "Nav atļauts",
-  "Your Steam account can't open that page. On a server's pages you see what your admin flags on that server allow, as in game; the panel's own pages are for panel admins.": "Tavs Steam konts nevar atvērt šo lapu. Servera lapās tu redzi to, ko tur atļauj tavas tiesības, kā spēlē; paneļa paša lapas ir paneļa adminiem.",
   "Back to the servers": "Atpakaļ uz serveriem",
   "What this panel keeps about you, why, and for how long. It's run by {0}'s owners, not by Valve or Steam.": "Ko šis panelis par tevi glabā, kāpēc un cik ilgi. To uztur {0} īpašnieki, nevis Valve vai Steam.",
   "Signing in": "Pieteikšanās",
@@ -1563,7 +1561,6 @@
   "Drawn by the panel in the theme's colours": "Paneļa zīmēts tēmas krāsās",
   "Most played this week": "Šonedēļ visvairāk spēlētais",
   "Peak {0} players": "Maksimums {0} spēlētāji",
-  "Join {0} to buy, equip or sell.": "Pievienojies {0}, lai pirktu, aprīkotu vai pārdotu.",
   "What you equip stays on between visits.": "Tas, ko aprīko, saglabājas starp apmeklējumiem.",
   "Join": "Pievienoties",
   "Included": "Iekļauts",
@@ -1574,6 +1571,10 @@
   "Your achievements": "Tavi sasniegumi",
   "Kills on our servers, with K/D and HS%.": "Nogalinājumi mūsu serveros, ar K/D un HS%.",
   "Featured": "Izceltais",
-  "You're on {0}: your picks load right away.": "Tu esi serverī {0}: tavas izvēles ielādējas uzreiz.",
-  "Your picks load in game when you join one of our servers.": "Tavas izvēles spēlē ielādējas, kad pievienojies kādam no mūsu serveriem."
+  "Unauthorized": "Nav piekļuves",
+  "Your account doesn't have access to this page. Ask an admin if you need it.": "Tavam kontam nav piekļuves šai lapai. Ja tev tā vajadzīga, jautā adminam.",
+  "Your picks load when you join the server.": "Tavas izvēles ielādējas, kad pievienojies serverim.",
+  "Your picks load when you join a server.": "Tavas izvēles ielādējas, kad pievienojies kādam serverim.",
+  "Join the server to buy, equip or sell.": "Pievienojies serverim, lai pirktu, aprīkotu vai pārdotu.",
+  "Join a server to buy, equip or sell.": "Pievienojies kādam serverim, lai pirktu, aprīkotu vai pārdotu."
 }

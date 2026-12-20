@@ -180,8 +180,6 @@
   "Say what happened, in 10 to 1000 characters.": "Opisz, co się stało, w 10 do 1000 znakach.",
   "Sign in with Steam. Server admins see what their admin flags allow; everyone else sees their own profile.": "Zaloguj się przez Steam. Admini widzą to, na co pozwalają ich uprawnienia; pozostali swój profil.",
   "Steam didn't finish the sign-in. Try again.": "Steam nie dokończył logowania. Spróbuj ponownie.",
-  "Not allowed": "Brak dostępu",
-  "Your Steam account can't open that page. On a server's pages you see what your admin flags on that server allow, as in game; the panel's own pages are for panel admins.": "Twoje konto Steam nie może otworzyć tej strony. Na stronach serwera widzisz to, na co pozwalają tam twoje uprawnienia, jak w grze; własne strony panelu są dla jego adminów.",
   "Back to the servers": "Wróć do serwerów",
   "What this panel keeps about you, why, and for how long. It's run by {0}'s owners, not by Valve or Steam.": "Co ten panel przechowuje o tobie, dlaczego i jak długo. Prowadzą go właściciele {0}, nie Valve ani Steam.",
   "Signing in": "Logowanie",
@@ -1563,7 +1561,6 @@
   "Drawn by the panel in the theme's colours": "Rysowane przez panel w kolorach motywu",
   "Most played this week": "Najczęściej grany w tym tygodniu",
   "Peak {0} players": "Szczyt: {0} graczy",
-  "Join {0} to buy, equip or sell.": "Dołącz do {0}, aby kupować, zakładać lub sprzedawać.",
   "What you equip stays on between visits.": "To, co założysz, zostaje między wizytami.",
   "Join": "Dołącz",
   "Included": "W zestawie",
@@ -1574,6 +1571,10 @@
   "Your achievements": "Twoje osiągnięcia",
   "Kills on our servers, with K/D and HS%.": "Zabójstwa na naszych serwerach, z K/D i HS%.",
   "Featured": "Polecany",
-  "You're on {0}: your picks load right away.": "Jesteś na {0}: twoje wybory wczytają się od razu.",
-  "Your picks load in game when you join one of our servers.": "Twoje wybory wczytają się w grze, gdy dołączysz do jednego z naszych serwerów."
+  "Unauthorized": "Brak dostępu",
+  "Your account doesn't have access to this page. Ask an admin if you need it.": "Twoje konto nie ma dostępu do tej strony. Poproś admina, jeśli go potrzebujesz.",
+  "Your picks load when you join the server.": "Twoje wybory wczytają się, gdy dołączysz do serwera.",
+  "Your picks load when you join a server.": "Twoje wybory wczytają się, gdy dołączysz do dowolnego serwera.",
+  "Join the server to buy, equip or sell.": "Dołącz do serwera, aby kupować, zakładać lub sprzedawać.",
+  "Join a server to buy, equip or sell.": "Dołącz do dowolnego serwera, aby kupować, zakładać lub sprzedawać."
 }

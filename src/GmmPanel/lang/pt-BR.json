@@ -179,8 +179,6 @@
   "Say what happened, in 10 to 1000 characters.": "Conte o que aconteceu, em 10 a 1000 caracteres.",
   "Sign in with Steam. Server admins see what their admin flags allow; everyone else sees their own profile.": "Entre com a Steam. Admins veem o que suas permissões permitem; os demais veem o próprio perfil.",
   "Steam didn't finish the sign-in. Try again.": "A Steam não concluiu o login. Tente novamente.",
-  "Not allowed": "Não permitido",
-  "Your Steam account can't open that page. On a server's pages you see what your admin flags on that server allow, as in game; the panel's own pages are for panel admins.": "Sua conta Steam não pode abrir essa página. Nas páginas de um servidor você vê o que suas permissões permitem ali, como no jogo; as páginas próprias do painel são para os admins dele.",
   "Back to the servers": "Voltar aos servidores",
   "What this panel keeps about you, why, and for how long. It's run by {0}'s owners, not by Valve or Steam.": "O que este painel guarda sobre você, por que e por quanto tempo. Ele é mantido pelos donos de {0}, não pela Valve nem pela Steam.",
   "Signing in": "Login",
@@ -1540,7 +1538,6 @@
   "Drawn by the panel in the theme's colours": "Desenhado pelo painel nas cores do tema",
   "Most played this week": "Mais jogado nesta semana",
   "Peak {0} players": "Pico de {0} jogadores",
-  "Join {0} to buy, equip or sell.": "Entre em {0} para comprar, equipar ou vender.",
   "What you equip stays on between visits.": "O que você equipa continua entre as visitas.",
   "Join": "Entrar",
   "Included": "Incluído",
@@ -1551,6 +1548,10 @@
   "Your achievements": "Suas conquistas",
   "Kills on our servers, with K/D and HS%.": "Abates em nossos servidores, com K/D e HS%.",
   "Featured": "Destaque",
-  "You're on {0}: your picks load right away.": "Você está em {0}: suas escolhas carregam na hora.",
-  "Your picks load in game when you join one of our servers.": "Suas escolhas carregam no jogo quando você entra em um dos nossos servidores."
+  "Unauthorized": "Não autorizado",
+  "Your account doesn't have access to this page. Ask an admin if you need it.": "Sua conta não tem acesso a esta página. Peça a um admin se precisar.",
+  "Your picks load when you join the server.": "Suas escolhas carregam quando você entra no servidor.",
+  "Your picks load when you join a server.": "Suas escolhas carregam quando você entra em um servidor.",
+  "Join the server to buy, equip or sell.": "Entre no servidor para comprar, equipar ou vender.",
+  "Join a server to buy, equip or sell.": "Entre em um servidor para comprar, equipar ou vender."
 }

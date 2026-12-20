@@ -179,8 +179,6 @@
   "Say what happened, in 10 to 1000 characters.": "Say what happened, in 10 to 1000 characters.",
   "Sign in with Steam. Server admins see what their admin flags allow; everyone else sees their own profile.": "Sign in with Steam. Server admins see what their admin flags allow; everyone else sees their own profile.",
   "Steam didn't finish the sign-in. Try again.": "Steam didn't finish the sign-in. Try again.",
-  "Not allowed": "Not allowed",
-  "Your Steam account can't open that page. On a server's pages you see what your admin flags on that server allow, as in game; the panel's own pages are for panel admins.": "Your Steam account can't open that page. On a server's pages you see what your admin flags on that server allow, as in game; the panel's own pages are for panel admins.",
   "Back to the servers": "Back to the servers",
   "What this panel keeps about you, why, and for how long. It's run by {0}'s owners, not by Valve or Steam.": "What this panel keeps about you, why, and for how long. It's run by {0}'s owners, not by Valve or Steam.",
   "Signing in": "Signing in",
@@ -1540,7 +1538,6 @@
   "Drawn by the panel in the theme's colours": "Drawn by the panel in the theme's colours",
   "Most played this week": "Most played this week",
   "Peak {0} players": "Peak {0} players",
-  "Join {0} to buy, equip or sell.": "Join {0} to buy, equip or sell.",
   "What you equip stays on between visits.": "What you equip stays on between visits.",
   "Join": "Join",
   "Included": "Included",
@@ -1551,6 +1548,10 @@
   "Your achievements": "Your achievements",
   "Kills on our servers, with K/D and HS%.": "Kills on our servers, with K/D and HS%.",
   "Featured": "Featured",
-  "You're on {0}: your picks load right away.": "You're on {0}: your picks load right away.",
-  "Your picks load in game when you join one of our servers.": "Your picks load in game when you join one of our servers."
+  "Unauthorized": "Unauthorized",
+  "Your account doesn't have access to this page. Ask an admin if you need it.": "Your account doesn't have access to this page. Ask an admin if you need it.",
+  "Your picks load when you join the server.": "Your picks load when you join the server.",
+  "Your picks load when you join a server.": "Your picks load when you join a server.",
+  "Join the server to buy, equip or sell.": "Join the server to buy, equip or sell.",
+  "Join a server to buy, equip or sell.": "Join a server to buy, equip or sell."
 }

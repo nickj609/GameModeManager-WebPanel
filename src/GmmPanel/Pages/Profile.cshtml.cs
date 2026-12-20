@@ -151,13 +151,20 @@ public class ProfileModel : PanelPage
     public Background? Banner => _backgrounds.Get(_prefs.Banner(Admin.SteamId));
     public string? BannerPattern => BannerPatterns.Find(_prefs.Banner(Admin.SteamId));   // A pattern they picked (beats the site's banner)
     public bool BannerUnset => _prefs.Banner(Admin.SteamId).Length == 0;   // Nothing picked yet: the map they play most shows
+    // A map they picked: its wide picture (null when it has none any more: the site's banner shows)
+    public string? BannerMap => BannerMaps.Find(_prefs.Banner(Admin.SteamId)) is { } map ? Pictures.WideFor(map) : null;
+    public string? BannerMapName => BannerMap != null ? BannerMaps.Find(_prefs.Banner(Admin.SteamId)) : null;
+    // The picker's Maps group: maps the servers run that have a wide picture
+    public List<(string Map, string Label, string Url)> BannerMapChoices =>
+        BannerMaps.Choices(HttpContext.RequestServices.GetRequiredService<AgentRegistry>().All().Select(v => v.Status).OfType<Protocol.StatusSnapshot>(), Pictures);
+    private MapPictures Pictures => HttpContext.RequestServices.GetRequiredService<MapPictures>();
     // The banner others see on the public profile (their pick, else the site's; null: the accent gradient), for the preview card
     public Background? ShownBanner
     {
         get
         {
             var site = HttpContext.RequestServices.GetRequiredService<PanelStore>().Current.Site;
-            if (BannerPattern != null)
+            if (BannerPattern != null || BannerMap != null)
                 return null;
             var shown = Banner ?? _backgrounds.Get(site.Banner);
             return shown is { Kind: "still" } ? shown : null;
@@ -167,7 +174,8 @@ public class ProfileModel : PanelPage
     public IActionResult OnPostBanner(string? banner)
     {
         banner ??= "";
-        if (banner.Length > 0 && banner != BannerPatterns.Default && BannerPatterns.Find(banner) == null && _backgrounds.Get(banner) is not { Kind: "still" })
+        if (banner.Length > 0 && banner != BannerPatterns.Default && BannerPatterns.Find(banner) == null && _backgrounds.Get(banner) is not { Kind: "still" }
+            && !(BannerMaps.Find(banner) is { } map && Pictures.WideFor(map) != null))
             return BadRequest();
         _prefs.SetBanner(Admin.SteamId, banner);
         TempData["Sent"] = T("Profile banner saved.");

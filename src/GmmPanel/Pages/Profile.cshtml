@@ -12,7 +12,9 @@
         ViewData["Scenery"] = Model.Background != null ? "player" : "site";
         ViewData["PlayerBackground"] = Model.Background;
     }
-    var top = Model.Servers.Select(s => s.Access).FirstOrDefault();
+    // Their highest role on any server (Moderator on one beats Player on the rest). A VIP group's own tag (Gold) says VIP already
+    var top = Model.Servers.Select(s => s.Access).OrderByDescending(a => a.Rank).FirstOrDefault();
+    if (top?.RoleClass == "vip" && Model.MyVips.Count > 0) { top = null; }
     int waiting = Model.Mine.Count(t => t.Status == "OPEN");
     var saved = Model.Saved;
     bool tickets = Model.Mine.Count > 0 || (Model.Banned && Model.FeatureOn("appeals"));
@@ -23,6 +25,7 @@
 {
     <div class="pp-banner me-banner @(Model.BannerPattern != null ? "pattern-" + Model.BannerPattern : null)">
         @if (Model.ShownBanner is { } shownBanner) { <img src="@shownBanner.Url" alt=""> }
+        else if (Model.BannerMap is { } pickedMap) { <img class="map-banner" src="@pickedMap" alt=""> }   @* A map they picked *@
         else if (Model.BannerUnset && MapPics.MainMapFor(PlayHistory, Model.Admin.SteamId) is { } mainMap) { <img class="map-banner" src="@mainMap" alt=""> }   @* None picked: the map they play most *@
         <button type="button" class="banner-edit" data-dlg="banner-dlg" aria-haspopup="dialog" title="@T("Profile banner")" aria-label="@T("Profile banner")"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
     </div>
@@ -169,9 +172,10 @@
                     <button type="button" class="look-card wide" id="banner" data-dlg="banner-dlg" aria-haspopup="dialog">
                         <span class="look-thumb">
                             @if (Model.ShownBanner is { } shown) { <img src="@shown.Url" alt=""> }
+                            else if (Model.BannerMap is { } pickedMapThumb) { <img src="@pickedMapThumb" alt=""> }
                             else { <span class="scene-pic banner-default @(Model.BannerPattern != null ? "pattern-" + Model.BannerPattern : null)"></span> }
                         </span>
-                        <span class="look-text"><small>@T("Profile banner")</small><b>@(bannerPick?.Name ?? (BannerPatterns.All.FirstOrDefault(p => p.Id == Model.BannerPattern).Name is { } patternName ? T(patternName) : T("Default")))</b></span>
+                        <span class="look-text"><small>@T("Profile banner")</small><b>@(bannerPick?.Name ?? Model.BannerMapName ?? (BannerPatterns.All.FirstOrDefault(p => p.Id == Model.BannerPattern).Name is { } patternName ? T(patternName) : T("Default")))</b></span>
                         <span class="button small">@T("Change")</span>
                     </button>
                     <dialog class="dlg ticket-dlg" id="banner-dlg" aria-labelledby="banner-dlg-title">
@@ -180,7 +184,7 @@
                             <div class="scene-grid scroll">
                                 @* Default first: the site's pattern (Site settings), so that one isn't listed twice *@
                                 @{ var sitePattern = BannerPatterns.OfSite(PanelData.Current.Site.Pattern); }
-                                <button type="submit" name="banner" value="@BannerPatterns.Default" class="scene-pick" aria-pressed="@(bannerPick == null && (Model.BannerPattern == null || Model.BannerPattern == sitePattern) ? "true" : "false")"><span class="scene-pic banner-default"></span><span>@T("Default")</span></button>
+                                <button type="submit" name="banner" value="@BannerPatterns.Default" class="scene-pick" aria-pressed="@(bannerPick == null && Model.BannerMap == null && (Model.BannerPattern == null || Model.BannerPattern == sitePattern) ? "true" : "false")"><span class="scene-pic banner-default"></span><span>@T("Default")</span></button>
                                 @foreach (var (patternId, patternLabel) in BannerPatterns.All.Where(p => p.Id != sitePattern))
                                 {
                                     <button type="submit" name="banner" value="@(BannerPatterns.Prefix + patternId)" class="scene-pick" aria-pressed="@(Model.BannerPattern == patternId ? "true" : "false")"><span class="scene-pic banner-default pattern-@patternId"></span><span>@T(patternLabel)</span></button>
@@ -188,6 +192,15 @@
                                 @foreach (var b in banners)
                                 {
                                     <button type="submit" name="banner" value="@b.Id" class="scene-pick" aria-pressed="@(b.Id == bannerPick?.Id ? "true" : "false")"><img class="scene-pic" src="@b.Url" alt="" loading="lazy"><span>@b.Name</span></button>
+                                }
+                                @* The maps the servers run that have a wide picture, in their own group so the list stays easy to scan *@
+                                @if (Model.BannerMapChoices is { Count: > 0 } mapChoices)
+                                {
+                                    <h4 class="scene-group">@T("Maps")</h4>
+                                    @foreach (var (mapName, mapLabel, mapUrl) in mapChoices)
+                                    {
+                                        <button type="submit" name="banner" value="@(BannerMaps.Prefix + mapName)" class="scene-pick" aria-pressed="@(string.Equals(mapName, Model.BannerMapName, StringComparison.OrdinalIgnoreCase) ? "true" : "false")"><img class="scene-pic" src="@mapUrl" alt="" loading="lazy"><span>@mapLabel</span></button>
+                                    }
                                 }
                             </div>
                         </form>

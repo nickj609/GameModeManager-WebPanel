@@ -85,6 +85,9 @@ public sealed class Access
         }
     }
 
+    // How high the role is (admin, moderator, VIP, player), to show someone's highest across servers
+    public int Rank => RoleClass switch { "admin" => 4, "moderator" => 3, "vip" => 2, "player" => 1, _ => 0 };
+
     // Changes whenever what it allows does, so a page that polls redraws then (the server page)
     public string Stamp => $"{(SignedIn ? "s" : "")}{(PanelAdmin ? "p" : "")}{(Vip ? "v" : "")}{Immunity}|{string.Join(' ', Flags.Order(StringComparer.OrdinalIgnoreCase))}|{string.Join(' ', Groups)}";
 

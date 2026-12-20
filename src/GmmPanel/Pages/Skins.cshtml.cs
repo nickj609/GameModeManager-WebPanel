@@ -38,6 +38,7 @@ public class SkinsModel : PanelPage
     public sealed record Finish(int Paint, string Name, string Image, string Team);
 
     public bool Offered { get; private set; }
+    public bool OneServer => _store.Current.Servers.Count == 1;   // "Join the server" rather than "a server"
     public const string Loadout = "loadout";
     public sealed record Category(string Id, string Title, List<Weapon> Weapons);
 

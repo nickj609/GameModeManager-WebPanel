@@ -179,8 +179,6 @@
   "Say what happened, in 10 to 1000 characters.": "请用 10 到 1000 个字符描述发生了什么。",
   "Sign in with Steam. Server admins see what their admin flags allow; everyone else sees their own profile.": "通过 Steam 登录。管理员可看到其权限允许的内容；其他人看到自己的资料。",
   "Steam didn't finish the sign-in. Try again.": "Steam 未完成登录。请重试。",
-  "Not allowed": "无权访问",
-  "Your Steam account can't open that page. On a server's pages you see what your admin flags on that server allow, as in game; the panel's own pages are for panel admins.": "你的 Steam 账户无法打开该页面。在服务器页面上，你看到的内容与游戏中一样取决于你在该服务器的权限；面板自身的页面仅供面板管理员使用。",
   "Back to the servers": "返回服务器",
   "What this panel keeps about you, why, and for how long. It's run by {0}'s owners, not by Valve or Steam.": "本面板保存你的哪些信息、原因以及保存多久。它由 {0} 的所有者运营，而非 Valve 或 Steam。",
   "Signing in": "登录",
@@ -1540,7 +1538,6 @@
   "Drawn by the panel in the theme's colours": "由面板按主题颜色绘制",
   "Most played this week": "本周最多人玩",
   "Peak {0} players": "峰值 {0} 名玩家",
-  "Join {0} to buy, equip or sell.": "加入 {0} 即可购买、装备或出售。",
   "What you equip stays on between visits.": "已装备的物品在下次进入时仍会保留。",
   "Join": "加入",
   "Included": "已包含",
@@ -1551,6 +1548,10 @@
   "Your achievements": "你的成就",
   "Kills on our servers, with K/D and HS%.": "在我们服务器上的击杀，含 K/D 和爆头率。",
   "Featured": "推荐",
-  "You're on {0}: your picks load right away.": "你在 {0} 上：你的选择会立即加载。",
-  "Your picks load in game when you join one of our servers.": "加入我们的任一服务器后，你的选择会在游戏中加载。"
+  "Unauthorized": "无权访问",
+  "Your account doesn't have access to this page. Ask an admin if you need it.": "你的账户无权访问此页面。如有需要，请联系管理员。",
+  "Your picks load when you join the server.": "加入服务器后，你的选择就会加载。",
+  "Your picks load when you join a server.": "加入任一服务器后，你的选择就会加载。",
+  "Join the server to buy, equip or sell.": "加入服务器即可购买、装备或出售。",
+  "Join a server to buy, equip or sell.": "加入任一服务器即可购买、装备或出售。"
 }
