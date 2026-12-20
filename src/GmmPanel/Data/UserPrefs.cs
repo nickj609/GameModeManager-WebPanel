@@ -1,21 +1,50 @@
 using System.Text.Json;
+using Microsoft.Data.Sqlite;
 
 namespace GmmPanel.Data;
 
-// What people set about themselves (data/users.json, by SteamID): their Discord username, shown on their profile card and,
-// for staff, on their player page; whether their public profile (/u/<steamid>) is hidden, or parts of it, and the background everyone sees on it. Nobody else can change them.
+// What people set about themselves (data/panel.db, table users, by SteamID): their Discord username, shown on their profile
+// card and, for staff, on their player page; whether their public profile (/u/<steamid>) is hidden, or parts of it, and the
+// background everyone sees on it. Nobody else can change them. All of them are in memory too, read when the panel starts.
 public sealed class UserPrefs
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
-    private readonly string _path;
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private readonly PanelStore _store;
     private readonly object _lock = new();
     private readonly Dictionary<string, Prefs> _users;
 
+    // Steps only ever get added at the end (PanelDb.Ensure). One row a person, their Prefs as JSON: nothing queries them, and
+    // a new setting needs no new column
+    private static readonly string[] Schema =
+    {
+        """
+        CREATE TABLE users (
+            steam_id TEXT NOT NULL PRIMARY KEY,
+            prefs TEXT NOT NULL
+        );
+        """
+    };
+
     public UserPrefs(PanelStore store, ILogger<UserPrefs> logger)
     {
-        _path = Path.Combine(store.DataDirectory, "users.json");
-        _users = JsonFile.Load<Dictionary<string, Prefs>>(_path, Json, logger);
+        _store = store;
+        store.Db.Ensure("users", Schema);
+        // users.json from before panel.db (or an old backup restored): it replaces what's here
+        store.Db.Import("users", "users.json", (c, t) =>
+        {
+            var old = JsonFile.Load<Dictionary<string, Prefs>>(Path.Combine(store.DataDirectory, "users.json"), Json, logger);
+            PanelDb.Execute(c, t, "DELETE FROM users");
+            foreach (var (steamId, prefs) in old)
+                if (prefs != null)
+                    Write(c, t, steamId, prefs);
+        });
+        _users = store.Db.Read(c => StoreRows.Query(c, "SELECT steam_id, prefs FROM users", row => (SteamId: row.Text("steam_id"), Prefs: row.FromJson<Prefs>("prefs"))))
+            .ToDictionary(u => u.SteamId, u => u.Prefs);
     }
+
+    private static void Write(SqliteConnection c, SqliteTransaction t, string steamId, Prefs prefs) =>
+        PanelDb.Execute(c, t, "INSERT INTO users (steam_id, prefs) VALUES (@steam_id, @prefs) ON CONFLICT (steam_id) DO UPDATE SET prefs = excluded.prefs",
+            ("@steam_id", steamId), ("@prefs", StoreRows.ToJson(prefs)));
 
     public sealed class Prefs
     {
@@ -86,17 +115,25 @@ public sealed class UserPrefs
 
     public void SetDiscord(string steamId, string name) => Change(steamId, prefs => prefs.Discord = name);
 
-    // One person's preferences changed and saved; someone with nothing set is dropped from the file
+    // One person's preferences changed (on a copy) and saved, then kept; someone with nothing set has no row
     private void Change(string steamId, Action<Prefs> change)
     {
         lock (_lock)
         {
-            if (!_users.TryGetValue(steamId, out Prefs? prefs))
-                _users[steamId] = prefs = new Prefs();
+            Prefs prefs = _users.TryGetValue(steamId, out Prefs? had) ? JsonSerializer.Deserialize<Prefs>(StoreRows.ToJson(had), Json)! : new Prefs();
             change(prefs);
-            if (prefs.Discord.Length == 0 && !prefs.Hidden && prefs.HiddenParts == null && prefs.Background.Length == 0 && prefs.Banner.Length == 0)
+            bool none = prefs.Discord.Length == 0 && !prefs.Hidden && prefs.HiddenParts == null && prefs.Background.Length == 0 && prefs.Banner.Length == 0;
+            _store.Db.Write((c, t) =>
+            {
+                if (none)
+                    PanelDb.Execute(c, t, "DELETE FROM users WHERE steam_id = @steam_id", ("@steam_id", steamId));
+                else
+                    Write(c, t, steamId, prefs);
+            });
+            if (none)
                 _users.Remove(steamId);
-            JsonFile.Save(_path, _users, Json);
+            else
+                _users[steamId] = prefs;
         }
     }
 }
