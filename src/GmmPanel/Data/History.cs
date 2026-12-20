@@ -1,40 +1,72 @@
-using System.Collections.Concurrent;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using GmmPanel.Protocol;
+using Microsoft.Data.Sqlite;
 
 namespace GmmPanel.Data;
 
-// What the panel remembers about the servers, in data/history: player counts (a sample every 5 minutes, for the graphs),
-// every player seen (names, first and last seen, play time: from each status's roster) and the chat log (as the agent sends
-// it). Plain files, no database: counts-<yyyy-MM>.csv and chat/<yyyy-MM-dd>.jsonl per server, players.json for all.
-// How long chat, counts and players are kept is the Panel page's Retention (panel.json); Prune applies it.
-// The lock guards only what's in memory. Files are written once it's let go, one writer at a time, and read without it,
-// beside the writer (Lines), so a page reading a month of chat never holds up an agent's status, nor the other way round.
+// What the panel remembers about the servers, in panel.db's history_* tables: player counts (a sample every 5 minutes, for
+// the graphs), every player seen (names, first and last seen, play time: from each status's roster), the chat log (as the
+// agent sends it) and the maps each server played. How long chat, counts and players are kept is the Panel page's Retention
+// (panel.json); Prune applies it.
+// Players are also held in memory, as the boards, places and play time read them all the time: a change marks the player,
+// and only the players marked are written, every 2 minutes and when the panel stops. Chat, counts and maps are written as
+// they come and read with SQL. The lock guards only what's in memory; the database is read and written once it's let go,
+// so a page reading a month of chat never holds up an agent's status, nor the other way round.
+// Before panel.db the history was files in data/history; that folder, when there is one (an older panel's, or an old backup
+// restored), goes into these tables when the panel starts and is then deleted (Import).
 public sealed class History : IDisposable
 {
+    private const string Store = "history";
     private readonly PanelStore _store;
     public int ChatDays => _store.Current.Retention.ChatDays;
     private static readonly TimeSpan SampleEvery = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan PlacesEvery = TimeSpan.FromMinutes(1);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    private readonly string _root;
     private readonly ILogger<History> _logger;
     private readonly object _lock = new();    // Players, who's on, samples, the maps playing now
-    private readonly object _write = new();   // Appends and the map log's trim, one at a time
-    private readonly object _save = new();    // players.json, one save at a time, so an older snapshot never lands after a newer one
+    private readonly object _save = new();    // Players written (or forgotten) one batch at a time, so an older copy never lands after a newer one
     private readonly Dictionary<string, PlayerRecord> _players;
+    private readonly HashSet<string> _changed = new();   // Players changed since they were last written
     private readonly Dictionary<string, Dictionary<string, DateTimeOffset>> _online = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, DateTimeOffset> _sampledAt = new(StringComparer.OrdinalIgnoreCase);
     private readonly Timer _timer;
-    private bool _dirty;
+
+    // The tables. Times are Unix milliseconds (UTC); a player's names, servers and time per server are JSON, as only the
+    // panel's memory looks inside them. Server names match in any case, as their folders did
+    private static readonly string[] Schema =
+    {
+        """
+        CREATE TABLE history_players (steamid TEXT PRIMARY KEY, name TEXT NOT NULL, names TEXT NOT NULL, first_seen INTEGER NOT NULL,
+            last_seen INTEGER NOT NULL, seconds INTEGER NOT NULL, sessions INTEGER NOT NULL, servers TEXT NOT NULL,
+            server_seconds TEXT NOT NULL, week TEXT NOT NULL, week_seconds INTEGER NOT NULL, country TEXT NOT NULL);
+        CREATE TABLE history_counts (server TEXT NOT NULL COLLATE NOCASE, at INTEGER NOT NULL, players INTEGER NOT NULL,
+            max_players INTEGER NOT NULL, PRIMARY KEY (server, at)) WITHOUT ROWID;
+        CREATE INDEX history_counts_at ON history_counts (at);
+        CREATE TABLE history_chat (id INTEGER PRIMARY KEY, server TEXT NOT NULL COLLATE NOCASE, at INTEGER NOT NULL,
+            steamid TEXT NOT NULL, name TEXT NOT NULL, team TEXT NOT NULL, text TEXT NOT NULL, team_only INTEGER NOT NULL);
+        CREATE INDEX history_chat_at ON history_chat (at);
+        CREATE INDEX history_chat_server ON history_chat (server, at);
+        CREATE INDEX history_chat_steamid ON history_chat (steamid, at);
+        CREATE TABLE history_maps (id INTEGER PRIMARY KEY, server TEXT NOT NULL COLLATE NOCASE, map TEXT NOT NULL, label TEXT NOT NULL,
+            mode TEXT NOT NULL, started INTEGER NOT NULL, ended INTEGER, peak INTEGER NOT NULL);
+        CREATE INDEX history_maps_server ON history_maps (server);
+        """
+    };
+
+    private const string PlayerColumns = "steamid, name, names, first_seen, last_seen, seconds, sessions, servers, server_seconds, week, week_seconds, country";
+    private const string WritePlayerSql = $"INSERT OR REPLACE INTO history_players ({PlayerColumns}) VALUES (@steamid, @name, @names, @first, @last, @seconds, @sessions, @servers, @serverSeconds, @week, @weekSeconds, @country)";
+    private const string AddCountSql = "INSERT OR REPLACE INTO history_counts (server, at, players, max_players) VALUES (@server, @at, @players, @max)";
+    private const string AddChatSql = "INSERT INTO history_chat (server, at, steamid, name, team, text, team_only) VALUES (@server, @at, @steamid, @name, @team, @text, @teamOnly)";
+    private const string AddMapSql = "INSERT INTO history_maps (server, map, label, mode, started, ended, peak) VALUES (@server, @map, @label, @mode, @started, @ended, @peak)";
 
     public History(PanelStore store, ILogger<History> logger)
     {
         _store = store;
-        _root = Path.Combine(store.DataDirectory, "history");
         _logger = logger;
-        Directory.CreateDirectory(_root);
+        store.Db.Ensure(Store, Schema);
+        store.Db.Import(Store, Store, Import);
         _players = Load();
         _timer = new Timer(_ => Tick(), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(2));
     }
@@ -91,24 +123,28 @@ public sealed class History : IDisposable
                         record.Country = country.ToUpperInvariant();
                     if (!record.Servers.Contains(server, StringComparer.OrdinalIgnoreCase))
                         record.Servers.Add(server);
+                    _changed.Add(steamId);
                 }
                 foreach (string gone in online.Keys.Where(id => !here.ContainsKey(id)).ToList())
                     End(server, gone, now);
-                _dirty = true;
             }
         }
-        // The files once the lock is free
-        if (sample)
-            Append(Path.Combine(ServerDir(server), $"counts-{now:yyyy-MM}.csv"), $"{now.ToUnixTimeSeconds()},{status.Players},{status.MaxPlayers}\n");
-        if (ended != null)
-            WriteMap(server, ended);
+        // The database once the lock is free: the sample and the map that ended, together
+        if (sample || ended != null)
+            Write(server, (c, t) =>
+            {
+                if (sample)
+                    RunOnce(c, t, AddCountSql, server, now.ToUnixTimeMilliseconds(), status.Players, status.MaxPlayers);
+                if (ended != null)
+                    AddMap(c, t, server, ended);
+            });
     }
 
-    // ---------- Recent maps: each map a server played, how long and its busiest moment (maps.jsonl per server) ----------
+    // ---------- Recent maps: each map a server played, how long and its busiest moment ----------
 
     public sealed record MapPlay(string Map, string Label, string Mode, DateTimeOffset Start, DateTimeOffset? End, int Peak);
     private readonly Dictionary<string, MapPlay> _mapNow = new(StringComparer.OrdinalIgnoreCase);
-    private const int KeepMaps = 200;
+    private const int KeepMaps = 400;   // Each server's newest plays; older ones go as new ones come
 
     // Called under _lock: the map changed (the one before is returned, to be written down once the lock is free), or the
     // current one's peak rose
@@ -127,22 +163,16 @@ public sealed class History : IDisposable
         return current == null ? null : current with { End = now };
     }
 
-    private void WriteMap(string server, MapPlay play)
+    // A play into the map log, which is kept short: the server's newest KeepMaps
+    private static void AddMap(SqliteConnection c, SqliteTransaction t, string server, MapPlay play)
     {
-        string file = Path.Combine(ServerDir(server), "maps.jsonl");
-        lock (_write)
-        {
-            Append(file, JsonSerializer.Serialize(play, Json) + "\n");
-            // Kept short: the newest KeepMaps, swapped in whole so a reader never sees it half written
-            try
-            {
-                string[] lines = File.ReadAllLines(file);
-                if (lines.Length > KeepMaps * 2)
-                    JsonFile.Write(file, System.Text.Encoding.UTF8.GetBytes(string.Join('\n', lines[^KeepMaps..]) + "\n"));
-            }
-            catch (IOException) { }
-        }
+        RunOnce(c, t, AddMapSql, server, play.Map, play.Label, play.Mode, play.Start.ToUnixTimeMilliseconds(), play.End?.ToUnixTimeMilliseconds(), play.Peak);
+        TrimMaps(c, t, server);
     }
+
+    private static void TrimMaps(SqliteConnection c, SqliteTransaction t, string server) => PanelDb.Execute(c, t,
+        "DELETE FROM history_maps WHERE server = @server AND id < (SELECT MIN(id) FROM (SELECT id FROM history_maps WHERE server = @server ORDER BY id DESC LIMIT @keep))",
+        ("@server", server), ("@keep", KeepMaps));
 
     // The newest first: the one playing now (no End), then the last ones played
     public List<MapPlay> RecentMaps(string server, int count)
@@ -151,25 +181,20 @@ public sealed class History : IDisposable
         lock (_lock)
             if (_mapNow.TryGetValue(server, out MapPlay? now))
                 list.Add(now);
-        try
-        {
-            foreach (string line in Lines(Path.Combine(ServerDir(server), "maps.jsonl")).Reverse().Take(count))
-                if (Parse<MapPlay>(line) is { } play)
-                    list.Add(play);
-        }
-        catch (IOException) { }
+        list.AddRange(_store.Db.Read(c => Maps(c, "WHERE server = @server ORDER BY id DESC LIMIT @count", ("@server", server), ("@count", count))));
         return list.Take(count).ToList();
     }
 
-    // Stats' Maps board: every map in the servers' recent map logs (the newest ~200 plays each, and the ones playing now),
-    // with its time played, how many times, its busiest moment and when it last ran
+    // Stats' Maps board: every map in the servers' map logs (the newest KeepMaps plays each, and the ones playing now), with
+    // its time played, how many times, its busiest moment and when it last ran
     public sealed record MapTotal(string Map, string Label, long Seconds, int Plays, int Peak, DateTimeOffset Last);
 
     public List<MapTotal> MapTotals()
     {
-        var plays = new List<MapPlay>();
-        foreach (string server in Servers())
-            plays.AddRange(RecentMaps(server, KeepMaps * 2));
+        List<MapPlay> plays;
+        lock (_lock)
+            plays = _mapNow.Values.ToList();
+        plays.AddRange(_store.Db.Read(c => Maps(c, "ORDER BY id DESC")));
         DateTimeOffset now = DateTimeOffset.UtcNow;
         return plays.GroupBy(p => p.Map, StringComparer.OrdinalIgnoreCase)
             .Select(g => new MapTotal(g.Key, g.First().Label, (long)g.Sum(p => ((p.End ?? now) - p.Start).TotalSeconds), g.Count(), g.Max(p => p.Peak), g.Max(p => p.End ?? now)))
@@ -181,11 +206,21 @@ public sealed class History : IDisposable
     public List<MapTotal> TopMaps(IEnumerable<string> servers, DateTimeOffset since, int count)
     {
         DateTimeOffset now = DateTimeOffset.UtcNow;
-        return servers.SelectMany(server => RecentMaps(server, KeepMaps * 2))
+        return servers.SelectMany(server => RecentMaps(server, KeepMaps))
             .Where(p => p.Peak > 0 && (p.End ?? now) > since)
             .GroupBy(p => p.Map, StringComparer.OrdinalIgnoreCase)
             .Select(g => new MapTotal(g.Key, g.First().Label, (long)g.Sum(p => ((p.End ?? now) - (p.Start > since ? p.Start : since)).TotalSeconds), g.Count(), g.Max(p => p.Peak), g.Max(p => p.End ?? now)))
             .OrderByDescending(m => m.Seconds).ThenBy(m => m.Map, StringComparer.OrdinalIgnoreCase).Take(count).ToList();
+    }
+
+    private static List<MapPlay> Maps(SqliteConnection c, string rest, params (string Name, object? Value)[] parameters)
+    {
+        using SqliteCommand command = PanelDb.Command(c, null, "SELECT map, label, mode, started, ended, peak FROM history_maps " + rest, parameters);
+        using SqliteDataReader row = command.ExecuteReader();
+        var plays = new List<MapPlay>();
+        while (row.Read())
+            plays.Add(new MapPlay(row.GetString(0), row.GetString(1), row.GetString(2), At(row.GetInt64(3)), row.IsDBNull(4) ? null : At(row.GetInt64(4)), row.GetInt32(5)));
+        return plays;
     }
 
     public void OnOffline(string server)
@@ -195,7 +230,6 @@ public sealed class History : IDisposable
             if (_online.TryGetValue(server, out var online))
                 foreach (string steamId in online.Keys.ToList())
                     End(server, steamId, DateTimeOffset.UtcNow);
-            _dirty = true;
         }
     }
 
@@ -203,31 +237,24 @@ public sealed class History : IDisposable
     {
         if (!IsSteamId(message.SteamId) || message.Text.Length == 0)
             return;
-        var line = new ChatLine(message.At == default ? DateTimeOffset.UtcNow : message.At, message.SteamId, Clip(message.Name, 64), Clip(message.Team, 12), Clip(message.Text, 256), message.TeamOnly);
-        Append(Path.Combine(ServerDir(server), "chat", $"{line.At:yyyy-MM-dd}.jsonl"), JsonSerializer.Serialize(line, Json) + "\n");
+        DateTimeOffset at = message.At == default ? DateTimeOffset.UtcNow : message.At;
+        Write(server, (c, t) => RunOnce(c, t, AddChatSql, server, at.ToUnixTimeMilliseconds(), message.SteamId,
+            Clip(message.Name, 64), Clip(message.Team, 12), Clip(message.Text, 256), message.TeamOnly));
     }
 
     // ---------- For the pages ----------
 
     // Samples since a time, oldest first
-    public List<(DateTimeOffset At, int Players, int Max)> Counts(string server, DateTimeOffset since)
+    public List<(DateTimeOffset At, int Players, int Max)> Counts(string server, DateTimeOffset since) => _store.Db.Read(c =>
     {
+        using SqliteCommand command = PanelDb.Command(c, null, "SELECT at, players, max_players FROM history_counts WHERE server = @server AND at >= @since ORDER BY at",
+            ("@server", server), ("@since", since.ToUnixTimeMilliseconds()));
+        using SqliteDataReader row = command.ExecuteReader();
         var result = new List<(DateTimeOffset, int, int)>();
-        for (DateTimeOffset month = new(since.Year, since.Month, 1, 0, 0, 0, TimeSpan.Zero); month <= DateTimeOffset.UtcNow; month = month.AddMonths(1))
-        {
-            foreach (string line in Lines(Path.Combine(ServerDir(server), $"counts-{month:yyyy-MM}.csv")))
-            {
-                string[] parts = line.Split(',');
-                if (parts.Length >= 3 && long.TryParse(parts[0], out long unix) && int.TryParse(parts[1], out int players) && int.TryParse(parts[2], out int max))
-                {
-                    DateTimeOffset at = DateTimeOffset.FromUnixTimeSeconds(unix);
-                    if (at >= since)
-                        result.Add((at, players, max));
-                }
-            }
-        }
+        while (row.Read())
+            result.Add((At(row.GetInt64(0)), row.GetInt32(1), row.GetInt32(2)));
         return result;
-    }
+    });
 
     public PlayerRecord? Player(string steamId)
     {
@@ -343,7 +370,6 @@ public sealed class History : IDisposable
     // Total play time, the running session included
     public long Seconds(PlayerRecord record) => Time.Of(record, OnlineNow(record.SteamId)?.Since).Played(false, DateTimeOffset.UtcNow);
 
-    // Everyone seen, newest first, by name (any they've used) or SteamID
     // Everyone seen, for the Stats page's leaderboards (copies; the caller sorts and pages)
     public List<PlayerRecord> All()
     {
@@ -431,67 +457,68 @@ public sealed class History : IDisposable
         }
     }
 
-    // The chat log, newest first: one server or all, a SteamID or a text search. Read a day at a time from the newest
-    // (one file per server per day): once the page is full, the older days are only counted, by their lines (kept per
-    // file until it changes), not read line by line, so a page stays quick however much chat the servers keep. A search
-    // or a SteamID still reads every day, as only the lines can say what matches. Nothing here takes the lock.
-    private readonly ConcurrentDictionary<string, (long Length, DateTime Written, int Lines)> _chatCounts = new();
-
-    public (List<ChatLine> Rows, int Total) Chat(string? server, string? steamId, string search, int page, int pageSize, Func<string, bool>? allow = null, DateTimeOffset? since = null)
+    // The chat log, newest first: one server or all, a SteamID or a text search (any case, in any alphabet), from a time.
+    // Each server is read through its own index, newest first and only as far as the page needs, then the servers' lines are
+    // merged; a SteamID reads its own index instead, as it finds fewer lines. Nothing here takes the lock.
+    public (List<ChatLine> Rows, int Total) Chat(string? server, string? steamId, string search, int page, int pageSize, Func<string, bool>? allow = null, DateTimeOffset? since = null) => _store.Db.Read(c =>
     {
-        var found = new List<ChatLine>();
-        int total = 0, needed = page * pageSize;
-        bool everyLine = steamId != null || search.Length > 0;
-        IEnumerable<string> servers = server != null ? new[] { server } : Servers();
+        // Which servers: the one asked for, those the viewer may see, or all at once (null)
+        List<string?> servers = server != null ? new() { server } : allow != null ? ChatServers(c).ToList<string?>() : new() { null };
         if (allow != null)
-            servers = servers.Where(allow);
-        // Every server's day files, grouped by day, newest day first (the file's name is its UTC date)
-        var days = servers.SelectMany(name => Directory.Exists(Path.Combine(ServerDir(name), "chat"))
-                ? Directory.GetFiles(Path.Combine(ServerDir(name), "chat"), "*.jsonl").Select(file => (Server: name, File: file, Day: Path.GetFileNameWithoutExtension(file)))
-                : Enumerable.Empty<(string Server, string File, string Day)>())
-            .GroupBy(f => f.Day).OrderByDescending(g => g.Key, StringComparer.Ordinal);
-        string? firstDay = since?.UtcDateTime.ToString("yyyy-MM-dd");
-        foreach (var day in days)
+            servers.RemoveAll(s => !allow(s!));
+        var where = new List<string>();
+        var parameters = new List<(string Name, object? Value)>();
+        if (steamId != null)
         {
-            // A time range skips the days before it; its first day is read line by line (part of it is in range)
-            if (firstDay != null && string.CompareOrdinal(day.Key, firstDay) < 0)
-                break;
-            bool whole = firstDay == null || string.CompareOrdinal(day.Key, firstDay) > 0;
-            if (!everyLine && whole && found.Count >= needed)
-            {
-                total += day.Sum(f => LineCount(f.File));
-                continue;
-            }
-            // A day is kept whole when the page still needs lines: its file runs oldest first, so stopping part way would
-            // keep the day's oldest lines, not its newest
-            bool keep = everyLine || found.Count < needed;
-            foreach (var (name, file, _) in day)
-                foreach (string text in Lines(file))
-                {
-                    if (Parse<ChatLine>(text) is not { } line || (steamId != null && line.SteamId != steamId) || (since != null && line.At < since))
-                        continue;
-                    if (search.Length > 0 && !line.Text.Contains(search, StringComparison.OrdinalIgnoreCase) && !line.Name.Contains(search, StringComparison.OrdinalIgnoreCase) && line.SteamId != search)
-                        continue;
-                    total++;
-                    if (keep)
-                        found.Add(line with { Server = name });
-                }
+            where.Add("steamid = @steamid");
+            parameters.Add(("@steamid", steamId));
         }
-        found = found.OrderByDescending(l => l.At).ToList();
-        return (found.Skip((page - 1) * pageSize).Take(pageSize).ToList(), total);
-    }
+        if (since != null)
+        {
+            where.Add("at >= @since");
+            parameters.Add(("@since", since.Value.ToUnixTimeMilliseconds()));
+        }
+        if (search.Length > 0)
+        {
+            // .NET's own comparison: SQLite's LIKE ignores case only in English letters
+            c.CreateFunction<string, string, bool>("history_has", (text, part) => text.Contains(part, StringComparison.OrdinalIgnoreCase), isDeterministic: true);
+            where.Add("(history_has(text, @search) OR history_has(name, @search) OR steamid = @search)");
+            parameters.Add(("@search", search));
+        }
+        var found = new List<(long Id, ChatLine Line)>();
+        int total = 0;
+        foreach (string? name in servers)
+        {
+            // "+server" keeps SQLite on the SteamID's index rather than the server's
+            var terms = name == null ? where : where.Append(steamId != null ? "+server = @server" : "server = @server").ToList();
+            var args = name == null ? parameters : parameters.Append(("@server", name)).ToList();
+            string filter = terms.Count > 0 ? " WHERE " + string.Join(" AND ", terms) : "";
+            total += (int)PanelDb.Scalar<long>(c, null, "SELECT COUNT(*) FROM history_chat" + filter, args.ToArray());
+            using SqliteCommand command = PanelDb.Command(c, null, $"SELECT id, server, at, steamid, name, team, text, team_only FROM history_chat{filter} ORDER BY at DESC, id DESC LIMIT @needed",
+                args.Append(("@needed", page * pageSize)).ToArray());
+            using SqliteDataReader row = command.ExecuteReader();
+            while (row.Read())
+                found.Add((row.GetInt64(0), new ChatLine(At(row.GetInt64(2)), row.GetString(3), row.GetString(4), row.GetString(5), row.GetString(6), row.GetInt64(7) != 0, row.GetString(1))));
+        }
+        var rows = found.OrderByDescending(f => f.Line.At).ThenByDescending(f => f.Id).Skip((page - 1) * pageSize).Take(pageSize).Select(f => f.Line).ToList();
+        return (rows, total);
+    });
 
-    // A chat file's lines, counted once until it changes (today's file grows; older days don't)
-    private int LineCount(string file)
+    // The servers with chat: each the next name in the server index after the one before, so it isn't a read of every line
+    private static List<string> ChatServers(SqliteConnection c)
     {
-        var info = new FileInfo(file);
-        if (!info.Exists)
-            return 0;
-        if (_chatCounts.TryGetValue(file, out var known) && known.Length == info.Length && known.Written == info.LastWriteTimeUtc)
-            return known.Lines;
-        int lines = Lines(file).Count(text => text.Length > 0);
-        _chatCounts[file] = (info.Length, info.LastWriteTimeUtc, lines);
-        return lines;
+        using SqliteCommand command = PanelDb.Command(c, null, """
+            WITH RECURSIVE next (server) AS (
+                SELECT MIN(server) FROM history_chat
+                UNION ALL
+                SELECT (SELECT MIN(server) FROM history_chat WHERE server > next.server) FROM next WHERE next.server IS NOT NULL)
+            SELECT server FROM next WHERE server IS NOT NULL
+            """);
+        using SqliteDataReader row = command.ExecuteReader();
+        var servers = new List<string>();
+        while (row.Read())
+            servers.Add(row.GetString(0));
+        return servers;
     }
 
     // ---------- Inside ----------
@@ -531,6 +558,20 @@ public sealed class History : IDisposable
             }
             record.WeekSeconds += (long)Math.Max(0, (now - (since > StartOfWeek(now) ? since : StartOfWeek(now))).TotalSeconds);
             record.LastSeen = now;
+            _changed.Add(steamId);
+        }
+    }
+
+    // An agent's status or chat, written as it comes. A database that can't take it is logged, never thrown at the agent's link
+    private void Write(string server, Action<SqliteConnection, SqliteTransaction> work)
+    {
+        try
+        {
+            _store.Db.Write(work);
+        }
+        catch (SqliteException error)
+        {
+            _logger.LogWarning("History couldn't be written for {Server}: {Error}", server, error.Message);
         }
     }
 
@@ -540,7 +581,7 @@ public sealed class History : IDisposable
         {
             Save();
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException)
         {
             _logger.LogWarning("History couldn't be saved: {Error}", error.Message);
         }
@@ -548,125 +589,199 @@ public sealed class History : IDisposable
         {
             Prune();
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
+        catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException or InvalidDataException)
         {
             _logger.LogWarning("History couldn't be cleaned up: {Error}", error.Message);
         }
     }
 
-    // players.json: a snapshot taken under the lock, written once it's let go (and tried again next time if it can't be)
+    // The players changed since the last save, copied under the lock and written once it's let go, in one transaction (and
+    // marked again, to be tried next time, if they can't be)
     internal void Save()
     {
         lock (_save)
         {
-            byte[] json;
+            List<PlayerRecord> changed;
             lock (_lock)
             {
-                if (!_dirty)
+                if (_changed.Count == 0)
                     return;
-                json = JsonSerializer.SerializeToUtf8Bytes(_players.Values, Json);
-                _dirty = false;
+                changed = _changed.Where(_players.ContainsKey).Select(id => Copy(_players[id])).ToList();
+                _changed.Clear();
             }
             try
             {
-                JsonFile.Write(Path.Combine(_root, "players.json"), json);
+                _store.Db.Write((c, t) =>
+                {
+                    using SqliteCommand write = Statement(c, t, WritePlayerSql);
+                    foreach (PlayerRecord player in changed)
+                        WritePlayer(write, player);
+                });
             }
             catch
             {
                 lock (_lock)
-                    _dirty = true;
+                    foreach (PlayerRecord player in changed)
+                        _changed.Add(player.SteamId);
                 throw;
             }
         }
     }
 
-    // What the Retention settings say has had its time: chat and count files by date, players by when they were last seen.
-    // 0 keeps it all. Only past days and months go, never the files being written to.
-    private void Prune()
+    // What the Retention settings say has had its time: chat and counts by when they were written, players by when they were
+    // last seen. 0 keeps it all.
+    internal void Prune()
     {
         Retention keep = _store.Current.Retention;
-        DateTime chatCut = keep.ChatDays > 0 ? DateTime.UtcNow.AddDays(-keep.ChatDays) : DateTime.MinValue;
-        DateTime countCut = keep.CountDays > 0 ? DateTime.UtcNow.AddDays(-keep.CountDays) : DateTime.MinValue;
-        if (keep.PlayerDays > 0)
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        lock (_save)
         {
-            DateTimeOffset playerCut = DateTimeOffset.UtcNow.AddDays(-keep.PlayerDays);
-            lock (_lock)
-            {
-                var gone = _players.Values.Where(p => p.LastSeen < playerCut).Select(p => p.SteamId).ToList();
-                foreach (string id in gone)
-                    _players.Remove(id);
-                if (gone.Count > 0)
-                    _dirty = true;
-            }
-        }
-        foreach (string dir in Directory.GetDirectories(_root))
-        {
-            string chat = Path.Combine(dir, "chat");
-            if (Directory.Exists(chat))
-                foreach (string file in Directory.GetFiles(chat, "*.jsonl"))
-                    if (DateTime.TryParse(Path.GetFileNameWithoutExtension(file), out DateTime day) && day < chatCut.Date)
+            var gone = new List<string>();
+            if (keep.PlayerDays > 0)
+                lock (_lock)
+                {
+                    DateTimeOffset cut = now.AddDays(-keep.PlayerDays);
+                    gone = _players.Values.Where(p => p.LastSeen < cut).Select(p => p.SteamId).ToList();
+                    foreach (string id in gone)
                     {
-                        File.Delete(file);
-                        _chatCounts.TryRemove(file, out _);
+                        _players.Remove(id);
+                        _changed.Remove(id);
                     }
-            foreach (string file in Directory.GetFiles(dir, "counts-*.csv"))
-                if (DateTime.TryParse(Path.GetFileNameWithoutExtension(file)["counts-".Length..] + "-01", out DateTime month) && month.AddMonths(1) < countCut)
-                    File.Delete(file);
+                }
+            if (keep.ChatDays == 0 && keep.CountDays == 0 && gone.Count == 0)
+                return;
+            _store.Db.Write((c, t) =>
+            {
+                if (keep.ChatDays > 0)
+                    PanelDb.Execute(c, t, "DELETE FROM history_chat WHERE at < @cut", ("@cut", now.AddDays(-keep.ChatDays).ToUnixTimeMilliseconds()));
+                if (keep.CountDays > 0)
+                    PanelDb.Execute(c, t, "DELETE FROM history_counts WHERE at < @cut", ("@cut", now.AddDays(-keep.CountDays).ToUnixTimeMilliseconds()));
+                using SqliteCommand forget = Statement(c, t, "DELETE FROM history_players WHERE steamid = @steamid");
+                foreach (string id in gone)
+                    Run(forget, id);
+            });
         }
     }
 
-    // A players.json that can't be read is set aside and a new one started (JsonFile); it never fails quietly into being saved over
-    private Dictionary<string, PlayerRecord> Load()
+    // Every player, into memory when the panel starts
+    private Dictionary<string, PlayerRecord> Load() => _store.Db.Read(c =>
     {
         var players = new Dictionary<string, PlayerRecord>();
-        foreach (PlayerRecord? player in JsonFile.Load<List<PlayerRecord?>>(Path.Combine(_root, "players.json"), Json, _logger))
-            if (player != null && IsSteamId(player.SteamId))
-                players[player.SteamId] = player;
-        return players;
-    }
-
-    // A server's folder ("_" for a name that can't be one); the first write makes it
-    private string ServerDir(string server) => Path.Combine(_root, PanelStore.IsServerName(server) ? server : "_");
-
-    // The servers with a folder here
-    private IEnumerable<string> Servers() =>
-        Directory.Exists(_root) ? Directory.GetDirectories(_root).Select(d => Path.GetFileName(d)) : Array.Empty<string>();
-
-    // One writer at a time, so two never meet in a file; readers open it beside them (Lines)
-    private void Append(string file, string text)
-    {
-        try
-        {
-            lock (_write)
+        using SqliteCommand command = PanelDb.Command(c, null, $"SELECT {PlayerColumns} FROM history_players");
+        using SqliteDataReader row = command.ExecuteReader();
+        while (row.Read())
+            players[row.GetString(0)] = new PlayerRecord
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-                File.AppendAllText(file, text);
+                SteamId = row.GetString(0), Name = row.GetString(1), Names = FromJson<List<string>>(row.GetString(2)), FirstSeen = At(row.GetInt64(3)),
+                LastSeen = At(row.GetInt64(4)), Seconds = row.GetInt64(5), Sessions = row.GetInt32(6), Servers = FromJson<List<string>>(row.GetString(7)),
+                ServerSeconds = FromJson<Dictionary<string, long>>(row.GetString(8)), Week = row.GetString(9), WeekSeconds = row.GetInt64(10), Country = row.GetString(11)
+            };
+        return players;
+    });
+
+    private static void WritePlayer(SqliteCommand write, PlayerRecord p) =>
+        Run(write, p.SteamId, p.Name ?? "", JsonSerializer.Serialize(p.Names ?? new(), Json), p.FirstSeen.ToUnixTimeMilliseconds(), p.LastSeen.ToUnixTimeMilliseconds(),
+            p.Seconds, p.Sessions, JsonSerializer.Serialize(p.Servers ?? new(), Json), JsonSerializer.Serialize(p.ServerSeconds ?? new(), Json), p.Week ?? "", p.WeekSeconds, p.Country ?? "");
+
+    // data/history, from before panel.db (or an old backup's, restored). Every file the old panel wrote there: players.json,
+    // and a folder per server ("_" for a name that couldn't be a folder's) with its counts-<yyyy-MM>.csv, chat/<yyyy-MM-dd>.jsonl
+    // and maps.jsonl. In one transaction, each kind of row through one statement reused for all of them; PanelDb.Import then
+    // deletes the folder.
+    // Each kind the folder holds replaces that kind here, and only that kind: a players.json fixed and put back alone brings
+    // back the players without wiping the chat since. A line that can't be read (the last may be half written) is skipped; a
+    // players.json that can't be read is set aside by JsonFile (it stays in data/history) and the players here stay.
+    private void Import(SqliteConnection c, SqliteTransaction t)
+    {
+        string root = Path.Combine(_store.DataDirectory, Store);
+        string playersFile = Path.Combine(root, "players.json");
+        if (File.Exists(playersFile))
+        {
+            List<PlayerRecord?> players = JsonFile.Load<List<PlayerRecord?>>(playersFile, Json, _logger);
+            if (File.Exists(playersFile))   // Not set aside
+            {
+                PanelDb.Execute(c, t, "DELETE FROM history_players");
+                using SqliteCommand write = Statement(c, t, WritePlayerSql);
+                foreach (PlayerRecord? player in players)
+                    if (player != null && IsSteamId(player.SteamId ?? ""))
+                        WritePlayer(write, player);
             }
         }
-        catch (IOException error)
+
+        var servers = Directory.GetDirectories(root).Select(folder => (Name: Path.GetFileName(folder), Folder: folder)).ToList();
+        var counts = servers.SelectMany(s => Directory.GetFiles(s.Folder, "counts-*.csv").Order(StringComparer.Ordinal).Select(file => (Server: s.Name, File: file))).ToList();
+        var chat = servers.Where(s => Directory.Exists(Path.Combine(s.Folder, "chat")))
+            .SelectMany(s => Directory.GetFiles(Path.Combine(s.Folder, "chat"), "*.jsonl").Order(StringComparer.Ordinal).Select(file => (Server: s.Name, File: file))).ToList();
+        var maps = servers.Select(s => (Server: s.Name, File: Path.Combine(s.Folder, "maps.jsonl"))).Where(m => File.Exists(m.File)).ToList();
+
+        // counts: "<unix seconds>,<players>,<max players>" a line
+        if (counts.Count > 0)
         {
-            _logger.LogWarning("History couldn't write {File}: {Error}", Path.GetFileName(file), error.Message);
+            PanelDb.Execute(c, t, "DELETE FROM history_counts");
+            using SqliteCommand add = Statement(c, t, AddCountSql);
+            foreach (var (server, file) in counts)
+                foreach (string line in File.ReadLines(file))
+                    if (line.Split(',') is [var unix, var on, var max, ..] && long.TryParse(unix, out long seconds) && int.TryParse(on, out int players) && int.TryParse(max, out int most))
+                        Run(add, server, seconds * 1000, players, most);
+        }
+        if (chat.Count > 0)
+        {
+            PanelDb.Execute(c, t, "DELETE FROM history_chat");
+            using SqliteCommand add = Statement(c, t, AddChatSql);
+            foreach (var (server, file) in chat)
+                foreach (string text in File.ReadLines(file))
+                    if (Parse<ChatLine>(text) is { } line && IsSteamId(line.SteamId ?? "") && line.At != default)
+                        Run(add, server, line.At.ToUnixTimeMilliseconds(), line.SteamId, line.Name ?? "", line.Team ?? "", line.Text ?? "", line.TeamOnly);
+        }
+        if (maps.Count > 0)
+        {
+            PanelDb.Execute(c, t, "DELETE FROM history_maps");
+            using SqliteCommand add = Statement(c, t, AddMapSql);
+            foreach (var (server, file) in maps)
+            {
+                foreach (string text in File.ReadLines(file))
+                    if (Parse<MapPlay>(text) is { Map.Length: > 0 } play && play.Start != default)
+                        Run(add, server, play.Map, play.Label ?? "", play.Mode ?? "", play.Start.ToUnixTimeMilliseconds(), play.End?.ToUnixTimeMilliseconds(), play.Peak);
+                TrimMaps(c, t, server);
+            }
         }
     }
 
-    // A history file's lines, read beside its writer: appends and a swapped-in trim go on while it's open, and a file that's
-    // gone (pruned) reads as empty. The last line may be half written, so callers skip what doesn't parse
-    private static IEnumerable<string> Lines(string file)
+    // A statement to run for one row or many (an import, the players changed): its parameters, in the order the SQL names
+    // them, are set by Run each time
+    private static SqliteCommand Statement(SqliteConnection c, SqliteTransaction t, string sql)
     {
-        FileStream? stream;
+        SqliteCommand command = PanelDb.Command(c, t, sql);
+        foreach (Match name in Regex.Matches(sql, @"@\w+"))
+            if (!command.Parameters.Contains(name.Value))
+                command.Parameters.AddWithValue(name.Value, DBNull.Value);
+        return command;
+    }
+
+    private static void Run(SqliteCommand command, params object?[] values)
+    {
+        for (int i = 0; i < values.Length; i++)
+            command.Parameters[i].Value = values[i] ?? DBNull.Value;
+        command.ExecuteNonQuery();
+    }
+
+    private static void RunOnce(SqliteConnection c, SqliteTransaction t, string sql, params object?[] values)
+    {
+        using SqliteCommand command = Statement(c, t, sql);
+        Run(command, values);
+    }
+
+    private static DateTimeOffset At(long milliseconds) => DateTimeOffset.FromUnixTimeMilliseconds(milliseconds);
+
+    private static T FromJson<T>(string json) where T : new()
+    {
         try
         {
-            stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            return JsonSerializer.Deserialize<T>(json, Json) ?? new T();
         }
-        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        catch (JsonException)
         {
-            stream = null;
+            return new T();
         }
-        if (stream == null)
-            yield break;
-        using var reader = new StreamReader(stream);
-        while (reader.ReadLine() is { } line)
-            yield return line;
     }
 
     private static T? Parse<T>(string line) where T : class
@@ -698,9 +813,17 @@ public sealed class History : IDisposable
         value.Length == 17 && value.StartsWith("7656119", StringComparison.Ordinal) && value.All(char.IsAsciiDigit)
         && string.CompareOrdinal(value, "76561197960265728") >= 0;
 
+    // Stops the timer, then writes the players changed since the last save
     public void Dispose()
     {
         _timer.Dispose();
-        Tick();
+        try
+        {
+            Save();
+        }
+        catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning("History couldn't be saved: {Error}", error.Message);
+        }
     }
 }

@@ -5,11 +5,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace GmmPanel.Tests;
 
-// History: places on the play-time boards (worked out once a minute, not per profile view), players.json saved from a
-// snapshot, and its files read while they're written
+// History in panel.db: places on the play-time boards (worked out once a minute, not per profile view), only the players that
+// changed written, the old data/history folder imported and deleted, chat paged and searched, retention, and reads beside writes
 public sealed class HistoryTests : IDisposable
 {
     private const string A = "76561197960265728", B = "76561197960265729", C = "76561197960265730", Hidden = "76561197960265731";
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "gmmpanel-tests", Guid.NewGuid().ToString("N"));
     private readonly PanelStore _store;
 
@@ -23,6 +24,28 @@ public sealed class HistoryTests : IDisposable
 
     private History Start() => new(_store, NullLogger<History>.Instance);
 
+    private string Old => Path.Combine(_dir, "history");
+
+    // A file in the old data/history folder
+    private void Put(string name, string text)
+    {
+        string path = Path.Combine(Old, name);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, text);
+    }
+
+    // Lines as the old files had them
+    private static string Chat(string steamId, string text, TimeSpan ago) =>
+        JsonSerializer.Serialize(new History.ChatLine(DateTimeOffset.UtcNow - ago, steamId, "N" + steamId[^2..], "CT", text, false), Json) + "\n";
+
+    private static string Map(string map, TimeSpan started, TimeSpan ended, int peak) =>
+        JsonSerializer.Serialize(new History.MapPlay(map, map, "Casual", DateTimeOffset.UtcNow - started, DateTimeOffset.UtcNow - ended, peak), Json) + "\n";
+
+    private static string Count(TimeSpan ago, int players) => $"{(DateTimeOffset.UtcNow - ago).ToUnixTimeSeconds()},{players},10\n";
+
+    private static string Today => DateTimeOffset.UtcNow.ToString("yyyy-MM-dd");
+    private static string Month => DateTimeOffset.UtcNow.ToString("yyyy-MM");
+
     // Players as players.json had them: all-time seconds, and this week's (C's are from another week, so they don't count)
     private void Players()
     {
@@ -34,8 +57,7 @@ public sealed class HistoryTests : IDisposable
             new History.PlayerRecord { SteamId = C, Name = "C", Seconds = 100, Week = "2000-W01", WeekSeconds = 999 },
             new History.PlayerRecord { SteamId = Hidden, Name = "Hidden", Seconds = 250, Week = week, WeekSeconds = 250 }
         };
-        Directory.CreateDirectory(Path.Combine(_dir, "history"));
-        File.WriteAllText(Path.Combine(_dir, "history", "players.json"), JsonSerializer.Serialize(players, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        Put("players.json", JsonSerializer.Serialize(players, Json));
     }
 
     private static StatusSnapshot Status(string map, params string[] players) => new()
@@ -76,33 +98,216 @@ public sealed class HistoryTests : IDisposable
         Assert.Equal(2, history.Place(B, false, id => id == Hidden));   // Another rule is worked out on its own
     }
 
+    // Players, counts, chat and the map log all come back after a restart; no files are written
     [Fact]
-    public void SaveWritesPlayersJson()
+    public void ARestartReadsEverythingBack()
     {
         using (History history = Start())
         {
             history.OnStatus("main", Status("de_dust2", A));
-            history.Save();
-            Assert.True(File.Exists(Path.Combine(_dir, "history", "players.json")));
-            Assert.False(File.Exists(Path.Combine(_dir, "history", "players.json.tmp")));
-        }
+            history.OnStatus("main", Status("de_mirage", A, B));   // dust2 ended: into the map log
+            history.OnChat("main", new ChatMessage { SteamId = A, Name = "A", Text = "gg", TeamOnly = true });
+            history.OnOffline("main");
+        }   // Stopping writes the players that changed
+        Assert.False(Directory.Exists(Old));
+
         using History again = Start();
-        Assert.Equal("P28", again.Player(A)?.Name);
+        History.PlayerRecord a = again.Player(A)!;
+        Assert.Equal("P28", a.Name);
+        Assert.Equal("main", Assert.Single(a.Servers));
+        Assert.Equal(1, again.Player(B)?.Sessions);
+        Assert.Equal(2, again.All().Count);
+        Assert.Equal(1, Assert.Single(again.Counts("main", DateTimeOffset.UtcNow.AddHours(-1))).Players);   // One sample in 5 minutes
+        History.ChatLine line = Assert.Single(again.Chat("main", null, "", 1, 25).Rows);
+        Assert.Equal(("gg", A, true, "main"), (line.Text, line.SteamId, line.TeamOnly, line.Server));
+        Assert.Equal("de_dust2", Assert.Single(again.RecentMaps("main", 10)).Map);
     }
 
+    // A save writes the players that changed, not everyone
     [Fact]
-    public void UnreadablePlayersJsonIsSetAside()
+    public void SaveWritesOnlyThePlayersThatChanged()
     {
-        Directory.CreateDirectory(Path.Combine(_dir, "history"));
-        File.WriteAllText(Path.Combine(_dir, "history", "players.json"), "[{\"steamId\":");
+        Players();
+        using History history = Start();
+        _store.Db.Write((c, t) => PanelDb.Execute(c, t, "UPDATE history_players SET name = 'Edited'"));
+        history.OnStatus("main", Status("de_dust2", A));
+        history.Save();
+        Assert.Equal("P28,Edited,Edited,Edited", _store.Db.Read(c => PanelDb.Scalar<string>(c, null, "SELECT group_concat(name) FROM (SELECT name FROM history_players ORDER BY steamid)")));
+    }
+
+    // The folder an older panel kept: every kind of file goes in, for every server (and "_"), and then the folder is deleted,
+    // with the .tmp an unfinished save left
+    [Fact]
+    public void ImportsTheOldHistoryFolderAndDeletesIt()
+    {
+        Players();
+        Put("players.json.tmp", "[");
+        Put($"main/counts-{Month}.csv", Count(TimeSpan.FromMinutes(10), 3) + Count(TimeSpan.FromMinutes(5), 4) + "not,a,sample\n");
+        Put($"_/counts-{Month}.csv", Count(TimeSpan.FromMinutes(5), 1));
+        Put($"main/chat/{Today}.jsonl", Chat(A, "hello", TimeSpan.FromMinutes(2)) + Chat(B, "Hi there", TimeSpan.FromMinutes(1)) + "{\"at\":");   // The last half written
+        Put($"retake/chat/{Today}.jsonl", Chat(C, "привет", TimeSpan.FromSeconds(30)));
+        Put("main/maps.jsonl", Map("de_dust2", TimeSpan.FromHours(1), TimeSpan.FromMinutes(30), 5) + Map("de_mirage", TimeSpan.FromMinutes(30), TimeSpan.FromMinutes(1), 8));
+
+        using History history = Start();
+
+        Assert.Equal(new[] { "A", "B", "C", "Hidden" }, history.All().Select(p => p.Name).Order());
+        Assert.Equal(300, history.Player(A)?.Seconds);
+        Assert.Equal(new[] { 3, 4 }, history.Counts("main", DateTimeOffset.UtcNow.AddHours(-1)).Select(x => x.Players));
+        Assert.Equal(1, Assert.Single(history.Counts("_", DateTimeOffset.UtcNow.AddHours(-1))).Players);
+        var (rows, total) = history.Chat(null, null, "", 1, 25);
+        Assert.Equal(3, total);
+        Assert.Equal(new[] { ("привет", "retake"), ("Hi there", "main"), ("hello", "main") }, rows.Select(l => (l.Text, l.Server)));
+        Assert.Equal(new[] { "de_mirage", "de_dust2" }, history.RecentMaps("main", 10).Select(m => m.Map));
+        Assert.Equal(8, history.RecentMaps("main", 1)[0].Peak);
+        Assert.Contains(history.MapTotals(), m => m.Map == "de_dust2" && m.Plays == 1 && m.Seconds is >= 1799 and <= 1801);
+
+        Assert.False(Directory.Exists(Old));
+        Assert.False(Directory.Exists(Path.Combine(_dir, "imported")));
+    }
+
+    // An old backup restored puts the folder back: what it holds replaces that kind here (here players, chat and counts; it has
+    // no map log, so the map log stays)
+    [Fact]
+    public void AnOldBackupsHistoryReplacesWhatIsHere()
+    {
+        using (History history = Start())
+        {
+            history.OnStatus("main", Status("de_dust2", A));
+            history.OnStatus("main", Status("de_mirage", A));
+            history.OnChat("main", new ChatMessage { SteamId = A, Name = "A", Text = "before" });
+        }
+        Put("players.json", JsonSerializer.Serialize(new[] { new History.PlayerRecord { SteamId = B, Name = "Restored" } }, Json));
+        Put($"retake/chat/{Today}.jsonl", Chat(B, "restored", TimeSpan.FromMinutes(1)));
+        Put($"retake/counts-{Month}.csv", Count(TimeSpan.FromMinutes(1), 7));
+
+        using History again = Start();
+
+        Assert.Null(again.Player(A));
+        Assert.Equal("Restored", again.Player(B)?.Name);
+        Assert.Equal("restored", Assert.Single(again.Chat(null, null, "", 1, 25).Rows).Text);
+        Assert.Empty(again.Counts("main", DateTimeOffset.UtcNow.AddDays(-1)));
+        Assert.Equal(7, Assert.Single(again.Counts("retake", DateTimeOffset.UtcNow.AddDays(-1))).Players);
+        Assert.Equal("de_dust2", Assert.Single(again.RecentMaps("main", 10)).Map);
+        Assert.False(Directory.Exists(Old));
+    }
+
+    // An empty folder (nothing an older panel wrote) isn't a history to put in: what's here stays
+    [Fact]
+    public void AnEmptyHistoryFolderChangesNothing()
+    {
+        using (History history = Start())
+            history.OnChat("main", new ChatMessage { SteamId = A, Name = "A", Text = "kept" });
+        Directory.CreateDirectory(Path.Combine(Old, "main", "chat"));
+
+        using History again = Start();
+
+        Assert.Equal("kept", Assert.Single(again.Chat(null, null, "", 1, 25).Rows).Text);
+    }
+
+    // players.json can't be read: it's set aside in data/history (Status lists it), the players start empty, and the chat and
+    // counts still go in and their files go
+    [Fact]
+    public void UnreadablePlayersJsonIsSetAsideAndTheRestImports()
+    {
+        Put("players.json", "[{\"steamId\":");
+        Put($"main/chat/{Today}.jsonl", Chat(A, "hello", TimeSpan.FromMinutes(1)));
+        Put($"main/counts-{Month}.csv", Count(TimeSpan.FromMinutes(1), 2));
         using (History history = Start())
         {
             Assert.Empty(history.All());
-            history.OnStatus("main", Status("de_dust2", A));
-        }   // Saves a new players.json
-        var (file, kept) = Assert.Single(JsonFile.Unreadable(Path.Combine(_dir, "history")));
+            Assert.Equal(1, history.Chat(null, null, "", 1, 25).Total);
+            Assert.Single(history.Counts("main", DateTimeOffset.UtcNow.AddHours(-1)));
+        }
+        var (file, kept) = Assert.Single(JsonFile.Unreadable(Old));
         Assert.Equal("players.json", file);
-        Assert.Equal("[{\"steamId\":", File.ReadAllText(Path.Combine(_dir, "history", kept)));
+        Assert.Equal("[{\"steamId\":", File.ReadAllText(Path.Combine(Old, kept)));
+        Assert.Equal(new[] { kept }, Directory.GetFileSystemEntries(Old).Select(Path.GetFileName));   // Nothing else left
+    }
+
+    // Only an unreadable players.json: nothing goes in, the players here stay; fixed and renamed back, it replaces the players
+    // alone, and the chat since stays
+    [Fact]
+    public void AFixedPlayersJsonPutBackReplacesOnlyThePlayers()
+    {
+        using (History history = Start())
+        {
+            history.OnStatus("main", Status("de_dust2", A));
+            history.OnChat("main", new ChatMessage { SteamId = A, Name = "A", Text = "since" });
+        }
+        Put("players.json", "[");
+        using (History history = Start())
+            Assert.Equal("P28", history.Player(A)?.Name);
+        string kept = Assert.Single(JsonFile.Unreadable(Old)).Kept;
+
+        File.Move(Path.Combine(Old, kept), Path.Combine(Old, "players.json"));
+        File.WriteAllText(Path.Combine(Old, "players.json"), JsonSerializer.Serialize(new[] { new History.PlayerRecord { SteamId = B, Name = "Fixed" } }, Json));
+        using History again = Start();
+
+        Assert.Equal("Fixed", Assert.Single(again.All()).Name);
+        Assert.Equal("since", Assert.Single(again.Chat(null, null, "", 1, 25).Rows).Text);
+        Assert.False(Directory.Exists(Old));
+    }
+
+    [Fact]
+    public void ChatPagesFiltersAndSearches()
+    {
+        using History history = Start();
+        DateTimeOffset start = DateTimeOffset.UtcNow.AddHours(-1);
+        // 30 lines a minute apart over two servers (even lines on main), every third from B, one in Cyrillic
+        string Text(int i) => i == 25 ? "ПРИВЕТ всем" : $"line {i}";
+        for (int i = 0; i < 30; i++)
+            history.OnChat(i % 2 == 0 ? "main" : "retake", new ChatMessage { At = start.AddMinutes(i), SteamId = i % 3 == 0 ? B : A, Name = i % 3 == 0 ? "Bravo" : "Alpha", Text = Text(i) });
+
+        // Newest first, a page at a time
+        var (first, total) = history.Chat(null, null, "", 1, 10);
+        Assert.Equal(30, total);
+        Assert.Equal(Enumerable.Range(20, 10).Reverse().Select(Text), first.Select(l => l.Text));
+        Assert.Equal(Enumerable.Range(0, 10).Reverse().Select(Text), history.Chat(null, null, "", 3, 10).Rows.Select(l => l.Text));
+        Assert.Empty(history.Chat(null, null, "", 4, 10).Rows);
+        // Servers read one by one and merged give the same pages
+        Assert.Equal(first, history.Chat(null, null, "", 1, 10, allow: _ => true).Rows);
+        Assert.Equal(history.Chat(null, null, "", 2, 10).Rows, history.Chat(null, null, "", 2, 10, allow: _ => true).Rows);
+
+        Assert.Equal(15, history.Chat("main", null, "", 1, 10).Total);
+        Assert.Equal(15, history.Chat("MAIN", null, "", 1, 10).Total);   // Server names in any case, as their folders were
+        Assert.Equal(10, history.Chat(null, B, "", 1, 25).Total);
+        Assert.Equal(new[] { 24, 18, 12, 6, 0 }.Select(Text), history.Chat("main", B, "", 1, 25).Rows.Select(l => l.Text));
+        Assert.Equal("ПРИВЕТ всем", Assert.Single(history.Chat(null, null, "привет", 1, 25).Rows).Text);   // Any case, any alphabet
+        Assert.Equal(10, history.Chat(null, null, "BRAVO", 1, 25).Total);   // Names too
+        Assert.Equal(10, history.Chat(null, null, B, 1, 25).Total);         // And a SteamID typed in the search
+        Assert.Equal(11, history.Chat(null, null, "line 1", 1, 25).Total);  // 1, and 10 to 19
+        Assert.Equal(10, history.Chat(null, null, "", 1, 25, since: start.AddMinutes(20)).Total);
+        // Only the servers the viewer may see
+        var retake = history.Chat(null, null, "", 1, 25, allow: s => s == "retake");
+        Assert.Equal(15, retake.Total);
+        Assert.All(retake.Rows, l => Assert.Equal("retake", l.Server));
+        Assert.Equal(0, history.Chat("main", null, "", 1, 25, allow: s => s == "retake").Total);
+        Assert.Equal(0, history.Chat(null, null, "", 1, 25, allow: _ => false).Total);
+    }
+
+    // Chat and counts go by when they were written, players by when they were last seen; from memory and the database alike
+    [Fact]
+    public void PruneKeepsWhatTheRetentionSays()
+    {
+        File.WriteAllText(Path.Combine(_dir, "panel.json"), """{"retention":{"chatDays":7,"countDays":30,"playerDays":60}}""");
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        Put("players.json", JsonSerializer.Serialize(new[]
+        {
+            new History.PlayerRecord { SteamId = A, Name = "Recent", LastSeen = now.AddDays(-59) },
+            new History.PlayerRecord { SteamId = B, Name = "Gone", LastSeen = now.AddDays(-61) }
+        }, Json));
+        Put($"main/counts-{Month}.csv", Count(TimeSpan.FromDays(31), 1) + Count(TimeSpan.FromDays(29), 2));
+        Put($"main/chat/{Today}.jsonl", Chat(A, "old", TimeSpan.FromDays(8)) + Chat(A, "new", TimeSpan.FromDays(6)));
+        using (History history = Start())
+        {
+            history.Prune();
+            Assert.Equal("new", Assert.Single(history.Chat(null, null, "", 1, 25).Rows).Text);
+            Assert.Equal(2, Assert.Single(history.Counts("main", now.AddDays(-400))).Players);
+            Assert.Equal("Recent", Assert.Single(history.All()).Name);
+        }
+        using History again = Start();
+        Assert.Null(again.Player(B));
+        Assert.NotNull(again.Player(A));
     }
 
     // Agents write chat, counts and maps while pages read them: nothing fails, and every line is there at the end
@@ -130,15 +335,17 @@ public sealed class HistoryTests : IDisposable
             {
                 history.Chat(null, null, "", 1, 25);
                 history.Chat("main", A, "line", 1, 25);
+                history.Chat(null, null, "", 1, 25, allow: _ => true);
                 history.Counts("main", DateTimeOffset.UtcNow.AddDays(-1));
                 history.RecentMaps("main", 10);
                 history.MapTotals();
                 history.Board(false, _ => false);
+                history.Save();
             }
         })).ToArray();
         await Task.WhenAll(writers.Concat(readers));
 
         Assert.Equal(Lines, history.Chat(null, null, "", 1, 25).Total);
-        Assert.InRange(history.RecentMaps("main", 1000).Count, 2, 401);   // Trimmed to the newest 200 past 400, while being read
+        Assert.Equal(401, history.RecentMaps("main", 1000).Count);   // 449 ended, the newest 400 kept, and the one playing now
     }
 }
