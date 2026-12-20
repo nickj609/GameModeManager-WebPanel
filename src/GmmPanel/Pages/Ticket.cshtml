@@ -118,7 +118,7 @@
         @{ bool answered = t.HandledAt == null || t.Status == "OPEN"; }
         @foreach (var c in t.Comments.OrderBy(c => c.At))
         {
-            @if (!answered && c.At > t.HandledAt)
+            @if (!answered && c.At >= t.HandledAt)
             {
                 answered = true;
                 <div class="msg-event"><span class="ind @statusClass"><span>@statusText @T("by") <b>@t.HandledBy</b></span></span><span class="time">@Format.Ago(t.HandledAt)</span></div>

@@ -44,7 +44,7 @@ public sealed class DataCleanup : BackgroundService
             _tickets.Prune();
             FileLog.Prune(keep.LogDays);
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
         {
             _logger.LogWarning("Cleanup couldn't finish: {Error}", error.Message);
         }
