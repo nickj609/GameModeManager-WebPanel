@@ -28,7 +28,7 @@ public class BellModel : PanelPage
     {
         if (Viewer == null)
             return new EmptyResult();
-        await _notices.CheckAsync(Viewer, await HighestAsync(this, _store));
+        await _notices.CheckQuickAsync(Viewer, await HighestAsync(this, _store));
         Unread = _notices.Unread(Viewer.SteamId);
         Items = _notices.For(Viewer.SteamId).Take(12).ToList();
         Access access = await AccessAsync(Selection.Get(HttpContext, Viewer, _store));

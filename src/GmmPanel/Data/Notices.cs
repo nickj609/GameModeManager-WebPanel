@@ -15,6 +15,7 @@ public sealed class Notices
 {
     private const int Keep = 30;   // Newest notices kept per person
     private static readonly TimeSpan Every = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan PageWait = TimeSpan.FromSeconds(2);   // As Access's quick answer
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
     private readonly string _path;
     private readonly object _lock = new();
@@ -25,9 +26,12 @@ public sealed class Notices
     private readonly Vips _vips;
     private readonly Ranks _ranks;
     private readonly Stores _stores;
+    private readonly ILogger<Notices> _logger;
+    private readonly Dictionary<string, Task> _checks = new();   // Under _lock: each person's latest check, one at a time
 
     public Notices(PanelStore store, PublicData data, Tickets tickets, Vips vips, Ranks ranks, Stores stores, ILogger<Notices> logger)
     {
+        _logger = logger;
         _store = store;
         _vips = vips;
         _ranks = ranks;
@@ -112,8 +116,31 @@ public sealed class Notices
         }
     }
 
+    // For the bell, a page: waits at most PageWait for the check, then shows what's known. A slow or hung server's answers
+    // still land, for the bell's next look, and one check runs per person at a time
+    public async Task CheckQuickAsync(PanelUser user, Access access)
+    {
+        Task check;
+        lock (_lock)
+        {
+            if (!_checks.TryGetValue(user.SteamId, out check!) || check.IsCompleted)
+                _checks[user.SteamId] = check = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await CheckAsync(user, access);
+                    }
+                    catch (Exception e)
+                    {
+                        _logger.LogWarning(e, "Couldn't check a person's notices");
+                    }
+                });
+        }
+        await Task.WhenAny(check, Task.Delay(PageWait));
+    }
+
     // What's new for this person since the last check (their role from their access on the selected server)
-    public async Task CheckAsync(PanelUser user, Access access)
+    private async Task CheckAsync(PanelUser user, Access access)
     {
         Person p;
         lock (_lock)
