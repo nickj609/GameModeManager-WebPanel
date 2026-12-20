@@ -266,8 +266,9 @@ public class ProfileModel : PanelPage
         foreach (var (source, list, label) in Lists.Where(l => _data.Offers(l.Source, l.List)))
             Sections.Add((label, await _data.OwnAsync(source, list, Admin.SteamId)));
         Banned = Sections.Any(s => s.Label == "Bans" && s.Result.Data?.Rows.Any(r => string.Equals(r.GetValueOrDefault("status"), "ACTIVE", StringComparison.OrdinalIgnoreCase)) == true);
-        foreach (ServerEntry server in _store.Current.Servers.Where(s => Admin.CanUse(s.Name)).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase))
-            Servers.Add((server.Name, await AccessAsync(server.Name)));
+        var names = _store.Current.Servers.Where(s => Admin.CanUse(s.Name)).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).Select(s => s.Name).ToList();
+        var rights = await AccessForAll(names);
+        Servers.AddRange(names.Select(name => (name, rights[name])));
         MyVips = await _vips.OfAsync(Admin);
         MyRank = await _ranks.OfAsync(Admin.SteamId);
         if (MyRank != null) Completed = await _ranks.CompletedAsync(Admin.SteamId);

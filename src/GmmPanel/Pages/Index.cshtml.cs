@@ -178,8 +178,8 @@ public class IndexModel : PanelPage
             .Select(server => _registry.Get(server.Name))
             .ToList();
         if (Viewer != null)
-            foreach (ServerView view in Servers)
-                Rights[view.Name] = await AccessAsync(view.Name);
+            foreach (var (name, access) in await AccessForAll(Servers.Select(view => view.Name)))
+                Rights[name] = access;
     }
 
     private async Task LinesAsync()

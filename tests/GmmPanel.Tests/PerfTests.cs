@@ -1,14 +1,44 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Net.WebSockets;
 using System.Text.Json;
 using GmmPanel.Agents;
 using GmmPanel.Auth;
+using GmmPanel.Data;
 using GmmPanel.Protocol;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace GmmPanel.Tests;
 
 // The panel's speed-ups: a page may get its answer sooner, never a different one, and never more rights
-public sealed class PerfTests
+public sealed class PerfTests : IDisposable
 {
+    private const string Player = "76561198000000003";
+    private static readonly TimeSpan Wait = TimeSpan.FromMilliseconds(200);
+    // Far below a hung server's 15 s, far above the 200 ms a page waits, for a slow test machine
+    private static readonly TimeSpan Quick = TimeSpan.FromSeconds(3);
+
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "gmmpanel-tests-" + Guid.NewGuid().ToString("N"));
+    private readonly PanelStore _store;
     private readonly AgentRegistry _registry = new();
+    private readonly AccessService _rights;
+    private readonly PanelUser _player;
+    private readonly List<FakeSocket> _sockets = new();
+
+    public PerfTests()
+    {
+        _store = new PanelStore(_folder);
+        _rights = new AccessService(_registry, new MemoryCache(new MemoryCacheOptions()), new Vips(_registry, _store)) { PageWait = Wait };
+        _player = PanelUser.ForTask(Player, "Player", _store);
+    }
+
+    public void Dispose()
+    {
+        // Questions still out end now, not 15 s after the test
+        foreach (FakeSocket socket in _sockets)
+            socket.AnswerAll(ok: false);
+        try { Directory.Delete(_folder, true); } catch (IOException) { }
+    }
 
     // ---------- The Manage page's revision ----------
 
@@ -54,6 +84,107 @@ public sealed class PerfTests
         Assert.NotEqual(Access.Visitor.Stamp, new Access(true, false, new(), new()).Stamp);
     }
 
+    // ---------- Admin rights: a slow or hung server ----------
+
+    [Fact]
+    public async Task HungServerHoldsAPageOnlyBrieflyAndGrantsNothing()
+    {
+        Online("Hung", answers: false);
+
+        var clock = Stopwatch.StartNew();
+        Access access = await _rights.ForAsync(_player, "Hung", quick: true);
+
+        Assert.True(clock.Elapsed < Quick, $"took {clock.Elapsed}");
+        Assert.False(access.IsStaff);
+        Assert.Empty(access.Flags);
+        // Nothing kept from a question that wasn't answered
+        Assert.Empty(_rights.Cached(_player, "Hung").Flags);
+    }
+
+    [Fact]
+    public async Task ManyServersAreAskedAtOnce()
+    {
+        Online("One", answers: true);
+        Online("Hung", answers: false);
+        Online("Two", answers: true);
+
+        var clock = Stopwatch.StartNew();
+        var all = await _rights.ForAllAsync(_player, new[] { "One", "Hung", "Two" }, quick: true);
+
+        Assert.True(clock.Elapsed < Quick, $"took {clock.Elapsed}");
+        Assert.True(all["One"].Has(Flags.Generic));
+        Assert.True(all["two"].Has(Flags.Generic));
+        Assert.False(all["Hung"].IsStaff);
+    }
+
+    [Fact]
+    public async Task AnActionWaitsForTheServersAnswer()
+    {
+        FakeSocket socket = Online("Slow", answers: false);
+        Task<Access> asked = _rights.ForAsync(_player, "Slow");
+
+        await Task.Delay(Wait * 2);
+        Assert.False(asked.IsCompleted);
+        socket.AnswerAll(ok: true);
+
+        Assert.True((await asked).Has(Flags.Generic));
+    }
+
+    [Fact]
+    public async Task AnAnswerAfterThePageGaveUpIsKept()
+    {
+        FakeSocket socket = Online("Slow", answers: false);
+        Assert.False((await _rights.ForAsync(_player, "Slow", quick: true)).IsStaff);
+
+        socket.AnswerAll(ok: true);
+
+        Assert.True(await Eventually(() => _rights.Cached(_player, "Slow").IsStaff));
+        Assert.True((await _rights.ForAsync(_player, "Slow", quick: true)).Has(Flags.Generic));
+        Assert.Equal(1, socket.Asked("whois"));
+    }
+
+    [Fact]
+    public async Task OneQuestionAtATimeForTheSameAnswer()
+    {
+        FakeSocket socket = Online("Slow", answers: false);
+        Task<Access> first = _rights.ForAsync(_player, "Slow");
+        Task<Access> second = _rights.ForAsync(_player, "Slow");
+
+        socket.AnswerAll(ok: true);
+
+        Assert.True((await first).IsStaff);
+        Assert.True((await second).IsStaff);
+        Assert.Equal(1, socket.Asked("whois"));
+    }
+
+    [Fact]
+    public async Task ForgottenRightsArentKeptFromAQuestionAskedBefore()
+    {
+        FakeSocket socket = Online("Slow", answers: false);
+        Task<Access> asked = _rights.ForAsync(_player, "Slow");
+
+        // Their rights changed through the panel while the server was being asked
+        _rights.Forget(Player);
+        socket.AnswerAll(ok: true);
+        await asked;
+
+        Assert.False(_rights.Cached(_player, "Slow").IsStaff);
+    }
+
+    [Fact]
+    public async Task AServerThatCantSayGivesAPlayer()
+    {
+        FakeSocket socket = Online("Old", answers: false);
+        Task<Access> asked = _rights.ForAsync(_player, "Old");
+        socket.AnswerAll(ok: false);
+
+        Access access = await asked;
+
+        Assert.True(access.SignedIn);
+        Assert.False(access.IsStaff);
+        Assert.Empty(access.Flags);
+    }
+
     // ---------- Helpers ----------
 
     private static string Status(int players, int ping, int score, string map = "de_dust2") =>
@@ -63,5 +194,73 @@ public sealed class PerfTests
     {
         using JsonDocument document = JsonDocument.Parse(status);
         view.SetStatus(document.Deserialize<StatusSnapshot>(AgentProtocol.Json)!, document.RootElement);
+    }
+
+    // A connected server whose GameModeManager answers "whois" with a moderator's flags at once, or not until told
+    private FakeSocket Online(string name, bool answers)
+    {
+        var socket = new FakeSocket { Answers = answers };
+        socket.Connection = new AgentConnection(name, socket, new HelloMessage { Protocol = 1, Server = name }, "hash");
+        _registry.Claim(name, socket.Connection);
+        Send(_registry.Get(name), Status(players: 0, ping: 0, score: 0));
+        _sockets.Add(socket);
+        return socket;
+    }
+
+    private static async Task<bool> Eventually(Func<bool> check)
+    {
+        var clock = Stopwatch.StartNew();
+        while (!check())
+        {
+            if (clock.Elapsed > Quick)
+                return false;
+            await Task.Delay(10);
+        }
+        return true;
+    }
+
+    private sealed class FakeSocket : WebSocket
+    {
+        private readonly ConcurrentQueue<CommandMessage> _sent = new();
+        private readonly ConcurrentQueue<CommandMessage> _waiting = new();
+        public AgentConnection Connection { get; set; } = null!;
+        public bool Answers { get; init; }
+
+        public int Asked(string name) => _sent.Count(c => c.Name == name);
+
+        public void AnswerAll(bool ok)
+        {
+            while (_waiting.TryDequeue(out CommandMessage? command))
+                Connection.Complete(Answer(command, ok));
+        }
+
+        private static ResultMessage Answer(CommandMessage command, bool ok) => new()
+        {
+            Id = command.Id,
+            Ok = ok,
+            Data = ok ? new DataPage { Rows = { new() { ["steamid"] = command.Args.GetValueOrDefault("steamid"), ["flags"] = "@css/generic @css/kick", ["groups"] = "#moderator", ["immunity"] = "10" } } } : null
+        };
+
+        public override Task SendAsync(ArraySegment<byte> buffer, WebSocketMessageType messageType, bool endOfMessage, CancellationToken cancellationToken)
+        {
+            CommandMessage command = JsonSerializer.Deserialize<CommandMessage>(buffer.AsSpan(), AgentProtocol.Json)!;
+            _sent.Enqueue(command);
+            if (Answers)
+                _ = Task.Run(() => Connection.Complete(Answer(command, ok: true)));
+            else
+                _waiting.Enqueue(command);
+            return Task.CompletedTask;
+        }
+
+        public override WebSocketCloseStatus? CloseStatus => null;
+        public override string? CloseStatusDescription => null;
+        public override WebSocketState State => WebSocketState.Open;
+        public override string? SubProtocol => null;
+        public override void Abort() { }
+        public override Task CloseAsync(WebSocketCloseStatus closeStatus, string? statusDescription, CancellationToken cancellationToken) => Task.CompletedTask;
+        public override Task CloseOutputAsync(WebSocketCloseStatus closeStatus, string? statusDescription, CancellationToken cancellationToken) => Task.CompletedTask;
+        public override Task<WebSocketReceiveResult> ReceiveAsync(ArraySegment<byte> buffer, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+        public override void Dispose() { }
     }
 }

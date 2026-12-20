@@ -23,9 +23,12 @@ public sealed class AllServers
     {
         var all = new AllServers { ReadsAudit = user.IsPanelAdmin };
         var lists = new HashSet<string>();
-        foreach (ServerEntry server in store.Current.Servers.Where(server => user.CanUse(server.Name)))
+        var servers = store.Current.Servers.Where(server => user.CanUse(server.Name)).ToList();
+        // Asked at once, and a slow server's last answer shown meanwhile, as on the other pages (PanelPage.AccessFor)
+        var known = await rights.ForAllAsync(user, servers.Select(server => server.Name), quick: true);
+        foreach (ServerEntry server in servers)
         {
-            Access access = await rights.ForAsync(user, server.Name);
+            Access access = known[server.Name];
             if (!access.IsStaff)
                 continue;
             all.RunsTasks |= access.CanManage || access.CanAdminister;
