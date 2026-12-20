@@ -177,4 +177,11 @@ public class SecurityTests : IDisposable
         Assert.Null(CommandCatalog.Check(command, status, new() { ["settings"] = "Cheats" }));
         Assert.Null(CommandCatalog.Check(command, status, new()));
     }
+
+    [Theory]
+    [InlineData("76561198000000000")]
+    [InlineData("76561197960265727")]
+    [InlineData("7656119800000000")]
+    [InlineData("7656119800000000x")]
+    public void CatalogSteamIdIsHistorys(string value) => Assert.Equal(History.IsSteamId(value), CommandCatalog.IsSteamId(value));
 }

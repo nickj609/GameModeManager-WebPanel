@@ -176,7 +176,7 @@ public static class CommandCatalog
                 string value = a.GetValueOrDefault(field) ?? "";
                 string? problem = field switch
                 {
-                    "steamid" => IsSteamId(value) ? null : "Enter a SteamID64 (17 digits, starting 7656119).",
+                    "steamid" => History.IsSteamId(value) ? null : "Enter a SteamID64 (17 digits, starting 7656119).",
                     "minutes" => int.TryParse(value, out int minutes) && minutes is >= 0 and <= 5256000 ? null : "Enter the length in minutes (0 is permanent).",
                     "text" => TextProblem(value, MaxMessage, "The message", allowEmpty: false),
                     "reason" => TextProblem(value, 128, "The reason", allowEmpty: true),
@@ -221,10 +221,8 @@ public static class CommandCatalog
             : "That list isn't offered.";
     }
 
-    public static bool IsSteamId(string value) =>
-        // 17 digits, from the first real account (76561197960265728) up
-        value.Length == 17 && value.StartsWith("7656119", StringComparison.Ordinal) && value.All(char.IsAsciiDigit)
-        && string.CompareOrdinal(value, "76561197960265728") >= 0;
+    // History's check, under the name the pages already use
+    public static bool IsSteamId(string value) => History.IsSteamId(value);
 
     // A setting's follow-up names the changed settings: when it's there, it can't be empty
     private static string? FollowUpProblem(Dictionary<string, string> a) =>
