@@ -1,21 +1,35 @@
 using System.Text.Json;
+using Microsoft.Data.Sqlite;
 
 namespace GmmPanel.Data;
 
-// audit.jsonl in the data folder: one line per sign-in, refusal and command. Never holds tokens or secrets.
+// The audit log, panel.db's audit table: one row per sign-in, refusal and command. Never holds tokens or secrets.
+// Before panel.db it was audit.jsonl, one JSON line each: imported once, then kept in data/imported.
 public sealed record AuditEntry(DateTimeOffset At, string Who, string What, string? Server, bool Ok, string Detail);
+
+// The audit page's search: entries since a time whose who, what (as written or as the page words it) or detail holds Text,
+// on Server ("" any) with the result Ok (null any)
+public sealed record AuditSearch(DateTimeOffset Since, string Text = "", string Server = "", bool? Ok = null);
 
 public sealed class AuditLog
 {
+    private const string Columns = "at, who, what, server, ok, detail";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    private readonly object _lock = new();
-    private readonly string _path;
+    private readonly PanelDb _db;
     private readonly ILogger<AuditLog> _logger;
 
     public AuditLog(PanelStore store, ILogger<AuditLog> logger)
     {
-        _path = Path.Combine(store.DataDirectory, "audit.jsonl");
+        _db = store.Db;
         _logger = logger;
+        // Read by time (the page, newest first, and how far back), and by server (the page's filter)
+        _db.Ensure("audit", """
+            CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, who TEXT NOT NULL, what TEXT NOT NULL, server TEXT, ok INTEGER NOT NULL, detail TEXT NOT NULL);
+            CREATE INDEX audit_at ON audit (at);
+            CREATE INDEX audit_server ON audit (server COLLATE NOCASE, at);
+            """);
+        string file = Path.Combine(store.DataDirectory, "audit.jsonl");
+        _db.Import("audit", "audit.jsonl", (c, t) => Import(c, t, file));
     }
 
     public void Write(string who, string what, string? server, bool ok, string detail)
@@ -23,10 +37,11 @@ public sealed class AuditLog
         var entry = new AuditEntry(DateTimeOffset.UtcNow, who, what, server, ok, detail);
         // One line each in the server log: a line break typed into a name or detail can't forge another entry
         _logger.LogInformation("Audit: {Who} {What} on {Server}: {Ok} {Detail}", OneLine(who), OneLine(what), OneLine(server ?? "-"), ok ? "ok" : "refused", OneLine(detail));
-        lock (_lock)
+        _db.Write((c, t) =>
         {
-            File.AppendAllText(_path, JsonSerializer.Serialize(entry, Json) + "\n");
-        }
+            using SqliteCommand insert = Insert(c, t);
+            Add(insert, entry);
+        });
     }
 
     private static string OneLine(string text) => text.Replace("\r", " ").Replace("\n", " ");
@@ -34,76 +49,105 @@ public sealed class AuditLog
     // Drops entries older than the cut (DataCleanup, from Retention.AuditDays). Returns how many went.
     public int Prune(DateTimeOffset cut)
     {
-        lock (_lock)
-        {
-            if (!File.Exists(_path))
-                return 0;
-            var kept = new List<string>();
-            int dropped = 0;
-            foreach (string line in File.ReadLines(_path))
-            {
-                if (string.IsNullOrWhiteSpace(line))
-                    continue;
-                AuditEntry? entry = null;
-                try { entry = JsonSerializer.Deserialize<AuditEntry>(line, Json); } catch (JsonException) { }
-                if (entry != null && entry.At < cut)
-                    dropped++;
-                else
-                    kept.Add(line);
-            }
-            if (dropped > 0)
-            {
-                File.WriteAllLines(_path + ".tmp", kept);
-                File.Move(_path + ".tmp", _path, overwrite: true);
-            }
-            return dropped;
-        }
+        int dropped = 0;
+        _db.Write((c, t) => dropped = PanelDb.Execute(c, t, "DELETE FROM audit WHERE at < @cut", ("@cut", cut.ToUnixTimeMilliseconds())));
+        return dropped;
     }
 
-    // Everything since a time, oldest first (the audit page's export)
-    public List<AuditEntry> Since(DateTimeOffset since)
+    // Everything since a time, oldest first
+    public List<AuditEntry> Since(DateTimeOffset since) => Find(new AuditSearch(since));
+
+    public List<AuditEntry> Latest(int count) => _db.Read(c =>
     {
-        var all = new List<AuditEntry>();
-        lock (_lock)
+        using SqliteCommand command = PanelDb.Command(c, null, $"SELECT {Columns} FROM audit ORDER BY at DESC, id DESC LIMIT @count", ("@count", count));
+        return Entries(command);
+    });
+
+    // How many entries the search finds (the audit page's total)
+    public int Count(AuditSearch search) => _db.Read(c =>
+    {
+        var (where, args) = Where(c, search);
+        return (int)PanelDb.Scalar<long>(c, null, $"SELECT COUNT(*) FROM audit WHERE {where}", args);
+    });
+
+    // The entries the search finds, oldest or newest first, from skip on and at most take of them (-1: all). Entries written in
+    // the same millisecond keep the order they were written in
+    public List<AuditEntry> Find(AuditSearch search, bool newestFirst = false, int skip = 0, int take = -1) => _db.Read(c =>
+    {
+        var (where, args) = Where(c, search);
+        string order = newestFirst ? "at DESC, id DESC" : "at, id";
+        using SqliteCommand command = PanelDb.Command(c, null, $"SELECT {Columns} FROM audit WHERE {where} ORDER BY {order} LIMIT @take OFFSET @skip",
+            [.. args, ("@take", take), ("@skip", Math.Max(0, skip))]);
+        return Entries(command);
+    });
+
+    // The search as SQL. Its text is matched as the page always matched it, in C# (any case, any language, and the page's own
+    // wording of the action), by a function the query calls; server names are letters, digits, - and _, so NOCASE is enough
+    private static (string Where, (string, object?)[] Args) Where(SqliteConnection c, AuditSearch search)
+    {
+        var where = new List<string> { "at >= @since" };
+        var args = new List<(string, object?)> { ("@since", search.Since.ToUnixTimeMilliseconds()) };
+        if (search.Server.Length > 0)
         {
-            if (!File.Exists(_path))
-                return all;
-            foreach (string line in File.ReadLines(_path))
-            {
-                if (string.IsNullOrWhiteSpace(line))
-                    continue;
-                try
-                {
-                    if (JsonSerializer.Deserialize<AuditEntry>(line, Json) is { } entry && entry.At >= since)
-                        all.Add(entry);
-                }
-                catch (JsonException) { }
-            }
+            where.Add("server = @server COLLATE NOCASE");
+            args.Add(("@server", search.Server));
         }
-        return all;
+        if (search.Ok is bool ok)
+        {
+            where.Add("ok = @ok");
+            args.Add(("@ok", ok));
+        }
+        string text = search.Text.Trim();
+        if (text.Length > 0)
+        {
+            c.CreateFunction<string, string, string, bool>("audit_has", (who, what, detail) =>
+                who.Contains(text, StringComparison.OrdinalIgnoreCase) || what.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                AuditText.Text(what).Contains(text, StringComparison.OrdinalIgnoreCase) || detail.Contains(text, StringComparison.OrdinalIgnoreCase));
+            where.Add("audit_has(who, what, detail)");
+        }
+        return (string.Join(" AND ", where), args.ToArray());
     }
 
-    public List<AuditEntry> Latest(int count)
+    private static List<AuditEntry> Entries(SqliteCommand command)
     {
-        var latest = new Queue<AuditEntry>(count);
-        lock (_lock)
+        var entries = new List<AuditEntry>();
+        using SqliteDataReader row = command.ExecuteReader();
+        while (row.Read())
+            entries.Add(new AuditEntry(DateTimeOffset.FromUnixTimeMilliseconds(row.GetInt64(0)), row.GetString(1), row.GetString(2),
+                row.IsDBNull(3) ? null : row.GetString(3), row.GetBoolean(4), row.GetString(5)));
+        return entries;
+    }
+
+    // One command for many rows (an import), its values set for each
+    private static SqliteCommand Insert(SqliteConnection c, SqliteTransaction t) =>
+        PanelDb.Command(c, t, $"INSERT INTO audit ({Columns}) VALUES (@at, @who, @what, @server, @ok, @detail)",
+            ("@at", 0L), ("@who", ""), ("@what", ""), ("@server", null), ("@ok", false), ("@detail", ""));
+
+    private static void Add(SqliteCommand insert, AuditEntry entry)
+    {
+        insert.Parameters["@at"].Value = entry.At.ToUnixTimeMilliseconds();
+        insert.Parameters["@who"].Value = entry.Who ?? "";
+        insert.Parameters["@what"].Value = entry.What ?? "";
+        insert.Parameters["@server"].Value = (object?)entry.Server ?? DBNull.Value;
+        insert.Parameters["@ok"].Value = entry.Ok;
+        insert.Parameters["@detail"].Value = entry.Detail ?? "";
+        insert.ExecuteNonQuery();
+    }
+
+    // audit.jsonl, in its order, replaces the table's rows. A line that doesn't read is skipped, as it always was
+    private static void Import(SqliteConnection c, SqliteTransaction t, string file)
+    {
+        PanelDb.Execute(c, t, "DELETE FROM audit");
+        using SqliteCommand insert = Insert(c, t);
+        foreach (string line in File.ReadLines(file))
         {
-            if (!File.Exists(_path))
-                return new List<AuditEntry>();
-            foreach (string line in File.ReadLines(_path))
-            {
-                if (string.IsNullOrWhiteSpace(line))
-                    continue;
-                AuditEntry? entry;
-                try { entry = JsonSerializer.Deserialize<AuditEntry>(line, Json); }
-                catch (JsonException) { continue; }
-                if (entry == null)
-                    continue;
-                if (latest.Count == count)
-                    latest.Dequeue();
-                latest.Enqueue(entry);
-            }
+            if (string.IsNullOrWhiteSpace(line))
+                continue;
+            AuditEntry? entry;
+            try { entry = JsonSerializer.Deserialize<AuditEntry>(line, Json); }
+            catch (JsonException) { continue; }
+            if (entry != null)
+                Add(insert, entry);
         }
-        return latest.Reverse().ToList();
     }
 }
