@@ -119,8 +119,8 @@ status; the agent checks them again.
 | `replay_round` / `replay_last` | | Replay this round / Replay last round: the newest and second-newest backup |
 | `restore_round` | `round` | `RestoreRound` |
 | `freeze` | `on` | Freeze players |
-| `end_round` | `settings` | The follow-up's End round: ends the round as a draw and names the settings in chat |
-| `restart_match` | `settings` | The follow-up's Restart now / Restart match, naming the settings in chat |
+| `end_round` | `settings` | The follow-up's End round: ends the round as a draw and names the settings in chat. The panel asks for `rounds.flag` and `@css/cvar` |
+| `restart_match` | `settings` | The follow-up's Restart now / Restart match, naming the settings in chat. The panel asks for `rounds.flag` and `@css/cvar` |
 | `set_rotation` | `key`, `value`, optional `save` | The Rotation page and Tasks. Lasts until the server restarts; with `save=true` GameModeManager also writes it into GameModeManager.json (the panel asks for `@css/config` then; the file from before the first save is kept as `GameModeManager.json.before-panel.bak`). Keys: `maps`, `modes`, `countSkipped`, `rtv`, `whenEmpty` (`true`/`false`), `interval`, `emptyMinutes` (a listed choice), `modeVote` (`random`/`vote`) |
 | `matchzy` | `action`: `start`, `restart`, `end`, `skipveto`, `knife`, `playout`, `whitelist`, `practice`, `exitpractice`, `pause`, `unpause` | MatchZy's console commands, as the !matchzy page runs them (`knife`, `playout`, `whitelist` toggle). Player-bound ones (ready, coach, bots, smokes, spawns) aren't offered |
 | `console` | `line` | **@css/rcon.** Sent to the server's own RCON; the reply comes back as `output` (cap it at 64 KB). Both sides refuse lines that show or change `rcon_password` or `sv_password`. The panel also asks for a Steam sign-in from the last hour; in Tasks, only panel admins schedule one |

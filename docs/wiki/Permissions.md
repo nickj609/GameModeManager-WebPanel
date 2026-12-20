@@ -43,6 +43,6 @@ Console commands, on the Console tab or in Tasks, also need a Steam sign-in from
 Some flags aren't in Permissions, because the server decides them, the same as in game:
 
 - **Settings and actions:** each cfg's `// permission:` header, else `@css/cvar`. See GameModeManager's [FAQ](https://github.com/nickj609/GameModeManager/wiki/FAQ-(Frequently-Asked-Questions)).
-- **Rounds:** GameModeManager's rounds flag.
+- **Rounds:** GameModeManager's rounds flag, also for End round and Restart match after a setting change (with `@css/cvar`).
 - **CS2-SimpleAdmin:** its own command flags. Ban `@css/ban`, unban `@css/unban`, mute and gag `@css/chat`, warn `@css/kick`, and admins and groups `@css/root`.
 - **VIPCore:** its VIPs need `@css/root`.

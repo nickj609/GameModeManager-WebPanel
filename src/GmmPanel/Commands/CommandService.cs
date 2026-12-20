@@ -98,9 +98,8 @@ public static class CommandCatalog
         ["freeze"] = new((s, a) => a.GetValueOrDefault("on") is "true" or "false" ? null : "Choose on or off."),
 
         // The answers to a setting's follow-up question: they name the changed settings in chat, as in game
-        ["end_round"] = new((s, a) => TextProblem(a.GetValueOrDefault("settings"), 128, "The setting", allowEmpty: true)
-            ?? (s.Rounds.CanEndRound ? null : "Ending this round would end the match.")),
-        ["restart_match"] = new((s, a) => TextProblem(a.GetValueOrDefault("settings"), 128, "The setting", allowEmpty: true)),
+        ["end_round"] = new((s, a) => FollowUpProblem(a) ?? (s.Rounds.CanEndRound ? null : "Ending this round would end the match.")),
+        ["restart_match"] = new((s, a) => FollowUpProblem(a)),
 
         // Rotation
         ["set_rotation"] = new((s, a) => RotationKeys.TryGetValue(a.GetValueOrDefault("key") ?? "", out var valid) && valid(s.Rotation, a.GetValueOrDefault("value") ?? "")
@@ -227,6 +226,10 @@ public static class CommandCatalog
         value.Length == 17 && value.StartsWith("7656119", StringComparison.Ordinal) && value.All(char.IsAsciiDigit)
         && string.CompareOrdinal(value, "76561197960265728") >= 0;
 
+    // A setting's follow-up names the changed settings: when it's there, it can't be empty
+    private static string? FollowUpProblem(Dictionary<string, string> a) =>
+        a.TryGetValue("settings", out string? names) ? TextProblem(names, 128, "The setting", allowEmpty: false) : null;
+
     // A chat line: "say" and text that can't end it (TextProblem, as GameModeManager's CleanText), so it runs nothing else.
     // Tasks' Send message sends these; unlike other console lines they need no fresh sign-in
     public static bool IsChatLine(string line) =>
@@ -265,6 +268,12 @@ public static class CommandCatalog
 // panel gives nobody more than the game does
 public static class CommandFlags
 {
+    // Every flag the command needs, usually one. A setting's follow-up (End round, Restart match) names the changed
+    // settings: @css/cvar for those, and the Rounds page's own flag too, so an owner's stricter Actions.RoundsPermission
+    // can't be skipped by adding settings
+    public static IEnumerable<string> All(string name, StatusSnapshot s, Dictionary<string, string> a) =>
+        name is "end_round" or "restart_match" && a.ContainsKey("settings") ? new[] { For(name, s, a), Flags.Cvar } : new[] { For(name, s, a) };
+
     public static string For(string name, StatusSnapshot s, Dictionary<string, string> a) => name switch
     {
         "change_mode" or "set_next_mode" or "random_mode" or "change_map" or "set_next_map" or "random_map" or "start_vote" => PanelPermissions.Need("maps"),
@@ -275,9 +284,8 @@ public static class CommandFlags
         // Saving it into GameModeManager.json changes the server's config file: @css/config, as a cfg change would
         "set_rotation" => a.GetValueOrDefault("save") == "true" ? "@css/config" : PanelPermissions.Need("rotation"),
         "set_hostname" or "set_teamname" => PanelPermissions.Need("server"),
-        // A setting's follow-up (End round, Restart match) comes with the setting's own flag; the Rounds page has its own
-        "end_round" or "restart_match" => a.ContainsKey("settings") ? Flags.Cvar : s.Rounds.Flag,
-        "pause" or "cancel_pause" or "unpause" or "timeout" or "replay_round" or "replay_last" or "restore_round" or "freeze" => s.Rounds.Flag,
+        // The Rounds page's, a setting's follow-up included (All adds @css/cvar for its settings)
+        "end_round" or "restart_match" or "pause" or "cancel_pause" or "unpause" or "timeout" or "replay_round" or "replay_last" or "restore_round" or "freeze" => s.Rounds.Flag,
         "matchzy" => PanelPermissions.Need("matchzy"),
         "console" => PanelPermissions.Need("console"),
         "plugin" => PanelPermissions.Need("plugins"),
@@ -376,10 +384,9 @@ public sealed class CommandService
         if (view?.Status == null || connection == null)
             return new CommandResult(false, "The server isn't connected.");
 
-        // The same flag the game would ask for, from this server's own admin list (panel admins have them all)
-        string flag = CommandFlags.For(name, view.Status, args);
+        // The same flags the game would ask for, from this server's own admin list (panel admins have them all)
         Access access = await _access.ForAsync(user, server);
-        if (!access.Has(flag))
+        if (CommandFlags.All(name, view.Status, args).FirstOrDefault(f => !access.Has(f)) is string flag)
             return new CommandResult(false, $"You need the {flag} admin flag on {server} for that.");
 
         string? refused = CommandCatalog.Check(name, view.Status, args);

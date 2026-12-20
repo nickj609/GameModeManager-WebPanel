@@ -162,4 +162,19 @@ public class SecurityTests : IDisposable
         var result = Assert.IsType<LocalRedirectResult>(await page.OnGetBackupAsync(history: false, media: false, secrets: true));
         Assert.Equal("/signin?ReturnUrl=%2Fsite%23backup", result.Url);
     }
+
+    [Theory]
+    [InlineData("end_round")]
+    [InlineData("restart_match")]
+    public void FollowUpKeepsTheRoundsFlag(string command)
+    {
+        var status = new StatusSnapshot();
+        status.Rounds.Flag = Flags.Root;
+        status.Rounds.CanEndRound = true;
+        Assert.Equal(new[] { Flags.Root, Flags.Cvar }, CommandFlags.All(command, status, new() { ["settings"] = "Cheats" }));
+        Assert.Equal(new[] { Flags.Root }, CommandFlags.All(command, status, new()));
+        Assert.NotNull(CommandCatalog.Check(command, status, new() { ["settings"] = " " }));
+        Assert.Null(CommandCatalog.Check(command, status, new() { ["settings"] = "Cheats" }));
+        Assert.Null(CommandCatalog.Check(command, status, new()));
+    }
 }
