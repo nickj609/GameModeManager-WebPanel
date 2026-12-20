@@ -15,11 +15,11 @@ public sealed class Tickets
     private readonly object _lock = new();
     private List<Ticket> _tickets;
 
-    public Tickets(PanelStore store)
+    public Tickets(PanelStore store, ILogger<Tickets> logger)
     {
         _store = store;
         _path = Path.Combine(store.DataDirectory, "tickets.json");
-        _tickets = File.Exists(_path) ? JsonSerializer.Deserialize<List<Ticket>>(File.ReadAllText(_path), Json) ?? new() : new();
+        _tickets = JsonFile.Load<List<Ticket>>(_path, Json, logger);
     }
 
     public sealed class Ticket
@@ -210,8 +210,7 @@ public sealed class Tickets
         int days = _store.Current.Retention.TicketDays;
         if (days > 0)
             _tickets.RemoveAll(t => t.Status != "OPEN" && (t.HandledAt ?? t.Created) < DateTimeOffset.UtcNow.AddDays(-days));
-        File.WriteAllText(_path + ".tmp", JsonSerializer.Serialize(_tickets, Json));
-        File.Move(_path + ".tmp", _path, overwrite: true);
+        JsonFile.Save(_path, _tickets, Json);
     }
 
     private static Ticket Copy(Ticket t) => t.Clone();

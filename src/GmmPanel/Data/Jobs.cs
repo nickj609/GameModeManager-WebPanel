@@ -125,10 +125,10 @@ public sealed class Jobs
     private readonly object _lock = new();
     private List<Job> _jobs;
 
-    public Jobs(PanelStore store)
+    public Jobs(PanelStore store, ILogger<Jobs> logger)
     {
         _path = Path.Combine(store.DataDirectory, "jobs.json");
-        _jobs = File.Exists(_path) ? JsonSerializer.Deserialize<List<Job>>(File.ReadAllText(_path), Json) ?? new() : new();
+        _jobs = JsonFile.Load<List<Job>>(_path, Json, logger);
     }
 
     public sealed class Job
@@ -258,11 +258,7 @@ public sealed class Jobs
         _ => job.At is { } at ? at.ToLocalTime().ToString("d MMM HH:mm") : "Once"
     };
 
-    private void Save()
-    {
-        File.WriteAllText(_path + ".tmp", JsonSerializer.Serialize(_jobs, Json));
-        File.Move(_path + ".tmp", _path, overwrite: true);
-    }
+    private void Save() => JsonFile.Save(_path, _jobs, Json);
 }
 
 // Runs one task on its servers, for the Tasks page (Run now) and the schedule alike

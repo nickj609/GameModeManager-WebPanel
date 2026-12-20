@@ -11,17 +11,10 @@ public sealed class UserPrefs
     private readonly object _lock = new();
     private readonly Dictionary<string, Prefs> _users;
 
-    public UserPrefs(PanelStore store)
+    public UserPrefs(PanelStore store, ILogger<UserPrefs> logger)
     {
         _path = Path.Combine(store.DataDirectory, "users.json");
-        try
-        {
-            _users = File.Exists(_path) ? JsonSerializer.Deserialize<Dictionary<string, Prefs>>(File.ReadAllText(_path), Json) ?? new() : new();
-        }
-        catch (JsonException)
-        {
-            _users = new();
-        }
+        _users = JsonFile.Load<Dictionary<string, Prefs>>(_path, Json, logger);
     }
 
     public sealed class Prefs
@@ -103,8 +96,7 @@ public sealed class UserPrefs
             change(prefs);
             if (prefs.Discord.Length == 0 && !prefs.Hidden && prefs.HiddenParts == null && prefs.Background.Length == 0 && prefs.Banner.Length == 0)
                 _users.Remove(steamId);
-            File.WriteAllText(_path + ".tmp", JsonSerializer.Serialize(_users, Json));
-            File.Move(_path + ".tmp", _path, overwrite: true);
+            JsonFile.Save(_path, _users, Json);
         }
     }
 }

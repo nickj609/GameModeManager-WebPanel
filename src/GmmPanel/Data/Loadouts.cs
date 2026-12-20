@@ -30,17 +30,10 @@ public sealed class Loadouts
         public bool Same(List<Skin> other) => Skins.Count == other.Count && Skins.All(s => other.Any(s.Same));
     }
 
-    public Loadouts(PanelStore store)
+    public Loadouts(PanelStore store, ILogger<Loadouts> logger)
     {
         _path = Path.Combine(store.DataDirectory, "loadouts.json");
-        try
-        {
-            _users = File.Exists(_path) ? JsonSerializer.Deserialize<Dictionary<string, List<Loadout>>>(File.ReadAllText(_path), Json) ?? new() : new();
-        }
-        catch (JsonException)
-        {
-            _users = new();
-        }
+        _users = JsonFile.Load<Dictionary<string, List<Loadout>>>(_path, Json, logger);
     }
 
     // 1 to 30 characters, or null
@@ -89,8 +82,7 @@ public sealed class Loadouts
                 _users.Remove(steamId);
             else
                 _users[steamId] = own;
-            File.WriteAllText(_path + ".tmp", JsonSerializer.Serialize(_users, Json));
-            File.Move(_path + ".tmp", _path, overwrite: true);
+            JsonFile.Save(_path, _users, Json);
             return true;
         }
     }

@@ -26,7 +26,7 @@ public sealed class Notices
     private readonly Ranks _ranks;
     private readonly Stores _stores;
 
-    public Notices(PanelStore store, PublicData data, Tickets tickets, Vips vips, Ranks ranks, Stores stores)
+    public Notices(PanelStore store, PublicData data, Tickets tickets, Vips vips, Ranks ranks, Stores stores, ILogger<Notices> logger)
     {
         _store = store;
         _vips = vips;
@@ -35,7 +35,7 @@ public sealed class Notices
         _path = Path.Combine(store.DataDirectory, "notices.json");
         _data = data;
         _tickets = tickets;
-        _people = File.Exists(_path) ? JsonSerializer.Deserialize<Dictionary<string, Person>>(File.ReadAllText(_path), Json) ?? new() : new();
+        _people = JsonFile.Load<Dictionary<string, Person>>(_path, Json, logger);
     }
 
     public sealed class Person
@@ -271,9 +271,5 @@ public sealed class Notices
     // In the reader's language
     public static string Show(Notice n) => n.Value.Length > 0 ? F(n.Text, n.Kind == "role" ? T(n.Value) : n.Value) : T(n.Text);
 
-    private void Save()
-    {
-        File.WriteAllText(_path + ".tmp", JsonSerializer.Serialize(_people, Json));
-        File.Move(_path + ".tmp", _path, overwrite: true);
-    }
+    private void Save() => JsonFile.Save(_path, _people, Json);
 }

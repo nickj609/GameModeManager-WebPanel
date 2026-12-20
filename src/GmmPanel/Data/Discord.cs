@@ -31,7 +31,7 @@ public sealed class Discord
         _path = Path.Combine(store.DataDirectory, "discord.json");
         _http = http;
         _logger = logger;
-        _settings = Read();
+        _settings = JsonFile.Load<DiscordSettings>(_path, Json, logger);
         _ = Task.Run(SendLoopAsync);
     }
 
@@ -62,8 +62,7 @@ public sealed class Discord
         lock (_lock)
         {
             _settings = settings;
-            File.WriteAllText(_path + ".tmp", JsonSerializer.Serialize(settings, Json));
-            File.Move(_path + ".tmp", _path, overwrite: true);
+            JsonFile.Save(_path, settings, Json);
         }
     }
 
@@ -439,18 +438,6 @@ public sealed class Discord
                 _logger.LogWarning("Discord post failed: {Error}", error.Message);
             }
             await Task.Delay(2000);
-        }
-    }
-
-    private DiscordSettings Read()
-    {
-        try
-        {
-            return File.Exists(_path) ? JsonSerializer.Deserialize<DiscordSettings>(File.ReadAllText(_path), Json) ?? new() : new();
-        }
-        catch (JsonException)
-        {
-            return new();
         }
     }
 }
