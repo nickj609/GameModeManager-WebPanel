@@ -630,7 +630,7 @@
 @if (PanelData.Current.Servers.Count == 0) { <div class="empty">@T("No servers yet.")</div> }
 else
 {
-    <div class="table-wrap scroll"><table class="data status-table">
+    <div class="table-wrap scroll"><table class="data status-table servers-status">
         <thead><tr><th>@T("Server")</th><th>@T("Status")</th><th>GameModeManager</th><th>CounterStrikeSharp</th><th>@T("Console")</th></tr></thead>
         <tbody>
         @foreach (var entry in PanelData.Current.Servers)
@@ -639,9 +639,9 @@ else
             var hello = sv.Connection?.Hello;
             <tr><td>@GmmPanel.Data.ServerNames.Label(entry.Name)</td>
                 <td><span class="ind @(sv.Online ? "ok" : "bad")">@T(sv.Online ? "Online" : "Offline")</span></td>
-                <td>@(hello?.GmmVersion is { Length: > 0 } gmm ? gmm : "—")</td>
-                <td>@(hello?.CssVersion is { Length: > 0 } css ? css : "—")</td>
-                <td>@if (sv.Status?.Console is { } con) { <span class="ind @(con.Available ? "warn" : "off")" title="@(con.Available ? T("Set Panel.Console to false where it isn't needed") : null)">@T(con.Available ? "On" : "Off")</span> } else { @("—") }</td></tr>
+                <td data-label="GameModeManager">@(hello?.GmmVersion is { Length: > 0 } gmm ? gmm : "—")</td>
+                <td data-label="CounterStrikeSharp">@(hello?.CssVersion is { Length: > 0 } css ? css : "—")</td>
+                <td data-label="@T("Console")">@if (sv.Status?.Console is { } con) { <span class="ind @(con.Available ? "warn" : "off")" title="@(con.Available ? T("Set Panel.Console to false where it isn't needed") : null)">@T(con.Available ? "On" : "Off")</span> } else { @("—") }</td></tr>
         }
         </tbody>
     </table></div>

@@ -3805,3 +3805,24 @@ a.admin-name:hover { text-decoration: underline; }
 .embed-dlg .note { margin: 0; }
 .embed-preview { display: block; width: 420px; max-width: 100%; height: 100px; border: 0; background: transparent; }   /* The card as a website shows it, at the size the code asks for */
 .embed-dlg .embed-code { margin: 0; }
+
+/* Site settings → Status on phones: each check's state under its value, and each server a card with labelled lines */
+@media (max-width: 640px) {
+	.table-wrap > table.data.status-table { min-width: 0; width: 100%; }   /* Not the 620px a scrolling table gets */
+	.status-table:not(.servers-status) tr { display: grid; grid-template-columns: 104px 1fr; }
+	.status-table:not(.servers-status) tr { border-bottom: 1px solid var(--line-soft); }
+	.status-table:not(.servers-status) tr:last-child { border-bottom: 0; }
+	.data.status-table:not(.servers-status) :is(th, td) { border-bottom: 0; white-space: normal; min-width: 0; }
+	.status-table:not(.servers-status) .ind { white-space: normal; }
+	.status-table:not(.servers-status) td:last-child { grid-column: 2; padding-top: 0; }
+	.status-table:not(.servers-status) td:last-child:empty { display: none; }
+	.status-table:not(.servers-status) tr:has(td:last-child:not(:empty)) > :is(th, td:nth-child(2)) { padding-bottom: 4px; }
+	.table-wrap.scroll:has(> .servers-status) { overflow-x: visible; }
+	.servers-status thead { display: none; }
+	.servers-status tbody tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 12px; border-bottom: 1px solid var(--line-soft); }
+	.servers-status tbody tr:last-child { border-bottom: 0; }
+	.data.servers-status tbody td { padding: 0; border: 0; background: none; max-width: none; white-space: normal; overflow-wrap: anywhere; font-size: 13px; color: var(--muted); }
+	.data.servers-status tbody td:first-child { flex: 1 1 auto; min-width: 0; font-size: 15px; color: var(--text); }
+	.data.servers-status tbody td[data-label] { flex: 0 0 100%; }
+	.servers-status tbody td[data-label]::before { content: attr(data-label) ": "; }   /* Translated, from the page */
+}
