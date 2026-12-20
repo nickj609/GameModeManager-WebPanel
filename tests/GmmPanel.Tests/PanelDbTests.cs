@@ -2,7 +2,7 @@ using GmmPanel.Data;
 
 namespace GmmPanel.Tests;
 
-// data/panel.db: each store's tables by version, and its old JSON file imported once, then kept in data/imported
+// data/panel.db: each store's tables by version, and its old JSON file imported, then deleted
 public sealed class PanelDbTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "gmmpanel-tests", Guid.NewGuid().ToString("N"));
@@ -33,7 +33,7 @@ public sealed class PanelDbTests : IDisposable
     }
 
     [Fact]
-    public void AnOldFileReplacesTheRowsAndIsKept()
+    public void AnOldFileReplacesTheRowsAndIsDeleted()
     {
         var db = new PanelDb(_dir);
         db.Ensure("things", "CREATE TABLE things (id TEXT PRIMARY KEY)");
@@ -46,27 +46,59 @@ public sealed class PanelDbTests : IDisposable
         Assert.False(db.Import("things", "things.json", Import));   // None there
 
         File.WriteAllText(Path.Combine(_dir, "things.json"), """["a","b"]""");
+        File.WriteAllText(Path.Combine(_dir, "things.json.tmp"), "half a save");
         Assert.True(db.Import("things", "things.json", Import));
-        Assert.False(File.Exists(Path.Combine(_dir, "things.json")));
-        Assert.True(File.Exists(Path.Combine(_dir, PanelDb.ImportedFolder, "things.json")));
-        // An old backup restored puts one back: it replaces what's there, and is kept beside the first
+        Assert.Empty(Directory.GetFileSystemEntries(_dir, "things*"));
+        // An old backup restored puts one back: it replaces what's there
         File.WriteAllText(Path.Combine(_dir, "things.json"), """["c"]""");
         Assert.True(db.Import("things", "things.json", Import));
-        Assert.True(File.Exists(Path.Combine(_dir, PanelDb.ImportedFolder, "things-2.json")));
+        Assert.False(File.Exists(Path.Combine(_dir, "things.json")));
         Assert.Equal("c", db.Read(c => PanelDb.Scalar<string>(c, null, "SELECT group_concat(id) FROM things")));
     }
 
-    // A file the store couldn't read was set aside by JsonFile while importing: nothing left to move
+    // A file the store can't read is set aside by JsonFile as it reads: it stays for the owner, and the rows stay as they were
     [Fact]
-    public void AnUnreadableFileSetAsideIsLeftWhereItIs()
+    public void AnUnreadableFileKeepsTheRowsAndStays()
     {
         var db = new PanelDb(_dir);
         db.Ensure("things", "CREATE TABLE things (id TEXT PRIMARY KEY)");
+        db.Write((c, t) => PanelDb.Execute(c, t, "INSERT INTO things (id) VALUES ('kept')"));
         File.WriteAllText(Path.Combine(_dir, "things.json"), "[");
-        Assert.True(db.Import("things", "things.json", (c, t) =>
-            Assert.Empty(JsonFile.Load<List<string>>(Path.Combine(_dir, "things.json"), new(), Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance))));
+
+        Assert.False(db.Import("things", "things.json", (c, t) =>
+        {
+            PanelDb.Execute(c, t, "DELETE FROM things");
+            Assert.Empty(JsonFile.Load<List<string>>(Path.Combine(_dir, "things.json"), new(), Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance));
+        }));
+
+        Assert.Equal("kept", db.Read(c => PanelDb.Scalar<string>(c, null, "SELECT id FROM things")));
         Assert.Single(JsonFile.Unreadable(_dir));
-        Assert.False(Directory.Exists(Path.Combine(_dir, PanelDb.ImportedFolder)));
+    }
+
+    // A folder (history) goes once imported, but for what was set aside as unreadable; that alone isn't imported again
+    [Fact]
+    public void AnImportedFolderKeepsOnlyWhatWasSetAside()
+    {
+        var db = new PanelDb(_dir);
+        db.Ensure("things", "CREATE TABLE things (id TEXT PRIMARY KEY)");
+        string folder = Path.Combine(_dir, "things");
+        Directory.CreateDirectory(Path.Combine(folder, "chat"));
+        File.WriteAllText(Path.Combine(folder, "players.json"), "[");
+        File.WriteAllText(Path.Combine(folder, "players.json.tmp"), "half a save");
+        File.WriteAllText(Path.Combine(folder, "chat", "2026-12-20.jsonl"), "{}");
+        int runs = 0;
+        void Import(Microsoft.Data.Sqlite.SqliteConnection c, Microsoft.Data.Sqlite.SqliteTransaction t)
+        {
+            runs++;
+            JsonFile.Load<List<string>>(Path.Combine(folder, "players.json"), new(), Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
+            PanelDb.Execute(c, t, "INSERT INTO things (id) VALUES ('chat')");
+        }
+
+        Assert.True(db.Import("things", "things", Import));
+        string kept = Assert.Single(Directory.GetFileSystemEntries(folder));
+        Assert.Contains(JsonFile.Aside, kept);
+        Assert.False(db.Import("things", "things", Import));
+        Assert.Equal(1, runs);
     }
 
     [Fact]

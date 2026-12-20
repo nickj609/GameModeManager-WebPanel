@@ -9,15 +9,14 @@ namespace GmmPanel.Data;
 // How a store uses it:
 //  - Ensure(store, steps) when it starts: creates its tables, or brings them up to date. Steps only ever get added at the end;
 //    one that ran is never changed. Each store keeps its version in the schema table under its own name.
-//  - Import(store, file, ...) right after: a store's old JSON file, when there is one, replaces its rows and then moves to
-//    data/imported/ (kept, never read again). The store's name is its old file's ("tickets" for tickets.json).
+//  - Import(store, file, ...) right after: a store's old JSON file, when there is one, replaces its rows and is then deleted.
+//    The store's name is its old file's ("tickets" for tickets.json).
 //  - Write(...) for each change: the rows that changed, in one transaction, never the whole store.
 //  - Read(...) for queries. Connections come from a pool: open one per call, don't keep one.
 // WAL lets pages read while an agent's status is written; busy_timeout makes a second writer wait rather than fail.
 public sealed class PanelDb
 {
     public const string FileName = "panel.db";
-    public const string ImportedFolder = "imported";
 
     private readonly string _connection;
     private readonly object _setup = new();
@@ -80,25 +79,27 @@ public sealed class PanelDb
     }
 
     // A store's JSON file (or folder) in the data folder: the old format, from before panel.db or from an old backup restored.
-    // It replaces the store's records: import deletes the store's rows and writes the file's, in one transaction, and the file
-    // then moves to data/imported/ (kept, never read again). Nothing to do when it isn't there; true when it went in.
-    // A file import couldn't read is already set aside by JsonFile (<name>.corrupt-<time>.json, listed under Status): the store
-    // starts empty, and the file, fixed and put back, goes in on the next start.
+    // It replaces the store's records: import deletes the store's rows and writes the file's, in one transaction, and once that
+    // is saved the file is deleted. Nothing to do when it isn't there; true when it went in.
+    // A file import couldn't read is set aside by JsonFile as it reads (<name>.corrupt-<time>.json, listed under Status) and
+    // stays: when nothing else came in, the store keeps the rows it had, and the file, fixed and renamed back, goes in on the
+    // next start.
     public bool Import(string store, string file, Action<SqliteConnection, SqliteTransaction> import)
     {
         string path = System.IO.Path.Combine(DataDirectory, file);
-        if (!File.Exists(path) && !Directory.Exists(path))
+        if (!HasRecords(path))
             return false;
         using (SqliteConnection connection = Open())
         {
             using SqliteTransaction transaction = connection.BeginTransaction();
             import(connection, transaction);
+            if (!HasRecords(path))
+                return false;   // All of it set aside as unreadable: rolled back
             Execute(connection, transaction, "INSERT INTO schema (store, version, imported) VALUES (@store, 0, @at) ON CONFLICT (store) DO UPDATE SET imported = @at",
                 ("@store", store), ("@at", DateTimeOffset.UtcNow.ToString("O")));
             transaction.Commit();
         }
-        if (File.Exists(path) || Directory.Exists(path))
-            MoveAside(path);
+        Remove(path);
         return true;
     }
 
@@ -155,18 +156,29 @@ public sealed class PanelDb
     // Lets go of the file (pooled connections keep it open): before a restore replaces it, and in tests before their folder goes
     public static void Release() => SqliteConnection.ClearAllPools();
 
-    // data/imported/<name>, or <name>-2 ... when that's taken
-    private void MoveAside(string path)
+    // An old file still to import, or a folder with one in it. Not a file JsonFile set aside as unreadable, nor the .tmp of a
+    // save the old panel didn't finish (the file it was replacing is the good one)
+    private static bool HasRecords(string path) =>
+        File.Exists(path) || Directory.Exists(path) && Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories).Any(Imports);
+
+    private static bool Imports(string file) =>
+        !System.IO.Path.GetFileName(file).Contains(JsonFile.Aside, StringComparison.Ordinal) && !file.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase);
+
+    // The old file once its records are in, with the .tmp an unfinished save left beside it. A folder goes with everything in it
+    // but the files set aside as unreadable, which stay where Status finds them
+    private static void Remove(string path)
     {
-        string folder = System.IO.Path.Combine(DataDirectory, ImportedFolder);
-        Directory.CreateDirectory(folder);
-        string name = System.IO.Path.GetFileName(path.TrimEnd('/', '\\'));
-        string target = System.IO.Path.Combine(folder, name);
-        for (int n = 2; File.Exists(target) || Directory.Exists(target); n++)
-            target = System.IO.Path.Combine(folder, $"{System.IO.Path.GetFileNameWithoutExtension(name)}-{n}{System.IO.Path.GetExtension(name)}");
-        if (Directory.Exists(path))
-            Directory.Move(path, target);
-        else
-            File.Move(path, target);
+        if (File.Exists(path))
+            File.Delete(path);
+        if (File.Exists(path + ".tmp"))
+            File.Delete(path + ".tmp");
+        if (!Directory.Exists(path))
+            return;
+        foreach (string file in Directory.GetFiles(path, "*", SearchOption.AllDirectories))
+            if (Imports(file) || file.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase))
+                File.Delete(file);
+        foreach (string folder in Directory.GetDirectories(path, "*", SearchOption.AllDirectories).OrderByDescending(f => f.Length).Append(path))
+            if (!Directory.EnumerateFileSystemEntries(folder).Any())
+                Directory.Delete(folder);
     }
 }
