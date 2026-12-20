@@ -624,6 +624,22 @@
         <tr><th>@T("Data folder")</th><td>@T(open ? "Others can read it" : "Private")</td>
             <td>@if (open) { <span class="ind bad">@Code(T("Run {0} on it"), "chmod 700")</span> } else { <span class="ind ok">@T("OK")</span> }</td></tr>
     }
+    @* A data file that couldn't be read was set aside and its store started empty (JsonFile): listed until it's fixed or deleted *@
+    @foreach (var (file, kept) in PanelHealth.Unreadable())
+    {
+        <tr><th>@file</th><td>@Code(T("Kept as {0}"), kept)</td><td><span class="ind bad">@T("Unreadable, started empty")</span></td></tr>
+    }
+    @if (PanelHealth.RestorePending)
+    {
+        <tr><th>@T("Restore")</th><td>@T("Waiting for a restart")</td><td><span class="ind warn">@T("Restart the panel")</span></td></tr>
+    }
+    else if (PanelHealth.LastRestore is { } restore)
+    {
+        <tr><th>@T("Restore")</th>
+            @if (restore.Problem == null) { <td>@Format.Ago(restore.At)</td><td><span class="ind ok">@T("Restored")</span></td> }
+            else { <td>@restore.Problem</td><td><span class="ind bad">@T("Failed, nothing changed")</span></td> }
+        </tr>
+    }
     <tr><th>@T("Panel admins")</th><td>@PanelData.Current.Admins.Count</td><td>@if (PanelData.Current.Admins.Count > 3) { <span class="ind warn">@T("Keep panel admins few")</span> }</td></tr>
 </tbody></table></div>
 <div class="group-title">@T("Servers")</div>
@@ -682,6 +698,11 @@ else
 @* Backup: settings and records as one zip, and back (for a new machine, or the Pi) *@
 </section>
 <section class="pane" data-pane="backup"><div class="pane-head"><span class="crumb">@T("Data")</span><h2>@T("Backup")</h2></div>
+@if (Model.RestorePending)
+{
+    @* A restore goes in when the panel starts (Backup.ApplyPending); until then it can be called off *@
+    <form method="post" asp-page-handler="CancelRestore" class="banner warn" data-no-guard><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T("Restart the panel to finish the restore.")</span><button type="submit" class="small">@T("Cancel restore")</button></form>
+}
 <p class="note">@T("Settings and records in one zip. Sign-in keys aren't included, and the Discord webhook only if you tick it.")</p>
 <form method="get" action="/site" class="audit-export" data-no-guard>
     <input type="hidden" name="handler" value="Backup">

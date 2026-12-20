@@ -4,8 +4,9 @@ using System.Text.Json;
 namespace GmmPanel.Data;
 
 // Site settings → Status: how the panel itself is doing, for panel admins. Its version against the newest release on GitHub
-// (asked at most every 6 hours, nothing about the panel is sent), whether it runs as it should behind the tunnel, and
-// whether its data folder is open to other users on the machine.
+// (asked at most every 6 hours, nothing about the panel is sent), whether it runs as it should behind the tunnel, whether
+// its data folder is open to other users on the machine, a backup restore waiting for a restart (or how the last one went),
+// and data files that couldn't be read and were set aside.
 public sealed class PanelStatus
 {
     private const string Releases = "https://api.github.com/repos/nickj609/GameModeManager-WebPanel/releases/latest";
@@ -14,11 +15,12 @@ public sealed class PanelStatus
     private readonly HttpClient _http;
     private readonly PanelStore _store;
     private readonly IWebHostEnvironment _environment;
+    private readonly Backup _backup;
     // Kept across instances: a typed HttpClient's service is made new for each page
     private static readonly object _gate = new();
     private static (string? Version, string? Url, DateTimeOffset At)? _latest;
 
-    public PanelStatus(HttpClient http, PanelStore store, IWebHostEnvironment environment)
+    public PanelStatus(HttpClient http, PanelStore store, IWebHostEnvironment environment, Backup backup)
     {
         _http = http;
         _http.Timeout = TimeSpan.FromSeconds(8);
@@ -26,7 +28,19 @@ public sealed class PanelStatus
         _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         _store = store;
         _environment = environment;
+        _backup = backup;
     }
+
+    // A restore waiting for a restart, and what this start did with one (null: none came)
+    public bool RestorePending => _backup.Pending;
+    public Backup.Outcome? LastRestore => Backup.LastRestore;
+
+    // Data files that couldn't be read, so their store started empty (JsonFile), with the name each was kept as. Listed until
+    // the owner fixes or deletes them
+    public List<(string File, string Kept)> Unreadable() =>
+        JsonFile.Unreadable(_store.DataDirectory)
+            .Concat(JsonFile.Unreadable(Path.Combine(_store.DataDirectory, "history")).Select(f => ("history/" + f.File, "history/" + f.Kept)))
+            .ToList();
 
     // As the release built it (-p:Version); a build from source says 0.1.0
     public static string Version { get; } = typeof(PanelStatus).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "0.0.0";

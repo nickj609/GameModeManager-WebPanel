@@ -3,6 +3,7 @@ using GmmPanel.Auth;
 using GmmPanel.Commands;
 using GmmPanel.Data;
 using Microsoft.AspNetCore.Mvc;
+using static GmmPanel.Data.Lang;
 
 namespace GmmPanel.Pages;
 
@@ -62,26 +63,37 @@ public partial class SiteModel
         return File(read, "application/zip", $"gmmpanel-backup-{DateTime.Now:yyyy-MM-dd}.zip");
     }
 
+    // Restore: the zip is checked now and goes in when the panel next starts (Backup.ApplyPending), as the panel holds its
+    // records in memory and would save them back over files restored while it runs. Until then it can be cancelled
+    public bool RestorePending => _backup.Pending;
+
     public async Task<IActionResult> OnPostRestoreAsync(IFormFile? file)
     {
         if (file == null || file.Length == 0)
-            return Done("Choose a backup zip first.", failed: true);
-        string temp = Path.GetTempFileName();
+            return Done(T("Choose a backup zip first."), failed: true);
+        string? problem;
+        int files;
         try
         {
-            await using (FileStream write = System.IO.File.Create(temp))
-                await file.CopyToAsync(write);
-            await using FileStream read = System.IO.File.OpenRead(temp);
-            string? problem = _backup.Restore(read, out int restored);
-            if (problem != null)
-                return Done(problem, failed: true);
-            _audit.Write(Admin.Audit, $"backup restored ({restored} files)", null, true, "");
-            return Done($"Restored {restored} files. Restart the panel to finish. The old data is in data\before-restore-*.zip.");
+            await using Stream upload = file.OpenReadStream();
+            (problem, files) = await _backup.StageAsync(upload);
         }
-        finally
+        catch (IOException error)
         {
-            System.IO.File.Delete(temp);
+            return Done(F("The backup couldn't be saved: {0}", error.Message), failed: true);
         }
+        if (problem != null)
+            return Done(problem, failed: true);
+        _audit.Write(Admin.Audit, $"backup restore waiting for a restart ({files} files)", null, true, "");
+        return Done(T("Restart the panel to finish the restore."));
+    }
+
+    public IActionResult OnPostCancelRestore()
+    {
+        if (!_backup.Cancel())
+            return Done(T("No restore is waiting."), failed: true);
+        _audit.Write(Admin.Audit, "backup restore cancelled", null, true, "");
+        return Done(T("Restore cancelled."));
     }
 
     // Retention: how many days each record is kept (0 = all of it); "clean" also runs the cleanup now
