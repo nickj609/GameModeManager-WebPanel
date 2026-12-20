@@ -9,9 +9,10 @@ namespace GmmPanel;
 //   gmmpanel token new <server>       (adds the server, or replaces its token; the old one stops working)
 //   gmmpanel server remove <server>
 //   gmmpanel server list
+//   gmmpanel health                   (asks the running panel's /healthz: Docker's health check, as the image has no curl)
 public static class Cli
 {
-    public static bool Handles(string command) => command is "admin" or "token" or "server" or "help" or "--help";
+    public static bool Handles(string command) => command is "admin" or "token" or "server" or "health" or "help" or "--help";
 
     public static string DataDirectory(IConfiguration configuration)
     {
@@ -26,6 +27,9 @@ public static class Cli
             .AddJsonFile("appsettings.json", optional: true)
             .AddEnvironmentVariables()
             .Build();
+        // Before the data folder is opened: Docker runs this every minute beside the panel itself
+        if (args[0] == "health")
+            return Health(configuration);
         var store = new PanelStore(DataDirectory(configuration));
 
         try
@@ -124,6 +128,45 @@ public static class Cli
         return 0;
     }
 
+    // 0 when the panel answers on /healthz, 1 when it doesn't (Docker then shows it as unhealthy)
+    internal static int Health(IConfiguration configuration)
+    {
+        try
+        {
+            (Uri address, string? host) = HealthAddress(configuration);
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+            using var request = new HttpRequestMessage(HttpMethod.Get, address);
+            if (host != null)
+                request.Headers.Host = host;
+            using HttpResponseMessage response = http.Send(request);
+            if (response.IsSuccessStatusCode)
+            {
+                Console.WriteLine("ok");
+                return 0;
+            }
+            return Fail($"{address} answered {(int)response.StatusCode} {response.ReasonPhrase}.");
+        }
+        catch (Exception error)
+        {
+            return Fail($"The panel didn't answer: {error.Message}");
+        }
+    }
+
+    // The panel's first http address in Urls, as this machine reaches it, and the host name to send: with AllowedHosts set,
+    // the panel turns away any other (requests through the tunnel carry its own name)
+    internal static (Uri Address, string? Host) HealthAddress(IConfiguration configuration)
+    {
+        string[] urls = Split(configuration["Urls"]);
+        BindingAddress bound = BindingAddress.Parse(urls.FirstOrDefault(u => u.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) ?? urls.FirstOrDefault() ?? "http://127.0.0.1:5080");
+        string ip = bound.Host is "*" or "+" or "0.0.0.0" ? "127.0.0.1" : bound.Host == "[::]" ? "[::1]" : bound.Host;
+        string[] allowed = Split(configuration["AllowedHosts"]);
+        string? host = allowed.Length == 0 || allowed.Contains("*") ? null
+            : allowed[0].StartsWith("*.", StringComparison.Ordinal) ? "health" + allowed[0][1..] : allowed[0];
+        return (new Uri($"{bound.Scheme}://{ip}:{bound.Port}/healthz"), host);
+
+        static string[] Split(string? list) => (list ?? "").Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+    }
+
     private static int Help()
     {
         Console.WriteLine("""
@@ -134,6 +177,7 @@ public static class Cli
             gmmpanel token new <server>      make a server's token (shown once)
             gmmpanel server remove <server>
             gmmpanel server list
+            gmmpanel health                  ask the running panel whether it's up (Docker's health check)
             """);
         return 0;
     }
