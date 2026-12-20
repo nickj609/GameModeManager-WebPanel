@@ -190,7 +190,7 @@ Download a backup under **Site settings → Backup**, set up the panel on the ne
 <summary>Status says a file couldn't be read. What do I do?</summary>
 <br>
 
-The panel kept it as `data/<name>.corrupt-<time>.json` and started that list empty. To get it back, stop the panel, fix the file (or take it from a backup zip, such as `data/before-restore-*.zip`), name it back, and start the panel; anything added since it was set aside is lost. If nothing in it is needed, delete the copy. If `panel.json` can't be read, the panel doesn't start and its log says which line to fix.
+It's an old file (from before `panel.db`, or an old backup restored) that the panel couldn't import, kept as `data/<name>.corrupt-<time>.json` (the history's in `data/history/`). To get it back, stop the panel, fix the file (or take it from an old backup zip), name it back, and start the panel: its records replace that list's in `panel.db`, so anything added since is lost. If nothing in it is needed, delete the copy. If `panel.json` can't be read, the panel doesn't start and its log says which line to fix.
 
 </details>
 

@@ -1547,11 +1547,14 @@
   "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "共用 IP 需要 GameModeManager 2.6.0 或更高版本，以及开启 CheckMultiAccountsByIp 的 CS2-SimpleAdmin。",
   "Your achievements": "你的成就",
   "Kills on our servers, with K/D and HS%.": "在我们服务器上的击杀，含 K/D 和爆头率。",
-  "Featured": "推荐",
+  "Featured": "推荐",
   "Unauthorized": "无权访问",
   "Your account doesn't have access to this page. Ask an admin if you need it.": "你的账户无权访问此页面。如有需要，请联系管理员。",
   "Your picks load when you join the server.": "加入服务器后，你的选择就会加载。",
   "Your picks load when you join a server.": "加入任一服务器后，你的选择就会加载。",
   "Join the server to buy, equip or sell.": "加入服务器即可购买、装备或出售。",
-  "Join a server to buy, equip or sell.": "加入任一服务器即可购买、装备或出售。"
+  "Join a server to buy, equip or sell.": "加入任一服务器即可购买、装备或出售。",
+  "The backup's panel.db can't be read.": "无法读取备份中的 panel.db。",
+  "The backup is from a newer panel. Update this panel first.": "此备份来自更新版本的面板。请先更新此面板。",
+  "Database": "数据库"
 }
