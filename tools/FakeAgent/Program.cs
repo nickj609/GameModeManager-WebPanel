@@ -1,7 +1,7 @@
 // A stand-in for GameModeManager's agent, for trying the panel without a game server. It connects like the real agent,
 // sends docs/samples/status.json, and answers commands by changing that status.
 //
-//   dotnet run --project tools/FakeAgent -- ws://127.0.0.1:5080/agent <token> [server name]
+//   dotnet run --project tools/FakeAgent -- ws://127.0.0.1:5085/agent <token> [server name]   (5085: the dev panel's port)
 //
 // Optional: GMMPANEL_ACCESS_ID and GMMPANEL_ACCESS_SECRET are sent as Cloudflare Access headers, to test through the tunnel.
 

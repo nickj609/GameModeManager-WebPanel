@@ -1,17 +1,26 @@
 #!/usr/bin/env bash
 # A busy-looking dev panel, to see how it looks with several servers: adds demo servers to the dev data folder (once),
-# then keeps a FakeAgent connected as each, every one with its own mode, map and hostname. Run it in the background next to
-# the dev panel (gmm-panel-dev). Dev data only: src/GmmPanel/bin/Debug/net10.0/data.
+# then keeps a FakeAgent connected as each, every one with its own mode, map and hostname. Run it next to the dev panel
+# (dotnet run --project src/GmmPanel, on port 5085); Ctrl+C stops them all. Dev data only: src/GmmPanel/bin/Debug/net10.0/data.
+# Any bash: Linux, macOS, or Git Bash on Windows.
 #
 #   tools/demo.sh
 #   OFFLINE=Retakes tools/demo.sh      (that one stays offline; several: "Retakes Surf")
 #   EMPTY=1 tools/demo.sh              (every server up with nobody on)
+#   PANEL_URL=ws://127.0.0.1:5080/agent tools/demo.sh   (a dev panel on another port)
 set -u
 cd "$(dirname "$0")/.."
 PANEL_URL="${PANEL_URL:-ws://127.0.0.1:5085/agent}"
-DATA=src/GmmPanel/bin/Debug/net10.0/data
-CLI=src/GmmPanel/bin/Debug/net10.0/gmmpanel.exe
+BIN=src/GmmPanel/bin/Debug/net10.0
+DATA="$BIN/data"
+AGENT=tools/FakeAgent/bin/Debug/net10.0/FakeAgent.dll
+[ -f "$BIN/gmmpanel.dll" ] || { echo "No dev build of the panel in $BIN: start it first (dotnet run --project src/GmmPanel)."; exit 1; }
 dotnet build tools/FakeAgent/FakeAgent.csproj -c Debug -v q >/dev/null || exit 1
+mkdir -p "$DATA"
+
+# Ctrl+C, or the end of this script, stops every stand-in server
+trap 'exit 130' INT TERM
+trap 'kill $(jobs -p) 2>/dev/null' EXIT
 
 # name | mode | map | hostname | max players
 SERVERS=(
@@ -29,11 +38,15 @@ for entry in "${SERVERS[@]}"; do
   host="$host1|$host2"
   file="$DATA/dev-token-$name.txt"
   if [ ! -s "$file" ]; then
-    (cd "$(dirname "$CLI")" && ./gmmpanel.exe token new "$name") | grep -E '^[A-Za-z0-9_-]{40,}$' | tail -1 > "$file"
+    dotnet "$BIN/gmmpanel.dll" token new "$name" | tr -d '\r' | grep -E '^[A-Za-z0-9_-]{40,}$' | tail -1 > "$file"
   fi
   (
+    # Stopped by the trap above: its agent goes too
+    trap 'kill ${agent:-} 2>/dev/null; exit' TERM
     while true; do
-      dotnet run --project tools/FakeAgent --no-build -- "$PANEL_URL" "$(tr -d '\r\n' < "$file")" "$name" "$mode" "$map" "$host" "$max" >/dev/null 2>&1
+      dotnet "$AGENT" "$PANEL_URL" "$(tr -d '\r\n' < "$file")" "$name" "$mode" "$map" "$host" "$max" >/dev/null 2>&1 &
+      agent=$!
+      wait $agent
       sleep 3
     done
   ) &
