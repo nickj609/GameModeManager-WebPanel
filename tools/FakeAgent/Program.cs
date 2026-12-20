@@ -956,7 +956,7 @@ object? Attached(string? value, List<(int Id, string Name)> all, string file) =>
         bool free = id == "stking" && steamId.EndsWith("000"), has = box.Items.ContainsKey(id);   // The owner gets King free, as with a flag
         rows.Add(new()
         {
-            ["id"] = id, ["name"] = title, ["category"] = category, ["type"] = type, ["price"] = price.ToString(), ["team"] = team, ["lasts"] = lasts > 0 ? lasts.ToString() : "", ["viponly"] = vip ? "yes" : "", ["value"] = value,
+            ["id"] = id, ["name"] = title, ["category"] = category, ["type"] = type, ["price"] = price.ToString(), ["team"] = team, ["lasts"] = lasts > 0 ? lasts.ToString() : "", ["viponly"] = vip ? "yes" : "", ["value"] = value, ["image"] = Store.Image(id),
             ["owned"] = free ? "free" : has ? "yes" : "", ["on"] = box.On.Contains(id) ? "yes" : "", ["sell"] = has ? ((int)(price * 0.6)).ToString() : "",
             ["until"] = has && lasts > 0 ? box.Items[id].AddSeconds(lasts).ToUnixTimeSeconds().ToString() : ""
         });
@@ -1148,15 +1148,37 @@ static class Store
 
     public static readonly (string Id, string Name, string Category, string Type, int Price, string Team, long Lasts, bool VipOnly, string Value)[] Items =
     {
-        // cs2-store's own example items (cs2-store-example.json) of the types the page sells, as GameModeManager reads them: the same
-        // ids, names, categories, prices and values (but "colored player" for "coloredskin"). Nothing else, so the page shows only what the plugin offers
+        // Every kind of cs2-store item the page sells, as GameModeManager reads them: cs2-store's own example items (cs2-store-example.json,
+        // with its ids and names, but "colored player" for "coloredskin") and more of each in other colours and at random, as a server's own
+        // file would have. Agents show WeaponPaints' picture of their model
         ("colorsmoke", "Random Smoke Color", "Smoke", "smoke", 1000, "", 0, false, "random"), ("redsmoke", "Red Smoke", "Smoke", "smoke", 1000, "", 0, false, "255 0 0"),
-        ("energycircltrail", "Energycirc Trail", "Trail", "trail", 1000, "", 0, false, ""), ("trailrandomcolor", "Random color trail", "Trail", "trail", 1000, "", 0, false, "random"),
-        ("trailgreencolor", "Green color trail", "Trail", "trail", 1000, "", 0, false, "0 255 0"), ("molotovfire01", "Molotov effect", "Trail", "grenadetrail", 1000, "", 0, false, ""),
-        ("energycirctracer", "Energycirc Tracer", "Tracer", "tracer", 1000, "", 0, false, ""),
-        ("coloredskin_random", "Random colored player", "Colored player", "coloredskin", 1000, "", 0, false, "random"), ("coloredskin_green", "Green colored player", "Colored player", "coloredskin", 1000, "", 0, false, "0 255 0"),
-        ("mychicken", "Chicken", "Pet", "equipment", 1000, "", 0, false, ""), ("mywings", "Wings hostage", "Wings", "wings", 1000, "", 0, false, ""),
-        ("chatcolorred", "Red", "Tags", "chatcolor", 1000, "", 0, false, "{Red}"), ("ncred", "Red", "Tags", "namecolor", 1000, "", 0, false, "{Red}"),
-        ("stking", "King", "Tags", "scoretag", 1000, "", 0, false, "King"), ("ctqueen", "Queen", "Tags", "chattag", 1000, "", 0, false, "{red}Queen")
+        ("smokegold", "Gold Smoke", "Smoke", "smoke", 1200, "", 0, false, "255 200 0"), ("smokeblue", "Blue Smoke", "Smoke", "smoke", 1000, "", 0, false, "40 120 255"),
+        ("smokepurple", "Purple Smoke", "Smoke", "smoke", 1000, "", 0, false, "160 60 255"),
+        ("energycircltrail", "Energycirc Trail", "Trail", "trail", 2500, "", 0, true, ""), ("trailrandomcolor", "Random color trail", "Trail", "trail", 1500, "", 0, false, "random"),
+        ("trailgreencolor", "Green color trail", "Trail", "trail", 1000, "", 0, false, "0 255 0"), ("trailgold", "Gold color trail", "Trail", "trail", 1000, "", 0, false, "255 200 0"),
+        ("trailblue", "Blue color trail", "Trail", "trail", 1000, "", 0, false, "40 120 255"), ("trailpurple", "Purple color trail", "Trail", "trail", 1000, "", 2592000, false, "160 60 255"),
+        ("molotovfire01", "Molotov effect", "Trail", "grenadetrail", 1500, "", 0, false, ""), ("nadegold", "Gold grenade trail", "Trail", "grenadetrail", 800, "", 0, false, "255 200 0"),
+        ("naderandom", "Random grenade trail", "Trail", "grenadetrail", 1000, "", 0, false, "random"),
+        ("energycirctracer", "Energycirc Tracer", "Tracer", "tracer", 2000, "", 0, false, ""), ("tracerred", "Red tracer", "Tracer", "tracer", 1000, "", 0, false, "255 60 60"),
+        ("tracerblue", "Blue tracer", "Tracer", "tracer", 1000, "", 0, false, "40 120 255"), ("tracerrandom", "Random tracer", "Tracer", "tracer", 1500, "", 0, false, "random"),
+        ("coloredskin_random", "Random colored player", "Colored player", "coloredskin", 1500, "", 0, false, "random"), ("coloredskin_green", "Green colored player", "Colored player", "coloredskin", 1000, "", 0, false, "0 255 0"),
+        ("coloredskin_gold", "Gold colored player", "Colored player", "coloredskin", 1000, "", 0, false, "255 200 0"), ("coloredskin_blue", "Blue colored player", "Colored player", "coloredskin", 1000, "", 0, false, "40 120 255"),
+        ("frogman", "Fernandez Frogman", "Agents", "playerskin", 3000, "CT", 0, false, ""), ("agentava", "Special Agent Ava", "Agents", "playerskin", 3000, "CT", 0, true, ""),
+        ("numberk", "Number K", "Agents", "playerskin", 3000, "T", 0, false, ""), ("muhlik", "The Elite Mr. Muhlik", "Agents", "playerskin", 3000, "T", 0, false, ""),
+        ("mychicken", "Chicken", "Pet", "equipment", 2000, "", 0, false, ""), ("mywings", "Wings hostage", "Wings", "wings", 2000, "", 0, false, ""),
+        ("chatcolorred", "Red", "Tags", "chatcolor", 600, "", 0, false, "{Red}"), ("chatcolorgold", "Gold", "Tags", "chatcolor", 600, "", 0, false, "{Gold}"),
+        ("chatcolorblue", "Light blue", "Tags", "chatcolor", 600, "", 0, false, "{LightBlue}"),
+        ("ncred", "Red", "Tags", "namecolor", 600, "", 0, false, "{Red}"), ("ncpurple", "Purple", "Tags", "namecolor", 600, "", 0, false, "{Purple}"), ("nclime", "Lime", "Tags", "namecolor", 600, "", 0, false, "{Lime}"),
+        ("stking", "King", "Tags", "scoretag", 500, "", 0, false, "King"), ("stpro", "Pro", "Tags", "scoretag", 500, "", 0, false, "PRO"),
+        ("ctqueen", "Queen", "Tags", "chattag", 400, "", 0, false, "{red}Queen"), ("ctregular", "Regular", "Tags", "chattag", 400, "", 0, false, "{Gold}[Regular] "),
+        ("ctvip", "VIP", "Tags", "chattag", 0, "", 0, true, "{Gold}[{Red}VIP{Gold}] ")
     };
+
+    // WeaponPaints' pictures of the agents' models, as GameModeManager sends them
+    public static string Image(string id) => id switch
+    {
+        "frogman" => Picture(4771), "agentava" => Picture(5308), "numberk" => Picture(4732), "muhlik" => Picture(5108), _ => ""
+    };
+
+    private static string Picture(int agent) => $"https://raw.githubusercontent.com/Nereziel/cs2-WeaponPaints/main/website/img/skins/agent-{agent}.png";
 }

@@ -87,15 +87,25 @@ else if (Model.Loaded)
                 bool has = item.Owned.Length > 0;
                 bool locked = !has && item.VipOnly && Model.Vip == false && !Model.Staff;
                 string[] about = new[] { T(StoreModel.TypeName(item.Type)), item.Team, item.Until is { } until ? F("Ends {0}", Format.In(until)) : !has && item.Lasts > 0 ? StoreModel.Lasts(item.Lasts) : "" };
+                @* A compact card: the type's icon in the item's colour (or an agent's picture), its name and what it is, how a tag
+                   or colour looks in the chat, then its price and what can be done with it *@
                 <li class="good @(item.On ? "on" : null)">
-                    <div class="good-stage">
-                        <partial name="_StorePreview" model="@((item, Model.Admin.Name, $"g{n++}"))" />
-                        @if (item.On) { <span class="good-flag on">@T("Equipped")</span> }
-                        @if (item.VipOnly && !Model.Staff) { <span class="good-flag vip">@T("VIP")</span> }
+                    <div class="good-head">
+                        <partial name="_StoreIcon" model="@((item, $"g{n++}"))" />
+                        <div class="good-name">
+                            <b>@item.Name</b>
+                            <small class="meta">@foreach (string fact in about.Where(x => x.Length > 0)) { <span>@fact</span> }</small>
+                        </div>
+                        @if (item.On || (item.VipOnly && !Model.Staff))
+                        {
+                            <span class="good-flags">
+                                @if (item.On) { <span class="good-flag on">@T("Equipped")</span> }
+                                @if (item.VipOnly && !Model.Staff) { <span class="good-flag vip">@T("VIP")</span> }
+                            </span>
+                        }
                     </div>
-                    <div class="good-info">
-                        <b>@item.Name</b>
-                        <small class="meta">@foreach (string fact in about.Where(x => x.Length > 0)) { <span>@fact</span> }</small>
+                    @if (item.Type is "chatcolor" or "namecolor" or "chattag" or "scoretag") { <partial name="_StoreChat" model="@((item, Model.Admin.Name))" /> }
+                    <div class="good-foot">
                         <span class="good-price">
                             @if (has) { <span class="own-tag @(item.Owned == "free" ? "included" : null)" title="@(item.Owned == "free" ? T("Your role includes it") : null)">@(item.Owned == "free" ? T("Included") : T("Owned"))</span> }
                             else if (item.Price > 0) { <svg class="ic coin" role="img" aria-label="@T("credits")"><use href="#i-coin"/></svg><strong>@Amount(item.Price)</strong> }
@@ -107,20 +117,20 @@ else if (Model.Loaded)
                             <input type="hidden" name="show" value="@Model.Category">
                             @if (has && Model.Here)
                             {
-                                <button type="submit" name="act" value="@(item.On ? "unequip" : "equip")" class="@(item.On ? null : "primary")">@(item.On ? T("Unequip") : T("Equip"))</button>
                                 @if (item.Sell is { } back)
                                 {
-                                    <button type="submit" name="act" value="sell" data-confirm="" data-receipt="@Receipt(T("Sale price"), back)" data-confirm-title="@F("Sell {0}?", item.Name)" data-confirm-yes="@T("Sell")" data-confirm-danger="true">@T("Sell")</button>
+                                    <button type="submit" name="act" value="sell" class="small" data-confirm="" data-receipt="@Receipt(T("Sale price"), back)" data-confirm-title="@F("Sell {0}?", item.Name)" data-confirm-yes="@T("Sell")" data-confirm-danger="true">@T("Sell")</button>
                                 }
+                                <button type="submit" name="act" value="@(item.On ? "unequip" : "equip")" class="small @(item.On ? null : "primary")">@(item.On ? T("Unequip") : T("Equip"))</button>
                             }
                             else if (locked)
                             {
-                                @if (Model.VipPage) { <a class="button" href="/vip">@T("Get VIP")</a> }
+                                @if (Model.VipPage) { <a class="button small" href="/vip">@T("Get VIP")</a> }
                                 else { <span class="muted">@T("VIPs only")</span> }
                             }
                             else if (!has && Model.Here)
                             {
-                                <button type="submit" name="act" value="buy" class="primary" disabled="@(item.Price > Model.Credits)" title="@(item.Price > Model.Credits ? T("You don't have enough credits.") : null)" data-confirm="" data-receipt="@Receipt(T("Price"), -item.Price)" data-confirm-title="@F("Buy {0}?", item.Name)" data-confirm-yes="@T("Buy")">@T("Buy")</button>
+                                <button type="submit" name="act" value="buy" class="small primary" disabled="@(item.Price > Model.Credits)" title="@(item.Price > Model.Credits ? T("You don't have enough credits.") : null)" data-confirm="" data-receipt="@Receipt(T("Price"), -item.Price)" data-confirm-title="@F("Buy {0}?", item.Name)" data-confirm-yes="@T("Buy")">@T("Buy")</button>
                             }
                         </form>
                     </div>

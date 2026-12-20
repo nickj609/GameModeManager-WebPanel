@@ -14,7 +14,7 @@ public static class SecurityHeaders
     // shows nothing that isn't on the public dashboard.
     private static readonly string WidgetPolicy = Policy.Replace("frame-ancestors 'none'", "frame-ancestors *");
 
-    // A public profile and its loadouts show the pictures only
+    // A public profile and its loadouts show the pictures only, as the Store does its agents'
     private static readonly string ProfilePolicy = Policy.Replace("img-src 'self'", $"img-src 'self' {Agents.Skins.Pictures}");
 
     // The Skins page shows WeaponPaints' own pictures, and 3D models (skins3d.js), each from its GitHub repository. The models
@@ -28,7 +28,7 @@ public static class SecurityHeaders
         IHeaderDictionary headers = context.Response.Headers;
         bool widget = context.Request.Path.StartsWithSegments("/widget");
         headers.ContentSecurityPolicy = widget ? WidgetPolicy : context.Request.Path.StartsWithSegments("/skins") ? SkinsPolicy
-            : context.Request.Path.StartsWithSegments("/u") ? ProfilePolicy : Policy;
+            : context.Request.Path.StartsWithSegments("/u") || context.Request.Path.StartsWithSegments("/store") ? ProfilePolicy : Policy;
         headers.XContentTypeOptions = "nosniff";
         if (!widget)
             headers.XFrameOptions = "DENY";

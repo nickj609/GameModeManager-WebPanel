@@ -21,8 +21,8 @@ public partial class StoreModel : PanelPage
         _registry = registry;
     }
 
-    // Owned: "" no, "yes" bought, "free" by an admin flag
-    public sealed record Item(string Id, string Name, string Category, string Type, int Price, string Team, long Lasts, bool VipOnly, string Value, string Owned, bool On, int? Sell, DateTimeOffset? Until);
+    // Owned: "" no, "yes" bought, "free" by an admin flag. Image: an agent's picture, from WeaponPaints' list (Skins.Picture)
+    public sealed record Item(string Id, string Name, string Category, string Type, int Price, string Team, long Lasts, bool VipOnly, string Value, string Owned, bool On, int? Sell, DateTimeOffset? Until, string Image = "");
 
     public List<string> Servers { get; private set; } = new();
     public string Server { get; private set; } = "";
@@ -55,7 +55,7 @@ public partial class StoreModel : PanelPage
     public static string TypeName(string type) => type switch
     {
         "trail" => "Trail", "grenadetrail" => "Grenade trail", "tracer" => "Bullet tracer", "smoke" => "Smoke color", "coloredskin" => "Player color", "equipment" => "Accessory",
-        "wings" => "Wings", "chatcolor" => "Chat color", "namecolor" => "Name color", "scoretag" => "Scoreboard tag", "chattag" => "Chat tag", _ => ""
+        "wings" => "Wings", "playerskin" => "Agent", "chatcolor" => "Chat color", "namecolor" => "Name color", "scoretag" => "Scoreboard tag", "chattag" => "Chat tag", _ => ""
     };
 
     // A tag as the game draws it, in its colours: "{Red}[{Gold}Queen{Red}] " is a red "[", a gold "Queen" and a red "] ".
@@ -84,12 +84,12 @@ public partial class StoreModel : PanelPage
     [GeneratedRegex(@"\{(\w+)\}")]
     private static partial Regex ColourCode();
 
-    // An accessory that's cs2-store's chicken (its example's only one), by its name or category: drawn as the chicken, any other
-    // model as a box, as cs2-store sends only the model's file
+    // An accessory that's cs2-store's chicken (its example's only one), by its name or category: a bird icon, any other
+    // model a box, as cs2-store sends only the model's file
     public static bool Chicken(Item item) => Words(item.Name).Concat(Words(item.Category)).Any(word => word is "chicken" or "chickens" or "hen" or "rooster");
 
-    // What a particle trail or tracer with no colour of its own looks like, by its name or category: "energy" (cs2-store's energy
-    // circle, a bundle of white strands) or "fire" (a molotov's flames). A word that starts with one counts, as cs2-store calls it
+    // What a particle trail or tracer with no colour of its own is, by its name or category, for its icon's colour: "energy" (cs2-store's energy
+    // circle, bright white) or "fire" (a molotov's flames, red to yellow). A word that starts with one counts, as cs2-store calls it
     // "Energycirc". "" is any other particle
     public static string Effect(Item item) => Kind(EffectWords, Words(item.Name)) ?? Kind(EffectWords, Words(item.Category)) ?? "";
 
@@ -162,7 +162,7 @@ public partial class StoreModel : PanelPage
         {
             string Text(string key) => r.GetValueOrDefault(key) ?? "";
             return new Item(Text("id"), Text("name"), Text("category"), Text("type"), (int)(Number(r, "price") ?? 0), Text("team"), Number(r, "lasts") ?? 0, Text("viponly") == "yes", Text("value"),
-                Text("owned"), Text("on") == "yes", (int?)Number(r, "sell"), Number(r, "until") is { } until ? DateTimeOffset.FromUnixTimeSeconds(until) : null);
+                Text("owned"), Text("on") == "yes", (int?)Number(r, "sell"), Number(r, "until") is { } until ? DateTimeOffset.FromUnixTimeSeconds(until) : null, Skins.Picture(Text("image")));
         }).ToList();
         Category = show == Own || Categories.Contains(show ?? "") ? show : null;
         return Page();

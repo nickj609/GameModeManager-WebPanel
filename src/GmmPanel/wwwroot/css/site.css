@@ -2821,43 +2821,39 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 .tab-pick + .shelf { margin-top: 24px; }
 .shelf a { color: var(--title); text-decoration: none; }
 .shelf a:hover { color: var(--accent-text); }
-.goods { display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
-.good { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--tier-card); transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s; }
-.good:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 8px 24px rgb(0 0 0 / calc(0.4 * var(--shadow))); }
-.good.on { border-color: var(--accent); }
-/* The preview, straight on the card. On light, a thin shadow keeps a pale colour visible */
-.good-stage { position: relative; display: grid; grid-template: 100% / 100%; place-items: center; height: 160px; overflow: hidden; color: var(--title); background: var(--tier-card); }
-:root[data-theme="light"] .good-art:not(.plain) { filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.2)); }   /* Pale colours keep an edge */
-/* Flat icons: an item's colour, or the text's for one without (a model, a particle). Edges are the card's colour */
-.good-art { box-sizing: border-box; width: 100%; height: 100%; padding: 16px 0; overflow: visible; }
-.good-art.plain { color: var(--soft); }
-.good-art.energy { color: var(--title); }   /* Energy strands are bright, as in the game */
-.good-art .edge { stroke: var(--tier-card); }
-.good-art.angel { color: var(--tier-card); }   /* The wings' seams: a colour, as a turned-over copy takes no class rules */
-:root[data-theme="light"] .good-art.angel { color: rgb(var(--ink) / 0.45); }   /* White on a pale card needs a dark seam */
+/* Compact cards: the type's icon on a tile in the item's colour, name and type beside it, then the price and actions */
+.goods { display: grid; grid-template-columns: repeat(auto-fill, minmax(256px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.good { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--tier-card); transition: border-color 0.15s; }
+.good:hover { border-color: rgb(var(--ink) / 0.22); }
+.good.on, .good.on:hover { border-color: var(--accent); }
+.good-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.good-icon { flex: none; width: 48px; height: 48px; color: var(--soft); }
+.good-icon.bright { color: var(--title); }   /* White in the game: wings, the chicken, energy */
+:root[data-theme="light"] .good-icon.bright { color: var(--soft); }
+.good-pic { flex: none; width: 48px; height: 48px; overflow: hidden; border-radius: 12px; background: rgb(var(--ink) / 0.06); }
+.good-pic img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transform: scale(1.5); transform-origin: 50% 0; }   /* The agent's head and shoulders */
+.good-name { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.good-name b { color: var(--title); font-size: 16px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.good-name small { color: var(--muted); font-size: 13px; }
+.good-flags { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; align-self: flex-start; }
+.good-flag { padding: 0 8px; border-radius: 4px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 700; line-height: 20px; white-space: nowrap; }
+.good-flag.vip { background: #e4ae39; color: #1b1404; }
 /* Chat in the game's dark box; a scoreboard tag on its row, after the player's picture */
-.good-chat { box-sizing: border-box; width: calc(100% - 32px); padding: 8px 12px; border-radius: 6px; background: rgb(0 0 0 / 0.3); }
+.good-chat { box-sizing: border-box; width: 100%; padding: 8px 12px; border-radius: 8px; background: rgb(0 0 0 / 0.3); }
 :root[data-theme="light"] .good-chat { background: rgb(var(--ink) / 0.06); }
 .good-chat svg { display: block; width: 100%; height: 20px; }
 .good-chat text { font: 600 15px var(--font); white-space: pre; }
 .good-face { fill: rgb(var(--ink) / 0.25); }
 .good-who { fill: #8ab4e8; }
 :root[data-theme="light"] .good-who { fill: #2f62a3; }
-.good-word { padding: 0 16px; color: rgb(var(--ink) / 0.2); font-family: var(--font-title); font-size: 32px; font-weight: 700; line-height: 1; text-align: center; text-transform: uppercase; overflow-wrap: anywhere; }
-.good-flag { position: absolute; top: 8px; left: 8px; padding: 0 8px; border-radius: 4px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 700; line-height: 20px; }
-.good-flag.vip { right: 8px; left: auto; background: #e4ae39; color: #1b1404; }
-.good-info { display: flex; flex: 1; flex-direction: column; padding: 16px; border-top: 1px solid var(--line); }
-.good-info b { color: var(--title); font-size: 17px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.good-info small { margin-bottom: 12px; color: var(--muted); font-size: 13px; }
-.good-price { margin-top: auto; color: var(--soft); font-size: 14px; line-height: 24px; }
-.good-price strong { color: var(--title); font-family: var(--font-title); font-size: 22px; font-weight: 700; }
-.good form { display: flex; gap: 8px; margin: 12px 0 0; }
+.good-foot { display: flex; align-items: center; gap: 8px; min-height: 32px; margin-top: auto; }
+.good-price { flex: 1; color: var(--soft); font-size: 14px; line-height: 24px; white-space: nowrap; }
+.good-price strong { color: var(--title); font-family: var(--font-title); font-size: 18px; font-weight: 700; }
+.good form { display: flex; gap: 8px; margin: 0; }
 .good form:not(:has(button, a, span)) { display: none; }
-.good form > :is(button, a) { flex: 1; justify-content: center; }
-@media (prefers-reduced-motion: reduce) { .good { transition: none; } .good:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .good { transition: none; } }
 @media (max-width: 640px) {
-	.goods { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-	.good-stage { height: 144px; }
+	.goods { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 }
 
 /* ---------- Public profile: rank at a glance, where they play, what you can do, missions as a history ---------- */

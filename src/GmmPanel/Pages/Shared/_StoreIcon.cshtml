@@ -1,0 +1,43 @@
+@model (StoreModel.Item Item, string Id)
+@* An item's icon: its type's icon on a soft tile, both in the item's colour. A random colour is a rainbow, fire is red to yellow,
+   and an item with no colour of its own is in the text colour (white things, as wings, a chicken or energy, brighter). An agent
+   shows its picture when the server sent one. Colours are SVG attributes, as the site's rules allow no inline style *@
+@{
+    var item = Model.Item;
+    string id = Model.Id;
+    string? colour = item.Type == "chattag" ? StoreModel.Segments(item.Value).Select(s => s.Colour).FirstOrDefault(c => c != null) : StoreModel.Colour(item);
+    bool random = item.Value == "random";
+    string effect = item.Type is "trail" or "grenadetrail" or "tracer" && colour == null && !random ? StoreModel.Effect(item) : "";
+    bool chicken = item.Type == "equipment" && StoreModel.Chicken(item);
+    string icon = effect == "fire" ? "fire" : item.Type switch
+    {
+        "trail" => "trail", "grenadetrail" => "grenade", "tracer" => "tracer", "smoke" => "smoke", "coloredskin" => "person", "playerskin" => "agent",
+        "equipment" => chicken ? "bird" : "box", "wings" => "feather", "chatcolor" => "chat", "namecolor" => "text", "chattag" => "tag", "scoretag" => "ranking", _ => "store"
+    };
+    string paint = random ? $"url(#{id}-any)" : effect == "fire" ? $"url(#{id}-fire)" : colour ?? "currentColor";
+    bool bright = colour == null && !random && (effect == "energy" || chicken || item.Type == "wings");
+}
+@if (item.Type == "playerskin" && item.Image.Length > 0)
+{
+    <span class="good-pic"><img src="@item.Image" alt="" loading="lazy"></span>
+}
+else
+{
+    <svg class="good-icon @(bright ? "bright" : null)" viewBox="0 0 48 48" aria-hidden="true">
+        @if (random || effect == "fire")
+        {
+            <defs>
+                @if (random)
+                {
+                    <linearGradient id="@(id)-any" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff4d4d"/><stop offset="0.25" stop-color="#ffb02e"/><stop offset="0.5" stop-color="#4ed964"/><stop offset="0.75" stop-color="#3d9bff"/><stop offset="1" stop-color="#b55cff"/></linearGradient>
+                }
+                else
+                {
+                    <linearGradient id="@(id)-fire" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#d9381e"/><stop offset="0.55" stop-color="#ff8a1f"/><stop offset="1" stop-color="#ffd04a"/></linearGradient>
+                }
+            </defs>
+        }
+        <rect width="48" height="48" rx="12" fill="@paint" fill-opacity="@(colour == null && !random && effect != "fire" ? "0.08" : "0.16")"/>
+        <use href="#i-@icon" x="12" y="12" width="24" height="24" fill="@paint"/>
+    </svg>
+}

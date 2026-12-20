@@ -1,0 +1,24 @@
+@model (StoreModel.Item Item, string Player)
+@* A chat or name colour or a tag, as players see it in the game. The chat line as cs2-tags writes it: the tag as the item has it
+   (its own brackets and space, nothing added), the name in its colour (the team's by default), ": " and the words. A scoreboard
+   tag is a clan tag: plain text in brackets before the name on the scoreboard's row. A long line is squeezed to fit rather than cut *@
+@{
+    var item = Model.Item;
+    string? colour = StoreModel.Colour(item);
+    bool board = item.Type == "scoretag";
+    var tag = item.Type is "chattag" or "scoretag" ? StoreModel.Segments(item.Value) : new();
+    if (board)
+        tag = tag.Count > 0 ? new() { ("[" + string.Concat(tag.Select(t => t.Text)).Trim() + "] ", null) } : tag;
+    string words = board ? "" : "gg wp";
+    int room = board ? 196 : 220;
+    bool squeeze = (tag.Sum(t => t.Text.Length) + Model.Player.Length + (board ? 0 : 2 + words.Length)) * 8.4 > room;
+}
+<span class="good-chat" aria-hidden="true">
+    <svg viewBox="0 0 220 20" preserveAspectRatio="xMinYMid meet">
+        @if (board)
+        {
+            <rect class="good-face" x="0" y="1" width="18" height="18" rx="4"/>
+        }
+        <text x="@(board ? 24 : 0)" y="15" fill="currentColor" textLength="@(squeeze ? room : (int?)null)" lengthAdjust="@(squeeze ? "spacingAndGlyphs" : null)">@foreach (var (text, fill) in tag) {<tspan fill="@(fill ?? "currentColor")">@text</tspan>}<tspan class="@(board || (item.Type == "namecolor" && colour != null) ? null : "good-who")" fill="@(item.Type == "namecolor" ? colour : null)">@Model.Player</tspan>@if (!board) {<tspan>: </tspan><tspan fill="@(item.Type == "chatcolor" ? colour ?? "currentColor" : "currentColor")">@words</tspan>}</text>
+    </svg>
+</span>
