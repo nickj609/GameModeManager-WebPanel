@@ -9,6 +9,42 @@
     <p>@SitePages.About("missions", T("Finish missions on our servers to earn rank points."))</p>
 </div>
 
+@* While K4's achievements module is on: a tab for the missions and one for the achievements; on phones a list to pick
+   from, as on Stats *@
+@if (Model.HasAchievements)
+{
+    <nav class="page-tabs pick-tabs" aria-label="@T("Missions")">
+        <a class="tab @(Model.ShowsAchievements ? null : "on")" href="/missions" aria-current="@(Model.ShowsAchievements ? null : "page")">@T("Missions")</a>
+        <a class="tab @(Model.ShowsAchievements ? "on" : null)" href="/missions?show=achievements" aria-current="@(Model.ShowsAchievements ? "page" : null)">@T("Achievements")</a>
+    </nav>
+    <form method="get" action="/missions" class="tab-pick">
+        <select name="show" aria-label="@T("Missions")" autocomplete="off" data-autosubmit>
+            <option value="" selected="@(!Model.ShowsAchievements)">@T("Missions")</option>
+            <option value="achievements" selected="@Model.ShowsAchievements">@T("Achievements")</option>
+        </select>
+    </form>
+}
+
+@* K4-System's achievements: each unlocks once, for good. The viewer's own with their progress once they've played, else
+   everyone's with how many players have each *@
+@if (Model.ShowsAchievements)
+{
+    bool own = Model.Achievements.Any(a => a.Progress != null || a.Done);
+    <section class="missions-part">
+        <h2>@(own ? T("Your achievements") : T("All achievements"))<small>@(own ? F("{0} of {1}", Model.Achievements.Count(a => a.Done), Model.Achievements.Count) : F("{0} achievements", Model.Achievements.Count))</small></h2>
+        <p class="note">@T("Each one unlocks once, for good, and gives its points once.")</p>
+        @if (Model.Achievements.Count == 0)
+        {
+            <p class="empty">@T("Nothing here yet.")</p>
+        }
+        else
+        {
+            <partial name="_Achievements" model="@((Model.Achievements, own))" />
+        }
+    </section>
+    return;
+}
+
 @* The banner: what a day and a week of missions pay at most, and when the next ones come *@
 <section class="mission-hero">
     <div class="hero-copy">
@@ -18,9 +54,10 @@
             <p class="hero-more meta"><span>@F("+{0} more each week", Model.Best("weekly").ToString("N0"))</span>@if (Model.BestDayCredits > 0) { <span>@F("+{0} credits a day", Model.BestDayCredits.ToString("N0"))</span> }</p>
         }
         <p>@T("Each player gets their own: an easy, a medium and a hard one each day, and a bigger one each week. Progress updates at the end of each round.")</p>
+        @* Where the points go, and who finished the most (both on Stats) *@
         @if (Model.Ready)
         {
-            <p><a href="/stats?show=ranks">@T("Mission points count toward your rank.")</a></p>
+            <p class="hero-links"><a href="/stats?show=ranks">@T("Mission points count toward your rank.")</a>@if (Model.HasBoard) { <a href="/stats?show=missions">@T("Most missions")</a> }</p>
         }
         @if (Model.Viewer == null)
         {
@@ -53,9 +90,10 @@
     return;
 }
 
+@* The account menu's missions bar opens here (#yours) *@
 @if (Model.Viewer != null)
 {
-    <section class="missions-part">
+    <section class="missions-part" id="yours">
         <h2>@T("Your missions")</h2>
         @if (Model.MyMissions == null)
         {
@@ -87,34 +125,5 @@
             <h3>@Level(group.Key)</h3>
             <partial name="_MissionCards" model="group.ToList()" />
         }
-    </section>
-}
-
-@* K4-System's achievements: each unlocks once, for good. With the viewer's progress when they're signed in and have played *@
-@if (Model.Achievements.Count > 0)
-{
-    bool own = Model.Achievements.Any(a => a.Progress != null || a.Done);
-    <section class="missions-part" id="achievements">
-        <h2>@T("Achievements")<small>@(own ? F("{0} of {1}", Model.Achievements.Count(a => a.Done), Model.Achievements.Count) : F("{0} achievements", Model.Achievements.Count))</small></h2>
-        <p class="note">@T("Each one unlocks once, for good, and gives its points once.")</p>
-        <partial name="_Achievements" model="@((Model.Achievements, own))" />
-    </section>
-}
-
-@* Who finished the most: the whole board, searched and paged *@
-@if (Model.Offered(Model.Current))
-{
-    <section class="missions-part">
-        <h2>@T("Most missions")<small>@T("Last 2 weeks")</small></h2>
-        <div class="public-tools">
-            <form class="mod-tools" hx-get="@Model.Path?handler=List" hx-target="#public-list" hx-swap="innerHTML" hx-trigger="input delay:450ms, submit">
-                <input type="hidden" name="show" value="@Model.Current.Id">
-                <span class="mod-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
-                    <input type="search" name="q" value="@Model.Search" maxlength="64" placeholder="@T("Name or SteamID64")" aria-label="@T("Search")"></span>
-            </form>
-        </div>
-        <div id="public-list">
-            <partial name="_PublicTable" model="Model" />
-        </div>
     </section>
 }

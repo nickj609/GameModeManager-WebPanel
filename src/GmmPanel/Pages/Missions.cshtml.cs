@@ -1,29 +1,29 @@
 using GmmPanel.Agents;
-using GmmPanel.Protocol;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace GmmPanel.Pages;
 
-// K4-System's missions, for everyone: what a day and a week of them pays, the signed-in player's own, every mission it can
-// hand out, and who finished the most (the board, searched and paged like Stats'). Under Ranks & missions (Site settings,
-// Features). Nothing written.
-public class MissionsModel : PublicListModel
+// K4-System's missions, for everyone, in two tabs: Missions (what a day and a week of them pays, the signed-in player's own
+// and every mission it can hand out) and Achievements (each one, with the viewer's progress when signed in). Who finished
+// the most is a board on Stats. Under Ranks & missions (Site settings, Features). Nothing written.
+[EnableRateLimiting("public")]
+public class MissionsModel : PanelPage
 {
     private readonly Ranks _ranks;
-    private readonly Data.UserPrefs _prefs;
 
-    public MissionsModel(PublicData data, Ranks ranks, Data.UserPrefs prefs) : base(data)
+    public MissionsModel(Ranks ranks)
     {
         _ranks = ranks;
-        _prefs = prefs;
     }
 
-    public override (string Id, string Source, string List, string Label)[] Lists { get; } = { ("missions", Ranks.Source, "top", "Most missions") };
-    public override string Path => "/missions";
-    public override string PageId => "missions";
-    public override string Heading => "Missions";
-    public override string Note => "Missions completed in the last 2 weeks.";
-    public override bool Offered((string Id, string Source, string List, string Label) list) => _ranks.HasTop;
+    // The tab: "achievements", else Missions
+    [BindProperty(SupportsGet = true)]
+    public string? Show { get; set; }
+
+    public bool HasAchievements => _ranks.HasAchievements;            // K4's achievements module is on: the page has tabs
+    public bool ShowsAchievements => HasAchievements && Show == "achievements";
+    public bool HasBoard => _ranks.HasTop;                            // Stats has the Missions board
 
     public List<Ranks.Mission> Pool { get; private set; } = new();
     public Ranks.Standing? MyRank { get; private set; }
@@ -46,25 +46,27 @@ public class MissionsModel : PublicListModel
     public bool Reaches(int points) => MyRank is { Next: not null, ToGo: { } toGo }
         && int.TryParse(toGo, System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture, out int needed) && points >= needed;
 
-    protected override IActionResult? Instead() => _ranks.On ? null : NotFound();
-
-    protected override async Task<CommandResult?> OwnListAsync(string search, int page) => _ranks.HasTop
-        ? WithoutHidden(await _ranks.BoardAsync("top", search, page), _prefs)
-        : new CommandResult(false, "");
-
-    // Their own row on the board, unless they hide their profile
-    protected override async Task<Dictionary<string, string?>?> MineAsync(string steamId) =>
-        _prefs.IsHidden(steamId) ? null : RowOf((await _ranks.BoardAsync("top", steamId, 1)).Data, steamId);
-
-    protected override async Task LoadPageAsync()
+    public async Task<IActionResult> OnGetAsync()
     {
+        if (!_ranks.On)
+            return NotFound();
+        // A link to the board that was here (paged or searched): it's on Stats now
+        if (Request.Query.ContainsKey("p") || Request.Query.ContainsKey("q"))
+            return LocalRedirect("/stats?show=missions"
+                + (int.TryParse(Request.Query["p"], out int page) && page > 1 ? $"&p={page}" : "")
+                + (Request.Query["q"].ToString() is { Length: > 0 } search ? "&q=" + Uri.EscapeDataString(search) : ""));
+        if (ShowsAchievements)
+        {
+            // Theirs when they have any (everyone's count isn't in it), else everyone's
+            if (Viewer != null && await _ranks.AchievementsAsync(Viewer.SteamId) is { Count: > 0 } mine)
+                Achievements = mine;
+            else
+                Achievements = await _ranks.AllAchievementsAsync();
+            return Page();
+        }
         Pool = await _ranks.PoolAsync();
         if (Viewer != null && (MyRank = await _ranks.OfAsync(Viewer.SteamId)) is { HasMissions: true })
             MyMissions = await _ranks.MissionsAsync(Viewer.SteamId);
-        // Theirs when they have any (everyone's count isn't in it), else everyone's
-        if (Viewer != null && await _ranks.AchievementsAsync(Viewer.SteamId) is { Count: > 0 } mine)
-            Achievements = mine;
-        else
-            Achievements = await _ranks.AllAchievementsAsync();
+        return Page();
     }
 }

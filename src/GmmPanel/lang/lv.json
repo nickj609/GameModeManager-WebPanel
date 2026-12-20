@@ -1429,5 +1429,6 @@
   "Owned": "Pieder",
   "Your role includes it": "Tava loma to ietver",
   "{0} VIP": "{0} VIP",
-  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Kopīgajām IP vajag GameModeManager 2.6.0 vai jaunāku un CS2-SimpleAdmin ar ieslēgtu CheckMultiAccountsByIp."
+  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Kopīgajām IP vajag GameModeManager 2.6.0 vai jaunāku un CS2-SimpleAdmin ar ieslēgtu CheckMultiAccountsByIp.",
+  "Your achievements": "Tavi sasniegumi"
 }

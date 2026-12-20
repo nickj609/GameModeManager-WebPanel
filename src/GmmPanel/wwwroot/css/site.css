@@ -1890,6 +1890,8 @@ img.face { border-radius: 50%; }
 :is(.rank-points, .mission, .profile-missions) progress::-moz-progress-bar { background: var(--accent); }
 /* Missions as cards (My profile, public profiles) */
 .missions-part { margin-top: 32px; }
+#yours { scroll-margin-top: calc(var(--top-height) + 16px); }   /* The account menu's missions bar opens here: clear of the fixed header */
+.tab-pick + :is(.mission-hero, .missions-part) { margin-top: 16px; }   /* Missions page: its tabs to either tab's first block, as the title to the banner */
 .missions-part h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 12px; font-family: var(--font-title); font-size: 26px; font-weight: 700; color: var(--title); }
 .missions-part h2 small { font-family: var(--font); font-size: 14px; font-weight: 500; color: var(--muted); }
 .missions { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 8px; }
@@ -1935,6 +1937,7 @@ img.face { border-radius: 50%; }
 .hero-copy p { margin: 8px 0 0; color: var(--soft); }
 .hero-copy .hero-more { margin-top: 4px; font-family: var(--font-title); font-size: 22px; font-weight: 600; color: var(--accent-text); }
 .hero-copy .button { margin-top: 16px; }
+.hero-copy .hero-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }   /* Ranks and Most missions, on Stats */
 .hero-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr); gap: 8px; }
 .hero-card { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 112px; padding: 12px; border-radius: 4px; background: var(--row-on); }
 .hero-card small { color: var(--muted); font-size: 13px; font-weight: 600; }

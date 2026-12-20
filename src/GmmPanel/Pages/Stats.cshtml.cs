@@ -5,9 +5,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace GmmPanel.Pages;
 
-// Leaderboards, for everyone: K4-System's ranks, the panel's own play time (all time, this week, newest players) and maps.
-// Lists about the same thing share a tab and are picked beside the search. Players who hide their public profile are left off
-// the boards. Bans and mutes have their own page (Bans), and the missions board is on Missions.
+// Leaderboards, for everyone: K4-System's ranks, kills and missions, the panel's own play time (all time, this week, newest
+// players) and maps. Lists about the same thing share a tab and are picked beside the search. Players who hide their public
+// profile are left off the boards. Bans and mutes have their own page (Bans).
 public class StatsModel : PublicListModel
 {
     private const int PageSize = 25;
@@ -20,7 +20,8 @@ public class StatsModel : PublicListModel
     {
         _ranks = ranks;
         Lists = (ranks.Ready ? new[] { ("ranks", Ranks.Source, "ranks", "Ranks") } : Array.Empty<(string, string, string, string)>())
-            .Concat(ranks.HasStats ? new[] { ("kills", Ranks.Source, "statboard", "Kills") } : Array.Empty<(string, string, string, string)>()).Concat(Boards).ToArray();
+            .Concat(ranks.HasStats ? new[] { ("kills", Ranks.Source, "statboard", "Kills") } : Array.Empty<(string, string, string, string)>())
+            .Concat(ranks.HasTop ? new[] { ("missions", Ranks.Source, "top", "Missions") } : Array.Empty<(string, string, string, string)>()).Concat(Boards).ToArray();
         _maps = maps;
         _history = history;
         _prefs = prefs;
@@ -46,11 +47,10 @@ public class StatsModel : PublicListModel
 
     public override bool Offered((string Id, string Source, string List, string Label) list) => list.Source == Ranks.Source || base.Offered(list);
 
-    // Old links: the bans and missions boards moved to their own pages. Nothing to show (no ranks, play time off): no page
+    // Old links: the bans boards moved to their own page. Nothing to show (no ranks, play time off): no page
     protected override IActionResult? Instead() => Show switch
     {
         "bans" or "mutes" => LocalRedirect($"/bans?show={Show}&q={Uri.EscapeDataString(Search ?? "")}"),
-        "missions" => LocalRedirect("/missions"),
         _ => Lists.Any(Offered) ? null : NotFound()
     };
 
@@ -70,6 +70,7 @@ public class StatsModel : PublicListModel
     // The line under the title, for the board shown
     public override string Note => Current.Id switch
     {
+        "missions" => "Missions completed in the last 2 weeks.",
         _ when ShowsRanks => "Points earned by playing on our servers.",
         "played" => "Hours played on all our servers, since the panel started counting.",
         "week" => "Hours played this week (from Monday).",

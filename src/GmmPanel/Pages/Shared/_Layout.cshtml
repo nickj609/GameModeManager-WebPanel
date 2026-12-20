@@ -122,11 +122,11 @@
                             <b>@me.Name</b>
                             <span class="role-tag @access.RoleClass">@T(access.RoleName)</span>
                         </div>
-                        @* Today's missions (LayoutModel) *@
+                        @* Today's missions (LayoutModel), opening the Missions page at the player's own *@
                         @if (Frame.Missions is { Count: > 0 } today)
                         {
                             int done = today.Count(m => m.Done);
-                            <a class="profile-missions" href="@SitePages.Href(Frame.Data, "missions")">
+                            <a class="profile-missions" href="@(SitePages.Href(Frame.Data, "missions"))#yours">
                                 <span>@T("Missions")</span>
                                 <progress value="@done" max="@today.Count" aria-label="@T("Missions")"></progress>
                                 <small>@done / @today.Count</small>
@@ -176,7 +176,7 @@
                 if (drawerToday is { Count: > 0 })
                 {
                     int drawerDone = drawerToday.Count(m => m.Done);
-                    <a class="profile-missions drawer-missions" href="@SitePages.Href(Frame.Data, "missions")">
+                    <a class="profile-missions drawer-missions" href="@(SitePages.Href(Frame.Data, "missions"))#yours">
                         <span>@T("Missions")</span>
                         <progress value="@drawerDone" max="@drawerToday.Count" aria-label="@T("Missions")"></progress>
                         <small>@drawerDone / @drawerToday.Count</small>
