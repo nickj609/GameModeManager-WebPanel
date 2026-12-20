@@ -4,6 +4,7 @@ using GmmPanel.Data;
 using GmmPanel.Protocol;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace GmmPanel.Pages;
 
@@ -19,9 +20,11 @@ public class IndexModel : PanelPage
     private readonly SteamProfile _steam;
     private readonly UserPrefs _prefs;
     private readonly Backgrounds _backgrounds;
+    private readonly IMemoryCache _cache;
 
-    public IndexModel(PanelStore store, AgentRegistry registry, History history, MapPictures maps, SteamProfile steam, UserPrefs prefs, Backgrounds backgrounds)
+    public IndexModel(PanelStore store, AgentRegistry registry, History history, MapPictures maps, SteamProfile steam, UserPrefs prefs, Backgrounds backgrounds, IMemoryCache cache)
     {
+        _cache = cache;
         _backgrounds = backgrounds;
         _prefs = prefs;
         _steam = steam;
@@ -120,15 +123,13 @@ public class IndexModel : PanelPage
         // Everyone's away: the server played most this week instead (its player samples added up), so the top isn't bare
         if (plain && playing.Count == 0)
         {
-            DateTimeOffset since = DateTimeOffset.UtcNow.AddDays(-7);
             var week = Servers.Where(v => v.Online && v.Status != null)
-                .Select(v => (View: v, Counts: _history.Counts(v.Name, since)))
-                .Select(s => (s.View, Total: s.Counts.Sum(c => (long)c.Players), Peak: s.Counts.Count > 0 ? s.Counts.Max(c => c.Players) : 0))
-                .Where(s => s.Total > 0)
-                .OrderByDescending(s => s.Total).ThenBy(s => ServerNames.Label(s.View.Name), StringComparer.OrdinalIgnoreCase)
+                .Select(v => (View: v, Week: WeekOf(v.Name)))
+                .Where(s => s.Week.Total > 0)
+                .OrderByDescending(s => s.Week.Total).ThenBy(s => ServerNames.Label(s.View.Name), StringComparer.OrdinalIgnoreCase)
                 .FirstOrDefault();
             if (week.View != null)
-                (Featured, FeaturedWeekPeak) = (week.View, week.Peak);
+                (Featured, FeaturedWeekPeak) = (week.View, week.Week.Peak);
         }
         foreach (ServerView view in Rows)
             if (Rights.TryGetValue(view.Name, out Access? access))
@@ -149,8 +150,18 @@ public class IndexModel : PanelPage
 
     private async Task CommunityAsync()
     {
-        NewFaces = _history.NewSince(DateTimeOffset.UtcNow.AddDays(-7), 8, _prefs.IsHidden);
-        Regulars = _history.TopThisWeek(3, _prefs.IsHidden);
+        // The week's newest and most played (the first 64 of each), read once a minute. Hidden profiles are left out here, so
+        // one hidden a moment ago is gone at once; when so many are hidden that the 64 run out, the history is asked instead
+        const int First = 64;
+        DateTimeOffset since = DateTimeOffset.UtcNow.AddDays(-7);
+        var fresh = Kept("home:new", () => _history.NewSince(since, First, _ => false));
+        NewFaces = (fresh.Count, fresh.Latest.Where(p => !_prefs.IsHidden(p.SteamId)).Take(8).ToList());
+        if (NewFaces.Latest.Count < 8 && fresh.Latest.Count < fresh.Count)
+            NewFaces = _history.NewSince(since, 8, _prefs.IsHidden);
+        var top = Kept("home:regulars", () => _history.TopThisWeek(First, _ => false));
+        Regulars = top.Where(r => !_prefs.IsHidden(r.Player.SteamId)).Take(3).ToList();
+        if (Regulars.Count < 3 && top.Count == First)
+            Regulars = _history.TopThisWeek(3, _prefs.IsHidden);
         // Their Steam pictures: the ones not known yet are asked for, and the page waits at most 1.5 s for them (the rest
         // show next time; Steam's answers are kept 6 hours)
         var missing = NewFaces.Latest.Select(p => p.SteamId).Concat(Regulars.Select(r => r.Player.SteamId))
@@ -178,16 +189,43 @@ public class IndexModel : PanelPage
             .Select(server => _registry.Get(server.Name))
             .ToList();
         if (Viewer != null)
-            foreach (ServerView view in Servers)
-                Rights[view.Name] = await AccessAsync(view.Name);
+            foreach (var (name, access) in await AccessForAll(Servers.Select(view => view.Name)))
+                Rights[name] = access;
     }
+
+    // What the home page reads from the history files, kept a minute: every visit and refresh meanwhile shares it
+    private T Kept<T>(string key, Func<T> read) => _cache.GetOrCreate(key, entry =>
+    {
+        entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(1);
+        return read();
+    })!;
+
+    // A server's last week of player counts, added up: all of it, its peak, its average in every 10 minutes (the graph),
+    // and its samples by hour of the day in the panel's own time (the busy hours)
+    private sealed record WeekCounts(long Total, int Peak, Dictionary<long, double> Slots, double[] ByHour, int[] Samples);
+    private const long Slot = 600;
+
+    private WeekCounts WeekOf(string server) => Kept($"home:week:{server.ToLowerInvariant()}", () =>
+    {
+        var counts = _history.Counts(server, DateTimeOffset.UtcNow.AddDays(-7));
+        var byHour = new double[24];
+        var samples = new int[24];
+        foreach (var (at, players, _) in counts)
+        {
+            int hour = at.ToLocalTime().Hour;
+            byHour[hour] += players;
+            samples[hour]++;
+        }
+        return new WeekCounts(counts.Sum(c => (long)c.Players), counts.Count > 0 ? counts.Max(c => c.Players) : 0,
+            counts.GroupBy(c => c.At.ToUnixTimeSeconds() / Slot).ToDictionary(slot => slot.Key, slot => slot.Average(c => c.Players)), byHour, samples);
+    });
 
     private async Task LinesAsync()
     {
         DateTimeOffset now = DateTimeOffset.UtcNow;
         var live = Servers.Where(s => s.Online && s.Status != null).ToList();
         Online = live.Sum(s => s.Status!.Players);
-        Week = _history.SeenSince(now.AddDays(-7));
+        Week = Kept("home:seen", () => _history.SeenSince(now.AddDays(-7)));
         if (live.Count > 1 && live.Max(s => s.Status!.Players) > 0)
             Busiest = live.OrderByDescending(s => s.Status!.Players).First().Name;
 
@@ -195,22 +233,22 @@ public class IndexModel : PanelPage
         var byHour = new double[24];
         var samples = new int[24];
         // For the graph: each server's average in every 10 minutes, added up (servers report at different moments)
-        const long Slot = 600;
         var together = new SortedDictionary<long, double>();
         foreach (ServerView server in Servers)
         {
-            var counts = _history.Counts(server.Name, now.AddDays(-7));
-            foreach (var slot in counts.GroupBy(c => c.At.ToUnixTimeSeconds() / Slot))
-                together[slot.Key] = together.GetValueOrDefault(slot.Key) + slot.Average(c => c.Players);
-            foreach (var (at, players, _) in counts)
+            WeekCounts week = WeekOf(server.Name);
+            foreach (var (slot, players) in week.Slots)
+                together[slot] = together.GetValueOrDefault(slot) + players;
+            for (int hour = 0; hour < 24; hour++)
             {
-                int hour = at.ToLocalTime().Hour;
-                byHour[hour] += players;
-                samples[hour]++;
+                byHour[hour] += week.ByHour[hour];
+                samples[hour] += week.Samples[hour];
             }
         }
         Everyone = together.Select(t => (DateTimeOffset.FromUnixTimeSeconds(t.Key * Slot + Slot / 2), (int)Math.Round(t.Value), 0)).ToList();
-        TopMaps = _history.TopMaps(Servers.Select(s => s.Name), now.AddDays(-7), 5).Where(m => m.Seconds >= 60).ToList();   // Not "0 min"
+        var names = Servers.Select(s => s.Name).ToList();
+        TopMaps = Kept("home:maps:" + string.Join('|', names).ToLowerInvariant(), () => _history.TopMaps(names, now.AddDays(-7), 5))
+            .Where(m => m.Seconds >= 60).ToList();   // Not "0 min"
         if (samples.Sum() >= 24 * 6)
         {
             double Avg(int h) => samples[h % 24] == 0 ? 0 : byHour[h % 24] / samples[h % 24];

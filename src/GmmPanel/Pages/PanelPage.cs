@@ -29,11 +29,17 @@ public abstract class PanelPage : PageModel
     // Whether one of the panel's own features is on (Site settings, Features)
     public bool FeatureOn(string id) => Features.On(HttpContext.RequestServices.GetRequiredService<PanelStore>().Current, id);
 
-    // What the viewer may do on a server: their admin flags there (asked once every 2 minutes, then cached)
+    // What the viewer may do on a server: their admin flags there (asked once every 2 minutes, then cached). Showing a page
+    // (GET) waits at most 2 s for a server that's slow to answer, with the last answer meanwhile; an action waits for it
     public Task<Access> AccessFor(string? server) => AccessAsync(server);
 
-    protected Task<Access> AccessAsync(string? server) =>
-        HttpContext.RequestServices.GetRequiredService<AccessService>().ForAsync(Viewer, server);
+    protected Task<Access> AccessAsync(string? server) => Rights.ForAsync(Viewer, server, Shows);
+
+    // The same on several servers, asked at once: one slow server holds up none of the others
+    public Task<Dictionary<string, Access>> AccessForAll(IEnumerable<string> servers) => Rights.ForAllAsync(Viewer, servers, Shows);
+
+    private AccessService Rights => HttpContext.RequestServices.GetRequiredService<AccessService>();
+    private bool Shows => HttpMethods.IsGet(Request.Method) || HttpMethods.IsHead(Request.Method);
 
     // The servers whose records (reports, chat, who's on, player history) the viewer may read: those where they have the
     // flag. Null means every server (panel admins). Someone who is staff on one server doesn't read another's.
@@ -42,9 +48,11 @@ public abstract class PanelPage : PageModel
         if (Viewer?.IsPanelAdmin == true)
             return null;
         var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (ServerEntry server in HttpContext.RequestServices.GetRequiredService<PanelStore>().Current.Servers)
-            if (Viewer != null && Viewer.CanUse(server.Name) && (await AccessAsync(server.Name)).Has(flag))
-                allowed.Add(server.Name);
+        if (Viewer != null)
+        {
+            var rights = await AccessForAll(HttpContext.RequestServices.GetRequiredService<PanelStore>().Current.Servers.Select(server => server.Name).Where(Viewer.CanUse));
+            allowed.UnionWith(rights.Where(right => right.Value.Has(flag)).Select(right => right.Key));
+        }
         return allowed.Contains;
     }
 }

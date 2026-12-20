@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Reflection;
 using System.Threading.RateLimiting;
 using GmmPanel;
@@ -10,6 +11,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.FileProviders;
 
 // gmmpanel admin ... / gmmpanel token ... / gmmpanel server ...: change panel.json and exit
@@ -63,6 +65,7 @@ builder.Services.AddSingleton<UserPrefs>();
 builder.Services.AddSingleton<Sessions>();
 builder.Services.AddSingleton<Loadouts>();
 builder.Services.AddSingleton<SiteTheme>();
+builder.Services.AddTransient<GmmPanel.Pages.LayoutModel>();   // The layout's: a new one for each page drawn
 builder.Services.AddHttpClient("discord", client => client.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddSingleton(services => new Discord(store, services.GetRequiredService<IHttpClientFactory>().CreateClient("discord"), services.GetRequiredService<ILogger<Discord>>(), services));
 PanelPermissions.Store = store;
@@ -212,6 +215,17 @@ builder.Services.AddRazorPages(options =>
 
 builder.Services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(180));
 
+// The panel's text files go out compressed (StaticAssets), also behind a proxy that doesn't compress (the docs' Caddy)
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.MimeTypes = StaticAssets.Compressed;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal);
+builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal);
+
 var app = builder.Build();
 
 // A backup restore waiting from Site settings goes in now, before any store reads the data folder (they load on first use)
@@ -252,11 +266,13 @@ string? sourceWwwroot = app.Environment.IsDevelopment()
     ? new[] { Path.Combine(Directory.GetCurrentDirectory(), "wwwroot"), Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "wwwroot")) }
         .FirstOrDefault(Directory.Exists)
     : null;
+// Only a file's address (site.css, theme.css, status.json) is compressed, never a page
+app.UseWhen(context => StaticAssets.IsFile(context.Request.Path), files => files.UseResponseCompression());
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = sourceWwwroot != null ? new PhysicalFileProvider(sourceWwwroot) : new ManifestEmbeddedFileProvider(Assembly.GetExecutingAssembly(), "wwwroot"),
     ContentTypeProvider = ContentTypes(),
-    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = sourceWwwroot != null ? "no-cache" : "public, max-age=3600"
+    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = StaticAssets.CacheControl(context.Context.Request.Query["v"], sourceWwwroot != null)
 });
 if (sourceWwwroot != null)
     app.Logger.LogInformation("Development: static files from {Folder}", sourceWwwroot);

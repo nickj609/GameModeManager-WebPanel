@@ -60,9 +60,11 @@ public class BellModel : PanelPage
     {
         Access best = Access.Visitor;
         int Rank(Access a) => a.RoleClass switch { "admin" => 4, "moderator" => 3, "vip" => 2, "player" => 1, _ => 0 };
-        foreach (ServerEntry server in store.Current.Servers.Where(s => page.Viewer!.CanUse(s.Name)))
+        var names = store.Current.Servers.Select(s => s.Name).Where(page.Viewer!.CanUse).ToList();
+        var rights = await page.AccessForAll(names);   // At once: a slow server holds up none of the others
+        foreach (string name in names)
         {
-            Access a = await page.AccessFor(server.Name);
+            Access a = rights[name];
             if (Rank(a) > Rank(best))
                 best = a;
         }
