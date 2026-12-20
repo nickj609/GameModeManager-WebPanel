@@ -604,8 +604,6 @@
   "Equip": "装备",
   "Equipped": "已装备",
   "Free": "免费",
-  "Free for you": "对你免费",
-  "Join a server to buy, equip or sell.": "加入服务器后才能购买、装备或出售。",
   "My items": "我的物品",
   "No connected server has a store right now.": "目前没有已连接的服务器提供商店。",
   "No connected server has bans right now.": "目前没有已连接的服务器提供封禁记录。",
@@ -620,7 +618,6 @@
   "VIPs only": "仅限 VIP",
   "You don't have enough credits.": "你的积分不足。",
   "Your store items:": "你的商店物品：",
-  "Yours": "已拥有",
   "credits": "积分",
   "cs2-store on the game servers keeps your credits and items with your SteamID. In the panel only you see them.": "游戏服务器上的 cs2-store 会用你的 SteamID 保存你的积分和物品。在面板中只有你能看到。",
   "{0} credits": "{0} 积分",
@@ -1295,5 +1292,11 @@
   "Built in": "内置",
   "Drawn by the panel in the theme's colours": "由面板按主题颜色绘制",
   "Most played this week": "本周最多人玩",
-  "Peak {0} players": "峰值 {0} 名玩家"
+  "Peak {0} players": "峰值 {0} 名玩家",
+  "Join {0} to buy, equip or sell.": "加入 {0} 即可购买、装备或出售。",
+  "What you equip stays on between visits.": "已装备的物品在下次进入时仍会保留。",
+  "Join": "加入",
+  "Included": "已包含",
+  "Owned": "已拥有",
+  "Your role includes it": "你的身份已包含此项"
 }

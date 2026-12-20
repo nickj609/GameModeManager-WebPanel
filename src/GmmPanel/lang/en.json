@@ -604,8 +604,6 @@
   "Equip": "Equip",
   "Equipped": "Equipped",
   "Free": "Free",
-  "Free for you": "Free for you",
-  "Join a server to buy, equip or sell.": "Join a server to buy, equip or sell.",
   "My items": "My items",
   "No connected server has a store right now.": "No connected server has a store right now.",
   "No connected server has bans right now.": "No connected server has bans right now.",
@@ -620,7 +618,6 @@
   "VIPs only": "VIPs only",
   "You don't have enough credits.": "You don't have enough credits.",
   "Your store items:": "Your store items:",
-  "Yours": "Yours",
   "credits": "credits",
   "cs2-store on the game servers keeps your credits and items with your SteamID. In the panel only you see them.": "cs2-store on the game servers keeps your credits and items with your SteamID. In the panel only you see them.",
   "{0} credits": "{0} credits",
@@ -1295,5 +1292,11 @@
   "Built in": "Built in",
   "Drawn by the panel in the theme's colours": "Drawn by the panel in the theme's colours",
   "Most played this week": "Most played this week",
-  "Peak {0} players": "Peak {0} players"
+  "Peak {0} players": "Peak {0} players",
+  "Join {0} to buy, equip or sell.": "Join {0} to buy, equip or sell.",
+  "What you equip stays on between visits.": "What you equip stays on between visits.",
+  "Join": "Join",
+  "Included": "Included",
+  "Owned": "Owned",
+  "Your role includes it": "Your role includes it"
 }

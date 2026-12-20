@@ -604,8 +604,6 @@
   "Equip": "Kuşan",
   "Equipped": "Kuşanıldı",
   "Free": "Ücretsiz",
-  "Free for you": "Sana ücretsiz",
-  "Join a server to buy, equip or sell.": "Satın almak, kuşanmak veya satmak için bir sunucuya katıl.",
   "My items": "Eşyalarım",
   "No connected server has a store right now.": "Şu anda bağlı hiçbir sunucuda mağaza yok.",
   "No connected server has bans right now.": "Şu anda bağlı hiçbir sunucuda yasaklama yok.",
@@ -620,7 +618,6 @@
   "VIPs only": "Yalnızca VIP'ler",
   "You don't have enough credits.": "Yeterli kredin yok.",
   "Your store items:": "Mağaza eşyaların:",
-  "Yours": "Senin",
   "credits": "kredi",
   "cs2-store on the game servers keeps your credits and items with your SteamID. In the panel only you see them.": "Oyun sunucularındaki cs2-store, kredilerini ve eşyalarını SteamID'nle saklar. Panelde bunları yalnızca sen görürsün.",
   "{0} credits": "{0} kredi",
@@ -1295,5 +1292,11 @@
   "Built in": "Yerleşik",
   "Drawn by the panel in the theme's colours": "Panel tarafından temanın renkleriyle çizilir",
   "Most played this week": "Bu hafta en çok oynanan",
-  "Peak {0} players": "En fazla {0} oyuncu"
+  "Peak {0} players": "En fazla {0} oyuncu",
+  "Join {0} to buy, equip or sell.": "Satın almak, kuşanmak veya satmak için {0} sunucusuna katıl.",
+  "What you equip stays on between visits.": "Kuşandıkların ziyaretler arasında kalır.",
+  "Join": "Katıl",
+  "Included": "Dahil",
+  "Owned": "Sahipsin",
+  "Your role includes it": "Rolün bunu içeriyor"
 }

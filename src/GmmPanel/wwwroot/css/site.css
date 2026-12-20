@@ -3826,3 +3826,13 @@ a.admin-name:hover { text-decoration: underline; }
 	.data.servers-status tbody td[data-label] { flex: 0 0 100%; }
 	.servers-status tbody td[data-label]::before { content: attr(data-label) ": "; }   /* Translated, from the page */
 }
+
+/* Store: "Join <server> to buy, equip or sell", in the accent rather than an error's red, with Join at the end */
+.banner.store-join { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--text); }
+.banner.store-join .ic { flex: none; color: var(--icon); }
+.banner.store-join > span { flex: 1 1 auto; min-width: 0; }
+.banner.store-join small { display: block; color: var(--muted); font-size: 13px; }
+.banner.store-join .button { flex: none; }
+/* A store card's "Owned", or "Included" when their role gives it free: a quiet tag, not plain grey text */
+.own-tag { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 4px; background: rgb(var(--ink) / 0.07); color: var(--text); font-size: 13px; font-weight: 600; }
+.own-tag.included { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-text); }

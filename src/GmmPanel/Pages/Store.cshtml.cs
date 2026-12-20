@@ -13,10 +13,12 @@ public partial class StoreModel : PanelPage
     public const string Own = "mine";
 
     private readonly Stores _stores;
+    private readonly AgentRegistry _registry;
 
-    public StoreModel(Stores stores)
+    public StoreModel(Stores stores, AgentRegistry registry)
     {
         _stores = stores;
+        _registry = registry;
     }
 
     // Owned: "" no, "yes" bought, "free" by an admin flag
@@ -28,6 +30,7 @@ public partial class StoreModel : PanelPage
     public string? Category { get; private set; }     // null: everything
     public long Credits { get; private set; }
     public bool Here { get; private set; }
+    public string? Address { get; private set; }      // The store's server, for the Join button when they aren't on it
     public bool? Vip { get; private set; }            // null: the server can't tell while they're away
     public bool Staff { get; private set; }           // On that server. They rank above VIP: nothing there offers it to them
     public bool Loaded { get; private set; }
@@ -108,6 +111,7 @@ public partial class StoreModel : PanelPage
         Dictionary<string, string?> me = data.Rows[0];
         Credits = Number(me, "credits") ?? 0;
         Here = me.GetValueOrDefault("here") == "yes";
+        Address = _registry.Find(Server) is { Online: true } view ? view.ConnectAddress : null;
         Staff = (await AccessAsync(Server)).IsStaff;
         Vip = me.GetValueOrDefault("vip") switch { "yes" => true, "no" => false, _ => null };
         string? missions = me.GetValueOrDefault("earn.missions") is { } paid && System.Text.RegularExpressions.Regex.IsMatch(paid, @"^\d{1,7}(-\d{1,7})?$") ? paid.Replace('-', '–') : null;

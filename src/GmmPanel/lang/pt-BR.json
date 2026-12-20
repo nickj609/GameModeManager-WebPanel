@@ -604,8 +604,6 @@
   "Equip": "Equipar",
   "Equipped": "Equipado",
   "Free": "Grátis",
-  "Free for you": "Grátis para você",
-  "Join a server to buy, equip or sell.": "Entre em um servidor para comprar, equipar ou vender.",
   "My items": "Meus itens",
   "No connected server has a store right now.": "Nenhum servidor conectado tem loja agora.",
   "No connected server has bans right now.": "Nenhum servidor conectado tem banimentos agora.",
@@ -620,7 +618,6 @@
   "VIPs only": "Só para VIPs",
   "You don't have enough credits.": "Você não tem créditos suficientes.",
   "Your store items:": "Seus itens da loja:",
-  "Yours": "Seu",
   "credits": "créditos",
   "cs2-store on the game servers keeps your credits and items with your SteamID. In the panel only you see them.": "O cs2-store nos servidores guarda seus créditos e itens com seu SteamID. No painel, só você os vê.",
   "{0} credits": "{0} créditos",
@@ -1295,5 +1292,11 @@
   "Built in": "Embutido",
   "Drawn by the panel in the theme's colours": "Desenhado pelo painel nas cores do tema",
   "Most played this week": "Mais jogado nesta semana",
-  "Peak {0} players": "Pico de {0} jogadores"
+  "Peak {0} players": "Pico de {0} jogadores",
+  "Join {0} to buy, equip or sell.": "Entre em {0} para comprar, equipar ou vender.",
+  "What you equip stays on between visits.": "O que você equipa continua entre as visitas.",
+  "Join": "Entrar",
+  "Included": "Incluído",
+  "Owned": "Seu",
+  "Your role includes it": "Seu cargo inclui isso"
 }
