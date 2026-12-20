@@ -489,7 +489,7 @@
 }
 @if (outdated > 0)
 {
-    <div class="banner warn"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@F(outdated == 1 ? "{0} server runs an older GameModeManager than this panel expects ({1}). See below." : "{0} servers run an older GameModeManager than this panel expects ({1}). See below.", outdated, AgentVersion.Expected)</span></div>
+    <div class="banner warn"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@N(outdated, "{0} server runs an older GameModeManager than this panel expects ({1}). See below.", "{0} servers run an older GameModeManager than this panel expects ({1}). See below.", AgentVersion.Expected)</span></div>
 }
 @foreach (ServerEntry server in Model.Data.Servers.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase))
 {

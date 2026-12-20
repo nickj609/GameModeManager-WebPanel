@@ -75,7 +75,7 @@
                                     <input type="hidden" name="list" value="@list.Id">
                                     @if (choice)
                                     {
-                                        <label>@T("Type")<select name="action">@foreach (DataAction option in same) { <option value="@option.Id">@option.Label</option> }</select></label>
+                                        <label>@T("Type")<select name="action">@foreach (DataAction option in same) { <option value="@option.Id">@T(option.Label)</option> }</select></label>
                                     }
                                     else
                                     {
@@ -93,7 +93,7 @@
                                                 <option value="60">@T("1 hour")</option><option value="1440">@T("1 day")</option><option value="10080">@T("1 week")</option>
                                                 <option value="43200">@T("30 days")</option><option value="0" selected="@(list.Id == "admins")">@T("Permanent")</option> }</select></label> break;
                                             case "reason": <label>@T("Reason")<input type="text" name="reason" maxlength="128" placeholder="@T("Optional")"></label> break;
-                                            case "group" when list.Groups.Count > 0: <label>@(list.Id == Vips.ListId ? "Tier" : "Group")<select name="group">@foreach (string group in list.Groups) { <option value="@group">@group</option> }</select></label> break;
+                                            case "group" when list.Groups.Count > 0: <label>@T(list.Id == Vips.ListId ? "Tier" : "Group")<select name="group">@foreach (string group in list.Groups) { <option value="@group">@group</option> }</select></label> break;
                                             case "group": <label>@T("Group")<input type="text" name="group" maxlength="32" required placeholder="#moderator"></label> break;
                                             case "amount": <label>@T("Amount")<input type="text" name="amount" inputmode="numeric" maxlength="7" required></label> break;
                                             case "name": <label>@T("Name")<input type="text" name="name" maxlength="64" required></label> break;
@@ -101,8 +101,8 @@
                                             case "immunity": <label>@T("Immunity")<input type="text" name="immunity" inputmode="numeric" maxlength="6" value="10" required></label> break;
                                         }
                                     }
-                                    @{ string verb = choice ? "Apply" : action.Label; bool risky = same.Any(a => a.Risky); }
-                                    <button type="submit" class="@(risky ? "danger" : "primary")" data-confirm="@(list.Id == Vips.ListId ? "They're a VIP on every server with VIPCore. Each server decides what the group gives." : $"{(choice ? string.Join(", ", same.Select(a => a.Label)) : action.Label)}: {f.Source.Name} runs it on {Label(server)}, and its database is shared by its servers.")" data-confirm-title="@verb?" data-confirm-yes="@verb" data-confirm-danger="@(risky ? "true" : "false")">@verb</button>
+                                    @{ string verb = T(choice ? "Apply" : action.Label); bool risky = same.Any(a => a.Risky); }
+                                    <button type="submit" class="@(risky ? "danger" : "primary")" data-confirm="@(list.Id == Vips.ListId ? T("They're a VIP on every server with VIPCore. Each server decides what the group gives.") : F("{0}: {1} runs it on {2}, and its database is shared by its servers.", choice ? string.Join(", ", same.Select(a => T(a.Label))) : verb, f.Source.Name, Label(server)))" data-confirm-title="@F("{0}?", verb)" data-confirm-yes="@verb" data-confirm-danger="@(risky ? "true" : "false")">@verb</button>
                                 </form>
                             }
                             <form class="mod-tools" hx-get="@listUrl" hx-target="#@target" hx-swap="innerHTML" hx-trigger="input delay:450ms, submit">

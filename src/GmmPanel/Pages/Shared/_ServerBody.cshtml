@@ -62,8 +62,8 @@
                     @if (s.VoteInProgress) { <span class="ind warn">@T("Vote running")</span> }
                     @* Open reports and appeals, only when there are any and only to staff who can read them *@
                     @{ var openLists = ModerateModel.ShownTo(a, ModerateModel.SourcesOf(view, vips: null)).Select(tab => tab.Id).ToHashSet(); int openReports = openLists.Contains("reports") ? TicketList.Open("report") : 0, openAppeals = openLists.Contains("appeals") ? TicketList.Open("appeal") : 0; }
-                    @if (openReports > 0) { <a class="fact-link" href="/moderate#reports"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>@F(openReports == 1 ? "{0} open report" : "{0} open reports", openReports)</a> }
-                    @if (openAppeals > 0) { <a class="fact-link" href="/moderate#appeals"><svg class="ic" aria-hidden="true"><use href="#i-appeal"/></svg>@F(openAppeals == 1 ? "{0} open appeal" : "{0} open appeals", openAppeals)</a> }
+                    @if (openReports > 0) { <a class="fact-link" href="/moderate#reports"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>@N(openReports, "{0} open report", "{0} open reports")</a> }
+                    @if (openAppeals > 0) { <a class="fact-link" href="/moderate#appeals"><svg class="ic" aria-hidden="true"><use href="#i-appeal"/></svg>@N(openAppeals, "{0} open appeal", "{0} open appeals")</a> }
                 </div>
             </div>
             <div class="spot-actions">
@@ -252,7 +252,7 @@
                         <div class="row">
                             <span class="label"><span>@setting.Label@if (setting.Cheats) {<svg class="ic cheats-flag" role="img" aria-label="@T("Turns on sv_cheats")"><title>@T("Turns on sv_cheats")</title><use href="#i-warning"/></svg>}</span>
                                 @* A value the panel can't read says so in the hint, as the value settings do ("Now: can't tell") *@
-                                <small class="meta">@if (setting.State is not ("On" or "Off")) { <span>@(setting.State == "Mixed" ? "Now mixed" : "Now unknown")</span> }<span class="role-tag applies @(setting.Applies is "round" or "restart" or "map" ? setting.Applies : "now")">@Applies(setting.Applies)</span></small></span>
+                                <small class="meta">@if (setting.State is not ("On" or "Off")) { <span>@F("Now {0}", T(setting.State == "Mixed" ? "mixed" : "unknown"))</span> }<span class="role-tag applies @(setting.Applies is "round" or "restart" or "map" ? setting.Applies : "now")">@Applies(setting.Applies)</span></small></span>
                             @if (setting.State is "On" or "Off")
                             {
                                 <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
@@ -261,21 +261,21 @@
                                     @if (askCheats) { <input type="hidden" name="confirm" value="true"> }
                                     <button type="submit" name="command" value="set_setting" class="switch @(on ? "on" : "")" @disabled
                                             aria-label="@F(on ? "Turn {0} off" : "Turn {0} on", setting.Label)" aria-pressed="@(on ? "true" : "false")"
-                                            data-confirm="@(askCheats ? $"{setting.Label} turns on sv_cheats: every player can use cheat commands like noclip and god mode until it's turned off." : null)"
+                                            data-confirm="@(askCheats ? F("{0} turns on sv_cheats: every player can use cheat commands like noclip and god mode until it's turned off.", setting.Label) : null)"
                                             data-confirm-title="@T("Turn on sv_cheats?")" data-confirm-yes="@T("Turn it on")" data-confirm-danger="true"></button>
                                 </form>
                             }
                             else
                             {
                                 @* Neither on nor off as far as the server can say: the same switch, halfway, and a click asks which *@
-                                string unsure = setting.State == "Mixed" ? "Only part of it is on now." : "The server can't tell if it's on now.";
+                                string unsure = T(setting.State == "Mixed" ? "Only part of it is on now." : "The server can't tell if it's on now.");
                                 <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                                     <input type="hidden" name="setting" value="@setting.Name">
                                     <input type="hidden" name="on" value="true">
                                     @if (setting.Cheats) { <input type="hidden" name="confirm" value="true"> }
                                     <button type="submit" name="command" value="set_setting" class="switch half" @disabled
                                             aria-label="@F("Turn {0} on or off", setting.Label)" aria-pressed="mixed"
-                                            data-confirm="@unsure@(setting.Cheats ? " On turns on sv_cheats: every player can use cheat commands like noclip and god mode until it's turned off." : "")"
+                                            data-confirm="@(setting.Cheats ? unsure + " " + F("{0} turns on sv_cheats: every player can use cheat commands like noclip and god mode until it's turned off.", T("On")) : unsure)"
                                             data-confirm-title="@setting.Label" data-confirm-choose="on" data-choices="true=@T("On")|false=@T("Off")"></button>
                                 </form>
                             }

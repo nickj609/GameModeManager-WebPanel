@@ -10,10 +10,22 @@
 (function () {
     "use strict";
 
-    // The page's own translations of this script's text (meta i18n, in the viewer's language); English when missing
+    // The page's own translations of this script's text (meta i18n, in the viewer's language); English when missing.
+    // Every text here is listed in Data/ScriptTexts.cs, which fills that meta
     var I18N = {};
     try { I18N = JSON.parse((document.querySelector('meta[name="i18n"]') || {}).content || "{}"); } catch (e) { }
     function t(english) { return I18N[english] || english; }
+
+    // A count's words, in the form the page's language needs for it (Polish 2 gracze, 5 graczy; Russian 21 игрок), as Lang.N
+    // picks them: the browser knows each language's plural rules
+    var plurals = null;
+    try { plurals = new Intl.PluralRules(document.documentElement.lang || "en"); } catch (e) { }
+    function tn(count, one, many) {
+        var category = plurals ? plurals.select(count) : count === 1 ? "one" : "other";
+        if (category === "one") return t(one);
+        return (category !== "other" && I18N[many + "|" + category]) || t(many);
+    }
+    window.GmmText = { t: t, tn: tn };   // For the parts after this one (Moderate's bulk bar)
 
     // This script's ?v=<build>, for the ones it loads itself, so an update never runs with an old copy
     var build = ((document.currentScript || {}).src || "").split("?")[1] || "";
@@ -635,8 +647,8 @@
         unit.value = start === 0 ? "0" : String(pick[0]);
         // "1 day", "2 days": the units' names follow the number
         function names() {
-            var one = +number.value === 1;
-            UNITS.forEach(function (u, i) { unit.options[i].textContent = t(one ? u[1] : u[2]); });
+            var count = Math.max(0, +number.value || 0);
+            UNITS.forEach(function (u, i) { unit.options[i].textContent = tn(count, u[1], u[2]); });
             number.disabled = unit.value === "0";
         }
         number.addEventListener("input", names);
@@ -689,7 +701,7 @@
         var unit = UNITS[0];
         UNITS.forEach(function (u) { if (left >= 2 * u[0]) unit = u; });
         var amount = Math.floor(left / unit[0]), text = left > 0 && submitter.dataset.lengthWho
-            ? t("{0} has {1} left.").replace("{0}", submitter.dataset.lengthWho).replace("{1}", amount + " " + t(amount === 1 ? unit[1] : unit[2]))
+            ? t("{0} has {1} left.").replace("{0}", submitter.dataset.lengthWho).replace("{1}", amount + " " + tn(amount, unit[1], unit[2]))
             : submitter.dataset.confirm || "";
         ask(submitter.dataset.confirmTitle || t("How long"), text,
             [{ label: left > 0 ? t("Add") : t("Save"), kind: "go", run: function () { go(left > 0); } }, { label: t("Cancel"), kind: "cancel" }]);
@@ -727,7 +739,7 @@
         if (form.dataset.confirmed) { delete form.dataset.confirmed; return; }
         event.preventDefault();
         function go() { form.dataset.confirmed = "1"; form.requestSubmit(submitter); }
-        var answers = [{ label: submitter.dataset.confirmYes || "Yes", kind: submitter.dataset.confirmDanger === "true" ? "danger" : "go", run: go }];
+        var answers = [{ label: submitter.dataset.confirmYes || t("Yes"), kind: submitter.dataset.confirmDanger === "true" ? "danger" : "go", run: go }];
         // data-confirm-also: a second way to say yes, which also sends data-confirm-also-name=true (a loadout's "Save it first")
         if (submitter.dataset.confirmAlso)
             answers.unshift({ label: submitter.dataset.confirmAlso, kind: "go", run: function () {
@@ -738,7 +750,7 @@
                 form.appendChild(also);
                 go();
             } });
-        ask(submitter.dataset.confirmTitle || "Are you sure?", submitter.dataset.confirm, answers.concat({ label: t("Cancel"), kind: "cancel" }), submitter);
+        ask(submitter.dataset.confirmTitle || t("Are you sure?"), submitter.dataset.confirm, answers.concat({ label: t("Cancel"), kind: "cancel" }), submitter);
     });
 
     // data-confirm-facts="server|Server|Arena\nrandom|Map|aim_map → {0}" (icon, label, value): the pop-up's lines. {0} is what's picked in data-confirm-from's field
@@ -762,10 +774,10 @@
         var boxes = form.querySelectorAll("input[name='servers']"), on = form.querySelectorAll("input[name='servers']:checked");
         if (!every && !on.length) return null;
         var icons = { mode: "trophy", nextmode: "trophy", map: "random", setting: "check", rotation: "refresh", action: "fast", say: "chat", sayall: "chat", console: "terminal" };
-        var facts = [["list", "Task", task]];
-        if (picked) facts.push([icons[fields.kind.value] || "list", fields.target ? "Setting" : fields.text ? "Message" : fields.line ? "Command" : form.querySelector("#task-fields label").firstChild.textContent.trim(), picked]);
-        facts.push(["server", "Servers", every || on.length === boxes.length ? "All servers" : Array.prototype.map.call(on, function (box) { return box.dataset.name; }).join(", ")]);
-        if (fields.onlyPlayers.checked) facts.push(["teamplayer", "Skips", "Empty servers"]);
+        var facts = [["list", t("Task"), task]];
+        if (picked) facts.push([icons[fields.kind.value] || "list", fields.target ? t("Setting") : fields.text ? t("Message") : fields.line ? t("Command") : form.querySelector("#task-fields label").firstChild.textContent.trim(), picked]);
+        facts.push(["server", t("Servers"), every || on.length === boxes.length ? t("All servers") : Array.prototype.map.call(on, function (box) { return box.dataset.name; }).join(", ")]);
+        if (fields.onlyPlayers.checked) facts.push(["teamplayer", t("Skips"), t("Empty servers")]);
         return facts;
     }
 
@@ -822,7 +834,7 @@
         if (!question && form && form.dataset && form.dataset.cheatsCheck) {
             var chosen = form.querySelector("select option:checked");
             if (chosen && chosen.dataset.cheats) {
-                question = chosen.value + " turns on sv_cheats: every player can use cheat commands like noclip and god mode until it's turned off.";
+                question = t("{0} turns on sv_cheats: every player can use cheat commands like noclip and god mode until it's turned off.").replace("{0}", chosen.value);
                 title = t("Turn on sv_cheats?");
                 yes = t("Turn it on");
                 danger = true;
@@ -1357,7 +1369,7 @@
         options.textContent = "";
         options.appendChild(option("", t("Default")));
         choices.forEach(function (c) {
-            options.appendChild(option(c.id, c.name, c.kind === "video" ? "video" : c.scene || c.kind === "room" ? "" : "yours"));
+            options.appendChild(option(c.id, c.name, c.kind === "video" ? t("video") : c.scene || c.kind === "room" ? "" : t("yours")));
         });
     }
 
@@ -1854,7 +1866,7 @@
         var text = pick.querySelector("[data-picked]");
         text.textContent = on.length === 0 ? text.dataset.none
             : on.length <= 2 ? on.map(function (box) { return box.dataset.name; }).join(", ")
-            : on.length === boxes.length ? text.dataset.all : on.length + " of " + boxes.length + " servers";
+            : on.length === boxes.length ? text.dataset.all : tn(boxes.length, "{0} of {1} server", "{0} of {1} servers").replace("{0}", on.length).replace("{1}", boxes.length);
     }
     document.addEventListener("change", function (event) {
         var pick = event.target.closest("[data-multi-pick]");
@@ -2044,7 +2056,7 @@
                 var text = option ? option.dataset.yes || option.text.trim() : "";   // "Kick", not "Kick (from Arena)"
                 if (!text) return;
                 button.textContent = text;
-                button.dataset.confirmTitle = text + "?";
+                button.dataset.confirmTitle = t("{0}?").replace("{0}", text);
                 button.dataset.confirmYes = text;
                 // Only the fields the choice uses: "Close only" needs no length or reason, a kick no length
                 if (option.hasAttribute("data-fields")) {
@@ -2190,7 +2202,7 @@
             var count = Object.keys(seen).length, button = form.querySelector("button");
             button.hidden = count === 0;
             button.textContent = button.dataset.label + " (" + count + ")";
-            button.dataset.confirmTitle = button.dataset.label + " " + count + (count === 1 ? " player?" : " players?");
+            button.dataset.confirmTitle = window.GmmText.tn(count, "{0} {1} player?", "{0} {1} players?").replace("{0}", button.dataset.label).replace("{1}", count);
         });
     }
     document.addEventListener("change", function (event) {

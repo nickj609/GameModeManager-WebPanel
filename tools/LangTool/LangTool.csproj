@@ -7,4 +7,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- The panel's own plural rules and panel.js's texts, so the check asks for what the panel uses -->
+    <Compile Include="..\..\src\GmmPanel\Data\Plurals.cs" Link="Plurals.cs" />
+    <Compile Include="..\..\src\GmmPanel\Data\ScriptTexts.cs" Link="ScriptTexts.cs" />
+  </ItemGroup>
+
 </Project>

@@ -1,0 +1,144 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using GmmPanel.Data;
+using Microsoft.Extensions.FileProviders;
+
+namespace GmmPanel.Tests;
+
+// Plurals (Data/Plurals.cs, Lang.N) and panel.js's texts (Data/ScriptTexts.cs)
+public class LangTests
+{
+    [Theory]
+    [InlineData("pl", 0, "many")]
+    [InlineData("pl", 1, "one")]
+    [InlineData("pl", 2, "few")]
+    [InlineData("pl", 4, "few")]
+    [InlineData("pl", 5, "many")]
+    [InlineData("pl", 12, "many")]
+    [InlineData("pl", 21, "many")]
+    [InlineData("pl", 22, "few")]
+    [InlineData("pl", 25, "many")]
+    [InlineData("pl", 112, "many")]
+    [InlineData("ru", 1, "one")]
+    [InlineData("ru", 2, "few")]
+    [InlineData("ru", 5, "many")]
+    [InlineData("ru", 11, "many")]
+    [InlineData("ru", 21, "one")]
+    [InlineData("ru", 111, "many")]
+    [InlineData("uk", 21, "one")]
+    [InlineData("uk", 23, "few")]
+    [InlineData("uk", 13, "many")]
+    [InlineData("lv", 0, "zero")]
+    [InlineData("lv", 1, "one")]
+    [InlineData("lv", 2, "other")]
+    [InlineData("lv", 10, "zero")]
+    [InlineData("lv", 11, "zero")]
+    [InlineData("lv", 21, "one")]
+    [InlineData("fr", 0, "one")]
+    [InlineData("fr", 2, "other")]
+    [InlineData("fr", 1000000, "many")]
+    [InlineData("pt-BR", 0, "one")]
+    [InlineData("es", 0, "other")]
+    [InlineData("es", 1000000, "many")]
+    [InlineData("en", 0, "other")]
+    [InlineData("en", 1, "one")]
+    [InlineData("de", 21, "other")]
+    [InlineData("zh-Hans", 1, "other")]
+    public void Category(string code, long n, string category) => Assert.Equal(category, Plurals.Category(code, n));
+
+    [Theory]
+    [InlineData(1, "1 nowy gracz")]
+    [InlineData(2, "2 nowi gracze")]
+    [InlineData(5, "5 nowych graczy")]
+    [InlineData(12, "12 nowych graczy")]
+    [InlineData(22, "22 nowi gracze")]
+    [InlineData(25, "25 nowych graczy")]
+    public void PolishNewPlayers(long n, string expected) => Assert.Equal(expected, In("pl", () => Lang.N(n, "{0} new player", "{0} new players")));
+
+    [Theory]
+    [InlineData("ru", 21, "21 новый игрок")]
+    [InlineData("ru", 3, "3 новых игрока")]
+    [InlineData("ru", 11, "11 новых игроков")]
+    [InlineData("lv", 10, "10 jaunu spēlētāju")]
+    [InlineData("lv", 21, "21 jauns spēlētājs")]
+    [InlineData("lv", 2, "2 jauni spēlētāji")]
+    [InlineData("en", 1, "1 new player")]
+    [InlineData("en", 0, "0 new players")]
+    public void NewPlayers(string code, long n, string expected) => Assert.Equal(expected, In(code, () => Lang.N(n, "{0} new player", "{0} new players")));
+
+    // More values after the count ({1} ...), in each form
+    [Fact]
+    public void MoreValues()
+    {
+        const string One = "{0} server runs an older GameModeManager than this panel expects ({1}). See below.";
+        const string Many = "{0} servers run an older GameModeManager than this panel expects ({1}). See below.";
+        Assert.Equal("2 servers run an older GameModeManager than this panel expects (2.5.0). See below.", In("en", () => Lang.N(2, One, Many, "2.5.0")));
+        Assert.StartsWith("3 serwery mają", In("pl", () => Lang.N(3, One, Many, "2.5.0")));
+        Assert.Contains("(2.5.0)", In("pl", () => Lang.N(3, One, Many, "2.5.0")));
+    }
+
+    // Text no file has stays English, in English's form
+    [Fact]
+    public void Untranslated()
+    {
+        Assert.Equal("2 widgets", In("pl", () => Lang.N(2, "{0} widget", "{0} widgets")));
+        Assert.Equal("21 widget", In("ru", () => Lang.N(21, "{0} widget", "{0} widgets")));
+    }
+
+    // panel.js gets the forms too, under "<plural>|<category>"
+    [Fact]
+    public void ScriptHasForms()
+    {
+        var polish = In("pl", Lang.Script);
+        Assert.Equal("minut", polish["minutes"]);
+        Assert.Equal("minuty", polish["minutes|few"]);
+        Assert.Equal("minūšu", In("lv", Lang.Script)["minutes|zero"]);
+        Assert.Empty(In("en", Lang.Script));
+    }
+
+    // Every t("...") and tn(n, "...", "...") in panel.js is listed in ScriptTexts.cs, or it shows in English
+    [Fact]
+    public void ScriptTextsListed()
+    {
+        var file = new ManifestEmbeddedFileProvider(typeof(Lang).Assembly, "wwwroot").GetFileInfo("js/panel.js");
+        using var reader = new StreamReader(file.CreateReadStream());
+        string script = reader.ReadToEnd();
+        var listed = ScriptTexts.Texts.Concat(ScriptTexts.Plurals.SelectMany(p => new[] { p.One, p.Many })).ToHashSet();
+        var texts = Regex.Matches(script, @"(?<![A-Za-z0-9_$.])t\(""((?:[^""\\]|\\.)*)""\)").Select(m => m.Groups[1].Value).ToList();
+        var plurals = Regex.Matches(script, @"\btn\([^,()]+,\s*""((?:[^""\\]|\\.)*)"",\s*""((?:[^""\\]|\\.)*)""\)").Select(m => (m.Groups[1].Value, m.Groups[2].Value)).ToList();
+        Assert.NotEmpty(texts);
+        Assert.NotEmpty(plurals);
+        Assert.All(texts, text => Assert.Contains(text, listed));
+        Assert.All(plurals, plural => Assert.Contains(plural, ScriptTexts.Plurals));
+    }
+
+    // A plural with its own forms anywhere has them in every language that needs them (Polish few, Latvian zero ...)
+    [Fact]
+    public void FormsComplete()
+    {
+        var files = Lang.Languages.ToDictionary(l => l.Code, l => Read(l.Code));
+        var plurals = files.Values.SelectMany(f => f.Keys).Select(Plurals.Form).OfType<(string Plural, string Category)>().Select(f => f.Plural)
+            .Concat(ScriptTexts.Plurals.Select(p => p.Many)).ToHashSet();
+        var missing = from code in files.Keys
+                      from plural in plurals
+                      from category in Plurals.Needed(code)
+                      where !files[code].ContainsKey(plural + Plurals.Mark + category)
+                      select $"{code}: {plural}|{category}";
+        Assert.Empty(missing);
+        Assert.All(plurals, plural => Assert.True(files["en"].ContainsKey(plural), plural));
+    }
+
+    private static T In<T>(string code, Func<T> run)
+    {
+        string before = Lang.Current;
+        Lang.Current = code;
+        try { return run(); }
+        finally { Lang.Current = before; }
+    }
+
+    private static Dictionary<string, string> Read(string code)
+    {
+        using Stream stream = typeof(Lang).Assembly.GetManifestResourceStream($"lang.{code}.json")!;
+        return JsonSerializer.Deserialize<Dictionary<string, string>>(stream)!;
+    }
+}
