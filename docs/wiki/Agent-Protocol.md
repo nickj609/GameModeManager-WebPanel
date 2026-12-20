@@ -75,7 +75,7 @@ Fields: `kind`, `settings` (the changed settings' names), `canReplay`, `canEndRo
 | `rotation` | `{ maps, modes, interval, intervalChoices, modeVote: random / vote, countSkipped, rtv, whenEmpty, emptyMinutes, emptyChoices, schedules, mapsCounted, modeChangeDue }` |
 | `rounds` | `{ enabled, pause: Running / Pending / Paused, pauseUnavailable, canTimeout, timeoutsByMatchZy, matchZyLive, frozen, canEndRound, currentRound, backups: [round numbers, newest first] }`. `enabled` is `Actions.Rounds` |
 | `matchZy` | `{ live, practice, veto, readyUp, paused, knifeRound, playout, whitelist }`, or null when MatchZy isn't loaded |
-| `console` | `{ available, reason }`: whether the agent can reach the server's own RCON on 127.0.0.1 |
+| `console` | `{ available, reason }`: whether the agent can reach the server's own RCON. False while `Panel.Console` is off, its default |
 | `integrations` | `[{ name, found, detail }]` |
 | `server` | `{ hostname, address, port, teamCt, teamT }`. `address` is the public `ip:port` for `steam://connect` (GameModeManager's `Panel.PublicAddress`, else `net_public_adr`, else a public `ip`), or null; then the panel uses the public address the agent connected from with `port` (`hostport`). `teamCt`/`teamT` are `mp_teamname_1`/`_2` |
 | `plugins` | `[{ name, module, version, author, description, state, protected }]`, or null when CounterStrikeSharp's plugin list can't be read. `name` is the `plugins/` folder; `state` is `loaded`, `unloaded`, `loading`, `notloaded` (a folder never loaded) or `disabled` (in `plugins/disabled`, which CounterStrikeSharp skips at start); `protected` is GameModeManager itself |
@@ -144,8 +144,13 @@ Players see the usual chat lines. GameModeManager's log adds `[Panel] <adminName
 
 CounterStrikeSharp can't read the server console's output, so the agent opens a TCP connection to the server's own RCON
 (the `ip` ConVar's address, else 127.0.0.1, on `hostport`, with `rcon_password`) for each `console` command, runs it and returns the reply.
-Nothing is exposed: the RCON port is only reached from inside the game server. When RCON isn't enabled (`-usercon` and a
-password), `console.available` is false with the reason, and the panel shows it.
+`Panel.Console` is off by default. While it's off, or RCON isn't enabled (`-usercon` and a password), `console.available`
+is false with the reason. The panel finds `Panel.Console` or `-usercon` in the reason and shows its own steps to turn it on,
+translated, so keep those words in it.
+
+`-usercon` makes CS2 accept RCON on the game port over TCP from any address, not only the agent's. Owners who turn the
+console on should block TCP on the game port from the internet (the agent connects from the server itself) and use a long,
+random `rcon_password`.
 
 ## Who may do what
 

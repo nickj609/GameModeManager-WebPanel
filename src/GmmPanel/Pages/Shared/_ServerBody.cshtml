@@ -568,7 +568,8 @@
                         <div class="pane-head"><h1>@T("Console")</h1></div>
                         @if (!s.Console.Available)
                         {
-                            <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@(s.Console.Reason ?? T("The console isn't available on this server."))</span></div>
+                            @* Off (Panel.Console, off by default) or RCON not set up: how to turn it on *@
+                            <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@ServerModel.ConsoleHelp(s.Console)</span></div>
                         }
                         <p class="note">@T("Runs as if typed in the server's console. Owner only, and logged. Password commands aren't sent.")</p>
                         @if (!Model.Fresh)

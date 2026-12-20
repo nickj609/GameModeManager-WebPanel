@@ -184,4 +184,28 @@ public class SecurityTests : IDisposable
     [InlineData("7656119800000000")]
     [InlineData("7656119800000000x")]
     public void CatalogSteamIdIsHistorys(string value) => Assert.Equal(History.IsSteamId(value), CommandCatalog.IsSteamId(value));
+
+    [Fact]
+    public void ConsoleTabSaysHowToTurnItOn()
+    {
+        string off = ServerModel.ConsoleHelp(new ConsoleInfo { Reason = "The console is turned off in GameModeManager's config (Panel.Console)." }).Value!;
+        Assert.Contains("<code>&quot;Console&quot;: true</code>", off);
+        Assert.Contains("<code>-usercon</code>", off);
+        string rcon = ServerModel.ConsoleHelp(new ConsoleInfo { Reason = "RCON isn't set up on this server: start it with -usercon and set rcon_password." }).Value!;
+        Assert.Contains("<code>rcon_password</code>", rcon);
+        Assert.DoesNotContain("Console&quot;", rcon);
+        Assert.Equal("Can&#39;t reach &lt;RCON&gt;", ServerModel.ConsoleHelp(new ConsoleInfo { Reason = "Can't reach <RCON>" }).Value);
+        Assert.Equal("The console isn&#39;t available on this server.", ServerModel.ConsoleHelp(new ConsoleInfo()).Value);
+    }
+
+    [Fact]
+    public void PanelBlockKeepsTheConsoleOffUnlessItsOn()
+    {
+        Assert.Contains("\"Console\": false", GmmSettings.PanelBlock("wss://panel.example.com/agent", "Production"));
+        Assert.Contains("\"Console\": true", GmmSettings.PanelBlock("wss://panel.example.com/agent", "Production", console: true));
+        Assert.False(GmmSettings.ConsoleOn(null));
+        Assert.False(GmmSettings.ConsoleOn(new StatusSnapshot { Console = new() { Reason = "The console is turned off in GameModeManager's config (Panel.Console)." } }));
+        Assert.True(GmmSettings.ConsoleOn(new StatusSnapshot { Console = new() { Reason = "RCON isn't set up on this server: start it with -usercon and set rcon_password." } }));
+        Assert.True(GmmSettings.ConsoleOn(new StatusSnapshot { Console = new() { Available = true } }));
+    }
 }

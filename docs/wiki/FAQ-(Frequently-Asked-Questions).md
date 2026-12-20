@@ -80,7 +80,7 @@ The panel uses the address GameModeManager reports. A hosted server is often beh
 <summary>Why is the Console empty, or missing?</summary>
 <br>
 
-The console needs `Panel.Console` turned on in GameModeManager, and the server started with `-usercon` and an `rcon_password`. GameModeManager sends the commands through the server's own RCON on 127.0.0.1, so their output comes back to the panel; RCON is never opened to the internet. The Console also needs `@css/rcon` by default.
+The console is off by default. To turn it on, set `Panel.Console` to `true` in GameModeManager, set a strong `rcon_password`, and start the server with `-usercon`; the Console tab says which is missing. GameModeManager sends the commands through the server's own RCON, so their output comes back to the panel. `-usercon` makes CS2 accept RCON on the game port over TCP from anywhere, so block TCP on that port from the internet if your host lets you. The Console also needs `@css/rcon` by default, and a Steam sign-in from the last hour.
 
 </details>
 
