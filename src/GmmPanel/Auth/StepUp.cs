@@ -14,15 +14,38 @@ public static class StepUp
     private const string Key = "signedin";
     public static readonly TimeSpan Window = TimeSpan.FromHours(1);
 
-    public static void Stamp(AuthenticationProperties properties) =>
-        properties.Items[Key] = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+    public static void Stamp(AuthenticationProperties properties) => Stamp(properties, DateTimeOffset.UtcNow);
 
-    public static async Task<bool> FreshAsync(HttpContext http)
+    internal static void Stamp(AuthenticationProperties properties, DateTimeOffset at) =>
+        properties.Items[Key] = at.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+
+    public static async Task<bool> FreshAsync(HttpContext http) => await Proof.OfAsync(http) != null;
+
+    // What CommandService asks for before it sends a console line, so no page can skip the check. Made only here: from the
+    // request's own cookie, for whoever signed in through Steam within the hour; or for a scheduled task's run, which nobody
+    // signs in for, so CommandService checks instead that its maker is still a panel admin there
+    public sealed class Proof
     {
-        AuthenticateResult auth = await http.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        return auth.Succeeded && auth.Properties?.Items.TryGetValue(Key, out string? value) == true
-            && long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long at)
-            && DateTimeOffset.UtcNow - DateTimeOffset.FromUnixTimeSeconds(at) <= Window;
+        private Proof(string steamId, bool scheduled)
+        {
+            SteamId = steamId;
+            Scheduled = scheduled;
+        }
+
+        public string SteamId { get; }
+        public bool Scheduled { get; }
+
+        // Null when the sign-in is over an hour old, or there's none
+        public static async Task<Proof?> OfAsync(HttpContext http)
+        {
+            AuthenticateResult auth = await http.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            bool fresh = auth.Succeeded && auth.Properties?.Items.TryGetValue(Key, out string? value) == true
+                && long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long at)
+                && DateTimeOffset.UtcNow - DateTimeOffset.FromUnixTimeSeconds(at) <= Window;
+            return fresh && auth.Principal?.FindFirst(PanelUser.SteamIdClaim)?.Value is { } steamId ? new Proof(steamId, scheduled: false) : null;
+        }
+
+        public static Proof ForTask(PanelUser maker) => new(maker.SteamId, scheduled: true);
     }
 }
 

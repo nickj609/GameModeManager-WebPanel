@@ -1241,6 +1241,7 @@
   "Never behind the tunnel: its sign-in skips Steam": "Никогда за туннелем: вход идёт мимо Steam",
   "Not sent: sign in again to use the console.": "Не отправлено: войдите снова, чтобы пользоваться консолью.",
   "OK": "ОК",
+  "Only panel admins can schedule console commands.": "Планировать команды консоли могут только админы панели.",
   "Others can read it": "Другие могут её читать",
   "Private": "Закрыта",
   "Release notes": "Список изменений",

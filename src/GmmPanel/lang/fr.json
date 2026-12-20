@@ -1241,6 +1241,7 @@
   "Never behind the tunnel: its sign-in skips Steam": "Jamais derrière le tunnel : sa connexion ignore Steam",
   "Not sent: sign in again to use the console.": "Non envoyé : reconnectez-vous pour utiliser la console.",
   "OK": "OK",
+  "Only panel admins can schedule console commands.": "Seuls les admins du panel peuvent planifier des commandes de console.",
   "Others can read it": "D'autres peuvent le lire",
   "Private": "Privé",
   "Release notes": "Notes de version",

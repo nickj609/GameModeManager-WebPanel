@@ -1241,6 +1241,7 @@
   "Never behind the tunnel: its sign-in skips Steam": "Soha ne a tunnel mögött: a belépés kihagyja a Steamet",
   "Not sent: sign in again to use the console.": "Nincs elküldve: jelentkezz be újra a konzolhoz.",
   "OK": "OK",
+  "Only panel admins can schedule console commands.": "Konzolparancsot csak paneladminok ütemezhetnek.",
   "Others can read it": "Mások is olvashatják",
   "Private": "Privát",
   "Release notes": "Kiadási megjegyzések",

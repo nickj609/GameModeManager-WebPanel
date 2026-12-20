@@ -1,6 +1,11 @@
 @model TasksModel
 @* What Run now did on each server, a schedule saved, or what's wrong with the form *@
-@if (Model.Problem != null)
+@if (Model.Problem != null && Model.NeedsSignIn)
+{
+    @* StepUp: a console line needs a Steam sign-in from the last hour, as on the Console tab *@
+    <div class="banner warn"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@Model.Problem</span><a class="button small" href="/signin?ReturnUrl=%2Ftasks">@T("Sign in again")</a></div>
+}
+else if (Model.Problem != null)
 {
     <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@Model.Problem</span></div>
 }

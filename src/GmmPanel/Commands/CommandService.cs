@@ -110,7 +110,7 @@ public static class CommandCatalog
         ["matchzy"] = new((s, a) => s.MatchZy == null ? "MatchZy isn't loaded on this server."
             : MatchZyActions.Contains(a.GetValueOrDefault("action") ?? "") ? null : "That isn't a MatchZy command the panel can run."),
 
-        // Console: the owner only, and never the passwords
+        // Console: @css/rcon, a fresh sign-in (CommandService.ConsoleProblem), and never the passwords
         ["console"] = new((s, a) =>
         {
             string line = (a.GetValueOrDefault("line") ?? "").Trim();
@@ -196,7 +196,7 @@ public static class CommandCatalog
         }),
     };
 
-    public const int MaxMessage = 160;   // A private message to a player
+    public const int MaxMessage = 160;   // A private message to a player, or a chat line to everyone (Tasks' Send message)
 
     // Whether a server offers Message on its players: an older GameModeManager, or one without CS2-SimpleAdmin, doesn't
     public static bool CanMessage(ServerView? server) => server is { Online: true } && server.Status?.Data?.FirstOrDefault(d => d.Id == "server" && d.Available)?
@@ -226,6 +226,11 @@ public static class CommandCatalog
         // 17 digits, from the first real account (76561197960265728) up
         value.Length == 17 && value.StartsWith("7656119", StringComparison.Ordinal) && value.All(char.IsAsciiDigit)
         && string.CompareOrdinal(value, "76561197960265728") >= 0;
+
+    // A chat line: "say" and text that can't end it (TextProblem, as GameModeManager's CleanText), so it runs nothing else.
+    // Tasks' Send message sends these; unlike other console lines they need no fresh sign-in
+    public static bool IsChatLine(string line) =>
+        line.StartsWith("say ", StringComparison.Ordinal) && TextProblem(line[4..], MaxMessage, "The message", allowEmpty: false) == null;
 
     // Text that goes into a console command inside quotes: no quotes, semicolons or control characters to break out of it
     public static string? TextProblem(string? value, int max, string what, bool allowEmpty)
@@ -309,11 +314,12 @@ public sealed class CommandService
         _access = access;
     }
 
-    public async Task<CommandResult> RunAsync(PanelUser user, string server, string name, Dictionary<string, string> args)
+    // signIn: StepUp's proof of a fresh Steam sign-in, which a console line needs (ConsoleProblem)
+    public async Task<CommandResult> RunAsync(PanelUser user, string server, string name, Dictionary<string, string> args, StepUp.Proof? signIn = null)
     {
         string what = $"{name} {string.Join(" ", args.Where(arg => arg.Key != "confirm").Select(arg => $"{arg.Key}={arg.Value}"))}".Trim();
         bool vip = name == "moderate" && args.GetValueOrDefault("source") == Vips.Source;
-        CommandResult result = vip ? await EveryVipServerAsync(user, server, args) : await TryRunAsync(user, server, name, args);
+        CommandResult result = vip ? await EveryVipServerAsync(user, server, args) : await TryRunAsync(user, server, name, args, signIn);
         // Reading a list isn't logged (every page and search would be); a refused read is, as a refused command is
         if (name != "query" || !result.Ok)
             _audit.Write(user.Audit, what, server, result.Ok, result.Message);
@@ -350,12 +356,14 @@ public sealed class CommandService
     }
 
     // Not counted: the same command again on another server, already counted once
-    private async Task<CommandResult> TryRunAsync(PanelUser user, string server, string name, Dictionary<string, string> args, bool counted = true)
+    private async Task<CommandResult> TryRunAsync(PanelUser user, string server, string name, Dictionary<string, string> args, StepUp.Proof? signIn = null, bool counted = true)
     {
         if (!user.CanUse(server))
             return new CommandResult(false, "You can't use this server.");
         if (!CommandCatalog.Exists(name))
             return new CommandResult(false, "Unknown command.");
+        if (name == "console" && ConsoleProblem(user, server, args, signIn) is string stale)
+            return new CommandResult(false, stale);
         if (args.GetValueOrDefault("source") == Vips.Source && !_vips.On)
             return new CommandResult(false, "VIP is off in Site settings.");
 
@@ -381,6 +389,19 @@ public sealed class CommandService
             return new CommandResult(false, protectedTarget);
 
         return await connection.RunAsync(name, args, user.SteamId, user.Name);
+    }
+
+    // The console is full control of the server, so a line needs StepUp's proof that whoever sends it signed in through Steam
+    // within the hour. Checked here, where every console line passes, so no page can skip it. A scheduled one runs with
+    // nobody signed in: its maker must still be a panel admin for that server (panel.json, read now). A chat line runs
+    // nothing else, so it's exempt
+    internal static string? ConsoleProblem(PanelUser user, string server, Dictionary<string, string> args, StepUp.Proof? signIn)
+    {
+        if (CommandCatalog.IsChatLine(args.GetValueOrDefault("line") ?? ""))
+            return null;
+        if (signIn == null || signIn.SteamId != user.SteamId)
+            return Lang.T("Not sent: sign in again to use the console.");
+        return signIn.Scheduled && !user.IsServerAdmin(server) ? Lang.T("Only panel admins can schedule console commands.") : null;
     }
 
     private static readonly HashSet<string> Punishments = new() { "ban", "mute", "gag", "silence", "warn", "kick" };

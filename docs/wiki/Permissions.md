@@ -16,6 +16,8 @@ Admin flags come from each server: CounterStrikeSharp's `admins.json` and `admin
 
 A panel admin can be limited to some servers (**Site settings → Panel admins → Servers**). They can do everything on those, but can't open Site settings or the audit log, and on other servers they see what a player sees.
 
+Console commands, on the Console tab or in Tasks, also need a Steam sign-in from the last hour. Only panel admins of those servers can schedule one, and each run checks they still are.
+
 # Panel Permissions
 **Site settings → Permissions** sets the flag each part of the panel needs. These are the defaults:
 

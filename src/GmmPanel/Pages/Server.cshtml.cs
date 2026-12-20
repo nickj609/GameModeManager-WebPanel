@@ -9,8 +9,8 @@ namespace GmmPanel.Pages;
 
 public class ServerModel : PanelPage
 {
-    // The only form fields a command can carry
-    private static readonly string[] ArgNames = { "mode", "map", "setting", "on", "value", "action", "round", "team", "kind", "key", "confirm", "line", "settings", "plugin" };
+    // The only form fields a command can carry (a console line goes through OnPostConsoleAsync)
+    private static readonly string[] ArgNames = { "mode", "map", "setting", "on", "value", "action", "round", "team", "kind", "key", "confirm", "settings", "plugin" };
 
     private readonly PanelStore _store;
     private readonly AgentRegistry _registry;
@@ -64,6 +64,9 @@ public class ServerModel : PanelPage
 
     public async Task<IActionResult> OnPostCommandAsync(string command)
     {
+        // The console only through its own handler, which asks for the fresh sign-in
+        if (command == "console")
+            return BadRequest();
         if (await LoadAsync() is IActionResult refused)
             return refused;
 
@@ -87,7 +90,9 @@ public class ServerModel : PanelPage
         if (await LoadAsync() is IActionResult refused)
             return refused;
         ConsoleLine = (line ?? "").Trim();
-        ConsoleResult = Fresh ? await _commands.RunAsync(Admin, View.Name, "console", new Dictionary<string, string> { ["line"] = ConsoleLine })
+        // CommandService sends a console line only with StepUp's proof of a Steam sign-in from the last hour
+        StepUp.Proof? signIn = await StepUp.Proof.OfAsync(HttpContext);
+        ConsoleResult = signIn != null ? await _commands.RunAsync(Admin, View.Name, "console", new Dictionary<string, string> { ["line"] = ConsoleLine }, signIn)
             : new CommandResult(false, Lang.T("Not sent: sign in again to use the console."));
         return Partial("_ConsoleEntry", this);
     }
