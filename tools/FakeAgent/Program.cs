@@ -1155,6 +1155,8 @@ static class Store
         ("tracer", "Energy tracer", "Tracers", "tracer", 1200, "", 2592000, false, ""), ("smokered", "Red smoke", "Smoke", "smoke", 500, "", 0, false, "255 0 0"),
         ("smokeblue", "Blue smoke", "Smoke", "smoke", 500, "T", 0, false, "40 90 255"), ("bodygreen", "Green player", "Player color", "coloredskin", 1000, "", 0, false, "0 255 0"),
         ("chicken", "Pet chicken", "Accessories", "equipment", 3000, "", 0, false, ""), ("chatred", "Red chat", "Tags", "chatcolor", 600, "", 0, false, "{Red}"),
-        ("namegold", "Gold name", "Tags", "namecolor", 600, "", 0, true, "{Gold}"), ("ctqueen", "Queen", "Tags", "chattag", 300, "", 0, false, "{Red}[Queen] "), ("stowner", "Owner", "Tags", "scoretag", 1, "", 0, false, "Owner")
+        ("namegold", "Gold name", "Tags", "namecolor", 600, "", 0, true, "{Gold}"), ("ctqueen", "Queen", "Tags", "chattag", 300, "", 0, false, "{Red}[Queen] "), ("stowner", "Owner", "Tags", "scoretag", 1, "", 0, false, "[Owner]"),
+        ("ctvip", "VIP tag", "Tags", "chattag", 0, "", 0, true, "{Gold}[{Red}VIP{Gold}] "), ("wingsangel", "Angel wings", "Wings", "wings", 4000, "", 0, false, ""),
+        ("petdog", "Dog", "Pets", "equipment", 3500, "", 0, false, ""), ("hattop", "Top hat", "Accessories", "equipment", 2000, "", 0, false, "")
     };
 }

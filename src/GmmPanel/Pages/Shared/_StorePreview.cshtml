@@ -1,81 +1,154 @@
 @model (StoreModel.Item Item, string Player, string Id)
-@* What an item looks like, drawn here: cs2-store has no pictures. Colours are SVG attributes, as the site's rules allow no inline
-   style; StoreModel.Colour only gives an rgb(...) or a #rrggbb *@
+@* What an item looks like, drawn here as flat icons in one style: cs2-store has no pictures. Colours are SVG attributes or
+   classes, as the site's rules allow no inline style; StoreModel.Colour only gives an rgb(...) or a #rrggbb. An item with no
+   colour of its own (a particle, a model) is drawn in the text colour *@
 @{
     var item = Model.Item;
+    string id = Model.Id;
     string? colour = StoreModel.Colour(item);
     bool random = item.Value == "random";
-    var tag = StoreModel.Tag(item);
-    string paint = random ? $"url(#{Model.Id}-any)" : colour ?? "currentColor";
+    bool plain = colour == null && !random;
+    string paint = random ? $"url(#{id}-any)" : colour ?? "currentColor";
 }
 @if (item.Type is "chatcolor" or "namecolor" or "chattag" or "scoretag")
 {
-    @* The game's chat (a name's tag, colour and words), or the scoreboard's row *@
+    @* The game's chat line, as cs2-tags writes it: the tag as the item has it (its own brackets and space, nothing added), the
+       name in its colour (the team's by default), ": " and the words. A scoreboard tag is a clan tag: plain text before the
+       name on the scoreboard's row. A long line is squeezed to fit rather than cut *@
+    bool board = item.Type == "scoretag";
+    var tag = item.Type is "chattag" or "scoretag" ? StoreModel.Segments(item.Value) : new();
+    if (board)
+        tag = tag.Count > 0 ? new() { (string.Concat(tag.Select(t => t.Text)).Trim() + " ", null) } : tag;
+    string words = board ? "" : "gg wp";
+    int room = board ? 148 : 172;
+    bool squeeze = (tag.Sum(t => t.Text.Length) + Model.Player.Length + (board ? 0 : 2 + words.Length)) * 8.4 > room;
     <span class="good-chat" aria-hidden="true">
-        <svg viewBox="0 0 184 24"><text x="92" y="17" text-anchor="middle" fill="currentColor">@if (item.Type is "chattag" or "scoretag") {<tspan fill="@(tag.Colour ?? "currentColor")">@tag.Text </tspan>}<tspan class="@(item.Type == "namecolor" && colour != null ? null : "good-who")" fill="@(item.Type == "namecolor" ? colour : null)">@Model.Player</tspan>@if (item.Type != "scoretag") {<tspan>: </tspan><tspan fill="@(item.Type == "chatcolor" ? colour ?? "currentColor" : "currentColor")">gg wp</tspan>}</text></svg>
+        <svg viewBox="0 0 172 20" preserveAspectRatio="xMinYMid meet">
+            @if (board)
+            {
+                <rect class="good-face" x="0" y="1" width="18" height="18" rx="4"/>
+            }
+            <text x="@(board ? 24 : 0)" y="15" fill="currentColor" textLength="@(squeeze ? room : (int?)null)" lengthAdjust="@(squeeze ? "spacingAndGlyphs" : null)">@foreach (var (text, fill) in tag) {<tspan fill="@(fill ?? "currentColor")">@text</tspan>}<tspan class="@(board || (item.Type == "namecolor" && colour != null) ? null : "good-who")" fill="@(item.Type == "namecolor" ? colour : null)">@Model.Player</tspan>@if (!board) {<tspan>: </tspan><tspan fill="@(item.Type == "chatcolor" ? colour ?? "currentColor" : "currentColor")">@words</tspan>}</text>
+        </svg>
     </span>
 }
-else if (item.Type is "trail" or "grenadetrail" or "tracer" or "smoke" or "coloredskin")
+else if (item.Type is "trail" or "grenadetrail" or "tracer" or "smoke" or "coloredskin" or "wings" or "equipment")
 {
-    <svg class="good-art @(colour == null && !random ? "plain" : null) @(item.Type == "smoke" ? "cloud" : null)" viewBox="10 0 220 120" aria-hidden="true">
+    bool line = item.Type is "trail" or "grenadetrail" or "tracer";
+    <svg class="good-art @(plain ? "plain" : null)" viewBox="10 0 220 120" aria-hidden="true">
         <defs>
-            <linearGradient id="@(Model.Id)-any" gradientUnits="userSpaceOnUse" x1="30" y1="0" x2="210" y2="0">
-                <stop offset="0" stop-color="#ff4d4d"/><stop offset="0.25" stop-color="#ffb02e"/><stop offset="0.5" stop-color="#3ddc6b"/><stop offset="0.75" stop-color="#3d9bff"/><stop offset="1" stop-color="#b05cff"/>
-            </linearGradient>
-            <linearGradient id="@(Model.Id)-tail" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="200" y2="0"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient>
-            <mask id="@(Model.Id)-fade" maskUnits="userSpaceOnUse" x="-40" y="-60" width="320" height="240"><rect x="-40" y="-60" width="320" height="240" fill="url(#@(Model.Id)-tail)"/></mask>
-            <radialGradient id="@(Model.Id)-ball" cx="0.36" cy="0.3" r="0.75"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="0.45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.4"/></radialGradient>
-            <filter id="@(Model.Id)-soft" filterUnits="userSpaceOnUse" x="-20" y="-30" width="280" height="180"><feGaussianBlur stdDeviation="7"/></filter>
-            <filter id="@(Model.Id)-wide" filterUnits="userSpaceOnUse" x="-40" y="-60" width="320" height="240"><feGaussianBlur stdDeviation="13"/></filter>
+            @if (random)
+            {
+                <linearGradient id="@(id)-any" gradientUnits="userSpaceOnUse" x1="60" y1="0" x2="180" y2="0">
+                    <stop offset="0" stop-color="#f25f5c"/><stop offset="0.25" stop-color="#f6a740"/><stop offset="0.5" stop-color="#4cc38a"/><stop offset="0.75" stop-color="#4a9df8"/><stop offset="1" stop-color="#9b6cf6"/>
+                </linearGradient>
+            }
+            @if (line)
+            {
+                @* A trail fades in from its tail *@
+                <linearGradient id="@(id)-tail" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="190" y2="0"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient>
+                <mask id="@(id)-fade" maskUnits="userSpaceOnUse" x="0" y="-20" width="240" height="160"><rect x="0" y="-20" width="240" height="160" fill="url(#@(id)-tail)"/></mask>
+                @* A particle effect of the server's own: sparks by the line, as its look isn't known *@
+                <path id="@(id)-spark" d="M0-9C1-3 3-1 9 0C3 1 1 3 0 9C-1 3-3 1-9 0C-3-1-1-3 0-9Z"/>
+            }
         </defs>
         @switch (item.Type)
         {
             case "trail":
-                <g mask="url(#@(Model.Id)-fade)" fill="none" stroke="@paint" stroke-linecap="round">
-                    <path class="glow" d="M20 84C64 20 104 112 146 66S190 40 204 46" stroke-width="20" opacity="0.4" filter="url(#@(Model.Id)-soft)"/>
-                    <path class="halo" d="M20 84C64 20 104 112 146 66S190 40 204 46" stroke-width="20" opacity="0.3" filter="url(#@(Model.Id)-wide)"/>
-                    <path d="M20 84C64 20 104 112 146 66S190 40 204 46" stroke-width="7"/>
-                </g>
+                <path d="M28 84C68 24 104 108 146 64S192 40 212 44" fill="none" stroke="@paint" stroke-width="8" stroke-linecap="round" mask="url(#@(id)-fade)"/>
+                if (plain)
+                {
+                    <g fill="currentColor"><use href="#@(id)-spark" transform="translate(194 22)"/><use href="#@(id)-spark" transform="translate(176 72) scale(0.6)"/><use href="#@(id)-spark" transform="translate(222 64) scale(0.45)"/></g>
+                }
                 break;
             case "grenadetrail":
-                <g mask="url(#@(Model.Id)-fade)" fill="none" stroke="@paint" stroke-linecap="round">
-                    <path class="glow" d="M24 98Q104 -6 200 66" stroke-width="18" opacity="0.4" filter="url(#@(Model.Id)-soft)"/>
-                    <path class="halo" d="M24 98Q104 -6 200 66" stroke-width="18" opacity="0.3" filter="url(#@(Model.Id)-wide)"/>
-                    <path d="M24 98Q104 -6 200 66" stroke-width="5" stroke-dasharray="1 11"/>
+                <path d="M26 100Q104 0 184 56" fill="none" stroke="@paint" stroke-width="6" stroke-linecap="round" stroke-dasharray="0 13" mask="url(#@(id)-fade)"/>
+                @* The grenade: its body, cap and lever *@
+                <g transform="translate(200 74) rotate(24)" fill="@paint">
+                    <circle r="13"/>
+                    <rect x="-6" y="-21" width="12" height="7" rx="2"/>
+                    <path d="M5-19Q15-17 14-5" fill="none" stroke="@paint" stroke-width="3.5" stroke-linecap="round"/>
                 </g>
-                <circle cx="203" cy="69" r="9" fill="@paint"/>
+                if (plain)
+                {
+                    <g fill="currentColor"><use href="#@(id)-spark" transform="translate(150 22)"/><use href="#@(id)-spark" transform="translate(104 64) scale(0.6)"/></g>
+                }
                 break;
             case "tracer":
-                <g mask="url(#@(Model.Id)-fade)" fill="@paint">
-                    <path class="glow" d="M20 80L212 37L212 45Z" opacity="0.6" filter="url(#@(Model.Id)-soft)"/>
-                    <path class="halo" d="M20 80L212 37L212 45Z" opacity="0.3" filter="url(#@(Model.Id)-wide)"/>
-                    <path d="M20 80L212 38L212 43Z"/>
+                <g fill="@paint" mask="url(#@(id)-fade)">
+                    <path d="M22 84L216 36L216 43Z"/>
+                    <path d="M58 102L216 62L216 66Z" opacity="0.5"/>
                 </g>
+                if (plain)
+                {
+                    <g fill="currentColor"><use href="#@(id)-spark" transform="translate(206 18)"/><use href="#@(id)-spark" transform="translate(186 84) scale(0.6)"/></g>
+                }
                 break;
             case "smoke":
-                @* Puffs that thin out from their middle: solid where they overlap, see-through well before the edge *@
-                <defs>
-                    <radialGradient id="@(Model.Id)-puff"><stop offset="0" stop-color="#fff" stop-opacity="0.75"/><stop offset="0.35" stop-color="#fff" stop-opacity="0.5"/><stop offset="0.7" stop-color="#fff" stop-opacity="0.15"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-                    <mask id="@(Model.Id)-cloud" maskUnits="userSpaceOnUse" x="0" y="-20" width="240" height="160">
-                        <g fill="url(#@(Model.Id)-puff)"><circle cx="78" cy="72" r="38"/><circle cx="118" cy="50" r="48"/><circle cx="163" cy="68" r="42"/><circle cx="122" cy="78" r="42"/><circle cx="98" cy="62" r="36"/><circle cx="143" cy="62" r="36"/></g>
-                    </mask>
-                </defs>
-                <rect x="0" y="-20" width="240" height="160" fill="@paint" opacity="0.65" mask="url(#@(Model.Id)-cloud)"/>
+                @* A cloud of smoke *@
+                <g fill="@paint">
+                    <circle cx="96" cy="72" r="22"/><circle cx="124" cy="54" r="28"/><circle cx="152" cy="70" r="20"/>
+                    <rect x="74" y="70" width="98" height="24" rx="12"/>
+                </g>
+                break;
+            case "coloredskin":
+                @* A player in the colour *@
+                <g fill="@paint"><circle cx="120" cy="34" r="19"/><path d="M82 104V94C82 74 97 61 117 61H123C143 61 158 74 158 94V104Z"/></g>
+                break;
+            case "wings":
+                @* A pair of wings: the long feathers, and the short ones on top in full *@
+                <g fill="currentColor">
+                    <g id="@(id)-wing">
+                        <path d="M128 68C138 38 172 20 216 18Q214 34 200 40Q208 50 192 56Q198 66 180 70Q182 82 162 80Q160 90 142 84Q132 80 128 74Z" opacity="0.6"/>
+                        <path d="M128 66C136 46 158 34 188 32Q184 44 170 50Q172 58 156 62Q154 70 140 70Q132 70 128 70Z"/>
+                    </g>
+                    <use href="#@(id)-wing" transform="translate(240 0) scale(-1 1)"/>
+                </g>
                 break;
             default:
-                <ellipse class="shade" cx="120" cy="100" rx="34" ry="6" fill="#000" opacity="0.25" filter="url(#@(Model.Id)-soft)"/>
-                <circle cx="120" cy="58" r="34" fill="@paint"/>
-                <circle cx="120" cy="58" r="34" fill="url(#@(Model.Id)-ball)"/>
+                if (StoreModel.Chicken(item))
+                {
+                    @* A chicken, side on: tail, body, wing, head, comb, beak, wattle, eye and legs *@
+                    <g fill="currentColor">
+                        <path d="M86 74C74 66 68 52 72 36C80 46 86 50 92 52C88 42 90 34 96 28C100 42 106 50 112 54Z" opacity="0.6"/>
+                        <ellipse cx="114" cy="76" rx="34" ry="25"/>
+                        <path d="M128 60C130 46 136 34 146 32C156 30 160 40 158 50C156 60 150 70 140 76Z"/>
+                        <circle cx="147" cy="42" r="13"/>
+                        <g opacity="0.6"><circle cx="140" cy="27" r="5"/><circle cx="148" cy="25" r="5.5"/><circle cx="155" cy="29" r="4.5"/><ellipse cx="157" cy="56" rx="3.5" ry="5"/></g>
+                        <path d="M158 38L172 43L158 48Z" opacity="0.6"/>
+                        <path class="cut" d="M96 74C106 64 122 66 128 76C120 86 104 86 96 74Z" opacity="0.35"/>
+                    </g>
+                    <circle class="cut" cx="150" cy="40" r="2.5"/>
+                    <g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.6">
+                        <path d="M106 99V110M101 110H111"/><path d="M122 99V110M117 110H127"/>
+                    </g>
+                }
+                else if (StoreModel.Pet(item))
+                {
+                    @* A paw *@
+                    <g fill="currentColor">
+                        <path d="M120 60C134 60 150 76 150 90C150 100 142 105 134 103C128 101 124 99 120 99C116 99 112 101 106 103C98 105 90 100 90 90C90 76 106 60 120 60Z"/>
+                        <ellipse cx="86" cy="56" rx="10" ry="13" transform="rotate(-24 86 56)"/>
+                        <ellipse cx="105" cy="36" rx="10" ry="13" transform="rotate(-8 105 36)"/>
+                        <ellipse cx="135" cy="36" rx="10" ry="13" transform="rotate(8 135 36)"/>
+                        <ellipse cx="154" cy="56" rx="10" ry="13" transform="rotate(24 154 56)"/>
+                    </g>
+                }
+                else
+                {
+                    @* Another model: a box, lit from the top *@
+                    <g fill="currentColor" class="edge" stroke-width="3" stroke-linejoin="round">
+                        <path d="M120 16L162 40L120 64L78 40Z"/>
+                        <path d="M78 40L120 64V108L78 84Z" opacity="0.7"/>
+                        <path d="M162 40L120 64V108L162 84Z" opacity="0.45"/>
+                    </g>
+                }
                 break;
         }
     </svg>
 }
-else if (item.Name.Contains("chicken", StringComparison.OrdinalIgnoreCase))
-{
-    <img class="good-art" src="/img/goods/chicken.svg" alt="">
-}
 else
 {
-    @* Another model of the server's own (wings ...): nothing to draw *@
+    @* A type the panel doesn't sell yet: its name *@
     <span class="good-word" aria-hidden="true">@T(StoreModel.TypeName(item.Type))</span>
 }

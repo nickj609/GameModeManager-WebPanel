@@ -15,7 +15,6 @@ Everything here ships inside the panel's executable and Docker image. Each licen
 | SQLitePCLRaw (Eric Sink), with SQLite's library (`e_sqlite3`) | NuGet | Apache 2.0; SQLite is public domain, https://sqlite.org |
 | World map: Natural Earth 1:110m countries, as one SVG shape per country | `wwwroot/img/world.svg` | Public domain, https://www.naturalearthdata.com |
 | Country flags: flag-icons 7.2.3 (Panayiotis Lipiridis), the 4:3 flags | `wwwroot/img/flags/*.svg` | MIT, `wwwroot/img/flags/LICENSE.txt`, https://github.com/lipis/flag-icons |
-| The Store's chicken: Fluent Emoji's rooster, flat (Microsoft) | `wwwroot/img/goods/chicken.svg` | MIT, `wwwroot/img/goods/LICENSE.txt`, https://github.com/microsoft/fluentui-emoji |
 
 Player countries come from GameModeManager, which looks them up on the game server in DB-IP's free "IP to Country Lite"
 database (CC BY 4.0, https://db-ip.com); the panel shows the credit "IP geolocation by DB-IP" under the map, as that

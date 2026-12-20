@@ -2827,17 +2827,18 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 .good.on { border-color: var(--accent); }
 /* The preview, straight on the card. On light, a thin shadow keeps a pale colour visible */
 .good-stage { position: relative; display: grid; grid-template: 100% / 100%; place-items: center; height: 160px; overflow: hidden; color: var(--title); background: var(--tier-card); }
-:root[data-theme="light"] .good-art:not(.cloud, .plain) { filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.2)); }   /* Pale colours keep an edge */
-/* A tight glow is light on a dark card but a smudge on a pale one, which gets a wide, faint one */
-.good-art .halo, :root[data-theme="light"] .good-art .glow { display: none; }
-:root[data-theme="light"] .good-art .halo { display: inline; }
-:root[data-theme="light"] .good-art .shade { opacity: 0.12; }
-.good-art { width: 100%; height: 100%; overflow: visible; }
-.good-art.plain { color: var(--muted); }
-img.good-art { box-sizing: border-box; padding: 20px; object-fit: contain; }
-.good-chat { width: 100%; padding: 0 16px; }
-.good-chat svg { display: block; width: 100%; height: 24px; }
+:root[data-theme="light"] .good-art:not(.plain) { filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.2)); }   /* Pale colours keep an edge */
+/* Flat icons: an item's colour, or the text's for one without (a model, a particle). Cut-outs and edges are the card's colour */
+.good-art { box-sizing: border-box; width: 100%; height: 100%; padding: 16px 0; overflow: visible; }
+.good-art.plain { color: var(--soft); }
+.good-art .cut { fill: var(--tier-card); }
+.good-art .edge { stroke: var(--tier-card); }
+/* Chat in the game's dark box; a scoreboard tag on its row, after the player's picture */
+.good-chat { box-sizing: border-box; width: calc(100% - 32px); padding: 8px 12px; border-radius: 6px; background: rgb(0 0 0 / 0.3); }
+:root[data-theme="light"] .good-chat { background: rgb(var(--ink) / 0.06); }
+.good-chat svg { display: block; width: 100%; height: 20px; }
 .good-chat text { font: 600 15px var(--font); white-space: pre; }
+.good-face { fill: rgb(var(--ink) / 0.25); }
 .good-who { fill: #8ab4e8; }
 :root[data-theme="light"] .good-who { fill: #2f62a3; }
 .good-word { padding: 0 16px; color: rgb(var(--ink) / 0.2); font-family: var(--font-title); font-size: 32px; font-weight: 700; line-height: 1; text-align: center; text-transform: uppercase; overflow-wrap: anywhere; }

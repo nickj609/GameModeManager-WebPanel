@@ -58,15 +58,41 @@ public partial class StoreModel : PanelPage
         "wings" => "Wings", "chatcolor" => "Chat color", "namecolor" => "Name color", "scoretag" => "Scoreboard tag", "chattag" => "Chat tag", _ => ""
     };
 
-    // A tag's words and their colour ("{Red}Queen"); null is the game's white, which the page draws in its own text colour
-    public static (string Text, string? Colour) Tag(Item item)
+    // A tag as the game draws it, in its colours: "{Red}[{Gold}Queen{Red}] " is a red "[", a gold "Queen" and a red "] ".
+    // Nothing is added: cs2-store hands the tag to cs2-tags as written, which puts it straight before the name, so its brackets
+    // and space are the ones the item has. A null colour is the game's white, drawn in the page's text colour; a word in
+    // braces that isn't a colour stays in the text, as in the game
+    public static List<(string Text, string? Colour)> Segments(string value)
     {
-        Match match = TagParts().Match(item.Value);
-        return (match.Groups[2].Value.Trim(), Named(match.Groups[1].Value) is { } colour && colour != "#ffffff" ? colour : null);
+        var parts = new List<(string, string?)>();
+        string? colour = null;
+        int at = 0;
+        foreach (Match code in ColourCode().Matches(value))
+        {
+            if (Named(code.Groups[1].Value) is not { } named)
+                continue;
+            if (code.Index > at)
+                parts.Add((value[at..code.Index], colour));
+            colour = named == "#ffffff" ? null : named;
+            at = code.Index + code.Length;
+        }
+        if (at < value.Length)
+            parts.Add((value[at..], colour));
+        return parts;
     }
 
-    [GeneratedRegex(@"^\s*(\{\w+\})?(.*)$", RegexOptions.Singleline)]
-    private static partial Regex TagParts();
+    [GeneratedRegex(@"\{(\w+)\}")]
+    private static partial Regex ColourCode();
+
+    // An accessory that's an animal, by its name or category ("Pets", "Pet dog"): drawn as a paw rather than a model's box, or
+    // as a chicken when it is one (the game's own model, the one cs2-store's example sells)
+    public static bool Pet(Item item) => PetWords().IsMatch(item.Name + " " + item.Category);
+
+    public static bool Chicken(Item item) => item.Name.Contains("chicken", StringComparison.OrdinalIgnoreCase)
+        || item.Category.Contains("chicken", StringComparison.OrdinalIgnoreCase);
+
+    [GeneratedRegex(@"\b(pets?|dogs?|cats?|puppy|kitten|birds?|chickens?)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex PetWords();
 
     // "255 0 0" or CounterStrikeSharp's "{Red}" as an SVG fill, or null (a random one, a tag's text)
     public static string? Colour(Item item)
