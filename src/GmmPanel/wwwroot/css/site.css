@@ -2831,6 +2831,7 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 /* Flat icons: an item's colour, or the text's for one without (a model, a particle). Edges are the card's colour */
 .good-art { box-sizing: border-box; width: 100%; height: 100%; padding: 16px 0; overflow: visible; }
 .good-art.plain { color: var(--soft); }
+.good-art.energy { color: var(--title); }   /* Energy strands are bright, as in the game */
 .good-art .edge { stroke: var(--tier-card); }
 .good-art .hole { fill: var(--tier-card); }
 .good-art.angel { color: var(--tier-card); }   /* The wings' seams: a colour, as a turned-over copy takes no class rules */

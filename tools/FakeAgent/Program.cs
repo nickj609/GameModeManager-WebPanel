@@ -1167,6 +1167,7 @@ static class Store
         ("horns", "Devil horns", "Accessories", "equipment", 4000, "", 0, false, ""), ("mask", "Mask", "Accessories", "equipment", 2500, "", 0, false, ""),
         ("shades", "Sunglasses", "Accessories", "equipment", 1500, "", 0, false, ""), ("backpack", "Backpack", "Accessories", "equipment", 2000, "", 0, false, ""),
         ("statue", "Statue", "Accessories", "equipment", 3000, "", 0, false, ""), ("ctregular", "Regular", "Tags", "chattag", 2500, "", 0, false, "{Gold}Regular"),
-        ("stking", "King", "Tags", "scoretag", 500, "", 0, false, "King")
+        ("stking", "King", "Tags", "scoretag", 500, "", 0, false, "King"), ("wingshostage", "Wings hostage", "Wings", "wings", 3000, "", 0, false, ""),
+        ("wingsjet", "Jet trail", "Wings", "wings", 3500, "", 0, false, "")
     };
 }

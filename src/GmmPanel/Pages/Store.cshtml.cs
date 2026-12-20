@@ -84,13 +84,27 @@ public partial class StoreModel : PanelPage
     [GeneratedRegex(@"\{(\w+)\}")]
     private static partial Regex ColourCode();
 
-    // What an accessory is, by a word in its name or category ("Top hat", "Pets"), for its picture: cs2-store sends only its model's
-    // file. The first that fits counts, so a chicken in "Pets" is a chicken. "" is any other model
-    public static string Accessory(Item item)
+    // What an accessory or a "wings" item (any model that follows the player) is, by a word in its name or category ("Top hat",
+    // "Pets", "Wings hostage"), for its picture: cs2-store sends only its model's file. The first that fits counts, so a chicken in
+    // "Pets" is a chicken and cs2-store's "Wings hostage" a hostage. The name counts before the category, and a category never
+    // makes wings: servers name the category for "wings" items after the type, whatever the model. "" is any other model
+    public static string Accessory(Item item) => Kind(AccessoryWords, Words(item.Name))
+        ?? Kind(AccessoryWords.Where(kind => kind.Kind != "wings"), Words(item.Category)) ?? "";
+
+    // What a particle trail or tracer with no colour of its own looks like, by its name or category: "energy" (cs2-store's energy
+    // circle, a bundle of white strands) or "fire" (a molotov's flames). "" is any other particle
+    public static string Effect(Item item) => Kind(EffectWords, Words(item.Name)) ?? Kind(EffectWords, Words(item.Category)) ?? "";
+
+    private static readonly (string Kind, string[] Words)[] EffectWords =
     {
-        string[] words = NotLetters().Split((item.Name + " " + item.Category).ToLowerInvariant());
-        return AccessoryWords.FirstOrDefault(kind => kind.Words.Any(words.Contains)).Kind ?? "";
-    }
+        ("fire", ["fire", "fiery", "flame", "flames", "molotov", "inferno", "burning", "lava"]),
+        ("energy", ["energy", "electric", "lightning", "plasma"])
+    };
+
+    private static string[] Words(string text) => NotLetters().Split(text.ToLowerInvariant());
+
+    private static string? Kind(IEnumerable<(string Kind, string[] Words)> kinds, string[] words) =>
+        kinds.FirstOrDefault(kind => kind.Words.Any(words.Contains)).Kind;
 
     private static readonly (string Kind, string[] Words)[] AccessoryWords =
     {
@@ -99,6 +113,8 @@ public partial class StoreModel : PanelPage
         ("crown", ["crown", "crowns", "tiara"]),
         ("halo", ["halo", "halos"]),
         ("horns", ["horn", "horns", "devil"]),
+        ("hostage", ["hostage", "hostages"]),
+        ("wings", ["wing", "wings"]),
         ("mask", ["mask", "masks"]),
         ("glasses", ["glasses", "sunglasses", "shades", "goggles"]),
         ("backpack", ["backpack", "backpacks", "bag", "jetpack"]),
