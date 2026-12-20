@@ -1,26 +1,124 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using Microsoft.Data.Sqlite;
 
 namespace GmmPanel.Data;
 
-// Ban appeals and player reports: the panel keeps them itself (data/tickets.json), as no supported plugin stores them.
-// A signed-in player writes one on My profile; staff answer it under Moderate. Accepting an appeal unbans through
-// CS2-SimpleAdmin (Moderate does that through the server, so it's checked and logged like any unban).
+// Ban appeals and player reports: the panel keeps them itself (data/panel.db, tables tickets and tickets_comments), as no
+// supported plugin stores them. A signed-in player writes one on My profile; staff answer it under Moderate. Accepting an
+// appeal unbans through CS2-SimpleAdmin (Moderate does that through the server, so it's checked and logged like any unban).
+// All of them are in memory too, read from panel.db when the panel starts; each change writes only its own rows.
 public sealed class Tickets
 {
     public const int MaxText = 1000;
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
-    private readonly string _path;
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly PanelStore _store;
     private readonly object _lock = new();
     private List<Ticket> _tickets;
 
+    // Steps only ever get added at the end (PanelDb.Ensure). Text columns may be NULL (read as ""): an old file's hand-edited null
+    private static readonly string[] Schema =
+    {
+        """
+        CREATE TABLE tickets (
+            id TEXT NOT NULL PRIMARY KEY,
+            kind TEXT,
+            server TEXT,
+            servers TEXT,                  -- JSON list
+            steam_id TEXT,
+            name TEXT,
+            target_steam_id TEXT,
+            target_name TEXT,
+            text TEXT,
+            created INTEGER NOT NULL,      -- Unix milliseconds, UTC (the times below too)
+            status TEXT,
+            handled_by TEXT,
+            handled_by_steam_id TEXT,
+            handled_at INTEGER,
+            outcome TEXT,
+            outcome_minutes INTEGER,
+            outcome_server TEXT,
+            reason TEXT,
+            target_was_on INTEGER,
+            claimed_by TEXT,
+            claimed_by_steam_id TEXT,
+            claimed_at INTEGER
+        );
+        CREATE TABLE tickets_comments (
+            id INTEGER PRIMARY KEY,        -- Their order
+            ticket TEXT NOT NULL REFERENCES tickets (id) ON DELETE CASCADE,
+            name TEXT,
+            steam_id TEXT,
+            at INTEGER NOT NULL,
+            text TEXT,
+            public INTEGER NOT NULL
+        );
+        CREATE INDEX tickets_comments_ticket ON tickets_comments (ticket);
+        """
+    };
+
+    private static readonly string[] Columns =
+    {
+        "id", "kind", "server", "servers", "steam_id", "name", "target_steam_id", "target_name", "text", "created", "status", "handled_by",
+        "handled_by_steam_id", "handled_at", "outcome", "outcome_minutes", "outcome_server", "reason", "target_was_on", "claimed_by",
+        "claimed_by_steam_id", "claimed_at"
+    };
+
+    private static readonly string Upsert = $"INSERT INTO tickets ({string.Join(", ", Columns)}) VALUES ({string.Join(", ", Columns.Select(c => "@" + c))}) " +
+        $"ON CONFLICT (id) DO UPDATE SET {string.Join(", ", Columns.Skip(1).Select(c => $"{c} = excluded.{c}"))}";
+
     public Tickets(PanelStore store, ILogger<Tickets> logger)
     {
         _store = store;
-        _path = Path.Combine(store.DataDirectory, "tickets.json");
-        _tickets = JsonFile.Load<List<Ticket>>(_path, Json, logger);
+        store.Db.Ensure("tickets", Schema);
+        // tickets.json from before panel.db (or an old backup restored): it replaces what's here
+        store.Db.Import("tickets", "tickets.json", (c, t) =>
+        {
+            List<Ticket> old = JsonFile.Load<List<Ticket>>(Path.Combine(store.DataDirectory, "tickets.json"), Json, logger);
+            PanelDb.Execute(c, t, "DELETE FROM tickets_comments");
+            PanelDb.Execute(c, t, "DELETE FROM tickets");
+            foreach (Ticket ticket in old)
+                Write(c, t, ticket, withComments: true);
+        });
+        _tickets = Load(store.Db);
     }
+
+    private static List<Ticket> Load(PanelDb db) => db.Read(c =>
+    {
+        List<Ticket> tickets = StoreRows.Query(c, "SELECT * FROM tickets ORDER BY created, rowid", row => new Ticket
+        {
+            Id = row.Text("id"), Kind = row.Text("kind"), Server = row.Text("server"), Servers = row.FromJson<List<string>>("servers"),
+            SteamId = row.Text("steam_id"), Name = row.Text("name"), TargetSteamId = row.Text("target_steam_id"), TargetName = row.Text("target_name"),
+            Text = row.Text("text"), Created = row.Time("created"), Status = row.Text("status"), HandledBy = row.Text("handled_by"),
+            HandledBySteamId = row.Text("handled_by_steam_id"), HandledAt = row.TimeOrNull("handled_at"), Outcome = row.Text("outcome"),
+            OutcomeMinutes = row.NumberOrNull("outcome_minutes") is long minutes ? (int)minutes : null, OutcomeServer = row.Text("outcome_server"),
+            Reason = row.Text("reason"), TargetWasOn = row.NumberOrNull("target_was_on") is long on ? on != 0 : null, ClaimedBy = row.Text("claimed_by"),
+            ClaimedBySteamId = row.Text("claimed_by_steam_id"), ClaimedAt = row.TimeOrNull("claimed_at")
+        });
+        var byId = tickets.ToDictionary(t => t.Id);
+        foreach (var (id, comment) in StoreRows.Query(c, "SELECT * FROM tickets_comments ORDER BY id", row =>
+            (row.Text("ticket"), new Comment(row.Text("name"), row.Text("steam_id"), row.Time("at"), row.Text("text"), row.Flag("public")))))
+            byId[id].Comments.Add(comment);
+        return tickets;
+    });
+
+    // One ticket's row, and with its comments when it's new
+    private static void Write(SqliteConnection c, SqliteTransaction t, Ticket x, bool withComments = false)
+    {
+        PanelDb.Execute(c, t, Upsert,
+            ("@id", x.Id), ("@kind", x.Kind), ("@server", x.Server), ("@servers", StoreRows.ToJson(x.Servers)), ("@steam_id", x.SteamId),
+            ("@name", x.Name), ("@target_steam_id", x.TargetSteamId), ("@target_name", x.TargetName), ("@text", x.Text), ("@created", StoreRows.Ms(x.Created)),
+            ("@status", x.Status), ("@handled_by", x.HandledBy), ("@handled_by_steam_id", x.HandledBySteamId), ("@handled_at", StoreRows.Ms(x.HandledAt)),
+            ("@outcome", x.Outcome), ("@outcome_minutes", x.OutcomeMinutes), ("@outcome_server", x.OutcomeServer), ("@reason", x.Reason),
+            ("@target_was_on", x.TargetWasOn), ("@claimed_by", x.ClaimedBy), ("@claimed_by_steam_id", x.ClaimedBySteamId), ("@claimed_at", StoreRows.Ms(x.ClaimedAt)));
+        if (withComments)
+            foreach (Comment comment in x.Comments ?? new())
+                Write(c, t, x.Id, comment);
+    }
+
+    private static void Write(SqliteConnection c, SqliteTransaction t, string ticket, Comment x) =>
+        PanelDb.Execute(c, t, "INSERT INTO tickets_comments (ticket, name, steam_id, at, text, public) VALUES (@ticket, @name, @steam_id, @at, @text, @public)",
+            ("@ticket", ticket), ("@name", x.Name), ("@steam_id", x.SteamId), ("@at", StoreRows.Ms(x.At)), ("@text", x.Text), ("@public", x.Public));
 
     public sealed class Ticket
     {
@@ -85,8 +183,9 @@ public sealed class Tickets
             Ticket? ticket = _tickets.FirstOrDefault(t => t.Id == id);
             if (ticket == null || ticket.Comments.Count >= 50)
                 return false;
-            ticket.Comments.Add(comment);
-            Save();
+            Ticket changed = ticket.Clone();
+            changed.Comments.Add(comment);
+            Save((c, t) => Write(c, t, id, comment), changed);
             return true;
         }
     }
@@ -114,10 +213,11 @@ public sealed class Tickets
             bool stale = ticket.ClaimedAt is { } at && at < DateTimeOffset.UtcNow.AddHours(-2);
             if (ticket.ClaimedBySteamId.Length > 0 && ticket.ClaimedBySteamId != steamId && !stale)
                 return false;
-            ticket.ClaimedBy = claim ? name : "";
-            ticket.ClaimedBySteamId = claim ? steamId : "";
-            ticket.ClaimedAt = claim ? DateTimeOffset.UtcNow : null;
-            Save();
+            Ticket changed = ticket.Clone();
+            changed.ClaimedBy = claim ? name : "";
+            changed.ClaimedBySteamId = claim ? steamId : "";
+            changed.ClaimedAt = claim ? DateTimeOffset.UtcNow : null;
+            Save((c, t) => Write(c, t, changed), changed);
             return true;
         }
     }
@@ -170,8 +270,7 @@ public sealed class Tickets
             ticket.Id = Convert.ToHexString(RandomNumberGenerator.GetBytes(5)).ToLowerInvariant();
             ticket.Created = DateTimeOffset.UtcNow;
             ticket.Status = "OPEN";
-            _tickets.Add(ticket);
-            Save();
+            Save((c, t) => Write(c, t, ticket, withComments: true), ticket);
             return null;
         }
     }
@@ -183,14 +282,15 @@ public sealed class Tickets
             Ticket? ticket = _tickets.FirstOrDefault(t => t.Id == id);
             if (ticket == null || ticket.Status != "OPEN")
                 return false;
-            ticket.Status = status;
-            ticket.HandledBy = by;
-            ticket.HandledBySteamId = bySteamId;
-            ticket.HandledAt = DateTimeOffset.UtcNow;
-            ticket.Outcome = outcome;
-            ticket.OutcomeMinutes = minutes;
-            ticket.OutcomeServer = server;
-            Save();
+            Ticket changed = ticket.Clone();
+            changed.Status = status;
+            changed.HandledBy = by;
+            changed.HandledBySteamId = bySteamId;
+            changed.HandledAt = DateTimeOffset.UtcNow;
+            changed.Outcome = outcome;
+            changed.OutcomeMinutes = minutes;
+            changed.OutcomeServer = server;
+            Save((c, t) => Write(c, t, changed), changed);
             return true;
         }
     }
@@ -201,7 +301,8 @@ public sealed class Tickets
     {
         lock (_lock)
         {
-            var others = _tickets.Where(t => t.Kind == "report" && t.TargetSteamId == targetSteamId && t.Id != exceptId && t.Status == "OPEN" && allow?.Invoke(t.Server) != false).ToList();
+            var others = _tickets.Where(t => t.Kind == "report" && t.TargetSteamId == targetSteamId && t.Id != exceptId && t.Status == "OPEN" && allow?.Invoke(t.Server) != false)
+                .Select(t => t.Clone()).ToList();
             foreach (Ticket t in others)
             {
                 t.Status = "CLOSED";
@@ -211,7 +312,14 @@ public sealed class Tickets
                 t.Comments.Add(new Comment(by, bySteamId, DateTimeOffset.UtcNow, note, false));
             }
             if (others.Count > 0)
-                Save();
+                Save((c, t) =>
+                {
+                    foreach (Ticket other in others)
+                    {
+                        Write(c, t, other);
+                        Write(c, t, other.Id, other.Comments[^1]);
+                    }
+                }, others.ToArray());
             return others.Count;
         }
     }
@@ -220,16 +328,29 @@ public sealed class Tickets
     public void Prune()
     {
         lock (_lock)
-            Save();
+            Save((c, t) => { });
     }
 
-    private void Save()
+    // Writes one change, in one transaction with the retention: answered tickets older than Retention.TicketDays go (0 keeps
+    // them). Only then is it kept here, the changed tickets (copies, or a new one) in place of theirs, so a failed write
+    // changes nothing
+    private void Save(Action<SqliteConnection, SqliteTransaction> write, params Ticket[] changed)
     {
-        // Answered tickets older than Retention.TicketDays go (0 keeps them)
+        List<Ticket> kept = _tickets.Select(t => changed.FirstOrDefault(n => n.Id == t.Id) ?? t).ToList();
+        kept.AddRange(changed.Where(n => !_tickets.Any(t => t.Id == n.Id)));
         int days = _store.Current.Retention.TicketDays;
-        if (days > 0)
-            _tickets.RemoveAll(t => t.Status != "OPEN" && (t.HandledAt ?? t.Created) < DateTimeOffset.UtcNow.AddDays(-days));
-        JsonFile.Save(_path, _tickets, Json);
+        var expired = days > 0 ? kept.Where(t => t.Status != "OPEN" && (t.HandledAt ?? t.Created) < DateTimeOffset.UtcNow.AddDays(-days)).ToList() : new();
+        _store.Db.Write((c, t) =>
+        {
+            write(c, t);
+            foreach (Ticket old in expired)
+            {
+                PanelDb.Execute(c, t, "DELETE FROM tickets_comments WHERE ticket = @id", ("@id", old.Id));
+                PanelDb.Execute(c, t, "DELETE FROM tickets WHERE id = @id", ("@id", old.Id));
+            }
+        });
+        kept.RemoveAll(expired.Contains);
+        _tickets = kept;
     }
 
     private static Ticket Copy(Ticket t) => t.Clone();

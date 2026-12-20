@@ -1,24 +1,55 @@
 using System.Text.Json;
+using Microsoft.Data.Sqlite;
 
 namespace GmmPanel.Data;
 
-// Each sign-in on a device (data/sessions.json): its id rides in the sign-in cookie, and a cookie whose sign-in is gone here
-// is turned away on its next request. So My profile can list where someone is signed in and sign out the others (a lost
-// phone, a shared PC). Kept: the person, a rough device ("Chrome on Windows"), when it began and was last used; never an IP.
+// Each sign-in on a device (data/panel.db, table sessions): its id rides in the sign-in cookie, and a cookie whose sign-in is
+// gone here is turned away on its next request. So My profile can list where someone is signed in and sign out the others (a
+// lost phone, a shared PC). Kept: the person, a rough device ("Chrome on Windows"), when it began and was last used; never an
+// IP. All of them are in memory too, read when the panel starts.
 public sealed class Sessions
 {
     public const string Key = "sid";   // In the cookie's properties, beside StepUp's time
     private static readonly TimeSpan Idle = TimeSpan.FromHours(13);   // The cookie ends after 12 h unused; then its row goes
     private static readonly TimeSpan SaveEvery = TimeSpan.FromMinutes(5);
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
-    private readonly string _path;
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private readonly PanelStore _store;
     private readonly object _lock = new();
     private readonly Dictionary<string, Session> _all;
 
+    // Steps only ever get added at the end (PanelDb.Ensure)
+    private static readonly string[] Schema =
+    {
+        """
+        CREATE TABLE sessions (
+            id TEXT NOT NULL PRIMARY KEY,  -- In the sign-in cookie
+            steam_id TEXT NOT NULL,
+            browser TEXT,
+            system TEXT,
+            started INTEGER NOT NULL,      -- Unix milliseconds, UTC
+            last_seen INTEGER NOT NULL
+        );
+        """
+    };
+
     public Sessions(PanelStore store, ILogger<Sessions> logger)
     {
-        _path = Path.Combine(store.DataDirectory, "sessions.json");
-        _all = JsonFile.Load<Dictionary<string, Session>>(_path, Json, logger);
+        _store = store;
+        store.Db.Ensure("sessions", Schema);
+        // sessions.json from before panel.db: it replaces what's here
+        store.Db.Import("sessions", "sessions.json", (c, t) =>
+        {
+            var old = JsonFile.Load<Dictionary<string, Session>>(Path.Combine(store.DataDirectory, "sessions.json"), Json, logger);
+            PanelDb.Execute(c, t, "DELETE FROM sessions");
+            foreach (var (id, session) in old)
+                if (session != null)
+                    Insert(c, t, id, session);
+        });
+        _all = store.Db.Read(c => StoreRows.Query(c, "SELECT * FROM sessions", row => (Id: row.Text("id"), Session: new Session
+            {
+                SteamId = row.Text("steam_id"), Browser = row.Text("browser"), System = row.Text("system"), Started = row.Time("started"), LastSeen = row.Time("last_seen")
+            })))
+            .ToDictionary(s => s.Id, s => s.Session);
     }
 
     public sealed class Session
@@ -30,6 +61,10 @@ public sealed class Sessions
         public DateTimeOffset LastSeen { get; set; }
     }
 
+    private static void Insert(SqliteConnection c, SqliteTransaction t, string id, Session s) =>
+        PanelDb.Execute(c, t, "INSERT OR REPLACE INTO sessions (id, steam_id, browser, system, started, last_seen) VALUES (@id, @steam_id, @browser, @system, @started, @last_seen)",
+            ("@id", id), ("@steam_id", s.SteamId ?? ""), ("@browser", s.Browser), ("@system", s.System), ("@started", StoreRows.Ms(s.Started)), ("@last_seen", StoreRows.Ms(s.LastSeen)));
+
     // A new sign-in: its id for the cookie
     public string Start(string steamId, string? userAgent)
     {
@@ -37,10 +72,19 @@ public sealed class Sessions
         var now = DateTimeOffset.UtcNow;
         lock (_lock)
         {
-            Prune(now);
             var (browser, system) = DeviceOf(userAgent);
-            _all[id] = new Session { SteamId = steamId, Browser = browser, System = system, Started = now, LastSeen = now };
-            Save();
+            var session = new Session { SteamId = steamId, Browser = browser, System = system, Started = now, LastSeen = now };
+            // Sign-ins unused for longer than Idle go with it
+            var idle = _all.Where(s => now - s.Value.LastSeen > Idle).Select(s => s.Key).ToList();
+            _store.Db.Write((c, t) =>
+            {
+                foreach (string old in idle)
+                    PanelDb.Execute(c, t, "DELETE FROM sessions WHERE id = @id", ("@id", old));
+                Insert(c, t, id, session);
+            });
+            foreach (string old in idle)
+                _all.Remove(old);
+            _all[id] = session;
         }
         return id;
     }
@@ -57,8 +101,8 @@ public sealed class Sessions
                 return false;
             if (now - session.LastSeen > SaveEvery)
             {
+                _store.Db.Write((c, t) => PanelDb.Execute(c, t, "UPDATE sessions SET last_seen = @last_seen WHERE id = @id", ("@id", id), ("@last_seen", StoreRows.Ms(now))));
                 session.LastSeen = now;
-                Save();
             }
             return true;
         }
@@ -77,21 +121,17 @@ public sealed class Sessions
         lock (_lock)
         {
             var ids = _all.Where(s => s.Value.SteamId == steamId && (only == null || s.Key == only) && s.Key != keep).Select(s => s.Key).ToList();
+            if (ids.Count > 0)
+                _store.Db.Write((c, t) =>
+                {
+                    foreach (string id in ids)
+                        PanelDb.Execute(c, t, "DELETE FROM sessions WHERE id = @id", ("@id", id));
+                });
             foreach (string id in ids)
                 _all.Remove(id);
-            if (ids.Count > 0)
-                Save();
             return ids.Count;
         }
     }
-
-    private void Prune(DateTimeOffset now)
-    {
-        foreach (string id in _all.Where(s => now - s.Value.LastSeen > Idle).Select(s => s.Key).ToList())
-            _all.Remove(id);
-    }
-
-    private void Save() => JsonFile.Save(_path, _all, Json);
 
     // The browser and system only ("Firefox", "Android"); either may be empty
     public static (string Browser, string System) DeviceOf(string? ua)
