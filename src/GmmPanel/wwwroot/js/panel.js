@@ -912,23 +912,27 @@
             send(f.command, back);
         } }] : [];
         var facts = [["check", f.settings, (f.from && f.from !== f.to ? t(f.from) + " → " : "") + t(f.to || "")], ["clock", t("Applies"), t(f.kind === "restart" ? "After a restart" : "Next round")]];
+        // Only the answers this person may give (f.may...: the server refuses the others); without any, the question is only news
         if (f.kind === "restart") {
-            ask(t("Setting changed"), "", undo.concat([
+            ask(t("Setting changed"), "", undo.concat(f.mayRestart ? [
                 { label: t("Restart now"), kind: "go", run: function () { send("restart_match", { settings: f.settings }); } },
                 { label: t("Restart later"), kind: "cancel" }
-            ]), null, facts);
+            ] : [{ label: t("OK"), kind: "cancel" }]), null, facts);
         } else if (f.kind === "round") {
             var choices = undo.slice();
-            if (f.canReplay) choices.push({ label: t("Replay round"), kind: "go", run: function () { send("replay_round"); } });
-            if (f.canEndRound) choices.push({ label: t("End round"), kind: "go", run: function () { send("end_round", { settings: f.settings }); } });
-            choices.push({ label: t("Restart match"), kind: "go", run: function () { send("restart_match", { settings: f.settings }); } });
-            choices.push({ label: t("Wait"), kind: "wait" });
+            if (f.canReplay && f.mayReplay) choices.push({ label: t("Replay round"), kind: "go", run: function () { send("replay_round"); } });
+            if (f.canEndRound && f.mayEnd) choices.push({ label: t("End round"), kind: "go", run: function () { send("end_round", { settings: f.settings }); } });
+            if (f.mayRestart) choices.push({ label: t("Restart match"), kind: "go", run: function () { send("restart_match", { settings: f.settings }); } });
+            var sooner = choices.length > undo.length;
+            choices.push({ label: sooner ? t("Wait") : t("OK"), kind: "wait" });
             ask(t("Setting changed"), "", choices, null, facts);
-            // Over the choices: only "Restart match" is left when the round can't be replayed or ended
-            var or = document.createElement("div");
-            or.className = "dlg-or";
-            or.textContent = t("Apply it sooner");
-            document.getElementById("dlg-choices").prepend(or);
+            // Over the choices that apply it sooner (only "Restart match" when the round can't be replayed or ended)
+            if (sooner) {
+                var or = document.createElement("div");
+                or.className = "dlg-or";
+                or.textContent = t("Apply it sooner");
+                document.getElementById("dlg-choices").prepend(or);
+            }
         }
     });
 
