@@ -54,7 +54,7 @@ else if (Model.Loaded)
     @* Buying, equipping and selling go through cs2-store in the game, so say so plainly, with the way in *@
     @if (!Model.Here)
     {
-        <div class="banner store-join"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>
+        <div class="banner join-banner"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>
             @* One store server: join it from here. Several: pick one from the server list *@
             <span>@T(Model.Servers.Count == 1 ? "Join the server to buy, equip or sell." : "Join a server to buy, equip or sell.") <small>@T("What you equip stays on between visits.")</small></span>
             @if (Model.Servers.Count == 1 && Model.Address != null) { <a class="button small primary" href="steam://connect/@Model.Address" title="@F("Opens CS2 and joins {0}", Model.Address)">@T("Join")</a> }

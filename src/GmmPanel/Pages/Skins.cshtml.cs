@@ -18,13 +18,15 @@ public class SkinsModel : PanelPage
     private readonly Skins _skins;
     private readonly Loadouts _loadouts;
     private readonly UserPrefs _prefs;
+    private readonly AgentRegistry _registry;
 
-    public SkinsModel(PanelStore store, Skins skins, Loadouts loadouts, UserPrefs prefs)
+    public SkinsModel(PanelStore store, Skins skins, Loadouts loadouts, UserPrefs prefs, AgentRegistry registry)
     {
         _store = store;
         _skins = skins;
         _loadouts = loadouts;
         _prefs = prefs;
+        _registry = registry;
     }
 
     // What the player has on a weapon, for one team
@@ -39,6 +41,9 @@ public class SkinsModel : PanelPage
 
     public bool Offered { get; private set; }
     public bool OneServer => _store.Current.Servers.Count == 1;   // "Join the server" rather than "a server"
+
+    // The one server's address, for the Join button when they aren't on it (with several, the button opens the server list)
+    public string? Address => OneServer && _registry.Find(_store.Current.Servers[0].Name) is { Online: true } view ? view.ConnectAddress : null;
     public const string Loadout = "loadout";
     public sealed record Category(string Id, string Title, List<Weapon> Weapons);
 
