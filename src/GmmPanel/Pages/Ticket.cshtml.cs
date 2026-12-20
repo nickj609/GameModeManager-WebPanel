@@ -4,6 +4,7 @@ using GmmPanel.Commands;
 using GmmPanel.Data;
 using GmmPanel.Protocol;
 using Microsoft.AspNetCore.Mvc;
+using static GmmPanel.Data.Lang;
 
 namespace GmmPanel.Pages;
 
@@ -78,10 +79,10 @@ public class TicketModel : PanelPage
         if (!await LoadAsync())
             return Forbid();
         if (!Open)
-            return Toast(false, "Someone already answered it.");
+            return Toast(false, T("Someone already answered it."));
         comment = (comment ?? "").Trim();
         if (comment.Length > Tickets.MaxComment)
-            return Toast(false, $"A comment is up to {Tickets.MaxComment} characters.");
+            return Toast(false, F("A comment is up to {0} characters.", Tickets.MaxComment));
         string who = Ticket.TargetName.Length > 0 ? Ticket.TargetName : Ticket.TargetSteamId;
         string status;
         string done;
@@ -91,12 +92,12 @@ public class TicketModel : PanelPage
         if (Report && pick == "kick")
         {
             if (KickOn == null)
-                return Toast(false, $"{who} isn't on a server you can kick on.");
+                return Toast(false, F("{0} isn't on a server you can kick on.", who));
             CommandResult kicked = await _commands.RunAsync(Admin, KickOn, "moderate", new() { ["source"] = "server", ["list"] = "players", ["action"] = "kick", ["steamid"] = Ticket.TargetSteamId });
             if (!kicked.Ok)
                 return Partial("_Toast", kicked);
             status = "CLOSED";
-            done = $"Kicked {who} from {ServerNames.Label(KickOn)}. The report is closed.";
+            done = F("Kicked {0} from {1}. The report is closed.", who, ServerNames.Label(KickOn));
             outcome = "kick";
             outcomeServer = KickOn;
             _audit.Write(Admin.Audit, $"report {Ticket.Id} kick ({Ticket.TargetName} {Ticket.TargetSteamId})", KickOn, true, "");
@@ -104,7 +105,7 @@ public class TicketModel : PanelPage
         else if (Report && pick != "close")
         {
             if (Acts.FirstOrDefault(a => $"{a.List}:{a.Id}" == pick) is not { } act || Server == null)
-                return Toast(false, "Choose what to do.");
+                return Toast(false, T("Choose what to do."));
             reason = (reason ?? "").Trim();
             if (reason.Length == 0)
                 reason = $"Reported: {Ticket.Text}";
@@ -117,7 +118,7 @@ public class TicketModel : PanelPage
             if (!result.Ok)
                 return Partial("_Toast", result);
             status = "CLOSED";
-            done = $"{act.Label}: {who}. The report is closed.";
+            done = F("{0}: {1}. The report is closed.", T(act.Label), who);
             outcome = act.Label;
             outcomeMinutes = act.Minutes ? int.Parse(args["minutes"]) : null;
             _audit.Write(Admin.Audit, $"report {Ticket.Id} {act.Id} ({Ticket.TargetName} {Ticket.TargetSteamId})", Server, true, "");
@@ -125,42 +126,42 @@ public class TicketModel : PanelPage
         else if (Report)
         {
             status = "CLOSED";
-            done = "Report closed.";
+            done = T("Report closed.");
             outcome = "close";
             _audit.Write(Admin.Audit, $"report {Ticket.Id} closed ({Ticket.TargetName} {Ticket.TargetSteamId})", Server, true, "");
         }
         else if (pick == "accept")
         {
             if (Server == null)
-                return Toast(false, "Choose a server in the header first.");
+                return Toast(false, T("Choose a server in the header first."));
             CommandResult unban = await _commands.RunAsync(Admin, Server, "moderate",
                 new() { ["source"] = "simpleadmin", ["list"] = "bans", ["action"] = "unban", ["steamid"] = Ticket.TargetSteamId });
             if (!unban.Ok)
                 return Partial("_Toast", unban);
             status = "ACCEPTED";
-            done = $"Appeal accepted: {who} is unbanned.";
+            done = F("Appeal accepted: {0} is unbanned.", who);
             _audit.Write(Admin.Audit, $"appeal {Ticket.Id} accepted ({Ticket.TargetName} {Ticket.TargetSteamId})", Server, true, "");
         }
         else if (pick == "reject")
         {
             status = "REJECTED";
-            done = "Appeal rejected. They see it on their profile.";
+            done = T("Appeal rejected. They see it on their profile.");
             _audit.Write(Admin.Audit, $"appeal {Ticket.Id} rejected ({Ticket.TargetName} {Ticket.TargetSteamId})", Server, true, "");
         }
         else
-            return Toast(false, "Choose what to do.");
+            return Toast(false, T("Choose what to do."));
 
         if (comment.Length > 0)
             _tickets.AddComment(Ticket.Id, new Tickets.Comment(Admin.Name, Admin.SteamId, DateTimeOffset.UtcNow, comment, show));
         if (!_tickets.SetStatus(Ticket.Id, status, Admin.Name, Admin.SteamId, outcome, outcomeMinutes, outcomeServer))
-            return Toast(false, "Someone already answered it.");
+            return Toast(false, T("Someone already answered it."));
         // The same answer for their other open reports, when asked
         if (Report && others)
         {
             int closed = _tickets.CloseOthers(Ticket.TargetSteamId, Ticket.Id, Admin.Name, Admin.SteamId, $"Closed with the report from {(Ticket.Name.Length > 0 ? Ticket.Name : Ticket.SteamId)} ({Ticket.Id}).",
                 await ServersWithAsync(PanelPermissions.Need("reports")));
             if (closed > 0)
-                done += closed == 1 ? " 1 other report on them is closed too." : $" {closed} other reports on them are closed too.";
+                done += " " + N(closed, "{0} other report on them is closed too.", "{0} other reports on them are closed too.");
         }
         Response.Headers["HX-Refresh"] = "true";
         return Toast(true, done);
@@ -172,15 +173,15 @@ public class TicketModel : PanelPage
             return Forbid();
         text = (text ?? "").Trim();
         if (text.Length is < 2 or > Tickets.MaxComment)
-            return Toast(false, $"A comment is 2 to {Tickets.MaxComment} characters.");
+            return Toast(false, F("A comment is 2 to {0} characters.", Tickets.MaxComment));
         if (!_tickets.AddComment(Ticket.Id, new Tickets.Comment(Admin.Name, Admin.SteamId, DateTimeOffset.UtcNow, text, show)))
-            return Toast(false, "That one has 50 comments already.");
+            return Toast(false, T("That one has 50 comments already."));
         // The writer hears about a reply they can see
         if (show && Ticket.SteamId != Admin.SteamId)
             _notices.Add(Ticket.SteamId, "ticket", Report ? "Staff replied to your report." : "Staff replied to your appeal.", "", "/profile#tickets");
         _audit.Write(Admin.Audit, $"{Ticket.Kind} {Ticket.Id} comment{(show ? " (shown to the writer)" : "")}", null, true, "");
         Response.Headers["HX-Refresh"] = "true";
-        return Toast(true, "Comment saved.");
+        return Toast(true, T("Comment saved."));
     }
 
     // "Looking at it": claim the report, or let it go. Quiet: the Answer pop-up opening and closing (no toast, no reload)
@@ -189,7 +190,7 @@ public class TicketModel : PanelPage
         if (!await LoadAsync())
             return Forbid();
         if (!_tickets.Claim(Ticket.Id, Admin.Name, Admin.SteamId, claim))
-            return Toast(false, Open ? $"{Ticket.ClaimedBy} is looking at it." : "Someone already answered it.");
+            return Toast(false, Open ? F("{0} is looking at it.", Ticket.ClaimedBy) : T("Someone already answered it."));
         if (quiet)
             return new EmptyResult();
         Response.Headers["HX-Refresh"] = "true";

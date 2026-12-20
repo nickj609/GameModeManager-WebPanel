@@ -4,6 +4,7 @@ using GmmPanel.Agents;
 using GmmPanel.Auth;
 using GmmPanel.Commands;
 using GmmPanel.Protocol;
+using static GmmPanel.Data.Lang;
 
 namespace GmmPanel.Data;
 
@@ -56,20 +57,20 @@ public static class TaskKinds
         return args;
     }
 
-    // The Rotation page's rows a task offers: the key, its label and what it can be set to
+    // The Rotation page's rows a task offers, in its words: the key, its label and what it can be set to
     public static List<(string Key, string Label, List<(string Value, string Label)> Choices)> RotationChoices(RotationInfo r)
     {
-        List<(string, string)> onOff = new() { ("true", "On"), ("false", "Off") };
+        List<(string, string)> onOff = new() { ("true", T("On")), ("false", T("Off")) };
         return new()
         {
-            ("maps", "Map rotation", onOff),
-            ("modes", "Mode rotation", onOff),
-            ("modeVote", "Next mode", new() { ("random", "Random"), ("vote", "Vote") }),
-            ("interval", "Change mode every", r.IntervalChoices.Select(n => (n.ToString(), $"{n} map{(n == 1 ? "" : "s")}")).ToList()),
-            ("countSkipped", "Count skipped maps", onOff),
-            ("rtv", "RTV and nominate", onOff),
-            ("whenEmpty", "Rotate when empty", onOff),
-            ("emptyMinutes", "Empty server wait", r.EmptyChoices.Select(n => (n.ToString(), $"{n} min")).ToList())
+            ("maps", T("Map rotation"), onOff),
+            ("modes", T("Mode rotation"), onOff),
+            ("modeVote", T("Mode change"), new() { ("random", T("Random mode")), ("vote", T("Vote on modes")) }),
+            ("interval", T("Change mode every"), r.IntervalChoices.Select(n => (n.ToString(), N(n, "{0} map", "{0} maps"))).ToList()),
+            ("countSkipped", T("Count skipped maps"), onOff),
+            ("rtv", T("RTV / Nominate"), onOff),
+            ("whenEmpty", T("Rotate when empty"), onOff),
+            ("emptyMinutes", T("Empty server wait"), r.EmptyChoices.Select(n => (n.ToString(), F("{0} min", n))).ToList())
         };
     }
 
@@ -252,13 +253,17 @@ public sealed class Jobs
         }
     }
 
-    // "Every day at 04:00", "Mon, Wed at 20:00", "Every 30 min", "13 Nov 21:00"
+    // Monday first, as the Tasks page ticks them; each name is in the lang files by hand (it reaches T through a variable)
+    public static readonly string[] DayNames = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
+
+    // When it runs, in the request's language (the audit keeps English): "Every day at 04:00", "Mon, Wed at 20:00",
+    // "Every 30 min", "2026-11-13 21:00"
     public static string Schedule(Job job) => job.When switch
     {
-        "every" => job.Every >= 60 && job.Every % 60 == 0 ? $"Every {job.Every / 60} h" : $"Every {job.Every} min",
-        "daily" => job.Days.Count is 0 or 7 ? $"Every day at {job.Time}"
-            : $"{string.Join(", ", job.Days.OrderBy(d => ((int)d + 6) % 7).Select(d => d.ToString()[..3]))} at {job.Time}",
-        _ => job.At is { } at ? at.ToLocalTime().ToString("d MMM HH:mm") : "Once"
+        "every" => job.Every >= 60 && job.Every % 60 == 0 ? F("Every {0} h", job.Every / 60) : F("Every {0} min", job.Every),
+        "daily" => job.Days.Count is 0 or 7 ? F("Every day at {0}", job.Time)
+            : F("{0} at {1}", string.Join(", ", job.Days.OrderBy(d => ((int)d + 6) % 7).Select(d => T(DayNames[((int)d + 6) % 7]))), job.Time),
+        _ => job.At is { } at ? Date(at, seconds: false) : T("Once")
     };
 
     private void Save() => JsonFile.Save(_path, _jobs, Json);

@@ -77,7 +77,7 @@
                         @if (Model.Report)
                         {
                             @if (Model.KickOn != null) { <option value="kick" data-fields="comment">@F("Kick from {0}", Label(Model.KickOn))</option> }
-                            @foreach (var a in Model.Acts) { <option value="@a.List:@a.Id" data-fields="@(a.Minutes ? "minutes reason comment" : "reason comment")">@a.Label</option> }
+                            @foreach (var a in Model.Acts) { <option value="@a.List:@a.Id" data-fields="@(a.Minutes ? "minutes reason comment" : "reason comment")">@T(a.Label)</option> }
                             <option value="close" data-fields="comment" data-calm="true" selected="@(Model.Acts.Count > 0 ? null : "selected")">@T("Close")</option>
                         }
                         else

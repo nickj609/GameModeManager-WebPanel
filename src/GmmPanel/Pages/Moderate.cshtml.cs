@@ -5,6 +5,7 @@ using GmmPanel.Commands;
 using GmmPanel.Data;
 using GmmPanel.Protocol;
 using Microsoft.AspNetCore.Mvc;
+using static GmmPanel.Data.Lang;
 
 namespace GmmPanel.Pages;
 
@@ -203,8 +204,8 @@ public class ModerateModel : PanelPage
         CommandResult result;
         if (Source?.Id == PanelLists.Id)
         {
-            result = List == null ? new CommandResult(false, "That list isn't offered.")
-                : !Access.Has(List.Flag) ? new CommandResult(false, $"You need the {List.Flag} admin flag on {Server} for that.")
+            result = List == null ? new CommandResult(false, T("That list isn't offered."))
+                : !Access.Has(List.Flag) ? new CommandResult(false, F("You need the {0} admin flag on {1} for that.", List.Flag, Server))
                 : _lists.Page(List.Id, Filter, Search, number, await ServersWithAsync(List.Flag), Sort, OnlyServer, Range);
         }
         else
@@ -280,11 +281,11 @@ public class ModerateModel : PanelPage
         string action = args.GetValueOrDefault("action") ?? "";
         var ids = Request.Form["steamid"].OfType<string>().Where(CommandCatalog.IsSteamId).Distinct().ToList();
         if (args.GetValueOrDefault("source") != "simpleadmin" || action is not ("unban" or "unmute" or "ungag" or "unsilence"))
-            return Partial("_Toast", new CommandResult(false, "That can't be done to several at once."));
+            return Partial("_Toast", new CommandResult(false, T("That can't be done to several at once.")));
         if (ids.Count == 0)
-            return Partial("_Toast", new CommandResult(false, "Nobody is ticked."));
+            return Partial("_Toast", new CommandResult(false, T("Nobody is ticked.")));
         if (ids.Count > BulkMax)
-            return Partial("_Toast", new CommandResult(false, $"Tick {BulkMax} or fewer at a time."));
+            return Partial("_Toast", new CommandResult(false, F("Tick {0} or fewer at a time.", BulkMax)));
         int done = 0;
         string? problem = null;
         foreach (string id in ids)
@@ -299,18 +300,18 @@ public class ModerateModel : PanelPage
         if (done > 0)
             Response.Headers["HX-Trigger"] = JsonSerializer.Serialize(new { refreshList = true });
         return Partial("_Toast", done == ids.Count
-            ? new CommandResult(true, $"Done for {done} {(done == 1 ? "player" : "players")}.")
-            : new CommandResult(false, $"Done for {done} of {ids.Count}. {problem}"));
+            ? new CommandResult(true, N(done, "Done for {0} player.", "Done for {0} players."))
+            : new CommandResult(false, F("Done for {0} of {1}.", done, ids.Count) + " " + problem));
     }
 
     // The panel's own lists' writes: only Kick and Message from Who's on (appeals and reports are answered on their own page, Pages/Ticket)
     private async Task<CommandResult> AnswerAsync(Dictionary<string, string> args)
     {
         if (args.GetValueOrDefault("list") != "online")
-            return new CommandResult(false, "That isn't there any more.");
+            return new CommandResult(false, T("That isn't there any more."));
         string where = args.GetValueOrDefault("where") ?? "";
         if (_store.Current.Servers.All(s => !s.Name.Equals(where, StringComparison.OrdinalIgnoreCase)))
-            return new CommandResult(false, "That server isn't on the panel.");
+            return new CommandResult(false, T("That server isn't on the panel."));
         var sent = new Dictionary<string, string> { ["source"] = "server", ["list"] = "players", ["action"] = "kick", ["steamid"] = args.GetValueOrDefault("steamid") ?? "" };
         if (args.GetValueOrDefault("action") == "message")
             (sent["action"], sent["text"]) = ("message", args.GetValueOrDefault("text") ?? "");

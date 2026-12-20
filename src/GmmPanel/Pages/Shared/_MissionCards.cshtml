@@ -7,7 +7,7 @@
             <partial name="_MissionIcon" model="m.Icon" />
             <div class="mission-what">
                 <b>@m.Text</b>
-                <small class="meta">@if (!m.Listed) { <span class="level-@m.Difficulty">@m.Level</span> }<span class="mission-points">@F("+{0} points", m.Reward.ToString("N0"))</span>@if (m.Credits > 0) { <span class="mission-points">@F("+{0} credits", m.Credits.Value.ToString("N0"))</span> }</small>
+                <small class="meta">@if (!m.Listed) { <span class="level-@m.Difficulty">@m.Level</span> }<span class="mission-points">@N(m.Reward, "+{0} point", "+{0} points")</span>@if (m.Credits > 0) { <span class="mission-points">@N(m.Credits.Value, "+{0} credit", "+{0} credits")</span> }</small>
             </div>
             <span class="mission-when">
                 @if (m.Listed) { }

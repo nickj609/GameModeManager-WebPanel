@@ -4,7 +4,7 @@
     ViewData["Title"] = "Tasks";
     ViewData["Staff"] = true;
     ViewData["StaffItem"] = "tasks";
-    string[] dayNames = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
+    string[] dayNames = GmmPanel.Data.Jobs.DayNames;
     int[] dayValues = { 1, 2, 3, 4, 5, 6, 0 };
 }
 <partial name="_AllServersTabs" model="@("tasks")" />
@@ -15,7 +15,7 @@
     <div class="site-grid">
         <label>What
             <select name="kind" hx-get="/tasks?handler=Fields" hx-target="#task-fields" hx-swap="innerHTML" hx-trigger="change">
-                @foreach (var kind in GmmPanel.Data.TaskKinds.Menu) { <option value="@kind.Id">@kind.Label</option> }
+                @foreach (var kind in GmmPanel.Data.TaskKinds.Menu) { <option value="@kind.Id">@T(kind.Label)</option> }
             </select>
         </label>
         <div id="task-fields" class="task-fields"><partial name="_TaskFields" model="Model" /></div>
@@ -50,9 +50,9 @@
         <label class="w-once">@T("Date and time") <small>@T("panel time")</small><input type="datetime-local" name="at"></label>
         <label class="w-daily">@T("Time") <small>@T("panel time")</small><input type="time" name="time" value="04:00"></label>
         <div class="w-daily wide days"><span class="task-label">@T("Days") <small>@T("Every day if none are ticked")</small></span>
-            @for (int i = 0; i < 7; i++) { <label class="tick"><input type="checkbox" name="days" value="@dayValues[i]"><span>@dayNames[i]</span></label> }
+            @for (int i = 0; i < 7; i++) { <label class="tick"><input type="checkbox" name="days" value="@dayValues[i]"><span>@T(dayNames[i])</span></label> }
         </div>
-        <label class="w-every">How often
+        <label class="w-every">@T("How often")
             <select name="every">@foreach (int m in TasksModel.EveryChoices) { <option value="@m">@(m >= 60 ? F("Every {0} h", m / 60) : F("Every {0} min", m))</option> }</select>
         </label>
         <label class="check"><input type="checkbox" name="onlyPlayers" value="true"> @T("Only servers with players on")</label>

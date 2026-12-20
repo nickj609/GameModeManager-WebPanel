@@ -85,6 +85,35 @@ public class LangTests
         Assert.Equal("21 widget", In("ru", () => Lang.N(21, "{0} widget", "{0} widgets")));
     }
 
+    // A mission's reward (Missions page): Polish 2 kredyty, 5 kredytów
+    [Theory]
+    [InlineData(1, "+1 kredyt")]
+    [InlineData(3, "+3 kredyty")]
+    [InlineData(5, "+5 kredytów")]
+    [InlineData(22, "+22 kredyty")]
+    [InlineData(25, "+25 kredytów")]
+    public void PolishCredits(long n, string expected) => Assert.Equal(expected, In("pl", () => Lang.N(n, "+{0} credit", "+{0} credits")));
+
+    // A refusal names its field in the page's language, through the hand-added labels
+    [Fact]
+    public void FieldProblems()
+    {
+        Assert.Equal("Der Hostname darf nicht leer sein.", In("de", () => GmmPanel.Commands.CommandCatalog.TextProblem("", 64, "The hostname", allowEmpty: false)));
+        Assert.Equal("Pole „Powód” jest za długie (maks. 3).", In("pl", () => GmmPanel.Commands.CommandCatalog.TextProblem("abcd", 3, "The reason", allowEmpty: true)));
+        Assert.Equal("The name can't be empty.", In("en", () => GmmPanel.Commands.CommandCatalog.TextProblem(" ", 64, "The name", allowEmpty: false)));
+    }
+
+    // A task's schedule in the page's language, Monday first; the audit's copy stays English (Lang.English)
+    [Fact]
+    public void Schedule()
+    {
+        var job = new Jobs.Job { When = "daily", Time = "20:00", Days = new() { DayOfWeek.Sunday, DayOfWeek.Monday, DayOfWeek.Wednesday } };
+        Assert.Equal("Mo, Mi, So um 20:00", In("de", () => Jobs.Schedule(job)));
+        Assert.Equal("Mon, Wed, Sun at 20:00", In("de", () => Lang.English(() => Jobs.Schedule(job))));
+        Assert.Equal("de", In("de", () => { Lang.English(() => ""); return Lang.Current; }));
+        Assert.Equal("Every 2 h", Jobs.Schedule(new Jobs.Job { When = "every", Every = 120 }));
+    }
+
     // panel.js gets the forms too, under "<plural>|<category>"
     [Fact]
     public void ScriptHasForms()

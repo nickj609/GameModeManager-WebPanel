@@ -28,6 +28,21 @@ public static class Lang
         set => CurrentCode.Value = value;
     }
 
+    // Text built in English whatever the request's language, for what's stored for everyone, such as the audit's lines
+    public static string English(Func<string> text)
+    {
+        string? code = CurrentCode.Value;
+        CurrentCode.Value = "en";
+        try
+        {
+            return text();
+        }
+        finally
+        {
+            CurrentCode.Value = code;
+        }
+    }
+
     // The text in the request's language
     public static string T(string english) =>
         Current != "en" && Texts.TryGetValue(Current, out var texts) && texts.TryGetValue(english, out string? text) && text.Length > 0 ? text : english;

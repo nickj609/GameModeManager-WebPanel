@@ -3,6 +3,7 @@ using GmmPanel.Auth;
 using GmmPanel.Data;
 using GmmPanel.Protocol;
 using Microsoft.AspNetCore.Mvc;
+using static GmmPanel.Data.Lang;
 
 namespace GmmPanel.Pages;
 
@@ -43,7 +44,7 @@ public class TasksModel : PanelPage
         ? Rotation.FirstOrDefault(r => r.Key == target["rotation:".Length..]).Choices ?? new()
         : target.StartsWith("value:")
         ? ValueSettings.FirstOrDefault(v => v.Name == target["value:".Length..])?.Choices.Select(c => (c, c)).ToList() ?? new()
-        : new() { ("true", "On"), ("false", "Off") };
+        : new() { ("true", T("On")), ("false", T("Off")) };
     private bool _everyServer;   // "Message all servers"
     public List<Jobs.Job> List { get; private set; } = new();
     public List<TaskRunner.ServerResult>? Results { get; private set; }
@@ -116,7 +117,7 @@ public class TasksModel : PanelPage
         {
             case "once":
                 if (!DateTime.TryParse(Request.Form["at"], out DateTime at) || at <= DateTime.Now)
-                    Problem = "Pick a date and time in the future.";
+                    Problem = T("Pick a date and time in the future.");
                 else
                     job.At = new DateTimeOffset(at, TimeZoneInfo.Local.GetUtcOffset(at));
                 break;
@@ -124,21 +125,21 @@ public class TasksModel : PanelPage
                 job.Time = Request.Form["time"].ToString();
                 job.Days = Request.Form["days"].Select(d => int.TryParse(d, out int n) && n is >= 0 and <= 6 ? (DayOfWeek?)n : null).OfType<DayOfWeek>().Distinct().ToList();
                 if (!TimeOnly.TryParseExact(job.Time, "HH:mm", out _))
-                    Problem = "Pick a time of day.";
+                    Problem = T("Pick a time of day.");
                 break;
             case "every":
                 job.Every = int.TryParse(Request.Form["every"], out int every) && EveryChoices.Contains(every) ? every : 0;
                 if (job.Every == 0)
-                    Problem = "Choose how often.";
+                    Problem = T("Choose how often.");
                 break;
             default:
-                Problem = "Choose when it runs: once, every day, or every few minutes.";
+                Problem = T("Choose when it runs: once, every day, or every few minutes.");
                 break;
         }
         if (Problem != null)
             return Partial("_TaskResults", this);
         _jobs.Add(job);
-        _audit.Write(Admin.Audit, $"task scheduled: {TaskKinds.Describe(kind, fields)} ({Jobs.Schedule(job)})", null, true, "");
+        _audit.Write(Admin.Audit, $"task scheduled: {TaskKinds.Describe(kind, fields)} ({English(() => Jobs.Schedule(job))})", null, true, "");
         Response.Headers["HX-Trigger"] = "refreshJobs";
         Problem = null;
         Results = null;

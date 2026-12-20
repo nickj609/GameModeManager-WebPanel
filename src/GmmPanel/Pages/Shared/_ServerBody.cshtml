@@ -423,11 +423,11 @@
                     @{
                         var toggles = new (string Key, string Label, string Hint, bool On)[]
                         {
-                            ("maps", "Map rotation", "", s.Rotation.Maps),
-                            ("modes", "Mode rotation", $"{s.Rotation.MapsCounted} map(s) counted so far", s.Rotation.Modes),
-                            ("countSkipped", "Count skipped maps", "Maps changed by vote or admin count towards the next mode change", s.Rotation.CountSkipped),
-                            ("rtv", "RTV / Nominate", "Players' rock the vote and nominations", s.Rotation.Rtv),
-                            ("whenEmpty", "Rotate when empty", "Change map when the server has been empty a while", s.Rotation.WhenEmpty)
+                            ("maps", T("Map rotation"), "", s.Rotation.Maps),
+                            ("modes", T("Mode rotation"), N(s.Rotation.MapsCounted, "{0} map counted so far", "{0} maps counted so far"), s.Rotation.Modes),
+                            ("countSkipped", T("Count skipped maps"), T("Maps changed by vote or admin count towards the next mode change"), s.Rotation.CountSkipped),
+                            ("rtv", T("RTV / Nominate"), T("Players' rock the vote and nominations"), s.Rotation.Rtv),
+                            ("whenEmpty", T("Rotate when empty"), T("Change map when the server has been empty a while"), s.Rotation.WhenEmpty)
                         };
                     }
                     @foreach (var t in toggles)
@@ -561,7 +561,7 @@
                 }
                 }
 
-                @* ---------- Console (owner) ---------- *@
+                @* ---------- Console (@css/rcon) ---------- *@
                 @if (Model.IsAdmin && Allowed("console"))
                 {
                     <section class="pane" data-pane="console">
@@ -571,7 +571,7 @@
                             @* Off (Panel.Console, off by default) or RCON not set up: how to turn it on *@
                             <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@ServerModel.ConsoleHelp(s.Console)</span></div>
                         }
-                        <p class="note">@T("Runs as if typed in the server's console. Owner only, and logged. Password commands aren't sent.")</p>
+                        <p class="note">@T("Runs as if typed in the server's console. Needs @css/rcon, and it's logged. Password commands aren't sent.")</p>
                         @if (!Model.Fresh)
                         {
                             @* StepUp: the console needs a Steam sign-in from the last hour *@
