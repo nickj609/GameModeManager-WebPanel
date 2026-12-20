@@ -11,8 +11,10 @@
     var rowActions = list?.Actions.Where(a => a.Row && Model.CanDo(a)).ToList() ?? new();
     var tierOrder = list?.Id == Vips.ListId ? Model.VipTierOrder : new();
     var tierPrices = list?.Id == Vips.ListId ? Model.VipTierPrices : new(StringComparer.OrdinalIgnoreCase);
-    // VIPCore calls them groups; the panel calls them tiers, as the VIP page does
-    string Heading(DataColumn c) => list?.Id == Vips.ListId && c.Key == "group" ? "Tier" : c.Label;
+    // VIPCore calls them groups; the panel calls them tiers, as the VIP page does. Translated as the public tables' are (_Rows)
+    string Heading(DataColumn c) => T(list?.Id == Vips.ListId && c.Key == "group" ? "Tier" : c.Label);
+    // ACTIVE -> "Active", in the page's language
+    string Status(string value) => T(value[..1].ToUpperInvariant() + value[1..].ToLowerInvariant());
     // A list with names and SteamIDs shows the player as their Steam picture and name (the SteamID on hover), not a SteamID column
     bool fold = steamKey.Length > 0 && data!.Columns.Any(c => c.Key == "name");
     var columns = data?.Columns.Where(c => !(fold && c.Key == steamKey)).ToList() ?? new();
@@ -55,7 +57,7 @@
         avatar = steamId != null && CommandCatalog.IsSteamId(steamId) ? Steam.KnownAvatar(steamId) : null,
         rows = (data?.Columns ?? new()).Where(c => c.Key != "name" && c.Key != steamKey).OrderByDescending(c => c.Kind == "status")
             .Select(c => (c, value: row.GetValueOrDefault(c.Key)))
-            .Select(x => new[] { Heading(x.c), x.c.Kind == "status" && x.value is { Length: > 0 } v ? v[..1].ToUpperInvariant() + v[1..].ToLowerInvariant()
+            .Select(x => new[] { Heading(x.c), x.c.Kind == "status" && x.value is { Length: > 0 } v ? Status(v)
                 : x.c.Kind == "time" ? Format.Short(x.value) : x.c.Key == "type" ? Format.Sanction(x.value) : x.value ?? "",
                 x.c.Kind == "status" ? StatusClass(x.value) : "" })
             // Then when it ends, worked out from Issued and Length (bans and mutes; a list with its own Ends column has no Length)
@@ -82,25 +84,25 @@
 else if (data.Rows.Count == 0)
 {
     @* An empty list says what isn't there, as common sites do ("No bans") *@
-    <div class="empty">@(Model.Search.Length > 0 ? $"Nothing matches \"{Model.Search}\"." : (list?.Id, Model.Filter) switch
+    <div class="empty">@(Model.Search.Length > 0 ? F("Nothing matches \"{0}\".", Model.Search) : (list?.Id, Model.Filter) switch
     {
-        ("bans", "active") => "No active bans.",
-        ("bans", _) => "No bans.",
-        ("mutes", "active") => "No active mutes or gags.",
-        ("mutes", _) => "No mutes or gags.",
-        ("warns", "active") => "No active warnings.",
-        ("warns", _) => "No warnings.",
-        ("appeals", "all") => "No appeals.",
-        ("appeals", _) => "No open appeals.",
-        ("reports", "all") => "No reports.",
-        ("reports", _) => "No open reports.",
-        ("online" or "players", _) => "Nobody's on right now.",
-        ("chat", _) => "No chat yet.",
-        ("seen", _) => "No players yet.",
-        ("admins", _) => "No server admins.",
-        ("groups", _) => "No admin groups.",
-        ("vips", _) => "No VIPs.",
-        _ => "Nothing here."
+        ("bans", "active") => T("No active bans."),
+        ("bans", _) => T("No bans."),
+        ("mutes", "active") => T("No active mutes or gags."),
+        ("mutes", _) => T("No mutes or gags."),
+        ("warns", "active") => T("No active warnings."),
+        ("warns", _) => T("No warnings."),
+        ("appeals", "all") => T("No appeals."),
+        ("appeals", _) => T("No open appeals."),
+        ("reports", "all") => T("No reports."),
+        ("reports", _) => T("No open reports."),
+        ("online" or "players", _) => T("Nobody's on right now."),
+        ("chat", _) => T("No chat yet."),
+        ("seen", _) => T("No players yet."),
+        ("admins", _) => T("No server admins."),
+        ("groups", _) => T("No admin groups."),
+        ("vips", _) => T("No VIPs."),
+        _ => T("Nothing here.")
     })</div>
 }
 else
@@ -111,12 +113,13 @@ else
         <div class="bulk-bar" hidden>
             @foreach (DataAction action in bulkActions)
             {
-                string bulkText = action.Id switch { "unban" => "They can join the servers again.", "unmute" => "They can use voice chat again.", "ungag" => "They can type in chat again.", "unsilence" => "They can talk and type in chat again.", _ => $"{action.Label}: the ticked players." };
+                string label = T(action.Label);
+                string bulkText = action.Id switch { "unban" => T("They can join the servers again."), "unmute" => T("They can use voice chat again."), "ungag" => T("They can type in chat again."), "unsilence" => T("They can talk and type in chat again."), _ => F("{0}: the ticked players.", label) };
                 <form hx-post="/moderate?handler=Bulk&amp;server=@q" hx-target="#toasts" hx-swap="beforeend" data-bulk="@action.Id">
                     <input type="hidden" name="source" value="@Model.Source?.Id">
                     <input type="hidden" name="list" value="@list?.Id">
                     <input type="hidden" name="action" value="@action.Id">
-                    <button type="submit" class="small" hidden data-label="@action.Label" data-confirm="@bulkText" data-confirm-title="@action.Label?" data-confirm-yes="@action.Label">@action.Label</button>
+                    <button type="submit" class="small" hidden data-label="@label" data-confirm="@bulkText" data-confirm-title="@F("{0}?", label)" data-confirm-yes="@label">@label</button>
                 </form>
             }
         </div>
@@ -176,7 +179,7 @@ else
                             case "status":
                                 @* No status, no dot (Player history's "Now" for someone not on) *@
                                 if (string.IsNullOrEmpty(value)) { <td></td> }
-                                else { <td><span class="ind @StatusClass(value)">@(value[..1].ToUpperInvariant() + value[1..].ToLowerInvariant())</span></td> }
+                                else { <td><span class="ind @StatusClass(value)">@Status(value)</span></td> }
                                 break;
                             case "time":
                                 @* The panel's own rows carry the moment (<key>.at): "8 days ago". A plugin's database time has no
@@ -219,16 +222,17 @@ else
                                 // A VIP's new group is picked the same way, from VIPCore's (a name with the choices' own marks can't be)
                                 var groups = action.Id == "setgroup" ? list!.Groups.Where(g => !g.Contains('|') && !g.Contains('=') && g != row.GetValueOrDefault("group")).ToList() : null;
                                 if (groups != null) { values.Remove("group"); if (groups.Count == 0) { continue; } }
-                                // In the VIP page's tier order, each named as an upgrade or downgrade from their group (a group not on the page just by name)
+                                // In the VIP page's tier order, each up or down from their group (a group not on the page has no way)
                                 int Rank(string? g) => tierOrder.FindIndex(t => t.Equals(g, StringComparison.OrdinalIgnoreCase));
                                 int rankNow = Rank(row.GetValueOrDefault("group"));
-                                string Move(string g) => rankNow < 0 || Rank(g) < 0 ? g : Rank(g) > rankNow ? $"Upgrade to {g}" : $"Downgrade to {g}";
+                                string Way(string g) => rankNow < 0 || Rank(g) < 0 ? "" : Rank(g) > rankNow ? "up" : "down";
                                 if (groups != null) { groups = groups.OrderBy(g => Rank(g) < 0 ? int.MaxValue : Rank(g)).ToList(); }
                                 // A message is typed in a pop-up (panel.js)
                                 bool message = action.Id == "message";
                                 if (message) { values.Remove("text"); }
                                 if (values.Values.Any(string.IsNullOrEmpty) || (values.ContainsKey("steamid") && !CommandCatalog.IsSteamId(steamId!))) { continue; }
                                 string who = row.GetValueOrDefault("name") is { Length: > 0 } rowName ? rowName : steamId ?? row.GetValueOrDefault("group") ?? "";
+                                string label = T(action.Label);
                                 <form class="row-act" hx-post="/moderate?handler=Moderate&amp;server=@q" hx-target="#toasts" hx-swap="beforeend">
                                     <input type="hidden" name="source" value="@Model.Source?.Id">
                                     <input type="hidden" name="list" value="@list?.Id">
@@ -236,7 +240,7 @@ else
                                     @foreach (var (field, fieldValue) in values) { <input type="hidden" name="@field" value="@fieldValue"> }
                                     @if (message)
                                     {
-                                        <button type="submit" class="small" data-ask="text" data-ask-title="@F("Message {0}", who)" data-ask-label="@T("Only they see it, in chat")" data-ask-max="@CommandCatalog.MaxMessage" data-ask-yes="@T("Send")">@action.Label</button>
+                                        <button type="submit" class="small" data-ask="text" data-ask-title="@F("Message {0}", who)" data-ask-label="@T("Only they see it, in chat")" data-ask-max="@CommandCatalog.MaxMessage" data-ask-yes="@T("Send")">@label</button>
                                     }
                                     else if (groups != null)
                                     {
@@ -244,8 +248,8 @@ else
                                         // Their tier in its place too, greyed out, so the others read as above or below it; each with an arrow and its price
                                         string current = row.GetValueOrDefault("group") ?? "";
                                         var tierChoices = rankNow >= 0 ? groups.Append(current).OrderBy(g => Rank(g) < 0 ? int.MaxValue : Rank(g)).ToList() : groups;
-                                        string Dir(string g) => g == current ? "now" : Move(g) == g ? "" : Rank(g) > rankNow ? "up" : "down";
-                                        string groupLabel = groups.Count == 1 && Move(groups[0]) != groups[0] ? Move(groups[0]).Split(' ')[0] : "Change tier";
+                                        string Dir(string g) => g == current ? "now" : Way(g);
+                                        string groupLabel = groups.Count == 1 && Way(groups[0]) is { Length: > 0 } way ? T(way == "up" ? "Upgrade" : "Downgrade") : T("Change tier");
                                         <button type="submit" class="small" data-confirm="@F("Pick a new tier for {0}.", who)" data-confirm-title="@T("Change tier")"
                                                 data-confirm-choose="group" data-choices="@string.Join('|', tierChoices.Select(g => $"{g}={g}"))"
                                                 data-choice-notes="@string.Join('|', tierChoices.Where(g => tierPrices.ContainsKey(g)).Select(g => $"{g}={tierPrices[g]}"))"
@@ -256,13 +260,13 @@ else
                                         // A number and a unit, or Permanent (panel.js). It counts from now, or adds to the time they have left
                                         string endsAt = row.GetValueOrDefault("ends.at") is { Length: > 0 } at && at != "0" ? at : "";
                                         <button type="submit" class="small" data-confirm="@F("For {0}, from now.", who)" data-length-who="@who" data-confirm-title="@T("VIP for how long?")"
-                                                data-ask-length="minutes" data-length-value="43200" data-length-ends="@endsAt" data-confirm-yes="@T("Save")">@action.Label</button>
+                                                data-ask-length="minutes" data-length-value="43200" data-length-ends="@endsAt" data-confirm-yes="@T("Save")">@label</button>
                                     }
                                     else if (pickLength)
                                     {
                                         // The question asks how long: its buttons are the lengths (panel.js)
-                                        <button type="submit" class="small @(action.Risky ? "danger" : "")" data-confirm="@action.Label @who@(steamId != null ? $" ({steamId})" : ""). How long?" data-confirm-title="@action.Label for how long?" data-confirm-danger="@(action.Risky ? "true" : "false")"
-                                                data-confirm-choose="minutes" data-choices="60=1 hour|1440=1 day|10080=1 week|43200=30 days|0=Permanent">@action.Label</button>
+                                        <button type="submit" class="small @(action.Risky ? "danger" : "")" data-confirm="@F("{0} {1}. How long?", label, steamId != null ? $"{who} ({steamId})" : who)" data-confirm-title="@F("{0} for how long?", label)" data-confirm-danger="@(action.Risky ? "true" : "false")"
+                                                data-confirm-choose="minutes" data-choices="60=@T("1 hour")|1440=@T("1 day")|10080=@T("1 week")|43200=@T("30 days")|0=@T("Permanent")">@label</button>
                                     }
                                     else
                                     {
@@ -270,17 +274,17 @@ else
                                         string group = row.GetValueOrDefault("group") is { Length: > 0 } g ? g : "VIP";
                                         var (askTitle, askText) = action.Id switch
                                         {
-                                            "removevip" => ($"Remove {who}'s VIP?", $"{who} loses {group} on every server with VIPCore."),
-                                            "removeadmin" => ($"Remove {who} as admin?", $"{who} loses their admin flags and groups on the servers."),
-                                            "removegroup" => ($"Delete the {who} group?", "Admins in it lose what it gives them."),
-                                            "unban" => ($"Unban {who}?", $"{who} can join the servers again."),
-                                            "unmute" => ($"Unmute {who}?", $"{who} can use voice chat again."),
-                                            "ungag" => ($"Ungag {who}?", $"{who} can type in chat again."),
-                                            "unsilence" => ($"Unsilence {who}?", $"{who} can talk and type in chat again."),
-                                            "kick" => ($"Kick {who}?", $"{who} is removed from the server and can join again."),
-                                            _ => ($"{action.Label} {who}?", $"{action.Label}: {who}.")
+                                            "removevip" => (F("Remove {0}'s VIP?", who), F("{0} loses {1} on every server with VIPCore.", who, group)),
+                                            "removeadmin" => (F("Remove {0} as admin?", who), F("{0} loses their admin flags and groups on the servers.", who)),
+                                            "removegroup" => (F("Delete the {0} group?", who), T("Admins in it lose what it gives them.")),
+                                            "unban" => (F("Unban {0}?", who), F("{0} can join the servers again.", who)),
+                                            "unmute" => (F("Unmute {0}?", who), F("{0} can use voice chat again.", who)),
+                                            "ungag" => (F("Ungag {0}?", who), F("{0} can type in chat again.", who)),
+                                            "unsilence" => (F("Unsilence {0}?", who), F("{0} can talk and type in chat again.", who)),
+                                            "kick" => (F("Kick {0}?", who), F("{0} is removed from the server and can join again.", who)),
+                                            _ => (F("{0} {1}?", label, who), F("{0}: {1}.", label, who))
                                         };
-                                        <button type="submit" class="small @(action.Risky ? "danger" : "")" data-confirm="@askText" data-confirm-title="@askTitle" data-confirm-yes="@action.Label" data-confirm-danger="@(action.Risky ? "true" : "false")">@action.Label</button>
+                                        <button type="submit" class="small @(action.Risky ? "danger" : "")" data-confirm="@askText" data-confirm-title="@askTitle" data-confirm-yes="@label" data-confirm-danger="@(action.Risky ? "true" : "false")">@label</button>
                                     }
                                 </form>
                             }

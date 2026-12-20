@@ -739,7 +739,7 @@
         if (form.dataset.confirmed) { delete form.dataset.confirmed; return; }
         event.preventDefault();
         function go() { form.dataset.confirmed = "1"; form.requestSubmit(submitter); }
-        var answers = [{ label: submitter.dataset.confirmYes || "Yes", kind: submitter.dataset.confirmDanger === "true" ? "danger" : "go", run: go }];
+        var answers = [{ label: submitter.dataset.confirmYes || t("Yes"), kind: submitter.dataset.confirmDanger === "true" ? "danger" : "go", run: go }];
         // data-confirm-also: a second way to say yes, which also sends data-confirm-also-name=true (a loadout's "Save it first")
         if (submitter.dataset.confirmAlso)
             answers.unshift({ label: submitter.dataset.confirmAlso, kind: "go", run: function () {
@@ -750,7 +750,7 @@
                 form.appendChild(also);
                 go();
             } });
-        ask(submitter.dataset.confirmTitle || "Are you sure?", submitter.dataset.confirm, answers.concat({ label: t("Cancel"), kind: "cancel" }), submitter);
+        ask(submitter.dataset.confirmTitle || t("Are you sure?"), submitter.dataset.confirm, answers.concat({ label: t("Cancel"), kind: "cancel" }), submitter);
     });
 
     // data-confirm-facts="server|Server|Arena\nrandom|Map|aim_map → {0}" (icon, label, value): the pop-up's lines. {0} is what's picked in data-confirm-from's field
@@ -774,10 +774,10 @@
         var boxes = form.querySelectorAll("input[name='servers']"), on = form.querySelectorAll("input[name='servers']:checked");
         if (!every && !on.length) return null;
         var icons = { mode: "trophy", nextmode: "trophy", map: "random", setting: "check", rotation: "refresh", action: "fast", say: "chat", sayall: "chat", console: "terminal" };
-        var facts = [["list", "Task", task]];
-        if (picked) facts.push([icons[fields.kind.value] || "list", fields.target ? "Setting" : fields.text ? "Message" : fields.line ? "Command" : form.querySelector("#task-fields label").firstChild.textContent.trim(), picked]);
-        facts.push(["server", "Servers", every || on.length === boxes.length ? "All servers" : Array.prototype.map.call(on, function (box) { return box.dataset.name; }).join(", ")]);
-        if (fields.onlyPlayers.checked) facts.push(["teamplayer", "Skips", "Empty servers"]);
+        var facts = [["list", t("Task"), task]];
+        if (picked) facts.push([icons[fields.kind.value] || "list", fields.target ? t("Setting") : fields.text ? t("Message") : fields.line ? t("Command") : form.querySelector("#task-fields label").firstChild.textContent.trim(), picked]);
+        facts.push(["server", t("Servers"), every || on.length === boxes.length ? t("All servers") : Array.prototype.map.call(on, function (box) { return box.dataset.name; }).join(", ")]);
+        if (fields.onlyPlayers.checked) facts.push(["teamplayer", t("Skips"), t("Empty servers")]);
         return facts;
     }
 
@@ -834,7 +834,7 @@
         if (!question && form && form.dataset && form.dataset.cheatsCheck) {
             var chosen = form.querySelector("select option:checked");
             if (chosen && chosen.dataset.cheats) {
-                question = chosen.value + " turns on sv_cheats: every player can use cheat commands like noclip and god mode until it's turned off.";
+                question = t("{0} turns on sv_cheats: every player can use cheat commands like noclip and god mode until it's turned off.").replace("{0}", chosen.value);
                 title = t("Turn on sv_cheats?");
                 yes = t("Turn it on");
                 danger = true;
@@ -1369,7 +1369,7 @@
         options.textContent = "";
         options.appendChild(option("", t("Default")));
         choices.forEach(function (c) {
-            options.appendChild(option(c.id, c.name, c.kind === "video" ? "video" : c.scene || c.kind === "room" ? "" : "yours"));
+            options.appendChild(option(c.id, c.name, c.kind === "video" ? t("video") : c.scene || c.kind === "room" ? "" : t("yours")));
         });
     }
 
@@ -2056,7 +2056,7 @@
                 var text = option ? option.dataset.yes || option.text.trim() : "";   // "Kick", not "Kick (from Arena)"
                 if (!text) return;
                 button.textContent = text;
-                button.dataset.confirmTitle = text + "?";
+                button.dataset.confirmTitle = t("{0}?").replace("{0}", text);
                 button.dataset.confirmYes = text;
                 // Only the fields the choice uses: "Close only" needs no length or reason, a kick no length
                 if (option.hasAttribute("data-fields")) {
