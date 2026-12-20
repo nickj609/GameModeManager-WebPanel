@@ -36,8 +36,7 @@ public class IndexModel : PanelPage
 
     public void OnGet()
     {
-        List<AuditEntry> all = Filtered();
-        all.Reverse();
+        AuditSearch search = Search();
         // A header's order (newest first within it); anything unknown keeps newest first
         Sort = Sort is { Length: <= 12 } sort && Regex.IsMatch(sort, "^-?[a-z]+$") ? sort : "";
         bool desc = Sort.StartsWith('-');
@@ -50,28 +49,30 @@ public class IndexModel : PanelPage
             _ => null
         };
         if (by != null)
+        {
+            // A column's order needs every entry the search finds
+            List<AuditEntry> all = _audit.Find(search, newestFirst: true);
             all = (desc ? all.OrderByDescending(by) : all.OrderBy(by)).ToList();
-        else if (Sort == "when")
-            all.Reverse();
-        Total = all.Count;
+            Total = all.Count;
+            P = Math.Clamp(P, 1, Pages);
+            Entries = all.Skip((P - 1) * PageSize).Take(PageSize).ToList();
+            return;
+        }
+        // By time: only this page's entries are read
+        Total = _audit.Count(search);
         P = Math.Clamp(P, 1, Pages);
-        Entries = all.Skip((P - 1) * PageSize).Take(PageSize).ToList();
+        Entries = _audit.Find(search, newestFirst: Sort != "when", (P - 1) * PageSize, PageSize);
     }
 
-    // The entries the search's filters keep, oldest first
-    private List<AuditEntry> Filtered()
+    // What the search's filters keep
+    private AuditSearch Search()
     {
         // An empty box in the search form binds as null, not ""
         Q ??= "";
         Server ??= "";
         Result ??= "";
         DateTimeOffset since = Days is 1 or 7 or 30 or 90 ? DateTimeOffset.UtcNow.AddDays(-Days) : DateTimeOffset.MinValue;
-        string q = Q.Trim();
-        return _audit.Since(since)
-            .Where(e => q.Length == 0 || (e.Who ?? "").Contains(q, StringComparison.OrdinalIgnoreCase) || (e.What ?? "").Contains(q, StringComparison.OrdinalIgnoreCase) || AuditText.Text(e.What ?? "").Contains(q, StringComparison.OrdinalIgnoreCase) || (e.Detail ?? "").Contains(q, StringComparison.OrdinalIgnoreCase))
-            .Where(e => Server.Length == 0 || string.Equals(e.Server, Server, StringComparison.OrdinalIgnoreCase))
-            .Where(e => Result switch { "ok" => e.Ok, "refused" => !e.Ok, _ => true })
-            .ToList();
+        return new AuditSearch(since, Q.Trim(), Server, Result switch { "ok" => true, "refused" => false, _ => null });
     }
 
     public string PageUrl(int page, string? sort = null) => $"/audit?q={Uri.EscapeDataString(Q)}&server={Uri.EscapeDataString(Server)}&result={Result}&days={Days}&p={page}" +
@@ -84,7 +85,7 @@ public class IndexModel : PanelPage
     {
         if (!await StepUp.FreshAsync(HttpContext))
             return LocalRedirect("/signin?ReturnUrl=" + Uri.EscapeDataString(PageUrl(1)));
-        List<AuditEntry> entries = Filtered();
+        List<AuditEntry> entries = _audit.Find(Search());
         string filters = string.Join(", ", new[] { Q.Trim().Length > 0 ? $"\"{Q.Trim()}\"" : null, Server.Length > 0 ? Server : null, Result.Length > 0 ? Result : null, Days > 0 ? $"{Days} days" : "everything" }.Where(f => f != null));
         _audit.Write(Admin.Audit, $"audit export {(format == "csv" ? "csv" : "json")} ({filters}, {entries.Count} entries)", null, true, "");
         string stamp = DateTime.Now.ToString("yyyy-MM-dd");
