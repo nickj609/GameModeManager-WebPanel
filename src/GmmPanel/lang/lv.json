@@ -1246,7 +1246,7 @@
   "Private": "Privāta",
   "Release notes": "Laidiena piezīmes",
   "Run {0} on it": "Izpildiet tai {0}",
-  "Saving needs a sign-in from the last hour.": "Saglabāšanai vajag pierakstīšanos pēdējās stundas laikā.",
+  "Saving and backups need a sign-in from the last hour.": "Saglabāšanai un rezerves kopijām vajag pierakstīšanos pēdējās stundas laikā.",
   "Select all": "Atlasīt visu",
   "Select {0}": "Atlasīt {0}",
   "Set Panel.Console to false where it isn't needed": "Iestatiet Panel.Console uz false, kur tā nav vajadzīga",

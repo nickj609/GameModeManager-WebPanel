@@ -1246,7 +1246,7 @@
   "Private": "Özel",
   "Release notes": "Sürüm notları",
   "Run {0} on it": "Üzerinde {0} çalıştırın",
-  "Saving needs a sign-in from the last hour.": "Kaydetmek için son bir saat içinde giriş gerekir.",
+  "Saving and backups need a sign-in from the last hour.": "Kaydetmek ve yedekler için son bir saat içinde giriş gerekir.",
   "Select all": "Tümünü seç",
   "Select {0}": "{0} seç",
   "Set Panel.Console to false where it isn't needed": "Gerekmeyen yerlerde Panel.Console'u false yapın",

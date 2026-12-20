@@ -1246,7 +1246,7 @@
   "Private": "Закрыта",
   "Release notes": "Список изменений",
   "Run {0} on it": "Выполните для неё {0}",
-  "Saving needs a sign-in from the last hour.": "Для сохранения нужен вход за последний час.",
+  "Saving and backups need a sign-in from the last hour.": "Для сохранения и резервных копий нужен вход за последний час.",
   "Select all": "Выбрать все",
   "Select {0}": "Выбрать {0}",
   "Set Panel.Console to false where it isn't needed": "Установите Panel.Console в false, где она не нужна",

@@ -6,9 +6,9 @@ using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace GmmPanel.Auth;
 
-// A fresh sign-in for what could hurt most (the web console, Site settings), as GitHub's sudo mode: a stolen or forgotten
-// session cookie alone can't do them once its Steam sign-in is over an hour old. The time of the sign-in rides in the
-// cookie's properties, which keep it as the session slides on; a new Steam sign-in stamps it again.
+// A fresh sign-in for what could hurt most (the web console, Site settings, backups), as GitHub's sudo mode: a stolen or
+// forgotten session cookie alone can't do them once its Steam sign-in is over an hour old. The time of the sign-in rides in
+// the cookie's properties, which keep it as the session slides on; a new Steam sign-in stamps it again.
 public static class StepUp
 {
     private const string Key = "signedin";
@@ -49,7 +49,8 @@ public static class StepUp
     }
 }
 
-// On a page: its POSTs need a fresh sign-in; a stale one goes to Steam and back to the page (htmx follows HX-Redirect)
+// On a page: its POSTs need a fresh sign-in; a stale one goes to Steam and back to the page (htmx follows HX-Redirect).
+// A GET that hands out what's guarded checks for itself (Site's backup download)
 [AttributeUsage(AttributeTargets.Class)]
 public sealed class StepUpAttribute : Attribute, IAsyncPageFilter
 {

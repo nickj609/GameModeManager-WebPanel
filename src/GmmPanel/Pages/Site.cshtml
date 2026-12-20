@@ -17,7 +17,7 @@
 @if (!await GmmPanel.Auth.StepUp.FreshAsync(HttpContext))
 {
     @* StepUp: a save from here first goes through Steam and back, so say so before anything is typed *@
-    <div class="banner warn"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T("Saving needs a sign-in from the last hour.")</span><a class="button small" href="/signin?ReturnUrl=%2Fsite">@T("Sign in again")</a></div>
+    <div class="banner warn"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T("Saving and backups need a sign-in from the last hour.")</span><a class="button small" href="/signin?ReturnUrl=%2Fsite">@T("Sign in again")</a></div>
 }
 @if (Model.Message != null && Model.NewToken == null && !Model.Failed) { ViewData["Toast"] = Model.Message; }
 @if (Model.Message != null && Model.NewToken == null && Model.Failed)

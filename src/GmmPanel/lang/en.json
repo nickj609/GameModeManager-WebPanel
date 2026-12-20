@@ -1246,7 +1246,7 @@
   "Private": "Private",
   "Release notes": "Release notes",
   "Run {0} on it": "Run {0} on it",
-  "Saving needs a sign-in from the last hour.": "Saving needs a sign-in from the last hour.",
+  "Saving and backups need a sign-in from the last hour.": "Saving and backups need a sign-in from the last hour.",
   "Select all": "Select all",
   "Select {0}": "Select {0}",
   "Set Panel.Console to false where it isn't needed": "Set Panel.Console to false where it isn't needed",

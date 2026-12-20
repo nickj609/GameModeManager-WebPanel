@@ -1246,7 +1246,7 @@
   "Private": "Privát",
   "Release notes": "Kiadási megjegyzések",
   "Run {0} on it": "Futtasd rajta: {0}",
-  "Saving needs a sign-in from the last hour.": "A mentéshez az elmúlt órában történt belépés kell.",
+  "Saving and backups need a sign-in from the last hour.": "A mentéshez és a biztonsági mentésekhez az elmúlt órában történt belépés kell.",
   "Select all": "Összes kijelölése",
   "Select {0}": "{0} kijelölése",
   "Set Panel.Console to false where it isn't needed": "Ahol nem kell, állítsd a Panel.Console-t false-ra",

@@ -151,4 +151,15 @@ public class SecurityTests : IDisposable
         Assert.True(TaskKinds.IsConsole(TaskKinds.Find("console")!, new() { ["line"] = "mp_restartgame 1" }));
         Assert.False(TaskKinds.IsConsole(TaskKinds.Find("mode")!, new() { ["mode"] = "casual" }));
     }
+
+    [Fact]
+    public async Task BackupNeedsFreshSignIn()
+    {
+        var page = new SiteModel(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!)
+        {
+            PageContext = new PageContext { HttpContext = Request(Owner, TimeSpan.FromHours(2)) }
+        };
+        var result = Assert.IsType<LocalRedirectResult>(await page.OnGetBackupAsync(history: false, media: false, secrets: true));
+        Assert.Equal("/signin?ReturnUrl=%2Fsite%23backup", result.Url);
+    }
 }

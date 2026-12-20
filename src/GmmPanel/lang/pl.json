@@ -1246,7 +1246,7 @@
   "Private": "Prywatny",
   "Release notes": "Informacje o wydaniu",
   "Run {0} on it": "Uruchom na nim {0}",
-  "Saving needs a sign-in from the last hour.": "Zapis wymaga logowania z ostatniej godziny.",
+  "Saving and backups need a sign-in from the last hour.": "Zapis i kopie zapasowe wymagają logowania z ostatniej godziny.",
   "Select all": "Zaznacz wszystko",
   "Select {0}": "Zaznacz {0}",
   "Set Panel.Console to false where it isn't needed": "Ustaw Panel.Console na false tam, gdzie nie jest potrzebna",

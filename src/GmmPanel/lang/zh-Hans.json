@@ -1246,7 +1246,7 @@
   "Private": "私有",
   "Release notes": "发行说明",
   "Run {0} on it": "对其运行 {0}",
-  "Saving needs a sign-in from the last hour.": "保存需要一小时内的登录。",
+  "Saving and backups need a sign-in from the last hour.": "保存和备份需要一小时内的登录。",
   "Select all": "全选",
   "Select {0}": "选择 {0}",
   "Set Panel.Console to false where it isn't needed": "不需要时将 Panel.Console 设为 false",

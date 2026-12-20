@@ -51,9 +51,12 @@ public partial class SiteModel
     }
 
     // Backup: settings and records as a zip (history, pictures and the Discord webhook only when ticked). A temp file, so a
-    // big one isn't held in memory; it goes when the download ends.
-    public IActionResult OnGetBackup(bool history, bool media, bool secrets)
+    // big one isn't held in memory; it goes when the download ends. Every record and maybe the webhook, so a Steam sign-in
+    // from the last hour first, as saving needs (StepUp's attribute only covers POSTs), then back to the Backup section
+    public async Task<IActionResult> OnGetBackupAsync(bool history, bool media, bool secrets)
     {
+        if (!await StepUp.FreshAsync(HttpContext))
+            return LocalRedirect("/signin?ReturnUrl=" + Uri.EscapeDataString("/site#backup"));
         string temp = Path.GetTempFileName();
         using (FileStream write = System.IO.File.Create(temp))
             _backup.Write(write, history, media, secrets);

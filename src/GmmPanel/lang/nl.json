@@ -1246,7 +1246,7 @@
   "Private": "Privé",
   "Release notes": "Releaseopmerkingen",
   "Run {0} on it": "Voer {0} erop uit",
-  "Saving needs a sign-in from the last hour.": "Opslaan vraagt een aanmelding van het afgelopen uur.",
+  "Saving and backups need a sign-in from the last hour.": "Opslaan en back-ups vragen een aanmelding van het afgelopen uur.",
   "Select all": "Alles selecteren",
   "Select {0}": "{0} selecteren",
   "Set Panel.Console to false where it isn't needed": "Zet Panel.Console op false waar die niet nodig is",
