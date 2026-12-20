@@ -1,5 +1,5 @@
 <#
-  Updates the live panel on a Raspberry Pi (or any Docker host) over SSH. Run from the repository root, after the owner's OK:
+  Updates the live panel on a Raspberry Pi (or any Docker host) over SSH. Run it from the repository root:
 
     powershell -NoProfile -ExecutionPolicy Bypass -File tools\update-pi.ps1              # this working tree, uncommitted files too
     powershell -NoProfile -ExecutionPolicy Bypass -File tools\update-pi.ps1 -Release     # the latest published release
