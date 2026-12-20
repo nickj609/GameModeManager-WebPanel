@@ -1,0 +1,40 @@
+# The spacing the code already uses. Whitespace only: no code-style rules or analyzer severities, so it adds no warnings.
+# Line endings are left to Git: the repository keeps LF, and Git for Windows usually checks files out as CRLF.
+root = true
+
+[*]
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{json,yml,yaml,csproj,props,targets,slnx,xml,webmanifest,sh}]
+indent_size = 2
+
+[*.css]
+indent_style = tab
+
+# Bash needs LF, on Windows too
+[*.sh]
+end_of_line = lf
+
+# Two spaces at the end of a line are a line break
+[*.md]
+trim_trailing_whitespace = false
+
+# Bundled libraries and generated files (three.js, htmx, flags, the world map, wear masks, fonts) stay as they came
+[src/GmmPanel/wwwroot/js/three/**]
+indent_style = unset
+indent_size = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
+
+[src/GmmPanel/wwwroot/js/*.min.js]
+insert_final_newline = unset
+trim_trailing_whitespace = unset
+
+[src/GmmPanel/wwwroot/{img,skins3d,fonts}/**]
+indent_style = unset
+indent_size = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
