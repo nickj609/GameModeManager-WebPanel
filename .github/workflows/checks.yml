@@ -1,7 +1,8 @@
 name: Checks
 
-# Every pull request: the solution builds with no warnings, the tests pass, every language has every string, and the Docker
-# image builds (nothing is pushed). Release.yml's "build" job, the check main requires, runs on pull requests as well.
+# Every pull request: the solution builds with no warnings, the tests pass, every language has every string, the main pages
+# work in a browser (Browser smoke tests) and the Docker image builds (nothing is pushed). Release.yml's "build" job, the
+# check main requires, runs on pull requests as well.
 
 permissions: {}
 
@@ -42,10 +43,53 @@ jobs:
         run: dotnet build GmmPanel.slnx -c Release -warnaserror
 
       - name: Tests
-        run: dotnet test GmmPanel.slnx -c Release --no-build
+        run: dotnet test tests/GmmPanel.Tests -c Release --no-build
 
       - name: Translations
         run: dotnet run --project tools/LangTool -c Release --no-build -- check
+
+  browser:
+    name: Browser smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Use .NET 10
+        run: |
+          sdk=$(dotnet --list-sdks | awk '{print $1}' | grep '^10\.' | sort -V | tail -1)
+          if [ -z "$sdk" ]; then echo "No .NET 10 SDK here"; exit 1; fi
+          echo "{\"sdk\":{\"version\":\"$sdk\",\"rollForward\":\"disable\"}}" > global.json
+
+      # The tests, the panel and FakeAgent (the tests build both first)
+      - name: Build
+        run: dotnet build tests/GmmPanel.BrowserTests -c Release
+
+      # Playwright's headless Chromium and the Linux libraries it needs, at the version this Playwright package expects
+      - name: Chromium
+        run: pwsh tests/GmmPanel.BrowserTests/bin/Release/net10.0/playwright.ps1 install --with-deps --only-shell chromium
+
+      # The panel in Development on a free port with two FakeAgents, signed in with the Development sign-in
+      - name: Tests
+        run: dotnet test tests/GmmPanel.BrowserTests -c Release --no-build
+
+      # On a failure: a screenshot of each failed page and the panel's own log
+      - name: Keep the screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: browser-results
+          path: tests/GmmPanel.BrowserTests/bin/Release/net10.0/browser-results/
+          retention-days: 7
+          if-no-files-found: ignore
 
   docker:
     name: Docker image
