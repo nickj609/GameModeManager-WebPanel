@@ -1298,5 +1298,6 @@
   "Join": "Зайти",
   "Included": "Включено",
   "Owned": "Є",
-  "Your role includes it": "Входить у вашу роль"
+  "Your role includes it": "Входить у вашу роль",
+  "{0} VIP": "VIP {0}"
 }

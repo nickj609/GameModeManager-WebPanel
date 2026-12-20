@@ -1286,6 +1286,8 @@ svg.graph .area { fill: color-mix(in srgb, var(--accent) 18%, transparent); stro
 .chat-server { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); font-size: 13px; }
 .ticket-form { display: flex; flex-direction: column; gap: 12px; margin: 6px 0 16px; max-width: 640px; }
 .ticket-form label, .discord-form label:not(.check) { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--accent-text); font-weight: 600; }
+/* Under an orange heading (Appeal your ban), the one box's label in the text colour: two orange lines stacked read as two headings */
+.group-title + .ticket-form > label:only-of-type { color: var(--text); }
 .ticket-form label small { color: var(--muted); font-weight: 500; }
 .ticket-form button { align-self: flex-start; }
 
@@ -3836,3 +3838,15 @@ a.admin-name:hover { text-decoration: underline; }
 /* A store card's "Owned", or "Included" when their role gives it free: a quiet tag, not plain grey text */
 .own-tag { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 4px; background: rgb(var(--ink) / 0.07); color: var(--text); font-size: 13px; font-weight: 600; }
 .own-tag.included { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-text); }
+
+/* VIP: their membership as one bar over the tiers: the tier's icon, "Gold VIP", the day it ends and how long that is.
+   Amber in its last week, with Renew */
+.vip-bar { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--row); }
+.vip-bar > div { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vip-bar b { color: var(--title); font-family: var(--font-title); font-size: 20px; font-weight: 700; }
+.vip-bar small { color: var(--muted); font-size: 13px; }
+.vip-bar .tier-icon { width: 44px; height: 44px; }
+.vip-bar .button { flex: none; }
+.vip-bar.soon { border-color: color-mix(in srgb, var(--caution) 45%, transparent); background: color-mix(in srgb, var(--caution) 10%, var(--row)); }
+.vip-bar.soon small { color: var(--caution); }
+.dot-sep { margin: 0 6px; opacity: 0.6; }
