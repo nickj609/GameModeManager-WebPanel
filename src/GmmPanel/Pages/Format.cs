@@ -93,6 +93,9 @@ public static class Format
         return state is "" or "ACTIVE" && left > TimeSpan.Zero ? $"{when} ({F("in {0}", Span(left))})" : F("Ended {0}", when);
     }
 
+    // A file's size: "340 KB", "12.5 MB" (Retention, Status)
+    public static string Bytes(long bytes) => bytes < 1024 * 1024 ? $"{Math.Max(1, bytes / 1024)} KB" : $"{bytes / 1024.0 / 1024:0.#} MB";
+
     // How long: "2 h 5 min"
     public static string Span(TimeSpan span) => span.TotalMinutes < 1 ? T("under a minute")
         : span.TotalHours < 1 ? F("{0} min", (int)span.TotalMinutes)

@@ -1570,11 +1570,14 @@
   "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Для общих IP нужен GameModeManager 2.6.0 или новее и CS2-SimpleAdmin с включённым CheckMultiAccountsByIp.",
   "Your achievements": "Ваши достижения",
   "Kills on our servers, with K/D and HS%.": "Убийства на наших серверах, с K/D и HS%.",
-  "Featured": "Рекомендуемый",
+  "Featured": "Рекомендуемый",
   "Unauthorized": "Нет доступа",
   "Your account doesn't have access to this page. Ask an admin if you need it.": "У вашего аккаунта нет доступа к этой странице. Если он нужен, обратитесь к админу.",
   "Your picks load when you join the server.": "Ваш выбор загрузится, когда вы зайдёте на сервер.",
   "Your picks load when you join a server.": "Ваш выбор загрузится, когда вы зайдёте на любой сервер.",
   "Join the server to buy, equip or sell.": "Зайдите на сервер, чтобы покупать, надевать или продавать.",
-  "Join a server to buy, equip or sell.": "Зайдите на любой сервер, чтобы покупать, надевать или продавать."
+  "Join a server to buy, equip or sell.": "Зайдите на любой сервер, чтобы покупать, надевать или продавать.",
+  "The backup's panel.db can't be read.": "Не удаётся прочитать panel.db из копии.",
+  "The backup is from a newer panel. Update this panel first.": "Копия сделана в более новой панели. Сначала обновите эту панель.",
+  "Database": "База данных"
 }

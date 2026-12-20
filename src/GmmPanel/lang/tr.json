@@ -1547,11 +1547,14 @@
   "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Ortak IP'ler için GameModeManager 2.6.0 veya üstü ve CheckMultiAccountsByIp açık CS2-SimpleAdmin gerekir.",
   "Your achievements": "Başarımların",
   "Kills on our servers, with K/D and HS%.": "Sunucularımızdaki öldürmeler, K/D ve HS% ile.",
-  "Featured": "Öne çıkan",
+  "Featured": "Öne çıkan",
   "Unauthorized": "Yetkiniz yok",
   "Your account doesn't have access to this page. Ask an admin if you need it.": "Hesabının bu sayfaya erişimi yok. Gerekirse bir yöneticiye sor.",
   "Your picks load when you join the server.": "Seçimlerin sunucuya katıldığında yüklenir.",
   "Your picks load when you join a server.": "Seçimlerin bir sunucuya katıldığında yüklenir.",
   "Join the server to buy, equip or sell.": "Satın almak, kuşanmak veya satmak için sunucuya katıl.",
-  "Join a server to buy, equip or sell.": "Satın almak, kuşanmak veya satmak için bir sunucuya katıl."
+  "Join a server to buy, equip or sell.": "Satın almak, kuşanmak veya satmak için bir sunucuya katıl.",
+  "The backup's panel.db can't be read.": "Yedekteki panel.db okunamıyor.",
+  "The backup is from a newer panel. Update this panel first.": "Yedek daha yeni bir panelden. Önce bu paneli güncelleyin.",
+  "Database": "Veritabanı"
 }

@@ -23,7 +23,7 @@ Panel__DevSignInAs=76561198000000000 dotnet run --project src/GmmPanel       # D
 bash tools/demo.sh                                                           # in another terminal: six stand-in servers
 ```
 
-In PowerShell, set the variable first: `$env:Panel__DevSignInAs = '76561198000000000'`. It adds a button to the sign-in page that skips Steam, only in Development and only from the same machine. The dev data (`panel.json`, logs, history) is in `src/GmmPanel/bin/Debug/net10.0/data`.
+In PowerShell, set the variable first: `$env:Panel__DevSignInAs = '76561198000000000'`. It adds a button to the sign-in page that skips Steam, only in Development and only from the same machine. The dev data (`panel.json`, `panel.db`, logs) is in `src/GmmPanel/bin/Debug/net10.0/data`.
 
 `tools/demo.sh` keeps `tools/FakeAgent` connected as six servers with players, chat and plugin data, until Ctrl+C. `OFFLINE=Retakes` leaves one off, `EMPTY=1` empties them, and `PANEL_URL` points them at another address. To see the panel as someone else, type another SteamID on the sign-in page: 76561198000000001 is a moderator, `...002` an admin, `...003` a player with a ban, `...004` a VIP and `...005` a moderator on Production only.
 

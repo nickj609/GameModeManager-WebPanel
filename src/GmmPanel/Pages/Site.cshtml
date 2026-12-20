@@ -640,6 +640,10 @@
             else { <td>@restore.Problem</td><td><span class="ind bad">@T("Failed, nothing changed")</span></td> }
         </tr>
     }
+    @if (PanelHealth.DatabaseBytes is long databaseBytes)
+    {
+        <tr><th>@T("Database")</th><td>@Format.Bytes(databaseBytes)</td><td></td></tr>
+    }
     <tr><th>@T("Panel admins")</th><td>@PanelData.Current.Admins.Count</td><td>@if (PanelData.Current.Admins.Count > 3) { <span class="ind warn">@T("Keep panel admins few")</span> }</td></tr>
 </tbody></table></div>
 <div class="group-title">@T("Servers")</div>
@@ -663,13 +667,13 @@ else
     </table></div>
 }
 
-@* How long the panel keeps its own records, and what they take now. A cleanup runs every 6 hours; "Clean up now"
-   runs it at once. Plugins' own data (bans, ranks ...) is theirs, not the panel's. *@
+@* How long the panel keeps its own records. A cleanup runs every 6 hours; "Clean up now" runs it at once. Plugins' own
+   data (bans, ranks ...) is theirs, not the panel's. The records share data/panel.db (its size is under Status), so only
+   the log files show what they take now *@
 </section>
 <section class="pane" data-pane="retention"><div class="pane-head"><span class="crumb">@T("Data")</span><h2>@T("Retention")</h2></div>
 @{
     var keep = Model.Retention;
-    static string Size(long bytes) => bytes < 1024 * 1024 ? $"{Math.Max(1, bytes / 1024)} KB" : $"{bytes / 1024.0 / 1024:0.#} MB";
     static string Days(int d) => d == 0 ? "Keep it all" : d % 365 == 0 ? $"{d / 365} year{(d == 365 ? "" : "s")}" : $"{d} days";
 }
 <p class="note">@T("How long the panel keeps its own records. Plugins' data isn't touched.")</p>
@@ -677,15 +681,15 @@ else
     <div class="site-grid">
         @foreach (var (field, label, help, value, path) in new[]
         {
-            ("audit", "Audit log", "Sign-ins, refusals and every command", keep.AuditDays, "audit.jsonl"),
+            ("audit", "Audit log", "Sign-ins, refusals and every command", keep.AuditDays, ""),
             ("chat", "Chat log", "Game chat, for reports", keep.ChatDays, ""),
-            ("counts", "Player counts", "The graphs (chat, counts and players: history folder)", keep.CountDays, "history"),
+            ("counts", "Player counts", "The graphs", keep.CountDays, ""),
             ("players", "Player history", "Players not seen for this long are forgotten", keep.PlayerDays, ""),
-            ("tickets", "Answered appeals and reports", "Open ones are always kept", keep.TicketDays, "tickets.json"),
+            ("tickets", "Answered appeals and reports", "Open ones are always kept", keep.TicketDays, ""),
             ("logs", "The panel's log files", "data/logs, one file a day", keep.LogDays, "logs")
         })
         {
-            <label><span class="page-name">@label@if (path.Length > 0) { <span class="role-tag page-tag">@Size(Model.SizeOf(path)) now</span> }</span> <small>@help</small>
+            <label><span class="page-name">@label@if (path.Length > 0) { <span class="role-tag page-tag">@Format.Bytes(Model.SizeOf(path)) now</span> }</span> <small>@help</small>
                 <select name="@field">@foreach (int d in Retention.Choices) { <option value="@d" selected="@(d == value)">@Days(d)</option> }</select></label>
         }
     </div>

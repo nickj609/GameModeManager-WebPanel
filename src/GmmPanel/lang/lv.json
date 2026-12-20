@@ -1570,11 +1570,14 @@
   "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Kopīgajām IP vajag GameModeManager 2.6.0 vai jaunāku un CS2-SimpleAdmin ar ieslēgtu CheckMultiAccountsByIp.",
   "Your achievements": "Tavi sasniegumi",
   "Kills on our servers, with K/D and HS%.": "Nogalinājumi mūsu serveros, ar K/D un HS%.",
-  "Featured": "Izceltais",
+  "Featured": "Izceltais",
   "Unauthorized": "Nav piekļuves",
   "Your account doesn't have access to this page. Ask an admin if you need it.": "Tavam kontam nav piekļuves šai lapai. Ja tev tā vajadzīga, jautā adminam.",
   "Your picks load when you join the server.": "Tavas izvēles ielādējas, kad pievienojies serverim.",
   "Your picks load when you join a server.": "Tavas izvēles ielādējas, kad pievienojies kādam serverim.",
   "Join the server to buy, equip or sell.": "Pievienojies serverim, lai pirktu, aprīkotu vai pārdotu.",
-  "Join a server to buy, equip or sell.": "Pievienojies kādam serverim, lai pirktu, aprīkotu vai pārdotu."
+  "Join a server to buy, equip or sell.": "Pievienojies kādam serverim, lai pirktu, aprīkotu vai pārdotu.",
+  "The backup's panel.db can't be read.": "Rezerves kopijas panel.db nevar nolasīt.",
+  "The backup is from a newer panel. Update this panel first.": "Rezerves kopija ir no jaunāka paneļa. Vispirms atjauniniet šo paneli.",
+  "Database": "Datubāze"
 }

@@ -1547,11 +1547,14 @@
   "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "A közös IP-khez GameModeManager 2.6.0 vagy újabb kell, és CS2-SimpleAdmin bekapcsolt CheckMultiAccountsByIp beállítással.",
   "Your achievements": "Teljesítményeid",
   "Kills on our servers, with K/D and HS%.": "Ölések a szervereinken, K/D és HS% értékkel.",
-  "Featured": "Kiemelt",
+  "Featured": "Kiemelt",
   "Unauthorized": "Nincs jogosultság",
   "Your account doesn't have access to this page. Ask an admin if you need it.": "A fiókodnak nincs hozzáférése ehhez az oldalhoz. Ha szükséged van rá, kérdezz meg egy admint.",
   "Your picks load when you join the server.": "A választásaid betöltődnek, amikor csatlakozol a szerverhez.",
   "Your picks load when you join a server.": "A választásaid betöltődnek, amikor csatlakozol egy szerverhez.",
   "Join the server to buy, equip or sell.": "Csatlakozz a szerverhez, hogy vásárolj, felszerelj vagy eladj.",
-  "Join a server to buy, equip or sell.": "Csatlakozz egy szerverhez, hogy vásárolj, felszerelj vagy eladj."
+  "Join a server to buy, equip or sell.": "Csatlakozz egy szerverhez, hogy vásárolj, felszerelj vagy eladj.",
+  "The backup's panel.db can't be read.": "A mentés panel.db fájlja nem olvasható.",
+  "The backup is from a newer panel. Update this panel first.": "A mentés egy újabb panelből származik. Előbb frissítsd ezt a panelt.",
+  "Database": "Adatbázis"
 }

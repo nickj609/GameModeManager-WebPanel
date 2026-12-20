@@ -18,6 +18,9 @@ WorkingDirectory=/opt/gmmpanel
 ExecStart=/opt/gmmpanel/gmmpanel
 Environment=Panel__DataDirectory=/opt/gmmpanel/data
 Environment=ASPNETCORE_ENVIRONMENT=Production
+# The single file unpacks SQLite's library (libe_sqlite3.so) on start, by default into the home folder, which is read-only here
+CacheDirectory=gmmpanel
+Environment=DOTNET_BUNDLE_EXTRACT_BASE_DIR=/var/cache/gmmpanel
 Restart=on-failure
 RestartSec=5
 

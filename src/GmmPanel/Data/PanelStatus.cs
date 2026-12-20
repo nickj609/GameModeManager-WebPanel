@@ -6,7 +6,7 @@ namespace GmmPanel.Data;
 // Site settings → Status: how the panel itself is doing, for panel admins. Its version against the newest release on GitHub
 // (asked at most every 6 hours, nothing about the panel is sent), whether it runs as it should behind the tunnel, whether
 // its data folder is open to other users on the machine, a backup restore waiting for a restart (or how the last one went),
-// and data files that couldn't be read and were set aside.
+// data files that couldn't be read and were set aside, and how big the database is.
 public sealed class PanelStatus
 {
     private const string Releases = "https://api.github.com/repos/nickj609/GameModeManager-WebPanel/releases/latest";
@@ -35,12 +35,34 @@ public sealed class PanelStatus
     public bool RestorePending => _backup.Pending;
     public Backup.Outcome? LastRestore => Backup.LastRestore;
 
-    // Data files that couldn't be read, so their store started empty (JsonFile), with the name each was kept as. Listed until
-    // the owner fixes or deletes them
-    public List<(string File, string Kept)> Unreadable() =>
-        JsonFile.Unreadable(_store.DataDirectory)
-            .Concat(JsonFile.Unreadable(Path.Combine(_store.DataDirectory, "history")).Select(f => ("history/" + f.File, "history/" + f.Kept)))
+    // Old data files that couldn't be read, so they weren't imported (JsonFile), with the name each was kept as. Listed until
+    // the owner fixes or deletes them. Once history/ is imported only its set-aside files stay in it, and the folder goes
+    // with the last of them
+    public List<(string File, string Kept)> Unreadable()
+    {
+        string root = _store.DataDirectory, history = Path.Combine(root, "history");
+        IEnumerable<string> folders = Directory.Exists(history)
+            ? Directory.EnumerateDirectories(history, "*", SearchOption.AllDirectories).Prepend(history)
+            : Array.Empty<string>();
+        return JsonFile.Unreadable(root)
+            .Concat(folders.SelectMany(folder =>
+            {
+                string at = Path.GetRelativePath(root, folder).Replace('\\', '/') + "/";
+                return JsonFile.Unreadable(folder).Select(f => (at + f.File, at + f.Kept));
+            }))
             .ToList();
+    }
+
+    // data/panel.db with its -wal (changes not yet written into it), in bytes; null before it's made
+    public long? DatabaseBytes
+    {
+        get
+        {
+            var file = new FileInfo(Path.Combine(_store.DataDirectory, PanelDb.FileName));
+            var wal = new FileInfo(file.FullName + "-wal");
+            return file.Exists ? file.Length + (wal.Exists ? wal.Length : 0) : null;
+        }
+    }
 
     // As the release built it (-p:Version); a build from source says 0.1.0
     public static string Version { get; } = typeof(PanelStatus).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "0.0.0";

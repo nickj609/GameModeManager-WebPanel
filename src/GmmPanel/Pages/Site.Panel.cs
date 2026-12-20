@@ -102,7 +102,8 @@ public partial class SiteModel
     // Retention: how many days each record is kept (0 = all of it); "clean" also runs the cleanup now
     public Retention Retention => _store.Current.Retention;
 
-    // What each kind of record takes on disk now, for the Retention section
+    // What a file or folder in the data folder takes on disk now, for the Retention section (the logs; the records share
+    // panel.db, whose size Status shows)
     public long SizeOf(string relative)
     {
         string path = Path.Combine(_store.DataDirectory, relative);
