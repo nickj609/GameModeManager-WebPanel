@@ -5,8 +5,8 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace GmmPanel.Pages;
 
-// A public list (anyone, signed in or not): Stats' boards, Bans (CS2-SimpleAdmin's bans and mutes) and the Missions board. Fewer
-// columns than Moderate (no admin names), read through PublicData's cache.
+// A public list (anyone, signed in or not): Stats' boards and Bans (CS2-SimpleAdmin's bans and mutes). Fewer columns than
+// Moderate (no admin names), read through PublicData's cache.
 [EnableRateLimiting("public")]
 public abstract class PublicListModel : PanelPage
 {

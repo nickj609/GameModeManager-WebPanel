@@ -1547,5 +1547,7 @@
   "Owned": "已拥有",
   "Your role includes it": "你的身份已包含此项",
   "{0} VIP": "{0} VIP",
-  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "共用 IP 需要 GameModeManager 2.6.0 或更高版本，以及开启 CheckMultiAccountsByIp 的 CS2-SimpleAdmin。"
+  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "共用 IP 需要 GameModeManager 2.6.0 或更高版本，以及开启 CheckMultiAccountsByIp 的 CS2-SimpleAdmin。",
+  "Your achievements": "你的成就",
+  "Kills on our servers, with K/D and HS%.": "在我们服务器上的击杀，含 K/D 和爆头率。"
 }

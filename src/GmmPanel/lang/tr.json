@@ -1547,5 +1547,7 @@
   "Owned": "Sahipsin",
   "Your role includes it": "Rolün bunu içeriyor",
   "{0} VIP": "{0} VIP",
-  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Ortak IP'ler için GameModeManager 2.6.0 veya üstü ve CheckMultiAccountsByIp açık CS2-SimpleAdmin gerekir."
+  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Ortak IP'ler için GameModeManager 2.6.0 veya üstü ve CheckMultiAccountsByIp açık CS2-SimpleAdmin gerekir.",
+  "Your achievements": "Başarımların",
+  "Kills on our servers, with K/D and HS%.": "Sunucularımızdaki öldürmeler, K/D ve HS% ile."
 }
