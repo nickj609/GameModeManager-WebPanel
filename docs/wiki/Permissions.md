@@ -18,6 +18,9 @@ A panel admin can be limited to some servers (**Site settings → Panel admins �
 
 Console commands, on the Console tab or in Tasks, also need a Steam sign-in from the last hour. Only panel admins of those servers can schedule one, and each run checks they still are.
 
+> [!WARNING]
+> Connect only servers whose admins you trust. A ban counts on every server, so staff on any connected server can read every server's ban appeals and the staff notes on a player, and a server's token can add players and chat to the shared player history.
+
 # Panel Permissions
 **Site settings → Permissions** sets the flag each part of the panel needs. These are the defaults:
 
