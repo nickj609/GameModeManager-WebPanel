@@ -189,17 +189,18 @@
                                 {
                                     <button type="submit" name="banner" value="@(BannerPatterns.Prefix + patternId)" class="scene-pick" aria-pressed="@(Model.BannerPattern == patternId ? "true" : "false")"><span class="scene-pic banner-default pattern-@patternId"></span><span>@T(patternLabel)</span></button>
                                 }
-                                @foreach (var b in banners)
+                                @{ var mapUploads = Model.BannerMapUploads; }
+                                @foreach (var b in banners.Where(b => !mapUploads.Contains(b.Id)))   @* A map's own upload is under Maps *@
                                 {
                                     <button type="submit" name="banner" value="@b.Id" class="scene-pick" aria-pressed="@(b.Id == bannerPick?.Id ? "true" : "false")"><img class="scene-pic" src="@b.Url" alt="" loading="lazy"><span>@b.Name</span></button>
                                 }
-                                @* The maps the servers run that have a wide picture, in their own group so the list stays easy to scan *@
+                                @* The maps the servers run, each once, in their own group so the list stays easy to scan *@
                                 @if (Model.BannerMapChoices is { Count: > 0 } mapChoices)
                                 {
                                     <h4 class="scene-group">@T("Maps")</h4>
-                                    @foreach (var (mapName, mapLabel, mapUrl) in mapChoices)
+                                    @foreach (var (mapValue, mapLabel, mapUrl) in mapChoices)
                                     {
-                                        <button type="submit" name="banner" value="@(BannerMaps.Prefix + mapName)" class="scene-pick" aria-pressed="@(string.Equals(mapName, Model.BannerMapName, StringComparison.OrdinalIgnoreCase) ? "true" : "false")"><img class="scene-pic" src="@mapUrl" alt="" loading="lazy"><span>@mapLabel</span></button>
+                                        <button type="submit" name="banner" value="@mapValue" class="scene-pick" aria-pressed="@(string.Equals(mapValue, Model.BannerPick, StringComparison.OrdinalIgnoreCase) ? "true" : "false")"><img class="scene-pic" src="@mapUrl" alt="" loading="lazy"><span>@mapLabel</span></button>
                                     }
                                 }
                             </div>

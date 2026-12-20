@@ -154,9 +154,13 @@ public class ProfileModel : PanelPage
     // A map they picked: its wide picture (null when it has none any more: the site's banner shows)
     public string? BannerMap => BannerMaps.Find(_prefs.Banner(Admin.SteamId)) is { } map ? Pictures.WideFor(map) : null;
     public string? BannerMapName => BannerMap != null ? BannerMaps.Find(_prefs.Banner(Admin.SteamId)) : null;
-    // The picker's Maps group: maps the servers run that have a wide picture
-    public List<(string Map, string Label, string Url)> BannerMapChoices =>
-        BannerMaps.Choices(HttpContext.RequestServices.GetRequiredService<AgentRegistry>().All().Select(v => v.Status).OfType<Protocol.StatusSnapshot>(), Pictures);
+    // The picker's Maps group: the maps the servers run
+    // (each map once: the site's upload for it, else its wide picture), and the uploads it shows, which the other group leaves out
+    public List<(string Value, string Label, string Url)> BannerMapChoices => BannerMaps.Choices(RunStatuses, Pictures, BannerChoices);
+    public HashSet<string> BannerMapUploads => BannerMaps.MapUploads(RunStatuses, BannerChoices);
+    public string BannerPick => _prefs.Banner(Admin.SteamId);
+    private IEnumerable<Protocol.StatusSnapshot> RunStatuses =>
+        HttpContext.RequestServices.GetRequiredService<AgentRegistry>().All().Select(v => v.Status).OfType<Protocol.StatusSnapshot>();
     private MapPictures Pictures => HttpContext.RequestServices.GetRequiredService<MapPictures>();
     // The banner others see on the public profile (their pick, else the site's; null: the accent gradient), for the preview card
     public Background? ShownBanner
