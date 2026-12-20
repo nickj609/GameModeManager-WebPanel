@@ -4,7 +4,7 @@ using Microsoft.Data.Sqlite;
 namespace GmmPanel.Data;
 
 // The audit log, panel.db's audit table: one row per sign-in, refusal and command. Never holds tokens or secrets.
-// Before panel.db it was audit.jsonl, one JSON line each: imported once, then kept in data/imported.
+// Before panel.db it was audit.jsonl, one JSON line each: imported, then deleted.
 public sealed record AuditEntry(DateTimeOffset At, string Who, string What, string? Server, bool Ok, string Detail);
 
 // The audit page's search: entries since a time whose who, what (as written or as the page words it) or detail holds Text,

@@ -73,7 +73,6 @@ public sealed class NoticesTests : IDisposable
         Assert.Empty(notices.For(B));
         Assert.Equal("1d: cheating", notices.For(A)[1].Value);
         Assert.False(File.Exists(Path.Combine(_dir, "notices.json")));
-        Assert.True(File.Exists(Path.Combine(_dir, PanelDb.ImportedFolder, "notices.json")));
         // Where things stood is kept with them, but not their notices twice
         string state = State(A);
         Assert.Contains("Moderator", state);
@@ -178,6 +177,6 @@ public sealed class NoticesTests : IDisposable
         Notices notices = Start();
         Assert.Empty(notices.For(B));
         Assert.Equal(2, notices.For(A).Count);
-        Assert.True(File.Exists(Path.Combine(_dir, PanelDb.ImportedFolder, "notices-2.json")));
+        Assert.False(File.Exists(Path.Combine(_dir, "notices.json")));
     }
 }

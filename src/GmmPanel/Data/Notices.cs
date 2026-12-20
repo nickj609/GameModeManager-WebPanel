@@ -14,7 +14,7 @@ namespace GmmPanel.Data;
 // higher rank, missions finished, a Store item that runs out soon, and a staff comment on what they wrote. Checked when they open a page, at most every
 // 2 minutes; the first check only notes where things stand, so nobody gets a pile of old news.
 // Kept in memory, and in panel.db: a notices row per person (where things stood, as JSON) and a notices_items row per notice.
-// Before panel.db it was notices.json: imported once, then kept in data/imported.
+// Before panel.db it was notices.json: imported, then deleted.
 public sealed class Notices
 {
     private const int Keep = 30;   // Newest notices kept per person

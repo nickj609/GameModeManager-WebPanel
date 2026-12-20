@@ -43,7 +43,6 @@ public sealed class AuditLogTests : IDisposable
         Assert.Equal(("Bob (2)", "Production", false, "offline"), (bob.Who, bob.Server, bob.Ok, bob.Detail));
         Assert.Null(imported[0].Server);
         Assert.False(File.Exists(old));
-        Assert.True(File.Exists(Path.Combine(_dir, PanelDb.ImportedFolder, "audit.jsonl")));
 
         // A restart reads the same back, and doesn't import again
         Assert.Equal(imported, Start().Since(DateTimeOffset.MinValue));
@@ -143,6 +142,6 @@ public sealed class AuditLogTests : IDisposable
         OldFile(Entry(1, "Bob (2)", "permissions"));
 
         Assert.Equal(new[] { "permissions" }, Start().Since(DateTimeOffset.MinValue).Select(e => e.What));
-        Assert.True(File.Exists(Path.Combine(_dir, PanelDb.ImportedFolder, "audit.jsonl")));
+        Assert.False(File.Exists(Path.Combine(_dir, "audit.jsonl")));
     }
 }
