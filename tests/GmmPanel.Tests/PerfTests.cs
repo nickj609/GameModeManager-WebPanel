@@ -185,6 +185,29 @@ public sealed class PerfTests : IDisposable
         Assert.Empty(access.Flags);
     }
 
+    // ---------- Static files ----------
+
+    [Fact]
+    public void OnlyThisBuildsAddressesAreKeptForAYear()
+    {
+        Assert.Equal("public, max-age=31536000, immutable", StaticAssets.CacheControl(StaticAssets.Version, fromSource: false));
+        Assert.Equal("public, max-age=3600", StaticAssets.CacheControl(null, fromSource: false));
+        Assert.Equal("public, max-age=3600", StaticAssets.CacheControl("00000000", fromSource: false));
+        Assert.Equal("no-cache", StaticAssets.CacheControl(StaticAssets.Version, fromSource: true));
+    }
+
+    [Fact]
+    public void PagesAreNeverCompressed()
+    {
+        Assert.DoesNotContain("text/html", StaticAssets.Compressed);
+        Assert.Contains("text/css", StaticAssets.Compressed);
+        Assert.True(StaticAssets.IsFile("/css/site.css"));
+        Assert.True(StaticAssets.IsFile("/status.json"));
+        Assert.False(StaticAssets.IsFile("/"));
+        Assert.False(StaticAssets.IsFile("/servers/Production"));
+        Assert.False(StaticAssets.IsFile("/moderate"));
+    }
+
     // ---------- Helpers ----------
 
     private static string Status(int players, int ping, int score, string map = "de_dust2") =>
