@@ -1264,7 +1264,6 @@
   "Unlocked": "Desbloqueada",
   "{0} achievements": "{0} conquistas",
   "{0} players": "{0} jogadores",
-  "Possible alts": "Possíveis contas alternativas",
   "Linked accounts": "Contas vinculadas",
   "Shared IPs": "IPs em comum",
   "Banned account": "Conta banida",
@@ -1274,7 +1273,6 @@
   "Shared an IP with a banned account.": "Compartilhou um IP com uma conta banida.",
   "Shared an IP with {0} banned accounts.": "Compartilhou um IP com {0} contas banidas.",
   "Players with no ban who used a banned player's IP after the ban, in the last 30 days. A shared home or LAN looks the same.": "Jogadores sem ban que usaram o IP de um jogador banido depois do ban, nos últimos 30 dias. Uma casa ou LAN compartilhada aparece igual.",
-  "Possible alts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Possíveis contas alternativas precisam do GameModeManager 2.6.0 ou mais recente, e do CS2-SimpleAdmin com CheckMultiAccountsByIp ligado.",
   "Sign-ins": "Sessões",
   "{0} on {1}": "{0} no {1}",
   "Unknown device": "Dispositivo desconhecido",
@@ -1299,5 +1297,6 @@
   "Included": "Incluído",
   "Owned": "Seu",
   "Your role includes it": "Seu cargo inclui isso",
-  "{0} VIP": "VIP {0}"
+  "{0} VIP": "VIP {0}",
+  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "IPs compartilhados precisam do GameModeManager 2.6.0 ou mais recente e do CS2-SimpleAdmin com CheckMultiAccountsByIp ativado."
 }

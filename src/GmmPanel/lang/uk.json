@@ -1264,7 +1264,6 @@
   "Unlocked": "Відкрито",
   "{0} achievements": "Досягнень: {0}",
   "{0} players": "Гравців: {0}",
-  "Possible alts": "Можливі твінки",
   "Linked accounts": "Пов'язані акаунти",
   "Shared IPs": "Спільні IP",
   "Banned account": "Забанений акаунт",
@@ -1274,7 +1273,6 @@
   "Shared an IP with a banned account.": "Ділив IP із забаненим акаунтом.",
   "Shared an IP with {0} banned accounts.": "Ділив IP із забаненими акаунтами: {0}.",
   "Players with no ban who used a banned player's IP after the ban, in the last 30 days. A shared home or LAN looks the same.": "Гравці без бану, які заходили з IP забаненого гравця після бану, за останні 30 днів. Спільний дім чи LAN виглядає так само.",
-  "Possible alts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Для можливих твінків потрібен GameModeManager 2.6.0 або новіший і CS2-SimpleAdmin з увімкненим CheckMultiAccountsByIp.",
   "Sign-ins": "Входи",
   "{0} on {1}": "{0} на {1}",
   "Unknown device": "Невідомий пристрій",
@@ -1299,5 +1297,6 @@
   "Included": "Включено",
   "Owned": "Є",
   "Your role includes it": "Входить у вашу роль",
-  "{0} VIP": "VIP {0}"
+  "{0} VIP": "VIP {0}",
+  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Для спільних IP потрібен GameModeManager 2.6.0 або новіший і CS2-SimpleAdmin з увімкненим CheckMultiAccountsByIp."
 }
