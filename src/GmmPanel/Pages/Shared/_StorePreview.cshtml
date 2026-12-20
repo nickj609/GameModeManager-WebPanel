@@ -7,8 +7,18 @@
     string id = Model.Id;
     string? colour = StoreModel.Colour(item);
     bool random = item.Value == "random";
-    bool plain = colour == null && !random;
+    // Drawn in the text colour: no colour of its own, and not one whose colours are known (white wings, the game's chicken)
+    bool plain = colour == null && !random && item.Type != "wings" && !(item.Type == "equipment" && StoreModel.Chicken(item));
     string paint = random ? $"url(#{id}-any)" : colour ?? "currentColor";
+}
+@functions {
+    // A smoke's puffs (x, y, radius), the back ones first: a dome on the ground, as a smoke grenade's cloud
+    private static readonly (int X, int Y, int R)[] Puffs =
+    {
+        (102, 46, 24), (138, 42, 26),
+        (80, 68, 22), (118, 60, 30), (158, 64, 22),
+        (98, 84, 20), (138, 84, 22)
+    };
 }
 @if (item.Type is "chatcolor" or "namecolor" or "chattag" or "scoretag")
 {
@@ -35,7 +45,7 @@
 else if (item.Type is "trail" or "grenadetrail" or "tracer" or "smoke" or "coloredskin" or "wings" or "equipment")
 {
     bool line = item.Type is "trail" or "grenadetrail" or "tracer";
-    <svg class="good-art @(plain ? "plain" : null)" viewBox="10 0 220 120" aria-hidden="true">
+    <svg class="good-art @(plain ? "plain" : null) @(item.Type == "wings" ? "angel" : null)" viewBox="10 0 220 120" aria-hidden="true">
         <defs>
             @if (random)
             {
@@ -85,10 +95,21 @@ else if (item.Type is "trail" or "grenadetrail" or "tracer" or "smoke" or "color
                 }
                 break;
             case "smoke":
-                @* A cloud of smoke *@
-                <g fill="@paint">
-                    <circle cx="96" cy="72" r="22"/><circle cx="124" cy="54" r="28"/><circle cx="152" cy="70" r="20"/>
-                    <rect x="74" y="70" width="98" height="24" rx="12"/>
+                @* A smoke's cloud: big puffs that run together, with soft edges. The cloud is lit from above and darker at its foot,
+                   and each puff only faintly shaded at its lower edge, so the billows show without looking like balls *@
+                <defs>
+                    <radialGradient id="@(id)-billow" cx="0.42" cy="0.36" r="0.7"><stop offset="0.6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.16"/></radialGradient>
+                    <linearGradient id="@(id)-light" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="104"><stop offset="0" stop-color="#fff" stop-opacity="0.22"/><stop offset="0.45" stop-color="#fff" stop-opacity="0"/><stop offset="0.7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.3"/></linearGradient>
+                    <mask id="@(id)-cloud" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="120"><g fill="#fff">@foreach (var (x, y, r) in Puffs) {<circle cx="@x" cy="@y" r="@r"/>}<ellipse cx="120" cy="92" rx="56" ry="12"/></g></mask>
+                    <filter id="@(id)-haze" filterUnits="userSpaceOnUse" x="0" y="-10" width="240" height="140"><feGaussianBlur stdDeviation="2.5"/></filter>
+                </defs>
+                <g filter="url(#@(id)-haze)">
+                    <g fill="@paint">@foreach (var (x, y, r) in Puffs) {<circle cx="@x" cy="@y" r="@r"/>}<ellipse cx="120" cy="92" rx="56" ry="12"/></g>
+                    @foreach (var (x, y, r) in Puffs)
+                    {
+                        <circle cx="@x" cy="@y" r="@r" fill="url(#@(id)-billow)"/>
+                    }
+                    <rect x="0" y="0" width="240" height="120" fill="url(#@(id)-light)" mask="url(#@(id)-cloud)"/>
                 </g>
                 break;
             case "coloredskin":
@@ -96,32 +117,41 @@ else if (item.Type is "trail" or "grenadetrail" or "tracer" or "smoke" or "color
                 <g fill="@paint"><circle cx="120" cy="34" r="19"/><path d="M82 104V94C82 74 97 61 117 61H123C143 61 158 74 158 94V104Z"/></g>
                 break;
             case "wings":
-                @* A pair of wings: the long feathers, and the short ones on top in full *@
-                <g fill="currentColor">
-                    <g id="@(id)-wing">
-                        <path d="M128 68C138 38 172 20 216 18Q214 34 200 40Q208 50 192 56Q198 66 180 70Q182 82 162 80Q160 90 142 84Q132 80 128 74Z" opacity="0.6"/>
-                        <path d="M128 66C136 46 158 34 188 32Q184 44 170 50Q172 58 156 62Q154 70 140 70Q132 70 128 70Z"/>
-                    </g>
-                    <use href="#@(id)-wing" transform="translate(240 0) scale(-1 1)"/>
+                @* White angel wings, upright: the long feathers at the back in grey, the shorter rows over them a step whiter,
+                   and seams parting the feathers. The left wing is the right one turned over *@
+                <defs>
+                    <path id="@(id)-long" d="M128 66C124 34 152 10 210 2Q212 14 204 24Q211 35 200 42Q206 54 194 60Q198 72 186 76Q189 89 176 92Q176 104 164 104Q162 116 150 114C140 104 130 88 128 66Z"/>
+                    <path id="@(id)-mid" d="M128 64C125 38 148 16 196 10Q202 20 192 26Q197 37 186 42Q189 53 178 56Q179 68 168 70Q168 82 156 82Q153 93 142 90C134 84 129 76 128 64Z"/>
+                    <path id="@(id)-short" d="M128 62C126 40 146 20 186 14Q189 24 180 28Q182 38 172 40Q172 50 162 50Q160 60 150 58Q146 67 138 62C132 64 129 64 128 62Z"/>
+                </defs>
+                <g id="@(id)-wing" fill="#fff" transform="translate(128 0) scale(0.74 1) translate(-128 0)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <use stroke="currentColor" href="#@(id)-long"/><use href="#@(id)-long" fill="#000" opacity="0.32"/>
+                    <path stroke="currentColor" fill="none" d="M204 24L181 37M200 42L178 49M194 60L174 62M186 76L169 73M176 92L162 84M164 104L153 93"/>
+                    <use stroke="currentColor" href="#@(id)-mid"/><use href="#@(id)-mid" fill="#000" opacity="0.14"/>
+                    <path stroke="currentColor" fill="none" d="M192 26L173 38M186 42L169 49M178 56L163 59M168 70L156 69M156 82L148 77"/>
+                    <use stroke="currentColor" href="#@(id)-short"/>
                 </g>
+                <use href="#@(id)-wing" transform="translate(240 0) scale(-1 1)"/>
                 break;
             default:
                 if (StoreModel.Chicken(item))
                 {
-                    @* A chicken, side on: tail, body, wing, head, comb, beak, wattle, eye and legs *@
-                    <g fill="currentColor">
-                        <path d="M86 74C74 66 68 52 72 36C80 46 86 50 92 52C88 42 90 34 96 28C100 42 106 50 112 54Z" opacity="0.6"/>
-                        <ellipse cx="114" cy="76" rx="34" ry="25"/>
-                        <path d="M128 60C130 46 136 34 146 32C156 30 160 40 158 50C156 60 150 70 140 76Z"/>
-                        <circle cx="147" cy="42" r="13"/>
-                        <g opacity="0.6"><circle cx="140" cy="27" r="5"/><circle cx="148" cy="25" r="5.5"/><circle cx="155" cy="29" r="4.5"/><ellipse cx="157" cy="56" rx="3.5" ry="5"/></g>
-                        <path d="M158 38L172 43L158 48Z" opacity="0.6"/>
-                        <path class="cut" d="M96 74C106 64 122 66 128 76C120 86 104 86 96 74Z" opacity="0.35"/>
-                    </g>
-                    <circle class="cut" cx="150" cy="40" r="2.5"/>
-                    <g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.6">
+                    @* A chicken, side on, in the colours of the game's own: a cream-white hen with a red comb and wattle, an orange
+                       beak and legs. The body is outlined once round its outside: drawn with a wide edge, then again over it *@
+                    <defs>
+                        <g id="@(id)-hen"><ellipse cx="114" cy="76" rx="34" ry="25"/><path d="M128 60C130 46 136 34 146 32C156 30 160 40 158 50C156 60 150 70 140 76Z"/><circle cx="147" cy="42" r="13"/></g>
+                    </defs>
+                    <g fill="none" stroke="#e39a2d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M106 99V110M101 110H111"/><path d="M122 99V110M117 110H127"/>
                     </g>
+                    <g fill="#d93a2b"><circle cx="140" cy="28" r="5"/><circle cx="148" cy="26" r="5.5"/><circle cx="155" cy="30" r="4.5"/></g>
+                    <path d="M86 74C74 66 68 52 72 36C80 46 86 50 92 52C88 42 90 34 96 28C100 42 106 50 112 54Z" fill="#e6dccb" stroke="#bfae94" stroke-width="1.5" stroke-linejoin="round"/>
+                    <use href="#@(id)-hen" fill="#f4efe6" stroke="#bfae94" stroke-width="3"/>
+                    <use href="#@(id)-hen" fill="#f4efe6"/>
+                    <path d="M96 74C106 64 122 66 128 76C120 86 104 86 96 74Z" fill="#e6dccb" stroke="#bfae94" stroke-width="1.5" stroke-linejoin="round"/>
+                    <ellipse cx="157" cy="57" rx="3.5" ry="5" fill="#d93a2b"/>
+                    <path d="M158 38L172 43L158 48Z" fill="#f0a535" stroke-linejoin="round"/>
+                    <circle cx="150" cy="40" r="2.5" fill="#1e1b18"/>
                 }
                 else if (StoreModel.Pet(item))
                 {
