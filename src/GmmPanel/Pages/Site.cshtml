@@ -115,7 +115,7 @@
             @foreach (var (value, text) in new[] { ("auto", "System"), ("dark", "Dark"), ("light", "Light") })
             { <option value="@value" selected="@(SiteLook.ThemeOf(look.Theme) == value)">@text</option> }
         </select></label>
-        @{ Colour("accent", "Accent", look.Accent, "#d4801a"); Colour("warn", "Notifications", look.Warn, "#ef5350"); Colour("surface", "Surface", look.SurfaceColour, "#17171a", "The page, dark theme; light gets a faint tint of it"); }
+        @{ Colour("accent", "Accent", look.Accent, "#d4801a"); Colour("warn", "Notifications", look.Warn, "#ef5350"); Colour("surface", "Surface", look.SurfaceColour, "#17171a", "The page, dark theme. Light gets a faint tint of it"); }
         <label>@T("Title font")<select name="font">
             @foreach (var (id, fontName) in SiteLook.Fonts) { <option value="@id" selected="@(SiteLook.FontOf(look.Font) == id)">@fontName</option> }
         </select></label>
@@ -133,7 +133,7 @@
     <div class="site-grid look-grid">
         @{ Colour("bars", "Dark theme", look.Bars, "#0a0a0c"); Colour("barslight", "Light theme", look.BarsLight, "#eceef3", "Must be light: the text on it is dark"); }
         <label>@T("Logo size") <small>@T("The header logo's height")</small><span class="range-row"><input type="range" name="logoHeight" min="24" max="48" value="@look.LogoSize" data-percent="logo-out" data-unit=" px"><output id="logo-out">@look.LogoSize px</output></span></label>
-        <label>@T("Opacity") <small>@T("Below 100% blurs the page behind, menus included; solid over a background")</small><span class="range-row"><input type="range" name="barsOpacity" min="70" max="100" step="5" value="@look.BarsOpacity" data-percent="opacity-out"><output id="opacity-out">@look.BarsOpacity%</output></span></label>
+        <label>@T("Opacity") <small>@T("Below 100% blurs the page behind, menus included. Solid over a background")</small><span class="range-row"><input type="range" name="barsOpacity" min="70" max="100" step="5" value="@look.BarsOpacity" data-percent="opacity-out"><output id="opacity-out">@look.BarsOpacity%</output></span></label>
     </div>
     <div class="group-title">@T("Pages with a background") <small>@T("Server details, Stats, player profiles, Rules, reports and sign in")</small></div>
     <div class="site-grid look-grid">
@@ -150,7 +150,7 @@
             <label class="check"><input type="checkbox" name="serverMaps" value="true" checked="@look.ServerMaps"> @T("Server pages show their map")</label>
         </div>
     </div>
-    <p class="note">@T("Surface, header and background colours are for the dark theme, so keep them dark; light has its own greys, tinted by the surface. Unreadable colours aren't saved.")</p>
+    <p class="note">@T("Surface, header and background colours are for the dark theme, so keep them dark. Light has its own greys, tinted by the surface. Unreadable colours aren't saved.")</p>
     <div class="site-grid">
         <label>@T("Default language") <small>@T("For anyone who hasn't picked one")</small><select name="language">
             <option value="" selected="@(look.Language.Length == 0)">@T("Auto")</option>
@@ -159,7 +159,7 @@
     </div>
 </form>
 @* The look as a file: to keep a copy before trying things, or to share it with another panel (Site.Theme.cs) *@
-<div class="group-title">@T("Theme file") <small>@T("Colours, font, shape and background settings; not your name, logos or pictures")</small></div>
+<div class="group-title">@T("Theme file") <small>@T("Colours, font, shape and background settings. Not your name, logos or pictures")</small></div>
 <form method="post" asp-page-handler="Theme" enctype="multipart/form-data" class="theme-file">
     <a class="button" href="?handler=Theme" download>@T("Export theme")</a>
     <input type="file" name="theme" accept=".json,application/json" required aria-label="@T("Theme file")">
@@ -308,7 +308,7 @@
 @* The status widget and the JSON, for the community's website or a Discord bot *@
 </section>
 <section class="pane" data-pane="pages"><div class="pane-head"><span class="crumb">@T("Site")</span><h2>@T("Pages")</h2></div>
-<p class="note">@T("Each page's name, address, title and text, and where it's linked. What you type shows as it is in every language; empty keeps the panel's own words.")</p>
+<p class="note">@T("Each page's name, address, title and text, and where it's linked. What you type shows as it is in every language. Empty keeps the panel's own words.")</p>
 @foreach (var entry in SitePages.All)
 {
     var own = Model.Data.Pages.GetValueOrDefault(entry.Id) ?? new PageName();
@@ -331,7 +331,7 @@
                 {
                     <label>@T("Address") <small>@T("Empty to match the name")</small><input type="text" name="slug" maxlength="@(SitePages.MaxSlug + 1)" value="@(own.Slug == SitePages.SlugOf(own.Label) ? "" : own.Slug)" placeholder="@SitePages.Href(Model.Data, entry.Id)" spellcheck="false" autocapitalize="off"></label>
                 }
-                <label class="wide">@T("Title") <small>@T("At the top of the page; empty to match the name")</small><input type="text" name="title" maxlength="60" value="@own.Title" placeholder="@own.Label"></label>
+                <label class="wide">@T("Title") <small>@T("At the top of the page. Empty to match the name")</small><input type="text" name="title" maxlength="60" value="@own.Title" placeholder="@own.Label"></label>
                 <label class="wide">@T("Description") <small>@T("Under the title and in link previews")</small><textarea name="about" rows="2" maxlength="300">@own.About</textarea></label>
                 <div class="wide checks" role="group" aria-label="@T("Show in")"><span>@T("Show in")</span>
                     <label class="check"><input type="checkbox" name="header" value="true" checked="@header"> @T("Header")</label>
@@ -340,7 +340,7 @@
                 </div>
                 @if (entry.Id == "rules")
                 {
-                    <label class="wide">@T("Rules") <small>@Code(T("One per line; {0} starts a section. Empty hides the page"), "## ")</small>
+                    <label class="wide">@T("Rules") <small>@Code(T("One per line. {0} starts a section. Empty hides the page"), "## ")</small>
                         <textarea name="text" id="rules-text" rows="12" maxlength="@SiteModel.MaxRules" spellcheck="true" placeholder="## General&#10;[heart] Be respectful to other players.&#10;[ban] No cheats, scripts or exploits.&#10;## Chat&#10;No spam or advertising.">@Model.Store.Rules</textarea></label>
                 }
                 @if (entry.Id == "vip")
@@ -365,7 +365,7 @@
                 }
                 @if (entry.Id == "vip")
                 {
-                    <label class="wide">@T("Payment link") <small>@T("For tiers without their own; a line with only an https:// address is that tier's")</small>
+                    <label class="wide">@T("Payment link") <small>@T("For tiers without their own. A line with only an https:// address is that tier's")</small>
                         <input type="url" name="link" value="@Model.Store.VipLink" maxlength="300" placeholder="https://example.com/pay"></label>
                     <p class="wide note">@T("List tiers from lowest to highest and name them as VIPCore's groups: VIPs see which is theirs, and Upgrade or Downgrade on the others. Any payment site works. The panel takes no payments: buyers include their SteamID, and you add them under") <b>@T("Admin → VIPs")</b>.</p>
                 }
@@ -381,7 +381,7 @@
 }
 </section>
 <section class="pane" data-pane="menu"><div class="pane-head"><span class="crumb">@T("Site")</span><h2>@T("Menu")</h2></div>
-<p class="note">@T("Your own links in the header. One or two show beside the pages; three or more go in one menu. The panel's own pages are under") <b>@T("Pages")</b>.</p>
+<p class="note">@T("Your own links in the header. One or two show beside the pages. Three or more go in one menu. The panel's own pages are under") <b>@T("Pages")</b>.</p>
 @for (int m = 0; m < Model.Data.MenuLinks.Count; m++)
 {
     var item = Model.Data.MenuLinks[m];
@@ -557,7 +557,7 @@
     <button type="submit" class="primary">@T("Add")</button>
 </form>
 @* One sentence: the setup page, then (Features → Status widget) where bots read every server's status *@
-<p class="note">@T("The") <a href="/setup">@T("setup page")</a> @if (Model.FeatureOn("widget")) { @Code(T("walks through adding a server, with the GameModeManager settings to paste; bots and scripts can read every server's status from {0}."), "/status.json") <button type="button" class="copy-id shown" data-copy-text="@Request.Scheme://@Request.Host/status.json" title="@T("Copy")" aria-label="@T("Copy")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> } else { @T("walks through adding a server, with the GameModeManager settings to paste.") }</p>
+<p class="note">@T("The") <a href="/setup">@T("setup page")</a> @if (Model.FeatureOn("widget")) { @Code(T("walks through adding a server, with the GameModeManager settings to paste. Bots and scripts can read every server's status from {0}."), "/status.json") <button type="button" class="copy-id shown" data-copy-text="@Request.Scheme://@Request.Host/status.json" title="@T("Copy")" aria-label="@T("Copy")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> } else { @T("walks through adding a server, with the GameModeManager settings to paste.") }</p>
 <div class="group-title">@T("Agent address")</div>
 <form method="post" asp-page-handler="AgentUrl" class="mod-form">
     <label>@T("Where game servers connect") <small>@T("Moved domains? Change it, then paste each server's new Settings")</small>
@@ -588,7 +588,7 @@
 </section>
 <section class="pane" data-pane="discord"><div class="pane-head"><span class="crumb">@T("Servers")</span><h2>@T("Discord")</h2></div>
 @{ var discord = Model.DiscordSettings; }
-<p class="note">@T("Posts to a Discord channel through its webhook (channel settings, Integrations, Webhooks).") @T(discord.Url.Length > 0 ? "A webhook is set; it isn't shown again." : "No webhook yet.")</p>
+<p class="note">@T("Posts to a Discord channel through its webhook (channel settings, Integrations, Webhooks).") @T(discord.Url.Length > 0 ? "A webhook is set. It isn't shown again." : "No webhook yet.")</p>
 <form method="post" asp-page-handler="Discord" class="discord-form">
     <label>@T("Webhook address")<input type="url" name="url" maxlength="300" autocomplete="off" spellcheck="false" placeholder="@(discord.Url.Length > 0 ? "Set: type a new one to replace it" : "https://discord.com/api/webhooks/...")"></label>
     <label class="check"><input type="checkbox" name="servers" value="true" checked="@discord.Servers"> @T("Server status: offline for 2 minutes, back online")</label>

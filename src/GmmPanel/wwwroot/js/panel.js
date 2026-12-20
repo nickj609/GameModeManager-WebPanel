@@ -856,7 +856,7 @@
 
         // A task with "Also save in GameModeManager.json" ticked: say what that does to the file first (Run now and Schedule)
         if (form && form.querySelector && form.querySelector('input[name="save"]:checked')) {
-            question = t("It also writes the change into GameModeManager.json on each ticked server, so it lasts after a restart. The file's comments go; a copy from before the panel's first change is kept as GameModeManager.json.before-panel.bak. A deploy that uploads its own GameModeManager.json replaces it.");
+            question = t("It also writes the change into GameModeManager.json on each ticked server, so it lasts after a restart. The file's comments go. A copy from before the panel's first change is kept as GameModeManager.json.before-panel.bak. A deploy that uploads its own GameModeManager.json replaces it.");
             title = t("Save to GameModeManager.json?");
             yes = submitter && submitter.classList.contains("w-later-btn") ? t("Schedule it") : t("Save it");
             danger = false;

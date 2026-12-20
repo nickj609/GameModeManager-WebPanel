@@ -34,7 +34,7 @@ else
         </form>
     }
     <div class="row">
-        <span class="label">@T("Connect address") <small>@T(view.ConnectAddress == null ? "Set Panel.PublicAddress in GameModeManager.json" : s.Server.Address == null ? "Guessed; set Panel.PublicAddress if it's wrong" : "What players type after connect")</small></span>
+        <span class="label">@T("Connect address") <small>@T(view.ConnectAddress == null ? "Set Panel.PublicAddress in GameModeManager.json" : s.Server.Address == null ? "Guessed. Set Panel.PublicAddress if it's wrong" : "What players type after connect")</small></span>
         @if (view.ConnectAddress != null)
         {
             <button type="button" class="addr-copy" data-copy-text="@view.ConnectAddress" title="@F("Copy {0}: paste it after connect in the game's console", view.ConnectAddress)"><code class="addr">@view.ConnectAddress</code><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>

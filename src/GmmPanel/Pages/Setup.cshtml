@@ -60,7 +60,7 @@
     case "token":
         string panelBlock = GmmPanel.Data.GmmSettings.PanelBlock(Model.AgentUrl ?? "", Model.Server ?? "");
         string secrets = "{\n  \"Token\": \"" + Model.Token + "\"\n}";
-        <p class="note">@T("This token is shown once, as the panel keeps only its hash. Lost it? Make a new one in Site settings, Servers; the old one stops working.")</p>
+        <p class="note">@T("This token is shown once, as the panel keeps only its hash. Lost it? Make a new one in Site settings, Servers. The old one stops working.")</p>
         <div class="group-title">@F("1. In GameModeManager.json on {0}", Model.Server)</div>
         <p class="note">@Code(T("Replace its {0} block (in {1})."), "Panel", "addons/counterstrikesharp/configs/plugins/GameModeManager/")</p>
         <div class="snippet"><pre id="snip-panel">@panelBlock</pre><button type="button" class="small" data-copy="snip-panel">@T("Copy")</button></div>
@@ -87,7 +87,7 @@
             <label>@T("Community name")<input type="text" name="name" maxlength="40" value="@look.Name" placeholder="Example.gg"></label>
             <label>@T("Logo picture") <small>@T("PNG, JPEG or WebP, up to 512 KB")</small><input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label>
             <label>@T("Colour")<input type="color" name="accent" value="@(look.Accent.Length > 0 ? look.Accent : "#d4801a")"></label>
-            <label>@T("Language") <small>@T("for everyone who hasn't picked one; each can change it in the footer")</small><select name="language">
+            <label>@T("Language") <small>@T("for everyone who hasn't picked one. Each can change it in the footer")</small><select name="language">
                 <option value="" selected="@(look.Language.Length == 0)">@T("Auto")</option>
                 @foreach (var (code, langName) in Lang.Languages) { <option value="@code" selected="@(look.Language == code)">@langName</option> }
             </select></label>

@@ -84,7 +84,7 @@
     {
         <div class="banner warn">
             <svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg>
-            <span>@(view.OfflineSince == null ? T("This server hasn't connected yet.") : F("Disconnected {0}. Showing what it last reported; the controls come back when it reconnects.", Format.Ago(view.OfflineSince)))</span>
+            <span>@(view.OfflineSince == null ? T("This server hasn't connected yet.") : F("Disconnected {0}. Showing what it last reported. The controls come back when it reconnects.", Format.Ago(view.OfflineSince)))</span>
         </div>
     }
 

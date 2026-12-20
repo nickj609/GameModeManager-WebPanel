@@ -185,7 +185,7 @@ public static class CommandCatalog
                     "amount" => int.TryParse(value, out int amount) && amount is > -1000000 and < 1000000 && amount != 0 ? null : T("Enter an amount other than 0."),
                     "name" => TextProblem(value, 64, "The name", allowEmpty: false),
                     "flags" => value.Trim().Length is > 0 and <= 256 && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '@' or '#' or '/' or '_' or ',' or ' ' or '-')
-                        ? null : T("Flags look like @css/ban @css/kick, or a #group; letters, digits, @ # / _ and spaces only."),
+                        ? null : T("Flags look like @css/ban @css/kick, or a #group. Letters, digits, @ # / _ and spaces only."),
                     "immunity" => int.TryParse(value, out int immunity) && immunity is >= 0 and <= 100000 ? null : T("Enter an immunity from 0 to 100000."),
                     _ => null
                 };

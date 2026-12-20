@@ -375,13 +375,13 @@ public static class Features
 {
     public static readonly (string Id, string Label, string What)[] All =
     {
-        ("profiles", "Public profiles", "A page for each player; they can hide theirs"),
-        ("reports", "Player reports", "Players report others; staff answer in Moderate"),
-        ("appeals", "Ban appeals", "Banned players appeal; staff answer in Moderate"),
+        ("profiles", "Public profiles", "A page for each player. They can hide theirs"),
+        ("reports", "Player reports", "Players report others. Staff answer in Moderate"),
+        ("appeals", "Ban appeals", "Banned players appeal. Staff answer in Moderate"),
         ("rules", "Rules page", "Linked in the footer and on reports"),
         ("playtime", "Play-time leaderboards", "Play time and Maps on Stats"),
-        ("countries", "Player countries", "A world map on server pages and Stats; never IPs"),
-        ("alts", "Linked accounts", "Staff see accounts that shared an IP, and possible ban evasion; never IPs"),
+        ("countries", "Player countries", "A world map on server pages and Stats. Never IPs"),
+        ("alts", "Linked accounts", "Staff see accounts that shared an IP, and possible ban evasion. Never IPs"),
         ("widget", "Status widget", "A server card and /status.json for websites"),
         ("skins", "Skins", "Players pick their own WeaponPaints skins. Valve can ban servers for it"),
         ("store", "Store", "Players use their cs2-store credits and items. No custom models or gameplay items"),
