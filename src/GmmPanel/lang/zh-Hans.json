@@ -1264,7 +1264,6 @@
   "Unlocked": "已解锁",
   "{0} achievements": "{0} 个成就",
   "{0} players": "{0} 名玩家",
-  "Possible alts": "可能的小号",
   "Linked accounts": "关联账号",
   "Shared IPs": "共用 IP",
   "Banned account": "被封禁的账号",
@@ -1274,7 +1273,6 @@
   "Shared an IP with a banned account.": "曾与一个被封禁的账号共用 IP。",
   "Shared an IP with {0} banned accounts.": "曾与 {0} 个被封禁的账号共用 IP。",
   "Players with no ban who used a banned player's IP after the ban, in the last 30 days. A shared home or LAN looks the same.": "最近 30 天内，在封禁之后使用过被封禁玩家 IP 的未封禁玩家。同一住所或局域网看起来也一样。",
-  "Possible alts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "可能的小号需要 GameModeManager 2.6.0 或更新版本，以及开启了 CheckMultiAccountsByIp 的 CS2-SimpleAdmin。",
   "Sign-ins": "登录设备",
   "{0} on {1}": "{1} 上的 {0}",
   "Unknown device": "未知设备",
@@ -1299,5 +1297,6 @@
   "Included": "已包含",
   "Owned": "已拥有",
   "Your role includes it": "你的身份已包含此项",
-  "{0} VIP": "{0} VIP"
+  "{0} VIP": "{0} VIP",
+  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "共用 IP 需要 GameModeManager 2.6.0 或更高版本，以及开启 CheckMultiAccountsByIp 的 CS2-SimpleAdmin。"
 }

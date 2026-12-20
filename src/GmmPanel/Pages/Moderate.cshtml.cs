@@ -31,8 +31,8 @@ public class ModerateModel : PanelPage
         new("warns", "Warnings", "gavel", "Moderation", new[] { ("simpleadmin", "warns") },
             "Warnings come from CS2-SimpleAdmin's database. It isn't installed on this server, or its database can't be read."),
         // Accounts with no ban that used a banned account's IP since the ban (GameModeManager compares the IPs; none are sent)
-        new("alts", "Possible alts", "warning", "Moderation", new[] { ("simpleadmin", "evaders") },
-            "Possible alts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on."),
+        new("alts", "Shared IPs", "warning", "Moderation", new[] { ("simpleadmin", "evaders") },
+            "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on."),
         new("appeals", "Appeals", "appeal", "Moderation", new[] { (PanelLists.Id, "appeals") }, ""),
         new("reports", "Reports", "flag", "Moderation", new[] { (PanelLists.Id, "reports") }, ""),
         new("live", "Who's on", "players", "Players", new[] { (PanelLists.Id, "online") }, ""),

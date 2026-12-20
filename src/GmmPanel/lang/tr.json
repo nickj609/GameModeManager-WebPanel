@@ -1264,7 +1264,6 @@
   "Unlocked": "Açıldı",
   "{0} achievements": "{0} başarım",
   "{0} players": "{0} oyuncu",
-  "Possible alts": "Olası yan hesaplar",
   "Linked accounts": "Bağlantılı hesaplar",
   "Shared IPs": "Ortak IP'ler",
   "Banned account": "Yasaklı hesap",
@@ -1274,7 +1273,6 @@
   "Shared an IP with a banned account.": "Yasaklı bir hesapla IP paylaştı.",
   "Shared an IP with {0} banned accounts.": "{0} yasaklı hesapla IP paylaştı.",
   "Players with no ban who used a banned player's IP after the ban, in the last 30 days. A shared home or LAN looks the same.": "Yasaktan sonra yasaklı bir oyuncunun IP'sini kullanan, yasağı olmayan oyuncular, son 30 gün. Ortak bir ev veya LAN da aynı görünür.",
-  "Possible alts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Olası yan hesaplar için GameModeManager 2.6.0 veya daha yenisi ve CheckMultiAccountsByIp açık CS2-SimpleAdmin gerekir.",
   "Sign-ins": "Oturumlar",
   "{0} on {1}": "{1} üzerinde {0}",
   "Unknown device": "Bilinmeyen cihaz",
@@ -1299,5 +1297,6 @@
   "Included": "Dahil",
   "Owned": "Sahipsin",
   "Your role includes it": "Rolün bunu içeriyor",
-  "{0} VIP": "{0} VIP"
+  "{0} VIP": "{0} VIP",
+  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Ortak IP'ler için GameModeManager 2.6.0 veya üstü ve CheckMultiAccountsByIp açık CS2-SimpleAdmin gerekir."
 }

@@ -1264,7 +1264,6 @@
   "Unlocked": "Unlocked",
   "{0} achievements": "{0} achievements",
   "{0} players": "{0} players",
-  "Possible alts": "Possible alts",
   "Linked accounts": "Linked accounts",
   "Shared IPs": "Shared IPs",
   "Banned account": "Banned account",
@@ -1274,7 +1273,6 @@
   "Shared an IP with a banned account.": "Shared an IP with a banned account.",
   "Shared an IP with {0} banned accounts.": "Shared an IP with {0} banned accounts.",
   "Players with no ban who used a banned player's IP after the ban, in the last 30 days. A shared home or LAN looks the same.": "Players with no ban who used a banned player's IP after the ban, in the last 30 days. A shared home or LAN looks the same.",
-  "Possible alts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Possible alts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.",
   "Sign-ins": "Sign-ins",
   "{0} on {1}": "{0} on {1}",
   "Unknown device": "Unknown device",
@@ -1299,5 +1297,6 @@
   "Included": "Included",
   "Owned": "Owned",
   "Your role includes it": "Your role includes it",
-  "{0} VIP": "{0} VIP"
+  "{0} VIP": "{0} VIP",
+  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on."
 }

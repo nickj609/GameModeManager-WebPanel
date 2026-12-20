@@ -1264,7 +1264,6 @@
   "Unlocked": "Atbloķēts",
   "{0} achievements": "{0} sasniegumi",
   "{0} players": "{0} spēlētāji",
-  "Possible alts": "Iespējamie otrie konti",
   "Linked accounts": "Saistītie konti",
   "Shared IPs": "Kopīgās IP",
   "Banned account": "Bloķētais konts",
@@ -1274,7 +1273,6 @@
   "Shared an IP with a banned account.": "Izmantoja kopīgu IP ar bloķētu kontu.",
   "Shared an IP with {0} banned accounts.": "Izmantoja kopīgu IP ar {0} bloķētiem kontiem.",
   "Players with no ban who used a banned player's IP after the ban, in the last 30 days. A shared home or LAN looks the same.": "Spēlētāji bez bloķējuma, kas pēc bloķējuma izmantoja bloķēta spēlētāja IP pēdējās 30 dienās. Kopīga mājsaimniecība vai LAN izskatās tāpat.",
-  "Possible alts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Iespējamajiem otrajiem kontiem vajag GameModeManager 2.6.0 vai jaunāku un CS2-SimpleAdmin ar ieslēgtu CheckMultiAccountsByIp.",
   "Sign-ins": "Pieteikšanās",
   "{0} on {1}": "{0} uz {1}",
   "Unknown device": "Nezināma ierīce",
@@ -1299,5 +1297,6 @@
   "Included": "Iekļauts",
   "Owned": "Pieder",
   "Your role includes it": "Tava loma to ietver",
-  "{0} VIP": "{0} VIP"
+  "{0} VIP": "{0} VIP",
+  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Kopīgajām IP vajag GameModeManager 2.6.0 vai jaunāku un CS2-SimpleAdmin ar ieslēgtu CheckMultiAccountsByIp."
 }

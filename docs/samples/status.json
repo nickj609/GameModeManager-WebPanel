@@ -127,7 +127,7 @@
             { "id": "addgroup", "label": "Add group", "row": false, "flag": "@css/root", "fields": [ "group", "flags", "immunity" ], "when": {} },
             { "id": "removegroup", "label": "Remove", "row": true, "flag": "@css/root", "fields": [ "group" ], "when": {} } ] },
           { "id": "linked", "label": "Linked accounts", "search": true, "flag": "@css/ban", "filters": [], "actions": [] },
-          { "id": "evaders", "label": "Possible alts", "search": true, "flag": "@css/ban", "filters": [], "actions": [] }
+          { "id": "evaders", "label": "Shared IPs", "search": true, "flag": "@css/ban", "filters": [], "actions": [] }
         ]
       }
     ]
