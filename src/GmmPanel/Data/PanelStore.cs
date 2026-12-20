@@ -357,9 +357,9 @@ public sealed class PanelStore
 public sealed class Retention
 {
     public int AuditDays { get; set; } = 365;     // The audit log: sign-ins, refusals, commands
-    public int ChatDays { get; set; } = 30;       // history/<server>/chat
-    public int CountDays { get; set; } = 400;     // history/<server>/counts-*.csv: the graphs
-    public int PlayerDays { get; set; } = 0;      // history/players.json: players not seen for this long are forgotten
+    public int ChatDays { get; set; } = 30;       // Chat
+    public int CountDays { get; set; } = 400;     // Player counts: the graphs
+    public int PlayerDays { get; set; } = 0;      // Players not seen for this long are forgotten
     public int TicketDays { get; set; } = 365;    // Answered appeals and reports
     public int LogDays { get; set; } = 14;        // logs/panel-<date>.log: the panel's own log
 

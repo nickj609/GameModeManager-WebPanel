@@ -44,7 +44,8 @@ public sealed class PanelDb
         return connection;
     }
 
-    // Once per file: WAL (kept in the file itself) and the table of each store's version and imports
+    // Once per file: WAL (kept in the file itself), freed space that Shrink can give back (only takes on a new file, before its
+    // first table) and the table of each store's version and imports
     private void Setup(SqliteConnection connection)
     {
         lock (_setup)
@@ -53,6 +54,7 @@ public sealed class PanelDb
                 return;
             using var command = connection.CreateCommand();
             command.CommandText = """
+                PRAGMA auto_vacuum = INCREMENTAL;
                 PRAGMA journal_mode = WAL;
                 PRAGMA synchronous = NORMAL;
                 CREATE TABLE IF NOT EXISTS schema (store TEXT PRIMARY KEY, version INTEGER NOT NULL, imported TEXT);
@@ -152,6 +154,10 @@ public sealed class PanelDb
         target.Open();
         source.BackupDatabase(target);
     }
+
+    // After a cleanup: gives back the space its deletes freed (otherwise kept for what's written next), so the size Status
+    // shows is what's held. Does nothing on a file made before auto_vacuum was set.
+    public void Shrink() => Write((c, t) => Execute(c, t, "PRAGMA incremental_vacuum"));
 
     // Lets go of the file (pooled connections keep it open): before a restore replaces it, and in tests before their folder goes
     public static void Release() => SqliteConnection.ClearAllPools();

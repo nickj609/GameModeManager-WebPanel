@@ -59,6 +59,14 @@ public sealed class Backup
                 zip.CreateEntryFromFile(Path.Combine(root, file), file, CompressionLevel.Optimal);
         if (File.Exists(db.Path))
             AddDatabase(zip, db, history);
+        // Old files not in panel.db yet: before-restore-<time>.zip, taken before the stores start, when a restore was waiting
+        // over an update. Their store imports them, so they're there only until then
+        foreach (string file in OldFiles.Where(f => File.Exists(Path.Combine(root, f))))
+            zip.CreateEntryFromFile(Path.Combine(root, file), file, CompressionLevel.Optimal);
+        string oldHistory = Path.Combine(root, OldHistory.TrimEnd('/'));
+        if (history && Directory.Exists(oldHistory))
+            foreach (string file in Directory.EnumerateFiles(oldHistory, "*", SearchOption.AllDirectories))
+                zip.CreateEntryFromFile(file, Path.GetRelativePath(root, file).Replace('\\', '/'), CompressionLevel.Optimal);
         foreach (string folder in media ? Media : Array.Empty<string>())
         {
             string dir = Path.Combine(root, folder.TrimEnd('/'));

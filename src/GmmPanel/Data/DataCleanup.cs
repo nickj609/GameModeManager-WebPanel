@@ -43,6 +43,7 @@ public sealed class DataCleanup : BackgroundService
                 _logger.LogInformation("Cleanup: {Count} audit entries older than {Days} days removed", dropped, keep.AuditDays);
             _tickets.Prune();
             FileLog.Prune(keep.LogDays);
+            _store.Db.Shrink();   // History prunes itself as it saves; this gives back what all of them freed
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
         {

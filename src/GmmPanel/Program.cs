@@ -228,8 +228,13 @@ builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Le
 
 var app = builder.Build();
 
-// A backup restore waiting from Site settings goes in now, before any store reads the data folder (they load on first use)
+// A backup restore waiting from Site settings goes in now, before any store reads the data folder
 new Backup(store).ApplyPending(app.Logger);
+
+// Then every store sets up its tables in panel.db and moves in the old JSON file it finds (the first start after updating,
+// or after an old backup was restored), so the old files are gone from the start rather than on each one's first use
+foreach (Type type in new[] { typeof(Tickets), typeof(PlayerNotes), typeof(UserPrefs), typeof(Loadouts), typeof(Sessions), typeof(Jobs), typeof(AuditLog), typeof(Notices), typeof(History) })
+    app.Services.GetRequiredService(type);
 
 if (app.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(panel["DevSignInAs"]))
     app.Logger.LogWarning("Development sign-in is on for {SteamId}. It only answers requests from this machine that didn't come through Cloudflare. Never run Development behind the tunnel.", panel["DevSignInAs"]);

@@ -101,6 +101,26 @@ public sealed class PanelDbTests : IDisposable
         Assert.Equal(1, runs);
     }
 
+    // What the cleanup deletes is given back to the disk, so Status shows what's held
+    [Fact]
+    public void ShrinkGivesBackWhatWasDeleted()
+    {
+        var db = new PanelDb(_dir);
+        db.Ensure("things", "CREATE TABLE things (id INTEGER PRIMARY KEY, text TEXT)");
+        db.Write((c, t) =>
+        {
+            for (int i = 0; i < 2000; i++)
+                PanelDb.Execute(c, t, "INSERT INTO things (text) VALUES (@text)", ("@text", new string('x', 500)));
+        });
+        db.Write((c, t) => PanelDb.Execute(c, t, "DELETE FROM things"));
+        Assert.True(db.Read(c => PanelDb.Scalar<long>(c, null, "PRAGMA freelist_count")) > 100);
+
+        db.Shrink();
+
+        Assert.Equal(2L, db.Read(c => PanelDb.Scalar<long>(c, null, "PRAGMA auto_vacuum")));   // Incremental
+        Assert.Equal(0L, db.Read(c => PanelDb.Scalar<long>(c, null, "PRAGMA freelist_count")));
+    }
+
     [Fact]
     public void AFailedImportLeavesNothingHalfDone()
     {

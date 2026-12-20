@@ -279,8 +279,8 @@ public sealed class RestoreTests : IDisposable
         Assert.False(_backup.Pending);
     }
 
-    // SQLite's online copy, as one file: never panel.db-wal (where the last changes may still be) or -shm. The old files
-    // aren't looked for
+    // SQLite's online copy, as one file: never panel.db-wal (where the last changes may still be) or -shm. An old file its
+    // store hasn't imported yet goes in as it is
     [Fact]
     public void BackupHoldsTheDatabaseAsOneFile()
     {
@@ -291,7 +291,7 @@ public sealed class RestoreTests : IDisposable
 
         MemoryStream backup = Download();
         using (var zip = new ZipArchive(backup, ZipArchiveMode.Read, leaveOpen: true))
-            Assert.Equal(new[] { "panel.db", "panel.json" }, zip.Entries.Select(e => e.FullName).Order());
+            Assert.Equal(new[] { "panel.db", "panel.json", "tickets.json" }, zip.Entries.Select(e => e.FullName).Order());
         string copy = Unzip(backup, "panel.db");
         Assert.Equal("ok", InFile<string>(copy, "PRAGMA integrity_check"));
         Assert.Equal(2L, InFile<long>(copy, "SELECT COUNT(*) FROM things"));
