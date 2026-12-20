@@ -13,7 +13,7 @@ public sealed class StorageTests : IDisposable
 
     public StorageTests() => Directory.CreateDirectory(_dir);
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => TestFolder.Delete(_dir);
 
     [Fact]
     public void MissingFileStartsEmpty()

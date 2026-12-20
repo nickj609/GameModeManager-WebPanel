@@ -19,7 +19,7 @@ public sealed class HistoryTests : IDisposable
         File.WriteAllText(Path.Combine(_dir, "panel.json"), "{}");
     }
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => TestFolder.Delete(_dir);
 
     private History Start() => new(_store, NullLogger<History>.Instance);
 

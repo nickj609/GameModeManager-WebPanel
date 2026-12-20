@@ -21,7 +21,7 @@ public sealed class RestoreTests : IDisposable
         _backup = new Backup(_store);
     }
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => TestFolder.Delete(_dir);
 
     private static MemoryStream Zip(params (string Name, string Text)[] files)
     {
