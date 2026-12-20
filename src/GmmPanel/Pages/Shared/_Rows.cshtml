@@ -50,7 +50,7 @@
     // Details button, all but the player and the status (the pop-up has the rest); on a board, the times (Last seen) and the
     // Maps board's Peak and This week's all-time total, so the names have room
     string phoneHide = string.Join("", columns.Select((c, i) => (c, i)).Where(x => details ? x.c.Key != "name" && x.c.Kind != "status" : board && (x.c.Kind == "time" || x.c.Key is "peak" or "total"))
-        .Where(x => x.i < 9).Select(x => $" ph-{x.i + 1}"));
+        .Where(x => x.i < 9).Select(x => $" ph-{x.i + 1}"));
     // The narrowest phones (below 360px): a board's rank goes too, its points stay (the rank's on the player's profile)
     string tinyHide = !board ? "" : string.Join("", columns.Select((c, i) => (c, i)).Where(x => x.c.Key == "rank" && x.i < 9).Select(x => $" pt-{x.i + 1}"));
 }
@@ -64,8 +64,15 @@
             @if (details) { <th class="col-acts"><span class="sr">@T("Details")</span></th> }
         </tr></thead>
         <tbody>
-        @* A board's signed-in player: their own row first, marked, whatever page or search is shown (public boards) *@
-        @foreach (var (row, mine) in (ViewData["Mine"] is Dictionary<string, string?> own ? new[] { (own, true) } : Array.Empty<(Dictionary<string, string?>, bool)>()).Concat(Model.Rows.Select(r => (r, false))))
+        @* A board's signed-in player (public boards), marked: where they are when this page shows them, else pinned first,
+           whatever page or search is shown, so they're never listed twice *@
+        @{
+            var own = ViewData["Mine"] as Dictionary<string, string?>;
+            string? ownId = own != null && steamKey.Length > 0 ? own.GetValueOrDefault(steamKey) : null;
+            bool Own(Dictionary<string, string?> r) => ownId != null && r.GetValueOrDefault(steamKey) == ownId;
+            bool listed = ownId != null && Model.Rows.Any(Own);
+        }
+        @foreach (var (row, mine) in (own != null && !listed ? new[] { (own, true) } : Array.Empty<(Dictionary<string, string?>, bool)>()).Concat(Model.Rows.Select(r => (r, Own(r)))))
         {
             <tr class="@(mine ? "you" : null)">
                 @foreach (DataColumn column in columns)
