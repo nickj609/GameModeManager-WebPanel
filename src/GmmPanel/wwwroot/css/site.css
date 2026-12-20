@@ -3828,7 +3828,7 @@ a.admin-name:hover { text-decoration: underline; }
 }
 
 /* Store: "Join <server> to buy, equip or sell", in the accent rather than an error's red, with Join at the end */
-.banner.store-join { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--text); }
+.banner.store-join { gap: 16px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--text); }
 .banner.store-join .ic { flex: none; color: var(--icon); }
 .banner.store-join > span { flex: 1 1 auto; min-width: 0; }
 .banner.store-join small { display: block; color: var(--muted); font-size: 13px; }
