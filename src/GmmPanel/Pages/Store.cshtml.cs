@@ -84,15 +84,29 @@ public partial class StoreModel : PanelPage
     [GeneratedRegex(@"\{(\w+)\}")]
     private static partial Regex ColourCode();
 
-    // An accessory that's an animal, by its name or category ("Pets", "Pet dog"): drawn as a paw rather than a model's box, or
-    // as a chicken when it is one (the game's own model, the one cs2-store's example sells)
-    public static bool Pet(Item item) => PetWords().IsMatch(item.Name + " " + item.Category);
+    // What an accessory is, by a word in its name or category ("Top hat", "Pets"), for its picture: cs2-store sends only its model's
+    // file. The first that fits counts, so a chicken in "Pets" is a chicken. "" is any other model
+    public static string Accessory(Item item)
+    {
+        string[] words = NotLetters().Split((item.Name + " " + item.Category).ToLowerInvariant());
+        return AccessoryWords.FirstOrDefault(kind => kind.Words.Any(words.Contains)).Kind ?? "";
+    }
 
-    public static bool Chicken(Item item) => item.Name.Contains("chicken", StringComparison.OrdinalIgnoreCase)
-        || item.Category.Contains("chicken", StringComparison.OrdinalIgnoreCase);
+    private static readonly (string Kind, string[] Words)[] AccessoryWords =
+    {
+        ("chicken", ["chicken", "chickens", "hen", "rooster"]),
+        ("hat", ["hat", "hats", "tophat", "cap", "caps", "beanie", "fedora", "sombrero"]),
+        ("crown", ["crown", "crowns", "tiara"]),
+        ("halo", ["halo", "halos"]),
+        ("horns", ["horn", "horns", "devil"]),
+        ("mask", ["mask", "masks"]),
+        ("glasses", ["glasses", "sunglasses", "shades", "goggles"]),
+        ("backpack", ["backpack", "backpacks", "bag", "jetpack"]),
+        ("pet", ["pet", "pets", "dog", "dogs", "cat", "cats", "puppy", "kitten", "bird", "birds", "parrot"])
+    };
 
-    [GeneratedRegex(@"\b(pets?|dogs?|cats?|puppy|kitten|birds?|chickens?)\b", RegexOptions.IgnoreCase)]
-    private static partial Regex PetWords();
+    [GeneratedRegex(@"[^\p{L}]+")]
+    private static partial Regex NotLetters();
 
     // "255 0 0" or CounterStrikeSharp's "{Red}" as an SVG fill, or null (a random one, a tag's text)
     public static string? Colour(Item item)
