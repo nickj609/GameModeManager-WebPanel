@@ -1298,5 +1298,6 @@
   "Owned": "Megvan",
   "Your role includes it": "A szereped tartalmazza",
   "{0} VIP": "{0} VIP",
-  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "A közös IP-khez GameModeManager 2.6.0 vagy újabb kell, és CS2-SimpleAdmin bekapcsolt CheckMultiAccountsByIp beállítással."
+  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "A közös IP-khez GameModeManager 2.6.0 vagy újabb kell, és CS2-SimpleAdmin bekapcsolt CheckMultiAccountsByIp beállítással.",
+  "Featured": "Kiemelt"
 }

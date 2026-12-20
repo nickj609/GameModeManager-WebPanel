@@ -1298,5 +1298,6 @@
   "Owned": "Posiadane",
   "Your role includes it": "Twoja rola to obejmuje",
   "{0} VIP": "VIP {0}",
-  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Wspólne IP wymagają GameModeManager 2.6.0 lub nowszego oraz CS2-SimpleAdmin z włączonym CheckMultiAccountsByIp."
+  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Wspólne IP wymagają GameModeManager 2.6.0 lub nowszego oraz CS2-SimpleAdmin z włączonym CheckMultiAccountsByIp.",
+  "Featured": "Polecany"
 }
