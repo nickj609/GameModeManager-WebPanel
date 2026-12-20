@@ -1,7 +1,9 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using GmmPanel.Agents;
 using GmmPanel.Auth;
+using Microsoft.Data.Sqlite;
 using static GmmPanel.Data.Lang;
 
 namespace GmmPanel.Data;
@@ -10,14 +12,23 @@ namespace GmmPanel.Data;
 // it was given), one that ended or was lifted, a new role (or losing one), an appeal or report answered, and a kick
 // done through the panel (a kick in game leaves no record the panel can read). Also a new VIP, one that ends soon or ended, a
 // higher rank, missions finished, a Store item that runs out soon, and a staff comment on what they wrote. Checked when they open a page, at most every
-// 2 minutes; the first check only notes where things stand, so nobody gets a pile of old news. data/notices.json.
+// 2 minutes; the first check only notes where things stand, so nobody gets a pile of old news.
+// Kept in memory, and in panel.db: a notices row per person (where things stood, as JSON) and a notices_items row per notice.
+// Before panel.db it was notices.json: imported, then deleted.
 public sealed class Notices
 {
     private const int Keep = 30;   // Newest notices kept per person
     private static readonly TimeSpan Every = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan PageWait = TimeSpan.FromSeconds(2);   // As Access's quick answer
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
-    private readonly string _path;
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    // A person's row: all but their notices, which have rows of their own
+    private static readonly JsonSerializerOptions StateJson = new(JsonSerializerDefaults.Web)
+    {
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver
+        {
+            Modifiers = { info => { if (info.Type == typeof(Person)) info.Properties.Remove(info.Properties.Single(p => p.Name == "items")); } }
+        }
+    };
     private readonly object _lock = new();
     private readonly Dictionary<string, Person> _people;
     private readonly PublicData _data;
@@ -36,10 +47,25 @@ public sealed class Notices
         _vips = vips;
         _ranks = ranks;
         _stores = stores;
-        _path = Path.Combine(store.DataDirectory, "notices.json");
         _data = data;
         _tickets = tickets;
-        _people = JsonFile.Load<Dictionary<string, Person>>(_path, Json, logger);
+        store.Db.Ensure("notices", """
+            CREATE TABLE notices (steam_id TEXT PRIMARY KEY, state TEXT NOT NULL);
+            CREATE TABLE notices_items (steam_id TEXT NOT NULL REFERENCES notices (steam_id) ON DELETE CASCADE, id TEXT NOT NULL, at INTEGER NOT NULL,
+                kind TEXT NOT NULL, text TEXT NOT NULL, value TEXT NOT NULL, link TEXT NOT NULL, read INTEGER NOT NULL, PRIMARY KEY (steam_id, id));
+            """);
+        string file = Path.Combine(store.DataDirectory, "notices.json");
+        store.Db.Import("notices", "notices.json", (c, t) =>
+        {
+            PanelDb.Execute(c, t, "DELETE FROM notices_items; DELETE FROM notices");
+            foreach (var (steamId, p) in JsonFile.Load<Dictionary<string, Person>>(file, Json, logger))
+                if (p != null)
+                {
+                    p.Items ??= new();
+                    Rows(c, t, steamId, p, state: true);
+                }
+        });
+        _people = Load(store.Db);
     }
 
     public sealed class Person
@@ -88,7 +114,7 @@ public sealed class Notices
             if (!_people.TryGetValue(steamId, out Person? p) || p.Items.All(n => n.Read))
                 return;
             p.Items = p.Items.Select(n => n with { Read = true }).ToList();
-            Save();
+            _store.Db.Write((c, t) => PanelDb.Execute(c, t, "UPDATE notices_items SET read = 1 WHERE steam_id = @id AND read = 0", ("@id", steamId)));
         }
     }
 
@@ -100,7 +126,7 @@ public sealed class Notices
             if (!_people.TryGetValue(steamId, out Person? p) || p.Items.Count == 0)
                 return;
             p.Items = new();
-            Save();
+            _store.Db.Write((c, t) => PanelDb.Execute(c, t, "DELETE FROM notices_items WHERE steam_id = @id", ("@id", steamId)));
         }
     }
 
@@ -112,7 +138,7 @@ public sealed class Notices
             if (!_people.TryGetValue(steamId, out Person? p))
                 return;   // Only people who use the panel get notices
             Push(p, kind, text, value, link);
-            Save();
+            Save(steamId, p, state: false);
         }
     }
 
@@ -235,7 +261,7 @@ public sealed class Notices
                     Push(p, "ticket", t.Kind == "appeal" ? "Staff commented on your appeal." : "Staff commented on your report.", "", "/profile#tickets");
 
             p.Checked = DateTimeOffset.UtcNow;
-            Save();
+            Save(user.SteamId, p);
         }
     }
 
@@ -298,5 +324,48 @@ public sealed class Notices
     // In the reader's language
     public static string Show(Notice n) => n.Value.Length > 0 ? F(n.Text, n.Kind == "role" ? T(n.Value) : n.Value) : T(n.Text);
 
-    private void Save() => JsonFile.Save(_path, _people, Json);
+    private void Save(string steamId, Person p, bool state = true) => _store.Db.Write((c, t) => Rows(c, t, steamId, p, state));
+
+    // A person's rows: where things stand (or, with state false, only a row for their notices when they have none yet), the
+    // notices not written yet, and none of the ones trimmed. Notices go in oldest first, so ones from the same millisecond
+    // still read in the order they came after a restart (Load)
+    private static void Rows(SqliteConnection c, SqliteTransaction t, string steamId, Person p, bool state)
+    {
+        PanelDb.Execute(c, t, $"INSERT INTO notices (steam_id, state) VALUES (@id, @state) ON CONFLICT (steam_id) DO {(state ? "UPDATE SET state = @state" : "NOTHING")}",
+            ("@id", steamId), ("@state", JsonSerializer.Serialize(p, StateJson)));
+        PanelDb.Execute(c, t, "DELETE FROM notices_items WHERE steam_id = @id AND id NOT IN (SELECT value FROM json_each(@ids))",
+            ("@id", steamId), ("@ids", JsonSerializer.Serialize(p.Items.Select(n => n.Id ?? ""))));
+        using SqliteCommand insert = PanelDb.Command(c, t, """
+            INSERT INTO notices_items (steam_id, id, at, kind, text, value, link, read) VALUES (@steamId, @id, @at, @kind, @text, @value, @link, @read)
+            ON CONFLICT (steam_id, id) DO NOTHING
+            """, ("@steamId", steamId), ("@id", ""), ("@at", 0L), ("@kind", ""), ("@text", ""), ("@value", ""), ("@link", ""), ("@read", false));
+        foreach (Notice n in p.Items.OrderBy(n => n.At))
+        {
+            insert.Parameters["@id"].Value = n.Id ?? "";
+            insert.Parameters["@at"].Value = n.At.ToUnixTimeMilliseconds();
+            insert.Parameters["@kind"].Value = n.Kind ?? "";
+            insert.Parameters["@text"].Value = n.Text ?? "";
+            insert.Parameters["@value"].Value = n.Value ?? "";
+            insert.Parameters["@link"].Value = n.Link ?? "";
+            insert.Parameters["@read"].Value = n.Read;
+            insert.ExecuteNonQuery();
+        }
+    }
+
+    // Everyone's, their notices newest first: by time, then the later written first (notices from the same millisecond)
+    private static Dictionary<string, Person> Load(PanelDb db) => db.Read(c =>
+    {
+        var people = new Dictionary<string, Person>();
+        using (SqliteCommand command = PanelDb.Command(c, null, "SELECT steam_id, state FROM notices"))
+        using (SqliteDataReader row = command.ExecuteReader())
+            while (row.Read())
+                people[row.GetString(0)] = JsonSerializer.Deserialize<Person>(row.GetString(1), StateJson) ?? new Person();
+        using (SqliteCommand command = PanelDb.Command(c, null, "SELECT steam_id, id, at, kind, text, value, link, read FROM notices_items ORDER BY at DESC, rowid DESC"))
+        using (SqliteDataReader row = command.ExecuteReader())
+            while (row.Read())
+                if (people.TryGetValue(row.GetString(0), out Person? p))
+                    p.Items.Add(new Notice(row.GetString(1), DateTimeOffset.FromUnixTimeMilliseconds(row.GetInt64(2)), row.GetString(3), row.GetString(4),
+                        row.GetString(5), row.GetString(6), row.GetBoolean(7)));
+        return people;
+    });
 }

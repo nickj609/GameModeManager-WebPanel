@@ -37,7 +37,7 @@ public sealed class PerfTests : IDisposable
         // Questions still out end now, not 15 s after the test
         foreach (FakeSocket socket in _sockets)
             socket.AnswerAll(ok: false);
-        try { Directory.Delete(_folder, true); } catch (IOException) { }
+        try { TestFolder.Delete(_folder); } catch (IOException) { }
     }
 
     // ---------- The Manage page's revision ----------

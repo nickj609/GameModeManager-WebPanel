@@ -167,6 +167,8 @@ Your SteamID64 is the 17-digit number in your Steam profile's address, or at [st
 - **Docker:** `docker compose pull && docker compose up -d`.
 - **Single file:** download the new zip and replace `gmmpanel` / `gmmpanel.exe`. The `data` folder stays.
 
+Download a backup under **Site settings → Backup** before updating. Updating from a panel that kept its records as files (`tickets.json`, `audit.jsonl`, `history/` ...) needs nothing else: the first start moves them into `data/panel.db` and deletes the files. Backups from before `panel.db` still restore.
+
 New releases come out automatically when .NET ships a security fix.
 
 # Trying it without a game server

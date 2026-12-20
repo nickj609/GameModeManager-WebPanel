@@ -1570,11 +1570,14 @@
   "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Для спільних IP потрібен GameModeManager 2.6.0 або новіший і CS2-SimpleAdmin з увімкненим CheckMultiAccountsByIp.",
   "Your achievements": "Ваші досягнення",
   "Kills on our servers, with K/D and HS%.": "Вбивства на наших серверах, з K/D і HS%.",
-  "Featured": "Рекомендований",
+  "Featured": "Рекомендований",
   "Unauthorized": "Немає доступу",
   "Your account doesn't have access to this page. Ask an admin if you need it.": "Ваш акаунт не має доступу до цієї сторінки. Якщо він потрібен, зверніться до адміна.",
   "Your picks load when you join the server.": "Ваш вибір завантажиться, коли ви зайдете на сервер.",
   "Your picks load when you join a server.": "Ваш вибір завантажиться, коли ви зайдете на будь-який сервер.",
   "Join the server to buy, equip or sell.": "Зайдіть на сервер, щоб купувати, вдягати або продавати.",
-  "Join a server to buy, equip or sell.": "Зайдіть на будь-який сервер, щоб купувати, вдягати або продавати."
+  "Join a server to buy, equip or sell.": "Зайдіть на будь-який сервер, щоб купувати, вдягати або продавати.",
+  "The backup's panel.db can't be read.": "Не вдається прочитати panel.db із копії.",
+  "The backup is from a newer panel. Update this panel first.": "Копію зроблено в новішій панелі. Спершу оновіть цю панель.",
+  "Database": "База даних"
 }

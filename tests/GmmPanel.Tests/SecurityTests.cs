@@ -32,7 +32,7 @@ public class SecurityTests : IDisposable
         _store = new PanelStore(_data);
     }
 
-    public void Dispose() => Directory.Delete(_data, recursive: true);
+    public void Dispose() => TestFolder.Delete(_data);
 
     private PanelUser User(string steamId) => PanelUser.ForTask(steamId, steamId, _store);
 

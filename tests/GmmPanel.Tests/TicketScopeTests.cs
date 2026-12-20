@@ -66,7 +66,7 @@ public sealed class TicketScopeTests
             found.Servers.Add("Production");
             Assert.Equal(new[] { "Surf" }, tickets.List("appeal", "open", "").Single(t => t.SteamId == "1").Servers);
         }
-        finally { Directory.Delete(dir, recursive: true); }
+        finally { TestFolder.Delete(dir); }
     }
 
     [Fact]

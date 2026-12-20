@@ -10,7 +10,7 @@ public sealed class BannerMapsTests : IDisposable
 
     public BannerMapsTests() => Directory.CreateDirectory(_dir);
 
-    public void Dispose() => Directory.Delete(_dir, recursive: true);
+    public void Dispose() => TestFolder.Delete(_dir);
 
     [Fact]
     public void ListsRunMapsThatHaveAWidePicture()

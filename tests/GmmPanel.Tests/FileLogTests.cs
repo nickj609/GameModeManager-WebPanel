@@ -12,7 +12,7 @@ public sealed class FileLogTests : IDisposable
     public void Dispose()
     {
         if (Directory.Exists(_data))
-            Directory.Delete(_data, recursive: true);
+            TestFolder.Delete(_data);
     }
 
     private string Logs() => string.Concat(Directory.GetFiles(Path.Combine(_data, "logs"), "panel-*.log").Select(File.ReadAllText));

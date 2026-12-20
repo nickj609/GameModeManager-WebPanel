@@ -1547,11 +1547,14 @@
   "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Las IP compartidas necesitan GameModeManager 2.6.0 o posterior, y CS2-SimpleAdmin con CheckMultiAccountsByIp activado.",
   "Your achievements": "Tus logros",
   "Kills on our servers, with K/D and HS%.": "Bajas en nuestros servidores, con K/D y HS%.",
-  "Featured": "Destacado",
+  "Featured": "Destacado",
   "Unauthorized": "No autorizado",
   "Your account doesn't have access to this page. Ask an admin if you need it.": "Tu cuenta no tiene acceso a esta página. Pídeselo a un admin si lo necesitas.",
   "Your picks load when you join the server.": "Tus elecciones se cargan cuando entras en el servidor.",
   "Your picks load when you join a server.": "Tus elecciones se cargan cuando entras en un servidor.",
   "Join the server to buy, equip or sell.": "Entra en el servidor para comprar, equipar o vender.",
-  "Join a server to buy, equip or sell.": "Entra en un servidor para comprar, equipar o vender."
+  "Join a server to buy, equip or sell.": "Entra en un servidor para comprar, equipar o vender.",
+  "The backup's panel.db can't be read.": "No se puede leer el panel.db de la copia.",
+  "The backup is from a newer panel. Update this panel first.": "La copia es de un panel más nuevo. Actualiza primero este panel.",
+  "Database": "Base de datos"
 }

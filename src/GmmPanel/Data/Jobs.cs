@@ -4,6 +4,7 @@ using GmmPanel.Agents;
 using GmmPanel.Auth;
 using GmmPanel.Commands;
 using GmmPanel.Protocol;
+using Microsoft.Data.Sqlite;
 using static GmmPanel.Data.Lang;
 
 namespace GmmPanel.Data;
@@ -11,7 +12,7 @@ namespace GmmPanel.Data;
 // Tasks: one action on several servers, now (bulk) or on a schedule (once, every day at a time, or every few minutes).
 // Each run goes through CommandService as the person who made it, so their admin flags on each server are checked again
 // every time, refusals come back as on a click, and everything is in the audit log. A console line (Run command) also
-// needs a Steam sign-in from the last hour, and only panel admins schedule one. Kept in data/jobs.json.
+// needs a Steam sign-in from the last hour, and only panel admins schedule one. Kept in data/panel.db (table jobs) and in memory.
 public static class TaskKinds
 {
     // What a task can do, in the in-game menus' words, with the command it sends and the fields it needs
@@ -124,16 +125,74 @@ public static class TaskKinds
 
 public sealed class Jobs
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
-    private readonly string _path;
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private readonly PanelStore _store;
     private readonly object _lock = new();
     private List<Job> _jobs;
 
+    // Steps only ever get added at the end (PanelDb.Ensure). Text columns may be NULL (read as ""): an old file's hand-edited null
+    private static readonly string[] Schema =
+    {
+        """
+        CREATE TABLE jobs (
+            id TEXT NOT NULL PRIMARY KEY,
+            kind TEXT,
+            fields TEXT,                   -- JSON object
+            servers TEXT,                  -- JSON list
+            schedule TEXT,                 -- The Job's When: once, daily or every
+            at INTEGER,                    -- Unix milliseconds, UTC (the times below too)
+            time TEXT,
+            days TEXT,                     -- JSON list of DayOfWeek numbers (0 = Sunday)
+            every INTEGER NOT NULL,
+            only_with_players INTEGER NOT NULL,
+            paused INTEGER NOT NULL,
+            by_steam_id TEXT,
+            by_name TEXT,
+            created INTEGER NOT NULL,
+            next INTEGER,
+            last_run INTEGER,
+            last_result TEXT
+        );
+        """
+    };
+
+    private static readonly string[] Columns =
+    {
+        "id", "kind", "fields", "servers", "schedule", "at", "time", "days", "every", "only_with_players", "paused", "by_steam_id", "by_name", "created",
+        "next", "last_run", "last_result"
+    };
+
+    private static readonly string Upsert = $"INSERT INTO jobs ({string.Join(", ", Columns)}) VALUES ({string.Join(", ", Columns.Select(c => "@" + c))}) " +
+        $"ON CONFLICT (id) DO UPDATE SET {string.Join(", ", Columns.Skip(1).Select(c => $"{c} = excluded.{c}"))}";
+
     public Jobs(PanelStore store, ILogger<Jobs> logger)
     {
-        _path = Path.Combine(store.DataDirectory, "jobs.json");
-        _jobs = JsonFile.Load<List<Job>>(_path, Json, logger);
+        _store = store;
+        store.Db.Ensure("jobs", Schema);
+        // jobs.json from before panel.db (or an old backup restored): it replaces what's here
+        store.Db.Import("jobs", "jobs.json", (c, t) =>
+        {
+            List<Job> old = JsonFile.Load<List<Job>>(Path.Combine(store.DataDirectory, "jobs.json"), Json, logger);
+            PanelDb.Execute(c, t, "DELETE FROM jobs");
+            foreach (Job job in old)
+                Write(c, t, job);
+        });
+        _jobs = store.Db.Read(c => StoreRows.Query(c, "SELECT * FROM jobs ORDER BY created, rowid", row => new Job
+        {
+            Id = row.Text("id"), Kind = row.Text("kind"), Fields = row.FromJson<Dictionary<string, string>>("fields"), Servers = row.FromJson<List<string>>("servers"),
+            When = row.Text("schedule"), At = row.TimeOrNull("at"), Time = row.Text("time"), Days = row.FromJson<List<DayOfWeek>>("days"), Every = (int)row.Number("every"),
+            OnlyWithPlayers = row.Flag("only_with_players"), Paused = row.Flag("paused"), BySteamId = row.Text("by_steam_id"), ByName = row.Text("by_name"),
+            Created = row.Time("created"), Next = row.TimeOrNull("next"), LastRun = row.TimeOrNull("last_run"), LastResult = row.Text("last_result")
+        }));
     }
+
+    // One job's row, new or changed
+    private static void Write(SqliteConnection c, SqliteTransaction t, Job x) =>
+        PanelDb.Execute(c, t, Upsert,
+            ("@id", x.Id), ("@kind", x.Kind), ("@fields", StoreRows.ToJson(x.Fields)), ("@servers", StoreRows.ToJson(x.Servers)), ("@schedule", x.When),
+            ("@at", StoreRows.Ms(x.At)), ("@time", x.Time), ("@days", StoreRows.ToJson(x.Days)), ("@every", x.Every), ("@only_with_players", x.OnlyWithPlayers),
+            ("@paused", x.Paused), ("@by_steam_id", x.BySteamId), ("@by_name", x.ByName), ("@created", StoreRows.Ms(x.Created)), ("@next", StoreRows.Ms(x.Next)),
+            ("@last_run", StoreRows.Ms(x.LastRun)), ("@last_result", x.LastResult));
 
     public sealed class Job
     {
@@ -177,8 +236,8 @@ public sealed class Jobs
             job.Id = Convert.ToHexString(RandomNumberGenerator.GetBytes(5)).ToLowerInvariant();
             job.Created = DateTimeOffset.UtcNow;
             job.Next = NextRun(job, DateTimeOffset.UtcNow);
+            _store.Db.Write((c, t) => Write(c, t, job));
             _jobs.Add(job);
-            Save();
         }
     }
 
@@ -186,8 +245,8 @@ public sealed class Jobs
     {
         lock (_lock)
         {
+            _store.Db.Write((c, t) => PanelDb.Execute(c, t, "DELETE FROM jobs WHERE id = @id", ("@id", id)));
             _jobs.RemoveAll(j => j.Id == id);
-            Save();
         }
     }
 
@@ -195,12 +254,14 @@ public sealed class Jobs
     {
         lock (_lock)
         {
-            if (_jobs.FirstOrDefault(j => j.Id == id) is not { } job)
+            if (_jobs.FindIndex(j => j.Id == id) is not (>= 0 and var at))
                 return;
+            Job job = _jobs[at].Clone();
             job.Paused = paused;
             if (!paused)
                 job.Next = NextRun(job, DateTimeOffset.UtcNow);
-            Save();
+            _store.Db.Write((c, t) => Write(c, t, job));
+            _jobs[at] = job;
         }
     }
 
@@ -215,14 +276,24 @@ public sealed class Jobs
     {
         lock (_lock)
         {
-            if (_jobs.FirstOrDefault(j => j.Id == id) is not { } job)
+            if (_jobs.FindIndex(j => j.Id == id) is not (>= 0 and var at))
                 return;
+            Job job = _jobs[at].Clone();
             job.LastRun = missed ? job.LastRun : now;
             job.LastResult = result;
             job.Next = job.When == "once" ? null : NextRun(job, now.AddSeconds(1));
+            List<Job> kept = _jobs.ToList();
+            kept[at] = job;
             // A once that ran goes after a week
-            _jobs.RemoveAll(j => j.When == "once" && j.Next == null && (j.LastRun ?? j.Created) < now.AddDays(-7));
-            Save();
+            var done = kept.Where(j => j.When == "once" && j.Next == null && (j.LastRun ?? j.Created) < now.AddDays(-7)).ToList();
+            _store.Db.Write((c, t) =>
+            {
+                Write(c, t, job);
+                foreach (Job old in done)
+                    PanelDb.Execute(c, t, "DELETE FROM jobs WHERE id = @id", ("@id", old.Id));
+            });
+            kept.RemoveAll(done.Contains);
+            _jobs = kept;
         }
     }
 
@@ -265,8 +336,6 @@ public sealed class Jobs
             : F("{0} at {1}", string.Join(", ", job.Days.OrderBy(d => ((int)d + 6) % 7).Select(d => T(DayNames[((int)d + 6) % 7]))), job.Time),
         _ => job.At is { } at ? Date(at, seconds: false) : T("Once")
     };
-
-    private void Save() => JsonFile.Save(_path, _jobs, Json);
 }
 
 // Runs one task on its servers, for the Tasks page (Run now) and the schedule alike
