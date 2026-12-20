@@ -1573,5 +1573,7 @@
   "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Kopīgajām IP vajag GameModeManager 2.6.0 vai jaunāku un CS2-SimpleAdmin ar ieslēgtu CheckMultiAccountsByIp.",
   "Your achievements": "Tavi sasniegumi",
   "Kills on our servers, with K/D and HS%.": "Nogalinājumi mūsu serveros, ar K/D un HS%.",
-  "Featured": "Izceltais"
+  "Featured": "Izceltais",
+  "You're on {0}: your picks load right away.": "Tu esi serverī {0}: tavas izvēles ielādējas uzreiz.",
+  "Your picks load in game when you join one of our servers.": "Tavas izvēles spēlē ielādējas, kad pievienojies kādam no mūsu serveriem."
 }

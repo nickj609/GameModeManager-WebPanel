@@ -1550,5 +1550,7 @@
   "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Ortak IP'ler için GameModeManager 2.6.0 veya üstü ve CheckMultiAccountsByIp açık CS2-SimpleAdmin gerekir.",
   "Your achievements": "Başarımların",
   "Kills on our servers, with K/D and HS%.": "Sunucularımızdaki öldürmeler, K/D ve HS% ile.",
-  "Featured": "Öne çıkan"
+  "Featured": "Öne çıkan",
+  "You're on {0}: your picks load right away.": "{0} sunucusundasın: seçimlerin hemen yüklenir.",
+  "Your picks load in game when you join one of our servers.": "Seçimlerin, sunucularımızdan birine katıldığında oyunda yüklenir."
 }

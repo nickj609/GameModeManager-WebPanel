@@ -1550,5 +1550,7 @@
   "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "共用 IP 需要 GameModeManager 2.6.0 或更高版本，以及开启 CheckMultiAccountsByIp 的 CS2-SimpleAdmin。",
   "Your achievements": "你的成就",
   "Kills on our servers, with K/D and HS%.": "在我们服务器上的击杀，含 K/D 和爆头率。",
-  "Featured": "推荐"
+  "Featured": "推荐",
+  "You're on {0}: your picks load right away.": "你在 {0} 上：你的选择会立即加载。",
+  "Your picks load in game when you join one of our servers.": "加入我们的任一服务器后，你的选择会在游戏中加载。"
 }

@@ -1550,5 +1550,7 @@
   "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.",
   "Your achievements": "Your achievements",
   "Kills on our servers, with K/D and HS%.": "Kills on our servers, with K/D and HS%.",
-  "Featured": "Featured"
+  "Featured": "Featured",
+  "You're on {0}: your picks load right away.": "You're on {0}: your picks load right away.",
+  "Your picks load in game when you join one of our servers.": "Your picks load in game when you join one of our servers."
 }

@@ -594,6 +594,8 @@ select, input[type="text"], input[type="url"], textarea, .con-form input, .skin-
 .banner .ic { color: var(--bad); }
 .banner.warn, :root[data-theme="light"] .banner.warn { background: color-mix(in srgb, var(--caution) 16%, transparent); }   /* A warning: amber, not an error's red */
 .banner.warn .ic { color: var(--caution); }
+.banner.info, :root[data-theme="light"] .banner.info { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }   /* A tip: neutral, as the accent is an error's red */
+.banner.info .ic { color: var(--muted); }
 
 /* Events and audit */
 table { width: 100%; border-collapse: collapse; font-size: 14px; }

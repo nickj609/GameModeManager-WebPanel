@@ -1,5 +1,6 @@
 @page "/skins"
 @model SkinsModel
+@inject GmmPanel.Data.History History
 @{
     ViewData["Title"] = SitePages.Title("skins", "Skins");
     var picked = Model.Picked;
@@ -22,6 +23,13 @@
 @if (picked == null && SitePages.About("skins", T("Pick the weapon skins, knives and gloves you have on our servers.")) is { Length: > 0 } about) { <p class="page-about">@about</p> }
 @if (Model.Sent != null) { ViewData["Toast"] = Model.Sent; ViewData["ToastStay"] = Model.SentPartly; }
 @if (Model.Problem != null) { <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T(Model.Problem)</span></div> }
+@* When picks reach the game: right away on the server they're on (GameModeManager has WeaponPaints read them again there),
+   else when they next join *@
+@if (Model.Offered)
+{
+    if (History.OnlineNow(Model.Admin.SteamId) is { } on) { <div class="banner ok"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>@F("You're on {0}: your picks load right away.", ServerNames.Label(on.Server))</span></div> }
+    else { <div class="banner info"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>@T("Your picks load in game when you join one of our servers.")</span></div> }
+}
 @if (!Model.Offered)
 {
     <p class="empty">@T("No connected server has skins right now.")</p>
