@@ -808,7 +808,7 @@ button.primary.yes-solid:hover { background: #28903e; }
 }
 
 @media (max-width: 640px) {
-	:root { --top-height: 54px; --foot-height: 128px; }
+	:root { --top-height: 54px; --foot-height: 80px; }
 	/* The panel fills the width and runs down to the footer: no strip of background under it, and no background
 	   button (it's the automatic background, the map being played; the picker is for wider screens) */
 	.shell { padding: var(--top-height) 0 0; }
@@ -2014,7 +2014,7 @@ img.face { border-radius: 50%; }
 /* Phones: two centred rows, the name and the community's links, then the pages and the language. The links scroll
    sideways when there are more than fit */
 @media (max-width: 640px) {
-	.site-foot { height: auto; min-height: var(--foot-height); flex-wrap: wrap; justify-content: center; align-content: center; row-gap: 8px; column-gap: 16px; padding: 16px; }   /* Grows to a third row when the links need their own */
+	.site-foot { height: auto; flex-wrap: wrap; justify-content: center; align-content: center; row-gap: 0; column-gap: 16px; padding: 16px 16px 4px; }   /* Grows to a third row when the links need their own. The pages are 40px tall to tap, so the bottom padding is small */
 	.foot-brand small { display: none; }
 	.foot-brand { flex: 0 1 auto; max-width: 100%; }
 	.foot-brand b { font-size: 15px; letter-spacing: 1.2px; }
@@ -2420,7 +2420,7 @@ input[type="range"] { min-height: 24px; }
 @media (max-width: 640px), (pointer: coarse) {
 	body button:not(.switch):not(.pick):not(.th-sort):not(.addr-copy):not(.copy-id), body a.button, body .servers-table td.acts .button, body .multi-pick summary, body select, body .foot-lang select, body .audit-export select, body input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) { min-height: 36px; }   /* Fields and buttons 36 px, as on desktop */
 	body button.con-tool, body .plugin-act, body button.thumb-delete, body .head-link, body .menu-button, body button.drawer-close, body button.quiet { min-width: 40px; min-height: 40px; }
-	.seg a, .logo, .foot-brand { min-height: 40px; }
+	.seg a, .logo { min-height: 40px; }   /* Not the footer's name: it isn't a link */
 	.foot-link { display: block; min-width: 40px; text-align: center; line-height: 40px; overflow: hidden; text-overflow: ellipsis; }   /* The language always fits */
 	.data .player { min-height: 40px; }
 	a.live-name, a.server-name { line-height: 40px; }
