@@ -604,8 +604,6 @@
   "Equip": "Felvesz",
   "Equipped": "Felvéve",
   "Free": "Ingyenes",
-  "Free for you": "Neked ingyenes",
-  "Join a server to buy, equip or sell.": "Csatlakozz egy szerverhez a vásárláshoz, felvételhez vagy eladáshoz.",
   "My items": "Saját tárgyak",
   "No connected server has a store right now.": "Jelenleg egyik csatlakozott szerveren sincs bolt.",
   "No connected server has bans right now.": "Jelenleg egyik csatlakozott szervernek sincsenek kitiltásai.",
@@ -620,7 +618,6 @@
   "VIPs only": "Csak VIP-eknek",
   "You don't have enough credits.": "Nincs elég kredited.",
   "Your store items:": "A bolti tárgyaid:",
-  "Yours": "A tiéd",
   "credits": "kredit",
   "cs2-store on the game servers keeps your credits and items with your SteamID. In the panel only you see them.": "A játékszervereken a cs2-store a SteamID-ddal tárolja a kreditjeidet és tárgyaidat. A panelen csak te látod őket.",
   "{0} credits": "{0} kredit",
@@ -1295,5 +1292,12 @@
   "Built in": "Beépített",
   "Drawn by the panel in the theme's colours": "A panel rajzolja a téma színeivel",
   "Most played this week": "A héten a legtöbbet játszott",
-  "Peak {0} players": "Csúcs: {0} játékos"
+  "Peak {0} players": "Csúcs: {0} játékos",
+  "Join {0} to buy, equip or sell.": "Csatlakozz ide: {0}, hogy vásárolj, felszerelj vagy eladj.",
+  "What you equip stays on between visits.": "Amit felszerelsz, látogatások között is megmarad.",
+  "Join": "Csatlakozás",
+  "Included": "Benne van",
+  "Owned": "Megvan",
+  "Your role includes it": "A szereped tartalmazza",
+  "{0} VIP": "{0} VIP"
 }

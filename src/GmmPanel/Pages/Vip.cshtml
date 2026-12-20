@@ -3,6 +3,16 @@
 @{
     ViewData["Title"] = SitePages.Title("vip", T("VIP perks"));   // Solid, without a background picture
     bool buys = Model.Tiers.Any(t => t.Link != null);
+
+    // A tier's icon: the owner's, else a chevron more for each tier, like a rank (the 4th and up have four)
+    void TierIcon(VipModel.Tier? tier)
+    {
+        int rank = tier == null ? 1 : Math.Min(Model.Tiers.IndexOf(tier) + 1, 4);
+        <span class="tier-icon">
+            @if (tier?.Icon != null) { <svg class="ic" aria-hidden="true"><use href="#i-@tier.Icon"/></svg> }
+            else { <svg class="ic tier-rank" viewBox="0 0 24 24" aria-hidden="true">@for (int i = 0; i < rank; i++) { <path d="M5 @(14.5 + (rank - 1) * 2.5 - i * 5)l7-5 7 5"/> }</svg> }
+        </span>
+    }
 }
 <div class="page-title">
     <h1>@SitePages.Title("vip", T("VIP perks"))</h1>
@@ -11,27 +21,36 @@
     else if (Model.Intro.Count > 0) { @foreach (string line in Model.Intro) { <p>@Markdown.Inline(line)</p> } }
     else { <p>@T("Support the servers and get perks in the game.")</p> }
 </div>
-@if (Model.Mine.Count > 0 || Model.Staff != null)
+@* Their membership, as other membership pages show it: the tier, the day it ends and how long that is, amber in its last
+   week with Renew beside it. Staff get their role instead, as it ranks above VIP *@
+@if (Model.Staff != null)
 {
-    <div class="stat-tiles plain">@if (Model.Staff != null) { <div class="stat-tile"><small>@T("Your role")</small><b>@T(Model.Staff.RoleName)</b></div> }<partial name="_VipTiles" model="Model.Mine" /></div>
+    <div class="vip-bar">
+        <span class="tier-icon"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></span>
+        <div><b>@T(Model.Staff.RoleName)</b><small>@T("Your role ranks above VIP.")</small></div>
+    </div>
+}
+@foreach (var (vip, servers) in Model.Mine)
+{
+    var tier = Model.Tiers.FirstOrDefault(t => t.Name.Equals(vip.Group, StringComparison.OrdinalIgnoreCase));
+    bool soon = vip.Ends is { } end && end - DateTimeOffset.UtcNow < TimeSpan.FromDays(7);
+    <div class="vip-bar@(soon ? " soon" : "")">
+        @{ TierIcon(tier); }
+        <div>
+            <b>@F("{0} VIP", tier?.Name ?? vip.Group)</b>
+            <small>@if (vip.Ends is { } ends) { @F("Ends {0}", Format.Day(DateOnly.FromDateTime(ends.ToLocalTime().DateTime))) <span class="dot-sep">·</span> @Format.In(ends) } else { @T("Permanent") }@if (Model.Mine.Count > 1) { <span class="dot-sep">·</span> @string.Join(", ", servers.Select(Label)) }</small>
+        </div>
+        @if (soon && tier?.Link != null) { <a class="button small primary" href="@tier.Link" target="_blank" rel="noopener noreferrer">@T("Renew")</a> }
+    </div>
 }
 @* A card per tier, a shade lighter than the page, with the site's pattern (theme.css) *@
 <div class="tiers">
-    @{ int rank = 0; }
     @foreach (var tier in Model.Tiers)
     {
-        rank = Math.Min(rank + 1, 4);
         bool mine = Model.Mine.Any(m => m.Vip.Group.Equals(tier.Name, StringComparison.OrdinalIgnoreCase));
         <section class="tier@(mine ? " mine" : "")" aria-label="@tier.Name">
             <header>
-                <span class="tier-icon">
-                    @if (tier.Icon != null) { <svg class="ic" aria-hidden="true"><use href="#i-@tier.Icon"/></svg> }
-                    else
-                    {
-                        @* A chevron more for each tier, like a rank *@
-                        <svg class="ic tier-rank" viewBox="0 0 24 24" aria-hidden="true">@for (int i = 0; i < rank; i++) { <path d="M5 @(14.5 + (rank - 1) * 2.5 - i * 5)l7-5 7 5"/> }</svg>
-                    }
-                </span>
+                @{ TierIcon(tier); }
                 <div><h2>@tier.Name</h2>@if (tier.Price.Length > 0) { <b>@tier.Price</b> }</div>
                 @if (mine) { <span class="ind ok">@T("Your tier")</span> }
             </header>

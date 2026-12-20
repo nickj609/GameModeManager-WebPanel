@@ -604,8 +604,6 @@
   "Equip": "Надеть",
   "Equipped": "Надето",
   "Free": "Бесплатно",
-  "Free for you": "Бесплатно для вас",
-  "Join a server to buy, equip or sell.": "Зайдите на сервер, чтобы покупать, надевать или продавать.",
   "My items": "Мои предметы",
   "No connected server has a store right now.": "Сейчас ни на одном подключённом сервере нет магазина.",
   "No connected server has bans right now.": "Сейчас ни у одного подключённого сервера нет банов.",
@@ -620,7 +618,6 @@
   "VIPs only": "Только для VIP",
   "You don't have enough credits.": "Недостаточно кредитов.",
   "Your store items:": "Ваши предметы из магазина:",
-  "Yours": "Ваше",
   "credits": "кредитов",
   "cs2-store on the game servers keeps your credits and items with your SteamID. In the panel only you see them.": "cs2-store на игровых серверах хранит ваши кредиты и предметы вместе с вашим SteamID. В панели их видите только вы.",
   "{0} credits": "Кредиты: {0}",
@@ -1295,5 +1292,12 @@
   "Built in": "Встроенный",
   "Drawn by the panel in the theme's colours": "Рисуется панелью в цветах темы",
   "Most played this week": "Самый популярный за неделю",
-  "Peak {0} players": "Пик: {0} игроков"
+  "Peak {0} players": "Пик: {0} игроков",
+  "Join {0} to buy, equip or sell.": "Зайдите на {0}, чтобы покупать, надевать или продавать.",
+  "What you equip stays on between visits.": "Надетое сохраняется между заходами.",
+  "Join": "Зайти",
+  "Included": "Включено",
+  "Owned": "Есть",
+  "Your role includes it": "Входит в вашу роль",
+  "{0} VIP": "VIP {0}"
 }

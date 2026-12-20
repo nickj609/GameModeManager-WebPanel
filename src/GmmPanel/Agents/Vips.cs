@@ -67,7 +67,10 @@ public sealed class Vips
             foreach (ServerView view in _registry.All().Where(v => v.Online && user.CanUse(v.Name)).OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase))
                 if (await ForAsync(view, user.SteamId) is { } vip)
                     found.Add((view.Name, vip));
-        return found.GroupBy(f => f.Vip).Select(g => (g.Key, g.Select(f => f.Server).ToList())).ToList();
+        // One tile per tier and end day: each server's VIPCore keeps its own end time, seconds or minutes apart for one purchase.
+        // The earliest end is shown, so it never says longer than any server gives
+        return found.GroupBy(f => (Group: f.Vip.Group.ToLowerInvariant(), Day: f.Vip.Ends?.UtcDateTime.Date))
+            .Select(g => (g.OrderBy(f => f.Vip.Ends).First().Vip, g.Select(f => f.Server).ToList())).ToList();
     }
 
     // After staff changed it

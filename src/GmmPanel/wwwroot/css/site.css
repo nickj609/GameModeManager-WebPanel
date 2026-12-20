@@ -808,7 +808,7 @@ button.primary.yes-solid:hover { background: #28903e; }
 }
 
 @media (max-width: 640px) {
-	:root { --top-height: 54px; --foot-height: 128px; }
+	:root { --top-height: 54px; --foot-height: 80px; }
 	/* The panel fills the width and runs down to the footer: no strip of background under it, and no background
 	   button (it's the automatic background, the map being played; the picker is for wider screens) */
 	.shell { padding: var(--top-height) 0 0; }
@@ -1286,6 +1286,8 @@ svg.graph .area { fill: color-mix(in srgb, var(--accent) 18%, transparent); stro
 .chat-server { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); font-size: 13px; }
 .ticket-form { display: flex; flex-direction: column; gap: 12px; margin: 6px 0 16px; max-width: 640px; }
 .ticket-form label, .discord-form label:not(.check) { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--accent-text); font-weight: 600; }
+/* Under an orange heading (Appeal your ban), the one box's label in the text colour: two orange lines stacked read as two headings */
+.group-title + .ticket-form > label:only-of-type { color: var(--text); }
 .ticket-form label small { color: var(--muted); font-weight: 500; }
 .ticket-form button { align-self: flex-start; }
 
@@ -2014,7 +2016,7 @@ img.face { border-radius: 50%; }
 /* Phones: two centred rows, the name and the community's links, then the pages and the language. The links scroll
    sideways when there are more than fit */
 @media (max-width: 640px) {
-	.site-foot { height: auto; min-height: var(--foot-height); flex-wrap: wrap; justify-content: center; align-content: center; row-gap: 8px; column-gap: 16px; padding: 16px; }   /* Grows to a third row when the links need their own */
+	.site-foot { height: auto; flex-wrap: wrap; justify-content: center; align-content: center; row-gap: 0; column-gap: 16px; padding: 16px 16px 4px; }   /* Grows to a third row when the links need their own. The pages are 40px tall to tap, so the bottom padding is small */
 	.foot-brand small { display: none; }
 	.foot-brand { flex: 0 1 auto; max-width: 100%; }
 	.foot-brand b { font-size: 15px; letter-spacing: 1.2px; }
@@ -2420,7 +2422,7 @@ input[type="range"] { min-height: 24px; }
 @media (max-width: 640px), (pointer: coarse) {
 	body button:not(.switch):not(.pick):not(.th-sort):not(.addr-copy):not(.copy-id), body a.button, body .servers-table td.acts .button, body .multi-pick summary, body select, body .foot-lang select, body .audit-export select, body input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) { min-height: 36px; }   /* Fields and buttons 36 px, as on desktop */
 	body button.con-tool, body .plugin-act, body button.thumb-delete, body .head-link, body .menu-button, body button.drawer-close, body button.quiet { min-width: 40px; min-height: 40px; }
-	.seg a, .logo, .foot-brand { min-height: 40px; }
+	.seg a, .logo { min-height: 40px; }   /* Not the footer's name: it isn't a link */
 	.foot-link { display: block; min-width: 40px; text-align: center; line-height: 40px; overflow: hidden; text-overflow: ellipsis; }   /* The language always fits */
 	.data .player { min-height: 40px; }
 	a.live-name, a.server-name { line-height: 40px; }
@@ -3805,3 +3807,46 @@ a.admin-name:hover { text-decoration: underline; }
 .embed-dlg .note { margin: 0; }
 .embed-preview { display: block; width: 420px; max-width: 100%; height: 100px; border: 0; background: transparent; }   /* The card as a website shows it, at the size the code asks for */
 .embed-dlg .embed-code { margin: 0; }
+
+/* Site settings → Status on phones: each check's state under its value, and each server a card with labelled lines */
+@media (max-width: 640px) {
+	.table-wrap > table.data.status-table { min-width: 0; width: 100%; }   /* Not the 620px a scrolling table gets */
+	.status-table:not(.servers-status) tr { display: grid; grid-template-columns: 104px 1fr; }
+	.status-table:not(.servers-status) tr { border-bottom: 1px solid var(--line-soft); }
+	.status-table:not(.servers-status) tr:last-child { border-bottom: 0; }
+	.data.status-table:not(.servers-status) :is(th, td) { border-bottom: 0; white-space: normal; min-width: 0; }
+	.status-table:not(.servers-status) .ind { white-space: normal; }
+	.status-table:not(.servers-status) td:last-child { grid-column: 2; padding-top: 0; }
+	.status-table:not(.servers-status) td:last-child:empty { display: none; }
+	.status-table:not(.servers-status) tr:has(td:last-child:not(:empty)) > :is(th, td:nth-child(2)) { padding-bottom: 4px; }
+	.table-wrap.scroll:has(> .servers-status) { overflow-x: visible; }
+	.servers-status thead { display: none; }
+	.servers-status tbody tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 12px; border-bottom: 1px solid var(--line-soft); }
+	.servers-status tbody tr:last-child { border-bottom: 0; }
+	.data.servers-status tbody td { padding: 0; border: 0; background: none; max-width: none; white-space: normal; overflow-wrap: anywhere; font-size: 13px; color: var(--muted); }
+	.data.servers-status tbody td:first-child { flex: 1 1 auto; min-width: 0; font-size: 15px; color: var(--text); }
+	.data.servers-status tbody td[data-label] { flex: 0 0 100%; }
+	.servers-status tbody td[data-label]::before { content: attr(data-label) ": "; }   /* Translated, from the page */
+}
+
+/* Store: "Join <server> to buy, equip or sell", in the accent rather than an error's red, with Join at the end */
+.banner.store-join { gap: 16px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--text); }
+.banner.store-join .ic { flex: none; color: var(--icon); }
+.banner.store-join > span { flex: 1 1 auto; min-width: 0; }
+.banner.store-join small { display: block; color: var(--muted); font-size: 13px; }
+.banner.store-join .button { flex: none; }
+/* A store card's "Owned", or "Included" when their role gives it free: a quiet tag, not plain grey text */
+.own-tag { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 4px; background: rgb(var(--ink) / 0.07); color: var(--text); font-size: 13px; font-weight: 600; }
+.own-tag.included { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-text); }
+
+/* VIP: their membership as one bar over the tiers: the tier's icon, "Gold VIP", the day it ends and how long that is.
+   Amber in its last week, with Renew */
+.vip-bar { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--row); }
+.vip-bar > div { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vip-bar b { color: var(--title); font-family: var(--font-title); font-size: 20px; font-weight: 700; }
+.vip-bar small { color: var(--muted); font-size: 13px; }
+.vip-bar .tier-icon { width: 44px; height: 44px; }
+.vip-bar .button { flex: none; }
+.vip-bar.soon { border-color: color-mix(in srgb, var(--caution) 45%, transparent); background: color-mix(in srgb, var(--caution) 10%, var(--row)); }
+.vip-bar.soon small { color: var(--caution); }
+.dot-sep { margin: 0 6px; opacity: 0.6; }

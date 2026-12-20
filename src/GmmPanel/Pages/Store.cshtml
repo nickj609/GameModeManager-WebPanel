@@ -51,7 +51,15 @@
 }
 else if (Model.Loaded)
 {
-    @if (!Model.Here) { <p class="note">@T("Join a server to buy, equip or sell.") <a href="/">@T("Servers")</a></p> }
+    @* Buying, equipping and selling go through cs2-store in the game, so say so plainly, with the way in *@
+    @if (!Model.Here)
+    {
+        <div class="banner store-join"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>
+            <span>@F("Join {0} to buy, equip or sell.", Label(Model.Server)) <small>@T("What you equip stays on between visits.")</small></span>
+            @if (Model.Address != null) { <a class="button small primary" href="steam://connect/@Model.Address" title="@F("Opens CS2 and joins {0}", Model.Address)">@T("Join")</a> }
+            else { <a class="button small" href="/">@T("Servers")</a> }
+        </div>
+    }
     var tabs = new[] { ((string?)null, T("All")) }.Concat(Model.Categories.Select(c => ((string?)c, c))).Append((StoreModel.Own, T("My items"))).ToList();
     <nav class="page-tabs pick-tabs" aria-label="@T("Store")">
         @foreach (var (id, label) in tabs)
@@ -88,7 +96,7 @@ else if (Model.Loaded)
                         <b>@item.Name</b>
                         <small class="meta">@foreach (string fact in about.Where(x => x.Length > 0)) { <span>@fact</span> }</small>
                         <span class="good-price">
-                            @if (has) { <text>@(item.Owned == "free" ? T("Free for you") : T("Yours"))</text> }
+                            @if (has) { <span class="own-tag @(item.Owned == "free" ? "included" : null)" title="@(item.Owned == "free" ? T("Your role includes it") : null)">@(item.Owned == "free" ? T("Included") : T("Owned"))</span> }
                             else if (item.Price > 0) { <svg class="ic coin" role="img" aria-label="@T("credits")"><use href="#i-coin"/></svg><strong>@Amount(item.Price)</strong> }
                             else { <strong>@T("Free")</strong> }
                         </span>

@@ -49,7 +49,9 @@ if ($LASTEXITCODE -ne 0) { throw "Can't sign in to $Pi with an SSH key. Set one 
 Write-Lap 'Signing in'
 
 $mode = if ($Rollback) { 'rollback' } elseif ($Release) { 'release' } else { 'build' }
-$version = ([xml](Get-Content 'src\GmmPanel\GmmPanel.csproj')).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+# The last release's tag (v1.4.0 → 1.4.0): the project file's version is never raised, as the release run sets its own
+$version = (git describe --tags --abbrev=0 --match 'v*' 2>$null) -replace '^v', ''
+if (-not $version) { $version = ([xml](Get-Content 'src\GmmPanel\GmmPanel.csproj')).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1 }
 $stamp = Get-Date -Format 'yyyyMMdd-HHmm'
 
 # Runs on the Pi. It finds the panel's container, its compose folder and the image name it runs, so nothing is assumed

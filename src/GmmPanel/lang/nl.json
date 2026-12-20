@@ -604,8 +604,6 @@
   "Equip": "Uitrusten",
   "Equipped": "Uitgerust",
   "Free": "Gratis",
-  "Free for you": "Gratis voor jou",
-  "Join a server to buy, equip or sell.": "Ga een server in om te kopen, uit te rusten of te verkopen.",
   "My items": "Mijn items",
   "No connected server has a store right now.": "Geen verbonden server heeft nu een winkel.",
   "No connected server has bans right now.": "Geen verbonden server heeft nu bans.",
@@ -620,7 +618,6 @@
   "VIPs only": "Alleen VIP's",
   "You don't have enough credits.": "Je hebt niet genoeg credits.",
   "Your store items:": "Je winkelitems:",
-  "Yours": "Van jou",
   "credits": "credits",
   "cs2-store on the game servers keeps your credits and items with your SteamID. In the panel only you see them.": "cs2-store op de gameservers bewaart je credits en items met je SteamID. In het paneel zie alleen jij ze.",
   "{0} credits": "{0} credits",
@@ -1295,5 +1292,12 @@
   "Built in": "Ingebouwd",
   "Drawn by the panel in the theme's colours": "Door het paneel getekend in de kleuren van het thema",
   "Most played this week": "Deze week het meest gespeeld",
-  "Peak {0} players": "Piek {0} spelers"
+  "Peak {0} players": "Piek {0} spelers",
+  "Join {0} to buy, equip or sell.": "Join {0} om te kopen, uit te rusten of te verkopen.",
+  "What you equip stays on between visits.": "Wat je uitrust blijft aan tussen bezoeken.",
+  "Join": "Joinen",
+  "Included": "Inbegrepen",
+  "Owned": "In bezit",
+  "Your role includes it": "Je rol bevat het",
+  "{0} VIP": "{0} VIP"
 }

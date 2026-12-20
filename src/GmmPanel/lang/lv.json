@@ -604,8 +604,6 @@
   "Equip": "Uzvilkt",
   "Equipped": "Uzvilkts",
   "Free": "Bez maksas",
-  "Free for you": "Tev bez maksas",
-  "Join a server to buy, equip or sell.": "Pievienojies serverim, lai pirktu, uzvilktu vai pārdotu.",
   "My items": "Manas lietas",
   "No connected server has a store right now.": "Pašlaik nevienam pieslēgtam serverim nav veikala.",
   "No connected server has bans right now.": "Pašlaik nevienam pieslēgtam serverim nav liegumu.",
@@ -620,7 +618,6 @@
   "VIPs only": "Tikai VIP",
   "You don't have enough credits.": "Tev nepietiek kredītu.",
   "Your store items:": "Tavas veikala lietas:",
-  "Yours": "Tavs",
   "credits": "kredīti",
   "cs2-store on the game servers keeps your credits and items with your SteamID. In the panel only you see them.": "cs2-store spēļu serveros glabā tavus kredītus un lietas ar tavu SteamID. Panelī tās redzi tikai tu.",
   "{0} credits": "{0} kredīti",
@@ -1295,5 +1292,12 @@
   "Built in": "Iebūvēts",
   "Drawn by the panel in the theme's colours": "Paneļa zīmēts tēmas krāsās",
   "Most played this week": "Šonedēļ visvairāk spēlētais",
-  "Peak {0} players": "Maksimums {0} spēlētāji"
+  "Peak {0} players": "Maksimums {0} spēlētāji",
+  "Join {0} to buy, equip or sell.": "Pievienojies {0}, lai pirktu, aprīkotu vai pārdotu.",
+  "What you equip stays on between visits.": "Tas, ko aprīko, saglabājas starp apmeklējumiem.",
+  "Join": "Pievienoties",
+  "Included": "Iekļauts",
+  "Owned": "Pieder",
+  "Your role includes it": "Tava loma to ietver",
+  "{0} VIP": "{0} VIP"
 }
