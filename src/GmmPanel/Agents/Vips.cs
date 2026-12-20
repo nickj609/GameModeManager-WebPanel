@@ -39,7 +39,7 @@ public sealed class Vips
         if (found.Data == null)
             return null;
         return (found.View.Name, found.View.Online ? found.Data : new DataSource { Id = Source, Name = found.Data.Name, Lists = found.Data.Lists,
-            Reason = "No server with VIPCore is connected: this list comes back when one is." });
+            Reason = "No server with VIPCore is connected. This list comes back when one is." });
     }
 
     // On one server, kept a minute. Null: not a VIP there, or it can't say

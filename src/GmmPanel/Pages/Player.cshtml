@@ -84,7 +84,7 @@
                             @foreach (var (m, label) in PlayerModel.Lengths) { <option value="@m" selected="@(m == 1440)">@label</option> }
                         </select>
                     </div>
-                    <input type="text" name="reason" maxlength="128" placeholder="@T("Reason: what they did")" aria-label="@T("Reason")" data-field="reason">
+                    <input type="text" name="reason" maxlength="128" placeholder="@T("What they did")" aria-label="@T("Reason")" data-field="reason">
                     @if (Model.CanMessage) { <input type="text" name="text" maxlength="@GmmPanel.Commands.CommandCatalog.MaxMessage" placeholder="@T("Only they see it, in chat")" aria-label="@T("Message")" data-field="text"> }
                     <div class="act-go"><button type="button" class="dlg-close" data-dlg-close>@T("Cancel")</button><button type="submit" class="danger" data-confirm="@(r?.Name ?? Model.SteamId) (@Model.SteamId)." data-confirm-title="@T("Confirm?")" data-confirm-yes="@T("Confirm")" data-confirm-danger="true" data-act-from="pick">@T("Confirm")</button></div>
                 </form>

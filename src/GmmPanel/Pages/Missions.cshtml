@@ -53,7 +53,7 @@
         {
             <p class="hero-more meta"><span>@F("+{0} more each week", Model.Best("weekly").ToString("N0"))</span>@if (Model.BestDayCredits > 0) { <span>@N(Model.BestDayCredits, "+{0} credit a day", "+{0} credits a day")</span> }</p>
         }
-        <p>@T("Each player gets their own: an easy, a medium and a hard one each day, and a bigger one each week. Progress updates at the end of each round.")</p>
+        <p>@T("Each player gets their own easy, medium and hard mission each day, and a bigger one each week. Progress updates at the end of each round.")</p>
         @* Where the points go, and who finished the most (both on Stats) *@
         @if (Model.Ready)
         {
@@ -106,7 +106,7 @@
             int left = Model.MyMissions.Where(m => !m.Done).Sum(m => m.Reward);
             if (left > 0)
             {
-                <p class="note">@(Model.Reaches(left) ? F("Missions left: +{0} points, enough for {1}.", left.ToString("N0"), Model.MyRank!.Next!) : F("Missions left: +{0} points.", left.ToString("N0")))</p>
+                <p class="note">@(Model.Reaches(left) ? F("Missions left give +{0} points, enough for {1}.", left.ToString("N0"), Model.MyRank!.Next!) : F("Missions left give +{0} points.", left.ToString("N0")))</p>
             }
             <partial name="_Missions" model="@((Model.MyRank!.Streak, Model.MyMissions))" />
         }

@@ -18,7 +18,7 @@
         <div class="sv-acts">
             @if (fsAddress != null) { <a class="button primary" href="steam://connect/@fsAddress" title="@F("Opens CS2 and joins {0}", fsAddress)"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</a> }
             else { <span class="button primary disabled" title="@T(featured.Online ? "The server didn't report its public address" : "The server is offline")"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</span> }
-            @if (fsAddress != null) { <button type="button" class="button sv-icon" data-copy-text="@fsAddress" title="@F("Copy {0}: paste it after connect in the game's console", fsAddress)" aria-label="@F("Copy {0}: paste it after connect in the game's console", fsAddress)"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }
+            @if (fsAddress != null) { <button type="button" class="button sv-icon" data-copy-text="@fsAddress" title="@F("Copy {0}. Paste it after connect in the game's console", fsAddress)" aria-label="@F("Copy {0}. Paste it after connect in the game's console", fsAddress)"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }
             @if (Model.StaffLinks.TryGetValue(featured.Name, out var fsStaff)) { <a class="button sv-icon" href="@fsStaff.Url" title="@T(fsStaff.Label)" aria-label="@T(fsStaff.Label)"><svg class="ic" aria-hidden="true"><use href="@(fsStaff.Label == "Manage" ? "#i-crosshair" : "#i-shield")"/></svg></a> }
         </div>
     </div>
@@ -58,7 +58,7 @@ else if (!Model.Solo)
                     <td class="one col-key-mode" title="@(s?.Mode.Label)">@(s?.Mode.Label ?? T("No status yet"))</td>
                     <td class="map-cell col-key-map" title="@(s?.Map.Label)">@if (s != null) { @if (pic != null) {<img class="map-log-pic" src="@pic" alt="" loading="lazy">} else {<span class="map-log-pic none"><svg class="ic" aria-hidden="true"><use href="#i-logo-cross"/></svg></span>}<span>@s.Map.Label</span> }</td>
                     <td class="col-key-players"><span class="players-cell"><span class="players-track"><span class="players-fill" data-fill="@(max > 0 ? Math.Round(players * 100.0 / max) : 0)"></span></span><span class="num">@players / @max</span></span></td>
-                    <td class="col-addr">@if (address != null) { <button type="button" class="addr-copy" data-copy-text="@address" title="@F("Copy {0}: paste it after connect in the game's console", address)"><span class="mono">@address</span><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }</td>
+                    <td class="col-addr">@if (address != null) { <button type="button" class="addr-copy" data-copy-text="@address" title="@F("Copy {0}. Paste it after connect in the game's console", address)"><span class="mono">@address</span><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }</td>
                     <td class="acts">
                         @* Staff: straight to what they may do there *@
                         @if (Model.StaffLinks.TryGetValue(view.Name, out var staff)) { <a class="button small" id="srv-staff-@Model.Number(view)" href="@staff.Url">@T(staff.Label)</a> }

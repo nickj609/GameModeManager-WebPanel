@@ -343,7 +343,7 @@
                     @* Each one opens in a pop-up: what they wrote, staff's replies shown to them, and a reply while it's open *@
                     @foreach (var t in Model.Mine)
                     {
-                        string title = t.Kind == "appeal" ? T("Ban appeal") : F("Report: {0}", t.TargetName.Length > 0 ? t.TargetName : t.TargetSteamId);
+                        string title = t.Kind == "appeal" ? T("Ban appeal") : F("Report on {0}", t.TargetName.Length > 0 ? t.TargetName : t.TargetSteamId);
                         string ind = t.Status switch { "OPEN" => "warn", "ACCEPTED" => "ok", _ => "off" };
                         string state = T(t.Status switch { "OPEN" => "Waiting", "ACCEPTED" => "Accepted", "REJECTED" => "Rejected", _ => "Closed" });
                         var thread = t.Comments.Where(c => c.Public || c.SteamId == t.SteamId).ToList();

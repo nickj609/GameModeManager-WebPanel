@@ -11,7 +11,7 @@
             @if (look.On)
             {
                 <span class="skin-tags">
-                    @if (!weapon.Extra) { <span title="@T("Wear"): @look.Wear">@T(SkinsModel.Grade(look))</span> }
+                    @if (!weapon.Extra) { <span title="@T("Wear") @look.Wear">@T(SkinsModel.Grade(look))</span> }
                     @if (look.StatTrak) { <span>StatTrak™</span> }
                     @if (look.Seed != "0") { <span>@T("Pattern") @look.Seed</span> }
                     @if (look.NameTag.Length > 0) { <span>“@look.NameTag”</span> }

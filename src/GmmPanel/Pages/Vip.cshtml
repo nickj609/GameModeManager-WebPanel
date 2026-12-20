@@ -95,7 +95,7 @@
         <ol class="vip-steps @(buys ? "numbered" : null)">
             @if (buys)
             {
-                <li><span>@(Model.Viewer != null ? T("Pick a tier, pay and include your SteamID, or send it to staff. It's in your account menu.") : T("Sign in to see your SteamID: staff need it to add your VIP."))</span></li>
+                <li><span>@(Model.Viewer != null ? T("Pick a tier, pay and include your SteamID, or send it to staff. It's in your account menu.") : T("Sign in to see your SteamID. Staff need it to add your VIP."))</span></li>
                 <li><span>@(Model.HasVip ? T("Staff check the payment and change your VIP.") : T("Staff check the payment and add your VIP."))</span></li>
             }
             <li><span>@T("Your perks work on every server with VIP until it ends.")</span></li>

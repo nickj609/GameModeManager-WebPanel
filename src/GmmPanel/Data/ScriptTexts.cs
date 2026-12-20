@@ -10,7 +10,7 @@ public static class ScriptTexts
         "Too many requests. Wait a moment.", "You're signed out. Reload the page.", "The panel couldn't do that ({0}).", "Copied",
         "Are you sure?", "Cancel", "Yes", "{0}?", "Turn on sv_cheats?", "Turn it on", "Save to GameModeManager.json?", "Schedule it", "Save it",
         "It also writes the change into GameModeManager.json on each ticked server, so it lasts after a restart. The file's comments go. A copy from before the panel's first change is kept as GameModeManager.json.before-panel.bak. A deploy that uploads its own GameModeManager.json replaces it.",
-        "{0} turns on sv_cheats: every player can use cheat commands like noclip and god mode until it's turned off.",
+        "{0} turns on sv_cheats. Every player can use cheat commands like noclip and god mode until it's turned off.",
         "Setting changed", "After a restart", "Restart now", "Restart later", "Replay round",
         "End round", "Restart match", "Next round", "Apply it sooner", "Wait", "Undo", "Applies", "On", "Off", "OK",
         "Cleared.", "Nothing to copy.", "Couldn't copy.", "Couldn't clear.", "Default", "video", "yours",

@@ -834,7 +834,7 @@
         if (!question && form && form.dataset && form.dataset.cheatsCheck) {
             var chosen = form.querySelector("select option:checked");
             if (chosen && chosen.dataset.cheats) {
-                question = t("{0} turns on sv_cheats: every player can use cheat commands like noclip and god mode until it's turned off.").replace("{0}", chosen.value);
+                question = t("{0} turns on sv_cheats. Every player can use cheat commands like noclip and god mode until it's turned off.").replace("{0}", chosen.value);
                 title = t("Turn on sv_cheats?");
                 yes = t("Turn it on");
                 danger = true;

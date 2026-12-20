@@ -114,7 +114,7 @@ else
             @foreach (DataAction action in bulkActions)
             {
                 string label = T(action.Label);
-                string bulkText = action.Id switch { "unban" => T("They can join the servers again."), "unmute" => T("They can use voice chat again."), "ungag" => T("They can type in chat again."), "unsilence" => T("They can talk and type in chat again."), _ => F("{0}: the ticked players.", label) };
+                string bulkText = action.Id switch { "unban" => T("They can join the servers again."), "unmute" => T("They can use voice chat again."), "ungag" => T("They can type in chat again."), "unsilence" => T("They can talk and type in chat again."), _ => F("{0} for the ticked players.", label) };
                 <form hx-post="/moderate?handler=Bulk&amp;server=@q" hx-target="#toasts" hx-swap="beforeend" data-bulk="@action.Id">
                     <input type="hidden" name="source" value="@Model.Source?.Id">
                     <input type="hidden" name="list" value="@list?.Id">
@@ -282,7 +282,7 @@ else
                                             "ungag" => (F("Ungag {0}?", who), F("{0} can type in chat again.", who)),
                                             "unsilence" => (F("Unsilence {0}?", who), F("{0} can talk and type in chat again.", who)),
                                             "kick" => (F("Kick {0}?", who), F("{0} is removed from the server and can join again.", who)),
-                                            _ => (F("{0} {1}?", label, who), F("{0}: {1}.", label, who))
+                                            _ => (F("{0} {1}?", label, who), F("{0} for {1}.", label, who))
                                         };
                                         <button type="submit" class="small @(action.Risky ? "danger" : "")" data-confirm="@askText" data-confirm-title="@askTitle" data-confirm-yes="@label" data-confirm-danger="@(action.Risky ? "true" : "false")">@label</button>
                                     }

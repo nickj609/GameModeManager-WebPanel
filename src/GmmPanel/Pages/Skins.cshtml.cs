@@ -118,7 +118,7 @@ public class SkinsModel : PanelPage
         if (result.Ok)
         {
             if (missed.Count > 0) TempData["Partial"] = true;
-            TempData["Sent"] = missed.Count == 0 ? T("Saved. In game, type !wp if it doesn't show.") : F("Saved, but not on: {0}.", string.Join(", ", missed));
+            TempData["Sent"] = missed.Count == 0 ? T("Saved. In game, type !wp if it doesn't show.") : F("Saved, but not on {0}.", string.Join(", ", missed));
             return Redirect($"/skins?weapon={weapon}&team={Side}");
         }
         Problem = result.Message;
@@ -195,8 +195,8 @@ public class SkinsModel : PanelPage
             var (result, missed) = await _skins.SaveAllAsync(Admin, skins, replace);
             if (!result.Ok)
                 return Fail(T(result.Message));
-            return Done(missed.Count > 0 ? F("Saved, but not on: {0}.", string.Join(", ", missed))
-                : int.TryParse(result.Output, out int skipped) && skipped > 0 ? F("Saved. Skins left out, as the servers no longer have them: {0}.", skipped)
+            return Done(missed.Count > 0 ? F("Saved, but not on {0}.", string.Join(", ", missed))
+                : int.TryParse(result.Output, out int skipped) && skipped > 0 ? F("Saved without {0}, as the servers no longer have them.", skipped)
                 : T("Saved. In game, type !wp if it doesn't show."));
         }
 

@@ -261,7 +261,7 @@
                                     @if (askCheats) { <input type="hidden" name="confirm" value="true"> }
                                     <button type="submit" name="command" value="set_setting" class="switch @(on ? "on" : "")" @disabled
                                             aria-label="@F(on ? "Turn {0} off" : "Turn {0} on", setting.Label)" aria-pressed="@(on ? "true" : "false")"
-                                            data-confirm="@(askCheats ? F("{0} turns on sv_cheats: every player can use cheat commands like noclip and god mode until it's turned off.", setting.Label) : null)"
+                                            data-confirm="@(askCheats ? F("{0} turns on sv_cheats. Every player can use cheat commands like noclip and god mode until it's turned off.", setting.Label) : null)"
                                             data-confirm-title="@T("Turn on sv_cheats?")" data-confirm-yes="@T("Turn it on")" data-confirm-danger="true"></button>
                                 </form>
                             }
@@ -275,7 +275,7 @@
                                     @if (setting.Cheats) { <input type="hidden" name="confirm" value="true"> }
                                     <button type="submit" name="command" value="set_setting" class="switch half" @disabled
                                             aria-label="@F("Turn {0} on or off", setting.Label)" aria-pressed="mixed"
-                                            data-confirm="@(setting.Cheats ? unsure + " " + F("{0} turns on sv_cheats: every player can use cheat commands like noclip and god mode until it's turned off.", T("On")) : unsure)"
+                                            data-confirm="@(setting.Cheats ? unsure + " " + F("{0} turns on sv_cheats. Every player can use cheat commands like noclip and god mode until it's turned off.", T("On")) : unsure)"
                                             data-confirm-title="@setting.Label" data-confirm-choose="on" data-choices="true=@T("On")|false=@T("Off")"></button>
                                 </form>
                             }

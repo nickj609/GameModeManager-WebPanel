@@ -117,7 +117,7 @@ public class ServerModel : PanelPage
         // CommandService sends a console line only with StepUp's proof of a Steam sign-in from the last hour
         StepUp.Proof? signIn = await StepUp.Proof.OfAsync(HttpContext);
         ConsoleResult = signIn != null ? await _commands.RunAsync(Admin, View.Name, "console", new Dictionary<string, string> { ["line"] = ConsoleLine }, signIn)
-            : new CommandResult(false, Lang.T("Not sent: sign in again to use the console."));
+            : new CommandResult(false, Lang.T("Not sent. Sign in again to use the console."));
         return Partial("_ConsoleEntry", this);
     }
 

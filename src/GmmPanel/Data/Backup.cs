@@ -465,9 +465,9 @@ public sealed class Backup
         // A zip that unpacks far bigger than any real backup (a "zip bomb") would fill the disk: refused before anything is
         // written. .NET also stops an entry that inflates past the size it declares.
         if (take.Sum(t => t.Entry.Length) > MaxUnpackedBytes)
-            return T("The backup unpacks to more than 4 GB: it isn't a panel backup.");
+            return T("The backup unpacks to more than 4 GB. It isn't a panel backup.");
         if (take.FirstOrDefault(t => t.Entry.FullName == Settings).Entry is not { } panel)
-            return T("The backup has no panel.json: it isn't a panel backup.");
+            return T("The backup has no panel.json. It isn't a panel backup.");
         // The panel wouldn't start on one it can't read (PanelStore)
         if (!Readable(panel))
             return T("The backup's panel.json can't be read.");

@@ -133,7 +133,7 @@ public class TasksModel : PanelPage
                     Problem = T("Choose how often.");
                 break;
             default:
-                Problem = T("Choose when it runs: once, every day, or every few minutes.");
+                Problem = T("Choose whether it runs once, every day, or every few minutes.");
                 break;
         }
         if (Problem != null)
@@ -211,9 +211,9 @@ public class TasksModel : PanelPage
                 return "Choose a setting and its value.";
             string name = target[(target.IndexOf(':') + 1)..];
             if (chosen == "rotation")
-                (fields["rotation"], fields["rotationLabel"]) = ($"{name}|{value}", $"{picked.Label}: {choice.Label}");
+                (fields["rotation"], fields["rotationLabel"]) = ($"{name}|{value}", $"{picked.Label} set to {choice.Label}");
             else if (hasValues)
-                (fields["pick"], fields["pickLabel"]) = ($"{name}|{value}", $"{picked.Label}: {choice.Label}");
+                (fields["pick"], fields["pickLabel"]) = ($"{name}|{value}", $"{picked.Label} set to {choice.Label}");
             else
                 (fields["setting"], fields["on"]) = (name, value);
         }

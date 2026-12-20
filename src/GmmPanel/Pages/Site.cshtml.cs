@@ -221,7 +221,7 @@ public partial class SiteModel : PanelPage
         if (!mapPicture)
             SetDisplayName(name + ext, title);
         _audit.Write(Admin.Audit, mapPicture ? $"map picture {name}" : $"background {name}{ext}", null, true, "");
-        TempData["Saved"] = mapPicture ? $"Picture for {name} saved: its cards show it." : $"{name}{ext} is in the background picker. Named after a map, Auto plays it on that map.";
+        TempData["Saved"] = mapPicture ? $"Picture for {name} saved. Its cards show it." : $"{name}{ext} is in the background picker. Named after a map, Auto plays it on that map.";
         return RedirectToPage(null, null, null, mapPicture ? "maps" : "backgrounds");
     }
 
@@ -290,7 +290,7 @@ public partial class SiteModel : PanelPage
             return Fail("The address starts with https://, like https://discord.gg/yourcode.");
         PanelData data = _store.LoadForEdit();
         if (data.Links.Count >= 8)
-            return Fail("Up to 8 links: remove one first.");
+            return Fail("Up to 8 links. Remove one first.");
         data.Links.Add(new LinkEntry { Label = label, Url = uri.ToString(), Icon = LinkEntry.Icons.Contains(icon ?? "") ? icon! : "link" });
         return Saved(data, $"{label} is in the footer.", $"link add {label}", "links");
     }
@@ -364,7 +364,7 @@ public partial class SiteModel : PanelPage
         else
             data.Pages[page.Id] = own;
         string hidden = page.Feature != null && !Features.On(data, page.Feature) ? " It shows once it's on in Features." : !SitePages.On(data, page) ? " It's empty, so it's hidden." : "";
-        return Saved(data, $"{(label.Length > 0 ? label : page.Label)} is saved: {SitePages.Href(data, page.Id)}.{hidden}", $"page {page.Id} {label} {SitePages.Href(data, page.Id)}", "pages");
+        return Saved(data, $"{(label.Length > 0 ? label : page.Label)} is saved at {SitePages.Href(data, page.Id)}.{hidden}", $"page {page.Id} {label} {SitePages.Href(data, page.Id)}", "pages");
     }
 
     public const int MaxRules = 8000;
@@ -413,7 +413,7 @@ public partial class SiteModel : PanelPage
         PanelData data = _store.LoadForEdit();
         bool adding = index < 0;
         if (adding && data.MenuLinks.Count >= MenuLink.Max)
-            return Fail($"Up to {MenuLink.Max} menu links: remove one first.");
+            return Fail($"Up to {MenuLink.Max} menu links. Remove one first.");
         if (!adding && index >= data.MenuLinks.Count)
             return Fail("That link isn't there any more.");
         MenuLink link = adding ? new MenuLink() : data.MenuLinks[index];

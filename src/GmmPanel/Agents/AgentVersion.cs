@@ -24,7 +24,7 @@ public static class AgentVersion
         if (have == null)
             return $"Its GameModeManager version ({hello.GmmVersion}) can't be read.";
         if (have < Expected)
-            return $"GameModeManager {have} is older than the panel expects ({Expected}): some pages won't work there. Update it on that server.";
+            return $"GameModeManager {have} is older than the panel expects ({Expected}). Some pages won't work there. Update it on that server.";
         if (view.Status is { } s && (s.Roster == null || s.Data == null || s.Server == null))
             return "Its GameModeManager doesn't send everything the panel shows (who's on, plugin data). Update it on that server.";
         return null;

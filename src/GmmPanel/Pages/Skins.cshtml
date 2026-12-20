@@ -54,7 +54,7 @@ else if (picked == null)
                 <a class="loadout @(id == open?.Id ? "on" : null)" href="/skins?team=@Model.Side&amp;group=@SkinsModel.Loadout@(id != null ? $"&set={id}" : null)" aria-current="@(id == open?.Id ? "page" : null)">
                     <span>@foreach (string face in SkinsModel.Faces(skins)) { <img src="@face" alt=""> }</span>
                     <b>@name</b>
-                    <small>@(used ? T("In use") : F("Items: {0}", skins.Count))</small>
+                    <small>@(used ? T("In use") : N(skins.Count, "{0} item", "{0} items"))</small>
                 </a>
             }
         </nav>
@@ -153,7 +153,7 @@ else
             <div class="skin-view">
                 <div class="skin-stage">
                     <img id="skin-image" src="@(worn?.Image is { Length: > 0 } shown ? shown : picked.Image)" alt="">
-                    <div class="skin-3d" id="skin-3d" role="img" aria-label="@T("3D view: drag to turn")" hidden></div>
+                    <div class="skin-3d" id="skin-3d" role="img" aria-label="@T("Drag to turn the 3D view")" hidden></div>
                     @if (mesh != null)
                     {
                         <div class="choices skin-mode" id="skin-mode" role="group" aria-label="@T("View")" hidden>

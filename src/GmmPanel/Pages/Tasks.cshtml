@@ -26,7 +26,7 @@
         <div class="task-servers">
             <div class="task-label">@T("Servers")</div>
             <details id="task-servers" class="multi-pick" data-multi-pick>
-                <summary><span class="sr">@T("Servers:") </span><span data-picked data-none="@T("Choose servers")" data-all="@T("All servers")">@T("Choose servers")</span></summary>
+                <summary><span class="sr">@T("Servers") </span><span data-picked data-none="@T("Choose servers")" data-all="@T("All servers")">@T("Choose servers")</span></summary>
                 <div class="multi-menu scroll">
                     @if (Model.Servers.Count > 1) { <label class="check all"><input type="checkbox" data-check-all="servers"> @T("All servers")</label> }
                     @foreach (var server in Model.Servers.OrderBy(server => Label(server.Name), StringComparer.OrdinalIgnoreCase))

@@ -93,7 +93,7 @@
                         </select>
                     }
                 </div>
-                @if (Model.Report && Model.Acts.Count > 0) { <input type="text" name="reason" maxlength="120" placeholder="@T("Empty: the report's text")" aria-label="@T("Reason")" data-field="reason"> }
+                @if (Model.Report && Model.Acts.Count > 0) { <input type="text" name="reason" maxlength="120" placeholder="@T("Empty for the report's text")" aria-label="@T("Reason")" data-field="reason"> }
                 <textarea name="comment" rows="2" maxlength="@Tickets.MaxComment" placeholder="@T("Comment")" aria-label="@T("Comment")" data-field="comment"></textarea>
                 <label class="check" data-field="comment"><input type="checkbox" name="show" value="true"> @F("Show the comment to {0}", writer)</label>
                 @if (Model.Report && Model.Others.Count(o => o.Status == "OPEN") is > 0 and int more)

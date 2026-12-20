@@ -108,7 +108,7 @@ public class TicketModel : PanelPage
                 return Toast(false, T("Choose what to do."));
             reason = (reason ?? "").Trim();
             if (reason.Length == 0)
-                reason = $"Reported: {Ticket.Text}";
+                reason = Ticket.Text;
             if (reason.Length > 120)
                 reason = reason[..117] + "...";
             var args = new Dictionary<string, string> { ["source"] = "simpleadmin", ["list"] = act.List, ["action"] = act.Id, ["steamid"] = Ticket.TargetSteamId, ["reason"] = reason };
@@ -118,7 +118,7 @@ public class TicketModel : PanelPage
             if (!result.Ok)
                 return Partial("_Toast", result);
             status = "CLOSED";
-            done = F("{0}: {1}. The report is closed.", T(act.Label), who);
+            done = F("{0} for {1}. The report is closed.", T(act.Label), who);
             outcome = act.Label;
             outcomeMinutes = act.Minutes ? int.Parse(args["minutes"]) : null;
             _audit.Write(Admin.Audit, $"report {Ticket.Id} {act.Id} ({Ticket.TargetName} {Ticket.TargetSteamId})", Server, true, "");
@@ -139,7 +139,7 @@ public class TicketModel : PanelPage
             if (!unban.Ok)
                 return Partial("_Toast", unban);
             status = "ACCEPTED";
-            done = F("Appeal accepted: {0} is unbanned.", who);
+            done = F("Appeal accepted. {0} is unbanned.", who);
             _audit.Write(Admin.Audit, $"appeal {Ticket.Id} accepted ({Ticket.TargetName} {Ticket.TargetSteamId})", Server, true, "");
         }
         else if (pick == "reject")
@@ -194,7 +194,7 @@ public class TicketModel : PanelPage
         if (quiet)
             return new EmptyResult();
         Response.Headers["HX-Refresh"] = "true";
-        return Toast(true, claim ? "You're looking at it: other staff see that." : "Let go.");
+        return Toast(true, claim ? "You're looking at it. Other staff see that." : "Let go.");
     }
 
     private PartialViewResult Toast(bool ok, string message) => Partial("_Toast", new CommandResult(ok, message));

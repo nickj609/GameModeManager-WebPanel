@@ -301,6 +301,9 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 .prose ul { margin: 6px 0; padding-left: 20px; }
 .prose li { margin: 4px 0; }
 .prose b { color: var(--title); }
+.prose ul.named { list-style: none; padding-left: 0; }   /* Privacy: each item's name on its own line, its text under it */
+.prose ul.named li { margin: 12px 0; }
+.prose ul.named b { display: block; }
 .prose code { font-size: 13px; padding: 1px 5px; border-radius: 4px; background: var(--code); }
 
 /* The logo: the site name, a domain's ending in the accent colour, or the owner's picture */

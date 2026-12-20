@@ -147,7 +147,7 @@ public sealed class RestoreTests : IDisposable
     public async Task RefusesAZipWithoutPanelJson()
     {
         var (problem, _) = await _backup.StageAsync(Zip(("tickets.json", "[]")));
-        Assert.Equal("The backup has no panel.json: it isn't a panel backup.", problem);
+        Assert.Equal("The backup has no panel.json. It isn't a panel backup.", problem);
         Assert.False(_backup.Pending);
     }
 

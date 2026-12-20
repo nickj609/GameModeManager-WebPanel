@@ -9,7 +9,7 @@
     bool live = view.Online;
     bool owner = Model.Access.Has(PanelPermissions.Need("plugins"));   // Load, unload and reload: @css/root by default, as css_plugins wants
     string post = $"/servers/{Uri.EscapeDataString(view.Name)}?handler=Command";
-    const string Outdated = "This server's GameModeManager is older than the panel: update it to see this.";
+    string Outdated = T("This server's GameModeManager is older than the panel. Update it for this.");
 }
 @* The Admin page: the server itself, as CS2-SimpleAdmin's Server section and plugin manager offer it *@
 
@@ -66,7 +66,7 @@
                     {
                         <small>
                             @if (!skins.Ready) { <span class="plugin-bad">@T(skins.Reason ?? "Not ready")</span> }
-                            else if (skins.Differs.Count > 0) { <span class="plugin-bad">@F("Different database from: {0}", string.Join(", ", skins.Differs))</span> }
+                            else if (skins.Differs.Count > 0) { <span class="plugin-bad">@F("Different database from {0}", string.Join(", ", skins.Differs))</span> }
                         </small>
                     }
                     @* cs2-store: whether this server's store can be used from the panel *@
@@ -79,7 +79,7 @@
                     {
                         <small>
                             @if (!ranks.Ready) { <span class="plugin-bad">@T(ranks.Reason ?? "Not ready")</span> }
-                            else if (ranks.Apart) { <text>@T("Not on the board: this server has its own")</text> }
+                            else if (ranks.Apart) { <text>@T("Not on the board. This server has its own")</text> }
                         </small>
                     }
                 </span>

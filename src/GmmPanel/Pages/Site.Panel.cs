@@ -83,7 +83,7 @@ public partial class SiteModel
         }
         catch (IOException error)
         {
-            return Done(F("The backup couldn't be saved: {0}", error.Message), failed: true);
+            return Done(F("The backup couldn't be saved. {0}", error.Message), failed: true);
         }
         if (problem != null)
             return Done(problem, failed: true);
@@ -126,7 +126,7 @@ public partial class SiteModel
         _audit.Write(Admin.Audit, "retention", null, true, $"audit {keep.AuditDays}, chat {keep.ChatDays}, counts {keep.CountDays}, players {keep.PlayerDays}, tickets {keep.TicketDays}, logs {keep.LogDays} (days, 0 = all)");
         if (clean == "1")
             _cleanup.Run();
-        return Done(clean == "1" ? "Saved, and cleaned up: older records are gone." : "Saved. The cleanup applies it within 6 hours (chat, counts and players within minutes).");
+        return Done(clean == "1" ? "Saved and cleaned up. Older records are gone." : "Saved. The cleanup applies it within 6 hours (chat, counts and players within minutes).");
     }
 
     // Discord: the webhook is kept only if a new one is typed; empty keeps the old, "off" removes it

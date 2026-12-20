@@ -6,7 +6,7 @@
     StatusSnapshot s = view.Status!;
     string post = $"/servers/{Uri.EscapeDataString(view.Name)}?handler=Command";
     string disabled = view.Online && s.Server != null && Model.Access.Has(PanelPermissions.Need("server")) ? "" : "disabled";
-    const string Outdated = "This server's GameModeManager is older than the panel: update it to see this.";
+    string Outdated = T("This server's GameModeManager is older than the panel. Update it for this.");
 }
 @if (s.Server == null)
 {
@@ -37,7 +37,7 @@ else
         <span class="label">@T("Connect address") <small>@T(view.ConnectAddress == null ? "Set Panel.PublicAddress in GameModeManager.json" : s.Server.Address == null ? "Guessed. Set Panel.PublicAddress if it's wrong" : "What players type after connect")</small></span>
         @if (view.ConnectAddress != null)
         {
-            <button type="button" class="addr-copy" data-copy-text="@view.ConnectAddress" title="@F("Copy {0}: paste it after connect in the game's console", view.ConnectAddress)"><code class="addr">@view.ConnectAddress</code><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
+            <button type="button" class="addr-copy" data-copy-text="@view.ConnectAddress" title="@F("Copy {0}. Paste it after connect in the game's console", view.ConnectAddress)"><code class="addr">@view.ConnectAddress</code><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
         }
     </div>
 }

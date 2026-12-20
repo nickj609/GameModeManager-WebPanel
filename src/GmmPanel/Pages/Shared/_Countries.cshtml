@@ -19,7 +19,7 @@
                 <use href="/img/world.svg#world" class="land"/>
                 @foreach (var (country, players) in countries)
                 {
-                    <use href="/img/world.svg#@country" class="hot s@(Shade(players))"><title>@country: @Share(players)%</title></use>
+                    <use href="/img/world.svg#@country" class="hot s@(Shade(players))"><title>@country @Share(players)%</title></use>
                 }
             </svg>
             <ol class="country-list">

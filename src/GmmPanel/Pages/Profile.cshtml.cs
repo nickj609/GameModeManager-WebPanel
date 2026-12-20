@@ -79,8 +79,8 @@ public class ProfileModel : PanelPage
         .Select(s => (s.Server, s.Access, Detail: s.Access.PanelAdmin ? T("Full access · panel admin")
             : string.Join(" · ", new[]
             {
-                s.Access.Flags.Count > 0 ? F("Flags: {0}", string.Join(" ", s.Access.Flags.OrderBy(f => f))) : T("No admin flags"),
-                s.Access.Groups.Count > 0 ? F("Group: {0}", string.Join(" ", s.Access.Groups)) : null
+                s.Access.Flags.Count > 0 ? F("Flags {0}", string.Join(" ", s.Access.Flags.OrderBy(f => f))) : T("No admin flags"),
+                s.Access.Groups.Count > 0 ? F("Group {0}", string.Join(" ", s.Access.Groups)) : null
             }.Where(part => part != null))))
         .GroupBy(s => (s.Access.RoleName, s.Access.RoleClass, s.Detail))
         .Select(g => (g.Select(x => x.Server).ToList(), g.First().Access, g.Key.Detail))
@@ -205,7 +205,7 @@ public class ProfileModel : PanelPage
         if (discord.Length > 0 && !UserPrefs.IsDiscordName(discord))
         {
             await LoadAsync();
-            Fail("A Discord username is 2 to 32 characters: letters, digits, _ and dots.");
+            Fail("A Discord username is 2 to 32 letters, digits, dots or _.");
             return Page();
         }
         _prefs.SetDiscord(Admin.SteamId, discord);

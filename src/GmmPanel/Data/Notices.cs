@@ -215,7 +215,7 @@ public sealed class Notices
                 var done = missions.Select(m => (Mission: m, Key: $"{m.Difficulty}|{m.Target}|{m.Reward}|{m.Icon}|{m.Ends?.ToUnixTimeSeconds()}")).ToList();
                 if (p.Missions != null)
                     foreach (var (mission, _) in done.Where(d => !p.Missions.Contains(d.Key)))
-                        Push(p, "mission", "Mission done: {0}", mission.Text, "/profile#missions");
+                        Push(p, "mission", "Mission done. {0}", mission.Text, "/profile#missions");
                 p.Missions = done.Select(d => d.Key).ToHashSet();
             }
             foreach (var (key, name) in expiring)
@@ -321,8 +321,17 @@ public sealed class Notices
             p.Items = p.Items.OrderByDescending(n => n.At).Take(Keep).ToList();
     }
 
-    // In the reader's language
-    public static string Show(Notice n) => n.Value.Length > 0 ? F(n.Text, n.Kind == "role" ? T(n.Value) : n.Value) : T(n.Text);
+    // In the reader's language. Notices saved before a text was reworded keep its old words, so those read as the new ones
+    public static string Show(Notice n)
+    {
+        string text = Reworded.GetValueOrDefault(n.Text, n.Text);
+        return n.Value.Length > 0 ? F(text, n.Kind == "role" ? T(n.Value) : n.Value) : T(text);
+    }
+
+    private static readonly Dictionary<string, string> Reworded = new(StringComparer.Ordinal)
+    {
+        ["Mission done: {0}"] = "Mission done. {0}"
+    };
 
     private void Save(string steamId, Person p, bool state = true) => _store.Db.Write((c, t) => Rows(c, t, steamId, p, state));
 

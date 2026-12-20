@@ -25,7 +25,7 @@
             <section>
                 <div class="group-title">@T("Last 24 hours") <small>@F("peak {0}", peakDay)</small></div>
                 @if (day.Count > 1) { @Graph.Players(day, now.AddHours(-24), now, 600, 100, "graph", F("Players over the last 24 hours, peak {0}", peakDay)) }
-                else { <div class="empty graph-empty">@T("Not enough history yet: the panel samples every 5 minutes.")</div> }
+                else { <div class="empty graph-empty">@T("Not enough history yet. The panel samples every 5 minutes.")</div> }
             </section>
             <section>
                 <div class="group-title">@T("Last 7 days") <small>@F("peak {0}", peakWeek)</small></div>
@@ -85,7 +85,7 @@
                 <span class="button primary disabled" title="@T(view.Online ? "The server didn't report its public address" : "The server is offline")"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</span>
             }
             @* The address to paste into the console, for when Connect can't open the game (a phone, no Steam): copied, not shown *@
-            @if (address != null) { <button type="button" class="button sv-icon" data-copy-text="@address" title="@F("Copy {0}: paste it after connect in the game's console", address)" aria-label="@F("Copy {0}: paste it after connect in the game's console", address)"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }
+            @if (address != null) { <button type="button" class="button sv-icon" data-copy-text="@address" title="@F("Copy {0}. Paste it after connect in the game's console", address)" aria-label="@F("Copy {0}. Paste it after connect in the game's console", address)"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }
             @if (Model.CanManage)
             {
                 <a class="button sv-icon" href="/servers/@Uri.EscapeDataString(view.Name)" title="@T("Manage")" aria-label="@T("Manage")"><svg class="ic" aria-hidden="true"><use href="#i-crosshair"/></svg></a>

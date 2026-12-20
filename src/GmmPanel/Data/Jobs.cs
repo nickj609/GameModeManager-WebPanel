@@ -367,7 +367,7 @@ public sealed class TaskRunner
             ServerView? view = _registry.Find(server);
             if (onlyWithPlayers && (view?.Online != true || (view.Status?.Players ?? 0) == 0))
             {
-                results.Add(new(server, true, true, "Skipped: nobody on."));
+                results.Add(new(server, true, true, "Skipped. Nobody on."));
                 continue;
             }
             CommandResult result = await _commands.RunAsync(user, server, kind.Command, new Dictionary<string, string>(args), signIn);
@@ -400,7 +400,7 @@ public sealed class TaskRunner
         var failed = results.Where(r => !r.Ok).ToList();
         string text = $"{ok} of {results.Count} done";
         if (skipped > 0) text += $", {skipped} skipped (nobody on)";
-        if (failed.Count > 0) text += ". " + string.Join(" ", failed.Select(f => $"{f.Server}: {f.Message}"));
+        if (failed.Count > 0) text += ". " + string.Join(" ", failed.Select(f => $"{f.Server} failed. {f.Message}"));
         return text.Length > 400 ? text[..397] + "..." : text;
     }
 }
@@ -450,7 +450,7 @@ public sealed class JobClock : BackgroundService
                 catch (Exception error)
                 {
                     _logger.LogWarning(error, "Scheduled task {Id} failed", job.Id);
-                    _jobs.Ran(job.Id, now, "It failed: see the panel's log.", missed: false);
+                    _jobs.Ran(job.Id, now, "It failed. See the panel's log.", missed: false);
                 }
             }
         }

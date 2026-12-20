@@ -57,9 +57,9 @@ public static class Cli
         string steamId = args[2];
         string role = args[3].ToLowerInvariant();
         if (steamId.Length != 17 || !steamId.All(char.IsAsciiDigit))
-            return Fail("The SteamID must be a SteamID64: 17 digits, like 76561198000000000.");
+            return Fail("The SteamID must be a SteamID64, 17 digits like 76561198000000000.");
         if (!Roles.IsValid(role))
-            return Fail("The role is admin: a panel admin. Everyone else's rights come from the servers' own admin flags.");
+            return Fail("The role must be admin, for a panel admin. Everyone else's rights come from the servers' own admin flags.");
 
         var servers = new List<string>();
         var nameParts = new List<string>();

@@ -141,7 +141,7 @@ public static class CommandCatalog
             if (plugin == null)
                 return T("That plugin isn't on this server.");
             if (plugin.Protected)
-                return T("GameModeManager can't unload or reload itself from the panel: the link would drop. Restart the server instead.");
+                return T("GameModeManager can't unload or reload itself from the panel. The link would drop. Restart the server instead.");
             return a.GetValueOrDefault("action") switch
             {
                 "load" => plugin.State == "loaded" ? T("It's already loaded.") : null,
@@ -202,7 +202,7 @@ public static class CommandCatalog
     public static bool CanMessage(ServerView? server) => server is { Online: true } && server.Status?.Data?.FirstOrDefault(d => d.Id == "server" && d.Available)?
         .Lists.FirstOrDefault(l => l.Id == "players")?.Actions.Any(a => a.Id == "message") == true;
 
-    private static string Outdated => T("This server's GameModeManager is older than the panel: update it for this.");
+    private static string Outdated => T("This server's GameModeManager is older than the panel. Update it for this.");
 
 
     private static (DataSource, DataList)? FindList(StatusSnapshot s, Dictionary<string, string> a)
@@ -361,7 +361,7 @@ public sealed class CommandService
             if (!view.Online || !(await TryRunAsync(user, view.Name, "moderate", args, counted: false)).Ok)
                 missed.Add(ServerNames.Label(view.Name));
         return missed.Count == 0 ? new CommandResult(true, T("Sent to every server with VIPCore. Check the list in a moment."))
-            : new CommandResult(true, F("Sent, but not to: {0} (offline, or without that VIP group). Servers that share VIPs get it anyway.", string.Join(", ", missed)));
+            : new CommandResult(true, F("Sent, but not to {0} (offline, or without that VIP group). Servers that share VIPs get it anyway.", string.Join(", ", missed)));
     }
 
     // Not counted: the same command again on another server, already counted once
@@ -408,7 +408,7 @@ public sealed class CommandService
         if (CommandCatalog.IsChatLine(args.GetValueOrDefault("line") ?? ""))
             return null;
         if (signIn == null || signIn.SteamId != user.SteamId)
-            return Lang.T("Not sent: sign in again to use the console.");
+            return Lang.T("Not sent. Sign in again to use the console.");
         return signIn.Scheduled && !user.IsServerAdmin(server) ? Lang.T("Only panel admins can schedule console commands.") : null;
     }
 

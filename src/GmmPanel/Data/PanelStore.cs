@@ -176,8 +176,8 @@ public sealed class SiteLook
             "accent" when l < MinAccent => "That accent is too dark to see on the dark panel. Pick a brighter colour.",
             "warn" when l < MinWarn => "That notifications colour is too dark to read on the dark panel. Pick a brighter colour.",
             "warn" when l > MaxWarnLight => "That notifications colour is too pale to see on the light panel. Pick a deeper colour.",
-            "barslight" when l < MinBarLight => "The light header colour must be light: its text is dark and wouldn't show. Pick a paler colour.",
-            "bars" or "surface" or "solid" or "panel" or "page" or "notify" when l > MaxSurface => "Header, page and background colours are for the dark look and must be dark: its text is light and wouldn't show on that.",
+            "barslight" when l < MinBarLight => "The light header colour must be light, as its text is dark and wouldn't show. Pick a paler colour.",
+            "bars" or "surface" or "solid" or "panel" or "page" or "notify" when l > MaxSurface => "Header, page and background colours are for the dark look and must be dark, as its text is light and wouldn't show on that.",
             _ => null
         };
     }
