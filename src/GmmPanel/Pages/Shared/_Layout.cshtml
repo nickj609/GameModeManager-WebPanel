@@ -1,126 +1,20 @@
 @using System.Text.Json
-@using GmmPanel.Agents
-@using GmmPanel.Auth
-@using GmmPanel.Data
-@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
-@inject PanelStore Store
-@inject Backgrounds BackgroundFiles
-@inject AgentRegistry Registry
-@inject AccessService AccessRights
-@inject PublicData PublicLists
-@inject SteamProfile Steam
-@inject UserPrefs Prefs
-@inject GmmPanel.Agents.Ranks RankData
-@inject Vips VipData
+@inject LayoutModel Frame
 @inject SiteTheme Theme
-@inject Tickets TicketList
 @{
+    // What the bar, the menus, the sidebar and the footer show (LayoutModel): gathered once, their servers asked at once
+    await Frame.LoadAsync(ViewContext);
     // Who's looking: null for a visitor; a panel admin or a player (whose rights come from each server's admin flags)
-    PanelUser? me = User.Identity?.IsAuthenticated == true ? PanelUser.From(User, Store) : null;
-    string token = Antiforgery.GetAndStoreTokens(Context).RequestToken ?? "";
-    string path = Context.Request.Path.Value ?? "/";
-    string title = ViewData["Title"] as string ?? "Servers";
-    bool narrow = ViewData["Narrow"] as bool? == true;
-    // The background, for pages that ask for one: "map" (the server's map), "pick" (the viewer's own, else the site's), "site" (the site's, whatever the viewer picked: a profile without its own) or "player" (the one a player picked for their profile). Others are plain
-    string? scenery = ViewData["Scenery"] as string ?? (narrow ? "pick" : null);   // A small card (sign in, setup, report) has the site's
-    // Changes with every build, so browsers fetch the new stylesheet and script after an update
-    string Build = typeof(Program).Assembly.ManifestModule.ModuleVersionId.ToString("N")[..8];
-    // CS2's menu scenes for everyone; the owner's other files for signed-in people, or everyone with Site settings' option
-    var backgrounds = scenery switch
-    {
-        null => new List<Background>(),
-        "player" => ViewData["PlayerBackground"] is Background theirs ? new() { theirs } : new(),
-        _ => Backgrounds.Drawn(n => T(n)).Concat(BackgroundFiles.Own()).ToList()
-    };
-    string backgroundJson = JsonSerializer.Serialize(backgrounds, new JsonSerializerOptions(JsonSerializerDefaults.Web));
-    var mine = me == null ? new List<ServerEntry>() : Store.Current.Servers.Where(server => me.CanUse(server.Name)).ToList();
-    // The server their staff pages show and what the viewer may do there, as the page found it
-    string? selected = me == null ? null : GmmPanel.Pages.Selection.Get(Context, me, Store);
-    // A staff page draws the sidebar, so it asks; other pages read what's already known
-    bool staffPage = ViewData["Staff"] as bool? == true && me != null;
-    Access access = staffPage ? await AccessRights.ForAsync(me, selected) : AccessRights.Cached(me, selected);
-    // Not staff on the server they last opened, but on another of these: that one, so a moderator of one server keeps their pages
-    if (me != null && !access.IsStaff)
-    {
-        foreach (string other in mine.Select(server => server.Name).Where(name => name != selected))
-        {
-            Access there = staffPage ? await AccessRights.ForAsync(me, other) : AccessRights.Cached(me, other);
-            if (!there.IsStaff) continue;
-            (selected, access) = (other, there);
-            GmmPanel.Pages.Selection.Set(Context, other);
-            break;
-        }
-    }
-    bool staff = access.IsStaff;
-    bool onAdmin = path.EndsWith("/admin", StringComparison.OrdinalIgnoreCase);
-    bool onServer = path.StartsWith("/servers/", StringComparison.OrdinalIgnoreCase);
-    bool onModerate = path.StartsWith("/moderate", StringComparison.OrdinalIgnoreCase);
-    bool bans = PublicLists.Offers("simpleadmin", "bans");
-    // Stats: the panel's own play-time boards, or K4-System's ranks; Bans: CS2-SimpleAdmin's bans and mutes
-    bool stats = (Store.Current.Servers.Count > 0 && Features.On(Store.Current, "playtime")) || RankData.Ready;
-    // Switching keeps the page: Manage, Admin or Moderate of the other server; a ticket opens Moderate, for that server's lists
-    string SwitchTo(string server) => onModerate || path.StartsWith("/tickets/", StringComparison.OrdinalIgnoreCase)
-        ? $"/moderate?server={Uri.EscapeDataString(server)}"
-        : onServer ? $"/servers/{Uri.EscapeDataString(server)}{(onAdmin ? "/admin" : "")}" : $"{path}?server={Uri.EscapeDataString(server)}";
-
-    // The pages: in the bar (main), and grouped in the menu
-    var main = new List<(string Href, string Label, string Icon, bool On)>();
-    var community = new List<(string Href, string Label, string Icon, bool On)>();
-    // The panel's pages, linked where the owner wants them (Site settings, Pages); Skins and Store are for people signed in, as
-    // they're their own; Report is for players: staff handle reports on Moderate
-    bool There(SitePages.Entry page) => page.Id switch { "stats" => stats, "bans" => bans, "report" => !staff && SitePages.On(Store.Current, page), "skins" or "store" => me != null && SitePages.On(Store.Current, page), _ => SitePages.On(Store.Current, page) };
-    (string Href, string Label, string Icon, bool On) PageLink(SitePages.Entry page) => (SitePages.Href(Store.Current, page.Id),
-        SitePages.Label(Store.Current, page.Id), page.Icon, SitePages.Here(page, path));
-    var pages = SitePages.All.Where(There).ToList();
-    var inHeader = pages.Where(p => SitePages.InHeader(Store.Current, p)).ToList();
-    main.AddRange(inHeader.Where(p => p.Id == "servers").Select(PageLink));
-    if (staff && selected != null)
-    {
-        // One link for every staff page: their sections are in the sidebar there
-        main.Add((GmmPanel.Pages.StaffMenu.Home(access, selected), "Admin", "shield", staffPage));
-    }
-    main.AddRange(inHeader.Where(p => p.Id != "servers").Select(PageLink));
-    var newTabs = pages.Where(p => Store.Current.Pages.GetValueOrDefault(p.Id)?.NewTab == true).Select(p => SitePages.Href(Store.Current, p.Id)).ToHashSet();
-    string? Target(string href) => newTabs.Contains(href) ? "_blank" : null;
-    var footPages = pages.Where(p => SitePages.InFooter(Store.Current, p)).Select(PageLink).ToList();
-    var account = new List<(string Href, string Label, string Icon, bool On)>();
-    if (me != null) account.Add(("/profile", "My profile", "teamplayer", path.StartsWith("/profile")));
-    // Players report from here; staff act on Moderate instead, so they don't get it
-    if (me != null && !staff && !inHeader.Any(p => p.Id == "report") && Features.On(Store.Current, "reports")) account.Add((SitePages.Href(Store.Current, "report"), SitePages.Label(Store.Current, "report"), "flag", path.StartsWith("/report")));
-    if (me?.IsPanelAdmin == true)
-    {
-        account.Add(("/site", "Site settings", "settings", path.StartsWith("/site") || path.StartsWith("/setup")));
-    }
-    // The phone menu has those two elsewhere: Site settings with the Admin pages, My profile on the card at the top
-    var siteLink = account.FirstOrDefault(link => link.Href == "/site");
-    // Site settings' categories are in the menu on every page, and on Site settings the page's title lists the open one's
-    // sections, as on the staff pages: each opens its first section
-    var siteCats = siteLink.Href != null
-        ? GmmPanel.Pages.SiteModel.Sections.GroupBy(section => section.Group).ToList()
-        : null;
-    var drawerAccount = account.Where(link => link.Href is not ("/site" or "/profile")).ToList();
-    // The servers they're staff on and the picked one's sections: the sidebar on Admin pages, and the phone menu's Admin list on every page
-    StaffSide? side = null;
-    if (staffPage || (staff && me != null))
-    {
-        var theirs = new List<ServerEntry>();
-        foreach (var server in mine)
-            if (server.Name == selected || (await AccessRights.ForAsync(me, server.Name)).IsStaff) theirs.Add(server);
-        side = new StaffSide(new ServerChoices(theirs, selected, SwitchTo), GmmPanel.Pages.StaffMenu.Groups(me!, access, selected == null ? null : Registry.Find(selected), TicketList, VipData.Through(me!, selected)?.Data, theirs.Count > 1), ViewData["StaffItem"] as string);
-    }
-    // Their Steam picture (a link to Steam's own image server), their Discord name, and the community's links
-    string? avatar = me == null ? null : await Steam.AvatarAsync(me.SteamId);
-    var links = Store.Current.Links;
-    // A link to one of the panel's own pages goes when that page is switched off (Site settings, Features)
-    var menuLinks = Store.Current.MenuLinks.Where(l => SitePages.Offered(Store.Current, l.Url) && !SitePages.Doubled(Store.Current, l.Url)).ToList();
-    string query = Context.Request.QueryString.Value ?? "";
-    string? OnLink(MenuLink l) => SitePages.Opens(Store.Current, l.Url, path, query) ? "on" : null;
-    string menuName = Store.Current.MenuName.Length > 0 ? Store.Current.MenuName : T("Community");
+    PanelUser? me = Frame.Me;
+    // What the viewer may do on the server their staff pages show
+    Access access = Frame.Access;
+    string path = Frame.Path;
+    StaffSide? side = Frame.Side;
 }
 <!doctype html>
-@{ string siteTheme = SiteLook.ThemeOf(Store.Current.Site.Theme); }
+@{ string siteTheme = Frame.ThemeName; }
 @* appearance.js settles data-theme before the first paint: the viewer's pick (_LookPicks), else the site's (auto = the device) *@
-<html lang="@Lang.Current" translate="no" data-site-theme="@siteTheme" data-theme="@(siteTheme == "light" ? "light" : "dark")" data-scenery="@scenery" class="@(side != null && staffPage ? "staff" : null)">
+<html lang="@Lang.Current" translate="no" data-site-theme="@siteTheme" data-theme="@(siteTheme == "light" ? "light" : "dark")" data-scenery="@Frame.Scenery" class="@(side != null && Frame.StaffPage ? "staff" : null)">
 <head>
     <meta charset="utf-8">
     @* The panel has its own languages; short labels and map names made browsers guess French and offer to translate *@
@@ -129,39 +23,31 @@
     @* The theme is ours: a browser in dark mode must not recolour the light one. appearance.js keeps it in step *@
     <meta name="color-scheme" content="only @(siteTheme == "light" ? "light" : "dark")">
     @* Link previews (Discord, Steam chat, socials): the page's title and a line about it, a picture, and the accent as the
-       embed's colour. A page can set ViewData Description and Image (an https address); otherwise the line is who's playing *@
-    @{
-        string origin = $"{Context.Request.Scheme}://{Context.Request.Host}";
-        var live = Registry.All().Where(v => v.Online && v.Status != null).ToList();
-        string description = (SitePages.All.FirstOrDefault(p => SitePages.Here(p, path)) is { } shown && SitePages.About(shown.Id) is { Length: > 0 } about ? about : null) ?? ViewData["Description"] as string
-            ?? (live.Count > 0 ? F("{0} playing now on {1} servers.", live.Sum(v => v.Status!.Players), live.Count) : T("Our game servers, bans, stats and more."));
-        string? image = ViewData["Image"] as string ?? (Theme.LogoUrl is { } logo && !Theme.LogoIsSvg ? origin + logo : null);
-        string accent = SiteLook.IsColour(Store.Current.Site.Accent) ? Store.Current.Site.Accent : "#d4801a";
-    }
+       embed's colour (LayoutModel) *@
     <meta property="og:site_name" content="@Theme.Name">
-    <meta property="og:title" content="@T(title)">
-    <meta property="og:description" content="@description">
+    <meta property="og:title" content="@T(Frame.Title)">
+    <meta property="og:description" content="@Frame.Description">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="@(origin + Context.Request.Path)">
-    @if (image != null) { <meta property="og:image" content="@image"> <meta name="twitter:card" content="summary"> }
-    <meta name="description" content="@description">
-    <meta name="theme-color" content="@accent">   @* Discord colours the link card with it; phones tint the address bar *@
-    <meta name="request-token" content="@token">
+    <meta property="og:url" content="@(Frame.Origin + Context.Request.Path)">
+    @if (Frame.Image != null) { <meta property="og:image" content="@Frame.Image"> <meta name="twitter:card" content="summary"> }
+    <meta name="description" content="@Frame.Description">
+    <meta name="theme-color" content="@Frame.Accent">   @* Discord colours the link card with it; phones tint the address bar *@
+    <meta name="request-token" content="@Frame.Token">
     @if (Lang.Current != "en") { <meta name="i18n" content="@JsonSerializer.Serialize(Lang.Script())"> }
     <meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"selfRequestsOnly":true,"historyCacheSize":0}'>
     <meta name="robots" content="noindex, nofollow">
-    <title>@T(title) · @Theme.Name</title>
+    <title>@T(Frame.Title) · @Theme.Name</title>
     @if (Theme.FaviconUrl is { } favicon) { <link rel="icon" href="@favicon" type="@GmmPanel.Data.SiteTheme.ContentType(Theme.Look.Favicon)"> }
-    else { <link rel="icon" href="/img/favicon.svg?v=@Build" type="image/svg+xml"> }
+    else { <link rel="icon" href="/img/favicon.svg?v=@StaticAssets.Version" type="image/svg+xml"> }
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="preload" href="/fonts/barlow-500.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/css/site.css?v=@Build">
+    <link rel="stylesheet" href="/css/site.css?v=@StaticAssets.Version">
     <link rel="stylesheet" href="/theme.css?v=@Theme.CssVersion">
     @* data-cfasync: Cloudflare's Rocket Loader would hold these back, and the page would draw before the viewer's theme is set *@
-    <script data-cfasync="false" src="/js/appearance.js?v=@Build"></script>
+    <script data-cfasync="false" src="/js/appearance.js?v=@StaticAssets.Version"></script>
     <script data-cfasync="false" src="/js/htmx-2.0.11.min.js" defer></script>
-    <script data-cfasync="false" src="/js/panel.js?v=@Build" defer></script>
+    <script data-cfasync="false" src="/js/panel.js?v=@StaticAssets.Version" defer></script>
 </head>
 <body>
     @* For keyboard and screen-reader users: the first Tab jumps past the header *@
@@ -169,9 +55,9 @@
     <partial name="_Icons" />
 
     @* The main-menu backdrop: a slowly turning panorama (or the owner's video), dust in the light, and a dark grade *@
-    @if (scenery != null)
+    @if (Frame.Scenery != null)
     {
-    <div class="bg" id="bg" aria-hidden="true" data-backgrounds="@backgroundJson" data-default="@Store.Current.Site.Background" data-motion="@(Store.Current.Site.Motion ? "on" : "off")">
+    <div class="bg" id="bg" aria-hidden="true" data-backgrounds="@Frame.BackgroundJson" data-default="@Frame.Data.Site.Background" data-motion="@(Frame.Data.Site.Motion ? "on" : "off")">
         <div class="bg-still" id="bg-still" hidden></div>
         <video class="bg-video" id="bg-video" muted loop playsinline preload="auto" hidden></video>
         <canvas class="bg-dust" id="bg-dust"></canvas>
@@ -185,28 +71,28 @@
     <header class="site-top">
         <partial name="_Logo" />
         <nav class="top-nav bar-wide" aria-label="Pages">
-            @foreach (var link in main)
+            @foreach (var link in Frame.Main)
             {
-                <a href="@link.Href" class="@(link.On ? "on" : "")" target="@Target(link.Href)">@T(link.Label)</a>
+                <a href="@link.Href" class="@(link.On ? "on" : "")" target="@Frame.Target(link.Href)">@T(link.Label)</a>
             }
-            @if (menuLinks.Count is > 0 and <= 2)
+            @if (Frame.MenuLinks.Count is > 0 and <= 2)
             {
-                @foreach (var item in menuLinks)
+                @foreach (var item in Frame.MenuLinks)
                 {
-                    <a class="nav-extra @OnLink(item)" href="@item.Url" target="@(item.NewTab ? "_blank" : null)" rel="@(item.NewTab ? "noopener noreferrer" : null)">@item.Label</a>
+                    <a class="nav-extra @Frame.OnLink(item)" href="@item.Url" target="@(item.NewTab ? "_blank" : null)" rel="@(item.NewTab ? "noopener noreferrer" : null)">@item.Label</a>
                 }
             }
         </nav>
         @* The owner's menu links (Site settings, Menu): one or two beside the pages on wide screens; three or more, or a
            narrower window, in one menu named by the owner *@
-        @if (menuLinks.Count > 0)
+        @if (Frame.MenuLinks.Count > 0)
         {
-            <details class="nav-menu bar-wide @(menuLinks.Count <= 2 ? "fold-only" : "") @(menuLinks.Any(l => OnLink(l) != null) ? "on" : null)" id="nav-menu">
-                <summary>@menuName<svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg></summary>
+            <details class="nav-menu bar-wide @(Frame.MenuLinks.Count <= 2 ? "fold-only" : "") @(Frame.MenuLinks.Any(l => Frame.OnLink(l) != null) ? "on" : null)" id="nav-menu">
+                <summary>@Frame.MenuName<svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg></summary>
                 <div class="nav-menu-list" role="menu">
-                    @foreach (var item in menuLinks)
+                    @foreach (var item in Frame.MenuLinks)
                     {
-                        <a role="menuitem" class="nav-menu-item @OnLink(item)" href="@item.Url" target="@(item.NewTab ? "_blank" : null)" rel="@(item.NewTab ? "noopener noreferrer" : null)">@item.Label</a>
+                        <a role="menuitem" class="nav-menu-item @Frame.OnLink(item)" href="@item.Url" target="@(item.NewTab ? "_blank" : null)" rel="@(item.NewTab ? "noopener noreferrer" : null)">@item.Label</a>
                     }
                 </div>
             </details>
@@ -226,33 +112,28 @@
                 <summary title="@T("Your account")">
                     <span class="account-text"><span class="account-name">@me.Name</span>
                     <span class="account-role @access.RoleClass">@T(access.RoleName)</span></span>
-                    @if (avatar != null) { <img class="avatar" src="@avatar" alt="" width="34" height="34" referrerpolicy="no-referrer"> }
+                    @if (Frame.Avatar != null) { <img class="avatar" src="@Frame.Avatar" alt="" width="34" height="34" referrerpolicy="no-referrer"> }
                     <svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg>
                 </summary>
                 <div class="account-menu" role="menu">
                     <div class="profile-card">
-                        @{
-                            // Today's missions, while a server shares K4-System's ranks (read at most once a minute); rank, points, the
-                            // SteamID, Steam link and Discord name are on My profile
-                            var standing = RankData.Ready ? await RankData.OfAsync(me.SteamId) : null;
-                            var today = standing is { HasMissions: true } ? await RankData.MissionsAsync(me.SteamId) : null;
-                        }
-                        @if (avatar != null) { <img class="avatar big" src="@SteamProfile.Full(avatar)" alt="" width="56" height="56" referrerpolicy="no-referrer"> }
+                        @if (Frame.Avatar != null) { <img class="avatar big" src="@SteamProfile.Full(Frame.Avatar)" alt="" width="56" height="56" referrerpolicy="no-referrer"> }
                         <div>
                             <b>@me.Name</b>
                             <span class="role-tag @access.RoleClass">@T(access.RoleName)</span>
                         </div>
-                        @if (today is { Count: > 0 })
+                        @* Today's missions (LayoutModel) *@
+                        @if (Frame.Missions is { Count: > 0 } today)
                         {
                             int done = today.Count(m => m.Done);
-                            <a class="profile-missions" href="@SitePages.Href(Store.Current, "missions")">
+                            <a class="profile-missions" href="@SitePages.Href(Frame.Data, "missions")">
                                 <span>@T("Missions")</span>
                                 <progress value="@done" max="@today.Count" aria-label="@T("Missions")"></progress>
                                 <small>@done / @today.Count</small>
                             </a>
                         }
                     </div>
-                    @foreach (var link in community.Concat(account))
+                    @foreach (var link in Frame.Community.Concat(Frame.Account))
                     {
                         <a role="menuitem" class="drawer-link @(link.On ? "on" : "")" href="@link.Href"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg>@T(link.Label)</a>
                     }
@@ -279,7 +160,7 @@
             @if (me != null)
             {
                 <a class="drawer-me" href="/profile" title="@T("My profile")">
-                    @if (avatar != null) { <img class="avatar" src="@avatar" alt="" width="40" height="40" referrerpolicy="no-referrer"> }
+                    @if (Frame.Avatar != null) { <img class="avatar" src="@Frame.Avatar" alt="" width="40" height="40" referrerpolicy="no-referrer"> }
                     <span class="drawer-who"><span class="drawer-name-row"><b>@me.Name</b><span class="role-tag @access.RoleClass">@T(access.RoleName)</span></span><span class="drawer-me-link">@T("My profile")</span></span>
                 </a>
             }
@@ -291,12 +172,11 @@
             @* Today's missions, as in the bar's account menu: under who you are, above the divider *@
             @if (me != null)
             {
-                var drawerStanding = RankData.Ready ? await RankData.OfAsync(me.SteamId) : null;
-                var drawerToday = drawerStanding is { HasMissions: true } ? await RankData.MissionsAsync(me.SteamId) : null;
+                var drawerToday = Frame.Missions;
                 if (drawerToday is { Count: > 0 })
                 {
                     int drawerDone = drawerToday.Count(m => m.Done);
-                    <a class="profile-missions drawer-missions" href="@SitePages.Href(Store.Current, "missions")">
+                    <a class="profile-missions drawer-missions" href="@SitePages.Href(Frame.Data, "missions")">
                         <span>@T("Missions")</span>
                         <progress value="@drawerDone" max="@drawerToday.Count" aria-label="@T("Missions")"></progress>
                         <small>@drawerDone / @drawerToday.Count</small>
@@ -322,53 +202,53 @@
                         int open = group.Items.Sum(item => item.Open);
                         <a class="drawer-link @(group.Items.Any(side.IsLit) ? "on" : "")" href="@group.Items[0].Href" data-sections="@string.Join(' ', group.Items.Select(item => $"{item.Id} {item.Also}".Trim()))"><svg class="ic" aria-hidden="true"><use href="#i-@StaffSide.Icon(group)"/></svg><span>@T(group.Label)</span>@if (open > 0) { <b class="count" title="@F("{0} open", open)">@open</b> }</a>
                     }
-                    @if (siteLink.Href != null && siteCats == null) { <a class="drawer-link @(siteLink.On ? "on" : "")" href="/site"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>@T("Site settings")</span></a> }
+                    @if (Frame.SiteLink.Href != null && Frame.SiteCats == null) { <a class="drawer-link @(Frame.SiteLink.On ? "on" : "")" href="/site"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>@T("Site settings")</span></a> }
                 </nav>
             }
-            @if (siteCats != null)
+            @if (Frame.SiteCats != null)
             {
                 <nav class="staff-cats site-cats" aria-label="@T("Site settings")">
                     <div class="drawer-group">@T("Site settings")</div>
-                    @foreach (var cat in siteCats)
+                    @foreach (var cat in Frame.SiteCats)
                     {
                         <a class="drawer-link" href="/site#@cat.First().Id" data-sections="@string.Join(' ', cat.Select(section => section.Id))"><svg class="ic" aria-hidden="true"><use href="#i-@cat.First().Icon"/></svg><span>@cat.Key</span></a>
                     }
                 </nav>
             }
             <div class="drawer-group">@T("Pages")</div>
-            @foreach (var link in main)
+            @foreach (var link in Frame.Main)
             {
-                <a class="drawer-link @(link.On ? "on" : "") @(side != null && link.Label == "Admin" ? "in-cats" : "")" href="@link.Href" target="@Target(link.Href)"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg>@T(link.Label)</a>
+                <a class="drawer-link @(link.On ? "on" : "") @(side != null && link.Label == "Admin" ? "in-cats" : "")" href="@link.Href" target="@Frame.Target(link.Href)"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg>@T(link.Label)</a>
                 @* Away from the staff pages, Site settings follows the Admin link *@
-                @if (side == null && link.Label == "Admin" && siteLink.Href != null && siteCats == null) { <a class="drawer-link @(siteLink.On ? "on" : "")" href="/site"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>@T("Site settings")</a> }
+                @if (side == null && link.Label == "Admin" && Frame.SiteLink.Href != null && Frame.SiteCats == null) { <a class="drawer-link @(Frame.SiteLink.On ? "on" : "")" href="/site"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>@T("Site settings")</a> }
             }
-            @if (community.Count > 0)
+            @if (Frame.Community.Count > 0)
             {
                 <div class="drawer-group">@T("Community")</div>
-                @foreach (var link in community)
+                @foreach (var link in Frame.Community)
                 {
                     <a class="drawer-link @(link.On ? "on" : "")" href="@link.Href"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg>@T(link.Label)</a>
                 }
             }
-            @if (menuLinks.Count > 0)
+            @if (Frame.MenuLinks.Count > 0)
             {
                 @* Under the same heading when the menu keeps the panel's own "Community" name *@
-                @if (!(community.Count > 0 && menuName == T("Community"))) { <div class="drawer-group">@menuName</div> }
-                @foreach (var item in menuLinks)
+                @if (!(Frame.Community.Count > 0 && Frame.MenuName == T("Community"))) { <div class="drawer-group">@Frame.MenuName</div> }
+                @foreach (var item in Frame.MenuLinks)
                 {
-                    <a class="drawer-link @OnLink(item)" href="@item.Url" target="@(item.NewTab ? "_blank" : null)" rel="@(item.NewTab ? "noopener noreferrer" : null)"><svg class="ic" aria-hidden="true"><use href="#i-@item.Icon"/></svg>@item.Label</a>
+                    <a class="drawer-link @Frame.OnLink(item)" href="@item.Url" target="@(item.NewTab ? "_blank" : null)" rel="@(item.NewTab ? "noopener noreferrer" : null)"><svg class="ic" aria-hidden="true"><use href="#i-@item.Icon"/></svg>@item.Label</a>
                 }
             }
             @* A heading only over links: a visitor has none here (Sign in is at the bottom) *@
-            @if (drawerAccount.Count > 0) { <div class="drawer-group">@T(me == null ? "Panel" : "You")</div> }
-            @foreach (var link in drawerAccount)
+            @if (Frame.DrawerAccount.Count > 0) { <div class="drawer-group">@T(me == null ? "Panel" : "You")</div> }
+            @foreach (var link in Frame.DrawerAccount)
             {
                 <a class="drawer-link @(link.On ? "on" : "")" href="@link.Href"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg>@T(link.Label)</a>
             }
             @* The community's links (Panel page), as buttons, last: the pages come first, as in other sites' menus *@
-            @if (links.Count > 0)
+            @if (Frame.Links.Count > 0)
             {
-                <div class="drawer-links">@for (int i = 0; i < links.Count; i++) { var link = links[i]; <a class="head-link link-@i" href="@link.Url" target="_blank" rel="noopener noreferrer" title="@link.Label"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg><span class="sr">@T(link.Label)</span></a> }</div>
+                <div class="drawer-links">@for (int i = 0; i < Frame.Links.Count; i++) { var link = Frame.Links[i]; <a class="head-link link-@i" href="@link.Url" target="_blank" rel="noopener noreferrer" title="@link.Label"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg><span class="sr">@T(link.Label)</span></a> }</div>
             }
         </div>
         @if (me != null)
@@ -385,10 +265,10 @@
 
 
     <div class="shell">
-        @if (side != null && staffPage) { <aside class="staff-side scroll" id="staff-side"><partial name="_StaffSide" model="side" /></aside> }
-        <main class="frame @(narrow ? "narrow" : "")" id="main" tabindex="-1">
+        @if (side != null && Frame.StaffPage) { <aside class="staff-side scroll" id="staff-side"><partial name="_StaffSide" model="side" /></aside> }
+        <main class="frame @(Frame.Narrow ? "narrow" : "")" id="main" tabindex="-1">
             <div class="frame-body">
-                @if (side != null && staffPage) { <partial name="_StaffPick" model="side" /> }
+                @if (side != null && Frame.StaffPage) { <partial name="_StaffPick" model="side" /> }
                 @RenderBody()
             </div>
         </main>
@@ -396,9 +276,9 @@
 
     @* Over the backdrop, bottom right, like the main menu's corner buttons: whether it moves, and the viewer's own picture (not on
        small cards, profiles and a server's map) *@
-    @if (scenery != null)
+    @if (Frame.Scenery != null)
     {
-        bool ownPicture = scenery == "pick" && !narrow && !path.StartsWith("/u/", StringComparison.OrdinalIgnoreCase);
+        bool ownPicture = Frame.Scenery == "pick" && !Frame.Narrow && !path.StartsWith("/u/", StringComparison.OrdinalIgnoreCase);
     <div class="bg-picker">
         <div class="bg-menu" id="bg-menu" hidden>
             <div class="bg-menu-title">@T("Background")</div>
@@ -424,20 +304,20 @@
     <footer class="site-foot">
         @* The mark follows the header's logo: the owner's picture, else the built-in crosshair (a site name alone has no mark) *@
         <span class="foot-text foot-brand">@if ((Theme.FooterLogoSvg("foot") ?? (Theme.FooterLogoUrl == null ? Theme.LogoSvg("foot") : null)) is { } footSvg) { <span class="logo-svg foot-logo-svg" aria-label="@Theme.Brand">@footSvg</span> } else if ((Theme.FooterLogoUrl ?? Theme.LogoUrl) is { } footLogo) { <img class="foot-logo" src="@footLogo" alt="@Theme.Name"> } else { @if (Theme.Look.Name.Length == 0) { <svg class="ic" aria-hidden="true"><use href="#i-logo-cross"/></svg> }var (footName, footEnding) = GmmPanel.Data.SiteTheme.Domain(Theme.Brand); if (footEnding != null) { <b>@footName<span class="logo-io">@footEnding</span></b> } else { <b>@footName</b> } }@if (Theme.Look.Footer.Length > 0) { <small>@Theme.Look.Footer</small> } else { <small>© @DateTime.Now.Year</small> }</span>
-        @if (links.Count > 0)
+        @if (Frame.Links.Count > 0)
         {
             <nav class="foot-icons" aria-label="@T("Community")">
-                @for (int i = 0; i < links.Count; i++)
+                @for (int i = 0; i < Frame.Links.Count; i++)
                 {
-                    var link = links[i];
+                    var link = Frame.Links[i];
                     <a class="foot-icon link-@i" href="@link.Url" target="_blank" rel="noopener noreferrer" title="@link.Label"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg><span class="sr">@T(link.Label)</span></a>
                 }
             </nav>
         }
-        @if (footPages.Count > 0)
+        @if (Frame.FootPages.Count > 0)
         {
             <nav class="foot-pages" aria-label="@T("Pages")">
-                @foreach (var link in footPages) { <a class="foot-link" href="@link.Href" target="@Target(link.Href)">@T(link.Label)</a> }
+                @foreach (var link in Frame.FootPages) { <a class="foot-link" href="@link.Href" target="@Frame.Target(link.Href)">@T(link.Label)</a> }
             </nav>
         }
         @* The language: the browser's own until someone picks one here (a cookie, /lang in Program.cs) *@

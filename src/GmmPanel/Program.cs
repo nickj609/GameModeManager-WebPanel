@@ -65,6 +65,7 @@ builder.Services.AddSingleton<UserPrefs>();
 builder.Services.AddSingleton<Sessions>();
 builder.Services.AddSingleton<Loadouts>();
 builder.Services.AddSingleton<SiteTheme>();
+builder.Services.AddTransient<GmmPanel.Pages.LayoutModel>();   // The layout's: a new one for each page drawn
 builder.Services.AddHttpClient("discord", client => client.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddSingleton(services => new Discord(store, services.GetRequiredService<IHttpClientFactory>().CreateClient("discord"), services.GetRequiredService<ILogger<Discord>>(), services));
 PanelPermissions.Store = store;
