@@ -55,20 +55,27 @@ public sealed class DataCleanup : BackgroundService
 // Retention.LogDays go (DataCleanup). Information and up; a line per entry; exceptions with their stack.
 public sealed class FileLog : ILoggerProvider
 {
-    private static string? _folder;
+    private static string? _folder;   // For Prune: the panel's log folder
+    private readonly string _logs;
     private readonly BlockingCollection<string> _lines = new(10000);
     private readonly Thread _writer;
 
     public FileLog(string dataDirectory)
     {
-        _folder = Path.Combine(dataDirectory, "logs");
-        Directory.CreateDirectory(_folder);
+        _logs = _folder = Path.Combine(dataDirectory, "logs");
+        Directory.CreateDirectory(_logs);
         _writer = new Thread(Write) { IsBackground = true, Name = "panel file log" };
         _writer.Start();
     }
 
+    // Lines wait in a queue for the writer thread, which stops with the process. Made by the services (not handed to them
+    // ready-made), so they dispose it at shutdown and the lines still waiting are written
+    public static void AddTo(ILoggingBuilder logging, string dataDirectory) =>
+        logging.Services.AddSingleton<ILoggerProvider>(_ => new FileLog(dataDirectory));
+
     public ILogger CreateLogger(string category) => new Logger(this, category);
 
+    // Writes what's waiting (up to 2 seconds) and takes no more lines
     public void Dispose()
     {
         _lines.CompleteAdding();
@@ -86,9 +93,16 @@ public sealed class FileLog : ILoggerProvider
                 File.Delete(file);
     }
 
+    // When the disk can't keep up, lines are dropped rather than slowing the panel; once it's disposed (shutting down), too
     private void Add(string line)
     {
-        _lines.TryAdd(line);   // When the disk can't keep up, lines are dropped rather than slowing the panel
+        try
+        {
+            _lines.TryAdd(line);
+        }
+        catch (InvalidOperationException)
+        {
+        }
     }
 
     private void Write()
@@ -97,7 +111,7 @@ public sealed class FileLog : ILoggerProvider
         {
             try
             {
-                File.AppendAllText(Path.Combine(_folder!, $"panel-{DateTime.Now:yyyy-MM-dd}.log"), line);
+                File.AppendAllText(Path.Combine(_logs, $"panel-{DateTime.Now:yyyy-MM-dd}.log"), line);
             }
             catch (IOException)
             {

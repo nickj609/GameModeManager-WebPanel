@@ -168,13 +168,13 @@ Your SteamID64 is the 17-digit number in your Steam profile's address, or at [st
 New releases come out automatically when .NET ships a security fix.
 
 # Trying it without a game server
-`tools/FakeAgent` stands in for a game server:
+From the source code, `tools/FakeAgent` stands in for a game server. With the panel started by `dotnet run --project src/GmmPanel` (Development, port 5085):
 
 ```bash
-dotnet run --project tools/FakeAgent -- ws://127.0.0.1:5080/agent <token> Production
+dotnet run --project tools/FakeAgent -- ws://127.0.0.1:5085/agent <token> Production
 ```
 
-`bash tools/demo.sh` starts six of them with sample data. In Development (`ASPNETCORE_ENVIRONMENT=Development` and `Panel__DevSignInAs=<SteamID64 in the admin list>`) the sign-in page also has a button that skips Steam. It only works from the same machine.
+`bash tools/demo.sh` starts six of them with sample data. In Development (`ASPNETCORE_ENVIRONMENT=Development` and `Panel__DevSignInAs=<SteamID64 in the admin list>`) the sign-in page also has a button that skips Steam. It only works from the same machine. See [Contributing](https://github.com/nickj609/GameModeManager-WebPanel/blob/main/CONTRIBUTING.md).
 
 > [!WARNING]
 > Never run Development behind the tunnel.

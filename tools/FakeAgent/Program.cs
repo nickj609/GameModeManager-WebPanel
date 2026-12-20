@@ -1,7 +1,7 @@
 // A stand-in for GameModeManager's agent, for trying the panel without a game server. It connects like the real agent,
 // sends docs/samples/status.json, and answers commands by changing that status.
 //
-//   dotnet run --project tools/FakeAgent -- ws://127.0.0.1:5080/agent <token> [server name]
+//   dotnet run --project tools/FakeAgent -- ws://127.0.0.1:5085/agent <token> [server name]   (5085: the dev panel's port)
 //
 // Optional: GMMPANEL_ACCESS_ID and GMMPANEL_ACCESS_SECRET are sent as Cloudflare Access headers, to test through the tunnel.
 
@@ -108,14 +108,21 @@ if (welcome == null || !welcome.Contains("\"welcome\""))
 
 await Send(message);
 
+// The two timers below and the command loop take turns (InTurn): a ClientWebSocket sends one message at a time, and the
+// status mustn't change while it's being sent
+var turn = new SemaphoreSlim(1, 1);
+
 // Every 30 s a fresh status, like the real agent's timer
 _ = Task.Run(async () =>
 {
     while (socket.State == WebSocketState.Open)
     {
         await Task.Delay(TimeSpan.FromSeconds(30));
-        Churn();
-        await Send(message);
+        await InTurn(async () =>
+        {
+            Churn();
+            await Send(message);
+        });
     }
 });
 
@@ -124,10 +131,13 @@ _ = Task.Run(async () =>
     while (socket.State == WebSocketState.Open)
     {
         await Task.Delay(TimeSpan.FromSeconds(12));
-        if (roster.Count == 0)
-            continue;
-        var who = roster[rng.Next(roster.Count)];
-        await Send(new { type = "chat", steamId = who.SteamId, name = who.Name, team = who.Team, text = fakeLines[rng.Next(fakeLines.Length)], teamOnly = rng.Next(4) == 0, at = DateTimeOffset.UtcNow });
+        await InTurn(async () =>
+        {
+            if (roster.Count == 0)
+                return;
+            var who = roster[rng.Next(roster.Count)];
+            await Send(new { type = "chat", steamId = who.SteamId, name = who.Name, team = who.Team, text = fakeLines[rng.Next(fakeLines.Length)], teamOnly = rng.Next(4) == 0, at = DateTimeOffset.UtcNow });
+        });
     }
 });
 
@@ -136,9 +146,31 @@ while (true)
     string? text = await Receive();
     if (text == null)
         break;
+    await InTurn(() => Answer(text));
+}
+
+Console.WriteLine("Disconnected.");
+return 0;
+
+async Task InTurn(Func<Task> work)
+{
+    await turn.WaitAsync();
+    try
+    {
+        await work();
+    }
+    finally
+    {
+        turn.Release();
+    }
+}
+
+// A command from the panel: does it, answers, and sends the changed status
+async Task Answer(string text)
+{
     JsonNode command = JsonNode.Parse(text)!;
     if ((string?)command["type"] != "command")
-        continue;
+        return;
 
     string id = (string)command["id"]!;
     string what = (string)command["name"]!;
@@ -195,9 +227,6 @@ while (true)
         await Send(new { type = "event", name = what, text = $"{happened} by {command["adminName"]}", at = DateTimeOffset.UtcNow });
     await Send(message);
 }
-
-Console.WriteLine("Disconnected.");
-return 0;
 
 JsonNode? Item(string list, string key) => status[list]!.AsArray().FirstOrDefault(item => (string?)item!["name"] == key)?.DeepClone();
 
@@ -1044,6 +1073,7 @@ string AgentTeam(string kind, int id) => kind != "agent" ? "" : new[] { 4619, 46
     return (true, reply, state == "Running" ? "Match unpaused" : "Pause asked for");
 }
 
+// After the hello, only in a turn (InTurn): one send at a time
 async Task Send(object value)
 {
     byte[] bytes = value is JsonNode node ? Encoding.UTF8.GetBytes(node.ToJsonString()) : JsonSerializer.SerializeToUtf8Bytes(value, web);

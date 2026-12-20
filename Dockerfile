@@ -24,4 +24,7 @@ ENV Urls=http://0.0.0.0:8080 \
 EXPOSE 8080
 VOLUME /data
 USER 1654
+# No shell or curl here: the panel's own "health" command asks its /healthz. In the image, not the compose file, so it
+# never runs against an older image that lacks the command
+HEALTHCHECK --interval=1m --timeout=10s --start-period=30s --retries=3 CMD ["dotnet", "gmmpanel.dll", "health"]
 ENTRYPOINT ["dotnet", "gmmpanel.dll"]

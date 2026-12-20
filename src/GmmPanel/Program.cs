@@ -22,7 +22,7 @@ var panel = builder.Configuration.GetSection("Panel");
 var store = new PanelStore(Cli.DataDirectory(builder.Configuration));
 builder.Services.AddSingleton(store);
 // The panel's own log files (data/logs, one a day), next to the console; kept Retention.LogDays
-builder.Logging.AddProvider(new FileLog(store.DataDirectory));
+FileLog.AddTo(builder.Logging, store.DataDirectory);
 
 // Sign-in cookies stay valid across restarts: the keys live in the data folder (protected by Windows itself on Windows)
 var keys = builder.Services.AddDataProtection()
