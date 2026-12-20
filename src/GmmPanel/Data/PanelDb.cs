@@ -86,23 +86,36 @@ public sealed class PanelDb
     // A file import couldn't read is set aside by JsonFile as it reads (<name>.corrupt-<time>.json, listed under Status) and
     // stays: when nothing else came in, the store keeps the rows it had, and the file, fixed and renamed back, goes in on the
     // next start.
+    // A file that can't be deleted yet (a sync tool or an antivirus has it open) is left, and the panel starts all the same.
+    // Its mark (names, sizes and times) is kept in schema, so at the next start it isn't imported over what came since, only
+    // deleted; once it's gone the mark is too, so the same old backup restored again later still goes in.
     public bool Import(string store, string file, Action<SqliteConnection, SqliteTransaction> import)
     {
         string path = System.IO.Path.Combine(DataDirectory, file);
+        Sweep(path);
         if (!HasRecords(path))
+        {
+            RemoveEmptyFolders(path);
             return false;
+        }
+        bool imported = false;
         using (SqliteConnection connection = Open())
         {
-            using SqliteTransaction transaction = connection.BeginTransaction();
-            import(connection, transaction);
-            if (!HasRecords(path))
-                return false;   // All of it set aside as unreadable: rolled back
-            Execute(connection, transaction, "INSERT INTO schema (store, version, imported) VALUES (@store, 0, @at) ON CONFLICT (store) DO UPDATE SET imported = @at",
-                ("@store", store), ("@at", DateTimeOffset.UtcNow.ToString("O")));
-            transaction.Commit();
+            if (Scalar<string?>(connection, null, "SELECT imported FROM schema WHERE store = @store", ("@store", store)) != Mark(path))
+            {
+                using SqliteTransaction transaction = connection.BeginTransaction();
+                import(connection, transaction);
+                if (!HasRecords(path))
+                    return false;   // All of it set aside as unreadable: rolled back
+                Execute(connection, transaction, "INSERT INTO schema (store, version, imported) VALUES (@store, 0, @mark) ON CONFLICT (store) DO UPDATE SET imported = @mark",
+                    ("@store", store), ("@mark", Mark(path)));
+                transaction.Commit();
+                imported = true;
+            }
         }
-        Remove(path);
-        return true;
+        if (Remove(path))
+            Write((c, t) => Execute(c, t, "UPDATE schema SET imported = @at WHERE store = @store", ("@store", store), ("@at", DateTimeOffset.UtcNow.ToString("O"))));
+        return imported;
     }
 
     public void Write(Action<SqliteConnection, SqliteTransaction> work)
@@ -170,21 +183,77 @@ public sealed class PanelDb
     private static bool Imports(string file) =>
         !System.IO.Path.GetFileName(file).Contains(JsonFile.Aside, StringComparison.Ordinal) && !file.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase);
 
-    // The old file once its records are in, with the .tmp an unfinished save left beside it. A folder goes with everything in it
-    // but the files set aside as unreadable, which stay where Status finds them
-    private static void Remove(string path)
+    private static bool SetAside(string file) => System.IO.Path.GetFileName(file).Contains(JsonFile.Aside, StringComparison.Ordinal);
+
+    // What's there to import: each file's name, size and time. The same mark at a later start means the same files
+    private string Mark(string path)
     {
-        if (File.Exists(path))
-            File.Delete(path);
-        if (File.Exists(path + ".tmp"))
-            File.Delete(path + ".tmp");
+        IEnumerable<string> files = File.Exists(path) ? new[] { path } : Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories).Where(Imports);
+        string list = string.Join('\n', files.Select(f => new FileInfo(f)).OrderBy(f => f.FullName, StringComparer.Ordinal)
+            .Select(f => $"{System.IO.Path.GetRelativePath(DataDirectory, f.FullName)}|{f.Length}|{f.LastWriteTimeUtc.Ticks}"));
+        return "mark:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(list)))[..16];
+    }
+
+    // The old file once its records are in: renamed to <name>.imported in one step, so no part of it is ever left to import
+    // again, then deleted with the .tmp an unfinished save left. False when it couldn't be renamed: left as it is
+    private static bool Remove(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+                File.Move(path, path + Imported, overwrite: true);
+            else if (Directory.Exists(path))
+                Directory.Move(path, path + Imported);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+        Sweep(path);
+        return true;
+    }
+
+    private const string Imported = ".imported";
+
+    // Deletes <name>.imported and <name>.tmp, now or at a later start when something held them open. From a folder, the files
+    // set aside as unreadable go back first, where Status lists them
+    private static void Sweep(string path)
+    {
+        string gone = path + Imported;
+        try
+        {
+            if (File.Exists(path + ".tmp"))
+                File.Delete(path + ".tmp");
+            if (File.Exists(gone))
+                File.Delete(gone);
+            if (!Directory.Exists(gone))
+                return;
+            foreach (string kept in Directory.GetFiles(gone, "*", SearchOption.AllDirectories).Where(SetAside))
+            {
+                string back = System.IO.Path.Combine(path, System.IO.Path.GetRelativePath(gone, kept));
+                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(back)!);
+                File.Move(kept, back);
+            }
+            Directory.Delete(gone, recursive: true);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
+    // A folder with nothing left to import but the files set aside: its empty folders go
+    private static void RemoveEmptyFolders(string path)
+    {
         if (!Directory.Exists(path))
             return;
-        foreach (string file in Directory.GetFiles(path, "*", SearchOption.AllDirectories))
-            if (Imports(file) || file.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase))
-                File.Delete(file);
-        foreach (string folder in Directory.GetDirectories(path, "*", SearchOption.AllDirectories).OrderByDescending(f => f.Length).Append(path))
-            if (!Directory.EnumerateFileSystemEntries(folder).Any())
-                Directory.Delete(folder);
+        try
+        {
+            foreach (string folder in Directory.GetDirectories(path, "*", SearchOption.AllDirectories).OrderByDescending(f => f.Length).Append(path))
+                if (!Directory.EnumerateFileSystemEntries(folder).Any())
+                    Directory.Delete(folder);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+        }
     }
 }

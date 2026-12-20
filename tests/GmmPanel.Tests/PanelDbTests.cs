@@ -101,6 +101,64 @@ public sealed class PanelDbTests : IDisposable
         Assert.Equal(1, runs);
     }
 
+    // A file another program holds open (a sync tool, an antivirus) can't go yet: the panel starts all the same, and at the
+    // next start the same file isn't imported over what came since, only deleted
+    [Fact]
+    public void AFileThatCantGoYetIsntImportedTwice()
+    {
+        var db = new PanelDb(_dir);
+        db.Ensure("things", "CREATE TABLE things (id TEXT PRIMARY KEY)");
+        string file = Path.Combine(_dir, "things.json");
+        File.WriteAllText(file, """["a"]""");
+
+        using (new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))   // On Windows, this keeps it where it is
+            Assert.True(db.Import("things", "things.json", (c, t) => Replace(c, t, file)));
+        db.Write((c, t) => PanelDb.Execute(c, t, "INSERT INTO things (id) VALUES ('since')"));
+
+        Assert.False(db.Import("things", "things.json", (c, t) => Replace(c, t, file)));
+        Assert.Equal("a,since", Ids(db));
+        Assert.Empty(Directory.GetFileSystemEntries(_dir, "things*"));
+    }
+
+    // The same for a folder (history): one of its files held open keeps the whole folder, so no part of it is imported again
+    [Fact]
+    public void AFolderThatCantGoYetIsntImportedTwice()
+    {
+        var db = new PanelDb(_dir);
+        db.Ensure("things", "CREATE TABLE things (id TEXT PRIMARY KEY)");
+        string folder = Path.Combine(_dir, "things");
+        Directory.CreateDirectory(Path.Combine(folder, "chat"));
+        File.WriteAllText(Path.Combine(folder, "chat", "a.json"), """["a"]""");
+        File.WriteAllText(Path.Combine(folder, "chat", "b.json"), """["b"]""");
+        File.WriteAllText(Path.Combine(folder, "players.corrupt-20261220-120000.json"), "[");
+        void Import(Microsoft.Data.Sqlite.SqliteConnection c, Microsoft.Data.Sqlite.SqliteTransaction t)
+        {
+            PanelDb.Execute(c, t, "DELETE FROM things");
+            foreach (string file in Directory.GetFiles(Path.Combine(folder, "chat")))
+                foreach (string id in System.Text.Json.JsonSerializer.Deserialize<string[]>(File.ReadAllText(file))!)
+                    PanelDb.Execute(c, t, "INSERT INTO things (id) VALUES (@id)", ("@id", id));
+        }
+
+        using (new FileStream(Path.Combine(folder, "chat", "b.json"), FileMode.Open, FileAccess.Read, FileShare.Read))
+            Assert.True(db.Import("things", "things", Import));
+        db.Write((c, t) => PanelDb.Execute(c, t, "INSERT INTO things (id) VALUES ('since')"));
+
+        Assert.False(db.Import("things", "things", Import));
+        Assert.Equal("a,b,since", Ids(db));
+        string kept = Assert.Single(Directory.GetFileSystemEntries(folder));
+        Assert.Contains(JsonFile.Aside, kept);
+        Assert.False(Directory.Exists(folder + ".imported"));
+    }
+
+    private static void Replace(Microsoft.Data.Sqlite.SqliteConnection c, Microsoft.Data.Sqlite.SqliteTransaction t, string file)
+    {
+        PanelDb.Execute(c, t, "DELETE FROM things");
+        foreach (string id in System.Text.Json.JsonSerializer.Deserialize<string[]>(File.ReadAllText(file))!)
+            PanelDb.Execute(c, t, "INSERT INTO things (id) VALUES (@id)", ("@id", id));
+    }
+
+    private static string? Ids(PanelDb db) => db.Read(c => PanelDb.Scalar<string>(c, null, "SELECT group_concat(id) FROM (SELECT id FROM things ORDER BY id)"));
+
     // What the cleanup deletes is given back to the disk, so Status shows what's held
     [Fact]
     public void ShrinkGivesBackWhatWasDeleted()
