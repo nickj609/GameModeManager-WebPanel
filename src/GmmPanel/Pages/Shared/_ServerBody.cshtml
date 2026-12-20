@@ -36,7 +36,7 @@
 <div id="server-body" translate="no"
      data-post="@post"
      data-tabkey="@(Model.IsAdmin ? "gmm.tab.admin" : "gmm.tab")"
-     hx-get="@Model.Address?handler=Live&amp;rev=@view.Revision"
+     hx-get="@Model.Address?handler=Live&amp;rev=@Model.Revision"
      hx-trigger="every 5s, refresh from:body delay:700ms"
      hx-swap="outerHTML">
 

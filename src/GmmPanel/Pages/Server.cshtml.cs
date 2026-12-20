@@ -53,13 +53,24 @@ public class ServerModel : PanelPage
     }
 
     // Polled every 5 seconds with the revision the page shows: 204 (htmx keeps the page) unless something changed
-    public async Task<IActionResult> OnGetLiveAsync(long rev)
+    public async Task<IActionResult> OnGetLiveAsync(string? rev)
     {
         if (await LoadAsync() is IActionResult refused)
             return refused;
-        if (View.Revision == rev)
+        if (rev == Revision)
             return StatusCode(StatusCodes.Status204NoContent);
         return Partial("_ServerBody", this);
+    }
+
+    // What the body shows that can change: the server (its revision, which who's on doesn't move), the open reports and
+    // appeals, what the viewer may do there and whether the console works for them
+    public string Revision
+    {
+        get
+        {
+            Tickets tickets = HttpContext.RequestServices.GetRequiredService<Tickets>();
+            return $"{View.Revision}-{tickets.Open("report")}-{tickets.Open("appeal")}-{(uint)Access.Stamp.GetHashCode():x}-{(Fresh ? 1 : 0)}";
+        }
     }
 
     public async Task<IActionResult> OnPostCommandAsync(string command)

@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Text;
+using System.Text.Json;
 using GmmPanel.Protocol;
 
 namespace GmmPanel.Agents;
@@ -20,7 +22,8 @@ public sealed class ServerView
     public DateTimeOffset? StatusAt { get; private set; }
     public DateTimeOffset? OfflineSince { get; private set; }
 
-    // Goes up whenever anything a page shows changes, so a page polling with its last revision gets "no change" cheaply
+    // Goes up whenever anything a page shows changes, so a page polling with its last revision gets "no change" cheaply.
+    // Not for who's on (SetStatus)
     public long Revision { get; private set; }
 
     public bool Online => Connection != null;
@@ -81,15 +84,21 @@ public sealed class ServerView
         }
     }
 
-    // The agent resends its status every 30 s; only a real change moves the revision, so pages aren't redrawn under the mouse
-    public void SetStatus(StatusSnapshot status, string json)
+    // The agent resends its status every 30 s; only a real change moves the revision, so pages aren't redrawn under the mouse.
+    // Who's on (the roster) is kept but moves nothing: its pings and scores change in nearly every status, and the pages that
+    // poll with the revision don't show it (the lists of who's on and the server's own page read it as they're drawn)
+    public void SetStatus(StatusSnapshot status, JsonElement json)
     {
+        string shown = Shown(json);
         lock (_lock)
         {
             StatusAt = DateTimeOffset.UtcNow;
-            if (json == _statusJson)
+            if (shown == _shown)
+            {
+                Status = status;
                 return;
-            _statusJson = json;
+            }
+            _shown = shown;
             // A map change GameModeManager didn't make (changelevel from a console, the web console included) sends no
             // event, so the new map in the status is noted here, unless GMM's own "map" event came just before
             string before = Status?.Map.Name ?? "", after = status.Map.Name ?? "";
@@ -106,7 +115,19 @@ public sealed class ServerView
         }
     }
 
-    private string? _statusJson;
+    private string? _shown;
+
+    // The status without its roster, to compare
+    private static string Shown(JsonElement status)
+    {
+        if (status.ValueKind != JsonValueKind.Object)
+            return status.GetRawText();
+        var shown = new StringBuilder();
+        foreach (JsonProperty property in status.EnumerateObject())
+            if (!property.Name.Equals("roster", StringComparison.OrdinalIgnoreCase))
+                shown.Append(property.Name).Append(':').Append(property.Value.GetRawText()).Append(',');
+        return shown.ToString();
+    }
 
     public DateTimeOffset? ChangedAt { get; private set; }
 

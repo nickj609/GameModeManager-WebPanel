@@ -172,7 +172,7 @@ public sealed class AgentHub
                     StatusMessage? status = document.Deserialize<StatusMessage>(AgentProtocol.Json);
                     if (status != null)
                     {
-                        view.SetStatus(status.Status, document.RootElement.GetProperty("status").GetRawText());
+                        view.SetStatus(status.Status, document.RootElement.GetProperty("status"));
                         _history.OnStatus(server, status.Status);
                     }
                     break;

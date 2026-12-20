@@ -83,6 +83,9 @@ public sealed class Access
         }
     }
 
+    // Changes whenever what it allows does, so a page that polls redraws then (the server page)
+    public string Stamp => $"{(SignedIn ? "s" : "")}{(PanelAdmin ? "p" : "")}{(Vip ? "v" : "")}{Immunity}|{string.Join(' ', Flags.Order(StringComparer.OrdinalIgnoreCase))}|{string.Join(' ', Groups)}";
+
     // The colour of the role: admin (red), moderator (orange), VIP (purple), player (blue). A server group's name decides
     // when it says which ("#senior_mod"), else its flags do.
     public string RoleClass
