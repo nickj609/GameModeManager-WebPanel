@@ -31,4 +31,7 @@
     <Content Update="wwwroot\**\*" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="GmmPanel.Tests" />
+  </ItemGroup>
 </Project>
