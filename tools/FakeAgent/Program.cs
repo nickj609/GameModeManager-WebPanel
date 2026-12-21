@@ -1171,7 +1171,7 @@ static class Store
         ("ncred", "Red", "Name colors", "namecolor", 600, "", 0, false, "{Red}"), ("ncpurple", "Purple", "Name colors", "namecolor", 600, "", 0, false, "{Purple}"),
         ("nclime", "Lime", "Name colors", "namecolor", 600, "", 0, false, "{Lime}"),
         ("stking", "King", "Tags", "scoretag", 500, "", 0, false, "King"), ("stpro", "Pro", "Tags", "scoretag", 500, "", 0, false, "PRO"),
-        ("ctqueen", "Queen", "Tags", "chattag", 400, "", 0, false, "{red}Queen"), ("ctregular", "Regular", "Tags", "chattag", 400, "", 0, false, "{Gold}[Regular] "),
+        ("ctqueen", "Queen", "Tags", "chattag", 400, "", 0, false, "{red}[Queen] "), ("ctregular", "Regular", "Tags", "chattag", 400, "", 0, false, "{Gold}[Regular] "),
         ("ctvip", "VIP", "Tags", "chattag", 0, "", 0, true, "{Gold}[{Red}VIP{Gold}] ")
     };
 
