@@ -12,7 +12,7 @@
     string icon = effect == "fire" ? "fire" : item.Type switch
     {
         "trail" => "trail", "grenadetrail" => "grenade", "tracer" => "tracer", "smoke" => "smoke", "coloredskin" => "person", "playerskin" => "agent",
-        "equipment" => chicken ? "bird" : "box", "wings" => "feather", "chatcolor" => "chat", "namecolor" => "text", "chattag" => "tag", "scoretag" => "ranking", _ => "store"
+        "equipment" => chicken ? "chicken" : "box", "wings" => "feather", "chatcolor" => "chat", "namecolor" => "text", "chattag" => "tag", "scoretag" => "ranking", _ => "store"
     };
     string paint = random ? $"url(#{id}-any)" : effect == "fire" ? $"url(#{id}-fire)" : colour ?? "currentColor";
     bool bright = colour == null && !random && (effect == "energy" || chicken || item.Type == "wings");

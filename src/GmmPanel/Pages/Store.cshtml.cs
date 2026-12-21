@@ -84,7 +84,7 @@ public partial class StoreModel : PanelPage
     [GeneratedRegex(@"\{(\w+)\}")]
     private static partial Regex ColourCode();
 
-    // An accessory that's cs2-store's chicken (its example's only one), by its name or category: a bird icon, any other
+    // An accessory that's cs2-store's chicken (its example's only one), by its name or category: the chicken icon, any other
     // model a box, as cs2-store sends only the model's file
     public static bool Chicken(Item item) => Words(item.Name).Concat(Words(item.Category)).Any(word => word is "chicken" or "chickens" or "hen" or "rooster");
 

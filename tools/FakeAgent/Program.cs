@@ -1148,27 +1148,28 @@ static class Store
 
     public static readonly (string Id, string Name, string Category, string Type, int Price, string Team, long Lasts, bool VipOnly, string Value)[] Items =
     {
-        // Every kind of cs2-store item the page sells, as GameModeManager reads them: cs2-store's own example items (cs2-store-example.json,
-        // with its ids and names, but "player color" for "coloredskin") and more of each in other colours and at random, as a server's own
-        // file would have. Agents show WeaponPaints' picture of their model
-        ("colorsmoke", "Random Smoke Color", "Smoke", "smoke", 1000, "", 0, false, "random"), ("redsmoke", "Red Smoke", "Smoke", "smoke", 1000, "", 0, false, "255 0 0"),
-        ("smokegold", "Gold Smoke", "Smoke", "smoke", 1200, "", 0, false, "255 200 0"), ("smokeblue", "Blue Smoke", "Smoke", "smoke", 1000, "", 0, false, "40 120 255"),
-        ("smokepurple", "Purple Smoke", "Smoke", "smoke", 1000, "", 0, false, "160 60 255"),
-        ("energycircltrail", "Energycirc Trail", "Trail", "trail", 2500, "", 0, true, ""), ("trailrandomcolor", "Random color trail", "Trail", "trail", 1500, "", 0, false, "random"),
-        ("trailgreencolor", "Green color trail", "Trail", "trail", 1000, "", 0, false, "0 255 0"), ("trailgold", "Gold color trail", "Trail", "trail", 1000, "", 0, false, "255 200 0"),
-        ("trailblue", "Blue color trail", "Trail", "trail", 1000, "", 0, false, "40 120 255"), ("trailpurple", "Purple color trail", "Trail", "trail", 1000, "", 2592000, false, "160 60 255"),
-        ("molotovfire01", "Molotov effect", "Trail", "grenadetrail", 1500, "", 0, false, ""), ("nadegold", "Gold grenade trail", "Trail", "grenadetrail", 800, "", 0, false, "255 200 0"),
-        ("naderandom", "Random grenade trail", "Trail", "grenadetrail", 1000, "", 0, false, "random"),
-        ("energycirctracer", "Energycirc Tracer", "Tracer", "tracer", 2000, "", 0, false, ""), ("tracerred", "Red tracer", "Tracer", "tracer", 1000, "", 0, false, "255 60 60"),
-        ("tracerblue", "Blue tracer", "Tracer", "tracer", 1000, "", 0, false, "40 120 255"), ("tracerrandom", "Random tracer", "Tracer", "tracer", 1500, "", 0, false, "random"),
-        ("coloredskin_random", "Random player color", "Player color", "coloredskin", 1500, "", 0, false, "random"), ("coloredskin_green", "Green player color", "Player color", "coloredskin", 1000, "", 0, false, "0 255 0"),
-        ("coloredskin_gold", "Gold player color", "Player color", "coloredskin", 1000, "", 0, false, "255 200 0"), ("coloredskin_blue", "Blue player color", "Player color", "coloredskin", 1000, "", 0, false, "40 120 255"),
+        // Every kind of cs2-store item the page sells, as GameModeManager reads them, with cs2-store's example ids
+        // (cs2-store-example.json): each in a few colours and at random, the particles, agents with WeaponPaints' picture of their
+        // model, the chicken, wings and tags. Named as a server might: a category for each kind, and the colour alone in it
+        ("colorsmoke", "Random", "Smoke", "smoke", 1000, "", 0, false, "random"), ("redsmoke", "Red", "Smoke", "smoke", 1000, "", 0, false, "255 0 0"),
+        ("smokegold", "Gold", "Smoke", "smoke", 1200, "", 0, false, "255 200 0"), ("smokeblue", "Blue", "Smoke", "smoke", 1000, "", 0, false, "40 120 255"),
+        ("smokepurple", "Purple", "Smoke", "smoke", 1000, "", 0, false, "160 60 255"),
+        ("energycircltrail", "Energy circle", "Trails", "trail", 2500, "", 0, true, ""), ("trailrandomcolor", "Random", "Trails", "trail", 1500, "", 0, false, "random"),
+        ("trailgreencolor", "Green", "Trails", "trail", 1000, "", 0, false, "0 255 0"), ("trailgold", "Gold", "Trails", "trail", 1000, "", 0, false, "255 200 0"),
+        ("trailblue", "Blue", "Trails", "trail", 1000, "", 0, false, "40 120 255"), ("trailpurple", "Purple", "Trails", "trail", 1000, "", 2592000, false, "160 60 255"),
+        ("molotovfire01", "Molotov", "Grenade trails", "grenadetrail", 1500, "", 0, false, ""), ("nadegold", "Gold", "Grenade trails", "grenadetrail", 800, "", 0, false, "255 200 0"),
+        ("naderandom", "Random", "Grenade trails", "grenadetrail", 1000, "", 0, false, "random"),
+        ("energycirctracer", "Energy circle", "Tracers", "tracer", 2000, "", 0, false, ""), ("tracerred", "Red", "Tracers", "tracer", 1000, "", 0, false, "255 60 60"),
+        ("tracerblue", "Blue", "Tracers", "tracer", 1000, "", 0, false, "40 120 255"), ("tracerrandom", "Random", "Tracers", "tracer", 1500, "", 0, false, "random"),
+        ("coloredskin_random", "Random", "Player colors", "coloredskin", 1500, "", 0, false, "random"), ("coloredskin_green", "Green", "Player colors", "coloredskin", 1000, "", 0, false, "0 255 0"),
+        ("coloredskin_gold", "Gold", "Player colors", "coloredskin", 1000, "", 0, false, "255 200 0"), ("coloredskin_blue", "Blue", "Player colors", "coloredskin", 1000, "", 0, false, "40 120 255"),
         ("frogman", "Fernandez Frogman", "Agents", "playerskin", 3000, "CT", 0, false, ""), ("agentava", "Special Agent Ava", "Agents", "playerskin", 3000, "CT", 0, true, ""),
         ("numberk", "Number K", "Agents", "playerskin", 3000, "T", 0, false, ""), ("muhlik", "The Elite Mr. Muhlik", "Agents", "playerskin", 3000, "T", 0, false, ""),
-        ("mychicken", "Chicken", "Pet", "equipment", 2000, "", 0, false, ""), ("mywings", "Wings hostage", "Wings", "wings", 2000, "", 0, false, ""),
-        ("chatcolorred", "Red", "Tags", "chatcolor", 600, "", 0, false, "{Red}"), ("chatcolorgold", "Gold", "Tags", "chatcolor", 600, "", 0, false, "{Gold}"),
-        ("chatcolorblue", "Light blue", "Tags", "chatcolor", 600, "", 0, false, "{LightBlue}"),
-        ("ncred", "Red", "Tags", "namecolor", 600, "", 0, false, "{Red}"), ("ncpurple", "Purple", "Tags", "namecolor", 600, "", 0, false, "{Purple}"), ("nclime", "Lime", "Tags", "namecolor", 600, "", 0, false, "{Lime}"),
+        ("mychicken", "Chicken", "Accessories", "equipment", 2000, "", 0, false, ""), ("mywings", "Wings", "Accessories", "wings", 2000, "", 0, false, ""),
+        ("chatcolorred", "Red", "Chat colors", "chatcolor", 600, "", 0, false, "{Red}"), ("chatcolorgold", "Gold", "Chat colors", "chatcolor", 600, "", 0, false, "{Gold}"),
+        ("chatcolorblue", "Light blue", "Chat colors", "chatcolor", 600, "", 0, false, "{LightBlue}"),
+        ("ncred", "Red", "Name colors", "namecolor", 600, "", 0, false, "{Red}"), ("ncpurple", "Purple", "Name colors", "namecolor", 600, "", 0, false, "{Purple}"),
+        ("nclime", "Lime", "Name colors", "namecolor", 600, "", 0, false, "{Lime}"),
         ("stking", "King", "Tags", "scoretag", 500, "", 0, false, "King"), ("stpro", "Pro", "Tags", "scoretag", 500, "", 0, false, "PRO"),
         ("ctqueen", "Queen", "Tags", "chattag", 400, "", 0, false, "{red}Queen"), ("ctregular", "Regular", "Tags", "chattag", 400, "", 0, false, "{Gold}[Regular] "),
         ("ctvip", "VIP", "Tags", "chattag", 0, "", 0, true, "{Gold}[{Red}VIP{Gold}] ")
