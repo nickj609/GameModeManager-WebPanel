@@ -24,7 +24,9 @@ public class OverviewModel : PanelPage
 
     public AllServers All { get; private set; } = new();
 
-    public async Task<IActionResult> OnGetAsync() => await LoadAsync() ? Page() : Redirect("/denied");
+    // With one server, its own overview is all of them
+    public async Task<IActionResult> OnGetAsync() => !await LoadAsync() ? Redirect("/denied")
+        : All.Servers.Count == 1 ? LocalRedirect(All.Servers[0].Href) : Page();
 
     // The cards alone, and the numbers above every tab, each every 10 s
     public async Task<IActionResult> OnGetLiveAsync() => await LoadAsync() ? Partial("_Overview", All) : Forbid();

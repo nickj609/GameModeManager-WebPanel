@@ -4,18 +4,24 @@
 @inject AccessService AccessRights
 @model string
 @* The top of the pages that cover every server: the title, how they're doing, and the tabs for those who may open them: the
-   list, the tasks and the audit log. The model is the open tab *@
+   list, the tasks and the audit log. The model is the open tab. With one server its own overview is the list and the numbers,
+   so the open tab is the title *@
 @{
     var all = await AllServers.LoadAsync(PanelUser.From(User, Store)!, Store, Registry, TicketList, AccessRights);
-    var tabs = new List<(string Id, string Label, string Href)> { ("all", "Servers", "/overview") };
+    bool several = all.Servers.Count > 1;
+    var tabs = new List<(string Id, string Label, string Href)>();
+    if (several) { tabs.Add(("all", "Servers", "/overview")); }
     if (all.RunsTasks) { tabs.Add(("tasks", "Tasks", "/tasks")); }
     if (all.ReadsAudit) { tabs.Add(("audit", "Audit log", "/audit")); }
 }
-<div class="page-title"><h1>@T("All servers")</h1></div>
-<div class="stat-tiles all-counts" hx-get="/overview?handler=Counts" hx-trigger="every 10s" hx-swap="innerHTML"><partial name="_AllServersCounts" model="all" /></div>
+<div class="page-title"><h1>@T(several ? "All servers" : tabs.FirstOrDefault(tab => tab.Id == Model).Label ?? "All servers")</h1></div>
+@if (several)
+{
+    <div class="stat-tiles all-counts" hx-get="/overview?handler=Counts" hx-trigger="every 10s" hx-swap="innerHTML"><partial name="_AllServersCounts" model="all" /></div>
+}
 @if (tabs.Count > 1)
 {
-    <nav class="page-tabs" aria-label="@T("All servers")">
+    <nav class="page-tabs" aria-label="@T(several ? "All servers" : "Admin")">
         @foreach (var tab in tabs) { <a class="tab @(tab.Id == Model ? "on" : "")" href="@tab.Href" aria-current="@(tab.Id == Model ? "page" : null)">@T(tab.Label)</a> }
     </nav>
 }

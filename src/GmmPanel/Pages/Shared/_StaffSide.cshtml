@@ -42,10 +42,11 @@
     }
 }
 <nav class="staff-links" aria-label="@T("Admin")">
-    @{ bool? scope = null; }
+    @* Which server a section covers, only for someone with several *@
+    @{ bool several = Model.Servers.Servers.Count > 1; bool? scope = null; }
     @foreach (var group in Model.Groups)
     {
-        if (scope != group.Everywhere)
+        if (several && scope != group.Everywhere)
         {
             scope = group.Everywhere;
             <div class="side-scope">@T(group.Everywhere ? "All servers" : "This server")</div>
