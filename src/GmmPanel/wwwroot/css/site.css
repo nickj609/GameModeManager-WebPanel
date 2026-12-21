@@ -2601,7 +2601,10 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .side-fold[open] > summary .caret { transform: none; }
 .side-fold[open] > summary .count { display: none; }
 .side-fold > summary:hover { color: var(--title); }
-.side-fold > summary.side-group { margin: 8px 0 2px; padding: 0 12px; }
+.side-fold > summary.side-group { margin: 16px 0 4px; padding: 0 12px; }
+/* A link on its own after a group (Tasks, with one server), and the first under the server card when no heading says what it covers */
+.side-fold + .side-link { margin-top: 16px; }
+.side-switcher + .staff-links > .side-link:first-child { margin-top: 12px; }
 /* What the links under it cover: the chosen server, or all of them */
 .side-scope { margin: 12px 12px 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
 .side-counts + .staff-links > .side-scope:first-child, .side-switcher + .staff-links > .side-scope:first-child,

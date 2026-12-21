@@ -63,15 +63,16 @@ public static class StaffMenu
             .GroupBy(tab => everywhere && tab.Group == "Moderation" ? "Players" : tab.Group == "Admins" ? "Moderation" : tab.Group)
             .Select(g => new Group(g.Key, Paired(g.ToList(), tickets, appealsFrom), everywhere)).ToList();
         groups.AddRange(Grouped(false));
-        // The same for all of them, with the tasks and the audit log as tabs on it (_AllServersTabs). With one server its own overview
-        // is all of them, so the tasks have the link (the audit log a tab on them), or the audit log for someone who may not run them
+        // The same for all of them, with the tasks and the audit log as tabs on it (_AllServersTabs)
         if (several)
             groups.Add(new("", new() { new("all", "Overview", "server", "/overview", Also: "tasks audit") }, true));
-        else if (a.CanManage || a.CanAdminister)
-            groups.Add(new("", new() { new("tasks", "Tasks", "timer", "/tasks", Also: "audit") }));
-        else if (me.IsPanelAdmin)
-            groups.Add(new("", new() { new("audit", "Audit log", "list", "/audit") }));
         groups.AddRange(Grouped(true));
+        // With one server its own overview is all of them, so the tasks have a link of their own, last (the audit log a tab on
+        // them), or the audit log for someone who may not run them
+        if (!several && (a.CanManage || a.CanAdminister))
+            groups.Add(new("", new() { new("tasks", "Tasks", "timer", "/tasks", Also: "audit") }));
+        else if (!several && me.IsPanelAdmin)
+            groups.Add(new("", new() { new("audit", "Audit log", "list", "/audit") }));
         return groups.Where(g => g.Items.Count > 0).ToList();
     }
 
