@@ -1149,7 +1149,7 @@ static class Store
     public static readonly (string Id, string Name, string Category, string Type, int Price, string Team, long Lasts, bool VipOnly, string Value)[] Items =
     {
         // Every kind of cs2-store item the page sells, as GameModeManager reads them: cs2-store's own example items (cs2-store-example.json,
-        // with its ids and names, but "colored player" for "coloredskin") and more of each in other colours and at random, as a server's own
+        // with its ids and names, but "player color" for "coloredskin") and more of each in other colours and at random, as a server's own
         // file would have. Agents show WeaponPaints' picture of their model
         ("colorsmoke", "Random Smoke Color", "Smoke", "smoke", 1000, "", 0, false, "random"), ("redsmoke", "Red Smoke", "Smoke", "smoke", 1000, "", 0, false, "255 0 0"),
         ("smokegold", "Gold Smoke", "Smoke", "smoke", 1200, "", 0, false, "255 200 0"), ("smokeblue", "Blue Smoke", "Smoke", "smoke", 1000, "", 0, false, "40 120 255"),
@@ -1161,8 +1161,8 @@ static class Store
         ("naderandom", "Random grenade trail", "Trail", "grenadetrail", 1000, "", 0, false, "random"),
         ("energycirctracer", "Energycirc Tracer", "Tracer", "tracer", 2000, "", 0, false, ""), ("tracerred", "Red tracer", "Tracer", "tracer", 1000, "", 0, false, "255 60 60"),
         ("tracerblue", "Blue tracer", "Tracer", "tracer", 1000, "", 0, false, "40 120 255"), ("tracerrandom", "Random tracer", "Tracer", "tracer", 1500, "", 0, false, "random"),
-        ("coloredskin_random", "Random colored player", "Colored player", "coloredskin", 1500, "", 0, false, "random"), ("coloredskin_green", "Green colored player", "Colored player", "coloredskin", 1000, "", 0, false, "0 255 0"),
-        ("coloredskin_gold", "Gold colored player", "Colored player", "coloredskin", 1000, "", 0, false, "255 200 0"), ("coloredskin_blue", "Blue colored player", "Colored player", "coloredskin", 1000, "", 0, false, "40 120 255"),
+        ("coloredskin_random", "Random player color", "Player color", "coloredskin", 1500, "", 0, false, "random"), ("coloredskin_green", "Green player color", "Player color", "coloredskin", 1000, "", 0, false, "0 255 0"),
+        ("coloredskin_gold", "Gold player color", "Player color", "coloredskin", 1000, "", 0, false, "255 200 0"), ("coloredskin_blue", "Blue player color", "Player color", "coloredskin", 1000, "", 0, false, "40 120 255"),
         ("frogman", "Fernandez Frogman", "Agents", "playerskin", 3000, "CT", 0, false, ""), ("agentava", "Special Agent Ava", "Agents", "playerskin", 3000, "CT", 0, true, ""),
         ("numberk", "Number K", "Agents", "playerskin", 3000, "T", 0, false, ""), ("muhlik", "The Elite Mr. Muhlik", "Agents", "playerskin", 3000, "T", 0, false, ""),
         ("mychicken", "Chicken", "Pet", "equipment", 2000, "", 0, false, ""), ("mywings", "Wings hostage", "Wings", "wings", 2000, "", 0, false, ""),
