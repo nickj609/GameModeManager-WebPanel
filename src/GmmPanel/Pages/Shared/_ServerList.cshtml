@@ -56,7 +56,7 @@ else if (!Model.Solo)
                 <tr class="row-link" data-href="/server/@Uri.EscapeDataString(view.Name)">
                     <td class="one" title="@Label(view.Name)"><span class="ind @(view.Online ? "ok" : "bad")"><a class="server-name" id="srv-@Model.Number(view)" href="/server/@Uri.EscapeDataString(view.Name)">@Label(view.Name)</a></span>@if (s != null) {<span class="sr">, </span><small class="srv-sub meta"><span>@s.Mode.Label</span><span class="sr">, </span><span>@s.Map.Label</span></small>}
                         @* Where it is and the owner's tags (Site settings, Servers), as chips that filter the list *@
-                        @if (Model.Entry(view) is { } entry && (GmmPanel.Data.ServerPlaces.Find(entry.Location) is not null || entry.Tags.Count > 0))
+                        @if (!Model.Single && Model.Entry(view) is { } entry && (GmmPanel.Data.ServerPlaces.Find(entry.Location) is not null || entry.Tags.Count > 0))
                         {
                             var place = GmmPanel.Data.ServerPlaces.Find(entry.Location);
                             <span class="srv-chips">

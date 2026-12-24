@@ -1729,5 +1729,7 @@
   "{0} needs a length, like {1}.": "A(z) {0} művelethez időtartam kell, például {1}.",
   "{0} isn't a length. Use {1}.": "A(z) {0} nem időtartam. Lehet {1}.",
   "Up to {0} step.": "Legfeljebb {0} lépés.",
-  "Up to {0} steps.": "Legfeljebb {0} lépés."
+  "Up to {0} steps.": "Legfeljebb {0} lépés.",
+  "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "A stáb tagjai, akik ezt választják, Steam-nevükkel, képükkel és szerepükkel jelennek meg, bárki számára. A profiljukon kiléphetnek.",
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "A stáb által a panelen egy szabályért adott büntetést a szabállyal együtt tároljuk, hogy egy újabb szabálysértés a következő lépést kapja."
 }

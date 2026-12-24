@@ -39,20 +39,23 @@ public class StaffModel : PanelPage
             return NotFound();
         PanelData data = _store.Current;
         var servers = data.Servers.Select(s => s.Name).ToList();
-        var people = _prefs.ListedStaff().Take(Max).Select(id => (Id: id, Name: data.Admins.FirstOrDefault(a => a.SteamId == id)?.Name is { Length: > 0 } own ? own
-            : _history.Player(id)?.Name is { Length: > 0 } seen ? seen : _steam.KnownName(id) ?? id)).ToList();
-        // Everyone's rights at once (a page waits at most 2 s for a slow server), and their Steam pictures meanwhile
-        var pictures = people.Where(p => _steam.KnownAvatar(p.Id) == null).Take(25).Select(p => _steam.AvatarAsync(p.Id)).ToList();
-        var rights = await Task.WhenAll(people.Select(async p =>
+        var people = _prefs.ListedStaff().Take(Max).ToList();
+        // Their Steam pictures and names (waited on for up to 1.5 s, as on Bans), and everyone's rights meanwhile (a page waits
+        // at most 2 s for a slow server)
+        var pictures = people.Where(id => _steam.KnownAvatar(id) == null).Take(25).Select(id => _steam.AvatarAsync(id)).ToList();
+        var rights = await Task.WhenAll(people.Select(async id =>
         {
-            PanelUser user = PanelUser.ForTask(p.Id, p.Name, _store);
-            Access best = user.IsPanelAdmin ? await _rights.ForAsync(user, null, quick: true)
+            PanelUser user = PanelUser.ForTask(id, id, _store);
+            return user.IsPanelAdmin ? await _rights.ForAsync(user, null, quick: true)
                 : (await _rights.ForAllAsync(user, servers.Where(user.CanUse), quick: true)).Values.OrderByDescending(a => a.Rank).FirstOrDefault() ?? Access.Visitor;
-            return (p.Id, p.Name, best);
         }));
         if (pictures.Count > 0)
             await Task.WhenAny(Task.WhenAll(pictures), Task.Delay(1500));
-        Members = Pick(rights);
+        // Their Steam name, else the name the owner gave them, else the one our servers saw
+        string Name(string id) => _steam.KnownName(id) is { Length: > 0 } steam ? steam
+            : data.Admins.FirstOrDefault(a => a.SteamId == id)?.Name is { Length: > 0 } own ? own
+            : _history.Player(id)?.Name is { Length: > 0 } seen ? seen : id;
+        Members = Pick(people.Select((id, i) => (id, Name(id), rights[i])));
         return Page();
     }
 

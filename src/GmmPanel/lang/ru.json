@@ -1790,5 +1790,7 @@
   "{0} isn't a length. Use {1}.": "{0} — не срок. Используйте {1}.",
   "Up to {0} step.": "Максимум {0} шаг.",
   "Up to {0} steps.": "Максимум {0} шагов.",
-  "Up to {0} steps.|few": "Максимум {0} шага."
+  "Up to {0} steps.|few": "Максимум {0} шага.",
+  "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Члены команды, которые этого захотят, видны всем со своим именем и аватаром Steam и ролью. Уйти с неё можно в профиле.",
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Наказание, которое команда выдаёт в панели за правило, хранится вместе с правилом, чтобы повторное нарушение получило следующий шаг."
 }

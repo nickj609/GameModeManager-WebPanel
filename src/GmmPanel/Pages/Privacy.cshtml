@@ -54,10 +54,11 @@
             <li><b>@T("Your store items")</b> @T("cs2-store on the game servers keeps your credits and items with your SteamID. In the panel only you see them.")</li>
         }
         @if (GmmPanel.Data.Features.On(Store.Current, "profiles")) {<li><b>@T("Your profile background")</b> @T("If you pick one on your profile. Everyone sees it on your public profile.")</li>}
+        @if (GmmPanel.Data.Features.On(Store.Current, "staff")) {<li><b>@T("Staff page")</b> @T("Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.")</li>}
     </ul>
 
     <h2>@T("Staff actions")</h2>
-    <p>@T("Everything staff do through the panel (bans, kicks, changes to a server) goes in an audit log with who did it and when, so actions can be checked.")@(keep.AuditDays > 0 ? " " + N(keep.AuditDays, "The audit log is kept {0} day.", "The audit log is kept {0} days.") : "")</p>
+    <p>@T("Everything staff do through the panel (bans, kicks, changes to a server) goes in an audit log with who did it and when, so actions can be checked.")@(keep.AuditDays > 0 ? " " + N(keep.AuditDays, "The audit log is kept {0} day.", "The audit log is kept {0} days.") : "")@(GmmPanel.Data.RuleBook.Read(Store.Current.Rules).Any(r => r.Steps.Count > 0) ? " " + T("A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.") : "")</p>
 
     <h2>@T("Bans and mutes")</h2>
     <p>@T("Bans and mutes belong to CS2-SimpleAdmin on the servers, not to the panel. The panel only shows them. Bans are public so everyone can see the servers are kept fair.")</p>

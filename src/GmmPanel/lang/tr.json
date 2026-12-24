@@ -1729,5 +1729,7 @@
   "{0} needs a length, like {1}.": "{0} için bir süre gerekir, örneğin {1}.",
   "{0} isn't a length. Use {1}.": "{0} bir süre değil. {1} kullanın.",
   "Up to {0} step.": "En fazla {0} adım.",
-  "Up to {0} steps.": "En fazla {0} adım."
+  "Up to {0} steps.": "En fazla {0} adım.",
+  "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Bunu seçen ekip üyeleri Steam adı, resmi ve rolüyle herkese görünür. Profillerinden ayrılabilirler.",
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Ekibin panelden bir kural için verdiği ceza kuralla birlikte saklanır, böylece tekrar eden bir ihlal bir sonraki adımı alır."
 }

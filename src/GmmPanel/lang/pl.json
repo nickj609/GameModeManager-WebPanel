@@ -1790,5 +1790,7 @@
   "{0} isn't a length. Use {1}.": "{0} to nie czas trwania. Użyj {1}.",
   "Up to {0} step.": "Maksymalnie {0} krok.",
   "Up to {0} steps.": "Maksymalnie {0} kroków.",
-  "Up to {0} steps.|few": "Maksymalnie {0} kroki."
+  "Up to {0} steps.|few": "Maksymalnie {0} kroki.",
+  "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Członkowie ekipy, którzy to wybiorą, są widoczni dla wszystkich z nazwą Steam, zdjęciem i rolą. Mogą z niej zrezygnować na swoim profilu.",
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Kara nadana przez ekipę w panelu za zasadę jest zapisywana z tą zasadą, by kolejne wykroczenie dostało następny krok."
 }

@@ -1729,5 +1729,7 @@
   "{0} needs a length, like {1}.": "{0} 需要时长，例如 {1}。",
   "{0} isn't a length. Use {1}.": "{0} 不是时长。请用 {1}。",
   "Up to {0} step.": "最多 {0} 步。",
-  "Up to {0} steps.": "最多 {0} 步。"
+  "Up to {0} steps.": "最多 {0} 步。",
+  "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "选择列出的管理团队成员会以 Steam 名称、头像和角色向所有人显示。他们可以在个人资料中退出。",
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "管理团队在面板中按规则给出的处罚会与该规则一起保存，再次违规时就按下一步处理。"
 }

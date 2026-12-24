@@ -1729,5 +1729,7 @@
   "{0} needs a length, like {1}.": "{0} precisa de uma duração, como {1}.",
   "{0} isn't a length. Use {1}.": "{0} não é uma duração. Use {1}.",
   "Up to {0} step.": "Até {0} etapa.",
-  "Up to {0} steps.": "Até {0} etapas."
+  "Up to {0} steps.": "Até {0} etapas.",
+  "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Quem da equipe escolher aparece com nome, foto da Steam e cargo, para qualquer um ver. Dá para sair pelo perfil.",
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Uma punição que a equipe dá pelo painel por uma regra fica guardada com a regra, para que uma reincidência receba a próxima etapa."
 }
