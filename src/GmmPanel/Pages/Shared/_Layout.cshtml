@@ -10,6 +10,9 @@
     Access access = Frame.Access;
     string path = Frame.Path;
     StaffSide? side = Frame.Side;
+    // The staff pages' own styles and scripts (staff.css, staff.js): for a staff member or a panel admin only, so visitors
+    // and players don't download them
+    bool staffAssets = side != null || me?.IsPanelAdmin == true;
 }
 <!doctype html>
 @{ string siteTheme = Frame.ThemeName; }
@@ -46,6 +49,7 @@
     <link rel="preload" href="/fonts/barlow-500.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/site.css?v=@StaticAssets.Version">
+    @if (staffAssets) { <link rel="stylesheet" href="/css/staff.css?v=@StaticAssets.Version"> }
     <link rel="stylesheet" href="/theme.css?v=@Theme.CssVersion">
     @* data-cfasync: Cloudflare's Rocket Loader would hold these back, and the page would draw before the viewer's theme is set *@
     <script data-cfasync="false" src="/js/appearance.js?v=@StaticAssets.Version"></script>
