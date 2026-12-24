@@ -45,7 +45,7 @@ the panel answers with its own close.
 
 | Direction | `type` | Fields |
 | --- | --- | --- |
-| agent → panel | `hello` | `protocol` (1), `server` (display only; the token decides which server it is), `gmmVersion`, `cssVersion` |
+| agent → panel | `hello` | `protocol` (1), `server` (display only; the token decides which server it is), `gmmVersion`, `cssVersion`, `allow` (2.7.0+: `Panel.Allow`'s groups, below, or `["all"]`; none sent = all) |
 | panel → agent | `welcome` | `protocol` (the agent's own, when the panel speaks it), `server` (the name the panel knows it by) |
 | panel → agent | `error` | `message`, then the panel closes. For example a protocol mismatch, with which side to update |
 | agent → panel | `status` | `status`: the whole snapshot, below. Send on connect, after every command, and every 30 s |
@@ -115,7 +115,8 @@ status; the agent checks them again.
 The server owner can also limit the panel on top of each admin's flags. GameModeManager's `Panel.Allow` (2.7.0+) lists
 the groups of commands the server takes, `["all"]` by default. While it's limited, a command outside them gets
 `ok: false` with the reason, and so does one in no group, so a command added later can't get past it. `whois` and the
-status always go.
+status always go. The hello's `allow` says which groups it takes (`[]` for none), so the panel turns the others off on its
+pages, with that reason on hover, and refuses them itself without sending them.
 
 | Group | Commands |
 | --- | --- |

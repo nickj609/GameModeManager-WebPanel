@@ -20,7 +20,8 @@ public static class AgentVersion
         ("ranks", new(2, 6, 0), "The Kills board, stats and achievements"),
         ("alts", new(2, 6, 0), "Linked accounts and shared IPs"),
         ("appeals", new(2, 7, 0), "Appeals sent to the staff of the server that banned"),
-        ("store", new(2, 7, 0), "Agents' pictures in the store")
+        ("store", new(2, 7, 0), "Agents' pictures in the store"),
+        (null, new(2, 7, 0), "What Panel.Allow leaves out, turned off on the pages")
     };
 
     // The version with everything the panel uses

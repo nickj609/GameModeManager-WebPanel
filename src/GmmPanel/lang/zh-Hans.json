@@ -1721,5 +1721,8 @@
   "The backup failed. {0}": "备份失败。{0}",
   "The panel can't write to {0}. {1}": "面板无法写入 {0}。{1}",
   "Times look like 04:00.": "时间格式如 04:00。",
-  "Use a full path, like /backups or D:\\Backups.": "请使用完整路径，如 /backups 或 D:\\Backups。"
+  "Use a full path, like /backups or D:\\Backups.": "请使用完整路径，如 /backups 或 D:\\Backups。",
+  "This server's Panel.Allow leaves out {0}.": "此服务器的 Panel.Allow 未包含 {0}。",
+  "Panel.Allow only {0}": "Panel.Allow 仅 {0}",
+  "Panel.Allow read only": "Panel.Allow 只读"
 }

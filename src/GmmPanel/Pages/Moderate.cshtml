@@ -64,14 +64,14 @@
                             DataList list = f.List;
                             string listUrl = $"/moderate?handler=List&server={q}&source={f.Source.Id}&list={list.Id}";
                             string target = $"list-{tab.Id}";
-                            @if (!Model.Fresh && tab.Id is "admins" or "groups" && list.Actions.Any(Model.CanDo))
+                            @if (!Model.Fresh && tab.Id is "admins" or "groups" && list.Actions.Any(a => Model.CanDo(f.Source.Id, a)))
                             {
                                 @* StepUp: changing admins or groups needs a Steam sign-in from the last hour, as the console does *@
                                 <div class="banner warn"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T("Changing admins needs a sign-in from the last hour.")</span><a class="button small" href="/signin?ReturnUrl=%2Fmoderate">@T("Sign in again")</a></div>
                             }
                             @* Writes offered above the list (ban a SteamID, add an admin ...) *@
                             @* Writes with the same fields share one form, with a choice of which (Mute, Gag, Silence) *@
-                            @foreach (var same in list.Actions.Where(a => !a.Row && Model.CanDo(a)).GroupBy(a => string.Join(",", a.Fields)))
+                            @foreach (var same in list.Actions.Where(a => !a.Row && Model.CanDo(f.Source.Id, a)).GroupBy(a => string.Join(",", a.Fields)))
                             {
                                 DataAction action = same.First();
                                 bool choice = same.Count() > 1;

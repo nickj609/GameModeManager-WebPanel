@@ -1721,5 +1721,8 @@
   "The backup failed. {0}": "The backup failed. {0}",
   "The panel can't write to {0}. {1}": "The panel can't write to {0}. {1}",
   "Times look like 04:00.": "Times look like 04:00.",
-  "Use a full path, like /backups or D:\\Backups.": "Use a full path, like /backups or D:\\Backups."
+  "Use a full path, like /backups or D:\\Backups.": "Use a full path, like /backups or D:\\Backups.",
+  "This server's Panel.Allow leaves out {0}.": "This server's Panel.Allow leaves out {0}.",
+  "Panel.Allow only {0}": "Panel.Allow only {0}",
+  "Panel.Allow read only": "Panel.Allow read only"
 }

@@ -28,9 +28,10 @@ public sealed class Skins
         _registry = registry;
     }
 
-    // The connected servers with the skin picker, by name
+    // The connected servers with the skin picker, by name, but one whose Panel.Allow leaves out skins (it would refuse them)
     private List<string> Servers(PanelUser user) => _registry.All()
-        .Where(v => v.Online && user.CanUse(v.Name) && v.Status?.Data?.Any(d => d.Id == Source && d.Available) == true)
+        .Where(v => v.Online && user.CanUse(v.Name) && v.Status?.Data?.Any(d => d.Id == Source && d.Available) == true
+            && GmmPanel.Commands.ServerAllow.Takes(v.Connection?.Hello, "skins"))
         .Select(v => v.Name).OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToList();
 
     public bool Offered(PanelUser user) => Servers(user).Count > 0;

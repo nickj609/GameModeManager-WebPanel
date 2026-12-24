@@ -36,7 +36,7 @@
             @if (Model.Message != null) { <p class="note">@Model.Message</p> }
             <h3 class="group-title">@T("1. GameModeManager.json")</h3>
             <p class="note">@Code(T("Replace its {0} block."), "Panel")</p>
-            <div class="snippet"><pre id="token-panel">@GmmSettings.PanelBlock(Model.AgentUrl, tokenServer, GmmSettings.ConsoleOn(Model.Find(tokenServer)?.Status))</pre><button type="button" class="small" data-copy="token-panel">@T("Copy")</button></div>
+            <div class="snippet"><pre id="token-panel">@GmmSettings.PanelBlock(Model.AgentUrl, tokenServer, GmmSettings.ConsoleOn(Model.Find(tokenServer)?.Status), ServerAllow.Limited(Model.Find(tokenServer)?.Connection?.Hello))</pre><button type="button" class="small" data-copy="token-panel">@T("Copy")</button></div>
             <h3 class="group-title">@T("2. panel-secrets.json, next to it")</h3>
             <p class="note">@T("Shown once. Lost it? Use New token in its Settings.")</p>
             <div class="snippet"><pre id="token-secrets">@secrets</pre><button type="button" class="small" data-copy="token-secrets">@T("Copy")</button></div>
@@ -509,7 +509,9 @@
         @* The status dot with the name (as on the server tabs); everything else is in its Settings pop-up *@
         <span class="label"><span class="ind @(view?.Online == true ? "ok" : "bad")" title="@T(view?.Online == true ? "Online" : "Offline")">@GmmPanel.Data.ServerNames.Label(server.Name)</span>
             <small class="meta">@if (view?.Connection?.Hello is { } hello) { @if (Ver(hello.GmmVersion) != usualGmm) { <span class="ver-odd">GameModeManager @Ver(hello.GmmVersion)</span> }@if (hello.CssVersion.Length > 0 && Ver(hello.CssVersion) != usualCss) { <span class="ver-odd">CounterStrikeSharp @Ver(hello.CssVersion)</span> } } else { <span>@T(view?.Online == true ? "Online" : "Not connected yet")</span> }@if (server.DisplayName.Length > 0) { <span class="role-tag page-tag server-id">ID @server.Name</span> }</small>
-            @if (versionProblem != null) { <small class="version-warn">@versionProblem</small> }</span>
+            @if (versionProblem != null) { <small class="version-warn">@versionProblem</small> }
+            @* GameModeManager's Panel.Allow, only when it leaves something out: what the panel may do there *@
+            @if (ServerAllow.Limited(view?.Connection?.Hello) is { } allow) { <small>@(allow.Count == 0 ? T("Panel.Allow read only") : F("Panel.Allow only {0}", string.Join(", ", allow)))</small> }</span>
         <span class="plugin-acts">
             @if (Model.FeatureOn("widget"))
             {
@@ -546,7 +548,7 @@
                 <p class="note">@T("On its page, under the header. **Bold** and [links](https://example.gg) work.")</p>
                 <h3 class="group-title">GameModeManager.json</h3>
                 <p class="note">@Code(T("Replace the {0} block in its {1}, then change the map. Its token stays the same."), "Panel", "GameModeManager.json")</p>
-                <div class="snippet"><pre id="gmm-block-@server.Name">@GmmSettings.PanelBlock(Model.AgentUrl, server.Name, GmmSettings.ConsoleOn(Model.Find(server.Name)?.Status))</pre><button type="button" class="small" data-copy="gmm-block-@server.Name">@T("Copy")</button></div>
+                <div class="snippet"><pre id="gmm-block-@server.Name">@GmmSettings.PanelBlock(Model.AgentUrl, server.Name, GmmSettings.ConsoleOn(Model.Find(server.Name)?.Status), ServerAllow.Limited(Model.Find(server.Name)?.Connection?.Hello))</pre><button type="button" class="small" data-copy="gmm-block-@server.Name">@T("Copy")</button></div>
             </div>
             <div class="details-links">
                 <form method="post" asp-page-handler="Token">

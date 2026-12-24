@@ -31,6 +31,10 @@ public sealed class HelloMessage
     public string Server { get; set; } = "";
     public string GmmVersion { get; set; } = "";
     public string CssVersion { get; set; } = "";
+
+    // GameModeManager's Panel.Allow (2.7.0+): the groups of commands the server takes, or "all". Null from older agents,
+    // which take everything (Commands/ServerAllow)
+    public List<string>? Allow { get; set; }
 }
 
 // panel -> agent, the answer to hello

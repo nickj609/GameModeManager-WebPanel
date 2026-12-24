@@ -3980,3 +3980,7 @@ svg.day-bars { display: block; flex: 1 0 180px; width: 100%; height: 180px; over
 /* The plan's form under its last run and next one; the day is asked only for Every week */
 .backup-plan { margin-top: 16px; }
 .backup-plan:not(:has(select[name="when"] option[value="weekly"]:checked)) .backup-day { display: none; }
+/* ---------- Panel.Allow: a section the server refuses (Commands/ServerAllow), its controls off with the reason on hover ---------- */
+/* No box of its own, so the section looks as before; a title right under the note keeps its place at the top */
+.allow-off { display: contents; }
+.pane > .note + .allow-off > .group-title:first-child, .pane > .note + .allow-off > form:first-child > .group-title:first-child { margin-top: 0; }

@@ -1721,5 +1721,8 @@
   "The backup failed. {0}": "A mentés nem sikerült. {0}",
   "The panel can't write to {0}. {1}": "A panel nem tud írni ide: {0}. {1}",
   "Times look like 04:00.": "Az időpont formátuma 04:00.",
-  "Use a full path, like /backups or D:\\Backups.": "Adj meg teljes elérési utat, például /backups vagy D:\\Backups."
+  "Use a full path, like /backups or D:\\Backups.": "Adj meg teljes elérési utat, például /backups vagy D:\\Backups.",
+  "This server's Panel.Allow leaves out {0}.": "A szerver Panel.Allow beállítása kizárja a(z) {0} csoportot.",
+  "Panel.Allow only {0}": "Panel.Allow csak {0}",
+  "Panel.Allow read only": "Panel.Allow csak olvasás"
 }

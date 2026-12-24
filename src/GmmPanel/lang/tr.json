@@ -1721,5 +1721,8 @@
   "The backup failed. {0}": "Yedekleme başarısız. {0}",
   "The panel can't write to {0}. {1}": "Panel {0} konumuna yazamıyor. {1}",
   "Times look like 04:00.": "Saatler 04:00 gibi yazılır.",
-  "Use a full path, like /backups or D:\\Backups.": "/backups veya D:\\Backups gibi tam bir yol kullan."
+  "Use a full path, like /backups or D:\\Backups.": "/backups veya D:\\Backups gibi tam bir yol kullan.",
+  "This server's Panel.Allow leaves out {0}.": "Bu sunucunun Panel.Allow ayarı {0} grubunu dışarıda bırakıyor.",
+  "Panel.Allow only {0}": "Panel.Allow yalnızca {0}",
+  "Panel.Allow read only": "Panel.Allow salt okunur"
 }

@@ -1,8 +1,10 @@
+using System.Text.Encodings.Web;
 using System.Threading.RateLimiting;
 using GmmPanel.Agents;
 using GmmPanel.Auth;
 using GmmPanel.Data;
 using GmmPanel.Protocol;
+using Microsoft.AspNetCore.Html;
 using static GmmPanel.Data.Lang;
 
 namespace GmmPanel.Commands;
@@ -303,6 +305,61 @@ public static class CommandFlags
         s.Data?.FirstOrDefault(d => d.Id == a.GetValueOrDefault("source"))?.Lists.FirstOrDefault(l => l.Id == a.GetValueOrDefault("list"));
 }
 
+// GameModeManager's Panel.Allow (2.7.0+): the server owner's limit on what the panel may send there, on top of each admin's
+// flags. The server's hello says which groups it takes; the panel turns the rest off on its pages (with the reason on
+// hover) and refuses them before sending, as the server would. The groups and their commands are GameModeManager's
+// (Panel/PanelAllow.cs). A server that says nothing (older than 2.7.0) takes everything.
+public static class ServerAllow
+{
+    public const string All = "all";
+
+    public static readonly IReadOnlyDictionary<string, string[]> Groups = new Dictionary<string, string[]>
+    {
+        ["maps"] = new[] { "change_mode", "set_next_mode", "random_mode", "change_map", "set_next_map", "random_map", "start_vote" },
+        ["settings"] = new[] { "set_setting", "set_value" },
+        ["actions"] = new[] { "run_action" },
+        ["warmup"] = new[] { "start_warmup", "schedule_warmup", "end_warmup" },
+        ["rounds"] = new[] { "pause", "cancel_pause", "unpause", "timeout", "replay_round", "replay_last", "restore_round", "freeze", "end_round", "restart_match" },
+        ["rotation"] = new[] { "set_rotation" },
+        ["matchzy"] = new[] { "matchzy" },
+        ["server"] = new[] { "set_hostname", "set_teamname" },
+        ["plugins"] = new[] { "plugin" },
+        ["moderation"] = new[] { "moderate" },
+        ["console"] = new[] { "console" },
+        ["lists"] = new[] { "query" },
+        ["skins"] = new[] { "skins", "skin_set" },
+        ["store"] = new[] { "store", "store_do" }
+    };
+
+    private static readonly Dictionary<string, string> GroupOfCommand =
+        Groups.SelectMany(group => group.Value.Select(command => (command, group.Key))).ToDictionary(pair => pair.command, pair => pair.Key);
+
+    // The group a command is in, or null for one in none (whois)
+    public static string? GroupOf(string command) => GroupOfCommand.GetValueOrDefault(command);
+
+    // The groups a limited server takes, none for read only; null when it takes everything
+    public static IReadOnlyList<string>? Limited(HelloMessage? hello) =>
+        hello?.Allow is { } allow && !allow.Contains(All, StringComparer.OrdinalIgnoreCase) ? allow : null;
+
+    // As GameModeManager decides: whois always (the panel's roles), any other command in no group only when nothing is limited
+    public static bool Takes(HelloMessage? hello, string command) =>
+        Limited(hello) is not { } groups || command == "whois" || (GroupOf(command) is string group && groups.Contains(group, StringComparer.OrdinalIgnoreCase));
+
+    // Why a group's controls are off on this server, or null when it takes the group (or isn't connected: then they're off anyway)
+    public static string? Refusal(ServerView? view, string group) =>
+        Limited(view?.Connection?.Hello) is { } groups && !groups.Contains(group, StringComparer.OrdinalIgnoreCase) ? Said(group) : null;
+
+    // The server's own words for it (GameModeManager's panel.not-allowed), in the viewer's language
+    public static string Said(string group) => F("This server's Panel.Allow leaves out {0}.", group);
+
+    // Around a section's controls: a fieldset that turns every one inside off, with the reason on hover, when the server
+    // refuses the group; nothing when it takes it, so the page is as before
+    public static IHtmlContent Open(string? refusal) => refusal == null ? HtmlString.Empty
+        : new HtmlString($"<fieldset class=\"allow-off\" disabled title=\"{HtmlEncoder.Default.Encode(refusal)}\">");
+
+    public static IHtmlContent Close(string? refusal) => refusal == null ? HtmlString.Empty : new HtmlString("</fieldset>");
+}
+
 public sealed class CommandService
 {
     private readonly AgentRegistry _registry;
@@ -414,6 +471,9 @@ public sealed class CommandService
         StatusSnapshot? status = view?.Status;
         if (status == null || connection == null)
             return Refused(() => T("The server isn't connected."));
+        // The server owner's limit (Panel.Allow), as its hello said: refused here, in the server's words, without asking it
+        if (!ServerAllow.Takes(connection.Hello, name))
+            return Refused(() => ServerAllow.Said(ServerAllow.GroupOf(name) ?? name));
 
         // The same flags the game would ask for, from this server's own admin list (panel admins have them all)
         Access access = await _access.ForAsync(user, server);

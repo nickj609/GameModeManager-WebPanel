@@ -1781,5 +1781,8 @@
   "The backup failed. {0}": "Копію не створено. {0}",
   "The panel can't write to {0}. {1}": "Панель не може писати в {0}. {1}",
   "Times look like 04:00.": "Час пишеться як 04:00.",
-  "Use a full path, like /backups or D:\\Backups.": "Вкажіть повний шлях, наприклад /backups або D:\\Backups."
+  "Use a full path, like /backups or D:\\Backups.": "Вкажіть повний шлях, наприклад /backups або D:\\Backups.",
+  "This server's Panel.Allow leaves out {0}.": "Panel.Allow на цьому сервері не містить {0}.",
+  "Panel.Allow only {0}": "Panel.Allow лише {0}",
+  "Panel.Allow read only": "Panel.Allow лише читання"
 }

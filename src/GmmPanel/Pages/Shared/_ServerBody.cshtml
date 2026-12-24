@@ -9,6 +9,8 @@
     bool Allowed(string pane) => StaffMenu.Allowed(pane, a, s);   // The sidebar's rules
     string post = $"/servers/{Uri.EscapeDataString(view.Name)}?handler=Command";
     string disabled = live ? "" : "disabled";
+    // GameModeManager's Panel.Allow: a section the server refuses keeps its place, its controls off with the reason on hover
+    string? Refused(string group) => ServerAllow.Refusal(view, group);
     ModeInfo? currentMode = s?.Modes.FirstOrDefault(mode => mode.Name == s.Mode.Name);
     // The current mode's maps, as !maps lists them in the game, and the map being played even if it isn't one of them
     // (a mode change picks the other modes' maps). Every map only when the mode's aren't known
@@ -125,6 +127,7 @@
                         else
                         {
                             if (s.Warmup.Unavailable != null) { <p class="note">@s.Warmup.Unavailable</p> }
+                            @ServerAllow.Open(Refused("warmup"))
                             <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                                 <div class="row stack">
                                     <span class="label">@T("Warmup mode") <small>@T(s.Warmup.Scheduled && !s.Warmup.Running ? "Scheduled for the next map" : "Start it now, or with the next map")</small></span>
@@ -139,6 +142,7 @@
                                     <button type="submit" name="command" value="schedule_warmup" @warmupReady>@T("Schedule")</button>
                                 </div>
                             </form>
+                            @ServerAllow.Close(Refused("warmup"))
                         }
                     }
                     <h2 class="group-title">@T("Recent events")</h2>
@@ -163,6 +167,7 @@
                 <section class="pane" data-pane="maps">
                     <div class="pane-head"><h1>@T("Maps")</h1><span class="crumb now-on meta"><span>@T("Now") <b>@s.Map.Label</b></span>@if (s.NextMap != null) { <span>@T("Next") <b>@s.NextMap</b></span> }</span></div>
                     <p class="note">@T("Change the map now or after this one, or let the players vote.")</p>
+                    @ServerAllow.Open(Refused("maps"))
                     <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                         <input type="hidden" name="kind" value="map">
                         <div class="row stack">
@@ -193,6 +198,7 @@
                             <button type="submit" name="command" value="start_vote" @(live && s.Votes.CanStart ? "" : "disabled")>@T("Random vote")</button>
                         </form>
                     </div>
+                    @ServerAllow.Close(Refused("maps"))
                 </section>
                 }
 
@@ -202,6 +208,7 @@
                 <section class="pane" data-pane="modes">
                     <div class="pane-head"><h1>@T("Modes")</h1></div>
                     <p class="note">@T("Change the game mode. Its maps and settings come with it.")</p>
+                    @ServerAllow.Open(Refused("maps"))
                     <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                         <input type="hidden" name="kind" value="mode">
                         <div class="row stack">
@@ -225,6 +232,7 @@
                                     data-confirm="@T("GameModeManager picks another mode and changes to it.")" data-confirm-facts="@Facts("trophy", T("Mode"), s.Mode.Label)" data-confirm-title="@T("Change to a random mode?")" data-confirm-yes="@T("Change")">@T("Random")</button>
                         </form>
                     </div>
+                    @ServerAllow.Close(Refused("maps"))
                     <p class="note">@T("A random mode vote is started in game, from the admin menu's Modes page.")</p>
                 </section>
                 }
@@ -235,6 +243,7 @@
                 <section class="pane" data-pane="settings">
                     <div class="pane-head"><h1>@T("Settings")</h1></div>
                     <p class="note">@T("This mode's settings, as in the in-game menu.")</p>
+                    @ServerAllow.Open(Refused("settings"))
                     @if (s.Settings.Count == 0 && s.ValueSettings.Count == 0)
                     {
                         <div class="empty">@T("No settings on this server.")</div>
@@ -298,6 +307,7 @@
                         </form>
                     }
                     }
+                    @ServerAllow.Close(Refused("settings"))
                     @* Under the list, what the ⚠ beside a setting means, where any has it: on a phone there's no hover to explain it *@
                     @if (s.Settings.Any(x => x.Cheats) || s.ValueSettings.Any(x => x.CheatChoices.Count > 0))
                     {
@@ -312,6 +322,7 @@
                 <section class="pane" data-pane="rounds">
                     <div class="pane-head"><h1>@T("Rounds")</h1></div>
                     <p class="note">@T("Pause the match, call a timeout or go back to an earlier round.")</p>
+                    @ServerAllow.Open(Refused("rounds"))
                     <div class="row">
                         <span class="label">@T(s.Rounds.MatchZyLive ? "Pause (through MatchZy)" : "Pause the match")
                             <small>@T(s.Rounds.Pause == "Pending" ? "Waiting for freeze time" : "Starts in freeze time")</small></span>
@@ -379,6 +390,7 @@
                                     role="switch" aria-checked="@(s.Rounds.Frozen ? "true" : "false")" aria-label="@T("Freeze players")"></button>
                         </form>
                     </div>
+                    @ServerAllow.Close(Refused("rounds"))
                     <p class="note">@T("End round and Restart match appear here after a change that needs one.")</p>
                 </section>
                 }
@@ -393,6 +405,7 @@
                     {
                         <div class="empty">@T("No action cfgs on this server.")</div>
                     }
+                    @ServerAllow.Open(Refused("actions"))
                     @* Grouped by the cfg's "// group:" (an older GameModeManager sent "Bots: Add bot CT" as the name) *@
                     @foreach (var group in s.Actions.Where(x => a.Has(x.Flag))
                         .Select(x => (Action: x, Group: x.Group.Length > 0 ? x.Group : x.Label.Contains(": ") ? x.Label[..x.Label.IndexOf(": ")] : "",
@@ -411,6 +424,7 @@
                             </div>
                         }
                     }
+                    @ServerAllow.Close(Refused("actions"))
                 </section>
                 }
 
@@ -430,6 +444,7 @@
                             ("whenEmpty", T("Rotate when empty"), T("Change map when the server has been empty a while"), s.Rotation.WhenEmpty)
                         };
                     }
+                    @ServerAllow.Open(Refused("rotation"))
                     @foreach (var t in toggles)
                     {
                         <div class="row">
@@ -479,6 +494,7 @@
                             </select>
                         </div>
                     </form>
+                    @ServerAllow.Close(Refused("rotation"))
                     <div class="row"><span class="label">@T("Schedules") <small>@T("Set in GameModeManager.json")</small></span><span class="state @(s.Rotation.Schedules ? "on" : "")">@T(s.Rotation.Schedules ? "On" : "Off")</span></div>
                     <div class="row"><span class="label">@T("This map ends with a mode change")</span><span class="state @(s.Rotation.ModeChangeDue ? "on" : "")">@T(s.Rotation.ModeChangeDue ? "Yes" : "No")</span></div>
                 </section>
@@ -493,6 +509,7 @@
                         @* The match state beside the title, in words, as Maps shows the map *@
                         <div class="pane-head"><h1>@T("MatchZy")</h1><span class="crumb meta mz-state"><span class="@(mz.Live ? "ok" : mz.Practice || mz.Veto || mz.ReadyUp ? "warn" : "")">@T(mz.Live ? "Match live" : mz.Practice ? "Practice" : mz.Veto ? "Veto" : mz.ReadyUp ? "Waiting for ready" : "No match")</span>@if (mz.Paused) { <span class="bad">@T("Paused")</span> }</span></div>
                         <p class="note">@T("Run a match or a practice with MatchZy.")</p>
+                        @ServerAllow.Open(Refused("matchzy"))
                         <h2 class="group-title">@T("Match")</h2>
                         <div class="row">
                             <span class="label">@T("Start the match") <small>@T("Starts without waiting for everyone to ready")</small></span>
@@ -556,6 +573,7 @@
                             </div>
                         </div>
                         }
+                        @ServerAllow.Close(Refused("matchzy"))
                     </section>
                     }
                 }

@@ -1721,5 +1721,8 @@
   "The backup failed. {0}": "De back-up is mislukt. {0}",
   "The panel can't write to {0}. {1}": "Het panel kan niet schrijven naar {0}. {1}",
   "Times look like 04:00.": "Tijden zien eruit als 04:00.",
-  "Use a full path, like /backups or D:\\Backups.": "Gebruik een volledig pad, zoals /backups of D:\\Backups."
+  "Use a full path, like /backups or D:\\Backups.": "Gebruik een volledig pad, zoals /backups of D:\\Backups.",
+  "This server's Panel.Allow leaves out {0}.": "Panel.Allow op deze server sluit {0} uit.",
+  "Panel.Allow only {0}": "Panel.Allow alleen {0}",
+  "Panel.Allow read only": "Panel.Allow alleen lezen"
 }

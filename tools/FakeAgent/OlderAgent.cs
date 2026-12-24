@@ -7,6 +7,17 @@ public static class OlderAgent
     // Whether that GameModeManager has what came in this version
     public static bool Has(Version gmm, int major, int minor, int build) => gmm >= new Version(major, minor, build);
 
+    // The hello that version sends. Its Panel.Allow (2.7.0+): "all", or the groups given (--allow maps,settings; "" for read
+    // only), as GameModeManager's PanelHello sends them
+    public static JsonObject Hello(string server, string version, string? allow)
+    {
+        var hello = new JsonObject { ["type"] = "hello", ["protocol"] = 1, ["server"] = server, ["gmmVersion"] = version, ["cssVersion"] = "1.0.379" };
+        if (Has(Version.Parse(version), 2, 7, 0))
+            hello["allow"] = new JsonArray((allow ?? "all").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(group => (JsonNode?)JsonValue.Create(group.ToLowerInvariant())).ToArray());
+        return hello;
+    }
+
     // The status as that version sends it, claiming it
     public static void Shape(JsonObject status, string version)
     {

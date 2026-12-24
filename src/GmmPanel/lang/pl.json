@@ -1781,5 +1781,8 @@
   "The backup failed. {0}": "Kopia nie powiodła się. {0}",
   "The panel can't write to {0}. {1}": "Panel nie może zapisywać w {0}. {1}",
   "Times look like 04:00.": "Godzinę wpisz jak 04:00.",
-  "Use a full path, like /backups or D:\\Backups.": "Podaj pełną ścieżkę, np. /backups lub D:\\Backups."
+  "Use a full path, like /backups or D:\\Backups.": "Podaj pełną ścieżkę, np. /backups lub D:\\Backups.",
+  "This server's Panel.Allow leaves out {0}.": "Panel.Allow na tym serwerze wyklucza {0}.",
+  "Panel.Allow only {0}": "Panel.Allow tylko {0}",
+  "Panel.Allow read only": "Panel.Allow tylko odczyt"
 }
