@@ -243,7 +243,7 @@ public static class CommandCatalog
         if (value.Trim().Length == 0)
             return allowEmpty ? null : F("{0} can't be empty.", T(what));
         if (value.Length > max)
-            return F("{0} can be up to {1} characters.", T(what), max);
+            return N(max, "{1} can be up to {0} character.", "{1} can be up to {0} characters.", T(what));
         if (value.Any(c => c is '"' or ';' or '\\' || char.IsControl(c)))
             return F("{0} can't have quotes, semicolons, backslashes or line breaks.", T(what));
         return null;

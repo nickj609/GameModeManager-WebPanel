@@ -1,4 +1,3 @@
-using System.Globalization;
 using GmmPanel.Agents;
 using GmmPanel.Data;
 
@@ -42,6 +41,6 @@ public sealed class Rarity
         double share = Math.Clamp(100.0 * players / total, 0, 100);
         if (players > 0)
             share = Math.Max(share, 0.1);
-        return Lang.F("{0}% of players", share.ToString(share >= 10 || share == 0 ? "0" : "0.#", CultureInfo.CurrentCulture));
+        return Lang.F("{0}% of players", Lang.Num(share, share >= 10 || share == 0 ? "0" : "0.#"));
     }
 }

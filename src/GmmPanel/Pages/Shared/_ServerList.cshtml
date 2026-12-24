@@ -13,7 +13,7 @@
         <div class="featured-who">
             <small class="@(Model.FeaturedWhy == "offline" ? "off" : null)">@fsWhy</small>
             <a class="featured-name" href="/server/@Uri.EscapeDataString(featured.Name)">@Label(featured.Name)</a><span class="sr">, </span>
-            <span class="meta">@if (fs.Mode.Label != Label(featured.Name)) { <span>@fs.Mode.Label</span><span class="sr">, </span> }<span>@fs.Map.Label</span><span class="sr">, </span><span>@(Model.FeaturedWeekPeak is { } peak ? F("Peak {0} players", peak) : F("{0} / {1} players", featured.Online ? fs.Players : 0, fs.MaxPlayers))</span></span>
+            <span class="meta">@if (fs.Mode.Label != Label(featured.Name)) { <span>@fs.Mode.Label</span><span class="sr">, </span> }<span>@fs.Map.Label</span><span class="sr">, </span><span>@(Model.FeaturedWeekPeak is { } peak ? N(peak, "Peak {0} player", "Peak {0} players") : N(fs.MaxPlayers, "{1} / {0} player", "{1} / {0} players", featured.Online ? fs.Players : 0))</span></span>
         </div>
         @* As its own page's header: Connect, then copy the address and the staff link as icons *@
         <div class="sv-acts">

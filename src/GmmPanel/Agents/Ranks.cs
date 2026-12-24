@@ -126,10 +126,10 @@ public sealed class Ranks
             var stats = new Stats(Count("kills"), Count("deaths"), 0, Count("headshots"), 0, 0, 0, 0);
             var copy = new Dictionary<string, string?>(row)
             {
-                ["kills"] = Count("kills").ToString("N0", CultureInfo.CurrentCulture),
-                ["mvp"] = Count("mvp").ToString("N0", CultureInfo.CurrentCulture),
-                ["kd"] = stats.Kd?.ToString("0.00", CultureInfo.CurrentCulture), ["kd.tone"] = Stats.KdClass(stats.Kd),
-                ["hs"] = stats.Hs is { } hs ? hs.ToString("0", CultureInfo.CurrentCulture) + "%" : null, ["hs.tone"] = Stats.HsClass(stats.Hs)
+                ["kills"] = Data.Lang.Num(Count("kills")),
+                ["mvp"] = Data.Lang.Num(Count("mvp")),
+                ["kd"] = stats.Kd?.ToString("0.00", Data.Lang.Numbers), ["kd.tone"] = Stats.KdClass(stats.Kd),
+                ["hs"] = stats.Hs is { } hs ? Data.Lang.Percent(hs) : null, ["hs.tone"] = Stats.HsClass(stats.Hs)
             };
             return copy;
         }).ToList();
@@ -218,7 +218,7 @@ public sealed class Ranks
                 args["search"] = search;
             if (offered.Filters.Contains(filter))
                 args["filter"] = filter;
-            result = await connection.RunAsync("query", args, "", "Ranks");
+            result = await Data.Lang.English(() => connection.RunAsync("query", args, "", "Ranks"));   // Kept for everyone: the page translates it
             if (result.Ok)
                 break;
         }

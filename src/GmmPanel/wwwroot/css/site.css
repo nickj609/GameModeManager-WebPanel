@@ -625,7 +625,7 @@ td.time { color: var(--muted); white-space: nowrap; }
 /* ---------- Console ---------- */
 .console { border-radius: var(--radius); background: #070708e6; overflow: hidden; }
 .con-log { height: 380px; overflow-y: auto; padding: 12px 14px; font-family: var(--font-mono); font-size: 13px; line-height: 1.45; }
-.con-log:empty::before { content: "Output appears here."; color: var(--muted); }
+.con-log:empty::before { content: attr(data-empty); color: var(--muted); }   /* Translated, from the page */
 .con-entry + .con-entry { margin-top: 10px; }
 .con-cmd { color: #fff; }
 .con-prompt { color: var(--accent-text); font-weight: 700; }

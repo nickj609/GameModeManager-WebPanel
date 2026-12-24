@@ -82,7 +82,7 @@ public class TicketModel : PanelPage
             return Toast(false, T("Someone already answered it."));
         comment = (comment ?? "").Trim();
         if (comment.Length > Tickets.MaxComment)
-            return Toast(false, F("A comment is up to {0} characters.", Tickets.MaxComment));
+            return Toast(false, N(Tickets.MaxComment, "A comment is up to {0} character.", "A comment is up to {0} characters."));
         string who = Ticket.TargetName.Length > 0 ? Ticket.TargetName : Ticket.TargetSteamId;
         string status;
         string done;
@@ -173,7 +173,7 @@ public class TicketModel : PanelPage
             return Forbid();
         text = (text ?? "").Trim();
         if (text.Length is < 2 or > Tickets.MaxComment)
-            return Toast(false, F("A comment is 2 to {0} characters.", Tickets.MaxComment));
+            return Toast(false, N(Tickets.MaxComment, "A comment is 2 to {0} character.", "A comment is 2 to {0} characters."));
         if (!_tickets.AddComment(Ticket.Id, new Tickets.Comment(Admin.Name, Admin.SteamId, DateTimeOffset.UtcNow, text, show)))
             return Toast(false, T("That one has 50 comments already."));
         // The writer hears about a reply they can see

@@ -71,7 +71,7 @@ public static class TaskKinds
             ("countSkipped", T("Count skipped maps"), onOff),
             ("rtv", T("RTV / Nominate"), onOff),
             ("whenEmpty", T("Rotate when empty"), onOff),
-            ("emptyMinutes", T("Empty server wait"), r.EmptyChoices.Select(n => (n.ToString(), F("{0} min", n))).ToList())
+            ("emptyMinutes", T("Empty server wait"), r.EmptyChoices.Select(n => (n.ToString(), N(n, "{0} minute", "{0} minutes"))).ToList())
         };
     }
 

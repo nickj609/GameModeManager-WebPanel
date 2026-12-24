@@ -73,7 +73,7 @@
        1040 px only the menu button, and the menu from the right has everything. *@
     <header class="site-top">
         <partial name="_Logo" />
-        <nav class="top-nav bar-wide" aria-label="Pages">
+        <nav class="top-nav bar-wide" aria-label="@T("Pages")">
             @foreach (var link in Frame.Main)
             {
                 <a href="@link.Href" class="@(link.On ? "on" : "")" target="@Frame.Target(link.Href)">@T(link.Label)</a>
@@ -334,7 +334,7 @@
             <select name="code" aria-label="@T("Language")" data-autosubmit>
                 @foreach (var (code, name) in Lang.Languages) { <option value="@code" selected="@(code == Lang.Current)">@name</option> }
             </select>
-            <noscript><button type="submit" class="small">OK</button></noscript>
+            <noscript><button type="submit" class="small">@T("OK")</button></noscript>
         </form>
     </footer>
 

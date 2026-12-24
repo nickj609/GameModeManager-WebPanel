@@ -11,7 +11,7 @@
             {
                 <form hx-post="@delete.Url" hx-target="#toasts" hx-swap="beforeend">
                     <input type="hidden" name="id" value="@delete.Id">
-                    <button type="submit" class="small quiet" title="Delete this note" data-confirm="The note is deleted." data-confirm-title="Delete it?" data-confirm-yes="Delete" data-confirm-danger="true">Delete</button>
+                    <button type="submit" class="small quiet" title="@T("Delete this note")" data-confirm="@T("The note is deleted.")" data-confirm-title="@T("Delete it?")" data-confirm-yes="@T("Delete")" data-confirm-danger="true">@T("Delete")</button>
                 </form>
             }
         </div>

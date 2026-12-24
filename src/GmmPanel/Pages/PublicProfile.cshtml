@@ -11,7 +11,12 @@
     ViewData["Title"] = Model.Hidden ? T("Private profile") : Model.Name;
     // The link preview: their rank, points and play time, as far as they show them, with their Steam picture
     var about = new List<string>();
-    if (Model.Shows("ranks") && Model.Rank is { } standing) about.AddRange(new[] { standing.Rank, F("{0} points", standing.Points) });
+    if (Model.Shows("ranks") && Model.Rank is { } standing)
+    {
+        about.Add(standing.Rank);
+        if (long.TryParse(standing.Points, System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture, out long points))
+            about.Add(N(points, "{0} point", "{0} points"));
+    }
     if (Model.Shows("playtime") && Model.Record != null) about.Add(Format.Hours(Model.Played));
     if (about.Count > 0) ViewData["Description"] = string.Join(" · ", about);
     if (!Model.Hidden && Model.Avatar != null) { ViewData["Image"] = SteamProfile.Full(Model.Avatar); ViewData["ImageAlt"] = Model.Name; }
@@ -189,7 +194,7 @@
                                     <partial name="_MissionIcon" model="a.Icon" />
                                     <b>@a.Name</b>
                                     <small>@Format.Day(DateOnly.FromDateTime(a.Unlocked!.Value.ToLocalTime().DateTime))</small>
-                                    @if (rarity.Text(a) is { } rare) { <small class="ach-rare" title="@F("{0} players", rarity.Players(a).ToString("N0"))">@rare</small> }
+                                    @if (rarity.Text(a) is { } rare) { <small class="ach-rare" title="@N(rarity.Players(a), "{0} player", "{0} players")">@rare</small> }
                                 </li>
                             }
                         </ul>

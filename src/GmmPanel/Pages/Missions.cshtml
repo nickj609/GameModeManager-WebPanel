@@ -48,10 +48,10 @@
 @* The banner: what a day and a week of missions pay at most, and when the next ones come *@
 <section class="mission-hero">
     <div class="hero-copy">
-        <h2>@(Model.BestDay > 0 ? F("Up to {0} points a day", Model.BestDay.ToString("N0")) : T("Earn rank points every day"))</h2>
+        <h2>@(Model.BestDay > 0 ? N(Model.BestDay, "Up to {0} point a day", "Up to {0} points a day") : T("Earn rank points every day"))</h2>
         @if (Model.Best("weekly") > 0)
         {
-            <p class="hero-more meta"><span>@F("+{0} more each week", Model.Best("weekly").ToString("N0"))</span>@if (Model.BestDayCredits > 0) { <span>@N(Model.BestDayCredits, "+{0} credit a day", "+{0} credits a day")</span> }</p>
+            <p class="hero-more meta"><span>@F("+{0} more each week", Num(Model.Best("weekly")))</span>@if (Model.BestDayCredits > 0) { <span>@N(Model.BestDayCredits, "+{0} credit a day", "+{0} credits a day")</span> }</p>
         }
         <p>@T("Each player gets their own easy, medium and hard mission each day, and a bigger one each week. Progress updates at the end of each round.")</p>
         @* Where the points go, and who finished the most (both on Stats) *@
@@ -71,13 +71,13 @@
             <div class="hero-card">
                 <span class="pips" aria-hidden="true">@for (int p = 0; p < 3; p++) { <i class="@(p <= i ? "on" : null)"></i> }</span>
                 <small>@Level(level)</small>
-                @if (Model.Best(level) > 0) { <b>+@Model.Best(level).ToString("N0")</b> }
+                @if (Model.Best(level) > 0) { <b>+@Num(Model.Best(level))</b> }
             </div>
         }
         <div class="hero-card weekly">
             <svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>
             <small>@T("Weekly")</small>
-            @if (Model.Best("weekly") > 0) { <b>+@Model.Best("weekly").ToString("N0")</b> }
+            @if (Model.Best("weekly") > 0) { <b>+@Num(Model.Best("weekly"))</b> }
         </div>
         @if (Model.NextDay is { } day) { <small class="hero-when">@F("New missions {0}", Format.In(day))</small> }
         @if (Model.NextWeek is { } week) { <small class="hero-when weekly">@F("New mission {0}", Format.In(week))</small> }
@@ -106,7 +106,7 @@
             int left = Model.MyMissions.Where(m => !m.Done).Sum(m => m.Reward);
             if (left > 0)
             {
-                <p class="note">@(Model.Reaches(left) ? F("Missions left give +{0} points, enough for {1}.", left.ToString("N0"), Model.MyRank!.Next!) : F("Missions left give +{0} points.", left.ToString("N0")))</p>
+                <p class="note">@(Model.Reaches(left) ? N(left, "Missions left give +{0} point, enough for {1}.", "Missions left give +{0} points, enough for {1}.", Model.MyRank!.Next!) : N(left, "Missions left give +{0} point.", "Missions left give +{0} points."))</p>
             }
             <partial name="_Missions" model="@((Model.MyRank!.Streak, Model.MyMissions))" />
         }

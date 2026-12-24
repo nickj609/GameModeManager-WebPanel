@@ -22,8 +22,8 @@
     {
         <form method="post" asp-page-handler="Dev">
             <input type="hidden" name="returnUrl" value="@Model.ReturnUrl">
-            <div class="dev-row"><input type="text" name="steamId" value="@Model.DevSignIn" maxlength="17" inputmode="numeric" aria-label="SteamID64"><button type="submit">Development sign-in</button></div>
+            <div class="dev-row"><input type="text" name="steamId" value="@Model.DevSignIn" maxlength="17" inputmode="numeric" aria-label="SteamID64"><button type="submit">@T("Development sign-in")</button></div>
         </form>
-        <p class="note">Development only, from this machine. Never run Development behind the tunnel.</p>
+        <p class="note">@T("Development only, from this machine. Never run Development behind the tunnel.")</p>
     }
 </div>

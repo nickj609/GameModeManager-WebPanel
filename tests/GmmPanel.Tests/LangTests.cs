@@ -99,7 +99,8 @@ public class LangTests
     public void FieldProblems()
     {
         Assert.Equal("Der Hostname darf nicht leer sein.", In("de", () => GmmPanel.Commands.CommandCatalog.TextProblem("", 64, "The hostname", allowEmpty: false)));
-        Assert.Equal("Pole „Powód” jest za długie (maks. 3).", In("pl", () => GmmPanel.Commands.CommandCatalog.TextProblem("abcd", 3, "The reason", allowEmpty: true)));
+        Assert.Equal("Pole „Powód” może mieć do 3 znaków.", In("pl", () => GmmPanel.Commands.CommandCatalog.TextProblem("abcd", 3, "The reason", allowEmpty: true)));
+        Assert.Equal("Поле «Причина» может быть до 21 символа.", In("ru", () => GmmPanel.Commands.CommandCatalog.TextProblem(new string('x', 22), 21, "The reason", allowEmpty: true)));
         Assert.Equal("The name can't be empty.", In("en", () => GmmPanel.Commands.CommandCatalog.TextProblem(" ", 64, "The name", allowEmpty: false)));
     }
 

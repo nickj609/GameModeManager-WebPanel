@@ -14,7 +14,7 @@
    every task runs on it *@
 <form class="site-form task-form" hx-post="/tasks?handler=Run" hx-target="#task-results" hx-swap="innerHTML">
     <div class="site-grid">
-        <label>What
+        <label>@T("What")
             <select name="kind" hx-get="/tasks?handler=Fields" hx-target="#task-fields" hx-swap="innerHTML" hx-trigger="change">
                 @foreach (var kind in GmmPanel.Data.TaskKinds.Menu.Where(k => k.Id != "sayall" || !Model.OneServer)) { <option value="@kind.Id">@T(kind.Label)</option> }
             </select>
@@ -43,7 +43,7 @@
     }
 
     <div class="site-grid task-when">
-        <label>When
+        <label>@T("When")
             <select name="when">
                 <option value="now">@T("Now")</option>
                 <option value="once">@T("Once, later")</option>

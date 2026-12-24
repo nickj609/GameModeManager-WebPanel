@@ -102,12 +102,12 @@ public class StatsModel : PublicListModel
             Columns = columns,
             Rows = rows.Select(x => new Dictionary<string, string?>
             {
-                ["place"] = hours ? x.Place.ToString() : "",   // Newest is no ranking: its place column stays empty, so the boards line up
+                ["place"] = hours ? Lang.Num(x.Place) : "",   // Newest is no ranking: its place column stays empty, so the boards line up
                 ["name"] = x.p.Name,
                 ["steamid"] = x.p.SteamId,
                 ["hours"] = Format.Hours(hours ? x.Value : _history.Seconds(x.p)),
                 ["total"] = Format.Hours(_history.Seconds(x.p)),
-                ["visits"] = x.p.Sessions.ToString("N0"),
+                ["visits"] = Lang.Num(x.p.Sessions),
                 ["lastseen"] = Format.Ago(x.p.LastSeen),
                 ["firstseen"] = Format.Ago(x.p.FirstSeen)
             }).ToList(),
@@ -128,13 +128,13 @@ public class StatsModel : PublicListModel
             Columns = new() { Col("place", "#", "number"), Col("map", "Map", "map"), Col("hours", "Played", "number"), Col("plays", "Times", "number"), Col("peak", "Peak", "number"), Col("last", "Last played", "time") },
             Rows = rows.Skip((page - 1) * PageSize).Take(PageSize).Select((m, i) => (Map: m, Place: i, Picture: _maps.RowPicture(m.Map))).Select(x => new Dictionary<string, string?>
             {
-                ["place"] = ((page - 1) * PageSize + x.Place + 1).ToString(),
+                ["place"] = Lang.Num((page - 1) * PageSize + x.Place + 1),
                 ["map"] = x.Map.Label.Length > 0 ? x.Map.Label : x.Map.Map,
                 ["map.pic"] = x.Picture?.Src,          // Its picture beside the name (the crosshair when there's none), small where there's a small copy
                 ["map.srcset"] = x.Picture?.SrcSet,
-                ["hours"] = x.Map.Seconds < 60 ? "<1 min" : Format.Hours(x.Map.Seconds),
-                ["plays"] = x.Map.Plays.ToString("N0"),
-                ["peak"] = x.Map.Peak.ToString(),
+                ["hours"] = x.Map.Seconds < 60 ? Lang.T("under a minute") : Format.Hours(x.Map.Seconds),
+                ["plays"] = Lang.Num(x.Map.Plays),
+                ["peak"] = Lang.Num(x.Map.Peak),
                 ["last"] = Format.Ago(x.Map.Last)
             }).ToList(),
             Page = page,

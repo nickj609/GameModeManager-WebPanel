@@ -11,33 +11,33 @@ public static class Format
 
     // A list's count under its pager: "1,234 in all", or "Over 10,000" for a search that stopped counting (PanelDb.CountCap)
     public static string Total(int total) => total > GmmPanel.Data.PanelDb.CountCap
-        ? F("Over {0}", GmmPanel.Data.PanelDb.CountCap.ToString("N0"))
-        : F("{0} in all", total.ToString("N0"));
+        ? F("Over {0}", Num(GmmPanel.Data.PanelDb.CountCap))
+        : F("{0} in all", Num(total));
 
-    // "2 min ago", for status and events
+    // "2 minutes ago", for status and events, in the form each language needs for the count (Lang.N)
     public static string Ago(DateTimeOffset? at)
     {
         if (at == null)
             return T("never");
         TimeSpan age = DateTimeOffset.UtcNow - at.Value;
         if (age < TimeSpan.FromSeconds(10)) return T("just now");
-        if (age < TimeSpan.FromMinutes(1)) return F("{0} s ago", (int)age.TotalSeconds);
-        if (age < TimeSpan.FromHours(1)) return F("{0} min ago", (int)age.TotalMinutes);
-        if (age < TimeSpan.FromDays(1)) return F("{0} h ago", (int)age.TotalHours);
+        if (age < TimeSpan.FromMinutes(1)) return N((int)age.TotalSeconds, "{0} second ago", "{0} seconds ago");
+        if (age < TimeSpan.FromHours(1)) return N((int)age.TotalMinutes, "{0} minute ago", "{0} minutes ago");
+        if (age < TimeSpan.FromDays(1)) return N((int)age.TotalHours, "{0} hour ago", "{0} hours ago");
         if (age < TimeSpan.FromDays(2)) return T("yesterday");
-        if (age < TimeSpan.FromDays(30)) return F("{0} days ago", (int)age.TotalDays);
+        if (age < TimeSpan.FromDays(30)) return N((int)age.TotalDays, "{0} day ago", "{0} days ago");
         return Date(at.Value, seconds: false);
     }
 
-    // How long until: "in 5 min", "in 3 h", "tomorrow", "in 4 days" (a task's next run)
+    // How long until: "in 5 minutes", "in 3 hours", "tomorrow", "in 4 days" (a task's next run)
     public static string In(DateTimeOffset at)
     {
         TimeSpan wait = at - DateTimeOffset.UtcNow;
         if (wait < TimeSpan.FromMinutes(1)) return T("under a minute");
-        if (wait < TimeSpan.FromHours(1)) return F("in {0} min", (int)Math.Ceiling(wait.TotalMinutes));
-        if (wait < TimeSpan.FromDays(1)) return F("in {0} h", (int)wait.TotalHours);
+        if (wait < TimeSpan.FromHours(1)) return N((int)Math.Ceiling(wait.TotalMinutes), "in {0} minute", "in {0} minutes");
+        if (wait < TimeSpan.FromDays(1)) return N((int)wait.TotalHours, "in {0} hour", "in {0} hours");
         if (wait < TimeSpan.FromDays(2)) return T("tomorrow");
-        return F("in {0} days", (int)wait.TotalDays);
+        return N((int)wait.TotalDays, "in {0} day", "in {0} days");
     }
 
     // CS2-SimpleAdmin's MUTE (voice), GAG (chat) and SILENCE (both) as words
@@ -72,13 +72,20 @@ public static class Format
     // The same in UTC, for logs (the Audit log says "Time (UTC)")
     public static string TimeUtc(DateTimeOffset at) => Date(at, seconds: true, utc: true);
 
-    // Play time: "45 min", "12 h", "3 d 4 h"
+    // Play time: "45 minutes", "12 hours", "3 days 4 hours"
     public static string Hours(long seconds)
     {
-        if (seconds < 3600) return F("{0} min", Math.Max(0, seconds / 60));
-        if (seconds < 86400 * 2) return F("{0} h", seconds / 3600);
-        return F("{0} d {1} h", seconds / 86400, seconds % 86400 / 3600);
+        if (seconds < 3600) return Minutes(Math.Max(0, seconds / 60));
+        if (seconds < 86400 * 2) return HoursOf(seconds / 3600);
+        return Both(DaysOf(seconds / 86400), seconds % 86400 / 3600, HoursOf);
     }
+
+    // A count of each unit in its words ("1 day", "5 days"; Polish "2 dni", Russian "2 дня"), and two of them as one length,
+    // without a part that's 0 ("3 days", not "3 days 0 hours"). Every language here writes the two side by side
+    private static string Minutes(long n) => N(n, "{0} minute", "{0} minutes");
+    private static string HoursOf(long n) => N(n, "{0} hour", "{0} hours");
+    private static string DaysOf(long n) => N(n, "{0} day", "{0} days");
+    private static string Both(string first, long second, Func<long, string> words) => second > 0 ? first + " " + words(second) : first;
 
     // When a ban or mute ends, from its Issued time and Length as the agent writes them ("2026-12-17 22:52", "1 day", "3 hours",
     // "30 min", "Permanent"): the date and how long is left while it's on, "Never" for a permanent one, "Ended" once it's over.
@@ -98,14 +105,14 @@ public static class Format
         return state is "" or "ACTIVE" && left > TimeSpan.Zero ? $"{when} ({F("in {0}", Span(left))})" : F("Ended {0}", when);
     }
 
-    // A file's size: "340 KB", "12.5 MB" (Retention, Status)
-    public static string Bytes(long bytes) => bytes < 1024 * 1024 ? $"{Math.Max(1, bytes / 1024)} KB" : $"{bytes / 1024.0 / 1024:0.#} MB";
+    // A file's size: "340 KB", "12.5 MB" (Retention, Status), with the language's decimal mark and units (French Ko, Mo)
+    public static string Bytes(long bytes) => bytes < 1024 * 1024 ? F("{0} KB", Num(Math.Max(1, bytes / 1024))) : F("{0} MB", Num(bytes / 1024.0 / 1024, "#,0.#"));
 
-    // How long: "2 h 5 min"
+    // How long: "2 hours 5 minutes"
     public static string Span(TimeSpan span) => span.TotalMinutes < 1 ? T("under a minute")
-        : span.TotalHours < 1 ? F("{0} min", (int)span.TotalMinutes)
-        : span.TotalDays < 1 ? F("{0} h {1} min", (int)span.TotalHours, span.Minutes)
-        : F("{0} d {1} h", (int)span.TotalDays, span.Hours);
+        : span.TotalHours < 1 ? Minutes((int)span.TotalMinutes)
+        : span.TotalDays < 1 ? Both(HoursOf((int)span.TotalHours), span.Minutes, Minutes)
+        : Both(DaysOf((int)span.TotalDays), span.Hours, HoursOf);
 
     // A country's flag (wwwroot/img/flags, flag-icons, MIT), or nothing for an unknown code. panel.js adds the country's
     // name in the page's language as the tooltip (data-region)

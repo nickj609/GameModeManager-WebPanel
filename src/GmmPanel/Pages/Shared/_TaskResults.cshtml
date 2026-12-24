@@ -17,7 +17,7 @@ else if (Model.Scheduled != null)
 else if (Model.Results != null)
 {
     int done = Model.Results.Count(r => r.Ok && !r.Skipped), tried = Model.Results.Count(r => !r.Skipped);
-    <div hx-swap-oob="beforeend:#toasts"><partial name="_Toast" model="@(new CommandResult(done == tried, tried == 0 ? T("Nothing to do. No players on.") : done == tried ? N(done, "Done on {0} server.", "Done on {0} servers.") : F("Done on {0} of {1} servers.", done, tried)))" /></div>
+    <div hx-swap-oob="beforeend:#toasts"><partial name="_Toast" model="@(new CommandResult(done == tried, tried == 0 ? T("Nothing to do. No players on.") : done == tried ? N(done, "Done on {0} server.", "Done on {0} servers.") : N(tried, "Done on {1} of {0} server.", "Done on {1} of {0} servers.", done)))" /></div>
     <div class="task-results">
         @foreach (var r in Model.Results)
         {

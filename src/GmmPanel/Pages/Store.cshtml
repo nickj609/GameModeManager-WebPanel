@@ -4,7 +4,7 @@
     ViewData["Title"] = SitePages.Title("store", "Store");
     // The confirm's sum (panel.js): a line each, the last one is the total
     string Receipt(string what, long change) => string.Join("\n", $"{T("Your balance")}|{Amount(Model.Credits)}", $"{what}|{(change < 0 ? "−" : "+")}{Amount(Math.Abs(change))}", $"{T("New balance")}|{Amount(Model.Credits + change)}");
-    string Amount(long credits) => credits.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+    string Amount(long credits) => Num(credits);
 }
 <div class="page-title store-title">
     <h1>@SitePages.Title("store", T("Store"))</h1>

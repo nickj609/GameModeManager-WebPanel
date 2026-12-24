@@ -206,7 +206,7 @@ public sealed class LayoutModel
         Origin = $"{context.Request.Scheme}://{context.Request.Host}";
         var live = _registry.All().Where(v => v.Online && v.Status != null).ToList();
         Description = (SitePages.All.FirstOrDefault(p => SitePages.Here(p, path)) is { } shown && SitePages.About(shown.Id) is { Length: > 0 } about ? about : null) ?? view.ViewData["Description"] as string
-            ?? (live.Count > 0 ? F("{0} playing now on {1} servers.", live.Sum(v => v.Status!.Players), live.Count) : T("Our game servers, bans, stats and more."));
+            ?? (live.Count > 0 ? N(live.Count, "{1} on {0} server right now.", "{1} on {0} servers right now.", N(live.Sum(v => v.Status!.Players), "{0} player", "{0} players")) : T("Our game servers, bans, stats and more."));
         Image = view.ViewData["Image"] as string ?? (_theme.LogoUrl is { } logo && !_theme.LogoIsSvg ? Origin + logo : null);
         Accent = SiteLook.IsColour(data.Site.Accent) ? data.Site.Accent : "#d4801a";
     }

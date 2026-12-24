@@ -7,7 +7,8 @@ using GmmPanel.Data;
 // The panel's translations (src/GmmPanel/lang/<code>.json), from the repo root:
 //   dotnet run --project tools/LangTool -- missing                         English strings the code uses that en.json lacks
 //   dotnet run --project tools/LangTool -- check                           missing, plus every language has en.json's keys,
-//                                                                          placeholders and plural forms, and panel.js's texts reach the page
+//                                                                          placeholders and plural forms, and panel.js's texts reach the page;
+//                                                                          no page shows words without T(); labels fit their place
 //   dotnet run --project tools/LangTool -- add rows.json [--after "Key"]   adds new strings to every language file
 // rows.json: { "English text": { "de": "...", "es": "...", ... every other language }, ... }. A key already there is
 // skipped. New strings go at the end, or after --after's key. A plural's own form ("{0} maps|few", Data/Plurals.cs) needs
@@ -16,8 +17,17 @@ using GmmPanel.Data;
 //
 // What it finds: T("..."), F("...") and N(n, "...", "...") in the app's .cshtml and .cs files, the strings inside
 // T(x ? "a" : "b") or T(x switch { ... => "a" }); lists' column, list and action labels (Col("key", "Label"),
-// Label = "...", and for the agent's lists FakeAgent's and docs/samples/status.json's); and panel.js's t("...") and
-// tn(n, "...", "..."). Strings passed through a variable (T(Model.Note)) still need adding by hand.
+// Label = "...", and for the agent's lists FakeAgent's and docs/samples/status.json's); the sidebar's, the section rails'
+// and the header's labels (Places below); and panel.js's t("...") and tn(n, "...", "..."). Strings passed through a
+// variable (T(Model.Note)) still need adding by hand.
+//
+// What check also flags, as each would show in English or cut short:
+//   - a page's words outside T(), F() and N() (Razor.cs): text between tags, title, aria-label, placeholder, alt and the
+//     confirm pop-up's attributes, strings an @( ) expression shows, sentences in @{ } code. Names and code stay (AsIs)
+//   - CSS content with words (it can't be translated: a data- attribute and attr() can)
+//   - F() with a count before a plural ("{0} days"): every count gets the plural's words, so Russian can't say 2 дня and
+//     5 дней. N() picks the form
+//   - a label wider than its place in any language (Places): the admin sidebar, a page's section rail, the header
 
 string root = Directory.GetCurrentDirectory();
 string app = Path.Combine(root, "src", "GmmPanel");
@@ -54,6 +64,8 @@ switch (args.FirstOrDefault())
     var keys = new SortedSet<string>(StringComparer.Ordinal);
     var plurals = new SortedSet<string>(StringComparer.Ordinal);
     var problems = new List<string>();
+    // A count before a plural noun in F(): the words don't change with the count ("{0} days", "Peak {0} players")
+    var counted = new Regex(@"\{\d\}\s+(?:[a-z]+\s+)?(?:days|hours|minutes|seconds|weeks|months|years|players|servers|points|credits|maps|items|times|kills|deaths|reports|appeals|comments|replies|bans|mutes|messages|entries|rows|characters|votes|rounds)\b");
 
     // T, F and N, or Lang.T ... in code without the page's usings. Lang.cs defines them; Site.cshtml.cs has its own F for form fields
     var call = new Regex(@"(?:(?<![A-Za-z0-9_.])|(?<=\bLang\.))(T|F|N)\(");
@@ -67,6 +79,9 @@ switch (args.FirstOrDefault())
         {
             if (Args(text, m.Index + m.Length) is not { } parts)
                 continue;
+            if (m.Groups[1].Value == "F" && parts.Count > 1)
+                foreach (string s in Texts(parts[0]).Where(s => counted.IsMatch(s)))
+                    problems.Add($"{Path.GetRelativePath(root, file)}:{1 + text.AsSpan(0, m.Index).Count('\n')}: F(\"{s}\") has a count before a plural: use N(n, one, many)");
             if (m.Groups[1].Value != "N")
                 keys.UnionWith(Texts(parts[0]));
             else if (parts.Count >= 3)
@@ -83,6 +98,9 @@ switch (args.FirstOrDefault())
         if (file.EndsWith(".cs"))
             keys.UnionWith(Labels(text, "Label"));
     }
+
+    // The sidebar's, the section rails' and the header's labels, which go through a variable (T(item.Label))
+    keys.UnionWith(Fit.Places.SelectMany(place => Fit.Labels(app, place)));
 
     // The agent's lists, as FakeAgent and the sample status send them (GameModeManager's agent sends the same labels)
     string fake = Path.Combine(root, "tools", "FakeAgent", "Program.cs");
@@ -190,7 +208,8 @@ string? Only(string arg)
     return m.Success && m.Index == 0 && m.Length == trimmed.Length ? Unescape(m.Groups[1].Value) : null;
 }
 
-static string Unescape(string s) => s.Replace("\\\"", "\"").Replace("\\\\", "\\");
+// A C# string literal's text: \" \\ \n \t as the characters they stand for
+static string Unescape(string s) => Regex.Replace(s, @"\\(.)", m => m.Groups[1].Value switch { "n" => "\n", "t" => "\t", "r" => "\r", "b" => "\b", "0" => "\0", var c => c });
 
 // Column, list and action labels: Col("key", "Label") and Label = "..." (property: "Label" in the panel, "label" in FakeAgent's
 // anonymous objects). Ones without a letter ("#") aren't words
@@ -261,9 +280,49 @@ int Check()
                     Note($"'{plural}{Plurals.Mark}{category}': plural form missing in", code);
     }
     lines.AddRange(found.Select(p => $"{p.Key} {string.Join(", ", p.Value)}"));
+    lines.AddRange(Untranslated(en));
+    lines.AddRange(TooWide(en));
     lines.ForEach(Console.WriteLine);
     Console.WriteLine($"{lines.Count} problems, {en.Count} keys, {scan.Plurals.Count} plurals, {codes.Length} languages");
     return lines.Count == 0 ? 0 : 1;
+}
+
+// Words the pages show without T(), F() or N() (Razor.cs), and CSS content with words: each shows in English
+List<string> Untranslated(JsonObject en)
+{
+    var lines = new List<string>();
+    foreach (string file in Directory.EnumerateFiles(Path.Combine(app, "Pages"), "*.cshtml", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        foreach (var found in Razor.Literals(File.ReadAllText(file)).Where(f => !Razor.AsIs(f.Text) && !(f.Where == "code" && en.ContainsKey(f.Text))))
+        {
+            string what = found.Where switch { "text" => "text", "code" => "a sentence in code", var attribute => attribute + "=" };
+            lines.Add($"{Path.GetRelativePath(root, file)}:{found.Line}: {what} \"{found.Text}\" isn't translated: T(\"...\")");
+        }
+    foreach (string file in Directory.EnumerateFiles(Path.Combine(app, "wwwroot", "css"), "*.css").Order(StringComparer.Ordinal))
+    {
+        // Comments out, keeping the lines' count
+        string css = Regex.Replace(File.ReadAllText(file), @"/\*.*?\*/", m => new string('\n', m.Value.Count(c => c == '\n')), RegexOptions.Singleline);
+        foreach (Match m in Regex.Matches(css, @"content:\s*(""[^""]*""|'[^']*')"))
+            if (m.Groups[1].Value.Any(char.IsLetter))
+                lines.Add($"{Path.GetRelativePath(root, file)}:{1 + css.AsSpan(0, m.Index).Count('\n')}: content {m.Groups[1].Value} can't be translated: put the words in the page, content: attr(data-...)");
+    }
+    return lines;
+}
+
+// Labels wider than their place in some language (Fit.cs), one line each with the languages: "'Mutes & gags' is wider
+// than the admin sidebar's 164 px in pt-BR (245 px), es (201 px)"
+List<string> TooWide(JsonObject en)
+{
+    var files = codes.ToDictionary(code => code, code => code == "en" ? en : Load(code));
+    var lines = new List<string>();
+    foreach (var place in Fit.Places)
+        foreach (string label in Fit.Labels(app, place).Where(en.ContainsKey))
+        {
+            var wide = codes.Select(code => (code, text: files[code][label] is JsonValue v && v.TryGetValue(out string? s) ? s : label))
+                .Select(x => (x.code, x.text, px: Fit.Width(x.text, place.Size, place.Bold))).Where(x => x.px > place.Px).ToList();
+            if (wide.Count > 0)
+                lines.Add($"'{label}' is wider than {place.Where}'s {place.Px} px in {string.Join(", ", wide.Select(x => $"{x.code} \"{x.text}\" ({x.px:0} px)"))}");
+        }
+    return lines.Distinct().ToList();
 }
 
 int Add(string rowsFile, string? after)

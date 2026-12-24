@@ -53,10 +53,10 @@ public sealed class PublicData
     private async Task<CommandResult> ReadAsync(string source, string list, Dictionary<string, string[]> allowed, int page, string search, string filter, string? own)
     {
         if (!allowed.TryGetValue($"{source}/{list}", out string[]? columns))
-            return new CommandResult(false, "That list isn't public.");
+            return new CommandResult(false, Lang.T("That list isn't public."));
         ServerView? view = Pick(Servers(source, list).ToList(), $"{(own != null ? "own" : "public")}|{source}|{list}|{page}|{search}|{filter}");
         if (view?.Status == null || view.Connection == null)
-            return new CommandResult(false, "No connected server can show this right now.");
+            return new CommandResult(false, Lang.T("No connected server can show this right now."));
 
         var args = new Dictionary<string, string> { ["source"] = source, ["list"] = list, ["page"] = page.ToString() };
         if (search.Length > 0)
@@ -72,7 +72,8 @@ public sealed class PublicData
         if (CommandCatalog.Check("query", view.Status, args) is string refused)
             return new CommandResult(false, refused);
 
-        CommandResult result = await view.Connection.RunAsync("query", args, "", "Public page");
+        // Kept a minute for every visitor, so its own messages (a server that didn't answer) stay English: the page translates them
+        CommandResult result = await Lang.English(() => view.Connection.RunAsync("query", args, "", "Public page"));
         if (result.Ok && result.Data != null)
         {
             DataPage data = result.Data;

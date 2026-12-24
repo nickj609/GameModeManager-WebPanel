@@ -102,7 +102,7 @@
                                             case "group": <label>@T("Group")<input type="text" name="group" maxlength="32" required placeholder="#moderator"></label> break;
                                             case "amount": <label>@T("Amount")<input type="text" name="amount" inputmode="numeric" maxlength="7" required></label> break;
                                             case "name": <label>@T("Name")<input type="text" name="name" maxlength="64" required></label> break;
-                                            case "flags": <label>@T("Flags or group")<input type="text" name="flags" maxlength="256" required placeholder="@@css/ban @@css/kick or #mod"></label> break;
+                                            case "flags": <label>@T("Flags or group")<input type="text" name="flags" maxlength="256" required placeholder="@T("@css/ban @css/kick or #mod")"></label> break;
                                             case "immunity": <label>@T("Immunity")<input type="text" name="immunity" inputmode="numeric" maxlength="6" value="10" required></label> break;
                                         }
                                     }
@@ -138,7 +138,7 @@
                                     <select name="filter" aria-label="@T("Show")" class="narrow-select">
                                         @foreach (string filter in list.Filters)
                                         {
-                                            <option value="@filter">@(filter switch { "active" => "Active only", "open" => "Open only", "all" => "All", "expired" => "Expired", _ => filter })</option>
+                                            <option value="@filter">@(filter switch { "active" => T("Active only"), "open" => T("Open only"), "all" => T("All"), "expired" => T("Expired"), _ => filter })</option>
                                         }
                                     </select>
                                 }

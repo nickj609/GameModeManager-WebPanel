@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using GmmPanel.Data;
 using GmmPanel.Protocol;
 
 namespace GmmPanel.Agents;
@@ -14,6 +15,10 @@ public sealed class AgentConnection
     private readonly WebSocket _socket;
     private readonly SemaphoreSlim _sendLock = new(1, 1);
     private readonly ConcurrentDictionary<string, TaskCompletionSource<CommandResult>> _pending = new();
+
+    // A link that dropped while commands waited: each one says so in its own request's language (RunAsync), not the language
+    // of the request that noticed the drop
+    private static readonly CommandResult Dropped = new(false, "");
 
     public AgentConnection(string server, WebSocket socket, HelloMessage hello, string tokenHash)
     {
@@ -59,16 +64,17 @@ public sealed class AgentConnection
             await SendAsync(new CommandMessage { Id = id, Name = name, Args = args, AdminSteamId = adminSteamId, AdminName = adminName }, timeout.Token);
             Task finished = await Task.WhenAny(waiting.Task, Task.Delay(Timeout.Infinite, timeout.Token));
             if (finished != waiting.Task)
-                return new CommandResult(false, "The server didn't answer within 15 seconds. It may still have run the command.");
-            return await waiting.Task;
+                return new CommandResult(false, Lang.T("The server didn't answer within 15 seconds. It may still have run the command."));
+            CommandResult result = await waiting.Task;
+            return ReferenceEquals(result, Dropped) ? new CommandResult(false, Lang.T("The link to the server dropped. Check the status before trying again.")) : result;
         }
         catch (OperationCanceledException)
         {
-            return new CommandResult(false, "The server didn't answer within 15 seconds. It may still have run the command.");
+            return new CommandResult(false, Lang.T("The server didn't answer within 15 seconds. It may still have run the command."));
         }
         catch (WebSocketException)
         {
-            return new CommandResult(false, "The link to the server dropped before the command was sent.");
+            return new CommandResult(false, Lang.T("The link to the server dropped before the command was sent."));
         }
         finally
         {
@@ -86,7 +92,7 @@ public sealed class AgentConnection
     {
         foreach (var id in _pending.Keys)
             if (_pending.TryRemove(id, out var waiting))
-                waiting.TrySetResult(new CommandResult(false, "The link to the server dropped. Check the status before trying again."));
+                waiting.TrySetResult(Dropped);
     }
 
     // Ends a link at once, without a close handshake: a stale one, replaced by the server's new link, whose other end is gone
