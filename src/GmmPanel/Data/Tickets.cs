@@ -169,7 +169,7 @@ public sealed class Tickets
     // matched with the server whose CS2-SimpleAdmin names itself that (its ServerKey)
     public static List<string> Issuers(IEnumerable<Dictionary<string, string?>> bans, IEnumerable<(string Server, string? Key)> servers)
     {
-        var origins = bans.Where(b => string.Equals(b.GetValueOrDefault("status"), "ACTIVE", StringComparison.OrdinalIgnoreCase))
+        var origins = bans.Where(b => GmmPanel.Pages.Format.InForce(b))
             .Select(b => b.GetValueOrDefault("origin")).OfType<string>().Where(o => o.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return servers.Where(s => s.Key is { Length: > 0 } key && origins.Contains(key)).Select(s => s.Server)
             .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(s => s, StringComparer.OrdinalIgnoreCase).ToList();

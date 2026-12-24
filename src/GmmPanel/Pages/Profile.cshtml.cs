@@ -72,21 +72,8 @@ public class ProfileModel : PanelPage
     // How many of a list's rows are still in force (bans, mutes and warnings that are ACTIVE and haven't ended)
     public int Active(string label) => Sections.FirstOrDefault(s => s.Label == label).Result?.Data?.Rows.Count(InForce) ?? 0;
 
-    // A row still in force: ACTIVE, and its end (Issued and Length, as Format.Ends reads them) not passed yet. CS2-SimpleAdmin
-    // keeps a ban ACTIVE until it cleans up, so one that ended an hour ago isn't appealed or counted. A length that can't be
-    // read counts as in force
-    public static bool InForce(Dictionary<string, string?> row)
-    {
-        if (!string.Equals(row.GetValueOrDefault("status"), "ACTIVE", StringComparison.OrdinalIgnoreCase))
-            return false;
-        string length = row.GetValueOrDefault("length") ?? "";
-        var match = System.Text.RegularExpressions.Regex.Match(length, @"^(\d+) (day|days|hour|hours|min)$");
-        if (!match.Success || !DateTime.TryParseExact(row.GetValueOrDefault("created"), new[] { "yyyy-MM-dd HH:mm", "yyyy-MM-dd HH:mm:ss" }, System.Globalization.CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out DateTime from))
-            return true;   // Permanent, or written some other way
-        long minutes = long.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) * (match.Groups[2].Value.StartsWith("day") ? 1440 : match.Groups[2].Value.StartsWith("hour") ? 60 : 1);
-        return from.AddMinutes(minutes) > DateTime.UtcNow;
-    }
+    // A row still in force: ACTIVE, and its end not passed (CS2-SimpleAdmin keeps a ban ACTIVE until it cleans up)
+    public static bool InForce(Dictionary<string, string?> row) => Format.InForce(row);
 
     // Servers grouped by what the person may do there, so identical rows read as one: the scope ("All servers (6)"), the
     // permissions ("Full access · panel admin", "Flags: @css/ban @css/kick · Group: #moderator") and the role tag

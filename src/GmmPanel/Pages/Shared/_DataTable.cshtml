@@ -56,7 +56,7 @@
         steamid = steamId,
         avatar = steamId != null && CommandCatalog.IsSteamId(steamId) ? Steam.KnownAvatar(steamId) : null,
         rows = (data?.Columns ?? new()).Where(c => c.Key != "name" && c.Key != steamKey).OrderByDescending(c => c.Kind == "status")
-            .Select(c => (c, value: row.GetValueOrDefault(c.Key)))
+            .Select(c => (c, value: c.Key == "status" ? Format.StatusNow(row) : row.GetValueOrDefault(c.Key)))
             .Select(x => new[] { Heading(x.c), x.c.Kind == "status" && x.value is { Length: > 0 } v ? Status(v)
                 : x.c.Kind == "time" ? Format.Short(x.value) : x.c.Key == "type" ? Format.Sanction(x.value) : x.value ?? "",
                 x.c.Kind == "status" ? StatusClass(x.value) : "" })
@@ -179,7 +179,7 @@ else
                             case "status":
                                 @* No status, no dot (Player history's "Now" for someone not on) *@
                                 if (string.IsNullOrEmpty(value)) { <td></td> }
-                                else { <td><span class="ind @StatusClass(value)">@Status(value)</span></td> }
+                                else { string now = column.Key == "status" ? Format.StatusNow(row) ?? value : value; <td><span class="ind @StatusClass(now)">@Status(now)</span></td> }
                                 break;
                             case "time":
                                 @* The panel's own rows carry the moment (<key>.at): "8 days ago". A plugin's database time has no

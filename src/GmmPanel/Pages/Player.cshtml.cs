@@ -48,7 +48,7 @@ public class PlayerModel : PanelPage
 
     // How many of a list's rows are still in force (ACTIVE bans, mutes, warnings)
     public int Active(string label) => Sanctions.FirstOrDefault(s => s.Label == label).Result?.Data?.Rows
-        .Count(r => r.GetValueOrDefault("status")?.ToUpperInvariant() is "ACTIVE" or "BANNED") ?? 0;   // Linked accounts: the banned ones
+        .Count(r => Format.InForce(r) || string.Equals(r.GetValueOrDefault("status"), "BANNED", StringComparison.OrdinalIgnoreCase)) ?? 0;   // Linked accounts: the banned ones
     public string? Avatar { get; private set; }
     public List<(string Label, CommandResult Result)> Sanctions { get; } = new();
     public List<Tickets.Ticket> About { get; private set; } = new();
