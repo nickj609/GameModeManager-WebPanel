@@ -2427,6 +2427,7 @@ input[type="file"]:focus-visible { outline: 2px solid var(--focus); outline-offs
 .cols-4 { --cols: 4; }
 .cols-5 { --cols: 5; }
 .cols-6 { --cols: 6; }
+.cols-7 { --cols: 7; }
 .cols-8 { --cols: 8; }
 .cols-9 { --cols: 9; }
 .cols-10 { --cols: 10; }

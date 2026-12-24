@@ -439,7 +439,6 @@ label.check.feature-check small.version-warn { color: var(--warn-text); }
 .status-text.bad { color: var(--bad-text); }
 .status-text.warn { color: var(--caution-text); }
 .status-text.off { color: var(--muted); }
-.cols-7 { --cols: 7; }
 /* The audit log: When, User, Server and Result set; Action takes the rest */
 /* Phones: each entry is a block (what happened, then who, where, how it went and when), not five squeezed columns */
 @media (max-width: 640px) {

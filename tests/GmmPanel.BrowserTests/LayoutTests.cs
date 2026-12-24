@@ -45,6 +45,25 @@ public class LayoutTests(PanelHost panel)
         await page.Context.CloseAsync();
     }
 
+    // Bans' Mutes & gags has seven columns: signed out on a wide screen (staff.css isn't loaded) each record is still one row,
+    // its cells side by side rather than stacked, so every column count a public list can have is in site.css
+    [Theory]
+    [InlineData("/bans?show=bans")]
+    [InlineData("/bans?show=mutes")]
+    public async Task Public_list_rows_keep_their_cells_side_by_side(string path)
+    {
+        IPage page = await panel.OpenAsync(steamId: null, size: new() { Width = 1440, Height = 900 });
+        await page.GotoAsync(path, new() { WaitUntil = WaitUntilState.NetworkIdle });
+
+        // Their middles: the cells are centred in the row
+        double[] middles = await page.EvaluateAsync<double[]>("() => [...document.querySelectorAll('.data tbody tr:first-child > td')].map(td => { const box = td.getBoundingClientRect(); return box.top + box.height / 2; })");
+
+        Assert.True(middles.Length > 4, $"{path}: {middles.Length} cells in the first row");
+        if (middles.Max() - middles.Min() > 2)
+            await PageWatch.FailAsync(page, "Public list " + path, [$"the first row's cells are centred at {string.Join(", ", middles.Select(t => Math.Round(t)))}px, not on one line"]);
+        await page.Context.CloseAsync();
+    }
+
     // The header's own items (logo, pages, search, theme, bell, account), left to right: each inside the bar and clear of
     // the next, no page name or account line cut off, the logo and the last item 28px in from the edges, and every gap
     // between two items a multiple of 4px (more than 48px is the free space in the middle). fitHeader (panel.js) may have
