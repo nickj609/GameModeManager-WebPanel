@@ -23,7 +23,7 @@ Each server has two names:
 - **A display name**, what people see on its tab, card and pages, like `Deathmatch #2` or `FFA Deathmatch · EU`. Any text, up to 24 characters, and you can change it any time under **Site settings → Servers → Settings**. Two servers can share one if you want, but the panel will mention it, since people can't tell them apart.
 - **An ID**, made from the display name when you add the server (`Deathmatch #2` becomes `Deathmatch-2`), or one you choose. Its token, history, graphs, links and `ServerName` in `GameModeManager.json` go by it, so it never changes and each server has its own.
 
-So name them however reads best; the panel keeps them apart.
+So name them however reads best; the panel keeps them apart. The same **Settings** has a **Description**: up to 4 short lines on the server's page, under its header, with **bold**, *italic* and links.
 
 </details>
 
@@ -206,6 +206,6 @@ Yes. GameModeManager connects out to the panel through Cloudflare, like a browse
 <summary>Can players hide their profile?</summary>
 <br>
 
-Yes, on **My profile**, or only parts of it: servers and last seen, play time, country, rank and missions, or loadouts. Parts left out are gone from the profile only; the boards on Stats still list the player. A hidden profile only says that it's private, and the panel's public pages don't show your name: live player lists show **Hidden**. On the server itself, and in the list signed-in players pick from to report someone, your name still shows. Staff still see everything on the player's staff page. The owner can turn public profiles off for everyone under **Site settings → Features**.
+Yes, on **My profile**, or only parts of it: servers and last seen, play time, country, rank and missions, or loadouts. Parts left out are gone from the profile only; the boards on Stats still list the player, though a server page's most played this week leaves out anyone hiding their play time or servers. A hidden profile only says that it's private, and the panel's public pages don't show your name: live player lists show **Hidden**. On the server itself, and in the list signed-in players pick from to report someone, your name still shows. Staff still see everything on the player's staff page. The owner can turn public profiles off for everyone under **Site settings → Features**.
 
 </details>

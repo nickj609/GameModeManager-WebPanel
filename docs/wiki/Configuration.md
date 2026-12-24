@@ -206,7 +206,7 @@ Everything is in the `data` folder next to the program. Keep it private (`chmod 
 | Audit log | Every sign-in, refusal and command | 365 days |
 | Player counts | Every 5 minutes per server, for the graphs | 400 days |
 | Chat log | The game chat, for reports | 30 days |
-| Players | Everyone seen: names, country, first and last seen, play time | Forever, or forgotten after a set time |
+| Players | Everyone seen: names, country, first and last seen, play time (also by day, server and map) | Forever, or forgotten after a set time |
 | Appeals and reports | Ban appeals and player reports, with staff's comments | 365 days after they're answered |
 | People's settings | Their Discord username, a hidden profile, a profile background | Always |
 | Loadouts | The loadouts players saved on Skins | Until they delete them |
@@ -216,4 +216,4 @@ Each change to the records is one SQLite transaction and `panel.json` is saved w
 
 Panels before `panel.db` kept the records as files (`audit.jsonl`, `tickets.json`, `history/` ...). The first start reads each one into `panel.db` and deletes it; so does the start after restoring an old backup. A file it can't read isn't imported: it's kept as `<name>.corrupt-<time>.json` (in `history/` for the history), and **Site settings → Status** shows it.
 
-Visitors see only the graphs and who's on now (names, no SteamIDs). The **Privacy** page, linked in the footer, tells players what's kept about them, using your Retention settings.
+Visitors see only the graphs, who's on now and each server's most played this week (names, no SteamIDs; never a player who hides their profile, play time or servers). The **Privacy** page, linked in the footer, tells players what's kept about them, using your Retention settings.
