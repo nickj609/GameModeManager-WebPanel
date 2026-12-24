@@ -32,6 +32,7 @@ public sealed class History : IDisposable
     private readonly Dictionary<string, Dictionary<string, DateTimeOffset>> _online = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, DateTimeOffset> _sampledAt = new(StringComparer.OrdinalIgnoreCase);
     private readonly Timer _timer;
+    private bool _stopped;   // Under _lock: Stop has run
 
     // The tables. Times are Unix milliseconds (UTC); a player's names, servers and time per server are JSON, as only the
     // panel's memory looks inside them. Server names match in any case, as their folders did
@@ -61,7 +62,9 @@ public sealed class History : IDisposable
     private const string AddChatSql = "INSERT INTO history_chat (server, at, steamid, name, team, text, team_only) VALUES (@server, @at, @steamid, @name, @team, @text, @teamOnly)";
     private const string AddMapSql = "INSERT INTO history_maps (server, map, label, mode, started, ended, peak) VALUES (@server, @map, @label, @mode, @started, @ended, @peak)";
 
-    public History(PanelStore store, ILogger<History> logger)
+    // lifetime: the panel stopping (an update, a restart) ends the sessions and maps running then, as the host begins to stop,
+    // before the links close and while there's still time to write them (Docker stops a container after 10 seconds)
+    public History(PanelStore store, ILogger<History> logger, IHostApplicationLifetime? lifetime = null)
     {
         _store = store;
         _logger = logger;
@@ -69,6 +72,7 @@ public sealed class History : IDisposable
         store.Db.Import(Store, Store, Import);
         _players = Load();
         _timer = new Timer(_ => Tick(), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(2));
+        lifetime?.ApplicationStopping.Register(Stop);
     }
 
     public sealed class PlayerRecord
@@ -98,6 +102,8 @@ public sealed class History : IDisposable
         MapPlay? ended;
         lock (_lock)
         {
+            if (_stopped)
+                return;   // Stopping: what Stop ended stays ended
             if (!_sampledAt.TryGetValue(server, out DateTimeOffset last) || now - last >= SampleEvery)
             {
                 _sampledAt[server] = now;
@@ -814,17 +820,45 @@ public sealed class History : IDisposable
         value.Length == 17 && value.StartsWith("7656119", StringComparison.Ordinal) && value.All(char.IsAsciiDigit)
         && string.CompareOrdinal(value, "76561197960265728") >= 0;
 
-    // Stops the timer, then writes the players changed since the last save
+    // The panel stopping: everyone on is signed off and each server's map ends now, so the time played until then counts
+    // (a session or map still running when the panel stopped was lost before), then the players are saved. Once only;
+    // statuses that come after are left out. The next start begins new sessions and maps for whoever is on then
+    internal void Stop()
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        List<(string Server, MapPlay Play)> ended;
+        lock (_lock)
+        {
+            if (_stopped)
+                return;
+            _stopped = true;
+            foreach (var (server, online) in _online)
+                foreach (string steamId in online.Keys.ToList())
+                    End(server, steamId, now);
+            ended = _mapNow.Select(m => (m.Key, m.Value with { End = now })).ToList();
+            _mapNow.Clear();
+        }
+        try
+        {
+            if (ended.Count > 0)
+                _store.Db.Write((c, t) =>
+                {
+                    foreach (var (server, play) in ended)
+                        AddMap(c, t, server, play);
+                });
+            Save();
+        }
+        catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException or ObjectDisposedException)
+        {
+            _logger.LogWarning("History couldn't be saved as the panel stopped: {Error}", error.Message);
+        }
+    }
+
+    // Stops the timer, then ends what's running and writes the players changed since the last save (Stop, if the host's
+    // stopping didn't already)
     public void Dispose()
     {
         _timer.Dispose();
-        try
-        {
-            Save();
-        }
-        catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException)
-        {
-            _logger.LogWarning("History couldn't be saved: {Error}", error.Message);
-        }
+        Stop();
     }
 }

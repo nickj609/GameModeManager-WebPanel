@@ -120,7 +120,7 @@ public sealed class HistoryTests : IDisposable
         Assert.Equal(1, Assert.Single(again.Counts("main", DateTimeOffset.UtcNow.AddHours(-1))).Players);   // One sample in 5 minutes
         History.ChatLine line = Assert.Single(again.Chat("main", null, "", 1, 25).Rows);
         Assert.Equal(("gg", A, true, "main"), (line.Text, line.SteamId, line.TeamOnly, line.Server));
-        Assert.Equal("de_dust2", Assert.Single(again.RecentMaps("main", 10)).Map);
+        Assert.Equal(new[] { "de_mirage", "de_dust2" }, again.RecentMaps("main", 10).Select(m => m.Map));   // mirage ended as the panel stopped
     }
 
     // A save writes the players that changed, not everyone
@@ -187,7 +187,7 @@ public sealed class HistoryTests : IDisposable
         Assert.Equal("restored", Assert.Single(again.Chat(null, null, "", 1, 25).Rows).Text);
         Assert.Empty(again.Counts("main", DateTimeOffset.UtcNow.AddDays(-1)));
         Assert.Equal(7, Assert.Single(again.Counts("retake", DateTimeOffset.UtcNow.AddDays(-1))).Players);
-        Assert.Equal("de_dust2", Assert.Single(again.RecentMaps("main", 10)).Map);
+        Assert.Equal(new[] { "de_mirage", "de_dust2" }, again.RecentMaps("main", 10).Select(m => m.Map));   // mirage ended as the panel stopped
         Assert.False(Directory.Exists(Old));
     }
 
@@ -347,5 +347,65 @@ public sealed class HistoryTests : IDisposable
 
         Assert.Equal(Lines, history.Chat(null, null, "", 1, 25).Total);
         Assert.Equal(401, history.RecentMaps("main", 1000).Count);   // 449 ended, the newest 400 kept, and the one playing now
+    }
+}
+
+// The panel stopping (an update, a restart): the time played until then counts, and the map playing then is written
+public sealed class HistoryStopTests : IDisposable
+{
+    private const string A = "76561197960265728", B = "76561197960265729";
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "gmmpanel-tests", Guid.NewGuid().ToString("N"));
+    private readonly PanelStore _store;
+
+    public HistoryStopTests()
+    {
+        _store = new PanelStore(_dir);
+        File.WriteAllText(Path.Combine(_dir, "panel.json"), "{}");
+    }
+
+    public void Dispose() => TestFolder.Delete(_dir);
+
+    private static StatusSnapshot Status(string map, params string[] players) => new()
+    {
+        Players = players.Length, MaxPlayers = 10, Map = new NamedItem { Name = map },
+        Roster = players.Select(id => new RosterEntry { SteamId = id, Name = "P" + id[^2..] }).ToList()
+    };
+
+    [Fact]
+    public void StoppingEndsTheSessionsAndTheMapRunningThen()
+    {
+        var lifetime = new Microsoft.Extensions.Hosting.Internal.ApplicationLifetime(NullLogger<Microsoft.Extensions.Hosting.Internal.ApplicationLifetime>.Instance);
+        var history = new History(_store, NullLogger<History>.Instance, lifetime);
+        history.OnStatus("Surf", Status("de_dust2", A, B));
+        Thread.Sleep(1100);
+
+        lifetime.StopApplication();   // As the host begins to stop: before the links close
+        Assert.Empty(history.OnlineOn("Surf"));
+        history.OnStatus("Surf", Status("de_dust2", A));   // A status in the last moments starts nothing again
+        Assert.Empty(history.OnlineOn("Surf"));
+        history.Dispose();   // Once only
+
+        using var again = new History(_store, NullLogger<History>.Instance);
+        History.PlayerRecord a = again.Player(A)!;
+        Assert.True(a.Seconds >= 1);
+        Assert.Equal(1, a.Sessions);
+        Assert.Equal(a.Seconds, a.ServerSeconds["Surf"]);
+        History.MapPlay map = Assert.Single(again.RecentMaps("Surf", 10));
+        Assert.Equal(("de_dust2", 2), (map.Map, map.Peak));
+        Assert.NotNull(map.End);
+    }
+
+    // Without the host (the command line, a test): Dispose does the same
+    [Fact]
+    public void DisposingEndsThemToo()
+    {
+        var history = new History(_store, NullLogger<History>.Instance);
+        history.OnStatus("Surf", Status("de_mirage", A));
+        Thread.Sleep(1100);
+        history.Dispose();
+
+        using var again = new History(_store, NullLogger<History>.Instance);
+        Assert.True(again.Player(A)!.Seconds >= 1);
+        Assert.NotNull(Assert.Single(again.RecentMaps("Surf", 10)).End);
     }
 }
