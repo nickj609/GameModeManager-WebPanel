@@ -1796,5 +1796,14 @@
   "Up to {0} step.": "Até {0} etapa.",
   "Up to {0} steps.": "Até {0} etapas.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Quem da equipe escolher aparece com nome, foto da Steam e cargo, para qualquer um ver. Dá para sair pelo perfil.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Uma punição que a equipe dá pelo painel por uma regra fica guardada com a regra, para que uma reincidência receba a próxima etapa."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Uma punição que a equipe dá pelo painel por uma regra fica guardada com a regra, para que uma reincidência receba a próxima etapa.",
+  "#{0} of {1}": "#{0} de {1}",
+  "Highest rank": "Patente máxima",
+  "Hours played": "Horas jogadas",
+  "Hours played on our servers.": "Horas jogadas nos nossos servidores.",
+  "Hours this week": "Horas nesta semana",
+  "Last seen {0}": "Visto por último {0}",
+  "No achievements yet.": "Nenhuma conquista ainda.",
+  "Top {0} here": "Top {0} aqui",
+  "{0} this week": "{0} nesta semana"
 }

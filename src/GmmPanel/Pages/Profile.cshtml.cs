@@ -67,13 +67,26 @@ public class ProfileModel : PanelPage
     public string? DiscordName => _prefs.Discord(Admin.SteamId);
     public long Played { get; private set; }
     public long PlayedThisWeek { get; private set; }
-    public int? PlacePlayed { get; private set; }   // Their places on Stats' play-time boards, while those are on (null: not on one)
-    public int? PlaceWeek { get; private set; }
     public string? Country { get; private set; }   // The country GameModeManager last looked up for them (Player countries)
 
-    // How many of a list's rows are still in force (bans, mutes and warnings that are ACTIVE)
-    public int Active(string label) => Sections.FirstOrDefault(s => s.Label == label).Result?.Data?.Rows
-        .Count(r => string.Equals(r.GetValueOrDefault("status"), "ACTIVE", StringComparison.OrdinalIgnoreCase)) ?? 0;
+    // How many of a list's rows are still in force (bans, mutes and warnings that are ACTIVE and haven't ended)
+    public int Active(string label) => Sections.FirstOrDefault(s => s.Label == label).Result?.Data?.Rows.Count(InForce) ?? 0;
+
+    // A row still in force: ACTIVE, and its end (Issued and Length, as Format.Ends reads them) not passed yet. CS2-SimpleAdmin
+    // keeps a ban ACTIVE until it cleans up, so one that ended an hour ago isn't appealed or counted. A length that can't be
+    // read counts as in force
+    public static bool InForce(Dictionary<string, string?> row)
+    {
+        if (!string.Equals(row.GetValueOrDefault("status"), "ACTIVE", StringComparison.OrdinalIgnoreCase))
+            return false;
+        string length = row.GetValueOrDefault("length") ?? "";
+        var match = System.Text.RegularExpressions.Regex.Match(length, @"^(\d+) (day|days|hour|hours|min)$");
+        if (!match.Success || !DateTime.TryParseExact(row.GetValueOrDefault("created"), new[] { "yyyy-MM-dd HH:mm", "yyyy-MM-dd HH:mm:ss" }, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out DateTime from))
+            return true;   // Permanent, or written some other way
+        long minutes = long.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) * (match.Groups[2].Value.StartsWith("day") ? 1440 : match.Groups[2].Value.StartsWith("hour") ? 60 : 1);
+        return from.AddMinutes(minutes) > DateTime.UtcNow;
+    }
 
     // Servers grouped by what the person may do there, so identical rows read as one: the scope ("All servers (6)"), the
     // permissions ("Full access · panel admin", "Flags: @css/ban @css/kick · Group: #moderator") and the role tag
@@ -304,7 +317,7 @@ public class ProfileModel : PanelPage
     {
         foreach (var (source, list, label) in Lists.Where(l => _data.Offers(l.Source, l.List)))
             Sections.Add((label, await _data.OwnAsync(source, list, Admin.SteamId)));
-        Banned = Sections.Any(s => s.Label == "Bans" && s.Result.Data?.Rows.Any(r => string.Equals(r.GetValueOrDefault("status"), "ACTIVE", StringComparison.OrdinalIgnoreCase)) == true);
+        Banned = Sections.Any(s => s.Label == "Bans" && s.Result.Data?.Rows.Any(InForce) == true);
         var names = _store.Current.Servers.Where(s => Admin.CanUse(s.Name)).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).Select(s => s.Name).ToList();
         var rights = await AccessForAll(names);
         Servers.AddRange(names.Select(name => (name, rights[name])));
@@ -321,12 +334,11 @@ public class ProfileModel : PanelPage
         {
             Played = _history.Seconds(me);
             PlayedThisWeek = _history.WeekSeconds(me);
-            if (FeatureOn("playtime"))
-            {
-                PlacePlayed = _history.Place(Admin.SteamId, false, _prefs.IsHidden);
-                PlaceWeek = _history.Place(Admin.SteamId, true, _prefs.IsHidden);
-            }
             Country = me.Country;
         }
+        Numbers = await ProfileNumbers.LoadAsync(HttpContext.RequestServices, Admin.SteamId, MyStats, null, (Played, PlayedThisWeek));   // The rank has its own bar, under Missions
     }
+
+    // The headline numbers, as on their public profile, each with its place on this site's board
+    public ProfileNumbers Numbers { get; private set; } = new();
 }

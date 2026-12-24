@@ -1796,5 +1796,14 @@
   "Up to {0} step.": "Höchstens {0} Schritt.",
   "Up to {0} steps.": "Höchstens {0} Schritte.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Teammitglieder, die es wählen, erscheinen mit Steam-Namen, Bild und Rolle für alle sichtbar. Auf ihrem Profil können sie es wieder verlassen.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Eine Strafe, die das Team im Panel für eine Regel gibt, wird mit der Regel gespeichert, damit ein erneuter Verstoß die nächste Stufe bekommt."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Eine Strafe, die das Team im Panel für eine Regel gibt, wird mit der Regel gespeichert, damit ein erneuter Verstoß die nächste Stufe bekommt.",
+  "#{0} of {1}": "#{0} von {1}",
+  "Highest rank": "Höchster Rang",
+  "Hours played": "Gespielte Stunden",
+  "Hours played on our servers.": "Gespielte Stunden auf unseren Servern.",
+  "Hours this week": "Stunden diese Woche",
+  "Last seen {0}": "Zuletzt gesehen {0}",
+  "No achievements yet.": "Noch keine Erfolge.",
+  "Top {0} here": "Top {0} hier",
+  "{0} this week": "{0} diese Woche"
 }

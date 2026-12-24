@@ -1796,5 +1796,14 @@
   "Up to {0} step.": "Maximaal {0} stap.",
   "Up to {0} steps.": "Maximaal {0} stappen.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Stafleden die ervoor kiezen staan erop met hun Steam-naam, foto en rol, voor iedereen zichtbaar. Op hun profiel kunnen ze eraf.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Een straf die de staf in het paneel voor een regel geeft, wordt met de regel bewaard, zodat een herhaalde overtreding de volgende stap krijgt."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Een straf die de staf in het paneel voor een regel geeft, wordt met de regel bewaard, zodat een herhaalde overtreding de volgende stap krijgt.",
+  "#{0} of {1}": "#{0} van {1}",
+  "Highest rank": "Hoogste rang",
+  "Hours played": "Gespeelde uren",
+  "Hours played on our servers.": "Gespeelde uren op onze servers.",
+  "Hours this week": "Uren deze week",
+  "Last seen {0}": "Laatst gezien {0}",
+  "No achievements yet.": "Nog geen prestaties.",
+  "Top {0} here": "Top {0} hier",
+  "{0} this week": "{0} deze week"
 }

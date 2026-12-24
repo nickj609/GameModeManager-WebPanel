@@ -1796,5 +1796,14 @@
   "Up to {0} step.": "最多 {0} 步。",
   "Up to {0} steps.": "最多 {0} 步。",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "选择列出的管理团队成员会以 Steam 名称、头像和角色向所有人显示。他们可以在个人资料中退出。",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "管理团队在面板中按规则给出的处罚会与该规则一起保存，再次违规时就按下一步处理。"
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "管理团队在面板中按规则给出的处罚会与该规则一起保存，再次违规时就按下一步处理。",
+  "#{0} of {1}": "{1} 人中第 {0} 名",
+  "Highest rank": "最高段位",
+  "Hours played": "游戏小时数",
+  "Hours played on our servers.": "在我们服务器上的游戏小时数。",
+  "Hours this week": "本周小时数",
+  "Last seen {0}": "最后出现 {0}",
+  "No achievements yet.": "还没有成就。",
+  "Top {0} here": "本站前 {0}",
+  "{0} this week": "本周 {0}"
 }

@@ -3243,39 +3243,12 @@ a.stat-tile { text-decoration: none; }
 .pp-seen { color: var(--muted); font-size: 14px; }
 .pp-who .ind { font-size: 14px; }
 .pp-links { grid-area: links; display: flex; gap: 8px; padding-bottom: 12px; }
-.pp .pp-links .copy-id { display: grid; place-items: center; width: 36px; height: 36px; border-radius: calc(var(--radius) * 1.25); margin: 0; background: var(--row) !important; color: var(--icon); }
-.pp .pp-links .copy-id:hover { background: var(--row-on) !important; color: var(--accent-text); }
+.pp .pp-links .copy-id { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-row); margin: 0; color: var(--icon); }
+.pp .pp-links .copy-id:hover { color: var(--accent-text); }
 .pp-links .copy-id .ic { width: 18px; height: 18px; }
-.pp { display: grid; grid-template-columns: 360px minmax(0, 1fr); grid-template-areas: "banner banner" "top top" "stats stats" "side main"; column-gap: 24px; align-items: start; }
-.pp-banner { grid-area: banner; }
-.pp-top { grid-area: top; }
-.pp-side { grid-area: side; }
-.pp-main { grid-area: main; }
-.pp-stats { grid-area: stats; }
-.pp-side, .pp-main { display: grid; gap: 16px; min-width: 0; margin-top: 24px; }
-.pp.pp-no-main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "banner" "top" "stats" "side"; }
-.pp.pp-no-main > .pp-side { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: start; }
-.pp.pp-one { grid-template-columns: minmax(0, 1fr); grid-template-areas: "banner" "top" "stats" "main"; }
-.pp-empty { grid-column: 1 / -1; margin-top: 24px; }
-/* K4-System's numbers under the name: a strip of five, the rates coloured good or bad */
-.pp-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 24px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 2); background: linear-gradient(var(--row), var(--row)), var(--page-panel); }
-.pp-stats > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 16px; }
-.pp-stats > div + div { border-left: 1px solid var(--line); }
-.pp-stats b { color: var(--title); font: 700 24px/1.1 var(--font-title); font-variant-numeric: tabular-nums; }
-.pp-stats small { overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-.pp-stats > .only-you { grid-column: 1 / -1; padding: 0 16px 8px; }
-.pp-stats:has(+ .me-body) { margin-bottom: 24px; }
-/* My profile: as far from the sections under it as from the name above */
-.stat-good, .pp-stats b.stat-good, td.number.stat-good { color: var(--ok); }
-.stat-bad, .pp-stats b.stat-bad, td.number.stat-bad { color: var(--bad); }
-/* Phones: the three rates on top, kills and MVPs sharing the row under them */
-@media (max-width: 640px) {
-	.pp-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-	.pp-stats > div { grid-column: span 2; padding: 12px; }
-	.pp-stats > div:nth-child(n + 4) { grid-column: span 3; border-top: 1px solid var(--line); }
-	.pp-stats > div:nth-child(4) { border-left: 0; }
-	.pp-stats b { font-size: 20px; }
-}
+.pp-empty { margin-top: 24px; }
+.stat-good, .pf-num b.stat-good, td.number.stat-good { color: var(--ok); }
+.stat-bad, .pf-num b.stat-bad, td.number.stat-bad { color: var(--bad); }
 /* Unlocked achievements: badges, the icon over the name and when */
 .badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .badges li { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; border-radius: calc(var(--radius) * 1.5); background: rgb(var(--ink) / 0.035); text-align: center; }
@@ -3298,32 +3271,6 @@ a.stat-tile { text-decoration: none; }
 	.achievements .mission-when { display: none; }
 	.achievements .ach-day { display: inline; }
 }
-.pp-card { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 2); background: var(--row); }
-.pp-card h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0 0 12px; color: var(--title); font: 700 20px/1.2 var(--font-title); }
-.pp-card h2 small { color: var(--muted); font: 500 13px var(--font); }
-.pp-card .only-you { margin-left: auto; font: 500 12px var(--font); }
-/* The rank card: emblem and rank, their place, then the points and how far the next rank is */
-.pp-rank { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 26%, transparent), var(--row) 70%); }
-.pp-rank-top { display: flex; align-items: center; gap: 12px; }
-.pp-rank-top .rank { gap: 12px; color: var(--title); font: 700 20px/1.1 var(--font-title); }
-.pp-rank-top .rank img { width: 72px; height: 28px; }
-.pp-place { margin-left: auto; padding: 4px 10px; border-radius: 999px; background: rgb(var(--ink) / 0.08); color: var(--accent-text); font-size: 14px; font-weight: 600; text-decoration: none; }
-.pp-place:hover { background: rgb(var(--ink) / 0.14); }
-.pp-points { display: grid; margin-top: 16px; }
-.pp-points small { display: flex; gap: 8px; color: var(--muted); font-size: 13px; }
-.pp-points b { color: var(--title); font: 700 36px/1 var(--font-title); font-variant-numeric: tabular-nums; }
-.pp-rank progress { display: block; width: 100%; height: 8px; margin-top: 12px; border: 0; border-radius: 999px; background: rgb(var(--ink) / 0.08); overflow: hidden; appearance: none; }
-.pp-rank progress::-webkit-progress-bar { background: transparent; }
-.pp-rank progress::-webkit-progress-value { border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-text)); }
-.pp-rank progress::-moz-progress-bar { border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-text)); }
-.pp-next { display: block; margin-top: 8px; color: var(--muted); font-size: 13px; }
-/* Play time as tiles: the number big, what it is under it */
-.pp-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.pp-tile { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--row); }
-.pp-tile b { color: var(--title); font: 700 24px/1.1 var(--font-title); font-variant-numeric: tabular-nums; }
-.pp-tile small { color: var(--muted); font-size: 13px; }
-.pp-tile .tile-note { color: var(--muted); font-size: 12px; }
-.pp-tiles-note { margin-top: -8px; }
 /* Plays on: each server with its hours and a bar for its share of their time */
 .pp-servers { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .pp-servers li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; }
@@ -3334,25 +3281,20 @@ a.stat-tile { text-decoration: none; }
 .pp-servers progress::-webkit-progress-bar { background: transparent; }
 .pp-servers progress::-webkit-progress-value { border-radius: 999px; background: var(--icon); }
 .pp-servers progress::-moz-progress-bar { border-radius: 999px; background: var(--icon); }
-.pp-card .more-servers { margin-top: 12px; }
-.pp-card .loadout-cards { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
-/* Missions inside a card: rows on a lighter tint, no card of their own */
-.pp-card .missions, .pp-card .missions:has(> :nth-child(4):last-child) { grid-template-columns: minmax(0, 1fr); }
-.pp-card .mission { min-height: 0; padding: 10px 12px; border-radius: calc(var(--radius) * 1.5); background: rgb(var(--ink) / 0.035); }
-.pp-card .mission-icon { width: 44px; height: 44px; background: transparent; }
-.pp-card .missions + .note { margin: 12px 0 0; font-size: 13px; }
-.pp-card .mission-list { gap: 0; }
-.pp-card .mission-list li { grid-template-columns: 32px minmax(0, 1fr) auto; grid-template-areas: "pic what pts" "pic when pts"; gap: 0 12px; padding: 6px 0; background: none; }
-.pp-card .mission-list .mission-icon { grid-area: pic; width: 32px; height: 32px; background: transparent; }
-.pp-card .mission-list b { grid-area: what; color: var(--text); }
-.pp-card .mission-list small { display: none; }
-.pp-card .mission-list .mission-points { grid-area: pts; color: var(--text); font-weight: 600; font-size: 14px; }
-.pp-card .mission-list .mission-when { grid-area: when; text-align: left; font-size: 12px; }
-@media (max-width: 860px) {
-	.pp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "banner" "top" "stats" "side" "main"; }
-	.pp.pp-no-main > .pp-side { grid-template-columns: minmax(0, 1fr); }
-	.pp-main { margin-top: 16px; }
-}
+.pp-servers + .more-servers { margin-top: 12px; }
+.pf-side .loadout-cards { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+/* Missions on a profile: rows on a lighter tint, no card of their own */
+.pf-main .missions, .pf-main .missions:has(> :nth-child(4):last-child) { grid-template-columns: minmax(0, 1fr); }
+.pf-main .mission { min-height: 0; padding: 10px 12px; border-radius: calc(var(--radius) * 1.5); background: rgb(var(--ink) / 0.035); }
+.pf-main .mission-icon { width: 44px; height: 44px; background: transparent; }
+.pf-main .missions + .note { margin: 12px 0 0; font-size: 13px; }
+.pf-main .mission-list { gap: 0; }
+.pf-main .mission-list li { grid-template-columns: 32px minmax(0, 1fr) auto; grid-template-areas: "pic what pts" "pic when pts"; gap: 0 12px; padding: 6px 0; background: none; }
+.pf-main .mission-list .mission-icon { grid-area: pic; width: 32px; height: 32px; background: transparent; }
+.pf-main .mission-list b { grid-area: what; color: var(--text); }
+.pf-main .mission-list small { display: none; }
+.pf-main .mission-list .mission-points { grid-area: pts; color: var(--text); font-weight: 600; font-size: 14px; }
+.pf-main .mission-list .mission-when { grid-area: when; text-align: left; font-size: 12px; }
 @media (max-width: 640px) {
 	.pp { --pp-edge: 16px; --pp-top: 16px; }
 	.pp-banner { height: 136px; }
@@ -3362,9 +3304,6 @@ a.stat-tile { text-decoration: none; }
 	/* Level with the picture's foot: 12px under the banner's line */
 	.pp-who { padding: 0; }
 	.pp-who h1 { font-size: 28px; }
-	.pp-side { margin-top: 16px; }
-	.pp-rank-top .rank img { width: 64px; }
-	.pp-points b { font-size: 32px; }
 }
 :root[data-theme="light"] .pp-avatar { box-shadow: 0 4px 12px rgb(16 24 40 / 0.15); }
 /* A mission's ring: fills as it goes, with how far inside; ticked when it's done. Difficulty in its colour */
@@ -3539,7 +3478,6 @@ a.stat-tile { text-decoration: none; }
 /* Public profile and server page: the cards solid (their colour over the panel's), so the panel's pattern shows only between them,
    not behind the text; the rank card keeps its purple */
 .pp-card, .pp-tile, .sv-tile, .sv ~ .info-lists > section, .sv ~ .info-graphs > section, .sv ~ .countries { background: linear-gradient(var(--row), var(--row)), var(--page-panel); }
-.pp-card.pp-rank { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 26%, transparent), var(--row) 70%), var(--page-panel); }
 /* Light: a picture banner fading into near-white washes most of it out, so the fade starts lower and more of the picture stays clear
    (dark fades into a shadow, which reads fine as it is) */
 :root[data-theme="light"] .pp-banner:has(> img)::after { background: linear-gradient(to bottom, transparent 55%, var(--page-panel)); }
@@ -3758,7 +3696,6 @@ svg.day-bars { display: block; flex: 1 0 180px; width: 100%; height: 180px; over
 @media (max-width: 860px) { svg.day-bars { flex-basis: 140px; height: 140px; } }
 /* A profile's last 12 weeks, under the play-time tiles: a square a day, Monday at the top, darker the longer they played, and
    what it adds up to beside it (under it when there's no room) */
-.pp-tile.pp-activity { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 .act-grid { display: grid; flex: none; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); grid-auto-columns: 12px; gap: 4px; }
 .act-grid span { border-radius: 2px; background: rgb(var(--ink) / 0.07); }
 .act-grid .l1 { background: color-mix(in srgb, var(--icon) 30%, transparent); }
@@ -3865,6 +3802,119 @@ a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decora
 /* == end dr-home == */
 
 /* == dr-profile == */
+/* Letter pictures (no Steam picture yet): a tone picked from the SteamID (Avatar.Tone), so two players don't look the same. White
+   on each passes AA; each still shows on both themes' panels */
+.letter:is(.tone-0, .tone-1, .tone-2, .tone-3, .tone-4, .tone-5, .tone-6, .tone-7) { background: var(--tone); color: #fff; }
+.letter.tone-0 { --tone: #b8433f; }
+.letter.tone-1 { --tone: #a8541a; }
+.letter.tone-2 { --tone: #806b14; }
+.letter.tone-3 { --tone: #2e7d43; }
+.letter.tone-4 { --tone: #1b7671; }
+.letter.tone-5 { --tone: #2f67b8; }
+.letter.tone-6 { --tone: #5b52c4; }
+.letter.tone-7 { --tone: #a63f7e; }
+/* Profiles: a banner without a picture is a band, not a hero; a name that's only a SteamID reads as a number */
+.pp-banner:not(:has(> img)) { height: 140px; }
+.pp-who h1.pp-id { font-size: 28px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pp-links { gap: 4px; }
+.pp-links .copy-id .ic { width: 20px; height: 20px; }
+/* A server that has left the panel: its name, not a link */
+.pp-servers .pp-gone { overflow: hidden; color: var(--muted); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.server-tag.pp-gone, .server-tag.pp-gone:hover { background: var(--row); color: var(--muted); }
+.pp .sec-head > .only-you { order: 1; flex: none; }
+/* Their form: the rank card (the Missions hero's look) beside the headline numbers */
+.pf-form { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--gap-card); margin-top: var(--gap-section); }
+.pf-form.pf-no-rank, .pf-form.pf-rank-only { grid-template-columns: minmax(0, 1fr); }
+.pf-rank { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 20px 24px; overflow: hidden;
+	border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: var(--r-row);
+	background: radial-gradient(ellipse 70% 90% at 100% 0%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
+		linear-gradient(120deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%), linear-gradient(var(--row), var(--row)), var(--page-panel); }
+.pf-rank::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 4px; background: var(--accent); }
+.pf-rank-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.pf-rank-top .rank { gap: 12px; color: var(--title); font: 700 24px/1.1 var(--font-title); }
+.pf-rank-top .rank img { width: 100px; height: 40px; }
+.pf-rank-top .rank .ic { width: 40px; height: 40px; }
+.pf-place, .pf-bench { display: inline-flex; flex: none; align-items: center; gap: 4px; border-radius: var(--r-row); background: rgb(var(--ink) / 0.08); color: var(--muted); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.pf-place { margin-left: auto; padding: 4px 12px; color: var(--title); font-size: 14px; line-height: 20px; }
+.pf-bench { align-self: flex-start; padding: 2px 8px; font-size: 12px; line-height: 16px; }
+.pf-place .ic, .pf-bench .ic { width: 14px; height: 14px; }
+a:is(.pf-place, .pf-bench):not(.medal):hover { background: rgb(var(--ink) / 0.14); color: var(--accent-text); }
+:is(.pf-place, .pf-bench).medal { background: color-mix(in srgb, currentColor 14%, transparent); }
+a:is(.pf-place, .pf-bench).medal:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
+.pf-points { display: grid; gap: 4px; margin-top: auto; padding-top: 16px; }
+.pf-points b { color: var(--title); font: 700 40px/1 var(--font-title); font-variant-numeric: tabular-nums; }
+.pf-points small { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.pf-bar { display: block; width: 100%; height: 8px; margin-top: 12px; border: 0; border-radius: var(--r-row); background: rgb(var(--ink) / 0.1); overflow: hidden; appearance: none; }
+.pf-bar::-webkit-progress-bar { background: transparent; }
+.pf-bar::-webkit-progress-value { border-radius: var(--r-row); background: linear-gradient(90deg, var(--accent), var(--accent-text)); }
+.pf-bar::-moz-progress-bar { border-radius: var(--r-row); background: linear-gradient(90deg, var(--accent), var(--accent-text)); }
+.pf-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-top: 8px; }
+.pf-next small { color: var(--muted); font-size: 13px; }
+.pf-next .pf-bench { align-self: auto; }
+/* The headline numbers: hairlines between them in any number of columns (each draws its right and bottom line; the grid's
+   overhang hides those on the outer edge) */
+.pf-nums { --cols: 6; min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-card); background: linear-gradient(var(--row), var(--row)), var(--page-panel); }
+.pf-nums.n-5 { --cols: 5; }
+.pf-nums.n-2 { --cols: 2; }
+.pf-form:not(.pf-no-rank) .pf-nums { --cols: 3; }
+.pf-form:not(.pf-no-rank) .pf-nums.n-2 { --cols: 1; }
+.pf-form:not(.pf-no-rank) .pf-nums.n-5 .pf-num:last-child { grid-column: span 2; }
+.pf-grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); height: calc(100% + 1px); margin: 0 -1px -1px 0; }
+.pf-num { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 16px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.pf-num b { color: var(--title); font: 700 28px/1.1 var(--font-title); font-variant-numeric: tabular-nums; }
+.pf-num small { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.pf-num .pf-bench { margin-top: 4px; }
+/* My profile: as far from the sections under it as from the name above */
+.pf-nums:has(+ .me-body) { margin: 24px 0; }
+/* Top maps: pictures with the hours over a shade at their foot, a line for each one's share of the most played; five to a row,
+   so one map stays one picture wide */
+.pf-maps { margin-top: var(--gap-section); }
+.map-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--gap-field); }
+.map-card { position: relative; aspect-ratio: 16 / 9; min-width: 0; overflow: hidden; border-radius: var(--r-card); background: var(--row-on); }
+.map-card > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.map-card-none { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 24px; color: var(--icon); }
+.map-card-none .ic { width: 40px; height: 40px; opacity: 0.5; }
+.map-card-text { position: absolute; right: 0; bottom: 0; left: 0; display: grid; padding: 24px 12px 10px; background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.72) 55%); color: #fff; }
+.map-card-text b { overflow: hidden; font-size: 15px; font-weight: 700; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.map-card-text small { color: rgb(255 255 255 / 0.85); font-size: 13px; font-variant-numeric: tabular-nums; }
+.map-card progress { position: absolute; right: 0; bottom: 0; left: 0; display: block; width: 100%; height: 3px; border: 0; background: rgb(255 255 255 / 0.16); appearance: none; }
+.map-card progress::-webkit-progress-bar { background: transparent; }
+.map-card progress::-webkit-progress-value { background: var(--accent); }
+.map-card progress::-moz-progress-bar { background: var(--accent); }
+/* Where and when they play beside missions and achievements; with only one of them, it takes the width, its sections side by side */
+.pf-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap-section) 32px; align-items: start; margin-top: var(--gap-section); }
+.pf-body:has(> .pf-side + .pf-main) { grid-template-columns: 360px minmax(0, 1fr); }
+.pf-body:not(:has(> *)) { display: none; }
+.pf-side, .pf-main { min-width: 0; }
+.pf-body > .pf-side:only-child { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--gap-section) 32px; align-items: start; }
+.pf-body > .pf-side:only-child > .sec + .sec { margin-top: 0; }
+.pf-activity .act-sum { flex-direction: row; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+.pf-activity .act-sum b { color: var(--title); }
+@media (max-width: 860px) {
+	.pf-form, .pf-body:has(> .pf-side + .pf-main) { grid-template-columns: minmax(0, 1fr); }
+	.pf-nums.n-5, .pf-nums.n-6 { --cols: 3; }
+	.pf-nums.n-5 .pf-num:last-child { grid-column: span 2; }
+	.pf-form:not(.pf-no-rank) .pf-nums.n-2 { --cols: 2; }
+	.map-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Phones: the numbers two to a row (three rows of two), the maps two to a row with the most played across both */
+@media (max-width: 640px) {
+	.pp-banner:not(:has(> img)) { height: 96px; }
+	.pp-who h1.pp-id { font-size: 22px; }
+	.pf-form { margin-top: var(--gap-card); }
+	.pf-rank { padding: 16px 16px 16px 20px; }
+	.pf-rank-top .rank { font-size: 20px; }
+	.pf-rank-top .rank img { width: 72px; height: 28px; }
+	.pf-points b { font-size: 32px; }
+	.pf-nums, .pf-form:not(.pf-no-rank) .pf-nums, .pf-nums.n-5, .pf-nums.n-6 { --cols: 2; }
+	.pf-num { padding: 12px; }
+	.pf-num b { font-size: 22px; }
+	.map-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+	.map-card:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+	.map-card-text { padding: 20px 10px 8px; }
+	.map-card-text b { font-size: 14px; }
+	.pf-body > .pf-side:only-child { grid-template-columns: minmax(0, 1fr); }
+}
 /* == end dr-profile == */
 
 /* == dr-stats == */

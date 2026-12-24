@@ -58,8 +58,6 @@ public class PublicProfileModel : PanelPage
     public List<GmmPanel.Agents.Ranks.Achievement> Earned { get; private set; } = new();   // Unlocked achievements, newest first
     public int AchievementCount { get; private set; }   // How many there are
     public long PlayedThisWeek { get; private set; }
-    public int? PlacePlayed { get; private set; }   // Their places on Stats' play-time boards, while those are on (null: not on one)
-    public int? PlaceWeek { get; private set; }
     public List<Loadouts.Loadout> Saved { get; private set; } = new();   // The loadouts they saved on Skins
     public List<(string Server, long Seconds)> Servers { get; private set; } = new();   // Where they play, the most hours first ("Plays on": the top 3, then the rest)
     // The seasons they placed in (Hall of fame), newest first: their best place, and each board's, of the parts they show
@@ -84,8 +82,11 @@ public class PublicProfileModel : PanelPage
             return NotFound();
         Record = _history.Player(SteamId);
         Hidden = _prefs.IsHidden(SteamId) && !Own;
-        Avatar = await _steam.AvatarAsync(SteamId);
-        Name = Record?.Name is { Length: > 0 } seen ? seen : _steam.KnownName(SteamId) ?? SteamId;
+        var avatar = _steam.AvatarAsync(SteamId);
+        Rank = Hidden ? null : await _ranks.OfAsync(SteamId);   // Boards leave a hidden profile off, so its K4 name stays off too
+        Avatar = await avatar;
+        // The name our servers saw, else the one K4-System saw (it may have been there first, as on the boards), else Steam's
+        Name = Record?.Name is { Length: > 0 } seen ? seen : Rank?.Name is { Length: > 0 } ranked ? ranked : _steam.KnownName(SteamId) ?? SteamId;
         if (Viewer != null)
             StaffLink = (await AccessAsync(Selection.Get(HttpContext, Viewer, HttpContext.RequestServices.GetRequiredService<PanelStore>())))
                 .Has(PanelPermissions.Need("history"));
@@ -120,13 +121,7 @@ public class PublicProfileModel : PanelPage
                 if (Shows("servers"))
                     TopMaps = _history.MapsOf(SteamId, 5);
             }
-            if (FeatureOn("playtime"))
-            {
-                PlacePlayed = _history.Place(SteamId, false, _prefs.IsHidden);
-                PlaceWeek = _history.Place(SteamId, true, _prefs.IsHidden);
-            }
         }
-        Rank = await _ranks.OfAsync(SteamId);
         if (Rank is { HasMissions: true } && Shows("ranks"))
         {
             Completed = await _ranks.CompletedAsync(SteamId);
@@ -148,6 +143,16 @@ public class PublicProfileModel : PanelPage
         // Nobody we know: never seen on a server, by the panel or by K4-System (which may have been there first)
         if (Record == null && Rank == null && Stats == null && Saved.Count == 0)
             Response.StatusCode = 404;
+        else
+            Numbers = await ProfileNumbers.LoadAsync(HttpContext.RequestServices, SteamId, Stats, Shows("ranks") ? Rank : null,
+                Shows("playtime") ? (Played, PlayedThisWeek) : null, (HiddenPart("ranks"), HiddenPart("playtime")));
         return Page();
     }
+
+    // The headline numbers, each with its place on this site's board (none for a hidden or unknown profile)
+    public ProfileNumbers Numbers { get; private set; } = new();
+
+    // A server still on the panel (Site settings, Servers): its name links to its page; one that's gone is plain text
+    public bool ServerHere(string server) => HttpContext.RequestServices.GetRequiredService<PanelStore>().Current.Servers
+        .Any(s => s.Name.Equals(server, StringComparison.OrdinalIgnoreCase));
 }

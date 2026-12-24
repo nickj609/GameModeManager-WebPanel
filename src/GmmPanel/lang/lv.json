@@ -1861,5 +1861,14 @@
   "Up to {0} steps.": "Ne vairāk kā {0} soļi.",
   "Up to {0} steps.|zero": "Ne vairāk kā {0} soļu.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Komandas biedri, kas to izvēlas, ir redzami visiem ar savu Steam vārdu, attēlu un lomu. Savā profilā viņi var to pamest.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Sods, ko komanda panelī piešķir par noteikumu, tiek glabāts kopā ar noteikumu, lai atkārtots pārkāpums saņemtu nākamo soli."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Sods, ko komanda panelī piešķir par noteikumu, tiek glabāts kopā ar noteikumu, lai atkārtots pārkāpums saņemtu nākamo soli.",
+  "#{0} of {1}": "#{0} no {1}",
+  "Highest rank": "Augstākais rangs",
+  "Hours played": "Nospēlētās stundas",
+  "Hours played on our servers.": "Nospēlētās stundas mūsu serveros.",
+  "Hours this week": "Stundas šonedēļ",
+  "Last seen {0}": "Pēdējoreiz redzēts {0}",
+  "No achievements yet.": "Vēl nav sasniegumu.",
+  "Top {0} here": "Top {0} šeit",
+  "{0} this week": "{0} šonedēļ"
 }

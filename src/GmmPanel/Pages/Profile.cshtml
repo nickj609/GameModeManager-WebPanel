@@ -17,7 +17,8 @@
     if (top?.RoleClass == "vip" && Model.MyVips.Count > 0) { top = null; }
     int waiting = Model.Mine.Count(t => t.Status == "OPEN");
     var saved = Model.Saved;
-    bool tickets = Model.Mine.Count > 0 || (Model.Banned && Model.FeatureOn("appeals"));
+    // Appeals & reports: always while appeals are on, so the footer's Appeal (/profile?tab=tickets) lands on it, saying so when there's no ban
+    bool tickets = Model.Mine.Count > 0 || Model.FeatureOn("appeals");
 }
 @* My profile: who they are and their settings at the top, a line of numbers, then one section at a time (like Site
    settings): what they may do on the servers, their bans, mutes and warnings, and their appeals and reports *@
@@ -40,6 +41,7 @@
 <div class="me-head">
     <div class="profile-head">
         @if (Model.Avatar != null) { <img class="avatar huge" src="@SteamProfile.Full(Model.Avatar)" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
+        else { <span class="avatar huge letter @Avatar.Tone(Model.Admin.SteamId)" aria-hidden="true">@Avatar.Letter(Model.Admin.Name)</span> }
         <div class="profile-who">
             <div class="me-name">
                 <h1>@Format.NameWithFlag(Model.Admin.Name, Model.FeatureOn("countries") ? Model.Country : null)</h1>
@@ -61,8 +63,8 @@
     </div>
 </div>
 
-@* Your K4-System numbers, as on your public profile *@
-<partial name="_StatStrip" model="@((Model.MyStats, false))" />
+@* Your numbers, as on your public profile *@
+<partial name="_StatStrip" model="Model.Numbers" />
 
 <div class="tab-body me-body" data-tabkey="gmm.tab.me">
     <div class="manage">
@@ -79,7 +81,7 @@
             {
                 <button type="button" class="rail-item" data-tab="loadouts"><svg class="ic"><use href="#i-crosshair"/></svg><span>@T("Loadouts")</span><u>&rsaquo;</u></button>
             }
-            <button type="button" class="rail-item" data-tab="profile"><svg class="ic"><use href="#i-edit"/></svg><span>@T("Profile")</span><u>&rsaquo;</u></button>
+            <button type="button" class="rail-item" data-tab="profile"><svg class="ic"><use href="#i-edit"/></svg><span>@T("Settings")</span><u>&rsaquo;</u></button>
             <button type="button" class="rail-item" data-tab="access"><svg class="ic"><use href="#i-shield"/></svg><span>@T("Server roles")</span><u>&rsaquo;</u></button>
             <button type="button" class="rail-item" data-tab="signins"><svg class="ic"><use href="#i-lock"/></svg><span>@T("Sign-ins")</span><u>&rsaquo;</u></button>
             @foreach (var (label, _) in Model.Sections)
@@ -129,7 +131,7 @@
                 </section>
             }
             <section class="pane" data-pane="profile">
-                <div class="pane-head"><h2>@T("Profile")</h2></div>
+                <div class="pane-head"><h2>@T("Settings")</h2></div>
                 @if (Model.FeatureOn("profiles") && (Model.BackgroundChoices.Count > 0 || Model.BannerChoices.Count > 0))
                 {
                     @* What others see: each as a picture, clicked to change (as Steam and Discord show them) *@
@@ -333,11 +335,10 @@
                     }
                     else
                     {
+                        @* As on Bans: when each ends, Details for the whole record, and Appeal on a ban still in force *@
+                        ViewData["Details"] = true;
+                        ViewData["AppealFor"] = label == "Bans" && Model.Banned && Model.FeatureOn("appeals") ? Model.Admin.SteamId : null;
                         <partial name="_Rows" model="result.Data" />
-                    }
-                    @if (label == "Bans" && Model.Banned && Model.FeatureOn("appeals"))
-                    {
-                        <p class="note">@T("Think the ban is wrong? Appeal it under Appeals & reports.")</p>
                     }
                 </section>
             }
@@ -346,6 +347,10 @@
             {
                 <section class="pane" data-pane="tickets">
                     <div class="pane-head"><h2>@T("Appeals & reports")</h2></div>
+                    @if (!Model.Banned && Model.Mine.Count == 0)
+                    {
+                        <div class="empty">@T("You have no active ban to appeal.")</div>
+                    }
                     @if (Model.Banned && Model.FeatureOn("appeals"))
                     {
                         <h3 class="group-title">@T("Appeal your ban")</h3>
@@ -421,3 +426,4 @@
 {
     <p class="note">@T("None of the servers' plugins can show your data right now.")</p>
 }
+<partial name="_DetailsDialog" model="@((Model.FeatureOn("profiles"), false))" />

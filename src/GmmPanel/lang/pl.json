@@ -1861,5 +1861,14 @@
   "Up to {0} steps.": "Maksymalnie {0} kroków.",
   "Up to {0} steps.|few": "Maksymalnie {0} kroki.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Członkowie ekipy, którzy to wybiorą, są widoczni dla wszystkich z nazwą Steam, zdjęciem i rolą. Mogą z niej zrezygnować na swoim profilu.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Kara nadana przez ekipę w panelu za zasadę jest zapisywana z tą zasadą, by kolejne wykroczenie dostało następny krok."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Kara nadana przez ekipę w panelu za zasadę jest zapisywana z tą zasadą, by kolejne wykroczenie dostało następny krok.",
+  "#{0} of {1}": "#{0} z {1}",
+  "Highest rank": "Najwyższa ranga",
+  "Hours played": "Rozegrane godziny",
+  "Hours played on our servers.": "Godziny rozegrane na naszych serwerach.",
+  "Hours this week": "Godziny w tym tygodniu",
+  "Last seen {0}": "Ostatnio widziany {0}",
+  "No achievements yet.": "Brak osiągnięć.",
+  "Top {0} here": "Top {0} tutaj",
+  "{0} this week": "{0} w tym tygodniu"
 }

@@ -1796,5 +1796,14 @@
   "Up to {0} step.": "Up to {0} step.",
   "Up to {0} steps.": "Up to {0} steps.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.",
+  "#{0} of {1}": "#{0} of {1}",
+  "Highest rank": "Highest rank",
+  "Hours played": "Hours played",
+  "Hours played on our servers.": "Hours played on our servers.",
+  "Hours this week": "Hours this week",
+  "Last seen {0}": "Last seen {0}",
+  "No achievements yet.": "No achievements yet.",
+  "Top {0} here": "Top {0} here",
+  "{0} this week": "{0} this week"
 }

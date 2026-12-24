@@ -25,7 +25,7 @@ public sealed class Ranks
         _store = store;
     }
 
-    public sealed record Standing(string Place, string Rank, string? Number, string Points, string? Next, string? ToGo, string Streak, bool HasMissions);
+    public sealed record Standing(string Place, string Rank, string? Number, string Points, string? Next, string? ToGo, string Streak, bool HasMissions, string Name = "");   // Name: the one K4 last saw
     public sealed record Mission(string Difficulty, string Text, int Progress, int Target, int Reward, bool Done, DateTimeOffset? Ends, DateOnly? Day, string? Icon, bool Finished,
         int? Credits = null, bool Listed = false)   // Listed: one of all the missions there are, nobody's (the Missions page)
     {
@@ -87,7 +87,7 @@ public sealed class Ranks
     // Where a player stands, or null when they have no rank yet
     public async Task<Standing?> OfAsync(string steamId) => await RowsAsync("player", steamId) is not [var row, ..] ? null
         : new Standing(row.GetValueOrDefault("place") ?? "", row.GetValueOrDefault("rank") ?? "", row.GetValueOrDefault("rank.no"), row.GetValueOrDefault("points") ?? "0",
-            row.GetValueOrDefault("next"), row.GetValueOrDefault("togo"), row.GetValueOrDefault("streak") ?? "0", Offers("missions"));
+            row.GetValueOrDefault("next"), row.GetValueOrDefault("togo"), row.GetValueOrDefault("streak") ?? "0", Offers("missions"), row.GetValueOrDefault("name") ?? "");
 
     // Today's missions and the week's, or the ones finished in the last two weeks (newest first), worded in the reader's
     // language by K4's own translations
