@@ -3,13 +3,13 @@
 @inject Tickets TicketList
 @inject AccessService AccessRights
 @model string
-@* The top of the pages that cover every server: the title, and on the list how they're doing. The model is the open page:
-   the list (all), the tasks or the audit log. Each has its own link in the sidebar's All servers, so there are no tabs; with
-   one server its own overview is the list and the numbers, and the sidebar has a link for each of the others *@
+@* The top of the pages that cover every server: the title, and on the dashboard how they're doing. The model is the open
+   page: the dashboard (all), the tasks or the audit log. Each has its own link in the sidebar's All servers, so there are no
+   tabs; with one server its own overview is the dashboard, and the sidebar has a link for each of the others *@
 @if (Model == "all")
 {
     var all = await AllServers.LoadAsync(PanelUser.From(User, Store)!, Store, Registry, TicketList, AccessRights);
-    <div class="page-title"><h1>@T("All servers")</h1></div>
+    <div class="page-title"><h1>@T("Dashboard")</h1></div>
     @if (all.Servers.Count > 1)
     {
         <div class="stat-tiles all-counts" hx-get="/overview?handler=Counts" hx-trigger="every 10s" hx-swap="innerHTML"><partial name="_AllServersCounts" model="all" /></div>

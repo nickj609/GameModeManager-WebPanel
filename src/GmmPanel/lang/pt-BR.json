@@ -80,8 +80,6 @@
   "Played": "Jogado",
   "Playing": "Jogando em",
   "Waiting": "Aguardando",
-  "Open appeals": "Recursos abertos",
-  "Open reports": "Denúncias abertas",
   "Bans and mutes": "Banimentos e silenciamentos",
   "From CS2-SimpleAdmin, shared by every server. Think a ban is wrong? Ask an admin on the server's Discord.": "Do CS2-SimpleAdmin, comum a todos os servidores. Acha que um banimento está errado? Fale com um admin no Discord do servidor.",
   "Mutes & gags": "Silenciamentos",
@@ -1100,7 +1098,6 @@
   "Opacity": "Opacidade",
   "Open in a new tab": "Abrir em nova aba",
   "Open page": "Abrir página",
-  "Open tickets": "Tickets abertos",
   "Open {0} in a new tab": "Abrir {0} em nova aba",
   "Optional": "Opcional",
   "Optional, same types. About 160 × 20": "Opcional, mesmos tipos. Cerca de 160 × 20",
@@ -1528,7 +1525,6 @@
   "Owned": "Seu",
   "Your role includes it": "Seu cargo inclui isso",
   "{0} VIP": "VIP {0}",
-  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "IPs compartilhados precisam do GameModeManager 2.6.0 ou mais recente e do CS2-SimpleAdmin com CheckMultiAccountsByIp ativado.",
   "Your achievements": "Suas conquistas",
   "Kills on our servers, with K/D and HS%.": "Abates em nossos servidores, com K/D e HS%.",
   "Featured": "Destaque",
@@ -1824,5 +1820,7 @@
   "{0} h": "{0} h",
   "{0} min": "{0} min",
   "{0} for {1}?": "{0} por {1}?",
-  "{0} permanently?": "{0} para sempre?"
+  "{0} permanently?": "{0} para sempre?",
+  "Linked accounts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Contas vinculadas precisam do GameModeManager 2.6.0 ou mais recente e do CS2-SimpleAdmin com CheckMultiAccountsByIp ativado.",
+  "Dashboard": "Painel"
 }

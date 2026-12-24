@@ -591,8 +591,8 @@ input[type="range"] { min-height: 24px; }
 }
 .site-top.nav-drawer .theme-button { margin-left: auto; }
 .side-fold > summary::-webkit-details-marker { display: none; }
-/* With one server, a line under its card, the space as wide as between two groups' words (31px) */
-.side-switcher + .staff-links { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line-soft); }
+/* With one server, a line under its card, then the inbox (as with several, under their counts) */
+.side-switcher + .staff-links { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
 .credits-menu[open] > summary .caret { transform: rotate(180deg); }
 /* Public profile: Missions closer to the header */
 @media (min-width: 861px) {
@@ -861,31 +861,32 @@ a:hover { text-decoration: underline; }
 .status .v small { font-size: 13px; color: var(--muted); font-weight: 500; }
 
 /* ---------- Sections down the left, like the admin menu ---------- */
+/* A rail's rows are the Admin sidebar's (.side-link): 36px, 16px words, 20px icons, the same colours */
 .manage { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 22px; align-items: start; }
-.rail { display: flex; flex-direction: column; gap: 2px; padding-right: 18px; border-right: 1px solid var(--line-soft); }
+.rail { display: flex; flex-direction: column; gap: 0; padding-right: 18px; border-right: 1px solid var(--line-soft); }
 .rail-item {
 	position: relative;
 	display: flex;
 	align-items: center;
 	gap: 12px;
 	width: 100%;
-	height: 44px;
+	height: 36px;
 	padding: 0 12px;
 	background: transparent;
 	border: 0;
-	border-radius: 5px;
-	color: var(--text);
+	border-radius: var(--r-row);
+	color: var(--soft);
 	font-family: var(--font);
-	font-size: 17px;
-	font-weight: 600;
+	font-size: 16px;
+	font-weight: 500;
 	text-align: left;
 	cursor: pointer;
 }
-.rail-item .ic { width: 22px; height: 22px; color: var(--icon); }
+.rail-item .ic { width: 20px; height: 20px; color: var(--icon); }
 /* Section menus switch the section in place, so no arrow (an arrow means another page; GitHub's and Discord's settings sidebars have none) */
 .rail-item u { display: none; }
-.rail-item:hover { background: var(--row); }
-.rail-item.on { background: rgb(var(--ink) / 0.071); }
+.rail-item:hover { background: var(--row); color: var(--title); }
+.rail-item.on { background: rgb(var(--ink) / 0.071); color: var(--bright); }
 .rail-item.on u { color: var(--accent-text); }
 
 /* The phone picker's button (panel.js adds it to each rail; shown under 860px) */

@@ -11,7 +11,7 @@ public static class StaffMenu
 {
     // Id is the section's name on its page (its pane); Href ends in it, so a section has its own address
     public sealed record Item(string Id, string Label, string Icon, string Href, int Open = 0, string Also = "", List<Item>? Parts = null);   // Also: other sections this link stands for (tabs on its page). Parts: a pair's own two links, for the narrow-window picker
-    public sealed record Group(string Label, List<Item> Items, bool Everywhere = false);   // No label: its links stand on their own. Everywhere: covers all the servers, not the chosen one
+    public sealed record Group(string Label, List<Item> Items, bool Everywhere = false, bool Inbox = false);   // No label: its links stand on their own. Everywhere: covers all the servers, not the chosen one. Inbox: appeals and reports, above the rest
 
     private static readonly (string Id, string Label, string Icon)[] Game =
     {
@@ -37,13 +37,19 @@ public static class StaffMenu
         _ => true
     };
 
-    // The groups with something in them: the chosen server's, then those that cover every server. A server that never reported has its
-    // Overview (which says how to connect it) but no Game or Server sections to open. runsTasks: they may run tasks on one of
-    // their servers (null: as on this one)
+    // The groups with something in them: the inbox, then the chosen server's, then those that cover every server. A server that never
+    // reported has its Overview (which says how to connect it) but no Game or Server sections to open. runsTasks: they may run tasks
+    // on one of their servers (null: as on this one)
     public static List<Group> Groups(PanelUser me, Access a, ServerView? view, Tickets tickets, DataSource? vips, bool several = false, Func<string, bool>? appealsFrom = null, bool? runsTasks = null, Func<string, bool>? reportsFrom = null)
     {
         var groups = new List<Group>();
         StatusSnapshot? s = view?.Status;
+        // The panel's own lists and VIPs cover every server; the rest are read from the chosen one
+        var lists = (view != null && a.IsStaff ? ModerateModel.ShownTo(a, ModerateModel.SourcesOf(view, vips)) : Enumerable.Empty<ModerateModel.Tab>()).ToLookup(tab => tab.Everywhere);
+        // First, on its own: appeals and reports, the one link with a count of what's waiting (the panel's own lists, for every server)
+        var inbox = lists[true].Where(tab => Inboxed(tab.Id)).ToList();
+        if (inbox.Count > 0)
+            groups.Add(new("", Paired(inbox, tickets, appealsFrom, reportsFrom), Everywhere: true, Inbox: true));
         // On its own at the top, without a heading: the overview, with the server's own sections as tabs on it
         if (view != null && Tabs(a, view) is { Count: > 0 } tabs)
             groups.Add(new("", new() { tabs[0] with { Also = string.Join(' ', tabs.Skip(1).Select(tab => tab.Id)) } }));
@@ -64,18 +70,15 @@ public static class StaffMenu
             groups.Add(new("", new() { new("audit", "Audit log", "feather", "/audit") }));
         if (game != null)
             groups.Add(new("Game", game));
-        // The panel's own lists and VIPs cover every server; the rest are read from the chosen one
-        var lists = (view != null && a.IsStaff ? ModerateModel.ShownTo(a, ModerateModel.SourcesOf(view, vips)) : Enumerable.Empty<ModerateModel.Tab>()).ToLookup(tab => tab.Everywhere);
-        // Appeals and reports are with the players who send them, first: the inbox, the one link with a count of what's waiting
-        List<Group> Grouped(bool everywhere) => lists[everywhere]
-            .OrderBy(tab => !(everywhere && tab.Group == "Moderation"))
-            .GroupBy(tab => everywhere && tab.Group == "Moderation" ? "Players" : tab.Group == "Admins" ? "Moderation" : tab.Group)
+        // The server's admin lists are with its moderation
+        List<Group> Grouped(bool everywhere) => lists[everywhere].Where(tab => !Inboxed(tab.Id))
+            .GroupBy(tab => tab.Group == "Admins" ? "Moderation" : tab.Group)
             .Select(g => new Group(g.Key, Paired(g.ToList(), tickets, appealsFrom, reportsFrom), everywhere)).ToList();
         groups.AddRange(Grouped(false));
-        // The same for all of them: their list (named apart from this server's Overview), the tasks and the audit log, each a link
+        // The same for all of them: the dashboard (all their servers at a glance), the tasks and the audit log, each a link
         if (several)
         {
-            var all = new List<Item> { new("all", "Servers", "server", "/overview") };
+            var all = new List<Item> { new("all", "Dashboard", "server", "/overview") };
             if (runsTasks ?? (a.CanManage || a.CanAdminister))
                 all.Add(new("tasks", "Tasks", "timer", "/tasks"));
             if (me.IsPanelAdmin)
@@ -88,6 +91,8 @@ public static class StaffMenu
 
     // Two lists that share one link, with tabs on their page (Moderate)
     private static readonly (string First, string Second, string Label)[] Pairs = { ("appeals", "reports", "Appeals & reports"), ("admins", "groups", "Server admins") };
+
+    private static bool Inboxed(string tab) => tab is "appeals" or "reports";
 
     // The tabs above a list that shares its link, for those shown; none when it's on its own
     public static List<Item> PairOf(string id, IEnumerable<ModerateModel.Tab> shown, Tickets tickets, Func<string, bool>? appealsFrom = null, Func<string, bool>? reportsFrom = null)

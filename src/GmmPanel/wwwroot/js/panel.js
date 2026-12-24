@@ -220,14 +220,16 @@
             link.classList.toggle("on", !!name && link.dataset.sections.split(" ").indexOf(name) >= 0);
         });
         if (!name || !document.getElementById("staff-side") || !(document.getElementById("server-body") || document.getElementById("mod-body"))) return;
+        var moved = false;
         document.querySelectorAll(".staff-links a[data-section], .page-tabs a[data-section]").forEach(function (link) {
             var on = link.dataset.section === name && link.pathname === location.pathname;
             // Overview's link stands for its tabs too, on this server
             if (!on && link.dataset.also) on = link.dataset.also.split(" ").indexOf(name) >= 0 && location.pathname.indexOf(link.pathname) === 0;
-            if (on && !link.classList.contains("on") && link.closest(".side-fold")) link.closest(".side-fold").open = true;   // Newly lit: its group opens
+            if (on !== link.classList.contains("on") && link.closest(".side-fold")) moved = true;
             link.classList.toggle("on", on);
             if (on) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
         });
+        if (moved) fitFolds();   // Newly lit: its groups open, and others fold to make room
         // The same on a narrow window: the menu's category, and its list on the page with the open section picked
         document.querySelectorAll(".staff-cats a[data-sections]").forEach(function (link) {   // Not Site settings, a page of its own
             link.classList.toggle("on", link.dataset.sections.split(" ").indexOf(name) >= 0);
@@ -287,20 +289,36 @@
             save("gmm.folds", JSON.stringify(folds));
         });
     });
-    // Beside the page every group is open; when the window is too short for them all, the last ones fold. Never the first, the one with
-    // the page on screen, nor one someone opened
+    // Beside the page, as many groups open as the window has room for. Always open: the ones holding the page on screen, and one
+    // someone opened (with what holds it); one someone folded stays folded. The rest open while they fit: the outer ones first
+    // (This server, All servers), so every link of their own shows, then the groups in them, top to bottom
     function fitFolds() {
         var side = document.getElementById("staff-side");
-        if (!side || !side.clientHeight) return;
+        if (!side || !side.clientHeight || !folds) return;
         var picking = !!side.querySelector(".side-switcher[open]");   // The server list is open: any group but the page's may fold meanwhile
-        var free = Array.prototype.filter.call(side.querySelectorAll(".side-fold"), function (group) {
-            var kept = Object.prototype.hasOwnProperty.call(folds, group.dataset.fold);
-            group.open = !kept || folds[group.dataset.fold] || !!group.querySelector(".on");
-            return picking || !kept;
+        var groups = Array.prototype.slice.call(side.querySelectorAll(".side-fold"));
+        function kept(group) { return !picking && Object.prototype.hasOwnProperty.call(folds, group.dataset.fold); }
+        function outer(group) { return group.parentElement.closest(".side-fold"); }
+        var free = [];
+        groups.forEach(function (group) {
+            var held = !!group.querySelector(".side-link.on") || groups.some(function (inner) { return group.contains(inner) && kept(inner) && folds[inner.dataset.fold]; });
+            group.open = held;
+            if (!held && !kept(group)) free.push(group);
         });
-        var first = picking ? null : side.querySelector(".side-fold");
-        for (var i = free.length - 1; i >= 0 && side.scrollHeight > side.clientHeight; i--)
-            if (free[i] !== first && !free[i].querySelector(".on")) free[i].open = false;
+        function depth(group) { for (var n = 0, up = outer(group); up; up = outer(up)) n++; return n; }
+        free.map(function (group, i) { return { group: group, depth: depth(group), i: i }; })
+            .sort(function (a, b) { return a.depth - b.depth || a.i - b.i; })
+            .forEach(function (next) {
+                if (outer(next.group) && !outer(next.group).open) return;
+                next.group.open = true;
+                if (side.scrollHeight > side.clientHeight) next.group.open = false;
+            });
+        // Still too short for the page's own: its link scrolled into view
+        var lit = side.querySelector(".side-link.on");
+        if (lit) {
+            var room = side.getBoundingClientRect(), at = lit.getBoundingClientRect();
+            if (at.bottom > room.bottom) side.scrollTop += at.bottom - room.bottom + 16;
+        }
     }
     fitFolds();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitFolds);

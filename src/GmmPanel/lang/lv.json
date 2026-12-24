@@ -81,8 +81,6 @@
   "Played": "Nospēlēts",
   "Playing": "Spēlē",
   "Waiting": "Gaida",
-  "Open appeals": "Atvērtās apelācijas",
-  "Open reports": "Atvērtie ziņojumi",
   "Bans and mutes": "Bloķēšanas un apklusināšanas",
   "From CS2-SimpleAdmin, shared by every server. Think a ban is wrong? Ask an admin on the server's Discord.": "No CS2-SimpleAdmin, kopīgs visiem serveriem. Domā, ka bloķēšana ir kļūda? Jautā adminam servera Discord.",
   "Mutes & gags": "Apklusināšanas",
@@ -1121,7 +1119,6 @@
   "Opacity": "Necaurredzamība",
   "Open in a new tab": "Atvērt jaunā cilnē",
   "Open page": "Atvērt lapu",
-  "Open tickets": "Atvērtie pieteikumi",
   "Open {0} in a new tab": "Atvērt {0} jaunā cilnē",
   "Optional": "Neobligāti",
   "Optional, same types. About 160 × 20": "Neobligāti, tie paši veidi. Apmēram 160 × 20",
@@ -1551,7 +1548,6 @@
   "Owned": "Pieder",
   "Your role includes it": "Tava loma to ietver",
   "{0} VIP": "{0} VIP",
-  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Kopīgajām IP vajag GameModeManager 2.6.0 vai jaunāku un CS2-SimpleAdmin ar ieslēgtu CheckMultiAccountsByIp.",
   "Your achievements": "Tavi sasniegumi",
   "Kills on our servers, with K/D and HS%.": "Nogalinājumi mūsu serveros, ar K/D un HS%.",
   "Featured": "Izceltais",
@@ -1892,5 +1888,7 @@
   "{0} h": "{0} h",
   "{0} min": "{0} min",
   "{0} for {1}?": "{0} · {1}?",
-  "{0} permanently?": "{0} uz visiem laikiem?"
+  "{0} permanently?": "{0} uz visiem laikiem?",
+  "Linked accounts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Saistītajiem kontiem vajag GameModeManager 2.6.0 vai jaunāku un CS2-SimpleAdmin ar ieslēgtu CheckMultiAccountsByIp.",
+  "Dashboard": "Vadības panelis"
 }

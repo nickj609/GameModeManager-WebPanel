@@ -80,8 +80,6 @@
   "Played": "Játszott",
   "Playing": "Itt játszik",
   "Waiting": "Várakozik",
-  "Open appeals": "Nyitott fellebbezések",
-  "Open reports": "Nyitott jelentések",
   "Bans and mutes": "Kitiltások és némítások",
   "From CS2-SimpleAdmin, shared by every server. Think a ban is wrong? Ask an admin on the server's Discord.": "A CS2-SimpleAdminból, minden szerveren közös. Szerinted téves egy kitiltás? Kérdezz egy admint a szerver Discordján.",
   "Mutes & gags": "Némítás és chattiltás",
@@ -1100,7 +1098,6 @@
   "Opacity": "Átlátszatlanság",
   "Open in a new tab": "Megnyitás új lapon",
   "Open page": "Oldal megnyitása",
-  "Open tickets": "Nyitott jegyek",
   "Open {0} in a new tab": "{0} megnyitása új lapon",
   "Optional": "Opcionális",
   "Optional, same types. About 160 × 20": "Opcionális, ugyanazok a típusok. Kb. 160 × 20",
@@ -1528,7 +1525,6 @@
   "Owned": "Megvan",
   "Your role includes it": "A szereped tartalmazza",
   "{0} VIP": "{0} VIP",
-  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "A közös IP-khez GameModeManager 2.6.0 vagy újabb kell, és CS2-SimpleAdmin bekapcsolt CheckMultiAccountsByIp beállítással.",
   "Your achievements": "Teljesítményeid",
   "Kills on our servers, with K/D and HS%.": "Ölések a szervereinken, K/D és HS% értékkel.",
   "Featured": "Kiemelt",
@@ -1824,5 +1820,7 @@
   "{0} h": "{0} ó",
   "{0} min": "{0} p",
   "{0} for {1}?": "{0} · {1}?",
-  "{0} permanently?": "{0} · végleges?"
+  "{0} permanently?": "{0} · végleges?",
+  "Linked accounts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "A kapcsolt fiókokhoz GameModeManager 2.6.0 vagy újabb kell, és CS2-SimpleAdmin bekapcsolt CheckMultiAccountsByIp beállítással.",
+  "Dashboard": "Vezérlőpult"
 }
