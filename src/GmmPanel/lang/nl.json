@@ -73,8 +73,6 @@
   "Playing": "Speelt op",
   "Last on": "Laatst online",
   "Waiting": "Wacht",
-  "Open appeals": "Open bezwaren",
-  "Open reports": "Open meldingen",
   "Bans and mutes": "Bans en mutes",
   "From CS2-SimpleAdmin, shared by every server. Think a ban is wrong? Ask an admin on the server's Discord.": "Uit CS2-SimpleAdmin, gedeeld door alle servers. Denk je dat een ban onterecht is? Vraag een admin op de Discord van de server.",
   "Mutes & gags": "Mutes en blokkades",
@@ -1095,7 +1093,6 @@
   "Opacity": "Dekking",
   "Open in a new tab": "Openen in nieuw tabblad",
   "Open page": "Pagina openen",
-  "Open tickets": "Open tickets",
   "Open {0} in a new tab": "{0} openen in nieuw tabblad",
   "Optional": "Optioneel",
   "Optional, same types. About 160 × 20": "Optioneel, zelfde types. Ongeveer 160 × 20",
@@ -1523,7 +1520,7 @@
   "Owned": "In bezit",
   "Your role includes it": "Je rol bevat het",
   "{0} VIP": "{0} VIP",
-  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Gedeelde IP's hebben GameModeManager 2.6.0 of nieuwer nodig, en CS2-SimpleAdmin met CheckMultiAccountsByIp aan.",
+  "Linked accounts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Gekoppelde accounts hebben GameModeManager 2.6.0 of nieuwer nodig, en CS2-SimpleAdmin met CheckMultiAccountsByIp aan.",
   "Your achievements": "Jouw prestaties",
   "Kills on our servers, with K/D and HS%.": "Kills op onze servers, met K/D en HS%.",
   "Featured": "Uitgelicht",
@@ -1796,5 +1793,6 @@
   "Up to {0} step.": "Maximaal {0} stap.",
   "Up to {0} steps.": "Maximaal {0} stappen.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Stafleden die ervoor kiezen staan erop met hun Steam-naam, foto en rol, voor iedereen zichtbaar. Op hun profiel kunnen ze eraf.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Een straf die de staf in het paneel voor een regel geeft, wordt met de regel bewaard, zodat een herhaalde overtreding de volgende stap krijgt."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Een straf die de staf in het paneel voor een regel geeft, wordt met de regel bewaard, zodat een herhaalde overtreding de volgende stap krijgt.",
+  "Dashboard": "Dashboard"
 }

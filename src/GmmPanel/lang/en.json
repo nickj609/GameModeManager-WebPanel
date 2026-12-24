@@ -73,8 +73,6 @@
   "Playing": "Playing",
   "Last on": "Last on",
   "Waiting": "Waiting",
-  "Open appeals": "Open appeals",
-  "Open reports": "Open reports",
   "Bans and mutes": "Bans and mutes",
   "From CS2-SimpleAdmin, shared by every server. Think a ban is wrong? Ask an admin on the server's Discord.": "From CS2-SimpleAdmin, shared by every server. Think a ban is wrong? Ask an admin on the server's Discord.",
   "Mutes & gags": "Mutes & gags",
@@ -1095,7 +1093,6 @@
   "Opacity": "Opacity",
   "Open in a new tab": "Open in a new tab",
   "Open page": "Open page",
-  "Open tickets": "Open tickets",
   "Open {0} in a new tab": "Open {0} in a new tab",
   "Optional": "Optional",
   "Optional, same types. About 160 × 20": "Optional, same types. About 160 × 20",
@@ -1523,7 +1520,7 @@
   "Owned": "Owned",
   "Your role includes it": "Your role includes it",
   "{0} VIP": "{0} VIP",
-  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.",
+  "Linked accounts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Linked accounts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.",
   "Your achievements": "Your achievements",
   "Kills on our servers, with K/D and HS%.": "Kills on our servers, with K/D and HS%.",
   "Featured": "Featured",
@@ -1796,5 +1793,6 @@
   "Up to {0} step.": "Up to {0} step.",
   "Up to {0} steps.": "Up to {0} steps.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.",
+  "Dashboard": "Dashboard"
 }

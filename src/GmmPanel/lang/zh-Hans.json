@@ -73,8 +73,6 @@
   "Playing": "正在游戏",
   "Last on": "上次在线",
   "Waiting": "等待中",
-  "Open appeals": "待处理申诉",
-  "Open reports": "待处理举报",
   "Bans and mutes": "封禁与禁言",
   "From CS2-SimpleAdmin, shared by every server. Think a ban is wrong? Ask an admin on the server's Discord.": "来自 CS2-SimpleAdmin，所有服务器共享。觉得封禁有误？请在服务器的 Discord 联系管理员。",
   "Mutes & gags": "禁言与禁止聊天",
@@ -1095,7 +1093,6 @@
   "Opacity": "不透明度",
   "Open in a new tab": "在新标签页中打开",
   "Open page": "打开页面",
-  "Open tickets": "未处理工单",
   "Open {0} in a new tab": "在新标签页中打开 {0}",
   "Optional": "可选",
   "Optional, same types. About 160 × 20": "可选，格式相同。约 160 × 20",
@@ -1523,7 +1520,7 @@
   "Owned": "已拥有",
   "Your role includes it": "你的身份已包含此项",
   "{0} VIP": "{0} VIP",
-  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "共用 IP 需要 GameModeManager 2.6.0 或更高版本，以及开启 CheckMultiAccountsByIp 的 CS2-SimpleAdmin。",
+  "Linked accounts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "关联账号需要 GameModeManager 2.6.0 或更高版本，以及开启 CheckMultiAccountsByIp 的 CS2-SimpleAdmin。",
   "Your achievements": "你的成就",
   "Kills on our servers, with K/D and HS%.": "在我们服务器上的击杀，含 K/D 和爆头率。",
   "Featured": "推荐",
@@ -1796,5 +1793,6 @@
   "Up to {0} step.": "最多 {0} 步。",
   "Up to {0} steps.": "最多 {0} 步。",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "选择列出的管理团队成员会以 Steam 名称、头像和角色向所有人显示。他们可以在个人资料中退出。",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "管理团队在面板中按规则给出的处罚会与该规则一起保存，再次违规时就按下一步处理。"
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "管理团队在面板中按规则给出的处罚会与该规则一起保存，再次违规时就按下一步处理。",
+  "Dashboard": "仪表盘"
 }

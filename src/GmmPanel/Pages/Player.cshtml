@@ -61,7 +61,7 @@
         @if (Model.Sanctions.Any(s => s.Label == "Bans")) { <div class="stat-tile @(bans > 0 ? "bad" : "")"><small>@T("Active bans")</small><b>@bans</b></div> }
         @if (Model.Sanctions.Any(s => s.Label == "Mutes & gags")) { <div class="stat-tile @(mutes > 0 ? "bad" : "")"><small>@T("Active mutes")</small><b>@mutes</b></div> }
         @if (Model.Sanctions.Any(s => s.Label == "Warnings")) { <div class="stat-tile @(warns > 0 ? "caution" : "")"><small>@T("Warnings")</small><b>@warns</b></div> }
-        <div class="stat-tile @(open > 0 ? "warn" : "")"><small>@T("Open tickets")</small><b>@open</b></div>
+        <div class="stat-tile @(open > 0 ? "warn" : "")"><small>@T("Appeals & reports")</small><b>@open</b></div>
     </div>
     </div>
     @* What to do, as a button at the right of the header (BattleMetrics, Discord): CS2-SimpleAdmin's actions (through

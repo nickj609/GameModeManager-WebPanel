@@ -73,8 +73,6 @@
   "Playing": "Jugando",
   "Last on": "Última vez",
   "Waiting": "En espera",
-  "Open appeals": "Apelaciones abiertas",
-  "Open reports": "Reportes abiertos",
   "Bans and mutes": "Baneos y silencios",
   "From CS2-SimpleAdmin, shared by every server. Think a ban is wrong? Ask an admin on the server's Discord.": "De CS2-SimpleAdmin, común a todos los servidores. ¿Crees que un baneo es un error? Pregunta a un admin en el Discord del servidor.",
   "Mutes & gags": "Silencios y bloqueos",
@@ -1095,7 +1093,6 @@
   "Opacity": "Opacidad",
   "Open in a new tab": "Abrir en una pestaña nueva",
   "Open page": "Abrir página",
-  "Open tickets": "Tickets abiertos",
   "Open {0} in a new tab": "Abrir {0} en una pestaña nueva",
   "Optional": "Opcional",
   "Optional, same types. About 160 × 20": "Opcional, mismos tipos. Unos 160 × 20",
@@ -1523,7 +1520,7 @@
   "Owned": "Tuyo",
   "Your role includes it": "Tu rol lo incluye",
   "{0} VIP": "VIP {0}",
-  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Las IP compartidas necesitan GameModeManager 2.6.0 o posterior, y CS2-SimpleAdmin con CheckMultiAccountsByIp activado.",
+  "Linked accounts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Las cuentas vinculadas necesitan GameModeManager 2.6.0 o posterior, y CS2-SimpleAdmin con CheckMultiAccountsByIp activado.",
   "Your achievements": "Tus logros",
   "Kills on our servers, with K/D and HS%.": "Bajas en nuestros servidores, con K/D y HS%.",
   "Featured": "Destacado",
@@ -1796,5 +1793,6 @@
   "Up to {0} step.": "Hasta {0} paso.",
   "Up to {0} steps.": "Hasta {0} pasos.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Los miembros del staff que lo elijan aparecen con su nombre de Steam, su foto y su rol, a la vista de todos. Pueden salir desde su perfil.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Una sanción que el staff da desde el panel por una regla se guarda con la regla, para que una reincidencia reciba el siguiente paso."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Una sanción que el staff da desde el panel por una regla se guarda con la regla, para que una reincidencia reciba el siguiente paso.",
+  "Dashboard": "Panel"
 }

@@ -74,8 +74,6 @@
   "Playing": "Грає на",
   "Last on": "Був у мережі",
   "Waiting": "Очікує",
-  "Open appeals": "Відкриті апеляції",
-  "Open reports": "Відкриті скарги",
   "Bans and mutes": "Бани та мути",
   "From CS2-SimpleAdmin, shared by every server. Think a ban is wrong? Ask an admin on the server's Discord.": "З CS2-SimpleAdmin, спільні для всіх серверів. Вважаєте бан помилкою? Запитайте адміна в Discord сервера.",
   "Mutes & gags": "Мути та заборони",
@@ -1116,7 +1114,6 @@
   "Opacity": "Непрозорість",
   "Open in a new tab": "Відкрити в новій вкладці",
   "Open page": "Відкрити сторінку",
-  "Open tickets": "Відкриті звернення",
   "Open {0} in a new tab": "Відкрити {0} у новій вкладці",
   "Optional": "Необов'язково",
   "Optional, same types. About 160 × 20": "Необов'язково, ті самі типи. Приблизно 160 × 20",
@@ -1546,7 +1543,7 @@
   "Owned": "Є",
   "Your role includes it": "Входить у вашу роль",
   "{0} VIP": "VIP {0}",
-  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Для спільних IP потрібен GameModeManager 2.6.0 або новіший і CS2-SimpleAdmin з увімкненим CheckMultiAccountsByIp.",
+  "Linked accounts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Для пов'язаних акаунтів потрібен GameModeManager 2.6.0 або новіший і CS2-SimpleAdmin з увімкненим CheckMultiAccountsByIp.",
   "Your achievements": "Ваші досягнення",
   "Kills on our servers, with K/D and HS%.": "Вбивства на наших серверах, з K/D і HS%.",
   "Featured": "Рекомендований",
@@ -1861,5 +1858,6 @@
   "Up to {0} steps.": "Максимум {0} кроків.",
   "Up to {0} steps.|few": "Максимум {0} кроки.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Члени команди, які цього захочуть, видні всім зі своїм іменем і аватаром Steam та роллю. Піти з неї можна в профілі.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Покарання, яке команда дає в панелі за правило, зберігається разом із правилом, щоб повторне порушення отримало наступний крок."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Покарання, яке команда дає в панелі за правило, зберігається разом із правилом, щоб повторне порушення отримало наступний крок.",
+  "Dashboard": "Панель керування"
 }

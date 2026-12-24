@@ -1,5 +1,10 @@
 @model AllServers
+@{
+    // Appeals and reports in one, as the sidebar's inbox: it opens the list with something waiting
+    int? waiting = Model.Appeals is null && Model.Reports is null ? null : (Model.Appeals ?? 0) + (Model.Reports ?? 0);
+    string inbox = Model.Appeals is null || (Model.Appeals == 0 && Model.Reports > 0) ? "reports" : "appeals";
+    string label = Model.Appeals is null ? "Reports" : Model.Reports is null ? "Appeals" : "Appeals & reports";
+}
 <div class="stat-tile @(Model.Up < Model.Servers.Count ? "warn" : "")"><small>@T("Online")</small><b>@Model.Up/@Model.Servers.Count</b></div>
 <div class="stat-tile"><small>@T("Playing")</small><b>@Model.Playing</b></div>
-@if (Model.Reports is { } reports) { <a class="stat-tile @(reports > 0 ? "warn" : "")" href="/moderate#reports" title="@T("Open reports")"><small>@T("Reports")</small><b>@reports</b></a> }
-@if (Model.Appeals is { } appeals) { <a class="stat-tile @(appeals > 0 ? "warn" : "")" href="/moderate#appeals" title="@T("Open appeals")"><small>@T("Appeals")</small><b>@appeals</b></a> }
+@if (waiting is { } open) { <a class="stat-tile @(open > 0 ? "warn" : "")" href="/moderate#@inbox"><small>@T(label)</small><b>@open</b></a> }

@@ -730,10 +730,10 @@ a.admin-name:hover { text-decoration: underline; }
 .data.fit-hid td.acts .acts-details { display: inline-flex; vertical-align: middle; }
 /* A menu of several: the pop-up has them, as on phones */
 .data.fit-hid :is(th, td).phone-only { display: table-cell; }
-/* All servers' counts (Online, Playing, Reports, Appeals): cards in a row, as a player's counts, wider than a phone; phones
-   keep the plain line (above) */
+/* The dashboard's counts (Online, Playing, Appeals & reports): cards in a row sharing its width, as a player's counts, wider
+   than a phone; phones keep the plain line (above) */
 @media (min-width: 641px) {
-	.stat-tiles.all-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 24px; }
+	.stat-tiles.all-counts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 0 0 24px; }
 }
 /* A player's Act: a red button at the right of the header, level with the name; on phones, under the icons. Its pop-up holds
    the same form as before */

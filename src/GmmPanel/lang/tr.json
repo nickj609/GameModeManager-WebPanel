@@ -73,8 +73,6 @@
   "Playing": "Oynuyor",
   "Last on": "Son görülme",
   "Waiting": "Bekliyor",
-  "Open appeals": "Açık itirazlar",
-  "Open reports": "Açık bildirimler",
   "Bans and mutes": "Yasaklar ve susturmalar",
   "From CS2-SimpleAdmin, shared by every server. Think a ban is wrong? Ask an admin on the server's Discord.": "CS2-SimpleAdmin'den, tüm sunucularda ortak. Bir yasağın yanlış olduğunu mu düşünüyorsun? Sunucunun Discord'unda bir admine sor.",
   "Mutes & gags": "Susturmalar",
@@ -1095,7 +1093,6 @@
   "Opacity": "Opaklık",
   "Open in a new tab": "Yeni sekmede aç",
   "Open page": "Sayfayı aç",
-  "Open tickets": "Açık talepler",
   "Open {0} in a new tab": "{0} yeni sekmede aç",
   "Optional": "İsteğe bağlı",
   "Optional, same types. About 160 × 20": "İsteğe bağlı, aynı türler. Yaklaşık 160 × 20",
@@ -1523,7 +1520,7 @@
   "Owned": "Sahipsin",
   "Your role includes it": "Rolün bunu içeriyor",
   "{0} VIP": "{0} VIP",
-  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Ortak IP'ler için GameModeManager 2.6.0 veya üstü ve CheckMultiAccountsByIp açık CS2-SimpleAdmin gerekir.",
+  "Linked accounts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Bağlantılı hesaplar için GameModeManager 2.6.0 veya üstü ve CheckMultiAccountsByIp açık CS2-SimpleAdmin gerekir.",
   "Your achievements": "Başarımların",
   "Kills on our servers, with K/D and HS%.": "Sunucularımızdaki öldürmeler, K/D ve HS% ile.",
   "Featured": "Öne çıkan",
@@ -1796,5 +1793,6 @@
   "Up to {0} step.": "En fazla {0} adım.",
   "Up to {0} steps.": "En fazla {0} adım.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Bunu seçen ekip üyeleri Steam adı, resmi ve rolüyle herkese görünür. Profillerinden ayrılabilirler.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Ekibin panelden bir kural için verdiği ceza kuralla birlikte saklanır, böylece tekrar eden bir ihlal bir sonraki adımı alır."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Ekibin panelden bir kural için verdiği ceza kuralla birlikte saklanır, böylece tekrar eden bir ihlal bir sonraki adımı alır.",
+  "Dashboard": "Pano"
 }

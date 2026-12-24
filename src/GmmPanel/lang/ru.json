@@ -74,8 +74,6 @@
   "Playing": "Играет на",
   "Last on": "Был в сети",
   "Waiting": "Ожидает",
-  "Open appeals": "Открытые апелляции",
-  "Open reports": "Открытые жалобы",
   "Bans and mutes": "Баны и муты",
   "From CS2-SimpleAdmin, shared by every server. Think a ban is wrong? Ask an admin on the server's Discord.": "Из CS2-SimpleAdmin, общие для всех серверов. Считаете бан ошибкой? Спросите админа в Discord сервера.",
   "Mutes & gags": "Муты и запреты",
@@ -1116,7 +1114,6 @@
   "Opacity": "Непрозрачность",
   "Open in a new tab": "Открыть в новой вкладке",
   "Open page": "Открыть страницу",
-  "Open tickets": "Открытые обращения",
   "Open {0} in a new tab": "Открыть {0} в новой вкладке",
   "Optional": "Необязательно",
   "Optional, same types. About 160 × 20": "Необязательно, те же типы. Около 160 × 20",
@@ -1546,7 +1543,7 @@
   "Owned": "Есть",
   "Your role includes it": "Входит в вашу роль",
   "{0} VIP": "VIP {0}",
-  "Shared IPs need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Для общих IP нужен GameModeManager 2.6.0 или новее и CS2-SimpleAdmin с включённым CheckMultiAccountsByIp.",
+  "Linked accounts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Для связанных аккаунтов нужен GameModeManager 2.6.0 или новее и CS2-SimpleAdmin с включённым CheckMultiAccountsByIp.",
   "Your achievements": "Ваши достижения",
   "Kills on our servers, with K/D and HS%.": "Убийства на наших серверах, с K/D и HS%.",
   "Featured": "Рекомендуемый",
@@ -1861,5 +1858,6 @@
   "Up to {0} steps.": "Максимум {0} шагов.",
   "Up to {0} steps.|few": "Максимум {0} шага.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Члены команды, которые этого захотят, видны всем со своим именем и аватаром Steam и ролью. Уйти с неё можно в профиле.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Наказание, которое команда выдаёт в панели за правило, хранится вместе с правилом, чтобы повторное нарушение получило следующий шаг."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Наказание, которое команда выдаёт в панели за правило, хранится вместе с правилом, чтобы повторное нарушение получило следующий шаг.",
+  "Dashboard": "Сводка"
 }
