@@ -1556,5 +1556,8 @@
   "When empty": "Ha üres",
   "Copy link": "Link másolása",
   "Bans and mutes on all our servers.": "Kitiltások és némítások az összes szerverünkön.",
-  "Appeal a ban": "Kitiltás fellebbezése"
+  "Appeal a ban": "Kitiltás fellebbezése",
+  "Pick a tier, pay and include your SteamID, or send it to staff.": "Válassz egy szintet, fizess, és add meg a SteamID-det, vagy küldd el a stábnak.",
+  "Terms": "Feltételek",
+  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Egy sor a szintek alatt, például a visszatérítésekről és egy link a feltételeidhez. Üresen nem jelenik meg"
 }

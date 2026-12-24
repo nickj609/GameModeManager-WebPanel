@@ -3880,3 +3880,6 @@ a.admin-name:hover { text-decoration: underline; }
 @media (hover: none) { .rule-list li .rule-link { opacity: 1; } }
 /* Bans: the Appeal button on the viewer's own ban, before Details */
 .data td.acts .button + button { margin-left: 8px; }
+/* VIP: their SteamID in the first step, with its copy button; the owner's terms line under the tiers */
+.vip-id { display: inline-flex; align-items: center; margin-left: 4px; font-family: ui-monospace, Consolas, monospace; font-size: 16px; color: var(--title); }
+.vip-terms { margin: 0 0 24px; color: var(--muted); font-size: 13px; }

@@ -330,7 +330,7 @@ public partial class SiteModel : PanelPage
 
     // Pages: a page's own name, address, heading and description, where it's linked, and for some what's on it. An empty
     // address follows the name
-    public IActionResult OnPostPage(string? id, string? label, string? slug, string? title, string? about, bool header, bool footer, bool newTab, string? text, string? link)
+    public IActionResult OnPostPage(string? id, string? label, string? slug, string? title, string? about, bool header, bool footer, bool newTab, string? text, string? link, string? terms)
     {
         if (!Owner)
             return LocalRedirect("/denied");
@@ -361,7 +361,7 @@ public partial class SiteModel : PanelPage
             if ("/" + address == page.Path || (address.Length > 0 && SitePages.Taken(data, page.Id, address, routes)))
                 address = "";
         }
-        if (Write(page.Id, data, text, link) is { } wrong)
+        if (Write(page.Id, data, text, link, terms) is { } wrong)
             return Fail(wrong);
         var own = new PageName { Label = label, Slug = address, Title = title, About = about, Header = header == page.Header ? null : header, Footer = footer == page.Footer ? null : footer, NewTab = newTab };
         if (label.Length + address.Length + title.Length + about.Length == 0 && own.Header == null && own.Footer == null && !newTab)
@@ -373,10 +373,11 @@ public partial class SiteModel : PanelPage
     }
 
     public const int MaxRules = 8000;
+    public const int MaxVipTerms = 300;
 
-    // What the owner writes on a page: the rules, the VIP tiers with their payment link, or their own part of Privacy.
-    // Plain text, "## " starts a section. Returns what's wrong with it
-    private static string? Write(string page, PanelData data, string? text, string? link)
+    // What the owner writes on a page: the rules, the VIP tiers with their payment link and terms line, or their own part of
+    // Privacy. Plain text, "## " starts a section. Returns what's wrong with it
+    private static string? Write(string page, PanelData data, string? text, string? link, string? terms = null)
     {
         if (page is not ("rules" or "vip" or "privacy"))
             return null;
@@ -397,8 +398,13 @@ public partial class SiteModel : PanelPage
             Uri? uri = VipModel.LinkOf(link);
             if (link.Length > 0 && uri == null)
                 return "The payment link starts with https://, like https://example.com/pay.";
+            // The terms line: one line (Markdown, as the tiers), up to 300 characters
+            terms = string.Join(' ', (terms ?? "").Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+            if (terms.Length > 0 && CommandCatalog.TextProblem(terms, MaxVipTerms, "Terms", allowEmpty: false) is string badTerms)
+                return badTerms;
             data.VipPerks = clean;
             data.VipLink = uri?.ToString() ?? "";
+            data.VipTerms = terms;
         }
         return null;
     }

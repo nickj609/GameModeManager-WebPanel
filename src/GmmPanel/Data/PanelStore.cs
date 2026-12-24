@@ -23,6 +23,7 @@ public sealed class PanelData
     public string Rules { get; set; } = "";             // Site settings: the server rules, one per line ("## " starts a section); /rules shows them
     public string PrivacyText { get; set; } = "";       // Site settings: the owner's own part of /privacy, above the panel's
     public string VipPerks { get; set; } = "";          // Site settings: what VIP gives, written as the rules are; /vip shows it
+    public string VipTerms { get; set; } = "";          // One line under /vip's tiers: refunds and terms (Markdown links), "" for none
     public string VipLink { get; set; } = "";           // Where /vip's button goes: the owner's own payment page (https)
 }
 

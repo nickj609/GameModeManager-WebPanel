@@ -1556,5 +1556,8 @@
   "When empty": "无人时",
   "Copy link": "复制链接",
   "Bans and mutes on all our servers.": "我们所有服务器上的封禁和禁言。",
-  "Appeal a ban": "申诉封禁"
+  "Appeal a ban": "申诉封禁",
+  "Pick a tier, pay and include your SteamID, or send it to staff.": "选择一个等级，付款并附上你的 SteamID，或将其发给管理人员。",
+  "Terms": "条款",
+  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "等级下方的一行文字，例如退款说明和条款链接。留空则不显示"
 }

@@ -1580,5 +1580,8 @@
   "When empty": "Ja tukšs",
   "Copy link": "Kopēt saiti",
   "Bans and mutes on all our servers.": "Aizliegumi un apklusinājumi visos mūsu serveros.",
-  "Appeal a ban": "Apstrīdēt aizliegumu"
+  "Appeal a ban": "Apstrīdēt aizliegumu",
+  "Pick a tier, pay and include your SteamID, or send it to staff.": "Izvēlies līmeni, samaksā un norādi savu SteamID vai nosūti to komandai.",
+  "Terms": "Noteikumi",
+  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Viena rinda zem līmeņiem, piemēram, par atmaksām un saite uz taviem noteikumiem. Tukša netiek rādīta"
 }

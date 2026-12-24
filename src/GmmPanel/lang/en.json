@@ -1556,5 +1556,8 @@
   "When empty": "When empty",
   "Copy link": "Copy link",
   "Bans and mutes on all our servers.": "Bans and mutes on all our servers.",
-  "Appeal a ban": "Appeal a ban"
+  "Appeal a ban": "Appeal a ban",
+  "Pick a tier, pay and include your SteamID, or send it to staff.": "Pick a tier, pay and include your SteamID, or send it to staff.",
+  "Terms": "Terms",
+  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "One line under the tiers, such as refunds and a link to your terms. Empty shows none"
 }

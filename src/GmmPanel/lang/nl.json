@@ -1556,5 +1556,8 @@
   "When empty": "Indien leeg",
   "Copy link": "Link kopiëren",
   "Bans and mutes on all our servers.": "Bans en mutes op al onze servers.",
-  "Appeal a ban": "Bezwaar tegen een ban"
+  "Appeal a ban": "Bezwaar tegen een ban",
+  "Pick a tier, pay and include your SteamID, or send it to staff.": "Kies een niveau, betaal en vermeld je SteamID, of stuur die naar het team.",
+  "Terms": "Voorwaarden",
+  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Eén regel onder de niveaus, zoals terugbetalingen en een link naar je voorwaarden. Leeg toont niets"
 }

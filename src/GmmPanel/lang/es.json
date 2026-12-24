@@ -1556,5 +1556,8 @@
   "When empty": "Si está vacío",
   "Copy link": "Copiar enlace",
   "Bans and mutes on all our servers.": "Baneos y silencios en todos nuestros servidores.",
-  "Appeal a ban": "Apelar un baneo"
+  "Appeal a ban": "Apelar un baneo",
+  "Pick a tier, pay and include your SteamID, or send it to staff.": "Elige un nivel, paga e incluye tu SteamID, o envíasela al equipo.",
+  "Terms": "Condiciones",
+  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Una línea bajo los niveles, como los reembolsos y un enlace a tus condiciones. Vacía no muestra ninguna"
 }

@@ -367,6 +367,8 @@
                 {
                     <label class="wide">@T("Payment link") <small>@T("For tiers without their own. A line with only an https:// address is that tier's")</small>
                         <input type="url" name="link" value="@Model.Store.VipLink" maxlength="300" placeholder="https://example.com/pay"></label>
+                    <label class="wide">@T("Terms") <small>@T("One line under the tiers, such as refunds and a link to your terms. Empty shows none")</small>
+                        <input type="text" name="terms" value="@Model.Store.VipTerms" maxlength="@SiteModel.MaxVipTerms" placeholder="Payments are final. [Terms](https://example.gg/terms)"></label>
                     <p class="wide note">@T("List tiers from lowest to highest and name them as VIPCore's groups. VIPs see which is theirs, and Upgrade or Downgrade on the others. Any payment site works. The panel takes no payments. Buyers include their SteamID, and you add them under") <b>@T("Admin → VIPs")</b>.</p>
                 }
                 @if (entry.Id is "rules" or "vip" or "privacy") { <p class="wide note">@Code(T("Markdown works ({0}, {1}, {2})."), "**bold**", "*italic*", "[text](https://link)")</p> }

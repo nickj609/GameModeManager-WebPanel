@@ -1580,5 +1580,8 @@
   "When empty": "Якщо порожній",
   "Copy link": "Копіювати посилання",
   "Bans and mutes on all our servers.": "Бани та мути на всіх наших серверах.",
-  "Appeal a ban": "Оскаржити бан"
+  "Appeal a ban": "Оскаржити бан",
+  "Pick a tier, pay and include your SteamID, or send it to staff.": "Виберіть рівень, оплатіть і вкажіть свій SteamID або надішліть його персоналу.",
+  "Terms": "Умови",
+  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Один рядок під рівнями, наприклад про повернення коштів і посилання на ваші умови. Порожній не показується"
 }
