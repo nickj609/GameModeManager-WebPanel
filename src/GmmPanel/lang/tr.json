@@ -1686,5 +1686,8 @@
   "Peak {0} player": "En fazla {0} oyuncu",
   "Done on {1} of {0} server.": "{0} sunucunun {1} tanesinde yapıldı.",
   "Done on {1} of {0} servers.": "{0} sunucunun {1} tanesinde yapıldı.",
-  "Payments are final. [Terms](https://example.gg/terms)": "Ödemeler iade edilmez. [Koşullar](https://example.gg/terms)"
+  "Payments are final. [Terms](https://example.gg/terms)": "Ödemeler iade edilmez. [Koşullar](https://example.gg/terms)",
+  "This server's Panel.Allow leaves out {0}.": "Bu sunucunun Panel.Allow ayarı {0} grubunu dışarıda bırakıyor.",
+  "Panel.Allow only {0}": "Panel.Allow yalnızca {0}",
+  "Panel.Allow read only": "Panel.Allow salt okunur"
 }

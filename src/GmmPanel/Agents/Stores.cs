@@ -23,13 +23,14 @@ public sealed class Stores
         _history = history;
     }
 
-    // One server for each store (servers that share its database share the store), the one they're on first
+    // One server for each store (servers that share its database share the store), the one they're on first. Not one whose
+    // Panel.Allow leaves out the store: it would refuse it
     public List<string> Servers(PanelUser user)
     {
         string? on = _history.OnlineNow(user.SteamId)?.Server;
         return _registry.All()
-            .Select(v => (v.Name, v.Online, Data: v.Status?.Data?.FirstOrDefault(d => d.Id == Source)))
-            .Where(v => v.Online && user.CanUse(v.Name) && v.Data?.Available == true)
+            .Select(v => (v.Name, v.Online, Data: v.Status?.Data?.FirstOrDefault(d => d.Id == Source), Takes: GmmPanel.Commands.ServerAllow.Takes(v.Connection?.Hello, "store")))
+            .Where(v => v.Online && user.CanUse(v.Name) && v.Data?.Available == true && v.Takes)
             .OrderByDescending(v => v.Name.Equals(on, StringComparison.OrdinalIgnoreCase)).ThenBy(v => v.Name, StringComparer.OrdinalIgnoreCase)
             .DistinctBy(v => v.Data!.Database ?? v.Name).Select(v => v.Name).ToList();
     }

@@ -1686,5 +1686,8 @@
   "Peak {0} player": "Csúcs: {0} játékos",
   "Done on {1} of {0} server.": "Kész {1} / {0} szerveren.",
   "Done on {1} of {0} servers.": "Kész {1} / {0} szerveren.",
-  "Payments are final. [Terms](https://example.gg/terms)": "A befizetések véglegesek. [Feltételek](https://example.gg/terms)"
+  "Payments are final. [Terms](https://example.gg/terms)": "A befizetések véglegesek. [Feltételek](https://example.gg/terms)",
+  "This server's Panel.Allow leaves out {0}.": "A szerver Panel.Allow beállítása kizárja a(z) {0} csoportot.",
+  "Panel.Allow only {0}": "Panel.Allow csak {0}",
+  "Panel.Allow read only": "Panel.Allow csak olvasás"
 }

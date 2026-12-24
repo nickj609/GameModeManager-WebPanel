@@ -91,6 +91,10 @@
             </div>
         </dialog>
     }
+    else if (Model.ActRefused != null)
+    {
+        <button type="button" class="danger act-open" disabled title="@Model.ActRefused"><svg class="ic" aria-hidden="true"><use href="#i-gavel"/></svg>@T("Act")</button>
+    }
     else if (!Model.ServerOnline)
     {
         <button type="button" class="danger act-open" disabled title="@(Model.Server == null ? T("Actions need a connected server.") : F("Actions return when {0} is online.", Model.Server))"><svg class="ic" aria-hidden="true"><use href="#i-gavel"/></svg>@T("Act")</button>

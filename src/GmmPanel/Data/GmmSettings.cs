@@ -24,10 +24,12 @@ public static class GmmSettings
                 : null;
 
     // GameModeManager.json's Panel block for one server. The web console is off, as in GameModeManager, unless the server has
-    // it on now: pasting the block again (a new address or token) keeps what it had
-    public static string PanelBlock(string url, string server, bool console = false) =>
+    // it on now: pasting the block again (a new address or token) keeps what it had. So does a Panel.Allow that leaves
+    // something out (its hello's groups), which would otherwise go back to all
+    public static string PanelBlock(string url, string server, bool console = false, IReadOnlyList<string>? allow = null) =>
         "\"Panel\": {\n  \"Enabled\": true,\n  \"Url\": \"" + url + "\",\n  \"ServerName\": \"" + server + "\",\n  \"SecretsFile\": \"panel-secrets.json\",\n"
-        + "  \"Console\": " + (console ? "true" : "false") + ",\n  \"PublicAddress\": \"\",\n  \"PluginData\": true,\n  \"Countries\": true\n}";
+        + "  \"Console\": " + (console ? "true" : "false") + ",\n  \"PublicAddress\": \"\",\n  \"PluginData\": true,\n  \"Countries\": true"
+        + (allow == null ? "" : ",\n  \"Allow\": " + System.Text.Json.JsonSerializer.Serialize(allow)) + "\n}";
 
     // Whether a server's last status has Panel.Console on (RCON may still need setting up); false when it hasn't reported
     public static bool ConsoleOn(StatusSnapshot? status) => status?.Console is { } console && !ConsoleOff(console);

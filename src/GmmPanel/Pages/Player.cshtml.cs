@@ -54,6 +54,7 @@ public class PlayerModel : PanelPage
     public List<PlayerNotes.Note> Notes { get; private set; } = new();
     public bool CanKick { get; private set; }
     public bool CanMessage { get; private set; }
+    public string? ActRefused { get; private set; }   // Why the Act button is off: the server's Panel.Allow leaves out moderation
     public bool PanelAdmin => Admin.IsPanelAdmin;
 
     // What the viewer may do to this player through CS2-SimpleAdmin: its actions that take only a SteamID, a length and a
@@ -96,8 +97,14 @@ public class PlayerModel : PanelPage
         if (Online is { } on)
         {
             Access there = await AccessAsync(on.Server);
+            ServerView? where = _registry.Find(on.Server);
             CanKick = there.Has(PanelPermissions.Need("kick"));
-            CanMessage = there.Has(PanelPermissions.Need("message")) && CommandCatalog.CanMessage(_registry.Find(on.Server));
+            CanMessage = there.Has(PanelPermissions.Need("message")) && CommandCatalog.CanMessage(where);
+            if ((CanKick || CanMessage) && ServerAllow.Refusal(where, "moderation") is string refused)
+            {
+                ActRefused ??= refused;
+                CanKick = CanMessage = false;
+            }
         }
 
         // CS2-SimpleAdmin's record, through the selected server, for the lists the viewer's flags allow
@@ -187,6 +194,12 @@ public class PlayerModel : PanelPage
         foreach (DataList list in simpleAdmin?.Lists.Where(l => l.Id is "bans" or "mutes" or "warns") ?? Enumerable.Empty<DataList>())
             foreach (DataAction action in list.Actions.Where(a => !a.Row && a.Fields.Contains("steamid") && a.Fields.All(f => f is "steamid" or "minutes" or "reason") && access.Has(a.Flag)))
                 Acts.Add(new Act(list.Id, action.Id, action.Label, action.Fields.Contains("minutes")));
+        // A server whose Panel.Allow leaves out moderation refuses them: the Act button is off and says so
+        if (Acts.Count > 0 && ServerAllow.Refusal(view, "moderation") is string refused)
+        {
+            ActRefused = refused;
+            Acts.Clear();
+        }
         return access;
     }
 }

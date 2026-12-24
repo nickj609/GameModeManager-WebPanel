@@ -107,7 +107,11 @@ public class ModerateModel : PanelPage
     // Site settings, Features: what was sent before is kept, and comes back with the switch
     private static bool SwitchedOff(string tab) => tab is "reports" or "appeals" or "alts" && ServerNames.Store is { } store && !Features.On(store.Current, tab);
 
-    public bool CanDo(DataAction action) => Access.Has(action.Flag);
+    // A change to a server's list also needs its Panel.Allow to take moderation (the panel's own lists are the panel's)
+    public bool CanDo(DataAction action) => CanDo(Source?.Id, action);
+
+    public bool CanDo(string? source, DataAction action) => Access.Has(action.Flag)
+        && (source == PanelLists.Id || View == null || ServerAllow.Takes(_registry.Get(ServerFor(source))?.Connection?.Hello, "moderate"));
 
     // Filled for the _DataTable partial
     public DataSource? Source { get; private set; }

@@ -1686,5 +1686,8 @@
   "Peak {0} player": "Peak {0} player",
   "Done on {1} of {0} server.": "Done on {1} of {0} server.",
   "Done on {1} of {0} servers.": "Done on {1} of {0} servers.",
-  "Payments are final. [Terms](https://example.gg/terms)": "Payments are final. [Terms](https://example.gg/terms)"
+  "Payments are final. [Terms](https://example.gg/terms)": "Payments are final. [Terms](https://example.gg/terms)",
+  "This server's Panel.Allow leaves out {0}.": "This server's Panel.Allow leaves out {0}.",
+  "Panel.Allow only {0}": "Panel.Allow only {0}",
+  "Panel.Allow read only": "Panel.Allow read only"
 }

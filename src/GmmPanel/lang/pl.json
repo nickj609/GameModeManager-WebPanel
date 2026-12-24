@@ -1745,5 +1745,8 @@
   "Done on {1} of {0} server.": "Wykonano na {1} z {0} serwera.",
   "Done on {1} of {0} servers.": "Wykonano na {1} z {0} serwerów.",
   "Done on {1} of {0} servers.|few": "Wykonano na {1} z {0} serwerów.",
-  "Payments are final. [Terms](https://example.gg/terms)": "Płatności są ostateczne. [Warunki](https://example.gg/terms)"
+  "Payments are final. [Terms](https://example.gg/terms)": "Płatności są ostateczne. [Warunki](https://example.gg/terms)",
+  "This server's Panel.Allow leaves out {0}.": "Panel.Allow na tym serwerze wyklucza {0}.",
+  "Panel.Allow only {0}": "Panel.Allow tylko {0}",
+  "Panel.Allow read only": "Panel.Allow tylko odczyt"
 }

@@ -1686,5 +1686,8 @@
   "Peak {0} player": "Piek {0} speler",
   "Done on {1} of {0} server.": "Gedaan op {1} van {0} server.",
   "Done on {1} of {0} servers.": "Gedaan op {1} van {0} servers.",
-  "Payments are final. [Terms](https://example.gg/terms)": "Betalingen zijn definitief. [Voorwaarden](https://example.gg/terms)"
+  "Payments are final. [Terms](https://example.gg/terms)": "Betalingen zijn definitief. [Voorwaarden](https://example.gg/terms)",
+  "This server's Panel.Allow leaves out {0}.": "Panel.Allow op deze server sluit {0} uit.",
+  "Panel.Allow only {0}": "Panel.Allow alleen {0}",
+  "Panel.Allow read only": "Panel.Allow alleen lezen"
 }

@@ -1745,5 +1745,8 @@
   "Done on {1} of {0} server.": "Виконано на {1} з {0} сервера.",
   "Done on {1} of {0} servers.": "Виконано на {1} з {0} серверів.",
   "Done on {1} of {0} servers.|few": "Виконано на {1} з {0} серверів.",
-  "Payments are final. [Terms](https://example.gg/terms)": "Оплата не повертається. [Умови](https://example.gg/terms)"
+  "Payments are final. [Terms](https://example.gg/terms)": "Оплата не повертається. [Умови](https://example.gg/terms)",
+  "This server's Panel.Allow leaves out {0}.": "Panel.Allow на цьому сервері не містить {0}.",
+  "Panel.Allow only {0}": "Panel.Allow лише {0}",
+  "Panel.Allow read only": "Panel.Allow лише читання"
 }

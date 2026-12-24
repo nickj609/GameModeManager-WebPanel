@@ -1686,5 +1686,8 @@
   "Peak {0} player": "Pico de {0} jogador",
   "Done on {1} of {0} server.": "Feito em {1} de {0} servidor.",
   "Done on {1} of {0} servers.": "Feito em {1} de {0} servidores.",
-  "Payments are final. [Terms](https://example.gg/terms)": "Os pagamentos são definitivos. [Termos](https://example.gg/terms)"
+  "Payments are final. [Terms](https://example.gg/terms)": "Os pagamentos são definitivos. [Termos](https://example.gg/terms)",
+  "This server's Panel.Allow leaves out {0}.": "O Panel.Allow deste servidor exclui {0}.",
+  "Panel.Allow only {0}": "Panel.Allow só {0}",
+  "Panel.Allow read only": "Panel.Allow somente leitura"
 }

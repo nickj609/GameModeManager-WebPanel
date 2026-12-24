@@ -95,10 +95,11 @@ public class ServerModel : PanelPage
         // Not after its own Undo, or when it already had that value: there's nothing to ask
         if (result.Ok && result.FollowUp != null && Request.Form["undo"] != "true" && (from == null || from != to))
         {
-            // Only the answers this person may give (the Rounds page's flag, and @css/cvar for the settings): the server
-            // refuses the others, so they aren't offered
+            // Only the answers this person may give (the Rounds page's flag, and @css/cvar for the settings) and the server's
+            // Panel.Allow takes: it refuses the others, so they aren't offered
             var named = new Dictionary<string, string> { ["settings"] = result.FollowUp.Settings };
-            bool May(string name, Dictionary<string, string> a) => View.Status is { } s && CommandFlags.All(name, s, a).All(Access.Has);
+            bool May(string name, Dictionary<string, string> a) => View.Status is { } s && CommandFlags.All(name, s, a).All(Access.Has)
+                && ServerAllow.Takes(View.Connection?.Hello, name);
             events["followup"] = new
             {
                 result.FollowUp.Kind, result.FollowUp.Settings, result.FollowUp.CanReplay, result.FollowUp.CanEndRound, from, to, command,

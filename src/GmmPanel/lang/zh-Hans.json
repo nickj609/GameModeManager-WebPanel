@@ -1686,5 +1686,8 @@
   "Peak {0} player": "峰值 {0} 名玩家",
   "Done on {1} of {0} server.": "已在 {1}/{0} 台服务器上完成。",
   "Done on {1} of {0} servers.": "已在 {1}/{0} 台服务器上完成。",
-  "Payments are final. [Terms](https://example.gg/terms)": "付款后不予退款。[条款](https://example.gg/terms)"
+  "Payments are final. [Terms](https://example.gg/terms)": "付款后不予退款。[条款](https://example.gg/terms)",
+  "This server's Panel.Allow leaves out {0}.": "此服务器的 Panel.Allow 未包含 {0}。",
+  "Panel.Allow only {0}": "Panel.Allow 仅 {0}",
+  "Panel.Allow read only": "Panel.Allow 只读"
 }

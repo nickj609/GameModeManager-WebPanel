@@ -7,6 +7,7 @@
     string post = $"/servers/{Uri.EscapeDataString(view.Name)}?handler=Command";
     string disabled = view.Online && s.Server != null && Model.Access.Has(PanelPermissions.Need("server")) ? "" : "disabled";
     string Outdated = T("This server's GameModeManager is older than the panel. Update it for this.");
+    string? refused = ServerAllow.Refusal(view, "server");   // Panel.Allow: the fields off, the address still copies
 }
 @if (s.Server == null)
 {
@@ -15,6 +16,7 @@
 else
 {
     <p class="note">@T("Lasts until the server restarts or a cfg changes it.")</p>
+    @ServerAllow.Open(refused)
     <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
         <div class="row stack">
             <span class="label">@T("Hostname") <small>@T("The name in the server browser")</small></span>
@@ -33,6 +35,7 @@ else
             </div>
         </form>
     }
+    @ServerAllow.Close(refused)
     <div class="row">
         <span class="label">@T("Connect address") <small>@T(view.ConnectAddress == null ? "Set Panel.PublicAddress in GameModeManager.json" : s.Server.Address == null ? "Guessed. Set Panel.PublicAddress if it's wrong" : "What players type after connect")</small></span>
         @if (view.ConnectAddress != null)
