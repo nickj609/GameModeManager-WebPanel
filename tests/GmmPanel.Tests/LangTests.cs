@@ -126,13 +126,16 @@ public class LangTests
         Assert.Empty(In("en", Lang.Script));
     }
 
-    // Every t("...") and tn(n, "...", "...") in panel.js is listed in ScriptTexts.cs, or it shows in English
+    // Every t("...") and tn(n, "...", "...") in panel.js and staff.js is listed in ScriptTexts.cs, or it shows in English
     [Fact]
     public void ScriptTextsListed()
     {
-        var file = new ManifestEmbeddedFileProvider(typeof(Lang).Assembly, "wwwroot").GetFileInfo("js/panel.js");
-        using var reader = new StreamReader(file.CreateReadStream());
-        string script = reader.ReadToEnd();
+        var files = new ManifestEmbeddedFileProvider(typeof(Lang).Assembly, "wwwroot");
+        string script = string.Concat(new[] { "js/panel.js", "js/staff.js" }.Select(path =>
+        {
+            using var reader = new StreamReader(files.GetFileInfo(path).CreateReadStream());
+            return reader.ReadToEnd() + "\n";
+        }));
         var listed = ScriptTexts.Texts.Concat(ScriptTexts.Plurals.SelectMany(p => new[] { p.One, p.Many })).ToHashSet();
         var texts = Regex.Matches(script, @"(?<![A-Za-z0-9_$.])t\(""((?:[^""\\]|\\.)*)""\)").Select(m => m.Groups[1].Value).ToList();
         var plurals = Regex.Matches(script, @"\btn\([^,()]+,\s*""((?:[^""\\]|\\.)*)"",\s*""((?:[^""\\]|\\.)*)""\)").Select(m => (m.Groups[1].Value, m.Groups[2].Value)).ToList();
