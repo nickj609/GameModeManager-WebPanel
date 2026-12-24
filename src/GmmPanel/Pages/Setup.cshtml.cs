@@ -67,14 +67,14 @@ public class SetupModel : PanelPage
         Step = "code";
         if (!_setup.MayTry(HttpContext))
         {
-            Problem = "Too many tries. Wait a minute.";
+            Problem = Lang.T("Too many requests. Wait a minute and try again.");
             return Page();
         }
         name = (name ?? "").Trim();
         if (CommandCatalog.TextProblem(name, 40, "Your name", allowEmpty: false) is string bad)
             Problem = bad;
         else if (!_setup.CheckCode(code))
-            Problem = "That isn't the setup code. It's in the panel's log (its console window, or docker logs), and changes each time the panel starts.";
+            Problem = Lang.T("That isn't the setup code. It's in the panel's log (its console window, or docker logs), and changes each time the panel starts.");
         if (Problem != null)
             return Page();
         _setup.Prove(HttpContext, name);
@@ -97,10 +97,13 @@ public class SetupModel : PanelPage
         name = GmmPanel.Data.ServerNames.NewId(label, _store.Current.Servers.Select(s => s.Name));
         AgentUrl = string.IsNullOrWhiteSpace(agentUrl) ? GmmSettings.AgentUrl(_store.Current, Request) : agentUrl.Trim();
         Step = "server";
-        if (label.Length == 0 || label.Length > GmmPanel.Data.ServerNames.MaxLabel || CommandCatalog.TextProblem(label, GmmPanel.Data.ServerNames.MaxLabel, "The server name", allowEmpty: false) != null)
-            Problem = $"Give the server a name, up to {GmmPanel.Data.ServerNames.MaxLabel} characters, like Production or Deathmatch #2.";
+        // Empty: what to type; too long or with quotes: TextProblem says which (in the visitor's language, as the rest)
+        if (label.Length == 0)
+            Problem = Lang.T("Give the server a name, like Production or Deathmatch #2.");
+        else if (CommandCatalog.TextProblem(label, GmmPanel.Data.ServerNames.MaxLabel, "The server name", allowEmpty: false) is string badName)
+            Problem = badName;
         else if (GmmSettings.AgentUrlProblem(AgentUrl) is string bad)
-            Problem = bad;
+            Problem = Lang.T(bad);
         else if (_store.Current.Servers.Any(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
             Problem = Taken(name);
         if (Problem != null)
@@ -123,17 +126,18 @@ public class SetupModel : PanelPage
     }
 
     private static string Taken(string name) =>
-        $"There's already a server called {name}. Give this one its own name, like {name}-2, or make a new token for it in Site settings, Servers.";
+        Lang.F("There's already a server called {0}. Give this one its own name, like {0}-2, or make a new token for it in Site settings, Servers.", name);
 
-    // Step 4, polled: has the server connected yet?
+    // Step 4, polled: has the server connected yet? Its words in the visitor's language, encoded as the page would
     public IActionResult OnGetWait()
     {
         if (Viewer?.IsPanelAdmin != true || Server == null)
             return StatusCode(StatusCodes.Status403Forbidden);
         ServerView? view = _registry.Find(Server);
+        static string Html(string text) => System.Net.WebUtility.HtmlEncode(text);
         return Content(view?.Online == true
-            ? $"<span class=\"ind ok\">{System.Net.WebUtility.HtmlEncode(Server)} is connected</span> <a class=\"button primary\" href=\"/setup?step=look\">Next: make it yours</a> <a class=\"button\" href=\"/\">Open the dashboard</a>"
-            : "<span class=\"ind warn\">Waiting for the server to connect</span>", "text/html");
+            ? $"<span class=\"ind ok\">{Html(Lang.F("{0} is connected", GmmPanel.Data.ServerNames.Label(Server)))}</span> <a class=\"button primary\" href=\"/setup?step=look\">{Html(Lang.T("Make it yours"))}</a> <a class=\"button\" href=\"/overview\">{Html(Lang.T("Go to the dashboard"))}</a>"
+            : $"<span class=\"ind warn\">{Html(Lang.T("Waiting for the server to connect"))}</span>", "text/html");
     }
 
 }

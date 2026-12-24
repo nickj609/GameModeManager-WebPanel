@@ -348,7 +348,7 @@ public partial class SiteModel
     {
         url = (url ?? "").Trim();
         if (url.Length > 0 && GmmSettings.AgentUrlProblem(url) is string problem)
-            return Done(problem, failed: true);
+            return Done(T(problem), failed: true);
         using PanelStore.Editing edit = _store.Edit();
         PanelData data = edit.Data;
         data.AgentUrl = url;
