@@ -220,8 +220,8 @@
 /* Discord's own colour, for the dashboard's Discord card and the Discord name on profiles */
 :root { --brand-discord: #7b84f6; }
 :root[data-theme="light"] { --brand-discord: #5865f2; }
-/* Pages without a background: the panel is the page itself, so no edges, side
-   bars or pattern. A narrow page (sign in, setup, report) always has the dust, so its card has something behind it */
+/* Pages without a background: the panel is the page itself, so no edges or pattern. A narrow page (sign in, setup,
+   report) always has the dust, so its card has something behind it */
 :root[data-scenery=""] { --sticky: var(--page-solid); }
 
 @media (max-width: 640px) {
@@ -464,11 +464,7 @@ input[type="range"] { min-height: 24px; }
 	overflow: clip;   /* Clips as hidden does without being a scroll box, so a table's header row can stick to the page */
 }
 .frame.narrow { max-width: 520px; margin-top: 8vh; }
-.frame::before, .frame::after { content: ""; position: absolute; top: 0; bottom: 0; width: 4px; background: var(--accent); z-index: 1; }
-.frame::before { left: 0; }
-.frame::after { right: 0; }
 .frame-body { padding: 24px 30px; }
-:root[data-scenery=""] .frame::before, :root[data-scenery=""] .frame::after { content: none; }
 
 .page-title { margin: 0 0 16px; }
 /* Every page's label above its title, a trail (Servers › Manage game) or one word (Rules): in the accent, as in the
@@ -500,7 +496,6 @@ input[type="range"] { min-height: 24px; }
 @media (max-width: 640px) {
 	/* Solid, whatever Panel opacity says: with no background beside it, see-through only washes the page out */
 	.frame { border-radius: 0; min-height: calc(100vh - var(--top-height) - var(--foot-height)); min-height: calc(100dvh - var(--top-height) - var(--foot-height)); --frame-alpha: 1; --frame-blur: none; }
-	.frame::before, .frame::after { content: none; }
 	/* No background beside it, so no edges to mark */
 	.frame.narrow { margin-top: 0; }
 	.logo-name { font-size: 20px; letter-spacing: 1.5px; }
