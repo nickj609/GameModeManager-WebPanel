@@ -1,18 +1,24 @@
 @page "/error"
 @{
-    ViewData["Title"] = "Error";
-    ViewData["Narrow"] = true;
+    // The status codes' page (Program.cs): what went wrong as the title, one line on what to do, and the ways on
     string? code = Request.Query["code"];
-    string text = code switch
+    (string title, string text) = code switch
     {
-        "404" => T("There's nothing at that address."),
-        "429" => T("Too many requests. Wait a minute and try again."),
-        "400" => T("The panel couldn't read that request. Reload the page and try again."),
-        _ => T("Something went wrong in the panel. It's been logged.")
+        "404" => ("Page not found", T("There's nothing at that address.")),
+        "429" => ("Too many requests", T("Wait a minute and try again.")),
+        "400" => ("Something went wrong", T("Reload the page and try again.")),
+        _ => ("Something went wrong", T("It's been logged. Try again in a minute."))
     };
+    ViewData["Title"] = title;
+    ViewData["Narrow"] = true;
 }
-<h1 class="menu-heading">@(code ?? T("Error"))</h1>
-<div class="center-box">
+<div class="page-title">
+    @if (code is { Length: 3 } && code.All(char.IsAsciiDigit)) { <span class="error-code">@code</span> }
+    <h1>@T(title)</h1>
     <p>@text</p>
-    <a class="button" href="/">@T("Back to the servers")</a>
+</div>
+<div class="error-ways">
+    <a class="button primary" href="/">@T("Back to the servers")</a>
+    @* Search, as the header's (Ctrl K): an address that's gone is often a server or player under another name *@
+    @if (code == "404") { <button type="button" class="error-search" data-open-search><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>@T("Search")</button> }
 </div>

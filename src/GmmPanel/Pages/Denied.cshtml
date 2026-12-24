@@ -1,10 +1,13 @@
 @page "/denied"
 @{
-    ViewData["Title"] = "Unauthorized";
+    ViewData["Title"] = "Access denied";
     ViewData["Narrow"] = true;
 }
-<h1 class="menu-heading">@T("Unauthorized")</h1>
-<div class="center-box">
+<div class="page-title">
+    <h1>@T("Access denied")</h1>
     <p>@T("Your account doesn't have access to this page. Ask an admin if you need it.")</p>
-    <a class="button" href="/">@T("Back to the servers")</a>
+</div>
+<div class="error-ways">
+    <a class="button primary" href="/">@T("Back to the servers")</a>
+    <a class="button" href="/profile">@T("My profile")</a>
 </div>

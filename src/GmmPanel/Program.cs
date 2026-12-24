@@ -458,6 +458,10 @@ if (securityContact is { Length: > 0 } && (securityContact.StartsWith("mailto:",
 
 app.MapRazorPages();
 
+// An address that's no page is a 404 for everyone, visitors too (the error page says so), not a sign-in: without this the
+// signed-in-by-default policy sent visitors to /signin for any typo. A real page that needs a sign-in still asks for one
+app.MapFallback("{*path}", () => Results.NotFound()).AllowAnonymous();
+
 app.Logger.LogInformation("GameModeManager panel {Version}, data in {Data}", typeof(Program).Assembly.GetName().Version, store.DataDirectory);
 app.Services.GetRequiredService<SetupState>().LogCode();
 
