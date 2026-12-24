@@ -7,6 +7,8 @@
     ViewData["Board"] = !Model.ShowsBans;     // Leaderboards: even columns
     ViewData["Mine"] = Model.Mine;            // The signed-in player's own row, pinned first
     ViewData["AppealFor"] = Model.AppealFor;  // Bans: their own active ban gets an Appeal button
+    // The line with no rows: the page's own (Empty), or one a caller passes, else "Nothing here."
+    string empty = ViewData["Empty"] as string ?? Model.Empty;
 }
 @if (result == null || !result.Ok || data == null)
 {
@@ -14,7 +16,7 @@
 }
 else if (data.Rows.Count == 0)
 {
-    <div class="empty">@((Model.Search ?? "").Length > 0 ? F("Nothing matches \"{0}\".", Model.Search) : T("Nothing here."))</div>
+    <div class="empty">@((Model.Search ?? "").Length > 0 ? F("Nothing matches \"{0}\".", Model.Search) : T(empty))</div>
 }
 else
 {

@@ -26,6 +26,9 @@ public abstract class PublicListModel : PanelPage
     public abstract string Heading { get; }
     public abstract string Note { get; }
 
+    // The line a list shows when it has no rows (_PublicTable; Stats' boards each say why)
+    public virtual string Empty => "Nothing here.";
+
     // The tab a list is under; lists under one tab are picked beside the search
     public virtual string Tab((string Id, string Source, string List, string Label) list) => list.Label;
 
