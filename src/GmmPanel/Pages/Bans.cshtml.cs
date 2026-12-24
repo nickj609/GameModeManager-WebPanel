@@ -31,4 +31,5 @@ public class BansModel : PublicListModel
 
     // No connected server reads SimpleAdmin's database: the page says so (as Store and Skins do) rather than "not found"
     public override string? NoneOffered => "No connected server has bans right now.";
+    public override string Empty => Current.Id == "mutes" ? "No mutes or gags." : "No bans.";
 }

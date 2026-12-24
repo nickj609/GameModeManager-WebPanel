@@ -3874,6 +3874,13 @@ a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decora
 /* == end dr-fame == */
 
 /* == dr-lists == */
+/* Bans and mutes: the whole row opens its Details pop-up (panel.js); the chevron at its end is the button the keyboard
+   reaches, a bare glyph that takes the accent with the row's hover */
+.data tbody tr:has(> td.acts > .row-go) { cursor: pointer; }
+.data td.acts button.row-go { width: 32px; height: 32px; margin: -6px -6px -6px 0; padding: 0; border-radius: var(--r-row); color: var(--muted); vertical-align: middle; }
+.data td.acts button.row-go .ic { width: 16px; height: 16px; transform: scaleX(-1); }
+.data tbody tr:hover button.row-go, .data td.acts button.row-go:focus-visible { color: var(--accent-text); }
+
 /* == end dr-lists == */
 
 /* == dr-store == */

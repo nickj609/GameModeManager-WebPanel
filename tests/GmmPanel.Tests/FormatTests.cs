@@ -89,4 +89,47 @@ public class FormatTests
             Lang.Current = before;
         }
     }
+
+    // ---------- Bans and mutes: Ends, and the status as it is now ----------
+
+    // Issued as SimpleAdmin writes it (UTC), a span before now
+    private static string Issued(TimeSpan before) => (DateTime.UtcNow - before).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+
+    // SimpleAdmin keeps a ban ACTIVE until it cleans up: once its end has passed, it reads Expired, and isn't in force
+    [Fact]
+    public void AnActiveBanWhoseEndHasPassedIsExpired()
+    {
+        var ended = new Dictionary<string, string?> { ["status"] = "ACTIVE", ["created"] = Issued(TimeSpan.FromHours(3)), ["length"] = "2 hours" };
+        Assert.Equal("EXPIRED", Format.StatusNow(ended));
+        Assert.False(Format.InForce(ended));
+        Assert.StartsWith("Ended ", Format.Ends(ended["created"], ended["length"], ended["status"]));
+        Assert.Matches(@"^Ended \w{3} \d{1,2}$", Format.Ends(ended["created"], ended["length"], ended["status"], brief: true));
+    }
+
+    [Theory]
+    [InlineData("ACTIVE", 1, "2 hours", "ACTIVE")]       // Still on
+    [InlineData("ACTIVE", 900, "Permanent", "ACTIVE")]   // Never ends
+    [InlineData("UNBANNED", 3, "2 hours", "UNBANNED")]   // Lifted: as it is
+    [InlineData("EXPIRED", 3, "2 hours", "EXPIRED")]
+    [InlineData("ACTIVE", 3, "soon", "ACTIVE")]          // A length it can't read: as it is
+    public void OtherStatusesStayAsTheyAre(string status, int hoursAgo, string length, string now) =>
+        Assert.Equal(now, Format.StatusNow(status, Issued(TimeSpan.FromHours(hoursAgo)), length));
+
+    [Fact]
+    public void BriefEndsSayHowLongIsLeft()
+    {
+        string created = Issued(TimeSpan.FromMinutes(30));
+        Assert.Matches(@"^in 3 h", Format.Ends(created, "4 hours", "ACTIVE", brief: true));
+        Assert.Matches(@"\(in 3 h", Format.Ends(created, "4 hours", "ACTIVE"));   // The pop-up: the date, then how long
+        Assert.Equal("Never", Format.Ends(created, "Permanent", "ACTIVE", brief: true));
+        Assert.Equal("", Format.Ends(created, "4 hours", "UNMUTED", brief: true));
+    }
+
+    [Theory]
+    [InlineData("Permanent", "Permanent")]
+    [InlineData("1 day", "1 day")]
+    [InlineData("3 hours", "3 hours")]
+    [InlineData("30 min", "30 minutes")]
+    [InlineData("whenever", "whenever")]
+    public void LengthsInWords(string length, string words) => Assert.Equal(words, Format.Length(length));
 }

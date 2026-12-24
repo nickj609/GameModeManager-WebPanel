@@ -35,6 +35,9 @@ public abstract class PublicListModel : PanelPage
     // Shown in place of the search and table when no connected server offers any of the lists (null: the table says it)
     public virtual string? NoneOffered => null;
 
+    // The line an empty list shows, for the list shown (English: the table translates it)
+    public virtual string Empty => "Nothing here.";
+
     // A link after the line under the heading (Bans: where to appeal), and the SteamID whose rows get an Appeal button
     public virtual (string Text, string Href)? NoteLink => null;
     public virtual string? AppealFor => null;

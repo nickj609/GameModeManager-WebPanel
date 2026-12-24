@@ -34,15 +34,16 @@
         : History.Player(id)?.Name is { Length: > 0 } seen ? seen
         : Steam.KnownName(id) ?? id;
     string Status(string? value) => string.IsNullOrEmpty(value) ? "" : T(value[..1].ToUpperInvariant() + value[1..].ToLowerInvariant());
-    string Shown(DataColumn c, string? value) => c.Kind == "status" ? Status(value) : c.Kind == "time" ? Format.Short(value) : c.Key == "type" ? Format.Sanction(value) : value ?? "";
+    string Shown(DataColumn c, string? value) => c.Kind == "status" ? Status(value) : c.Kind == "time" ? Format.Short(value) : c.Key == "type" ? Format.Sanction(value) : c.Key == "length" ? Format.Length(value) : value ?? "";
     string Record(Dictionary<string, string?> row) => System.Text.Json.JsonSerializer.Serialize(new
     {
         title = Title(row.GetValueOrDefault("name"), steamKey.Length > 0 ? row.GetValueOrDefault(steamKey) : null),
         steamid = steamKey.Length > 0 ? row.GetValueOrDefault(steamKey) : null,
         // The name and SteamID are in the pop-up's head; a status comes with its colour (the dot, as in the table)
         avatar = steamKey.Length > 0 && row.GetValueOrDefault(steamKey) is { } face && CommandCatalog.IsSteamId(face) ? Steam.KnownAvatar(face) : null,
-        rows = Model.Columns.Where(c => c.Key != "name" && c.Key != steamKey).OrderByDescending(c => c.Kind == "status")   // The status first
-            .Select(c => new[] { T(c.Label), Shown(c, row.GetValueOrDefault(c.Key)), c.Kind == "status" ? StatusClass(row.GetValueOrDefault(c.Key)) : "" })
+        rows = Model.Columns.Where(c => c.Key != "name" && c.Key != steamKey).OrderByDescending(c => c.Kind == "status")   // The status first, as it is now
+            .Select(c => (c, value: c.Kind == "status" ? Format.StatusNow(row) : row.GetValueOrDefault(c.Key)))
+            .Select(x => new[] { T(x.c.Label), Shown(x.c, x.value), x.c.Kind == "status" ? StatusClass(x.value) : "" })
             // Then when it ends, worked out from Issued and Length (bans and mutes)
             .Append(new[] { T("Ends"), Format.Ends(row.GetValueOrDefault("created"), row.GetValueOrDefault("length"), row.GetValueOrDefault("status")), "" })
     });
@@ -94,7 +95,9 @@
                             <td class="steamid">@if (value != null && CommandCatalog.IsSteamId(value)) {<a href="@(GmmPanel.Data.Features.On(PanelData.Current, "profiles") ? "/u/" + value : null)">@value</a>} else {@value}@if (value != null && CommandCatalog.IsSteamId(value)) {<button type="button" class="copy-id" data-copy-text="@value" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>}</td>
                             break;
                         case "status":
-                            @if (string.IsNullOrEmpty(value)) { <td></td> } else { <td><span class="ind @StatusClass(value)">@T(value[..1].ToUpperInvariant() + value[1..].ToLowerInvariant())</span></td> }
+                            @* As it is now: a ban or mute whose end has passed is Expired, grey, though SimpleAdmin hasn't marked it yet *@
+                            value = Format.StatusNow(row);
+                            @if (string.IsNullOrEmpty(value)) { <td></td> } else { <td><span class="ind @StatusClass(value)">@Status(value)</span></td> }
                             break;
                         case "time":
                             @* As on Moderate (_DataTable): "8 days ago" when the moment is known, else a short date; exact on hover *@
@@ -122,15 +125,17 @@
                             <td class="one col-long" title="@value">@(value![..cited.Start])<a class="rule-cite" href="@(rulesHref)#rule-@cited.Number">@(value.Substring(cited.Start, cited.Length))</a>@(value[(cited.Start + cited.Length)..])</td>
                             break;
                         default:
-                            <td class="one @(column.Key switch { "reason" => "col-long", "text" or "flags" => "col-long col-wide", _ => "" })" title="@value">@(column.Key == "type" ? Format.Sanction(value) : value)</td>
+                            <td class="one @(column.Key switch { "reason" => "col-long", "text" or "flags" => "col-long col-wide", _ => "" })" title="@value">@(column.Key == "type" ? Format.Sanction(value) : column.Key == "length" ? Format.Length(value) : value)</td>
                             break;
                     }
                 }
-                @if (ends) { <td class="time">@Format.Ends(row.GetValueOrDefault("created"), row.GetValueOrDefault("length"), row.GetValueOrDefault("status"))</td> }
+                @* Brief ("in 3 hours", "Ended Dec 24"), the date and time on hover *@
+                @if (ends) { <td class="time" title="@Format.Ends(row.GetValueOrDefault("created"), row.GetValueOrDefault("length"), row.GetValueOrDefault("status"))">@Format.Ends(row.GetValueOrDefault("created"), row.GetValueOrDefault("length"), row.GetValueOrDefault("status"), brief: true)</td> }
+                @* The whole row opens its Details pop-up (panel.js); the chevron is the button the keyboard reaches *@
                 @if (details)
                 {
-                    bool appeal = appealFor != null && row.GetValueOrDefault(steamKey) == appealFor && StatusClass(row.GetValueOrDefault("status")) == "bad";
-                    <td class="acts">@if (appeal) { <a class="button small" href="/profile#tickets">@T("Appeal")</a> }<button type="button" class="small" data-details="@Record(row)">@T("Details")</button></td>
+                    bool appeal = appealFor != null && row.GetValueOrDefault(steamKey) == appealFor && StatusClass(Format.StatusNow(row)) == "bad";
+                    <td class="acts">@if (appeal) { <a class="button small" href="/profile#tickets">@T("Appeal")</a> }<button type="button" class="quiet row-go" data-details="@Record(row)" title="@T("Details")" aria-label="@T("Details")"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button></td>
                 }
             </tr>
         }

@@ -14,7 +14,7 @@
 }
 else if (data.Rows.Count == 0)
 {
-    <div class="empty">@((Model.Search ?? "").Length > 0 ? F("Nothing matches \"{0}\".", Model.Search) : T("Nothing here."))</div>
+    <div class="empty">@((Model.Search ?? "").Length > 0 ? F("Nothing matches \"{0}\".", Model.Search) : T(Model.Empty))</div>
 }
 else
 {

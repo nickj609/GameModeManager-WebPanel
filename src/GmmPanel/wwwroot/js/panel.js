@@ -2200,6 +2200,18 @@
 // == end dr-fame ==
 
 // == dr-lists ==
+// Bans and mutes: the whole row opens its Details pop-up, as its chevron does (the button the keyboard reaches); a link,
+// button or field inside it keeps its own job, as on the appeal and report rows
+(function () {
+    "use strict";
+    document.addEventListener("click", function (event) {
+        var row = event.target.closest && event.target.closest(".data tbody tr");
+        var go = row && row.querySelector("td.acts > .row-go[data-details]");
+        if (!go || event.target.closest("a, button, summary, input, select, label")) return;
+        if (window.getSelection && String(window.getSelection()).length > 0) return;   // Selecting text to copy it
+        go.click();
+    });
+})();
 // == end dr-lists ==
 
 // == dr-store ==
