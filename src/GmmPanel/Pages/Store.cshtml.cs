@@ -128,7 +128,7 @@ public partial class StoreModel : PanelPage
     }
 
     // "30 days", for an item that runs out
-    public static string Lasts(long seconds) => seconds >= 86400 ? Data.Lang.F("{0} days", seconds / 86400) : seconds >= 3600 ? Data.Lang.F("{0} hours", seconds / 3600) : Data.Lang.F("{0} minutes", Math.Max(1, seconds / 60));
+    public static string Lasts(long seconds) => seconds >= 86400 ? Data.Lang.N(seconds / 86400, "{0} day", "{0} days") : seconds >= 3600 ? Data.Lang.N(seconds / 3600, "{0} hour", "{0} hours") : Data.Lang.N(Math.Max(1, seconds / 60), "{0} minute", "{0} minutes");
 
     public async Task<IActionResult> OnGetAsync(string? server, string? show)
     {

@@ -157,7 +157,7 @@ public class SkinsModel : PanelPage
         switch (act)
         {
             case "save" or "rename" when Loadouts.Name(name) is not { } good:
-                return Fail(F("Give it a name of 1 to {0} characters.", Loadouts.MaxName));
+                return Fail(N(Loadouts.MaxName, "Give it a name of 1 to {0} character.", "Give it a name of 1 to {0} characters."));
             case "save":
                 if (Now.Count == 0)
                     return Fail(T("Nothing picked yet."));

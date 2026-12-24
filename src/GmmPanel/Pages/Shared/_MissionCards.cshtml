@@ -18,7 +18,7 @@
             @if (!m.Listed && !m.Finished)
             {
                 int share = m.Target > 0 ? Math.Clamp((int)(Math.Min(m.Progress, m.Target) * 100L / m.Target), 0, 100) : 0;
-                string count = m.Progress.ToString("N0") + "/" + m.Target.ToString("N0");
+                string count = Num(m.Progress) + "/" + Num(m.Target);
                 <span class="mission-ring @(m.Done ? "on" : null)" role="img" aria-label="@(m.Done ? T("Completed") : count)" title="@(m.Done ? T("Completed") : count)">
                     <svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16"/>@if (!m.Done) { <circle class="fill" cx="18" cy="18" r="16" pathLength="100" stroke-dasharray="@share 100"/> }</svg>
                     @if (m.Done) { <svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> }

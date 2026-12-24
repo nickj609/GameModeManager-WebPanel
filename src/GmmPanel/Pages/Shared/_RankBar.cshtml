@@ -7,11 +7,11 @@
     <div class="stat-tile rank-bar">
         <div class="rank-name"><small>@T("Rank")</small><partial name="_Rank" model="@((Model.Rank, Model.Number))" /></div>
         <div class="rank-points">
-            <span><b>@F("{0} points", Model.Points)</b> <small>#@Model.Place</small></span>
+            <span><b>@N(points, "{0} point", "{0} points")</b> <small>#@Model.Place</small></span>
             @if (Model.Next != null)
             {
                 <progress value="@points" max="@goal" aria-label="@Model.Next"></progress>
-                <small>@F("{0} to {1}", Model.ToGo, Model.Next)</small>
+                <small>@F("{0} to {1}", Num(Number(Model.ToGo)), Model.Next)</small>
             }
         </div>
     </div>

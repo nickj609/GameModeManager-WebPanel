@@ -108,12 +108,12 @@ public class StatsModel : PublicListModel
             Columns = columns,
             Rows = rows.Skip((page - 1) * PageSize).Take(PageSize).Select((x, i) => new Dictionary<string, string?>
             {
-                ["place"] = hours ? x.Place.ToString() : "",   // Newest is no ranking: its place column stays empty, so the boards line up
+                ["place"] = hours ? Lang.Num(x.Place) : "",   // Newest is no ranking: its place column stays empty, so the boards line up
                 ["name"] = x.p.Name,
                 ["steamid"] = x.p.SteamId,
                 ["hours"] = Format.Hours(hours ? x.Value : _history.Seconds(x.p)),
                 ["total"] = Format.Hours(_history.Seconds(x.p)),
-                ["visits"] = x.p.Sessions.ToString("N0"),
+                ["visits"] = Lang.Num(x.p.Sessions),
                 ["lastseen"] = Format.Ago(x.p.LastSeen),
                 ["firstseen"] = Format.Ago(x.p.FirstSeen)
             }).ToList(),
@@ -134,12 +134,12 @@ public class StatsModel : PublicListModel
             Columns = new() { Col("place", "#", "number"), Col("map", "Map", "map"), Col("hours", "Played", "number"), Col("plays", "Times", "number"), Col("peak", "Peak", "number"), Col("last", "Last played", "time") },
             Rows = rows.Skip((page - 1) * PageSize).Take(PageSize).Select((m, i) => new Dictionary<string, string?>
             {
-                ["place"] = ((page - 1) * PageSize + i + 1).ToString(),
+                ["place"] = Lang.Num((page - 1) * PageSize + i + 1),
                 ["map"] = m.Label.Length > 0 ? m.Label : m.Map,
                 ["map.pic"] = _maps.UrlFor(m.Map),   // Its picture beside the name (the crosshair when there's none)
-                ["hours"] = m.Seconds < 60 ? "<1 min" : Format.Hours(m.Seconds),
-                ["plays"] = m.Plays.ToString("N0"),
-                ["peak"] = m.Peak.ToString(),
+                ["hours"] = m.Seconds < 60 ? Lang.T("under a minute") : Format.Hours(m.Seconds),
+                ["plays"] = Lang.Num(m.Plays),
+                ["peak"] = Lang.Num(m.Peak),
                 ["last"] = Format.Ago(m.Last)
             }).ToList(),
             Page = page,

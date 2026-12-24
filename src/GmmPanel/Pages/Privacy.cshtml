@@ -27,10 +27,10 @@
     <h2>@T("Playing on the servers")</h2>
     <p>@T("While you play, the game servers tell the panel who's on. Here's what it keeps.")</p>
     <ul class="named">
-        <li><b>@T("Player history")</b> @T("Your SteamID, the names you've used, when you were first and last seen, which servers and how long you've played. Staff see it, to know who's who.")@(keep.PlayerDays > 0 ? " " + F("Players not seen for {0} days are forgotten.", keep.PlayerDays) : "")</li>
+        <li><b>@T("Player history")</b> @T("Your SteamID, the names you've used, when you were first and last seen, which servers and how long you've played. Staff see it, to know who's who.")@(keep.PlayerDays > 0 ? " " + N(keep.PlayerDays, "Players not seen for {0} day are forgotten.", "Players not seen for {0} days are forgotten.") : "")</li>
         @if (GmmPanel.Data.Features.On(Store.Current, "profiles")) {<li><b>@T("Public profile")</b> @T("Your Steam name and picture, how long you've played and on which servers, and when you were last on, for anyone to see. You can hide it on your profile. Staff still see your history.")</li>}
-        <li><b>@T("Chat")</b> @(keep.ChatDays > 0 ? F("What's said in game chat, for {0} days, then it's deleted. Only staff can read it, to deal with reports.", keep.ChatDays) : T("What's said in game chat, kept until the panel's owner deletes it. Only staff can read it, to deal with reports."))</li>
-        <li><b>@T("Player counts")</b> @(keep.CountDays > 0 ? F("How many are on each server, for the graphs. No names. Kept {0} days.", keep.CountDays) : T("How many are on each server, for the graphs. No names. Kept until the panel's owner deletes them."))</li>
+        <li><b>@T("Chat")</b> @(keep.ChatDays > 0 ? N(keep.ChatDays, "What's said in game chat, for {0} day, then it's deleted. Only staff can read it, to deal with reports.", "What's said in game chat, for {0} days, then it's deleted. Only staff can read it, to deal with reports.") : T("What's said in game chat, kept until the panel's owner deletes it. Only staff can read it, to deal with reports."))</li>
+        <li><b>@T("Player counts")</b> @(keep.CountDays > 0 ? N(keep.CountDays, "How many are on each server, for the graphs. No names. Kept {0} day.", "How many are on each server, for the graphs. No names. Kept {0} days.") : T("How many are on each server, for the graphs. No names. Kept until the panel's owner deletes them."))</li>
         @if (GmmPanel.Data.Features.On(Store.Current, "countries"))
         {
             <li><b>@T("Country")</b> @T("The game server looks up the country of your IP address and sends the panel only the country, never your IP. It's kept with your player history and shown as a flag next to your name. Server pages show only totals per country, with countries of fewer than three players under Other.")</li>
@@ -43,7 +43,7 @@
 
     <h2>@T("What you send")</h2>
     <ul class="named">
-        @if (GmmPanel.Data.Features.On(Store.Current, "reports") || GmmPanel.Data.Features.On(Store.Current, "appeals")) {<li><b>@T("Reports and appeals")</b> @(keep.TicketDays > 0 ? F("What you write, who it's about, and staff's answer. Kept {0} days after they're answered.", keep.TicketDays) : T("What you write, who it's about, and staff's answer. Kept until the panel's owner deletes them."))</li>}
+        @if (GmmPanel.Data.Features.On(Store.Current, "reports") || GmmPanel.Data.Features.On(Store.Current, "appeals")) {<li><b>@T("Reports and appeals")</b> @(keep.TicketDays > 0 ? N(keep.TicketDays, "What you write, who it's about, and staff's answer. Kept {0} day after they're answered.", "What you write, who it's about, and staff's answer. Kept {0} days after they're answered.") : T("What you write, who it's about, and staff's answer. Kept until the panel's owner deletes them."))</li>}
         <li><b>@T("Your Discord name")</b> @T("If you add it on your profile, so staff can reach you. Remove it there at any time.")</li>
         @if (GmmPanel.Data.Features.On(Store.Current, "skins"))
         {
@@ -57,7 +57,7 @@
     </ul>
 
     <h2>@T("Staff actions")</h2>
-    <p>@T("Everything staff do through the panel (bans, kicks, changes to a server) goes in an audit log with who did it and when, so actions can be checked.")@(keep.AuditDays > 0 ? " " + F("The audit log is kept {0} days.", keep.AuditDays) : "")</p>
+    <p>@T("Everything staff do through the panel (bans, kicks, changes to a server) goes in an audit log with who did it and when, so actions can be checked.")@(keep.AuditDays > 0 ? " " + N(keep.AuditDays, "The audit log is kept {0} day.", "The audit log is kept {0} days.") : "")</p>
 
     <h2>@T("Bans and mutes")</h2>
     <p>@T("Bans and mutes belong to CS2-SimpleAdmin on the servers, not to the panel. The panel only shows them. Bans are public so everyone can see the servers are kept fair.")</p>

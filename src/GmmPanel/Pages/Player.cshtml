@@ -134,7 +134,7 @@
                     <div class="pane-head"><h2>@T(label)</h2></div>
                     @if (!result.Ok || result.Data == null)
                     {
-                        <div class="empty">@result.Message</div>
+                        <div class="empty">@T(result.Message)</div>
                     }
                     else if (result.Data.Rows.Count == 0)
                     {
@@ -168,7 +168,7 @@
                     <div class="pane-head"><h2>@T("Recent chat")</h2></div>
                     @if (Model.Chat.Count == 0)
                     {
-                        <div class="empty">@(PanelData.Current.Retention.ChatDays > 0 ? F("Nothing in the last {0} days.", PanelData.Current.Retention.ChatDays) : T("Nothing logged."))</div>
+                        <div class="empty">@(PanelData.Current.Retention.ChatDays > 0 ? N(PanelData.Current.Retention.ChatDays, "Nothing in the last {0} day.", "Nothing in the last {0} days.") : T("Nothing logged."))</div>
                     }
                     <partial name="_ChatLines" model="Model.Chat" />
                 </section>

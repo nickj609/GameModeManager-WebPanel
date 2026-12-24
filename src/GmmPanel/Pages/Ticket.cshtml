@@ -98,7 +98,7 @@
                 <label class="check" data-field="comment"><input type="checkbox" name="show" value="true"> @F("Show the comment to {0}", writer)</label>
                 @if (Model.Report && Model.Others.Count(o => o.Status == "OPEN") is > 0 and int more)
                 {
-                    <label class="check"><input type="checkbox" name="others" value="true" checked> @(more == 1 ? F("Also close the other open report on {0}", target) : F("Also close the other {0} open reports on {1}", more, target))</label>
+                    <label class="check"><input type="checkbox" name="others" value="true" checked> @(more == 1 ? F("Also close the other open report on {0}", target) : N(more, "Also close the other {0} open report on {1}", "Also close the other {0} open reports on {1}", target))</label>
                 }
                 <div class="act-go"><button type="button" data-dlg-close>@T("Cancel")</button><button type="submit" class="danger" data-confirm="@target (@t.TargetSteamId)." data-confirm-title="@T("Confirm?")" data-confirm-yes="@T("Confirm")" data-confirm-danger="true" data-act-from="pick">@T("Confirm")</button></div>
             </form>

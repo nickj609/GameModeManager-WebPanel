@@ -43,6 +43,21 @@ public static class Lang
         }
     }
 
+    // The same for work that's awaited, as a server's answer kept for every visitor (PublicData): the page translates it
+    public static async Task<T> English<T>(Func<Task<T>> work)
+    {
+        string? code = CurrentCode.Value;
+        CurrentCode.Value = "en";
+        try
+        {
+            return await work();
+        }
+        finally
+        {
+            CurrentCode.Value = code;
+        }
+    }
+
     // The text in the request's language
     public static string T(string english) =>
         Current != "en" && Texts.TryGetValue(Current, out var texts) && texts.TryGetValue(english, out string? text) && text.Length > 0 ? text : english;
@@ -102,12 +117,48 @@ public static class Lang
         return (utc ? at.ToUniversalTime() : at.ToLocalTime()).ToString($"{pattern} {time}", System.Globalization.CultureInfo.InvariantCulture);
     }
 
+    // Each language's number marks, as CLDR has them (the build is culture-invariant, so they're here): the thousands
+    // separator, the decimal mark, and where the percent sign goes. Spanish and Polish leave four digits ungrouped (CLDR's
+    // minimum grouping): 1234 but 12 345. French groups with a narrow no-break space, the others' spaces don't break either
+    private static readonly Dictionary<string, (string Group, string Decimal, string Percent, bool GroupFour)> Marks = new()
+    {
+        ["en"] = (",", ".", "{0}%", true), ["de"] = (".", ",", "{0}\u00a0%", true), ["es"] = (".", ",", "{0}\u00a0%", false),
+        ["fr"] = ("\u202f", ",", "{0}\u202f%", true), ["hu"] = ("\u00a0", ",", "{0}%", true), ["lv"] = ("\u00a0", ",", "{0}%", true),
+        ["nl"] = (".", ",", "{0}%", true), ["pl"] = ("\u00a0", ",", "{0}%", false), ["pt-BR"] = (".", ",", "{0}%", true),
+        ["ru"] = ("\u00a0", ",", "{0}\u00a0%", true), ["tr"] = (".", ",", "%{0}", true), ["uk"] = ("\u00a0", ",", "{0}%", true),
+        ["zh-Hans"] = (",", ".", "{0}%", true)
+    };
+
+    private static readonly Dictionary<string, System.Globalization.NumberFormatInfo> Formats = Marks.ToDictionary(m => m.Key, m =>
+    {
+        var format = (System.Globalization.NumberFormatInfo)System.Globalization.NumberFormatInfo.InvariantInfo.Clone();
+        format.NumberGroupSeparator = m.Value.Group;
+        format.NumberDecimalSeparator = m.Value.Decimal;
+        return System.Globalization.NumberFormatInfo.ReadOnly(format);
+    });
+
+    // The request's language's marks, for ToString: x.ToString("0.00", Lang.Numbers) is 1.25 in English, 1,25 in German
+    public static System.Globalization.NumberFormatInfo Numbers => Formats.GetValueOrDefault(Current) ?? Formats["en"];
+
+    // A whole number grouped as the language writes it: 12,345 in English, 12.345 in German, 12 345 in French and Russian
+    public static string Num(long n) => !Marks.GetValueOrDefault(Current, Marks["en"]).GroupFour && n is > -10000 and < 10000
+        ? n.ToString("0", Numbers)
+        : n.ToString("N0", Numbers);
+
+    // A number with a format of its own: Num(12.5, "0.#") is 12.5 in English, 12,5 in German; a grouped one ("#,0.#") keeps
+    // four digits whole where the language does (Spanish 1234,5)
+    public static string Num(double n, string format) => n.ToString(
+        !Marks.GetValueOrDefault(Current, Marks["en"]).GroupFour && Math.Abs(n) < 10000 ? format.Replace("#,0", "0") : format, Numbers);
+
+    // A share of 100, whole, with the sign where the language puts it: 42% in English, 42 % in German, %42 in Turkish
+    public static string Percent(double percent) => Marks.GetValueOrDefault(Current, Marks["en"]).Percent.Replace("{0}", Math.Round(percent, MidpointRounding.AwayFromZero).ToString("0", Numbers));
+
     // A count with its words: N(1, "{0} new player", "{0} new players"). Each language takes the form its grammar needs for the
-    // count (Plurals.cs): Polish "2 nowi gracze" but "5 nowych graczy", Russian "21 новый игрок". {0} is the count, more
-    // values are {1} ...: N(2, "{0} server runs {1}", "{0} servers run {1}", version)
+    // count (Plurals.cs): Polish "2 nowi gracze" but "5 nowych graczy", Russian "21 новый игрок". {0} is the count, grouped as
+    // the language writes numbers (Num); more values are {1} ...: N(2, "{0} server runs {1}", "{0} servers run {1}", version)
     public static string N(long count, string one, string many, params object?[] more)
     {
-        object?[] values = [count.ToString("N0"), .. more];
+        object?[] values = [Num(count), .. more];
         try
         {
             return string.Format(Form(count, one, many), values);

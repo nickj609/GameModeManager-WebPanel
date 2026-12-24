@@ -13,7 +13,7 @@
 @* How busy the community is: one line for everyone *@
 <div class="stats-line"><svg class="ic" aria-hidden="true"><use href="#i-players"/></svg>
     <span>@F("{0} playing now", Model.Online)</span>
-    @if (Model.Week > 0) { <span>@F("{0} different players this week", Model.Week)</span> }
+    @if (Model.Week > 0) { <span>@N(Model.Week, "{0} player this week", "{0} different players this week")</span> }
     @if (Model.BusyHours != null) { <span>@F("Peak hours {0}", Model.BusyHours)</span> }
 </div>
 

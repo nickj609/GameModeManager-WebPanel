@@ -29,6 +29,6 @@
     @if (view.Online && s != null)
     {
         int playing = s.Players;
-        <span class="server-count" role="img" aria-label="@F("{0} / {1} players", playing, s.MaxPlayers)"><svg class="ic" aria-hidden="true"><use href="#i-teamplayer"/></svg><b>@playing</b>/@s.MaxPlayers</span>
+        <span class="server-count" role="img" aria-label="@N(s.MaxPlayers, "{1} / {0} player", "{1} / {0} players", playing)"><svg class="ic" aria-hidden="true"><use href="#i-teamplayer"/></svg><b>@playing</b>/@s.MaxPlayers</span>
     }
 </div>
