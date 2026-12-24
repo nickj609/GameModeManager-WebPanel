@@ -3874,6 +3874,7 @@ a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decora
    it as the row's colour), the place with a trophy, the player, the value in the title face. The viewer's own row under
    them when they're further down, in the accent's tint as on the boards */
 .fame-live { grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr); align-items: start; }
+.fame-live:not(:has(.fame-live-boards)) { grid-template-columns: minmax(0, 1fr); }   /* Ranks and play time both off */
 .fame-live .live-tag { margin-bottom: 8px; }
 .fame-live .hero-more { display: flex; flex-wrap: wrap; align-items: baseline; }
 .fame-live .live-left { color: var(--soft); white-space: nowrap; }
