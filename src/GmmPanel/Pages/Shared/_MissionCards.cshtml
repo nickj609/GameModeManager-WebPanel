@@ -1,19 +1,18 @@
 @model List<GmmPanel.Agents.Ranks.Mission>
-@* Missions as cards: CS2's icon for what it counts, then how far it is, or the day it was finished (both profiles) *@
+@* Missions as cards: CS2's icon for what it counts, then how far it is, or the day it was finished (both profiles). On phones
+   the day goes under the title, so the points keep the title's line *@
 <div class="missions">
     @foreach (var m in Model)
     {
+        string when = m.Listed ? "" : m.Finished ? (m.Day is not { } day ? "" : m.Weekly ? F("Week of {0}", Format.Day(day)) : Format.Day(day))
+            : m.Weekly && m.Ends is { } ends ? F("Ends {0}", Format.In(ends)) : "";
         <div class="mission @(m.Done && !m.Finished ? "done" : "")">
             <partial name="_MissionIcon" model="m.Icon" />
             <div class="mission-what">
                 <b>@m.Text</b>
                 <small class="meta">@if (!m.Listed) { <span class="level-@m.Difficulty">@m.Level</span> }<span class="mission-points">@N(m.Reward, "+{0} point", "+{0} points")</span>@if (m.Credits > 0) { <span class="mission-points">@N(m.Credits.Value, "+{0} credit", "+{0} credits")</span> }</small>
             </div>
-            <span class="mission-when">
-                @if (m.Listed) { }
-                else if (m.Finished) { @(m.Day is not { } day ? "" : m.Weekly ? F("Week of {0}", Format.Day(day)) : Format.Day(day)) }
-                else if (m.Weekly && m.Ends is { } ends) { @F("Ends {0}", Format.In(ends)) }
-            </span>
+            @if (when.Length > 0) { <span class="mission-when">@when</span> }
             @* A ring that fills as it goes, with how far inside (a share when the numbers are long); ticked when it's done *@
             @if (!m.Listed && !m.Finished)
             {
