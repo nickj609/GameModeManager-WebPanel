@@ -50,7 +50,8 @@ public static class StepUp
 }
 
 // On a page: its POSTs need a fresh sign-in; a stale one goes to Steam and back to the page (htmx follows HX-Redirect).
-// A GET that hands out what's guarded checks for itself (Site's backup download)
+// A GET that hands out what's guarded checks for itself (Site's backup download). Before the first panel admin there's no
+// session worth taking and the setup code guards the wizard, so its first steps (the code, Steam) go through
 [AttributeUsage(AttributeTargets.Class)]
 public sealed class StepUpAttribute : Attribute, IAsyncPageFilter
 {
@@ -59,7 +60,7 @@ public sealed class StepUpAttribute : Attribute, IAsyncPageFilter
     public async Task OnPageHandlerExecutionAsync(PageHandlerExecutingContext context, PageHandlerExecutionDelegate next)
     {
         HttpContext http = context.HttpContext;
-        if (!HttpMethods.IsPost(http.Request.Method) || await StepUp.FreshAsync(http))
+        if (!HttpMethods.IsPost(http.Request.Method) || http.RequestServices.GetService<SetupState>()?.Needed == true || await StepUp.FreshAsync(http))
         {
             await next();
             return;

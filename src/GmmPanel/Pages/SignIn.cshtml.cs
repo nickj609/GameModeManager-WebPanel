@@ -48,13 +48,14 @@ public class SignInModel : PageModel
         return Challenge(new AuthenticationProperties { RedirectUri = SafeReturn() }, "Steam");
     }
 
-    // Development: as the configured SteamID, or another one typed in (to see the panel as a player or a server's admin)
+    // Development: as the configured SteamID, or a demo account typed in (to see the panel as a player or a server's admin)
     public async Task<IActionResult> OnPostDevAsync(string? steamId)
     {
-        string? allowed = Auth.DevSignIn.SteamId(HttpContext);
-        if (allowed == null)
+        if (Auth.DevSignIn.SteamId(HttpContext) == null)
             return NotFound();
-        string id = steamId is { Length: 17 } typed && typed.All(char.IsAsciiDigit) ? typed : allowed;
+        if (Auth.DevSignIn.Pick(HttpContext, steamId) is not string id)
+            return new ContentResult { StatusCode = StatusCodes.Status400BadRequest, ContentType = "text/plain; charset=utf-8",
+                Content = $"Development sign-in takes Panel:DevSignInAs or a demo account ({Auth.DevSignIn.DemoIds[0]} to {Auth.DevSignIn.DemoIds[^1]})." };
         AdminEntry? entry = _store.FindAdmin(id) ?? _setup.Claim(HttpContext, id);
         if (entry == null && _setup.Needed)
             return LocalRedirect("/setup");

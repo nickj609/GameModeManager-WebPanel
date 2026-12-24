@@ -1590,5 +1590,13 @@
   "The panel didn't answer. Try again.": "Панель не ответила. Попробуйте ещё раз.",
   "{0} result": "{0} результат",
   "{0} results": "{0} результатов",
-  "{0} results|few": "{0} результата"
+  "{0} results|few": "{0} результата",
+  "Not sent. Sign in again to change admins.": "Не отправлено. Войдите снова, чтобы менять админов.",
+  "Not sent. Sign in again to load or unload plugins.": "Не отправлено. Войдите снова, чтобы загружать или выгружать плагины.",
+  "Only panel admins manage @css/root and @css/rcon.": "Управлять @css/root и @css/rcon могут только админы панели.",
+  "Immunity can be up to {0}, your own.": "Иммунитет может быть до {0}, как у вас.",
+  "That group's immunity is higher than yours.": "Иммунитет этой группы выше вашего.",
+  "The server couldn't say what its groups give. Try again.": "Сервер не смог сказать, что дают его группы. Попробуйте ещё раз.",
+  "Changing admins needs a sign-in from the last hour.": "Для изменения админов нужен вход за последний час.",
+  "Adding a server needs a sign-in from the last hour.": "Для добавления сервера нужен вход за последний час."
 }

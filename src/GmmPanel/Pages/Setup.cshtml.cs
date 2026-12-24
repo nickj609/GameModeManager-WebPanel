@@ -9,7 +9,9 @@ namespace GmmPanel.Pages;
 
 // The setup wizard. 1: the code from the panel's log and your name. 2: Steam sign-in, which makes you the first panel admin.
 // 3: your first game server: its token and the settings to paste into GameModeManager. 4: wait until it connects.
-// After the first admin exists, steps 3 and 4 stay here for panel admins, to add more servers.
+// After the first admin exists, steps 3 and 4 stay here for panel admins, to add more servers: a new server's token, and
+// the agent address every later snippet carries, need a Steam sign-in from the last hour (StepUp), as Site settings do.
+[StepUp]
 public class SetupModel : PanelPage
 {
     private readonly SetupState _setup;

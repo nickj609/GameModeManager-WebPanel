@@ -1565,5 +1565,13 @@
   "Can't reach the panel. Check your connection.": "Impossible de joindre le panel. Vérifiez votre connexion.",
   "The panel didn't answer. Try again.": "Le panel n'a pas répondu. Réessayez.",
   "{0} result": "{0} résultat",
-  "{0} results": "{0} résultats"
+  "{0} results": "{0} résultats",
+  "Not sent. Sign in again to change admins.": "Non envoyé. Reconnectez-vous pour modifier les admins.",
+  "Not sent. Sign in again to load or unload plugins.": "Non envoyé. Reconnectez-vous pour charger ou décharger des plugins.",
+  "Only panel admins manage @css/root and @css/rcon.": "Seuls les admins du panel gèrent @css/root et @css/rcon.",
+  "Immunity can be up to {0}, your own.": "L'immunité peut aller jusqu'à {0}, la vôtre.",
+  "That group's immunity is higher than yours.": "L'immunité de ce groupe est plus élevée que la vôtre.",
+  "The server couldn't say what its groups give. Try again.": "Le serveur n'a pas pu dire ce que donnent ses groupes. Réessayez.",
+  "Changing admins needs a sign-in from the last hour.": "Modifier les admins demande une connexion de moins d'une heure.",
+  "Adding a server needs a sign-in from the last hour.": "Ajouter un serveur demande une connexion de moins d'une heure."
 }

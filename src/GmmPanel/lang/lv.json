@@ -1590,5 +1590,13 @@
   "The panel didn't answer. Try again.": "Panelis neatbildēja. Mēģini vēlreiz.",
   "{0} result": "{0} rezultāts",
   "{0} results": "{0} rezultāti",
-  "{0} results|zero": "{0} rezultātu"
+  "{0} results|zero": "{0} rezultātu",
+  "Not sent. Sign in again to change admins.": "Nav nosūtīts. Pierakstieties vēlreiz, lai mainītu adminus.",
+  "Not sent. Sign in again to load or unload plugins.": "Nav nosūtīts. Pierakstieties vēlreiz, lai ielādētu vai izlādētu spraudņus.",
+  "Only panel admins manage @css/root and @css/rcon.": "@css/root un @css/rcon pārvalda tikai paneļa admini.",
+  "Immunity can be up to {0}, your own.": "Imunitāte var būt līdz {0}, jūsu pašu.",
+  "That group's immunity is higher than yours.": "Šīs grupas imunitāte ir augstāka nekā jums.",
+  "The server couldn't say what its groups give. Try again.": "Serveris nevarēja pateikt, ko dod tā grupas. Mēģiniet vēlreiz.",
+  "Changing admins needs a sign-in from the last hour.": "Adminu mainīšanai vajag pierakstīšanos pēdējās stundas laikā.",
+  "Adding a server needs a sign-in from the last hour.": "Servera pievienošanai vajag pierakstīšanos pēdējās stundas laikā."
 }

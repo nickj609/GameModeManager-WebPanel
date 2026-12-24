@@ -1565,5 +1565,13 @@
   "Can't reach the panel. Check your connection.": "无法连接到面板。请检查你的网络连接。",
   "The panel didn't answer. Try again.": "面板没有响应。请重试。",
   "{0} result": "{0} 个结果",
-  "{0} results": "{0} 个结果"
+  "{0} results": "{0} 个结果",
+  "Not sent. Sign in again to change admins.": "未发送。请重新登录以更改管理员。",
+  "Not sent. Sign in again to load or unload plugins.": "未发送。请重新登录以加载或卸载插件。",
+  "Only panel admins manage @css/root and @css/rcon.": "只有面板管理员可以管理 @css/root 和 @css/rcon。",
+  "Immunity can be up to {0}, your own.": "免疫等级最高为 {0}，即你自己的等级。",
+  "That group's immunity is higher than yours.": "该组的免疫等级比你高。",
+  "The server couldn't say what its groups give. Try again.": "服务器无法确认其各组给予的权限，请重试。",
+  "Changing admins needs a sign-in from the last hour.": "更改管理员需要一小时内的登录。",
+  "Adding a server needs a sign-in from the last hour.": "添加服务器需要一小时内的登录。"
 }

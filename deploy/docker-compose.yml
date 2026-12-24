@@ -24,12 +24,18 @@ services:
     networks:
       - panel
     read_only: true
-    tmpfs: [/tmp]
+    # Limits, so a runaway panel can't take the Pi down with it. /tmp holds a backup while it downloads and a restore while
+    # it uploads (up to 300 MB), and counts toward the memory: with a backup of pictures and videos bigger than 512 MB,
+    # raise PANEL_TMP_SIZE and PANEL_MEMORY in .env together. A kernel without memory limits (Docker warns) skips them
+    tmpfs: ["/tmp:size=${PANEL_TMP_SIZE:-512m}"]
+    mem_limit: ${PANEL_MEMORY:-1g}
+    pids_limit: 512
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
 
-  # Cloudflare ships fixes often; "latest" plus the weekly pull keeps it current. To choose when it updates instead, set
-  # CLOUDFLARED_VERSION in .env (like 2026.12.0), and raise it yourself from then on
+  # Cloudflare ships fixes often and supports each cloudflared release for a year, so "latest" plus the pull at each
+  # update keeps it working. To pin it (recommended once it runs): set CLOUDFLARED_VERSION in .env to the version
+  # "docker compose exec cloudflared cloudflared --version" shows (like 2026.12.0), and raise it yourself when you update
   cloudflared:
     image: cloudflare/cloudflared:${CLOUDFLARED_VERSION:-latest}
     restart: unless-stopped
@@ -41,6 +47,8 @@ services:
     depends_on:
       - panel
     read_only: true
+    mem_limit: 256m
+    pids_limit: 256
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
 

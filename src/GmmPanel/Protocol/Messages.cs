@@ -7,10 +7,20 @@ namespace GmmPanel.Protocol;
 // Every frame is a JSON text message with a "type". Names are camelCase.
 public static class AgentProtocol
 {
+    // The newest protocol this panel speaks, and the oldest it still does: a hello from MinVersion to Version is welcomed,
+    // and the link uses the agent's own version
     public const int Version = 1;
+    public const int MinVersion = 1;
     public const int MaxMessageBytes = 1024 * 1024;
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    // Reading the agent's messages: a null where the protocol has none (a name, a list) refuses the message, rather than
+    // failing later on a page
+    public static readonly JsonSerializerOptions Read = new(JsonSerializerDefaults.Web) { RespectNullableAnnotations = true };
+
+    // "1", or "1 to 2" once the panel speaks more than one
+    public static string Spoken => MinVersion == Version ? $"{Version}" : $"{MinVersion} to {Version}";
 }
 
 // agent -> panel, first message

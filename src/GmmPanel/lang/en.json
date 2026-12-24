@@ -1565,5 +1565,13 @@
   "Can't reach the panel. Check your connection.": "Can't reach the panel. Check your connection.",
   "The panel didn't answer. Try again.": "The panel didn't answer. Try again.",
   "{0} result": "{0} result",
-  "{0} results": "{0} results"
+  "{0} results": "{0} results",
+  "Not sent. Sign in again to change admins.": "Not sent. Sign in again to change admins.",
+  "Not sent. Sign in again to load or unload plugins.": "Not sent. Sign in again to load or unload plugins.",
+  "Only panel admins manage @css/root and @css/rcon.": "Only panel admins manage @css/root and @css/rcon.",
+  "Immunity can be up to {0}, your own.": "Immunity can be up to {0}, your own.",
+  "That group's immunity is higher than yours.": "That group's immunity is higher than yours.",
+  "The server couldn't say what its groups give. Try again.": "The server couldn't say what its groups give. Try again.",
+  "Changing admins needs a sign-in from the last hour.": "Changing admins needs a sign-in from the last hour.",
+  "Adding a server needs a sign-in from the last hour.": "Adding a server needs a sign-in from the last hour."
 }

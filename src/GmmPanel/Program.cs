@@ -37,8 +37,11 @@ builder.Services.AddSingleton<AgentRegistry>();
 builder.Services.AddSingleton<AgentHub>();
 builder.Services.AddSingleton<CommandService>();
 builder.Services.AddSingleton<Backgrounds>();
-builder.Services.AddMemoryCache();
+// Shared by Access (rights), SteamProfile (pictures and names) and the home page; visitors pick some of its keys (/u/<id>),
+// so it has a size: every entry counts 1, and past the limit the oldest and least needed go first
+builder.Services.AddMemoryCache(options => options.SizeLimit = 50_000);
 builder.Services.AddSingleton<AccessService>();
+builder.Services.AddSingleton<Health>();
 builder.Services.AddSingleton<SetupState>();
 builder.Services.AddSingleton<PublicData>();
 builder.Services.AddSingleton<Skins>();
@@ -237,7 +240,7 @@ foreach (Type type in new[] { typeof(Tickets), typeof(PlayerNotes), typeof(UserP
     app.Services.GetRequiredService(type);
 
 if (app.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(panel["DevSignInAs"]))
-    app.Logger.LogWarning("Development sign-in is on for {SteamId}. It only answers requests from this machine that didn't come through Cloudflare. Never run Development behind the tunnel.", panel["DevSignInAs"]);
+    app.Logger.LogWarning("Development sign-in is on for {SteamId} and the demo accounts. It only answers requests from this machine, addressed to localhost or 127.0.0.1, that didn't come through Cloudflare. Never run Development behind the tunnel.", panel["DevSignInAs"]);
 
 // Steam sends people back to the address they came on, so only the panel's own names should be answered
 if (!app.Environment.IsDevelopment() && builder.Configuration["AllowedHosts"] is null or "" or "*")
@@ -338,7 +341,7 @@ app.MapGet("/servers", (HttpContext context) => Results.LocalRedirect("/" + cont
 
 app.MapGet("/appearance", () => Results.LocalRedirect("/")).AllowAnonymous();   // Its theme and motion are in the account menu now
 
-app.MapGet("/healthz", () => Results.Text("ok")).AllowAnonymous();
+app.MapGet("/healthz", (Health health) => health.Answer()).AllowAnonymous();
 
 // Every server's public status as JSON, for a Discord bot or a website: what the public dashboard shows, nothing more.
 // Any site may read it (CORS *); rate limited like the public pages.
@@ -366,7 +369,6 @@ app.MapGet("/status.json", (PanelStore panelStore, GmmPanel.Agents.AgentRegistry
     return Results.Json(new { servers }, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
 }).AllowAnonymous().RequireRateLimiting("public");
 
-// The owner's own backgrounds (data/backgrounds), for signed-in admins only. Range requests let videos seek and loop.
 // The site look as a stylesheet, and its logo picture (Site settings), for everyone
 app.MapGet("/theme.css", (SiteTheme theme, HttpContext context) =>
 {
@@ -415,7 +417,7 @@ static IResult Art((string Path, string Type)? file, HttpContext context)
 
 app.MapGet("/media/{name}", (string name, Backgrounds backgrounds, HttpContext context) =>
 {
-    // Everyone sees the backgrounds, visitors too
+    // The backgrounds (data/backgrounds) are public: everyone sees them, visitors too. Range requests let videos seek and loop
     var file = backgrounds.Find(name);
     if (file == null)
         return Results.NotFound();

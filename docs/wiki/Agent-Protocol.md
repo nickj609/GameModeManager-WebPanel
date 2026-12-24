@@ -20,6 +20,8 @@ The panel answers:
 | 401 | Unknown or missing server token | Log once and retry slowly (the token is wrong; retrying fast won't help) |
 | 429 | Too many connects from this address (12 a minute) | Back off |
 
+The panel logs every 401 and writes the first from each address in 10 minutes to the audit log.
+
 Cloudflare closes idle WebSockets after about 100 seconds. Both sides ping every 30 s; the panel drops a link that
 hasn't answered for 75 s. Reconnect with backoff: 1 s, doubling to 60 s, with jitter. A server that connects again while the
 panel still holds its old link (a network cut with no close) replaces that link; a reconnect within 60 s keeps its
@@ -28,12 +30,19 @@ panel still holds its old link (a network cut with no close) replaces that link;
 ## Messages
 
 JSON text frames, camelCase, each with a `type`. Up to 1 MB. Unknown types are ignored, so a newer side can add
-messages without breaking an older one; anything that changes a meaning raises the protocol number.
+messages without breaking an older one; anything that changes a meaning raises the protocol number. The panel speaks a
+range of protocol numbers (today 1 to 1): a `hello` inside it is welcomed and the link uses the agent's number; outside
+it the panel answers `error` and says which side to update.
+
+The panel checks each message's shape before it uses it: an object with a string `type`, no `null` inside a list, no
+`null` in a field its types don't mark nullable (`src/GmmPanel/Protocol/Messages.cs`), `status` an object, and a
+`result`'s `id` a string and `ok` true or false. A message that fails, or that the panel can't use, is logged and the link
+closes with 1007 (invalid data); the agent reconnects as usual.
 
 | Direction | `type` | Fields |
 | --- | --- | --- |
 | agent → panel | `hello` | `protocol` (1), `server` (display only; the token decides which server it is), `gmmVersion`, `cssVersion` |
-| panel → agent | `welcome` | `protocol`, `server` (the name the panel knows it by) |
+| panel → agent | `welcome` | `protocol` (the agent's own, when the panel speaks it), `server` (the name the panel knows it by) |
 | panel → agent | `error` | `message`, then the panel closes. For example a protocol mismatch, with which side to update |
 | agent → panel | `status` | `status`: the whole snapshot, below. Send on connect, after every command, and every 30 s |
 | agent → panel | `event` | `name`, `text` (for people, in English), `at` (ISO 8601) |
@@ -123,7 +132,7 @@ status; the agent checks them again.
 | `restart_match` | `settings` | The follow-up's Restart now / Restart match, naming the settings in chat. The panel asks for `rounds.flag` and `@css/cvar` |
 | `set_rotation` | `key`, `value`, optional `save` | The Rotation page and Tasks. Lasts until the server restarts; with `save=true` GameModeManager also writes it into GameModeManager.json (the panel asks for `@css/config` then; the file from before the first save is kept as `GameModeManager.json.before-panel.bak`). Keys: `maps`, `modes`, `countSkipped`, `rtv`, `whenEmpty` (`true`/`false`), `interval`, `emptyMinutes` (a listed choice), `modeVote` (`random`/`vote`) |
 | `matchzy` | `action`: `start`, `restart`, `end`, `skipveto`, `knife`, `playout`, `whitelist`, `practice`, `exitpractice`, `pause`, `unpause` | MatchZy's console commands, as the !matchzy page runs them (`knife`, `playout`, `whitelist` toggle). Player-bound ones (ready, coach, bots, smokes, spawns) aren't offered |
-| `console` | `line` | **@css/rcon.** Sent to the server's own RCON; the reply comes back as `output` (cap it at 64 KB). Both sides refuse lines that show or change `rcon_password` or `sv_password`. The panel also asks for a Steam sign-in from the last hour; in Tasks, only panel admins schedule one |
+| `console` | `line` | **@css/rcon.** Sent to the server's own RCON; the reply comes back as `output` (cap it at 64 KB). Both sides refuse lines that show or change `rcon_password` or `sv_password`, and the panel also `tv_password`, `tv_relaypassword` and `rcon` (a guard against slips, not a wall). The panel also asks for a Steam sign-in from the last hour; in Tasks, only panel admins schedule one |
 | `set_hostname` | `value` | `hostname "<value>"`: 1–64 characters. Lasts until the server restarts or a cfg sets it; no cfg is written |
 | `set_teamname` | `team`: `ct` / `t`, `value` | `mp_teamname_1` / `mp_teamname_2`: up to 32 characters, empty for the default |
 | `plugin` | `action`: `load` / `unload` / `reload`, `plugin` (a `plugins` name) | **@css/root.** `css_plugins load <folder>` (a `disabled` one by its path, for this run only: it stays in `disabled`), or `unload` / `reload` by the plugin's id. Refused for GameModeManager itself |

@@ -86,7 +86,8 @@ public class ServerModel : PanelPage
 
         var args = Args();
         var (from, to) = Change(command, args);
-        CommandResult result = await _commands.RunAsync(Admin, View.Name, command, args);
+        // Loading and unloading plugins needs StepUp's proof of a Steam sign-in from the last hour (CommandService checks it)
+        CommandResult result = await _commands.RunAsync(Admin, View.Name, command, args, await StepUp.Proof.OfAsync(HttpContext));
 
         // The server sends its new status right after the answer; have the page fetch it. A setting change that needs a
         // restart or applies next round asks the same question GameModeManager's menus ask (panel.js shows it).

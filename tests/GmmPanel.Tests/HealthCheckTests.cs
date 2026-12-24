@@ -55,4 +55,35 @@ public class HealthCheckTests
         await app.StopAsync();
         Assert.Equal(1, Cli.Health(Settings(url, "panel.example.com;agent.example.com")));
     }
+
+    private sealed class Clock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = new(2026, 12, 24, 12, 0, 0, TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    // /healthz itself: the database answers and the data folder takes a write, asked at most once a minute
+    [Fact]
+    public void HealthyWhenTheDatabaseAndFolderWork()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "gmmpanel-tests-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var clock = new Clock();
+            var health = new Health(new Data.PanelStore(folder), Microsoft.Extensions.Logging.Abstractions.NullLogger<Health>.Instance, clock);
+            Assert.Null(health.Problem());
+            Assert.Empty(Directory.GetFiles(folder, ".healthz-*"));
+
+            // The folder gone (a lost volume): kept "ok" for the rest of the minute, then unhealthy
+            TestFolder.Delete(folder);
+            Assert.Null(health.Problem());
+            clock.Now += Health.Kept;
+            Assert.NotNull(health.Problem());
+        }
+        finally
+        {
+            TestFolder.Delete(folder);
+        }
+    }
 }
