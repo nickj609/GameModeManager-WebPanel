@@ -65,14 +65,16 @@ public class ServerModel : PanelPage
     }
 
     // What the body shows that can change: the server (its revision, which who's on doesn't move), this server's open
-    // reports and appeals (as _ServerBody counts them), what the viewer may do there and whether the console works for them
+    // reports and appeals (as _ServerBody counts them), what the viewer may do there and whether the console works for them,
+    // and while it's offline, the minute (the status line says for how long)
     public string Revision
     {
         get
         {
             Tickets tickets = HttpContext.RequestServices.GetRequiredService<Tickets>();
             bool Here(string server) => server.Equals(View.Name, StringComparison.OrdinalIgnoreCase);
-            return $"{View.Revision}-{tickets.Open("report", Here)}-{tickets.Open("appeal", Here)}-{(uint)Access.Stamp.GetHashCode():x}-{(Fresh ? 1 : 0)}";
+            long offline = !View.Online && View.OfflineSince is { } since ? (long)(DateTimeOffset.UtcNow - since).TotalMinutes : -1;
+            return $"{View.Revision}-{tickets.Open("report", Here)}-{tickets.Open("appeal", Here)}-{(uint)Access.Stamp.GetHashCode():x}-{(Fresh ? 1 : 0)}-{offline}";
         }
     }
 

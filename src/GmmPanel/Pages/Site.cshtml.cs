@@ -543,6 +543,7 @@ public partial class SiteModel : PanelPage
         PanelData data = edit.Data;
         if (Stale(data.Integrations, Request.Form["stamp"]))
             return Fail(StaleForm);
+        string before = AuditText.FeatureState(data);   // The audit log says what changed (AuditText.FeatureChanges)
         // Old switches for single plugins (K4, VIPCore, cs2-store) are dropped
         foreach (string old in data.Integrations.Keys.Where(k => !k.StartsWith("feature:")).ToList())
             data.Integrations.Remove(old);
@@ -568,11 +569,9 @@ public partial class SiteModel : PanelPage
                 return Fail(Lang.T("The public address is the panel's https address alone, like https://panel.example.gg."));
             data.PublicUrl = origin;
         }
-        string list = string.Join(", ", data.Integrations.Select(i => $"{i.Key} {(i.Value ? "on" : "off")}")
-            .Append($"stats min kills {data.Stats.Minimum}, hall of fame top {data.Stats.Top}"));
         bool unlisted = Features.On(data, SearchEngines.Feature) && SearchEngines.PublicUrl(data) == null;
         return Saved(data, unlisted ? Lang.T("Features saved. Search engines need the public address.") : Lang.T("Features saved. Pages and links follow on everyone's next page."),
-            $"features: {list}{(data.PublicUrl.Length > 0 ? $", public address {data.PublicUrl}" : "")}", "integrations");
+            AuditText.FeatureChanges(before, AuditText.FeatureState(data)), "integrations");
     }
 
     // The address the panel learnt from panel admins' visits (Discord's), as a hint for the public address
