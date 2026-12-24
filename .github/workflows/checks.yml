@@ -52,7 +52,7 @@ jobs:
   browser:
     name: Browser smoke tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15   # axe runs about 150 times (each page in four looks): about 4 minutes of it
+    timeout-minutes: 15   # axe runs about 150 times (each page in four looks): about 3 minutes of it
     permissions:
       contents: read
     steps:
