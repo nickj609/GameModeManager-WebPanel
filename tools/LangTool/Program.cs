@@ -28,6 +28,10 @@ using GmmPanel.Data;
 //   - F() with a count before a plural ("{0} days"): every count gets the plural's words, so Russian can't say 2 дня and
 //     5 дней. N() picks the form
 //   - a label wider than its place in any language (Places): the admin sidebar, a page's section rail, the header
+//   - a colon or semicolon in a translation whose English has none (ui-rules: none in UI text, in any language)
+// and warns (printed, not counted) about:
+//   - a word the glossary replaces in en.json's English (Glossary.cs; a problem once Glossary.Enforced is on)
+//   - English that a page's C# hands to the page without T() (CodeTexts.cs: Label = "...", Done("..."), new Hit(..., "Two words"))
 
 string root = Directory.GetCurrentDirectory();
 string app = Path.Combine(root, "src", "GmmPanel");
@@ -254,6 +258,8 @@ int Check()
     }
     string Holes(string s) => string.Join(",", Regex.Matches(s, @"\{\d\}").Select(m => m.Value).Order());
     static string? Text(JsonNode? node) => node is JsonValue value && value.TryGetValue(out string? text) ? text : null;
+    // No colons or semicolons in UI text (ui-rules), the full-width ones too: a translation keeps none the English doesn't have
+    static bool Colon(string s) => s.IndexOfAny(new[] { ':', ';', '：', '；' }) >= 0;
 
     foreach (string code in codes.Where(c => c != "en"))
     {
@@ -264,6 +270,8 @@ int Check()
                 Note($"'{key}': missing in", code);
             else if (Holes(key) != Holes(value))
                 Note($"'{key}': placeholders differ in", code);
+            else if (Colon(value) && !Colon(key))
+                Note($"'{key}': a colon or semicolon the English doesn't have, in", code);
         }
         foreach (var (key, node) in t.Where(p => !en.ContainsKey(p.Key)))
         {
@@ -275,6 +283,8 @@ int Check()
                 Note($"'{key}': a form the language doesn't have, in", code);
             else if (Text(node) is not { } value || Holes(form.Plural) != Holes(value))
                 Note($"'{key}': placeholders differ in", code);
+            else if (Colon(value) && !Colon(form.Plural))
+                Note($"'{key}': a colon or semicolon the English doesn't have, in", code);
         }
         // Each plural's forms the language needs (Polish 2 gracze, Latvian 10 spēlētāju)
         foreach (string plural in scan.Plurals.Where(en.ContainsKey))
@@ -285,10 +295,19 @@ int Check()
     lines.AddRange(found.Select(p => $"{p.Key} {string.Join(", ", p.Value)}"));
     lines.AddRange(Untranslated(en));
     lines.AddRange(TooWide(en));
+    var warnings = new List<string>();
+    (Glossary.Enforced ? lines : warnings).AddRange(Glossary.Check(en.Select(p => p.Key).ToHashSet(StringComparer.Ordinal)));
+    warnings.AddRange(CodeEnglish(en));
     lines.ForEach(Console.WriteLine);
-    Console.WriteLine($"{lines.Count} problems, {en.Count} keys, {scan.Plurals.Count} plurals, {codes.Length} languages");
+    warnings.ForEach(w => Console.WriteLine("warning: " + w));
+    Console.WriteLine($"{lines.Count} problems, {warnings.Count} warnings, {en.Count} keys, {scan.Plurals.Count} plurals, {codes.Length} languages");
     return lines.Count == 0 ? 0 : 1;
 }
+
+// English a page's C# hands to the page without T() (CodeTexts.cs), one line each
+List<string> CodeEnglish(JsonObject en) => Directory.EnumerateFiles(Path.Combine(app, "Pages"), "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
+    .SelectMany(file => CodeTexts.Find(File.ReadAllText(file), en.ContainsKey).Select(f => $"{Path.GetRelativePath(root, file)}:{f.Line}: \"{f.Text.Replace("\n", "\\n")}\" reaches the page without T()"))
+    .ToList();
 
 // Words the pages show without T(), F() or N() (Razor.cs), and CSS content with words: each shows in English
 List<string> Untranslated(JsonObject en)

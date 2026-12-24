@@ -43,14 +43,36 @@ public class FormatTests
     [InlineData(47)]
     public void YesterdayForADayAgo(int hours) => Assert.Equal("yesterday", Format.Ago(Ago(TimeSpan.FromHours(hours))));
 
-    // A month or more: the date, not "45 days ago"
+    // A month or more: the day as Format.Day writes it, not "45 days ago" nor a date and time
     [Fact]
-    public void TheDateAfterAMonth()
+    public void TheDayAfterAMonth()
     {
         DateTimeOffset at = Ago(TimeSpan.FromDays(45));
         string text = Format.Ago(at);
         Assert.DoesNotContain("ago", text);
-        Assert.Equal(Lang.Date(at, seconds: false), text);
+        Assert.DoesNotContain(":", text);
+        Assert.Equal(Format.Day(PanelTime.Day(at)), text);
+    }
+
+    // "Nov 20" this year, "Nov 20 2025" before it; German writes the day first, with the year only when it isn't this one
+    [Fact]
+    public void TheYearOnlyWhenItIsntThisOne()
+    {
+        DateTimeOffset old = Ago(TimeSpan.FromDays(400));
+        DateTime local = PanelTime.Local(old).DateTime;
+        Assert.Equal(local.ToString("MMM d yyyy", System.Globalization.CultureInfo.InvariantCulture), Format.Ago(old));
+        DateTimeOffset recent = Ago(TimeSpan.FromDays(31));
+        Assert.Matches(PanelTime.Local(recent).Year == PanelTime.Now.Year ? @"^[A-Z][a-z]{2} \d{1,2}$" : @"^[A-Z][a-z]{2} \d{1,2} \d{4}$", Format.Ago(recent));
+        string before = Lang.Current;
+        Lang.Current = "de";
+        try
+        {
+            Assert.Equal(local.ToString("dd.MM.yyyy", System.Globalization.CultureInfo.InvariantCulture), Format.Ago(old));
+        }
+        finally
+        {
+            Lang.Current = before;
+        }
     }
 
     [Theory]
