@@ -14,7 +14,9 @@ public static class Format
         ? F("Over {0}", Num(GmmPanel.Data.PanelDb.CountCap))
         : F("{0} in all", Num(total));
 
-    // "2 minutes ago", for status and events, in the form each language needs for the count (Lang.N)
+    // "2 minutes ago", for status and events, in the form each language needs for the count (Lang.N). After 30 days the day,
+    // as Day writes it ("Nov 20", "20.11."; the year only when it isn't this one), so one list never mixes "12 days ago" with
+    // a date and a time
     public static string Ago(DateTimeOffset? at)
     {
         if (at == null)
@@ -26,7 +28,7 @@ public static class Format
         if (age < TimeSpan.FromDays(1)) return N((int)age.TotalHours, "{0} hour ago", "{0} hours ago");
         if (age < TimeSpan.FromDays(2)) return T("yesterday");
         if (age < TimeSpan.FromDays(30)) return N((int)age.TotalDays, "{0} day ago", "{0} days ago");
-        return Date(at.Value, seconds: false);
+        return Day(GmmPanel.Data.PanelTime.Day(at.Value));
     }
 
     // How long until: "in 5 minutes", "in 3 hours", "tomorrow", "in 4 days" (a task's next run)
