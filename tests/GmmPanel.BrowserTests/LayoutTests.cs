@@ -45,6 +45,49 @@ public class LayoutTests(PanelHost panel)
         await page.Context.CloseAsync();
     }
 
+    // Bans' Mutes & gags has seven columns: signed out on a wide screen (staff.css isn't loaded) each record is still one row,
+    // its cells side by side rather than stacked, so every column count a public list can have is in site.css
+    [Theory]
+    [InlineData("/bans?show=bans")]
+    [InlineData("/bans?show=mutes")]
+    public async Task Public_list_rows_keep_their_cells_side_by_side(string path)
+    {
+        IPage page = await panel.OpenAsync(steamId: null, size: new() { Width = 1440, Height = 900 });
+        await page.GotoAsync(path, new() { WaitUntil = WaitUntilState.NetworkIdle });
+
+        // Their middles: the cells are centred in the row
+        double[] middles = await page.EvaluateAsync<double[]>("() => [...document.querySelectorAll('.data tbody tr:first-child > td')].map(td => { const box = td.getBoundingClientRect(); return box.top + box.height / 2; })");
+
+        Assert.True(middles.Length > 4, $"{path}: {middles.Length} cells in the first row");
+        if (middles.Max() - middles.Min() > 2)
+            await PageWatch.FailAsync(page, "Public list " + path, [$"the first row's cells are centred at {string.Join(", ", middles.Select(t => Math.Round(t)))}px, not on one line"]);
+        await page.Context.CloseAsync();
+    }
+
+    // On a 320px phone a ban's player keeps their whole name ("Dev Player"), even on the banned player's own row, whose
+    // Appeal button is in the Details pop-up there; German's "Stumm aufgehoben" takes two lines rather than the name's room
+    [Theory]
+    [InlineData("/bans?show=bans", "en")]
+    [InlineData("/bans?show=mutes", "de")]
+    public async Task Ban_lists_keep_the_names_on_phones(string path, string language)
+    {
+        IPage page = await panel.OpenAsync(PanelHost.Player, language, new() { Width = 320, Height = 800 });
+        await page.GotoAsync(path, new() { WaitUntil = WaitUntilState.NetworkIdle });
+
+        string[] cut = await page.EvaluateAsync<string[]>("() => [...document.querySelectorAll('.data tbody .player-name')].filter(n => n.scrollWidth > n.clientWidth + 1).map(n => n.textContent + ' ' + n.clientWidth + '/' + n.scrollWidth + 'px')");
+
+        if (cut.Length > 0)
+            await PageWatch.FailAsync(page, "Ban list on a phone " + path, cut.Select(c => "cut: " + c).ToArray());
+        if (path.EndsWith("bans"))
+        {
+            // Their own active ban: no Appeal in the row, one in its pop-up
+            Assert.False(await page.Locator(".data td.acts > a.button").First.IsVisibleAsync());
+            await page.Locator(".data tbody tr").First.Locator("td:has(.ind)").ClickAsync();
+            await page.Locator("#details-dlg[open] #details-acts a.button").WaitForAsync();
+        }
+        await page.Context.CloseAsync();
+    }
+
     // The header's own items (logo, pages, search, theme, bell, account), left to right: each inside the bar and clear of
     // the next, no page name or account line cut off, the logo and the last item 28px in from the edges, and every gap
     // between two items a multiple of 4px (more than 48px is the free space in the middle). fitHeader (panel.js) may have

@@ -1893,13 +1893,6 @@ body.widget-body { margin: 0; padding: 0; background: transparent; min-height: 0
 a.live-name { color: inherit; text-decoration: none; }
 a.live-name:hover { color: var(--title); text-decoration: underline; }
 
-/* ---------- Rules ---------- */
-.rule-list { margin: 0 0 18px; padding-left: 0; list-style: none; }
-.rule-list li { position: relative; padding: 10px 14px 10px 48px; margin-bottom: 6px; border-radius: 4px; background: var(--row); color: var(--text); line-height: 1.45; }
-.rule-list li::before { content: counter(list-item); position: absolute; left: 14px; top: 10px; min-width: 22px; font-family: var(--font-title); font-weight: 700; color: var(--accent-text); }
-
-.rule-list li .ic { width: 18px; height: 18px; margin-right: 8px; vertical-align: -4px; color: var(--icon); }
-
 /* VIP perks: a card per tier, a shade lighter than the page, with the site's pattern (SiteTheme.cs) */
 .tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; margin: 16px 0 24px; }
 .tier { display: flex; flex-direction: column; gap: 16px; padding: 24px; border: 1px solid var(--card-line); border-radius: var(--radius); background: var(--tier-card); }
@@ -2395,6 +2388,7 @@ input[type="file"]:focus-visible { outline: 2px solid var(--focus); outline-offs
 .cols-4 { --cols: 4; }
 .cols-5 { --cols: 5; }
 .cols-6 { --cols: 6; }
+.cols-7 { --cols: 7; }
 .cols-8 { --cols: 8; }
 .cols-9 { --cols: 9; }
 .cols-10 { --cols: 10; }
@@ -3567,16 +3561,6 @@ a.stat-tile { text-decoration: none; }
 .drawer-fold > summary::-webkit-details-marker { display: none; }
 .drawer-fold > summary .caret { width: 12px; height: 12px; color: var(--muted); transform: rotate(-90deg); }
 .drawer-fold[open] > summary .caret { transform: none; }
-/* Rules: each rule's link at its top right, shown on hover or focus (always on touch screens); the rule linked to is marked */
-.rule-list li[id] { padding-right: 40px; scroll-margin-top: 96px; }
-.rule-list li .rule-link { position: absolute; top: 8px; right: 8px; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 4px; color: var(--muted); opacity: 0; }
-.rule-list li:hover .rule-link, .rule-list li .rule-link:focus-visible { opacity: 1; }
-.rule-list li .rule-link:hover { color: var(--title); background: rgb(var(--ink) / 0.07); }
-.rule-list li .rule-link .ic { width: 16px; height: 16px; margin: 0; vertical-align: 0; color: inherit; }
-.rule-list li:target { box-shadow: inset 4px 0 0 var(--accent); }
-@media (hover: none) {
-	.rule-list li .rule-link { opacity: 1; }
-}
 /* Bans: the Appeal button on the viewer's own ban, before Details */
 .data td.acts .button + button { margin-left: 8px; }
 /* VIP: their SteamID in the first step, with its copy button; the owner's terms line under the tiers */
@@ -3674,13 +3658,6 @@ main p:not(.hero-links) > a:not([class]), .profile-facts span > a:not([class]) {
 .mode-tabs { margin-top: 4px; }
 a.rule-cite { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 a.rule-cite:is(:hover, :focus-visible) { color: var(--accent-text); }
-.staff-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-.staff-row { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px 16px; border-radius: var(--radius); background: var(--row); }
-.staff-row .avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
-.staff-row .avatar.letter { font-size: 16px; }
-.staff-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--title); }
-a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decoration: none; }
-@media (max-width: 640px) { .staff-list { grid-template-columns: 1fr; gap: 8px; } }
 
 
 /* ---------- A server page's stats under its header: one strip, not four boxes. Each cell has its icon on the accent's tint
@@ -4093,6 +4070,55 @@ a.pod-who[href]:hover .pod-name { text-decoration: underline; }
 /* == end dr-fame == */
 
 /* == dr-lists == */
+/* Bans and mutes: the whole row opens its Details pop-up (panel.js); the chevron at its end is the button the keyboard
+   reaches, a bare glyph that takes the accent with the row's hover */
+.data tbody tr:has(> td.acts > .row-go) { cursor: pointer; }
+.data td.acts button.row-go { width: 32px; height: 32px; margin: -6px -6px -6px 0; padding: 0; border-radius: var(--r-row); color: var(--muted); vertical-align: middle; }
+.data td.acts button.row-go .ic { width: 16px; height: 16px; transform: scaleX(-1); }
+.data tbody tr:hover button.row-go, .data td.acts button.row-go:focus-visible { color: var(--accent-text); }
+/* Phones: the player keeps their name. 6px between the cells (the row's edges keep 12), a two-word status may take two
+   lines ("Stumm aufgehoben"), and the Appeal button moves to the Details pop-up (panel.js), with "Appeal a ban" above the
+   list; below 360px the flag goes too, as on the boards */
+@media (max-width: 640px) {
+	.data.with-acts :is(th, td):not(:first-child) { padding-left: 6px; }
+	.data.with-acts :is(th, td):not(:last-child) { padding-right: 6px; }
+	.data.with-acts td > .ind { white-space: normal; }
+	.data.with-acts td.acts > a.button { display: none; }
+}
+@media (max-width: 360px) {
+	.data.with-acts .player > :is(.flag, img.flag) { display: none; }
+}
+
+/* Rules: each section a title and a hairline (.sec), its rules hairline rows with the number in the accent's condensed
+   type. A rule's link sits at its end, shown on hover or focus (always on touch screens); the rule linked to gets the
+   accent's tint and stripe, a little wider than the row */
+.rules .sec-head > h2 .ic { width: 18px; height: 18px; margin-right: 8px; vertical-align: -2px; color: var(--icon); }
+.rule-list { margin: 0; padding: 0; list-style: none; }
+.rule-list > li { position: relative; isolation: isolate; display: grid; grid-template-columns: 32px minmax(0, 1fr) 24px; align-items: baseline; column-gap: 12px; padding: 12px 0; scroll-margin-top: 96px; color: var(--text); font-size: 16px; line-height: 24px; }
+.rule-no { color: var(--accent-text); font: 700 20px/24px var(--font-title); font-variant-numeric: tabular-nums; }
+.rule-text .ic { width: 18px; height: 18px; margin-right: 8px; vertical-align: -4px; color: var(--icon); }
+.rule-link { display: inline-flex; align-items: center; justify-content: center; align-self: start; width: 24px; height: 24px; border-radius: var(--r-row); color: var(--muted); opacity: 0; }
+.rule-link .ic { width: 16px; height: 16px; }
+.rule-list > li:hover .rule-link, .rule-link:focus-visible { opacity: 1; }
+.rule-link:hover { color: var(--accent-text); }
+.rule-list > li:target::after { content: ""; position: absolute; inset: 0 -12px; z-index: -1; border-radius: var(--r-row); background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: inset 3px 0 0 var(--accent); pointer-events: none; }
+@media (hover: none) {
+	.rule-link { opacity: 1; }
+}
+
+/* Staff: each role's members under its title (.sec), a roster rather than boxes: a 48px picture, the name, and where they
+   play now or when they were last seen. A member opens their profile, tinted under the mouse */
+.staff-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 256px), 1fr)); gap: var(--gap-row) var(--gap-section); margin: 0; padding: 0; list-style: none; }
+.staff-row { display: flex; align-items: center; gap: 12px; min-width: 0; margin: 0 -8px; padding: 8px; border-radius: var(--r-card); color: inherit; }
+a.staff-row[href]:is(:hover, :focus-visible) { background: var(--row); text-decoration: none; }
+a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-text); }
+.staff-row .avatar { flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
+.staff-row .avatar.letter { font-size: 18px; }
+.staff-who { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.staff-name, .staff-seen { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.staff-name { color: var(--title); font-size: 16px; font-weight: 600; line-height: 20px; }
+.staff-seen { color: var(--muted); font-size: 13px; font-weight: 500; line-height: 16px; }
+.staff-seen.ind { display: flex; gap: 6px; color: var(--soft); font-size: 13px; font-weight: 500; }
 /* == end dr-lists == */
 
 /* == dr-store == */

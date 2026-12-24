@@ -134,6 +134,14 @@ public sealed class PublicFeaturesTests : IDisposable
         Assert.Equal(2, rules[1].Number);
     }
 
+    // The Rules page never shows a rule's punishments, even ones staff mistyped; words after a bar stay
+    [Theory]
+    [InlineData("No cheats. | ban 1w, 30d, permanent", "No cheats.")]
+    [InlineData("No cheats. | ban 1x", "No cheats.")]
+    [InlineData("Be nice | to everyone", "Be nice | to everyone")]
+    [InlineData("No mic spam.", "No mic spam.")]
+    public void TheRulesPageLeavesThePunishmentsOut(string line, string shown) => Assert.Equal(shown, RulesModel.Shown(line));
+
     [Fact]
     public void LaterOffencesTakeTheNextStepAndTheLastRepeats()
     {
@@ -300,6 +308,21 @@ public sealed class PublicFeaturesTests : IDisposable
         Assert.Equal(new[] { "Bea", "Amy", "zed" }, picked.Select(m => m.Name));
         Assert.Equal(("Admin", "admin"), (picked[0].Role, picked[0].RoleClass));
         Assert.Equal("Moderator", picked[1].Role);
+    }
+
+    // Grouped by role as Discord's member list: admin roles first, a group's most immune member next (#owner over #admin)
+    [Fact]
+    public void TheStaffPageGroupsByRoleHighestFirst()
+    {
+        Access As(string group, int immunity, params string[] flags) => new(true, false, flags.ToHashSet(), new List<string> { group }, immunity);
+        var groups = StaffModel.Group(StaffModel.Pick(new[]
+        {
+            ("1", "zed", As("#moderator", 10, "@css/kick")), ("2", "Bea", As("#admin", 50, "@css/changemap")), ("3", "Cal", As("#owner", 99, "@css/changemap")),
+            ("4", "Amy", As("#moderator", 20, "@css/kick")), ("5", "Al", As("#admin", 50, "@css/changemap"))
+        }));
+        Assert.Equal(new[] { "Owner", "Admin", "Moderator" }, groups.Select(g => g.Role));
+        Assert.Equal(new[] { "Al", "Bea" }, groups[1].Members.Select(m => m.Name));
+        Assert.Equal(new[] { "Amy", "zed" }, groups[2].Members.Select(m => m.Name));
     }
 
     [Fact]

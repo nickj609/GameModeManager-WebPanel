@@ -102,20 +102,55 @@ public static class Format
 
     // When a ban or mute ends, from its Issued time and Length as the agent writes them ("2026-12-17 22:52", "1 day", "3 hours",
     // "30 min", "Permanent"): the date and how long is left while it's on, "Never" for a permanent one, "Ended" once it's over.
-    // Nothing when it was lifted early (its status says so) or the values can't be read
-    public static string Ends(string? created, string? length, string? status)
+    // Brief, for a list's column: "in 3 hours", "Ended Dec 24" (the pop-up and the cell's tooltip have the time too). Nothing
+    // when it was lifted early (its status says so) or the values can't be read
+    public static string Ends(string? created, string? length, string? status, bool brief = false)
     {
         string state = (status ?? "").ToUpperInvariant();
         if (state is "UNBANNED" or "UNMUTED" or "REMOVED") return "";
         if (string.Equals(length, "Permanent", StringComparison.OrdinalIgnoreCase)) return state is "" or "ACTIVE" ? T("Never") : "";
-        var match = System.Text.RegularExpressions.Regex.Match(length ?? "", @"^(\d+) (day|days|hour|hours|min)$");
-        if (!match.Success || !DateTime.TryParseExact(created, new[] { "yyyy-MM-dd HH:mm", "yyyy-MM-dd HH:mm:ss" }, System.Globalization.CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out DateTime from)) return "";
-        long minutes = long.Parse(match.Groups[1].Value) * (match.Groups[2].Value.StartsWith("day") ? 1440 : match.Groups[2].Value.StartsWith("hour") ? 60 : 1);
-        DateTime end = from.AddMinutes(minutes);
+        if (EndOf(created, length) is not { } end) return "";
         string when = Short(end.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture));
         TimeSpan left = end - DateTime.UtcNow;
-        return state is "" or "ACTIVE" && left > TimeSpan.Zero ? $"{when} ({F("in {0}", Span(left))})" : F("Ended {0}", when);
+        if (state is "" or "ACTIVE" && left > TimeSpan.Zero)
+            return brief ? In(new DateTimeOffset(end, TimeSpan.Zero)) : $"{when} ({F("in {0}", Span(left))})";
+        return F("Ended {0}", brief ? Day(DateOnly.FromDateTime(end)) : when);
+    }
+
+    // A ban's, mute's or warning's status as it is now. SimpleAdmin keeps one ACTIVE until it next cleans up, so one whose end
+    // has passed reads EXPIRED, as SimpleAdmin will mark it. A list's status, its Appeal button and any count of what's in
+    // force read the status through this, so they agree with Ends
+    public static string? StatusNow(string? status, string? created, string? length) =>
+        string.Equals(status, "ACTIVE", StringComparison.OrdinalIgnoreCase) && EndOf(created, length) is { } end && end <= DateTime.UtcNow ? "EXPIRED" : status;
+
+    public static string? StatusNow(IReadOnlyDictionary<string, string?> row) =>
+        StatusNow(row.GetValueOrDefault("status"), row.GetValueOrDefault("created"), row.GetValueOrDefault("length"));
+
+    // Still in force: ACTIVE, and its end not passed
+    public static bool InForce(IReadOnlyDictionary<string, string?> row) => string.Equals(StatusNow(row), "ACTIVE", StringComparison.OrdinalIgnoreCase);
+
+    // Its Length in the page's language: "Permanent", "1 day", "3 hours", "30 minutes" (Polish "3 godziny")
+    public static string Length(string? length)
+    {
+        if (string.Equals(length, "Permanent", StringComparison.OrdinalIgnoreCase)) return T("Permanent");
+        var match = LengthWords.Match(length ?? "");
+        if (!match.Success || !long.TryParse(match.Groups[1].Value, out long count)) return length ?? "";
+        return match.Groups[2].Value.StartsWith("day") ? DaysOf(count) : match.Groups[2].Value.StartsWith("hour") ? HoursOf(count) : Minutes(count);
+    }
+
+    // As the agent writes a length (GameModeManager's PluginDatabase.Minutes): "1 day", "2 days", "3 hours", "30 min"
+    private static readonly System.Text.RegularExpressions.Regex LengthWords = new(@"^(\d+) (day|days|hour|hours|min)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    // When it ends, in UTC as SimpleAdmin writes its times (its Timezone setting, UTC unless changed); null for a permanent
+    // one or values that can't be read
+    private static DateTime? EndOf(string? created, string? length)
+    {
+        var match = LengthWords.Match(length ?? "");
+        if (!match.Success || !long.TryParse(match.Groups[1].Value, out long count) || !DateTime.TryParseExact(created, new[] { "yyyy-MM-dd HH:mm", "yyyy-MM-dd HH:mm:ss" },
+                System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out DateTime from))
+            return null;
+        long minutes = count * (match.Groups[2].Value.StartsWith("day") ? 1440 : match.Groups[2].Value.StartsWith("hour") ? 60 : 1);
+        return minutes > 5_256_000 ? null : from.AddMinutes(minutes);   // Ten years at most: past that it's as good as permanent
     }
 
     // A file's size: "340 KB", "12.5 MB" (Retention, Status), with the language's decimal mark and units (French Ko, Mo)

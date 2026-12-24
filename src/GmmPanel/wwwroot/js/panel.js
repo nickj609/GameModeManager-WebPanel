@@ -2261,6 +2261,30 @@
 // == end dr-fame ==
 
 // == dr-lists ==
+// Bans and mutes: the whole row opens its Details pop-up, as its chevron does (the button the keyboard reaches); a link,
+// button or field inside it keeps its own job, as on the appeal and report rows
+(function () {
+    "use strict";
+    document.addEventListener("click", function (event) {
+        var row = event.target.closest && event.target.closest(".data tbody tr");
+        var go = row && row.querySelector("td.acts > .row-go[data-details]");
+        if (!go || event.target.closest("a, button, summary, input, select, label")) return;
+        if (window.getSelection && String(window.getSelection()).length > 0) return;   // Selecting text to copy it
+        go.click();
+    });
+    // A ban's Appeal button is in its Details pop-up too, after what section 2e put there (a phone hides it in the row)
+    document.addEventListener("click", function (event) {
+        var go = event.target.closest && event.target.closest("td.acts > .row-go[data-details]");
+        var appeal = go && go.parentNode.querySelector("a.button");
+        var acts = document.getElementById("details-acts");
+        if (!appeal || !acts) return;
+        var copy = appeal.cloneNode(true);
+        copy.classList.remove("small");
+        copy.classList.add("primary");
+        acts.appendChild(copy);
+        acts.hidden = false;
+    });
+})();
 // == end dr-lists ==
 
 // == dr-store ==

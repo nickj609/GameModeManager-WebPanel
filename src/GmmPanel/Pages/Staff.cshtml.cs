@@ -29,9 +29,12 @@ public class StaffModel : PanelPage
         _history = history;
     }
 
-    public sealed record Member(string SteamId, string Name, string Role, string RoleClass, int Rank);
+    public sealed record Member(string SteamId, string Name, string Role, string RoleClass, int Rank, int Immunity = 0);
 
     public List<Member> Members { get; private set; } = new();
+
+    // As Discord's member list: one group per role under its name, the highest first
+    public List<(string Role, List<Member> Members)> Groups => Group(Members);
 
     public async Task<IActionResult> OnGetAsync()
     {
@@ -62,8 +65,21 @@ public class StaffModel : PanelPage
     // Who's listed: only staff (panel admins, and admins and moderators by their flags), highest role first, then by name
     public static List<Member> Pick(IEnumerable<(string SteamId, string Name, Access Best)> people) => people
         .Where(p => p.Best.IsStaff)
-        .Select(p => new Member(p.SteamId, p.Name, p.Best.RoleName, p.Best.RoleClass, p.Best.Rank))
+        .Select(p => new Member(p.SteamId, p.Name, p.Best.RoleName, p.Best.RoleClass, p.Best.Rank, p.Best.Immunity))
         .OrderByDescending(m => m.Rank).ThenBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList();
 
+    // Each role's members (in name order, as Pick leaves them); roles by rank (admin, then moderator), then by their most
+    // immune member (a server group such as #owner over #admin), then by name
+    public static List<(string Role, List<Member> Members)> Group(IEnumerable<Member> members) => members
+        .GroupBy(m => m.Role, StringComparer.OrdinalIgnoreCase)
+        .OrderByDescending(g => g.Max(m => m.Rank)).ThenByDescending(g => g.Max(m => m.Immunity)).ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+        .Select(g => (g.First().Role, g.ToList())).ToList();
+
     public string? Avatar(string steamId) => _steam.KnownAvatar(steamId);
+
+    // The server they're on now, else when our servers last saw them, as their public profile shows it: only while public
+    // profiles are on and theirs shows "Servers and last seen"
+    public string? Playing(string steamId) => Seen(steamId) && _history.OnlineNow(steamId) is { } now ? ServerNames.Label(now.Server) : null;
+    public DateTimeOffset? LastSeen(string steamId) => Seen(steamId) ? _history.Player(steamId)?.LastSeen : null;
+    private bool Seen(string steamId) => FeatureOn("profiles") && _prefs.Shows(steamId, "servers");
 }

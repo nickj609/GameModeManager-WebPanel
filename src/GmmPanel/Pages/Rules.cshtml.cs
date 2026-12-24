@@ -50,4 +50,13 @@ public class RulesModel : PanelPage
         }
         return sections.Where(s => s.Rules.Count > 0 || s.Title != null).ToList();
     }
+
+    // A rule as players read it: without its punishments after the last "|" (RuleBook), which are for staff, even when they
+    // were mistyped and staff can't use them yet ("| ban 1x")
+    public static string Shown(string rule) => RuleBook.Split(rule) switch
+    {
+        { Steps: not null } read => read.Text,
+        { Problem: not null } => rule[..rule.LastIndexOf('|')].TrimEnd(),
+        var words => words.Text
+    };
 }
