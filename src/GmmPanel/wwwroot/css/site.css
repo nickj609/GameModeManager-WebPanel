@@ -2030,13 +2030,6 @@ img.face { border-radius: 50%; }
 /* On a phone the board shows the emblem alone, so the points fit; the name is still read out */
 @media (max-width: 640px) {
 	table.board .rank img + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-	table.data.board:has(th.col-key-rank) { min-width: 440px; }
-	table.data.board:has(th.col-key-completed) { min-width: 0; }
-	/* Missions: few columns, so they all fit */
-	.data.board th.col-key-completed.col-number { width: 100px; }
-	.data.board th.col-key-streak.col-number { width: 72px; }
-	.data.board th.col-key-rank { width: 84px; }
-	.data.board th.col-key-rank ~ th.col-number { width: 84px; }
 }
 /* The rank across a profile, above its number tiles */
 .rank-bar { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px 48px; margin: 20px 0 10px; padding: 16px; }
@@ -2970,9 +2963,13 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
    minimum width (the rank is its emblem already, above) */
 @media (max-width: 640px) {
 	.data.ph-2 tr > :nth-child(2), .data.ph-3 tr > :nth-child(3), .data.ph-4 tr > :nth-child(4), .data.ph-5 tr > :nth-child(5), .data.ph-6 tr > :nth-child(6), .data.ph-7 tr > :nth-child(7), .data.ph-8 tr > :nth-child(8), .data.ph-9 tr > :nth-child(9) { display: none; }
-	.table-wrap > table.data.board, .table-wrap > table.data.board:has(th.col-key-rank) { min-width: 0; }
-	.data.board th.col-number:not(.place-col) { width: clamp(52px, 18vw, 72px); }
-	/* Room for "4 d 22 h"; the name takes what's left, not the numbers' share */
+	.table-wrap > table.data.board { min-width: 0; }
+	/* A board's numbers as wide as they are (a heading never breaks, "Play / er" was), the player or map takes the rest, its
+	   name shortened ("…"); 6px each side, so a place, a name and three numbers fit in 390px */
+	.data.board { table-layout: auto; }
+	.data.board :is(th, td) { padding-left: 6px; padding-right: 6px; }
+	.data.board :is(th.col-number, td.number):not(.place-col), .data.board th.col-key-rank { width: 1%; white-space: nowrap; }
+	.data.board tr > :nth-child(2) { width: 100%; max-width: 0; }
 	.data.board td { overflow: hidden; }
 }
 
