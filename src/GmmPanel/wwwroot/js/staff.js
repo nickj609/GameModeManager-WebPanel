@@ -450,6 +450,8 @@
         close();
     });
     window.addEventListener("hashchange", close);
+    // Narrower than the panel and the list side by side: it would cover the list, so it shuts (rows open the page then)
+    if (wide.addEventListener) wide.addEventListener("change", function (event) { if (!event.matches) close(); });
     // An answer, comment or claim sent from the panel: it shows the ticket as it is now (the list reloads through refreshList)
     document.body.addEventListener("ticketChanged", function (event) {
         var id = event.detail && event.detail.value;

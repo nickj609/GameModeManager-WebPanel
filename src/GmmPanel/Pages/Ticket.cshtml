@@ -179,7 +179,7 @@
     @if (Model.Open)
     {
         @* The answer: what to do (a report: kick, CS2-SimpleAdmin's actions the viewer's flags allow, or close; an appeal: accept or
-           reject), each field with its label. The yes names what was picked and is red only when it takes someone away (panel.js) *@
+           reject), each field with its label. The yes names what was picked: red for a punishment, as Act on a player's page, else orange (panel.js) *@
         <dialog class="dlg details-dlg ticket-dlg act-dlg" id="answer-dlg" aria-labelledby="answer-dlg-title">
             <div class="dlg-head details-head"><span id="answer-dlg-title">@T("Answer")</span><small>@target</small></div>
             <div class="ticket-section">
@@ -191,7 +191,7 @@
                                 @if (Model.Report)
                                 {
                                     @if (Model.KickOn != null) { <option value="kick" data-fields="comment" data-yes="@T("Kick")">@F("Kick from {0}", Label(Model.KickOn))</option> }
-                                    @foreach (var a in Model.Acts) { <option value="@a.List:@a.Id" data-fields="@(a.Minutes ? "minutes reason comment" : "reason comment")" data-calm="@(a.Id == "ban" ? null : "true")">@T(a.Label)</option> }
+                                    @foreach (var a in Model.Acts) { <option value="@a.List:@a.Id" data-fields="@(a.Minutes ? "minutes reason comment" : "reason comment")">@T(a.Label)</option> }
                                     <option value="close" data-fields="comment" data-calm="true" selected="@(Model.Acts.Count > 0 ? null : "selected")">@T("Close")</option>
                                 }
                                 else
