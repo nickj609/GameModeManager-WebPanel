@@ -1861,5 +1861,12 @@
   "Up to {0} steps.": "Maksymalnie {0} kroków.",
   "Up to {0} steps.|few": "Maksymalnie {0} kroki.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Członkowie ekipy, którzy to wybiorą, są widoczni dla wszystkich z nazwą Steam, zdjęciem i rolą. Mogą z niej zrezygnować na swoim profilu.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Kara nadana przez ekipę w panelu za zasadę jest zapisywana z tą zasadą, by kolejne wykroczenie dostało następny krok."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Kara nadana przez ekipę w panelu za zasadę jest zapisywana z tą zasadą, by kolejne wykroczenie dostało następny krok.",
+  "Live": "Na żywo",
+  "The top 3 if it ended now.": "Najlepsza trójka, gdyby skończył się teraz.",
+  "Nobody has a rank yet.": "Nikt nie ma jeszcze rangi.",
+  "Nobody has played this month yet.": "W tym miesiącu nikt jeszcze nie grał.",
+  "Past seasons": "Poprzednie sezony",
+  "Nobody was ranked.": "Nikt nie miał rangi.",
+  "Nobody played that month.": "W tamtym miesiącu nikt nie grał."
 }

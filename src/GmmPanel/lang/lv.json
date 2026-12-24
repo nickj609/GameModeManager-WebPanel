@@ -1861,5 +1861,12 @@
   "Up to {0} steps.": "Ne vairāk kā {0} soļi.",
   "Up to {0} steps.|zero": "Ne vairāk kā {0} soļu.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Komandas biedri, kas to izvēlas, ir redzami visiem ar savu Steam vārdu, attēlu un lomu. Savā profilā viņi var to pamest.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Sods, ko komanda panelī piešķir par noteikumu, tiek glabāts kopā ar noteikumu, lai atkārtots pārkāpums saņemtu nākamo soli."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Sods, ko komanda panelī piešķir par noteikumu, tiek glabāts kopā ar noteikumu, lai atkārtots pārkāpums saņemtu nākamo soli.",
+  "Live": "Notiek",
+  "The top 3 if it ended now.": "Labākie 3, ja tas beigtos tagad.",
+  "Nobody has a rank yet.": "Vēl nevienam nav ranga.",
+  "Nobody has played this month yet.": "Šomēnes vēl neviens nav spēlējis.",
+  "Past seasons": "Iepriekšējās sezonas",
+  "Nobody was ranked.": "Nevienam nebija ranga.",
+  "Nobody played that month.": "Tajā mēnesī neviens nespēlēja."
 }

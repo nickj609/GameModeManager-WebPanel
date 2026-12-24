@@ -81,20 +81,27 @@ public class StatsModel : PublicListModel
     private static string Names(List<string> servers) =>
         string.Join(", ", servers.Take(2).Select(ServerNames.Label)) + (servers.Count > 2 ? " " + Lang.F("+{0} more", servers.Count - 2) : "");
 
-    // The hall of fame: its own view, a page of past seasons
+    // The hall of fame: its own view, a page of past seasons, the month being counted above the first (Live). MyRank: the
+    // viewer's own place on its Rank board when they're not in its top 3 (their play-time place comes with Live)
     public override string? OwnView => Current.Id == "fame" ? "_HallOfFame" : null;
     public List<Seasons.Season> Seasons { get; private set; } = new();
     public int SeasonCount { get; private set; }
     public DateTimeOffset? SeasonEnds { get; private set; }
+    public string? RanksDue { get; private set; }
+    public Seasons.Live? Live { get; private set; }
+    public Ranks.Standing? MyRank { get; private set; }
 
-    protected override Task LoadPageAsync()
+    protected override async Task LoadPageAsync()
     {
-        if (Current.Id == "fame")
-        {
-            (Seasons, SeasonCount) = _seasons.Past(Math.Clamp(PageNumber, 1, 1000), SeasonsPerPage);
-            SeasonEnds = _seasons.Ends;
-        }
-        return Task.CompletedTask;
+        if (Current.Id != "fame")
+            return;
+        (Seasons, SeasonCount) = _seasons.Past(Math.Clamp(PageNumber, 1, 1000), SeasonsPerPage);
+        SeasonEnds = _seasons.Ends;
+        RanksDue = _seasons.RanksDue;
+        string? me = Viewer != null && !_prefs.IsHidden(Viewer.SteamId) ? Viewer.SteamId : null;
+        if (PageNumber <= 1 && (Live = await _seasons.LiveAsync(DateTimeOffset.UtcNow, me)) != null && me != null && FeatureOn("ranks") && _ranks.Ready
+            && !Live.Ranks.Any(w => w.SteamId == me))
+            MyRank = await _ranks.OfAsync(me);
     }
 
     // Old links: the bans boards moved to their own page. Nothing to show (no ranks, play time off): no page

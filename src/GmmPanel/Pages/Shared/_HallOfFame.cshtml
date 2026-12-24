@@ -1,6 +1,9 @@
 @model PublicListModel
-@* Stats' Hall of fame (Seasons): each past month, newest first, with its top players on the Rank board (K4-System, while
-   Ranks & missions is on) and in play time that month (while the play-time boards are on), as the boards show them *@
+@inject GmmPanel.Auth.SteamProfile Steam
+@* Stats' Hall of fame (Seasons). First the month being counted, as it would be kept if it ended now (page 1): its top 3 on
+   each board, and the viewer under them when they're further down. Then each past month, newest first, with its top players
+   on the Rank board (K4-System, while Ranks & missions is on) and in play time that month (while the play-time boards are
+   on), as the boards show them. The top 3 are in their medal's colour, as on the boards and profiles *@
 @{
     var stats = (StatsModel)Model;
     bool ranks = Model.FeatureOn("ranks"), played = Model.FeatureOn("playtime");
@@ -8,6 +11,7 @@
     int page = Math.Clamp(Model.PageNumber, 1, pages);
     ViewData["Board"] = true;   // _Rows: even columns
     ViewData.Remove("Mine");
+    ViewData["PublicLink"] = true;   // _Player (the live rows): their public profile
 
     static DataColumn Col(string key, string label, string kind = "text") => new() { Key = key, Label = label, Kind = kind };
     static DataPage Board(List<Seasons.Winner> winners, bool rank) => new()
@@ -17,36 +21,103 @@
             : new() { Col("place", "#", "number"), Col("name", "Player"), Col("steamid", "SteamID", "steamid"), Col("hours", "Played", "number") },
         Rows = winners.Select(w => new Dictionary<string, string?>
         {
-            ["place"] = Num(w.Place), ["name"] = w.Name, ["steamid"] = w.SteamId,
+            ["place"] = Num(w.Place), ["place.tone"] = Format.Medal(w.Place), ["name"] = w.Name, ["steamid"] = w.SteamId,
             ["rank"] = w.Rank, ["rank.no"] = w.RankNo.Length > 0 ? w.RankNo : null, ["points"] = Num(w.Value), ["hours"] = Format.Hours(w.Value)
         }).ToList(),
         Page = 1, PageSize = winners.Count, Total = winners.Count
     };
+
+    // The month being counted: each board's top 3, and the viewer's own row when they're further down (their place on the
+    // Rank board is K4's, as the boards show it)
+    var live = stats.Live;
+    string? me = Model.Viewer?.SteamId;
+    static long Number(string? text) => long.TryParse(text, System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture, out long n) ? n : 0;
+    var boards = new List<(string Title, List<Seasons.Winner> Top, Seasons.Winner? Mine, bool Points, string Empty)>();
+    if (live != null && ranks)
+    {
+        Seasons.Winner? mine = null;
+        if (stats.MyRank is { } standing && me != null && int.TryParse(standing.Place, out int at) && at > Seasons.LiveTop)
+            mine = new(live.Month, Seasons.RankBoard, at, me, "", Number(standing.Points), standing.Rank, standing.Number ?? "");
+        boards.Add(("Rank", live.Ranks, mine, true, live.RanksWait ? T("No connected server can show this right now.") : T("Nobody has a rank yet.")));
+    }
+    if (live != null && played)
+        boards.Add(("Play time", live.Played, live.Mine is { Place: > Seasons.LiveTop } own ? own : null, false, T("Nobody has played this month yet.")));
+    string Value(bool points, long value) => points ? N(value, "{0} point", "{0} points") : Format.Hours(value);
+
+    // Their Steam pictures, waited on for up to 1.5 s as on the boards (_Rows); the slow ones show on the next load
+    var missing = boards.SelectMany(b => b.Top.Append(b.Mine)).OfType<Seasons.Winner>().Select(w => w.SteamId).Distinct()
+        .Where(id => CommandCatalog.IsSteamId(id) && Steam.KnownAvatar(id) == null).Select(id => Steam.AvatarAsync(id)).ToList();
+    if (missing.Count > 0)
+        await Task.WhenAny(Task.WhenAll(missing), Task.Delay(1500));
+}
+@if (live != null)
+{
+    @* The page's one highlight, as the Missions page's banner: the month, when it ends, and who'd be kept *@
+    <section class="mission-hero fame-live" id="season-@live.Month" aria-labelledby="season-live-title">
+        <div class="hero-copy">
+            <span class="ind ok live-tag">@T("Live")</span>
+            <h2 id="season-live-title">@Seasons.Title(live.Month)</h2>
+            <p class="hero-more">@F("Ends {0}", Format.Day(PanelTime.Day(live.Ends.AddSeconds(-1))))<span class="dot-sep">·</span><span class="live-left">@Format.In(live.Ends)</span></p>
+            @* How much of the month has gone: the line above says it in words *@
+            <progress class="live-bar" value="@((int)(DateTimeOffset.UtcNow - live.Starts).TotalMinutes)" max="@((int)(live.Ends - live.Starts).TotalMinutes)" aria-hidden="true"></progress>
+            <p>@T("The top 3 if it ended now.")</p>
+        </div>
+        @if (boards.Count > 0)
+        {
+            <div class="fame-live-boards">
+                @foreach (var board in boards)
+                {
+                    <div class="live-board">
+                        <h3>@T(board.Title)</h3>
+                        @if (board.Top.Count > 0)
+                        {
+                            <ol class="live-rows">
+                                @foreach (var w in board.Top) { <partial name="_FameRow" model="@((w, Value(board.Points, w.Value), w.SteamId == me))" /> }
+                            </ol>
+                        }
+                        else
+                        {
+                            <p class="empty">@board.Empty</p>
+                        }
+                        @if (board.Mine is { } mine)
+                        {
+                            <ol class="live-rows live-mine" start="@mine.Place"><partial name="_FameRow" model="@((mine, Value(board.Points, mine.Value), true))" /></ol>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </section>
 }
 @if (stats.Seasons.Count == 0)
 {
     @* Its place kept: when the first one ends *@
-    <div class="empty">@(stats.SeasonEnds is { } ends ? F("The first season ends {0}.", Format.Day(GmmPanel.Data.PanelTime.Day(ends.AddSeconds(-1)))) : T("No seasons yet."))</div>
+    <section class="sec fame-past" aria-labelledby="fame-past-title">
+        <div class="sec-head"><h2 id="fame-past-title">@T("Past seasons")</h2></div>
+        <p class="empty">@(stats.SeasonEnds is { } ends ? F("The first season ends {0}.", Format.Day(PanelTime.Day(ends.AddSeconds(-1)))) : T("No seasons yet."))</p>
+    </section>
 }
 else
 {
     @foreach (var season in stats.Seasons)
     {
-        <section class="fame-season" id="season-@season.Month" aria-labelledby="season-@season.Month-title">
-            <h2 id="season-@season.Month-title">@GmmPanel.Data.Seasons.Title(season.Month)</h2>
+        <section class="sec fame-season" id="season-@season.Month" aria-labelledby="season-@season.Month-title">
+            <div class="sec-head"><h2 id="season-@season.Month-title">@Seasons.Title(season.Month)</h2></div>
             <div class="fame-boards">
                 @if (ranks)
                 {
                     <div class="fame-board">
                         <h3>@T("Rank")</h3>
-                        @if (season.Ranks.Count > 0) { <partial name="_Rows" model="@Board(season.Ranks, true)" /> } else { <p class="empty">@T("Nothing here.")</p> }
+                        @* Empty: nobody had a rank, or no server could read the ranks yet (they're read again) *@
+                        @if (season.Ranks.Count > 0) { <partial name="_Rows" model="@Board(season.Ranks, true)" /> }
+                        else { <p class="empty">@(season.Month == stats.RanksDue ? T("No connected server can show this right now.") : T("Nobody was ranked."))</p> }
                     </div>
                 }
                 @if (played)
                 {
                     <div class="fame-board">
                         <h3>@T("Play time")</h3>
-                        @if (season.Played.Count > 0) { <partial name="_Rows" model="@Board(season.Played, false)" /> } else { <p class="empty">@T("Nothing here.")</p> }
+                        @if (season.Played.Count > 0) { <partial name="_Rows" model="@Board(season.Played, false)" /> } else { <p class="empty">@T("Nobody played that month.")</p> }
                     </div>
                 }
             </div>
