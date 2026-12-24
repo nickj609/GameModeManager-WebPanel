@@ -271,6 +271,7 @@ public partial class SiteModel
         if (data.Servers.RemoveAll(s => s.Name.Equals(server, StringComparison.OrdinalIgnoreCase)) == 0)
             return Done("That server isn't on the list.", failed: true);
         _store.Save(data);
+        _registry.Forget(server!);   // Now if its link is down; else once it closes, as its token no longer works
         _audit.Write(Admin.Audit, $"remove server {server}", server, true, "");
         return Done($"{server} is removed. Its token no longer works.");
     }
