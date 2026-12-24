@@ -2,7 +2,6 @@
 @model StaffModel
 @{
     ViewData["Title"] = SitePages.Title("staff", T("Staff"));
-    ViewData["Scenery"] = "pick";   // Framed, with the same background as Rules
     bool profiles = Model.FeatureOn("profiles");
 }
 @* Who runs the servers: the staff who chose to be listed (My profile), highest role first. Unlisted by search engines *@
