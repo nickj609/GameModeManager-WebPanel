@@ -718,7 +718,7 @@ else
 @* Restore: a labelled picker like the other uploads, the button beside it at the same height *@
 <form method="post" asp-page-handler="Restore" enctype="multipart/form-data" class="site-form restore-form" data-no-guard>
     <div class="site-grid">
-    <label>@T("Restore a backup") <small>@T("A zip from \"Download a backup\"")</small><input type="file" name="file" accept=".zip,application/zip" required></label>
+    <label>@T("Restore a backup") <small>@T("Only backups from your own panel")</small><input type="file" name="file" accept=".zip,application/zip" required></label>
     <button type="submit" class="danger" data-confirm="@T("The backup's files replace the ones here. What's here now is kept as data\before-restore-<time>.zip first.")" data-confirm-title="@T("Restore this backup?")" data-confirm-yes="@T("Restore")" data-confirm-danger="true">@T("Restore")</button>
     </div>
 </form>
