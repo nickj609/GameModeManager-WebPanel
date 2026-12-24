@@ -73,12 +73,49 @@ public sealed class Vips
             .Select(g => (g.OrderBy(f => f.Vip.Ends).First().Vip, g.Select(f => f.Server).ToList())).ToList();
     }
 
+    // How many have each group now (any case), for the VIP page's "Most picked": every row of VIPCore's list, read through one
+    // server (VIPCore shares them between servers with the same ServerId), kept ten minutes. Only the counts leave here. Null:
+    // it can't say (VIP off, no server with VIPCore, a refusal, or more than 8 pages)
+    public async Task<Dictionary<string, int>?> CountsAsync()
+    {
+        if (!On)
+            return null;
+        if (_cache.TryGetValue(CountsKey, out Dictionary<string, int>? kept))
+            return kept;
+        AgentConnection? connection = _registry.All()
+            .Where(v => v.Online && v.Status?.Data?.Any(d => d.Id == Source && d.Available && d.Lists.Any(l => l.Id == ListId)) == true)
+            .OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase).Select(v => v.Connection).FirstOrDefault(c => c != null);
+        Dictionary<string, int>? counts = connection == null ? null : await CountAsync(connection);
+        _cache.Set(CountsKey, counts, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(counts == null ? 1 : 10) });
+        return counts;
+    }
+
+    private static async Task<Dictionary<string, int>?> CountAsync(AgentConnection connection)
+    {
+        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (int page = 1; page <= 8; page++)
+        {
+            CommandResult result = await connection.RunAsync("query", new() { ["source"] = Source, ["list"] = ListId, ["page"] = page.ToString(CultureInfo.InvariantCulture) }, "", "VIP status");
+            if (!result.Ok || result.Data is not { } data)
+                return null;
+            foreach (var row in data.Rows)
+                if (row.GetValueOrDefault("group") is { Length: > 0 } group)
+                    counts[group] = counts.GetValueOrDefault(group) + 1;
+            if (data.Rows.Count == 0 || page * Math.Max(1, data.PageSize) >= data.Total)
+                return counts;
+        }
+        return null;
+    }
+
     // After staff changed it
     public void Forget(string steamId)
     {
         foreach (ServerView view in _registry.All())
             _cache.Remove(Key(view.Name, steamId));
+        _cache.Remove(CountsKey);
     }
+
+    private const string CountsKey = "counts";
 
     private static string Key(string server, string steamId) => $"{server.ToLowerInvariant()}:{steamId}";
 }

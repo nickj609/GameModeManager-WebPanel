@@ -30,7 +30,7 @@ public partial class StoreModel : PanelPage
     public string? Category { get; private set; }     // null: everything
     public long Credits { get; private set; }
     public bool Here { get; private set; }
-    public string? Address { get; private set; }      // The store's server, for the Join button when they aren't on it
+    public string? Address { get; private set; }      // The store's server, for the Connect button when they aren't on it
     public bool? Vip { get; private set; }            // null: the server can't tell while they're away
     public bool Staff { get; private set; }           // On that server. They rank above VIP: nothing there offers it to them
     public bool Loaded { get; private set; }

@@ -23,13 +23,13 @@
 @if (picked == null && SitePages.About("skins", T("Pick the weapon skins, knives and gloves you have on our servers.")) is { Length: > 0 } about) { <p class="page-about">@about</p> }
 @if (Model.Sent != null) { ViewData["Toast"] = Model.Sent; ViewData["ToastStay"] = Model.SentPartly; }
 @if (Model.Problem != null) { <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T(Model.Problem)</span></div> }
-@* Picks reach the game when they join, so joining is the thing to do: the Store's banner, with the way in (on the server
+@* Picks reach the game when they connect, so connecting is the thing to do: the Store's banner, with the way in (on the server
    they're on, GameModeManager has WeaponPaints read them again at once, so then nothing needs saying) *@
 @if (Model.Offered && History.OnlineNow(Model.Admin.SteamId) == null)
 {
     <div class="banner join-banner"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>
-        <span>@T(Model.OneServer ? "Your picks load when you join the server." : "Your picks load when you join a server.")</span>
-        @if (Model.Address != null) { <a class="button small primary" href="steam://connect/@Model.Address" title="@F("Opens CS2 and joins {0}", Model.Address)">@T("Join")</a> }
+        <span>@T(Model.OneServer ? "Your picks load when you connect to the server." : "Your picks load when you connect to a server.")</span>
+        @if (Model.Address != null) { <a class="button small primary" href="steam://connect/@Model.Address" title="@F("Opens CS2 and joins {0}", Model.Address)">@T("Connect")</a> }
         else { <a class="button small primary" href="/">@T("Servers")</a> }
     </div>
 }

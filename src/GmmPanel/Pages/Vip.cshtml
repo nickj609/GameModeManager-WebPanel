@@ -5,7 +5,7 @@
     ViewData["Index"] = true;   // Listed by search engines when the owner lets them in (SearchEngines)
     bool buys = Model.Tiers.Any(t => t.Link != null);
 
-    // A tier's icon: the owner's, else a chevron more for each tier, like a rank (the 4th and up have four)
+    // A tier's icon, a plain glyph: the owner's, else a chevron more for each tier, like a rank (the 4th and up have four)
     void TierIcon(VipModel.Tier? tier)
     {
         int rank = tier == null ? 1 : Math.Min(Model.Tiers.IndexOf(tier) + 1, 4);
@@ -44,16 +44,18 @@
         @if (soon && tier?.Link != null) { <a class="button small primary" href="@tier.Link" target="_blank" rel="noopener noreferrer">@T("Renew")</a> }
     </div>
 }
-@* A card per tier, a shade lighter than the page, with the site's pattern (theme.css) *@
+@* A card per tier, a shade lighter than the page, with the site's pattern (theme.css). The one most VIPs have stands out as
+   the page's highlight, with the Missions banner's glow; the one they came back for after signing in is outlined *@
 <div class="tiers">
     @foreach (var tier in Model.Tiers)
     {
         bool mine = Model.Mine.Any(m => m.Vip.Group.Equals(tier.Name, StringComparison.OrdinalIgnoreCase));
-        <section class="tier@(mine ? " mine" : "")" aria-label="@tier.Name">
+        <section class="tier@(mine ? " mine" : "")@(tier == Model.Featured ? " popular" : "")@(tier == Model.Picked ? " picked" : "")" aria-label="@tier.Name">
             <header>
                 @{ TierIcon(tier); }
                 <div><h2>@tier.Name</h2>@if (tier.Price.Length > 0) { <b>@tier.Price</b> }</div>
                 @if (mine) { <span class="ind ok">@T("Your tier")</span> }
+                else if (tier == Model.Featured) { <span class="tier-tag">@T("Most picked")</span> }
             </header>
             @if (tier.About.Length > 0) { <p>@Markdown.Inline(tier.About)</p> }
             <ul>
@@ -62,14 +64,17 @@
                     <li><svg class="ic" aria-hidden="true"><use href="#i-@perk.Icon"/></svg><div>@Markdown.Inline(perk.Name)@if (perk.About.Length > 0) { <small>@Markdown.Inline(perk.About)</small> }</div></li>
                 }
             </ul>
+            @* Grey buttons that name their tier; the page's one orange is the tier they came back for, else the most picked. Signed
+               out, Get Gold signs them in and brings them back to Gold *@
             @if (tier.Link != null)
             {
+                string kind = tier == Model.Primary ? "button primary" : "button";
                 @if (Model.Viewer != null)
                 {
-                    if (Model.ActFor(tier) is { } act) { <a class="button @(act is "Renew" or "Downgrade" ? null : "primary")" href="@tier.Link" target="_blank" rel="noopener noreferrer" aria-label="@T(act): @tier.Name">@T(act)</a> }
+                    if (Model.ActFor(tier) is { } act) { <a class="@kind" href="@tier.Link" target="_blank" rel="noopener noreferrer">@Model.LabelFor(tier, act)</a> }
                     else { <button type="button" disabled title="@(Model.IsMine(tier) ? null : T("Your role ranks above VIP."))">@(Model.IsMine(tier) ? T("Your tier") : T("Not available"))</button> }
                 }
-                else { <a class="button primary" href="/signin?returnUrl=%2Fvip">@T("Sign in")</a> }
+                else { <a class="@kind" href="@VipModel.SignInFor(tier)">@F("Get {0}", tier.Name)</a> }
             }
         </section>
     }

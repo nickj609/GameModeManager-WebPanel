@@ -1903,16 +1903,16 @@ a.live-name:hover { color: var(--title); text-decoration: underline; }
 /* VIP perks: a card per tier, a shade lighter than the page, with the site's pattern (SiteTheme.cs) */
 .tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; margin: 16px 0 24px; }
 .tier { display: flex; flex-direction: column; gap: 16px; padding: 24px; border: 1px solid var(--card-line); border-radius: var(--radius); background: var(--tier-card); }
-.tier.mine { border-color: var(--accent); }
+.tier:is(.mine, .picked) { border-color: var(--accent); }
 .tier { transition: border-color 0.15s; }
-.tier:not(.mine):hover { border-color: rgb(var(--ink) / 0.35); }
+.tier:not(.mine, .picked):hover { border-color: rgb(var(--ink) / 0.35); }
 /* The one being looked at; yours keeps the accent */
 .tier header { display: flex; align-items: center; gap: 12px; }
 .tier header > div { flex: 1; min-width: 0; }
 .tier h2 { margin: 0; color: var(--title); font-family: var(--font-title); font-size: 24px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .tier header b { color: var(--accent-text); font-weight: 600; }
-.tier-icon { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: var(--radius); background: var(--row-on); color: var(--icon); }
-.tier-icon .ic { width: 24px; height: 24px; }
+.tier-icon { display: grid; place-items: center; flex: none; color: var(--icon); }   /* A plain glyph, no box */
+.tier-icon .ic { width: 28px; height: 28px; }
 .tier-icon .tier-rank { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 2.5; }
 .tier p { margin: 0; color: var(--soft); }
 .tier ul { flex: 1; margin: 0; padding: 16px 0 0; border-top: 1px solid var(--line); list-style: none; }
@@ -2025,7 +2025,7 @@ img.face { border-radius: 50%; }
 :is(.rank-points, .mission, .profile-missions, .home-me) progress::-moz-progress-bar { background: var(--accent); }
 /* Missions as cards (My profile, public profiles) */
 .missions-part { margin-top: 32px; }
-.page-tabs + :is(.mission-hero, .missions-part) { margin-top: 16px; }
+.page-tabs + :is(.mission-hero, .missions-part, .missions-sec) { margin-top: 16px; }
 /* Missions page: its tabs to either tab's first block, as the title to the banner */
 .missions-part h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 12px; font-family: var(--font-title); font-size: 26px; font-weight: 700; color: var(--title); }
 .missions-part h2 small { font-family: var(--font); font-size: 14px; font-weight: 500; color: var(--muted); }
@@ -2069,7 +2069,7 @@ img.face { border-radius: 50%; }
 		var(--row);
 	overflow: hidden;
 }
-.mission-hero::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--accent); }
+.mission-hero::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); }
 .hero-copy h2 { margin: 0; font-family: var(--font-title); font-size: 40px; font-weight: 700; line-height: 1.05; color: var(--title); }
 .hero-copy p { margin: 8px 0 0; color: var(--soft); }
 .hero-copy .hero-more { margin-top: 4px; font-family: var(--font-title); font-size: 22px; font-weight: 600; color: var(--accent-text); }
@@ -2809,51 +2809,10 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 /* The balance as a small pill, as games and stores show a wallet: the coin and the number, the word for hover and screen readers */
 .store-title .store-credits { flex: none; display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 4px 12px 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--coin) 14%, transparent); color: var(--title); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .store-credits b { font-weight: 700; }
-.shelf { margin: 32px 0 12px; font-size: 22px; }
 /* Phones: a list's views (All time, This week) share the width */
 @media (max-width: 640px) {
 	.public-tools > .seg { display: flex; width: 100%; }
 	.public-tools > .seg a { flex: 1; justify-content: center; }
-}
-.page-tabs + .shelf { margin-top: 24px; }
-.shelf a { color: var(--title); text-decoration: none; }
-.shelf a:hover { color: var(--accent-text); }
-/* Compact cards: the type's icon on a tile in the item's colour, name and type beside it, then the price and actions */
-.goods { display: grid; grid-template-columns: repeat(auto-fill, minmax(256px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-.good { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--tier-card); transition: border-color 0.15s; }
-.good:hover { border-color: rgb(var(--ink) / 0.22); }
-.good.on, .good.on:hover { border-color: var(--accent); }
-.good-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.good-icon { flex: none; width: 48px; height: 48px; color: var(--soft); }
-.good-icon.bright { color: var(--title); }
-/* White in the game: wings, the chicken, energy */
-:root[data-theme="light"] .good-icon.bright { color: var(--soft); }
-.good-pic { flex: none; width: 48px; height: 48px; overflow: hidden; border-radius: 12px; background: rgb(var(--ink) / 0.06); }
-.good-pic img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transform: scale(1.5); transform-origin: 50% 0; }
-/* The agent's head and shoulders */
-.good-name { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
-.good-name b { color: var(--title); font-size: 16px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.good-name small { color: var(--muted); font-size: 13px; }
-.good-flags { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; align-self: flex-start; }
-.good-flag { padding: 0 8px; border-radius: 4px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 700; line-height: 20px; white-space: nowrap; }
-.good-flag.vip { background: #e4ae39; color: #1b1404; }
-/* Chat in the game's dark box; a scoreboard tag before the name, as on its row */
-.good-chat { box-sizing: border-box; width: 100%; padding: 8px 12px; border-radius: 8px; background: rgb(0 0 0 / 0.3); }
-:root[data-theme="light"] .good-chat { background: rgb(var(--ink) / 0.06); }
-.good-chat svg { display: block; width: 100%; height: 20px; }
-.good-chat text { font: 600 15px var(--font); white-space: pre; }
-.good-who { fill: #8ab4e8; }
-:root[data-theme="light"] .good-who { fill: #2f62a3; }
-.good-foot { display: flex; align-items: center; gap: 8px; min-height: 32px; margin-top: auto; }
-.good-price { flex: 1; color: var(--soft); font-size: 14px; line-height: 24px; white-space: nowrap; }
-.good-price strong { color: var(--title); font-family: var(--font-title); font-size: 18px; font-weight: 700; }
-.good form { display: flex; gap: 8px; margin: 0; }
-.good form:not(:has(button, a, span)) { display: none; }
-@media (prefers-reduced-motion: reduce) {
-	.good { transition: none; }
-}
-@media (max-width: 640px) {
-	.goods { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 }
 
 /* ---------- Public profile: rank at a glance, where they play, what you can do, missions as a history ---------- */
@@ -3596,7 +3555,7 @@ a.stat-tile { text-decoration: none; }
 .vip-bar > div { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .vip-bar b { color: var(--title); font-family: var(--font-title); font-size: 20px; font-weight: 700; }
 .vip-bar small { color: var(--muted); font-size: 13px; }
-.vip-bar .tier-icon { width: 44px; height: 44px; }
+.vip-bar .tier-icon { width: 32px; }
 .vip-bar.soon { border-color: color-mix(in srgb, var(--caution) 45%, transparent); background: color-mix(in srgb, var(--caution) 10%, var(--row)); }
 .vip-bar.soon small { color: var(--caution-text); }
 .dot-sep { margin: 0 6px; opacity: 0.6; }
@@ -4137,6 +4096,131 @@ a.pod-who[href]:hover .pod-name { text-decoration: underline; }
 /* == end dr-lists == */
 
 /* == dr-store == */
+/* Store: an inventory. On a screen, tiles in a grid as CS2's inventory: the item on its stage (the type's icon glowing in the
+   item's colour, an agent's picture), its name and type, then the price and what can be done with it. On phones a 72px row
+   each: the item's tile, its name and type, the price over the button on the right */
+.goods { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--gap-field); margin: 0; padding: 0; list-style: none; }
+.tab-pick + :is(.goods-shelf, .goods-all), .page-tabs + :is(.goods-shelf, .goods-all) { margin-top: var(--gap-section); }
+.shelf-all { display: none; }   /* Phones: a shelf shows two rows at a time */
+.good { position: relative; display: grid; grid-template-rows: 112px auto 1fr; min-width: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--tier-card); overflow: hidden; transition: border-color 0.15s; }
+.good:hover { border-color: rgb(var(--ink) / 0.22); }
+.good.on, .good.on:hover { border-color: var(--accent); }
+.good-art { grid-row: 1; grid-column: 1; display: grid; place-items: center; min-width: 0; height: 112px; overflow: hidden; background: rgb(0 0 0 / 0.22); color: var(--soft); }
+:root[data-theme="light"] .good-art { background: rgb(var(--ink) / 0.04); }
+.good-icon { display: block; width: 100%; height: 100%; }
+.good-icon.bright { color: var(--title); }
+/* White in the game: wings, the chicken, energy */
+:root[data-theme="light"] .good-icon.bright { color: var(--soft); }
+.good-swatch { display: none; }
+/* An agent on the stage from the waist up, as the game's inventory shows one */
+.good-art.pic img { width: 100%; height: 112px; min-height: 0; object-fit: cover; object-position: 50% 8%; }
+.good-name { grid-row: 2; grid-column: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 12px 0; }
+.good-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.good-line b { min-width: 0; color: var(--title); font-size: 16px; font-weight: 600; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.good-name small { min-width: 0; color: var(--muted); font-size: 13px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.good-flags { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.good-flag { padding: 0 8px; border-radius: var(--r-row); background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 700; line-height: 20px; white-space: nowrap; }
+.good-flag.vip { background: #e4ae39; color: #1b1404; }
+/* A colour or tag as the game's chat shows it, in its dark box at the stage's foot; a scoreboard tag before the name, as on its row */
+.good.chat .good-art { place-items: start center; }
+.good.chat .good-icon { height: 72px; }
+.good-chat { grid-row: 1; grid-column: 1; align-self: end; min-width: 0; margin: 0 8px 8px; padding: 8px 12px; border-radius: var(--r-row); background: rgb(0 0 0 / 0.36); }
+:root[data-theme="light"] .good-chat { background: rgb(var(--ink) / 0.07); }
+.good-chat svg { display: block; width: 100%; height: 20px; }
+.good-chat text { font: 600 15px var(--font); white-space: pre; }
+.good-who { fill: #8ab4e8; }
+:root[data-theme="light"] .good-who { fill: #2f62a3; }
+.good-foot { grid-row: 3; grid-column: 1; align-self: end; display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 8px 12px 12px; box-sizing: content-box; }
+.good-price { flex: 1; min-width: 0; color: var(--soft); font-size: 14px; line-height: 24px; white-space: nowrap; }
+.good-price strong { color: var(--title); font-family: var(--font-title); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.good form { display: flex; gap: 8px; margin: 0; }
+.good form:not(:has(button, a, span)) { display: none; }
+/* The buy or sell pop-up: the item on its stage again, the chat line at its foot */
+.dlg-picture .good-art { width: 100%; height: 100%; background: none; }
+.dlg-picture .good-art.pic img { width: auto; max-width: 100%; height: 136px; margin-top: 8px; object-fit: contain; object-position: 50% 100%; }
+.dlg-picture .good-chat { width: min(260px, calc(100% - 24px)); margin: 0 0 12px; justify-self: center; }
+.dlg-picture .good-art:has(+ .good-chat) .good-icon { height: 96px; align-self: start; }
+@media (prefers-reduced-motion: reduce) {
+	.good { transition: none; }
+}
+@media (max-width: 640px) {
+	.goods { grid-template-columns: minmax(0, 1fr); gap: var(--gap-row); }
+	.good { grid-template-columns: 48px minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; gap: 4px 12px; min-height: 72px; padding: 8px 12px; }
+	.good .good-art, .good.chat .good-art { grid-row: 1 / 3; grid-column: 1; align-self: center; width: 48px; height: 48px; background: none; }
+	.good .good-icon, .good.chat .good-icon { width: 48px; height: 48px; }
+	.good .good-glow { display: none; }
+	.good .good-swatch { display: inline; }
+	/* The agent's head and shoulders. The pop-up keeps the stage */
+	.good .good-art.pic { overflow: hidden; border-radius: 12px; background: rgb(var(--ink) / 0.06); }
+	.good .good-art.pic img { height: 100%; object-fit: cover; object-position: 50% 0; transform: scale(1.5); transform-origin: 50% 0; }
+	.good-name { grid-row: 1 / 3; grid-column: 2; align-self: center; padding: 0; }
+	.good-flags { position: static; flex: none; flex-direction: row; }
+	.good-foot { grid-row: 1 / 3; grid-column: 3; align-self: center; flex-direction: column; align-items: flex-end; gap: 4px; min-height: 0; padding: 0; }
+	.good-price { flex: none; line-height: 20px; }
+	.good-price strong { font-size: 17px; }
+	/* A chat line needs the row's width: the price beside the button, and the line under both, in place of the type */
+	.good.chat .good-name { grid-row: 1; }
+	.good.chat .good-type { display: none; }
+	.good.chat .good-foot { grid-row: 1; flex-direction: row; align-items: center; gap: 8px; }
+	.good .good-chat, :root[data-theme="light"] .good .good-chat { grid-row: 2; grid-column: 2 / 4; align-self: start; margin: 0; padding: 0; background: none; }
+	/* A shelf: two rows high, sideways with the next column peeking in, and See all for the whole list */
+	.goods-shelf .goods { grid-template-columns: none; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: calc(100% - 40px); gap: var(--gap-row) 8px;
+		margin: 0 -16px; padding: 0 16px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; }
+	.goods-shelf .goods::-webkit-scrollbar { display: none; }
+	.goods-shelf .goods:not(:has(> :nth-child(3))) { grid-auto-columns: 100%; }
+	.goods-shelf .good { scroll-snap-align: start; }
+	.goods-shelf .goods:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+	.shelf-all { display: inline; font-size: 14px; font-weight: 600; }
+	.goods-shelf > .sec-head { margin-bottom: 8px; }
+	.banner.store-join small { display: none; }   /* The phone's page stays short: the line under the banner is for wider screens */
+	.goods-shelf + .goods-shelf { margin-top: 20px; }
+}
+/* VIP: the tier most VIPs have, as the page's one highlight, with the Missions banner's glow and a tag */
+.tier.popular:not(.mine, .picked) { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.tier.popular {
+	background: var(--pattern, ) radial-gradient(ellipse 90% 70% at 100% 0%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 70%),
+		linear-gradient(160deg, color-mix(in srgb, var(--accent) 10%, transparent), transparent 55%), var(--tier-card); }
+.tier.popular:not(.mine, .picked):hover { border-color: color-mix(in srgb, var(--accent) 70%, transparent); }
+/* Missions: sections without a box. Signed in, their own missions first and the banner after them as one strip: what a day
+   and a week pay, a small card per level, and the links to Stats at the end */
+.missions-sec > .sec-head + .note { margin: -4px 0 0; }
+.missions-sec > .rank-bar { margin: 0 0 12px; }
+.missions-sec > .rank-bar + .note { margin: 0 0 12px; }
+.missions-sec h3 { margin: 20px 0 8px; color: var(--title); font-size: 16px; font-weight: 600; }
+.missions-sec + .mission-hero, .mission-hero + .missions-sec { margin-top: var(--gap-section); }
+.mission-hero.strip { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "title cards links" "more cards links"; gap: 4px 32px; padding: 20px 24px 20px 28px; }
+.strip .hero-copy { display: contents; }
+.strip .hero-copy h2 { grid-area: title; align-self: end; font-size: 30px; }
+.strip .hero-copy .hero-more { grid-area: more; align-self: start; margin: 0; font-size: 18px; }
+.strip .hero-copy .hero-links { grid-area: links; flex-direction: column; gap: 4px; margin: 0; }
+.strip .hero-cards { grid-area: cards; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.strip .hero-card, .strip .hero-card.weekly { grid-column: auto; grid-row: auto; min-height: 64px; padding: 8px 12px; }
+.strip .hero-card b, .strip .hero-card.weekly b { font-size: 22px; }
+.strip .hero-card.weekly .ic { width: 16px; height: 16px; }
+.strip .hero-when { grid-column: 1 / 4; grid-row: 2; }
+.strip .hero-when.weekly { grid-column: 4; }
+@media (max-width: 900px) {
+	.mission-hero.strip { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title links" "more links" "cards cards"; padding: 20px 20px 20px 24px; }
+	.strip .hero-cards { margin-top: 12px; }
+}
+@media (max-width: 640px) {
+	.mission-hero.strip { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "more" "cards" "links"; }
+	.strip .hero-copy h2 { font-size: 26px; }
+	.strip .hero-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.strip .hero-copy .hero-links { flex-direction: row; gap: 4px 16px; margin-top: 12px; }
+	.strip .hero-when, .strip .hero-when.weekly { grid-column: 1 / -1; grid-row: auto; }
+}
+/* A mission card: on phones the day goes under the title, and points and credits never break */
+.mission-points { white-space: nowrap; }
+@media (max-width: 640px) {
+	.mission { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; gap: 2px 12px; }
+	.mission > .mission-icon { grid-row: 1 / 3; width: 48px; height: 48px; }
+	.mission > .mission-what { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+	.mission:has(> .mission-when) > .mission-what { grid-row: 1; align-self: end; }
+	.mission > .mission-when { grid-column: 2; grid-row: 2; align-self: start; }
+	.mission > .mission-ring { grid-column: 3; grid-row: 1 / 3; }
+}
+.tier-tag { flex: none; align-self: flex-start; padding: 0 8px; border-radius: var(--r-row); background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 700; line-height: 20px; white-space: nowrap; }
 /* == end dr-store == */
 
 /* == dr-shell == */

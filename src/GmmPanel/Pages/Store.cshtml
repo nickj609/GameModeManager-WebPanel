@@ -54,10 +54,10 @@ else if (Model.Loaded)
     @* Buying, equipping and selling go through cs2-store in the game, so say so plainly, with the way in *@
     @if (!Model.Here)
     {
-        <div class="banner join-banner"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>
-            @* One store server: join it from here. Several: pick one from the server list *@
-            <span>@T(Model.Servers.Count == 1 ? "Join the server to buy, equip or sell." : "Join a server to buy, equip or sell.") <small>@T("What you equip stays on between visits.")</small></span>
-            @if (Model.Servers.Count == 1 && Model.Address != null) { <a class="button small primary" href="steam://connect/@Model.Address" title="@F("Opens CS2 and joins {0}", Model.Address)">@T("Join")</a> }
+        <div class="banner join-banner store-join"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>
+            @* One store server: connect to it from here. Several: pick one from the server list *@
+            <span>@T(Model.Servers.Count == 1 ? "Connect to the server to buy, equip or sell." : "Connect to a server to buy, equip or sell.") <small>@T("What you equip stays on between visits.")</small></span>
+            @if (Model.Servers.Count == 1 && Model.Address != null) { <a class="button small primary" href="steam://connect/@Model.Address" title="@F("Opens CS2 and joins {0}", Model.Address)">@T("Connect")</a> }
             else { <a class="button small primary" href="/">@T("Servers")</a> }
         </div>
     }
@@ -69,36 +69,38 @@ else if (Model.Loaded)
             <a class="tab @(id == Model.Category ? "on" : null)" href="@Model.Link(id)" aria-current="@(id == Model.Category ? "page" : null)">@label</a>
         }
     </nav>
-    @if (Model.Shown.Count == 0) { <p class="empty">@(Model.Category == StoreModel.Own ? T("Nothing here yet.") : T("Nothing for sale right now."))</p> }
+    var shown = Model.Shown;
+    @if (shown.Count == 0) { <p class="empty">@(Model.Category == StoreModel.Own ? T("You don't own anything yet.") : T("Nothing for sale right now."))</p> }
     int n = 0;
-    @* Everything: a shelf for each category when they'd fill one (3 items on average). Otherwise one shelf *@
-    @foreach (var shelf in Model.Category == null && Model.Shown.Count() >= 3 * Model.Shown.Select(i => i.Category).Distinct().Count() ? Model.Shown.GroupBy(i => i.Category) : Model.Shown.GroupBy(_ => ""))
+    @* Everything: a shelf for each category when they'd fill one (3 items on average), otherwise one list. An inventory: a grid of
+       tiles, and on phones 72px rows, each shelf two rows high that scroll sideways, with See all for the whole list *@
+    bool shelved = Model.Category == null && shown.Count >= 3 * shown.Select(i => i.Category).Distinct().Count();
+    @foreach (var shelf in shelved ? shown.GroupBy(i => i.Category) : shown.GroupBy(_ => ""))
     {
-        @if (shelf.Key.Length > 0) { <h2 class="shelf"><a href="@Model.Link(shelf.Key)">@shelf.Key</a></h2> }
-        <ul class="goods">
+        bool head = shelf.Key.Length > 0;
+        int count = shelf.Count();
+        <section class="@(head ? "sec goods-shelf" : "goods-all")">
+            @if (head)
+            {
+                <div class="sec-head"><h2>@shelf.Key</h2><small>@N(count, "{0} item", "{0} items")</small>@if (count > 2) { <a class="sec-act shelf-all" href="@Model.Link(shelf.Key)">@T("See all")</a> }</div>
+            }
+            <ul class="goods" aria-label="@(head ? shelf.Key : null)">
             @foreach (var item in shelf)
             {
                 bool has = item.Owned.Length > 0;
                 bool locked = !has && item.VipOnly && Model.Vip == false && !Model.Staff;
-                string[] about = new[] { T(StoreModel.TypeName(item.Type)), item.Team, item.Until is { } until ? F("Ends {0}", Format.In(until)) : !has && item.Lasts > 0 ? StoreModel.Lasts(item.Lasts) : "" };
-                @* A compact card: the type's icon in the item's colour (or an agent's picture), its name and what it is, how a tag
-                   or colour looks in the chat, then its price and what can be done with it *@
-                <li class="good @(item.On ? "on" : null)">
-                    <div class="good-head">
-                        <partial name="_StoreIcon" model="@((item, $"g{n++}"))" />
-                        <div class="good-name">
-                            <b>@item.Name</b>
-                            <small class="meta">@foreach (string fact in about.Where(x => x.Length > 0)) { <span>@fact</span> }</small>
-                        </div>
-                        @if (item.On || (item.VipOnly && !Model.Staff))
-                        {
-                            <span class="good-flags">
-                                @if (item.On) { <span class="good-flag on">@T("Equipped")</span> }
-                                @if (item.VipOnly && !Model.Staff) { <span class="good-flag vip">@T("VIP")</span> }
-                            </span>
-                        }
+                bool chat = item.Type is "chatcolor" or "namecolor" or "chattag" or "scoretag";
+                string[] about = new[] { item.Team, item.Until is { } until ? F("Ends {0}", Format.In(until)) : !has && item.Lasts > 0 ? StoreModel.Lasts(item.Lasts) : "" };
+                @* A tile: the type's icon in the item's colour (or an agent's picture) on its stage, with how a tag or colour looks in the
+                   chat, then its name and what it is, its price and what can be done with it. On phones the same as a row *@
+                <li class="good @(item.On ? "on" : null) @(chat ? "chat" : null)">
+                    <partial name="_StoreIcon" model="@((item, $"g{n++}"))" />
+                    <div class="good-name">
+                        @* The flags sit on the stage's corner, and after the name on phones *@
+                        <span class="good-line"><b>@item.Name</b>@if (item.On || (item.VipOnly && !Model.Staff)) { <span class="good-flags">@if (item.VipOnly && !Model.Staff) { <span class="good-flag vip">@T("VIP")</span> }@if (item.On) { <span class="good-flag on">@T("Equipped")</span> }</span> }</span>
+                        <small class="meta"><span class="good-type">@T(StoreModel.TypeName(item.Type))</span>@foreach (string fact in about.Where(x => x.Length > 0)) { <span>@fact</span> }</small>
                     </div>
-                    @if (item.Type is "chatcolor" or "namecolor" or "chattag" or "scoretag") { <partial name="_StoreChat" model="@((item, Model.Admin.Name))" /> }
+                    @if (chat) { <partial name="_StoreChat" model="@((item, Model.Admin.Name))" /> }
                     <div class="good-foot">
                         <span class="good-price">
                             @if (has) { <span class="own-tag @(item.Owned == "free" ? "included" : null)" title="@(item.Owned == "free" ? T("Your role includes it") : null)">@(item.Owned == "free" ? T("Included") : T("Owned"))</span> }
@@ -130,6 +132,7 @@ else if (Model.Loaded)
                     </div>
                 </li>
             }
-        </ul>
+            </ul>
+        </section>
     }
 }
