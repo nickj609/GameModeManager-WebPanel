@@ -1553,5 +1553,10 @@
   "{0} items": "{0} objetos",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Haz una acción ahora o programada. Cada ejecución queda en el registro.",
   "Only when players are on": "Solo con jugadores conectados",
-  "When empty": "Si está vacío"
+  "When empty": "Si está vacío",
+  "Reconnecting…": "Reconectando…",
+  "Can't reach the panel. Check your connection.": "No se puede conectar con el panel. Revisa tu conexión.",
+  "The panel didn't answer. Try again.": "El panel no respondió. Inténtalo de nuevo.",
+  "{0} result": "{0} resultado",
+  "{0} results": "{0} resultados"
 }

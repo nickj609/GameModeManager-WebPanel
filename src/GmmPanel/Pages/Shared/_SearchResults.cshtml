@@ -11,6 +11,8 @@ else
 {
     @foreach (var hit in Model.Hits)
     {
-        <a class="search-hit" href="@hit.Href"><svg class="ic" aria-hidden="true"><use href="#i-@hit.Icon"/></svg><span>@hit.Label<small>@foreach (string part in hit.Detail.Split(" · ")) { <span>@part</span> }</small></span></a>
+        string[] parts = hit.Detail.Split(" · ");
+        @* Read out with a comma between the facts; on screen, space keeps them apart *@
+        <a class="search-hit" href="@hit.Href"><svg class="ic" aria-hidden="true"><use href="#i-@hit.Icon"/></svg><span>@hit.Label<span class="sr">, </span><small>@for (int i = 0; i < parts.Length; i++) { if (i > 0) { <span class="sr">, </span> } <span>@parts[i]</span> }</small></span></a>
     }
 }

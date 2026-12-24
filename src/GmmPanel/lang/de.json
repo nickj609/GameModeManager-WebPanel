@@ -1553,5 +1553,10 @@
   "{0} items": "{0} Gegenstände",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Eine Sache erledigen, jetzt oder nach Zeitplan. Jeder Lauf steht im Protokoll.",
   "Only when players are on": "Nur wenn Spieler da sind",
-  "When empty": "Wenn leer"
+  "When empty": "Wenn leer",
+  "Reconnecting…": "Verbindung wird wiederhergestellt…",
+  "Can't reach the panel. Check your connection.": "Das Panel ist nicht erreichbar. Prüfe deine Verbindung.",
+  "The panel didn't answer. Try again.": "Das Panel hat nicht geantwortet. Versuch es noch einmal.",
+  "{0} result": "{0} Ergebnis",
+  "{0} results": "{0} Ergebnisse"
 }

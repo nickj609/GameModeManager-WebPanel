@@ -1553,5 +1553,10 @@
   "{0} items": "{0} tárgy",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Végezz el egy műveletet most vagy ütemezve. Minden futás bekerül a naplóba.",
   "Only when players are on": "Csak ha vannak játékosok",
-  "When empty": "Ha üres"
+  "When empty": "Ha üres",
+  "Reconnecting…": "Újracsatlakozás…",
+  "Can't reach the panel. Check your connection.": "A panel nem érhető el. Ellenőrizd a kapcsolatot.",
+  "The panel didn't answer. Try again.": "A panel nem válaszolt. Próbáld újra.",
+  "{0} result": "{0} találat",
+  "{0} results": "{0} találat"
 }

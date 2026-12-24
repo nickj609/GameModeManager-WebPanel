@@ -22,6 +22,10 @@
         }
     } catch (e) { }
 
+    // Motion turned on by hand (the picker's switch): the backdrop may move from the first frame, even where the device asks
+    // for less (site.css holds it still there otherwise; panel.js keeps the class up to date)
+    try { if (window.localStorage.getItem("gmm.motion") === "on") document.documentElement.classList.add("motion"); } catch (e) { }
+
     var key = "gmm.look", html = document.documentElement;
     var device = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
 

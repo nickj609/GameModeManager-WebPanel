@@ -15,13 +15,14 @@ public static class ScriptTexts
         "End round", "Restart match", "Next round", "Apply it sooner", "Wait", "Undo", "Applies", "On", "Off", "OK",
         "Cleared.", "Nothing to copy.", "Couldn't copy.", "Couldn't clear.", "Default", "video", "yours",
         "How long", "Unit", "Permanent", "Save", "Add", "Replace", "{0} has {1} left.", "Current", "Upgrade", "Downgrade", "Sections",
-        "Task", "Setting", "Message", "Command", "Servers", "All servers", "Skips", "Empty servers", "When empty"
+        "Task", "Setting", "Message", "Command", "Servers", "All servers", "Skips", "Empty servers", "When empty",
+        "Close", "Search", "Reconnecting…", "Can't reach the panel. Check your connection.", "The panel didn't answer. Try again."
     };
 
     // The one-form and the plural, as Lang.N takes them; tn() picks the form for the count
     public static readonly (string One, string Many)[] Plurals =
     {
         ("minute", "minutes"), ("hour", "hours"), ("day", "days"), ("week", "weeks"), ("month", "months"), ("year", "years"),
-        ("{0} of {1} server", "{0} of {1} servers"), ("{0} {1} player?", "{0} {1} players?")
+        ("{0} of {1} server", "{0} of {1} servers"), ("{0} {1} player?", "{0} {1} players?"), ("{0} result", "{0} results")
     };
 }

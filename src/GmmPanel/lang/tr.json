@@ -1553,5 +1553,10 @@
   "{0} items": "{0} öğe",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Bir şeyi şimdi veya bir zamanlamayla yap. Her çalıştırma kayda yazılır.",
   "Only when players are on": "Yalnızca oyuncu varken",
-  "When empty": "Boşken"
+  "When empty": "Boşken",
+  "Reconnecting…": "Yeniden bağlanılıyor…",
+  "Can't reach the panel. Check your connection.": "Panele ulaşılamıyor. Bağlantını kontrol et.",
+  "The panel didn't answer. Try again.": "Panel yanıt vermedi. Tekrar dene.",
+  "{0} result": "{0} sonuç",
+  "{0} results": "{0} sonuç"
 }

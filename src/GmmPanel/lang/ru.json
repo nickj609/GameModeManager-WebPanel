@@ -1577,5 +1577,11 @@
   "{0} items|few": "{0} предмета",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Одно действие сейчас или по расписанию. Каждый запуск записывается в журнал.",
   "Only when players are on": "Только когда есть игроки",
-  "When empty": "Если пуст"
+  "When empty": "Если пуст",
+  "Reconnecting…": "Переподключение…",
+  "Can't reach the panel. Check your connection.": "Панель недоступна. Проверьте подключение.",
+  "The panel didn't answer. Try again.": "Панель не ответила. Попробуйте ещё раз.",
+  "{0} result": "{0} результат",
+  "{0} results": "{0} результатов",
+  "{0} results|few": "{0} результата"
 }

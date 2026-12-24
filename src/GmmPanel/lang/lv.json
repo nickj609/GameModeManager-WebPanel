@@ -1577,5 +1577,11 @@
   "{0} items|zero": "{0} priekšmetu",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Izpildi vienu darbību tagad vai pēc grafika. Katra izpilde ir žurnālā.",
   "Only when players are on": "Tikai, ja ir spēlētāji",
-  "When empty": "Ja tukšs"
+  "When empty": "Ja tukšs",
+  "Reconnecting…": "Atjauno savienojumu…",
+  "Can't reach the panel. Check your connection.": "Panelis nav sasniedzams. Pārbaudi savienojumu.",
+  "The panel didn't answer. Try again.": "Panelis neatbildēja. Mēģini vēlreiz.",
+  "{0} result": "{0} rezultāts",
+  "{0} results": "{0} rezultāti",
+  "{0} results|zero": "{0} rezultātu"
 }

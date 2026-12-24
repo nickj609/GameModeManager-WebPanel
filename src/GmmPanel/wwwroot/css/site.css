@@ -248,6 +248,8 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 /* Motion off: everything holds still. It starts on or off as Site settings says; the picker's Motion switch changes it
    for that viewer. */
 .no-motion .bg-still, .no-motion .bg-grain { animation: none; }
+/* A device that asks for less motion: still from the first frame, before panel.js runs, unless the viewer turned motion on */
+@media (prefers-reduced-motion: reduce) { :root:not(.motion) :is(.bg-still, .bg-grain) { animation: none; } }
 
 /* ---------- Header and footer: the header stays at the top, the footer ends the page ---------- */
 .site-top, .site-foot {
@@ -371,6 +373,8 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 	box-shadow: 0 24px 70px rgb(0 0 0 / calc(0.753 * var(--shadow)));
 	overflow: hidden;
 }
+/* Over a moving scene the blur is redrawn every frame: half as much there, which still hides the picture's detail */
+:root:not(.no-motion):has(#bg.has-scenes) .frame { -webkit-backdrop-filter: var(--frame-blur, blur(8px)); backdrop-filter: var(--frame-blur, blur(8px)); }
 .frame.narrow { max-width: 520px; margin-top: 8vh; }
 .frame::before, .frame::after { content: ""; position: absolute; top: 0; bottom: 0; width: 4px; background: var(--accent); z-index: 1; }
 .frame::before { left: 0; }
@@ -757,7 +761,8 @@ button.primary.yes-solid:hover { background: #28903e; }
 
 /* Toasts, like GameModeManager's notifications */
 /* Toasts: top right under the header (where the bell keeps them), newest first, floating over the page so nothing moves.
-   On phones, full width under the header. They slide in, stay 6 seconds and slide out; a tap closes one early. */
+   On phones, full width under the header. They slide in; a done one stays 6 seconds (the clock stops while it's pointed
+   at) and slides out, a red one stays until closed. A tap or the × closes one early. */
 #toasts { position: fixed; top: calc(var(--top-height) + 12px); right: 16px; display: flex; flex-direction: column-reverse; gap: 8px; z-index: 70; max-width: calc(100vw - 32px); }
 .toast {
 	display: flex;
@@ -775,7 +780,15 @@ button.primary.yes-solid:hover { background: #28903e; }
 	animation: toast-in 0.22s ease-out, toast-out 0.3s ease-in 6s forwards;
 }
 .toast.dismiss { animation: toast-out 0.2s ease-in forwards; }
-.toast.stay:not(.dismiss) { animation: toast-in 0.22s ease-out; }   /* Needs reading: stays until clicked */
+.toast:is(.stay, .err, .wait):not(.dismiss) { animation: toast-in 0.22s ease-out; }   /* Needs reading (a partial success, a refusal): stays until closed */
+#toasts:is(:hover, :focus-within) > .toast:not(.dismiss) { animation-play-state: paused; }   /* Pointed at or tabbed to: no toast leaves while it's read */
+.toast > span:nth-child(2) { flex: 1; min-width: 0; }   /* The words, the × at the right */
+.toast-close { flex: none; margin: -4px -6px -4px 0; padding: 4px; box-shadow: none !important; color: var(--muted); }
+.toast-close .ic { width: 16px; height: 16px; }
+button.quiet.toast-close:hover, button.quiet.toast-close:focus-visible { color: var(--bad); background: transparent; }
+/* Lost touch on a refresh: one quiet line, a grey dot and no stripe, gone once a request gets through */
+.toast.wait { cursor: default; }
+.toast.wait .toast-ic { width: 8px; height: 8px; margin: 0 4px; border-radius: 50%; -webkit-mask: none; mask: none; background: var(--muted); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-10px); } }
 @media (max-width: 640px) {
 	#toasts { left: 8px; right: 8px; top: calc(var(--top-height) + 8px); max-width: none; }

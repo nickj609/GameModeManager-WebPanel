@@ -1553,5 +1553,10 @@
   "{0} items": "{0} items",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Do one thing now or on a schedule. Every run is in the audit log.",
   "Only when players are on": "Only when players are on",
-  "When empty": "When empty"
+  "When empty": "When empty",
+  "Reconnecting…": "Reconnecting…",
+  "Can't reach the panel. Check your connection.": "Can't reach the panel. Check your connection.",
+  "The panel didn't answer. Try again.": "The panel didn't answer. Try again.",
+  "{0} result": "{0} result",
+  "{0} results": "{0} results"
 }

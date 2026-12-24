@@ -1577,5 +1577,11 @@
   "{0} items|few": "{0} предмети",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Виконуйте одну дію зараз або за розкладом. Кожен запуск є в журналі.",
   "Only when players are on": "Лише коли є гравці",
-  "When empty": "Якщо порожній"
+  "When empty": "Якщо порожній",
+  "Reconnecting…": "Перепідключення…",
+  "Can't reach the panel. Check your connection.": "Панель недоступна. Перевірте з'єднання.",
+  "The panel didn't answer. Try again.": "Панель не відповіла. Спробуйте ще раз.",
+  "{0} result": "{0} результат",
+  "{0} results": "{0} результатів",
+  "{0} results|few": "{0} результати"
 }
