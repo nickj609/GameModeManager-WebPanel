@@ -20,7 +20,7 @@ Site settings has one section at a time, picked in the menu on the left. A link 
 | Servers | **Discord** | A channel's webhook, and what to post there. See [Discord](#discord). |
 | Data | **Status** | The panel's version and whether a newer one is out, whether it runs in Development, whether others can read its data folder (Linux), a restore waiting for a restart (or how the last one went), old data files it couldn't read, the database's size, and each server's GameModeManager and CounterStrikeSharp versions and console. |
 | Data | **Retention** | How long records are kept. See [What the panel keeps](#what-the-panel-keeps). |
-| Data | **Backup** | Download the settings and records as one zip (`panel.json` and `panel.db`), and restore it on a new machine. A restore goes in when the panel next starts: restart it to finish, or **Cancel restore** before then. What was there is kept as `data/before-restore-<time>.zip`; if the restore fails, nothing changes and the zip is kept as `data/restore-failed-<time>.zip`. Sign-ins are never in a backup, and a restore keeps the ones there. Backups from before `panel.db` still restore. |
+| Data | **Backup** | Download the settings and records as one zip (`panel.json` and `panel.db`), and restore it on a new machine. A restore goes in when the panel next starts: restart it to finish, or **Cancel restore** before then. Restore only backups from your own panel: a `panel.db` with triggers or views the panel doesn't make is refused. What was there is kept as `data/before-restore-<time>.zip`; if the restore fails, nothing changes and the zip is kept as `data/restore-failed-<time>.zip` (the newest 3 of each are kept). Sign-ins are never in a backup, and a restore keeps the ones there. Backups from before `panel.db` still restore. |
 
 ## SVG Logos
 An SVG logo is drawn inside the page instead of as a picture, so it follows the theme, in the header and the footer:
@@ -79,7 +79,7 @@ Turning a feature off hides its page, links, buttons and notifications. What's s
 | Feature | What it is |
 | --- | --- |
 | Public profiles | Each player's page (`/u/...`), linked from names everywhere. Players can still hide theirs. |
-| Player reports | Signed-in players report others; staff answer them under **Admin → Appeals & reports**. |
+| Player reports | Signed-in players report others, with an optional evidence link (a clip, demo or screenshot, `https://` or `http://`) shown to staff and in the Discord post; staff answer them under **Admin → Appeals & reports**. |
 | Ban appeals | Banned players appeal on My profile; staff answer them under **Admin → Appeals & reports**. Accepting an appeal unbans through CS2-SimpleAdmin. |
 | Rules page | The rules from **Pages → Rules**, linked in the footer and on the report form. |
 | Play-time leaderboards | Play time on Stats (all time, this week, newest players), and the maps played. |
@@ -159,7 +159,7 @@ Add the CS2 folder too (`<CS2 folder> <data folder> --workshop <file>`) to make 
 Paste a channel's webhook address (channel settings, Integrations, Webhooks) and choose what to post:
 
 - Servers going offline (after 2 minutes) and back online.
-- New ban appeals and player reports, and players' replies to them.
+- New ban appeals and player reports (a report's evidence link as a button), and players' replies to them.
 - Optionally, everything staff do through the panel.
 
 Posts use your site name, accent colour and logo (PNG, JPEG or WebP; Discord can't show an SVG). A map change shows the

@@ -48,6 +48,8 @@
         <dt>@T("Status")</dt><dd><span class="ind @statusClass">@statusText</span></dd>
         @if (Model.Report && t.Server.Length > 0) { <dt>@T("Server")</dt><dd><b>@Label(t.Server)</b></dd> }
         @if (Model.Report && t.Reason.Length > 0) { <dt>@T("Reason")</dt><dd><b>@T(Tickets.ReasonLabel(t.Reason))</b></dd> }
+        @* The reporter's link (http or https only, Tickets.EvidenceLink), named by its site so staff see where it goes *@
+        @if (Model.Report && t.Evidence.Length > 0) { <dt>@T("Evidence")</dt><dd><a href="@t.Evidence" target="_blank" rel="noopener noreferrer nofollow" title="@t.Evidence">@Tickets.EvidenceHost(t.Evidence)</a></dd> }
         @if ((Model.Open ? t.Created : t.HandledAt) is { } when)
         {
             <dt>@T("When")</dt><dd>@Format.Time(when) <span class="muted">@Format.Ago(when)</span></dd>

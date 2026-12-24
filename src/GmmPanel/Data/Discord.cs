@@ -112,8 +112,8 @@ public sealed class Discord
     }
 
     // Appeals and reports: who wrote it, who it's about (a report), the server, and the message quoted; a Steam profile
-    // button for the reported player, else the writer
-    public void Ticket(string title, string from, string fromId, string message, string? server = null, string? about = null, string? aboutId = null, string? reason = null)
+    // button for the reported player, else the writer, and an Evidence button for a report's link (Tickets.EvidenceLink checked it)
+    public void Ticket(string title, string from, string fromId, string message, string? server = null, string? about = null, string? aboutId = null, string? reason = null, string? evidence = null)
     {
         if (!Settings.Tickets)
             return;
@@ -131,7 +131,8 @@ public sealed class Discord
             Server = string.IsNullOrEmpty(server) ? null : server,
             Facts = facts,
             Body = quoted,
-            SteamProfile = profile.Length == 17 && profile.All(char.IsAsciiDigit) ? $"https://steamcommunity.com/profiles/{profile}" : null
+            SteamProfile = profile.Length == 17 && profile.All(char.IsAsciiDigit) ? $"https://steamcommunity.com/profiles/{profile}" : null,
+            Evidence = string.IsNullOrEmpty(evidence) ? null : evidence
         });
     }
 
@@ -339,6 +340,7 @@ public sealed class Discord
         public string? Picture { get; init; }         // The map picture, full width
         public bool Connect { get; init; }
         public string? SteamProfile { get; init; }    // A Steam profile button (moderation posts)
+        public string? Evidence { get; init; }        // An Evidence button: the link a report came with
     }
 
     // The post, in Discord's newer layout (components v2): one card with the accent down its side; the server's name small
@@ -377,6 +379,8 @@ public sealed class Discord
             buttons.Add(new { type = 2, style = 5, label = "Connect", url = connect });
         if (card.SteamProfile != null)
             buttons.Add(new { type = 2, style = 5, label = "Steam profile", url = card.SteamProfile });
+        if (card.Evidence != null)
+            buttons.Add(new { type = 2, style = 5, label = "Evidence", url = card.Evidence });
         if (page != null)
             buttons.Add(new { type = 2, style = 5, label = "View server", url = page });
         if (buttons.Count > 0)

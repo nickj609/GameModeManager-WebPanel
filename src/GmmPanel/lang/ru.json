@@ -1577,5 +1577,12 @@
   "{0} items|few": "{0} предмета",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Одно действие сейчас или по расписанию. Каждый запуск записывается в журнал.",
   "Only when players are on": "Только когда есть игроки",
-  "When empty": "Если пуст"
+  "When empty": "Если пуст",
+  "Evidence": "Доказательство",
+  "Evidence link": "Ссылка на доказательство",
+  "Optional. A clip, demo or screenshot.": "Необязательно. Клип, демо или скриншот.",
+  "Evidence must be a link starting https:// or http://.": "Доказательство должно быть ссылкой, начинающейся с https:// или http://.",
+  "Only backups from your own panel": "Только копии вашей собственной панели",
+  "The backup's panel.db has triggers or views this panel doesn't have. Use a zip from \"Download backup\".": "В panel.db из копии есть триггеры или представления, которых нет у этой панели. Используйте zip из \"Скачать копию\".",
+  "Choose a reason.": "Выберите причину."
 }
