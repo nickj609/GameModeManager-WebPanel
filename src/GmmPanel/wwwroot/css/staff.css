@@ -834,6 +834,15 @@ a.admin-name:hover { text-decoration: underline; }
 /* == end dr-player == */
 
 /* == dr-staffui == */
+/* One staff shell: beside the sidebar, every Admin page's title is in the same place and the same size (26px, as .pane-head h1),
+   tabs right under its header. A server's Overview, Plugins and Console too: the sidebar's card already shows its map, so
+   their header is the name, its facts and what to do, as Maps or Bans have theirs */
+@media (min-width: 1000px) {
+	.staff #server-body > .spot-banner { align-items: flex-start; }
+	.staff #server-body > .spot-banner > .spot-thumb { display: none; }
+	.staff #server-body > .spot-banner h1 { margin: 2px 0 0; font-size: 26px; line-height: 1.4; letter-spacing: 0; color: var(--title); }
+	.staff #server-body > .spot-banner .facts { margin-top: 4px; }
+}
 /* == end dr-staffui == */
 
 /* == dr-staffflow == */
