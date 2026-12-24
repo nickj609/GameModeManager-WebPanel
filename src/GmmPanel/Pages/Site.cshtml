@@ -55,10 +55,10 @@
         <nav class="rail" aria-label="@T("Sections")">
             @foreach (var group in SiteModel.Sections.GroupBy(s => s.Group))
             {
-                <div class="rail-group">@group.Key</div>
+                <div class="rail-group">@T(group.Key)</div>
                 @foreach (var s in group)
                 {
-                    <button type="button" class="rail-item" data-tab="@s.Id"><svg class="ic"><use href="#i-@s.Icon"/></svg><span>@s.Label</span><u>&rsaquo;</u></button>
+                    <button type="button" class="rail-item" data-tab="@s.Id"><svg class="ic"><use href="#i-@s.Icon"/></svg><span>@T(s.Label)</span><u>&rsaquo;</u></button>
                 }
             }
         </nav>
@@ -193,7 +193,7 @@
     string file = b.Id[4..];
     string bgDialog = "bg-dlg-" + bgIndex++;
     <div class="row bg-row">
-        <span class="label"><span class="page-name">@b.Name<span class="role-tag page-tag">@(b.Scene ? "CS2 scenery" : b.Kind == "video" ? "Video" : "Picture")</span></span><small><code class="page-path">@file</code></small></span>
+        <span class="label"><span class="page-name">@b.Name<span class="role-tag page-tag">@T(b.Scene ? "CS2 scenery" : b.Kind == "video" ? "Video" : "Picture")</span></span><small><code class="page-path">@file</code></small></span>
         <button type="button" class="plugin-act" data-dlg="@bgDialog" title="@T("Edit")" aria-label="@T("Edit")"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
         <dialog class="dlg details-dlg ticket-dlg" id="@bgDialog" aria-labelledby="@bgDialog-title">
             <div class="dlg-head details-head"><span id="@bgDialog-title">@b.Name</span><small class="mono">@file</small></div>
@@ -341,12 +341,12 @@
                 @if (entry.Id == "rules")
                 {
                     <label class="wide">@T("Rules") <small>@Code(T("One per line. {0} starts a section. Empty hides the page"), "## ")</small>
-                        <textarea name="text" id="rules-text" rows="12" maxlength="@SiteModel.MaxRules" spellcheck="true" placeholder="## General&#10;[heart] Be respectful to other players.&#10;[ban] No cheats, scripts or exploits.&#10;## Chat&#10;No spam or advertising.">@Model.Store.Rules</textarea></label>
+                        <textarea name="text" id="rules-text" rows="12" maxlength="@SiteModel.MaxRules" spellcheck="true" placeholder="@T("## General\n[heart] Be respectful to other players.\n[ban] No cheats, scripts or exploits.\n## Chat\nNo spam or advertising.")">@Model.Store.Rules</textarea></label>
                 }
                 @if (entry.Id == "vip")
                 {
                     <label class="wide">@T("Tiers") <small>@Code(T("{0} starts a tier, then a perk per line ({1})"), "## Name | price | description", "Perk | explanation")</small>
-                        <textarea name="text" id="vip-text" rows="12" maxlength="@SiteModel.MaxRules" spellcheck="true" placeholder="## Tier 1 | $5 a month&#10;Reserved slot | Join when the server is full&#10;Chat tag&#10;## Tier 2 | $10 a month&#10;Everything in Tier 1&#10;Extra health | 110 HP each round">@Model.Store.VipPerks</textarea></label>
+                        <textarea name="text" id="vip-text" rows="12" maxlength="@SiteModel.MaxRules" spellcheck="true" placeholder="@T("## Tier 1 | $5 a month\nReserved slot | Join when the server is full\nChat tag\n## Tier 2 | $10 a month\nEverything in Tier 1\nExtra health | 110 HP each round")">@Model.Store.VipPerks</textarea></label>
                     @if (Model.VipTiersWithoutGroup is { Count: > 0 } lost)
                     {
                         <p class="wide note tier-check"><span class="ind warn">@F("No VIPCore group for {0}", string.Join(", ", lost))</span> @T("A tier gives its group in the game when the names match. Add the group to VIPCore's vip.json, or rename the tier.")</p>
@@ -497,8 +497,8 @@
     string? versionProblem = AgentVersion.Problem(view);
     <div class="row">
         @* The status dot with the name (as on the server tabs); everything else is in its Settings pop-up *@
-        <span class="label"><span class="ind @(view?.Online == true ? "ok" : "bad")" title="@(view?.Online == true ? "Online" : "Offline")">@GmmPanel.Data.ServerNames.Label(server.Name)</span>
-            <small class="meta">@if (view?.Connection?.Hello is { } hello) { @if (Ver(hello.GmmVersion) != usualGmm) { <span class="ver-odd">GameModeManager @Ver(hello.GmmVersion)</span> }@if (hello.CssVersion.Length > 0 && Ver(hello.CssVersion) != usualCss) { <span class="ver-odd">CounterStrikeSharp @Ver(hello.CssVersion)</span> } } else { <span>@(view?.Online == true ? "Online" : "Not connected yet")</span> }@if (server.DisplayName.Length > 0) { <span class="role-tag page-tag server-id">ID @server.Name</span> }</small>
+        <span class="label"><span class="ind @(view?.Online == true ? "ok" : "bad")" title="@T(view?.Online == true ? "Online" : "Offline")">@GmmPanel.Data.ServerNames.Label(server.Name)</span>
+            <small class="meta">@if (view?.Connection?.Hello is { } hello) { @if (Ver(hello.GmmVersion) != usualGmm) { <span class="ver-odd">GameModeManager @Ver(hello.GmmVersion)</span> }@if (hello.CssVersion.Length > 0 && Ver(hello.CssVersion) != usualCss) { <span class="ver-odd">CounterStrikeSharp @Ver(hello.CssVersion)</span> } } else { <span>@T(view?.Online == true ? "Online" : "Not connected yet")</span> }@if (server.DisplayName.Length > 0) { <span class="role-tag page-tag server-id">ID @server.Name</span> }</small>
             @if (versionProblem != null) { <small class="version-warn">@versionProblem</small> }</span>
         <span class="plugin-acts">
             @if (Model.FeatureOn("widget"))
@@ -590,7 +590,7 @@
 @{ var discord = Model.DiscordSettings; }
 <p class="note">@T("Posts to a Discord channel through its webhook (channel settings, Integrations, Webhooks).") @T(discord.Url.Length > 0 ? "A webhook is set. It isn't shown again." : "No webhook yet.")</p>
 <form method="post" asp-page-handler="Discord" class="discord-form">
-    <label>@T("Webhook address")<input type="url" name="url" maxlength="300" autocomplete="off" spellcheck="false" placeholder="@(discord.Url.Length > 0 ? "Set. Type a new one to replace it" : "https://discord.com/api/webhooks/...")"></label>
+    <label>@T("Webhook address")<input type="url" name="url" maxlength="300" autocomplete="off" spellcheck="false" placeholder="@(discord.Url.Length > 0 ? T("Set. Type a new one to replace it") : "https://discord.com/api/webhooks/...")"></label>
     <label class="check"><input type="checkbox" name="servers" value="true" checked="@discord.Servers"> @T("Servers offline for 2 minutes, and back online")</label>
     <label class="check"><input type="checkbox" name="tickets" value="true" checked="@discord.Tickets"> @T("New ban appeals and player reports")</label>
     <label class="check"><input type="checkbox" name="actions" value="true" checked="@discord.Actions"> @T("Staff actions on servers")</label>
@@ -689,7 +689,7 @@ else
             ("logs", "The panel's log files", "data/logs, one file a day", keep.LogDays, "logs")
         })
         {
-            <label><span class="page-name">@label@if (path.Length > 0) { <span class="role-tag page-tag">@Format.Bytes(Model.SizeOf(path)) now</span> }</span> <small>@help</small>
+            <label><span class="page-name">@label@if (path.Length > 0) { <span class="role-tag page-tag">@F("{0} now", Format.Bytes(Model.SizeOf(path)))</span> }</span> <small>@help</small>
                 <select name="@field">@foreach (int d in Retention.Choices) { <option value="@d" selected="@(d == value)">@Days(d)</option> }</select></label>
         }
     </div>
@@ -719,7 +719,7 @@ else
 <form method="post" asp-page-handler="Restore" enctype="multipart/form-data" class="site-form restore-form" data-no-guard>
     <div class="site-grid">
     <label>@T("Restore a backup") <small>@T("A zip from \"Download a backup\"")</small><input type="file" name="file" accept=".zip,application/zip" required></label>
-    <button type="submit" class="danger" data-confirm="@T("The backup's files replace the ones here. What's here now is kept as data\before-restore-<time>.zip first.")" data-confirm-title="@T("Restore this backup?")" data-confirm-yes="@T("Restore")" data-confirm-danger="true">@T("Restore")</button>
+    <button type="submit" class="danger" data-confirm="@T("The backup's files replace the ones here. What's here now is kept as data\\before-restore-<time>.zip first.")" data-confirm-title="@T("Restore this backup?")" data-confirm-yes="@T("Restore")" data-confirm-danger="true">@T("Restore")</button>
     </div>
 </form>
 </section>

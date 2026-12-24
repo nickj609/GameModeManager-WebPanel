@@ -52,7 +52,7 @@
                                 @if (pic != null) { <img class="map-log-pic" src="@pic" alt="" loading="lazy"> } else { <span class="map-log-pic none"><svg class="ic" aria-hidden="true"><use href="#i-logo-cross"/></svg></span> }
                                 <span class="map-log-name"><b>@play.Label</b> <small>@play.Mode</small></span>
                                 <span class="map-log-when">@(play.End == null ? T("Now") : Format.Ago(play.Start))</span>
-                                <span class="map-log-len">@(((play.End ?? now) - play.Start).TotalMinutes < 1 ? "<1 min" : Format.Span((play.End ?? now) - play.Start))</span>
+                                <span class="map-log-len">@Format.Span((play.End ?? now) - play.Start)</span>
                                 <span class="map-log-peak" title="@T("Most players at once")">@F("peak {0}", play.Peak)</span>
                             </div>
                         }
@@ -124,7 +124,7 @@
                         @if (avatar != null) { <img class="avatar small" src="@avatar" alt="" width="28" height="28" referrerpolicy="no-referrer"> }
                         else { <span class="avatar small letter">@(!hidden && p.Name.Length > 0 ? char.ToUpperInvariant(p.Name[0]) : '?')</span> }
                         <span class="live-name">@if (Model.Staff) { <a href="/players/@p.SteamId">@p.Name</a> } else if (hidden) { @T("Hidden") } else { <a href="@(Model.FeatureOn("profiles") ? "/u/" + p.SteamId : null)">@p.Name</a> }</span>
-                        @if (board) { <span class="live-stat" title="@T("Kills") / @T("Deaths")">@p.Kills / @p.Deaths</span><span class="live-stat score" title="@T("Score")">@p.Score</span><span class="live-stat ping" title="@T("Ping")">@p.Ping ms</span> } else { <span class="live-time">@(Model.Since.TryGetValue(p.SteamId, out DateTimeOffset since) ? Format.Span(now - since) : "")</span> }
+                        @if (board) { <span class="live-stat" title="@T("Kills") / @T("Deaths")">@p.Kills / @p.Deaths</span><span class="live-stat score" title="@T("Score")">@p.Score</span><span class="live-stat ping" title="@T("Ping")">@F("{0} ms", p.Ping)</span> } else { <span class="live-time">@(Model.Since.TryGetValue(p.SteamId, out DateTimeOffset since) ? Format.Span(now - since) : "")</span> }
                         <span class="team team-@p.Team.ToLowerInvariant()">@p.Team</span>
                     </div>
                 }

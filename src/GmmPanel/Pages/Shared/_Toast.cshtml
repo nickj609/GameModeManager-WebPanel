@@ -1,5 +1,5 @@
 @model CommandResult
 <div class="toast @(Model.Ok ? "ok" : "err")" role="status">
     <span class="toast-ic" aria-hidden="true"></span>
-    <span>@(string.IsNullOrWhiteSpace(Model.Message) ? (Model.Ok ? "Done." : "Refused.") : Model.Message)</span>
+    <span>@(string.IsNullOrWhiteSpace(Model.Message) ? T(Model.Ok ? "Done." : "Refused.") : Model.Message)</span>
 </div>

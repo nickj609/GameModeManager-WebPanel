@@ -22,13 +22,13 @@ else
             <button type="submit" name="command" value="set_hostname" @disabled>@T("Set")</button>
         </div>
     </form>
-    @foreach (var team in new[] { (Key: "ct", Label: "CT team name", Value: s.Server.TeamCt), (Key: "t", Label: "T team name", Value: s.Server.TeamT) })
+    @foreach (var team in new[] { (Key: "ct", Label: T("CT team name"), Value: s.Server.TeamCt), (Key: "t", Label: T("T team name"), Value: s.Server.TeamT) })
     {
         <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
             <input type="hidden" name="team" value="@team.Key">
             <div class="row stack">
-                <span class="label">@team.Label <small>@(team.Key == "ct" ? "mp_teamname_1" : "mp_teamname_2"). Empty shows the default</small></span>
-                <input type="text" name="value" value="@team.Value" maxlength="32" aria-label="@team.Label" placeholder="@(team.Key == "ct" ? "Counter-Terrorists" : "Terrorists")" @disabled>
+                <span class="label">@team.Label <small>@F("{0}. Empty shows the default", team.Key == "ct" ? "mp_teamname_1" : "mp_teamname_2")</small></span>
+                <input type="text" name="value" value="@team.Value" maxlength="32" aria-label="@team.Label" placeholder="@T(team.Key == "ct" ? "Counter-Terrorists" : "Terrorists")" @disabled>
                 <button type="submit" name="command" value="set_teamname" @disabled>@T("Set")</button>
             </div>
         </form>

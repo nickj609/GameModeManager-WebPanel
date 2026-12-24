@@ -65,7 +65,7 @@
 
 <div class="tab-body me-body" data-tabkey="gmm.tab.me">
     <div class="manage">
-        <nav class="rail" aria-label="Sections">
+        <nav class="rail" aria-label="@T("Sections")">
             @if (Model.MyMissions != null)
             {
                 <button type="button" class="rail-item" data-tab="missions"><svg class="ic"><use href="#i-check"/></svg><span>@T("Missions")</span><u>&rsaquo;</u></button>
@@ -220,13 +220,13 @@
                         <form method="post" asp-page-handler="Discord" class="discord-name set" id="discord">
                             <span class="public-label" title="@T("Staff always see it. Hide it from others under Profile shows.")">@T("Discord username")</span>
                             <span class="public-row" data-view><span class="discord-shown" title="@discordName">@discordName</span><button type="button" class="small" data-edit>@T("Change")</button><button type="submit" name="remove" value="true" class="small row-remove">@T("Remove")</button></span>
-                            <span class="public-row" data-editor hidden><input type="text" name="discord" value="@discordName" maxlength="37" placeholder="username" autocomplete="off" spellcheck="false" aria-label="@T("Discord username")"><button type="submit" class="small">@T("Save")</button><button type="button" class="small" data-edit>@T("Cancel")</button><button type="submit" name="remove" value="true" class="small edit-remove">@T("Remove")</button></span>
+                            <span class="public-row" data-editor hidden><input type="text" name="discord" value="@discordName" maxlength="37" placeholder="@T("username")" autocomplete="off" spellcheck="false" aria-label="@T("Discord username")"><button type="submit" class="small">@T("Save")</button><button type="button" class="small" data-edit>@T("Cancel")</button><button type="submit" name="remove" value="true" class="small edit-remove">@T("Remove")</button></span>
                         </form>
                     }
                     else
                     {
                         <form method="post" asp-page-handler="Discord" class="discord-name" id="discord">
-                            <label title="@T("Staff always see it. Hide it from others under Profile shows.")">@T("Discord username")<input type="text" name="discord" maxlength="37" placeholder="username" autocomplete="off" spellcheck="false"></label>
+                            <label title="@T("Staff always see it. Hide it from others under Profile shows.")">@T("Discord username")<input type="text" name="discord" maxlength="37" placeholder="@T("username")" autocomplete="off" spellcheck="false"></label>
                             <button type="submit">@T("Save")</button>
                         </form>
                     }
@@ -311,7 +311,7 @@
                     <div class="pane-head"><h2>@T(label)</h2></div>
                     @if (!result.Ok || result.Data == null)
                     {
-                        <div class="empty">@result.Message</div>
+                        <div class="empty">@T(result.Message)</div>
                     }
                     else if (result.Data.Rows.Count == 0)
                     {

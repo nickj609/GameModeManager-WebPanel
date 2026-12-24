@@ -15,18 +15,18 @@ public static class AgentVersion
         return Version.TryParse(core, out Version? v) ? v : null;
     }
 
-    // Null when it's fine; else what's wrong, for the Panel page
+    // Null when it's fine; else what's wrong, for the Panel page, in the request's language
     public static string? Problem(ServerView? view)
     {
         if (view?.Connection?.Hello is not { } hello)
             return null;
         Version? have = Parse(hello.GmmVersion);
         if (have == null)
-            return $"Its GameModeManager version ({hello.GmmVersion}) can't be read.";
+            return Data.Lang.F("Its GameModeManager version ({0}) can't be read.", hello.GmmVersion);
         if (have < Expected)
-            return $"GameModeManager {have} is older than the panel expects ({Expected}). Some pages won't work there. Update it on that server.";
+            return Data.Lang.F("GameModeManager {0} is older than the panel expects ({1}). Some pages won't work there. Update it on that server.", have, Expected);
         if (view.Status is { } s && (s.Roster == null || s.Data == null || s.Server == null))
-            return "Its GameModeManager doesn't send everything the panel shows (who's on, plugin data). Update it on that server.";
+            return Data.Lang.T("Its GameModeManager doesn't send everything the panel shows (who's on, plugin data). Update it on that server.");
         return null;
     }
 }
