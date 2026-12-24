@@ -98,14 +98,17 @@
             }
             @if (Model.FeatureOn("reports")) { <a class="button sv-icon" href="/report?server=@Uri.EscapeDataString(view.Name)" title="@F("Report a player on {0}", view.Name)" aria-label="@T("Report")"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg></a> }        </div>
     </div>
-    <div class="sv-tiles">
+    @* One strip of stats, a cell each with its icon: how full it is (the bar), the mode, the next map with its picture, how long
+       it has been up *@
+    <div class="sv-tiles sv-stats">
         @if (s != null)
         {
-            <div class="sv-tile"><b>@(view.Online ? s.Players : 0)<small> / @s.MaxPlayers</small></b><small>@T("Players")</small></div>
-            <div class="sv-tile"><b>@s.Mode.Label</b><small>@T("Mode")</small></div>
-            @if (s.NextMap != null) { <div class="sv-tile"><b>@s.NextMap</b><small>@T("Next map")</small></div> }
+            int on = view.Online ? s.Players : 0;
+            <div class="sv-tile"><span class="sv-tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-players"/></svg></span><span class="sv-tile-txt"><b>@on<small> / @s.MaxPlayers</small></b><small>@T("Players")</small>@if (s.MaxPlayers > 0) { <progress class="sv-fill" value="@Math.Min(on, s.MaxPlayers)" max="@s.MaxPlayers" aria-hidden="true"></progress> }</span></div>
+            <div class="sv-tile"><span class="sv-tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-crosshair"/></svg></span><span class="sv-tile-txt"><b>@s.Mode.Label</b><small>@T("Mode")</small></span></div>
+            @if (s.NextMap != null) { <div class="sv-tile"><span class="sv-tile-ic sv-tile-map"><partial name="_MapPic" model="s.NextMap" /></span><span class="sv-tile-txt"><b>@s.NextMap</b><small>@T("Next map")</small></span></div> }
         }
-        <div class="sv-tile"><b>@(view.Online ? Format.Span(now - (view.OnlineSince ?? now)) : T("Offline"))</b><small>@T(view.Online ? "Online for" : "Status")</small></div>
+        <div class="sv-tile"><span class="sv-tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></span><span class="sv-tile-txt"><b>@(view.Online ? Format.Span(now - (view.OnlineSince ?? now)) : T("Offline"))</b><small>@T(view.Online ? "Online for" : "Status")</small></span></div>
     </div>
     @* The owner's few lines about it (Site settings → Servers), a paragraph each *@
     @if (Model.About.Length > 0) { <div class="sv-about">@foreach (string line in Model.About.Split('\n')) { <p>@Markdown.Inline(line)</p> }</div> }

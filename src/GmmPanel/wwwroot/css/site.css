@@ -4051,3 +4051,28 @@ a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decora
    server page's do, so they take the same solid grey; light's see-through tint vanishes on a photo ---------- */
 :root[data-theme="light"] .featured:not(.plain) .sv-acts .button.sv-icon:not(#_) { background: color-mix(in srgb, var(--page-panel) 86%, rgb(16 24 40)); box-shadow: none; }
 :root[data-theme="light"] .featured:not(.plain) .sv-acts .button.sv-icon:not(#_):hover { background: color-mix(in srgb, var(--page-panel) 78%, rgb(16 24 40)); }
+
+/* ---------- A server page's stats under its header: one strip, not four boxes. Each cell has its icon on the accent's tint
+   (the next map its picture), the value and its name; players also a bar for how full it is. The hairlines are the strip's
+   own colour showing through a 1px gap, so they follow the grid at any width: one row on wide screens, two on phones ---------- */
+.sv-tiles.sv-stats { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1px; overflow: hidden; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); background: var(--line); }
+.sv-tiles.sv-stats > .sv-tile:not(#_) { flex-direction: row; align-items: center; gap: 12px; padding: 12px 16px; border: 0; border-radius: 0; background: linear-gradient(var(--row), var(--row)), var(--page-panel); }
+.sv-tile-ic { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: var(--radius); background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--icon); }
+.sv-tile-ic .ic { width: 20px; height: 20px; margin: 0; }
+.sv-tile-ic.sv-tile-map { width: auto; height: auto; background: none; }
+.sv-tile-map .map-log-pic { width: 56px; height: 40px; border-radius: var(--radius); object-fit: cover; }
+.sv-tile-txt { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.sv-tile-txt > small { color: var(--muted); font-size: 12px; }
+.sv-fill { width: 100%; max-width: 160px; height: 4px; margin-top: 4px; border: 0; border-radius: 999px; background: rgb(var(--ink) / 0.08); overflow: hidden; appearance: none; }
+.sv-fill::-webkit-progress-bar { background: transparent; }
+.sv-fill::-webkit-progress-value { border-radius: 999px; background: var(--icon); }
+.sv-fill::-moz-progress-bar { border-radius: 999px; background: var(--icon); }
+@media (max-width: 640px) {
+	.sv-tiles.sv-stats { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.sv-tiles.sv-stats > .sv-tile:not(#_) { gap: 8px; padding: 12px; }
+	.sv-stats .sv-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }   /* Three cells: the last takes the row, so no empty corner shows */
+	.sv-tile-ic { width: 32px; height: 32px; }
+	.sv-tile-ic .ic { width: 16px; height: 16px; }
+	.sv-tile-map .map-log-pic { width: 44px; height: 32px; }
+	.sv-stats .sv-tile b { font-size: 18px; }
+}

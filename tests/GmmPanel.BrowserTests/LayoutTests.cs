@@ -106,7 +106,7 @@ public class LayoutTests(PanelHost panel)
             const gap = blocks[i].getBoundingClientRect().top - blocks[i - 1].getBoundingClientRect().bottom;
             if (Math.abs(gap - 16) > 0.5) found.push(`${describe(blocks[i])} is ${gap.toFixed(1)}px under ${describe(blocks[i - 1])}, not 16`);
           }
-          const rows = [['.sv ~ .info-lists:not(.sv-month)', 16], ['.sv ~ .info-graphs', 16], ['.sv ~ .sv-month', 16], ['.sv-tiles', 8]];
+          const rows = [['.sv ~ .info-lists:not(.sv-month)', 16], ['.sv ~ .info-graphs', 16], ['.sv ~ .sv-month', 16], ['.sv-tiles', 1]];
           for (const [selector, want] of rows) {
             const row = document.querySelector(selector);
             if (!row) continue;
