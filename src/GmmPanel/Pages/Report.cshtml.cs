@@ -101,7 +101,7 @@ public class ReportModel : PanelPage
         _audit.Write(Admin.Audit, $"report sent about {target}", server, true, "");
         _discord.Ticket("New player report", Admin.Name, Admin.SteamId, text, server, name.Length > 0 ? name : target, target, Tickets.ReasonLabel(reason!), link);
         TempData["Sent"] = "Report sent. You'll see staff's answer here.";
-        return Redirect("/profile#tickets");
+        return Redirect("/profile?tab=tickets");
     }
 
     private void Refuse(string? field, string problem)

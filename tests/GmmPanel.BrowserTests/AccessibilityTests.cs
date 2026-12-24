@@ -102,7 +102,7 @@ public class AccessibilityTests(PanelHost panel, ITestOutputHelper output)
         await page.Locator("#report-reason").SelectOptionAsync("cheating");
         await page.Locator("#report-text").FillAsync("Aimbot all match, every round on B site.");
         await page.Locator("form.ticket-form button[type=submit]").ClickAsync();
-        await page.WaitForURLAsync("**/profile#tickets");
+        await page.WaitForURLAsync("**/profile**");   // ?tab=tickets, which panel.js takes off the address once the section is open
         string dialog = await page.Locator("button.row-button[data-dlg^='tdlg-']").First.GetAttributeAsync("data-dlg")
             ?? throw new InvalidOperationException("The new report isn't on My profile");
         await page.Context.CloseAsync();

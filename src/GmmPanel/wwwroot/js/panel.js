@@ -2020,10 +2020,16 @@
     });
 
     // After htmx has set up the page (its DOMContentLoaded handler was added first), so a list's load-list is heard
-    // A link to a section (#reports from the bell) opens it; else the one picked last time
+    // A link to a section (#reports from the bell, or ?tab=tickets, which survives Steam's sign-in where a # doesn't) opens it;
+    // else the one picked last time. The ?tab= then leaves the address, so a reload opens the section picked since
     function startTab() {
-        var wanted = location.hash.slice(1);
+        var query = new URLSearchParams(location.search), asked = query.get("tab");
+        var wanted = location.hash.slice(1) || asked || "";
         var body = tabBody();
+        if (asked) {
+            query.delete("tab");
+            window.history.replaceState(window.history.state, "", location.pathname + (query.toString() ? "?" + query : "") + location.hash);
+        }
         if (wanted && body && body.querySelector('.pane[data-pane="' + CSS.escape(wanted) + '"]')) { saveTab(wanted); return wanted; }
         return loadTab() || "";
     }

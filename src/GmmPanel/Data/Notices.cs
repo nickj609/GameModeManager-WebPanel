@@ -319,7 +319,7 @@ public sealed class Notices
         {
             Push(p, "ticket", t.Kind == "appeal"
                 ? (t.Status == "ACCEPTED" ? "Your appeal was accepted." : "Your appeal was rejected.")
-                : "Your report was answered.", "", "/profile#tickets");
+                : "Your report was answered.", "", "/profile?tab=tickets");
             any = true;
         }
         if (any)

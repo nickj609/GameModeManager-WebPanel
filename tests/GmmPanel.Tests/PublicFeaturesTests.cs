@@ -317,7 +317,7 @@ public sealed class PublicFeaturesTests : IDisposable
         data.Links.Add(new LinkEntry { Label = "Twitter", Url = "https://example.gg/x", Icon = "link" });
         data.Links.Add(new LinkEntry { Label = "Join us", Url = "https://discord.gg/example", Icon = "discord" });
         var help = LayoutModel.Helps(data);
-        Assert.Equal(new[] { "/rules", "/report", "/profile#tickets", "/staff" }, help.Select(h => h.Href));   // Discord: the Community icon
+        Assert.Equal(new[] { "/rules", "/report", "/profile?tab=tickets", "/staff" }, help.Select(h => h.Href));   // Discord: the Community icon
         Assert.All(help, h => Assert.False(h.External));
         Assert.True(SitePages.InFooter(data, SitePages.Find("staff")));
         Assert.True(SitePages.InFooter(data, SitePages.Find("rules")));

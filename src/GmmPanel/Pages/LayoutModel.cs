@@ -77,7 +77,7 @@ public sealed class LayoutModel
         if (Features.On(data, "reports"))
             help.Add((SitePages.Href(data, "report"), SitePages.Label(data, "report"), false));
         if (Features.On(data, "appeals"))
-            help.Add(("/profile#tickets", T("Appeal"), false));
+            help.Add(("/profile?tab=tickets", T("Appeal"), false));
         if (SitePages.On(data, SitePages.Find("staff")))
             help.Add((SitePages.Href(data, "staff"), SitePages.Label(data, "staff"), false));
         return help;
