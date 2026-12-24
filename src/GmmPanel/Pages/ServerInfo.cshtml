@@ -133,7 +133,7 @@
                     string? avatar = hidden ? null : Model.AvatarOf(p.SteamId);
                     <div class="live-row">
                         @if (avatar != null) { <img class="avatar small" src="@avatar" alt="" width="28" height="28" referrerpolicy="no-referrer"> }
-                        else { <span class="avatar small letter">@(!hidden && p.Name.Length > 0 ? char.ToUpperInvariant(p.Name[0]) : '?')</span> }
+                        else { <span class="avatar small letter @(hidden ? null : Avatar.Tone(p.SteamId))">@(hidden ? "?" : Avatar.Letter(p.Name))</span> }
                         <span class="live-name">@if (Model.Staff) { <a href="/players/@p.SteamId">@p.Name</a> } else if (hidden) { @T("Hidden") } else { <a href="@(Model.FeatureOn("profiles") ? "/u/" + p.SteamId : null)">@p.Name</a> }</span>
                         @if (board) { <span class="live-stat" title="@T("Kills") / @T("Deaths")">@p.Kills / @p.Deaths</span><span class="live-stat score" title="@T("Score")">@p.Score</span><span class="live-stat ping" title="@T("Ping")">@F("{0} ms", p.Ping)</span> } else { <span class="live-time">@(Model.Since.TryGetValue(p.SteamId, out DateTimeOffset since) ? Format.Span(now - since) : "")</span> }
                         <span class="team team-@p.Team.ToLowerInvariant()">@p.Team</span>
@@ -177,7 +177,7 @@
                     string? regularPic = Model.AvatarOf(regular.SteamId);
                     <div class="live-row">
                         @if (regularPic != null) { <img class="avatar small" src="@regularPic" alt="" width="28" height="28" referrerpolicy="no-referrer"> }
-                        else { <span class="avatar small letter">@(regular.Name.Length > 0 ? char.ToUpperInvariant(regular.Name[0]) : '?')</span> }
+                        else { <span class="avatar small letter @Avatar.Tone(regular.SteamId)">@Avatar.Letter(regular.Name)</span> }
                         <span class="live-name"><a href="@(Model.Staff ? "/players/" + regular.SteamId : Model.FeatureOn("profiles") ? "/u/" + regular.SteamId : null)">@regular.Name</a></span>
                         <span class="live-time">@Format.Hours(seconds)</span>
                     </div>

@@ -19,7 +19,7 @@
 <div class="me-head case-top">
 <div class="profile-head case-head">
     @if (Model.TargetAvatar != null) { <img class="avatar huge" src="@Model.TargetAvatar" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
-    else { <span class="avatar huge letter">@((target.Length > 0 ? target : "?")[..1].ToUpperInvariant())</span> }
+    else { <span class="avatar huge letter @Avatar.Tone(t.TargetSteamId)">@Avatar.Letter(target)</span> }
     <div class="profile-who">
         <div class="eyebrow">@(Model.Report ? T("Player report") : T("Ban appeal"))</div>
         <div class="case-name"><h1>@target</h1></div>

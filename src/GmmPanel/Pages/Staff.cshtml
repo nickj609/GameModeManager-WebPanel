@@ -21,7 +21,7 @@ else
         {
             <li class="staff-row">
                 @if (Model.Avatar(member.SteamId) is { } face) { <img class="avatar" src="@face" alt="" width="40" height="40" loading="lazy" referrerpolicy="no-referrer"> }
-                else { <span class="avatar letter">@(member.Name.Length > 0 ? char.ToUpperInvariant(member.Name[0]) : '?')</span> }
+                else { <span class="avatar letter @Avatar.Tone(member.SteamId)">@Avatar.Letter(member.Name)</span> }
                 @if (profiles) { <a class="staff-name" href="/u/@member.SteamId">@member.Name</a> } else { <span class="staff-name">@member.Name</span> }
                 <span class="role-tag @member.RoleClass">@T(member.Role)</span>
             </li>

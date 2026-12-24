@@ -108,7 +108,7 @@
             <div class="k">@T("Your stats")</div>
             <div class="me-who">
                 @if (Model.MyAvatar != null) { <img class="avatar" src="@Model.MyAvatar" alt="" width="40" height="40" referrerpolicy="no-referrer"> }
-                else { <span class="avatar letter">@(Model.Viewer!.Name.Length > 0 ? char.ToUpperInvariant(Model.Viewer.Name[0]) : '?')</span> }
+                else { <span class="avatar letter @Avatar.Tone(Model.Viewer!.SteamId)">@Avatar.Letter(Model.Viewer!.Name)</span> }
                 <span class="me-name">@Model.Viewer!.Name</span>
             </div>
             <div class="me-facts">
@@ -126,7 +126,7 @@
         <section class="c-card">
             <div class="k">@T("New this week")</div>
             <div class="v">@N(Model.NewFaces.Count, "{0} new player", "{0} new players")</div>
-            <div class="faces">@foreach (var p in Model.NewFaces.Latest) { var pic = Model.AvatarOf(p.SteamId); if (pic != null) { <a href="@(Model.FeatureOn("profiles") ? "/u/" + p.SteamId : null)"><img class="avatar small" src="@pic" alt="@p.Name" title="@p.Name" referrerpolicy="no-referrer"></a> } else { <a href="@(Model.FeatureOn("profiles") ? "/u/" + p.SteamId : null)" class="avatar small letter" title="@p.Name">@(p.Name.Length > 0 ? char.ToUpperInvariant(p.Name[0]) : '?')</a> } }</div>
+            <div class="faces">@foreach (var p in Model.NewFaces.Latest) { var pic = Model.AvatarOf(p.SteamId); if (pic != null) { <a href="@(Model.FeatureOn("profiles") ? "/u/" + p.SteamId : null)"><img class="avatar small" src="@pic" alt="@p.Name" title="@p.Name" referrerpolicy="no-referrer"></a> } else { <a href="@(Model.FeatureOn("profiles") ? "/u/" + p.SteamId : null)" class="avatar small letter @Avatar.Tone(p.SteamId)" title="@p.Name">@Avatar.Letter(p.Name)</a> } }</div>
         </section>
     }
     @if (Model.Regulars.Count == 0 && Model.NewFaces.Count > 0)
@@ -144,7 +144,7 @@
             @foreach (var (p, seconds) in Model.Regulars)
             {
                 var regPic = Model.AvatarOf(p.SteamId);
-                <div class="reg-row">@if (regPic != null) { <img class="avatar small" src="@regPic" alt="" width="28" height="28" referrerpolicy="no-referrer"> } else { <span class="avatar small letter">@(p.Name.Length > 0 ? char.ToUpperInvariant(p.Name[0]) : '?')</span> }<a class="live-name" href="@(Model.FeatureOn("profiles") ? "/u/" + p.SteamId : null)">@p.Name</a><span class="live-time">@Format.Hours(seconds)</span></div>
+                <div class="reg-row">@if (regPic != null) { <img class="avatar small" src="@regPic" alt="" width="28" height="28" referrerpolicy="no-referrer"> } else { <span class="avatar small letter @Avatar.Tone(p.SteamId)">@Avatar.Letter(p.Name)</span> }<a class="live-name" href="@(Model.FeatureOn("profiles") ? "/u/" + p.SteamId : null)">@p.Name</a><span class="live-time">@Format.Hours(seconds)</span></div>
             }
         </section>
     }
