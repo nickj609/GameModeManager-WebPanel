@@ -3840,7 +3840,8 @@ a.admin-name:hover { text-decoration: underline; }
 }
 
 /* Store and Skins: "Join <server> to ...", in the accent rather than an error's red, with Join at the end */
-.banner.join-banner { gap: 16px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--text); }
+.banner.join-banner { gap: 16px; color: var(--text); }
+.banner.join-banner, :root[data-theme="light"] .banner.join-banner { background: color-mix(in srgb, var(--accent) 12%, transparent); }   /* Over the light theme's red for banners */
 .banner.join-banner .ic { flex: none; color: var(--icon); }
 .banner.join-banner > span { flex: 1 1 auto; min-width: 0; }
 .banner.join-banner small { display: block; color: var(--muted); font-size: 13px; }
