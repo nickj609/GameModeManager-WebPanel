@@ -1592,5 +1592,6 @@
   "Someone saved these settings since this page opened. Reload and try again.": "Хтось зберіг ці налаштування, поки сторінка була відкрита. Оновіть її та спробуйте знову.",
   "Time zone": "Часовий пояс",
   "For tasks, dates and peak hours": "Для завдань, дат і годин пік",
-  "Server default ({0})": "Типовий для сервера ({0})"
+  "Server default ({0})": "Типовий для сервера ({0})",
+  "Over {0}": "Понад {0}"
 }

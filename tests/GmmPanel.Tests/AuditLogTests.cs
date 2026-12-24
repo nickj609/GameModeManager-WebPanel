@@ -134,6 +134,43 @@ public sealed class AuditLogTests : IDisposable
         Assert.Equal(new[] { "retention", "site look" }, Start().Since(DateTimeOffset.MinValue).Select(e => e.What));
     }
 
+    // A search through a big log counts up to the cap and pages within it; a plain count stays exact
+    [Fact]
+    public void ASearchCountsUpToTheCapAndPages()
+    {
+        int many = PanelDb.CountCap + 50;
+        OldFile(Enumerable.Range(0, many).Select(i => Entry(1, "Ann (1)", $"kick P{i}")).Append(Entry(1, "Bob (2)", "sign in")).ToArray());
+        AuditLog audit = Start();
+        var kicks = new AuditSearch(DateTimeOffset.MinValue, "KICK");
+
+        Assert.Equal(PanelDb.CountCap + 1, audit.Count(kicks));
+        Assert.Equal(many + 1, audit.Count(new AuditSearch(DateTimeOffset.MinValue)));
+        Assert.Equal($"kick P{many - 26}", audit.Find(kicks, newestFirst: true, 25, 25)[0].What);
+        Assert.Equal("Over 10,000", GmmPanel.Pages.Format.Total(audit.Count(kicks)));
+        Assert.Equal("1 in all", GmmPanel.Pages.Format.Total(audit.Count(new AuditSearch(DateTimeOffset.MinValue, "signed"))));
+    }
+
+    // An audit table from before the folded copy: upgraded in place, found by LIKE at once, then the new way once folded
+    [Fact]
+    public void AnOlderAuditTableIsUpgradedAndFolded()
+    {
+        var db = new PanelStore(_dir).Db;
+        db.Ensure("audit", """
+            CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, who TEXT NOT NULL, what TEXT NOT NULL, server TEXT, ok INTEGER NOT NULL, detail TEXT NOT NULL);
+            CREATE INDEX audit_at ON audit (at);
+            CREATE INDEX audit_server ON audit (server COLLATE NOCASE, at);
+            """);
+        db.Write((c, t) => PanelDb.Execute(c, t, "INSERT INTO audit (at, who, what, server, ok, detail) VALUES (@at, 'Ирина (1)', 'sign in', NULL, 1, '')",
+            ("@at", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())));
+
+        AuditLog audit = Start();
+        Assert.Single(audit.Find(new AuditSearch(DateTimeOffset.MinValue, "SIGN")));   // Not folded yet: LIKE
+        audit.Refold();
+        Assert.Single(audit.Find(new AuditSearch(DateTimeOffset.MinValue, "ИРИНА")));   // Any case, any alphabet
+        Assert.Single(audit.Find(new AuditSearch(DateTimeOffset.MinValue, "signed in")));   // As the page words it
+        Assert.Equal(0L, db.Read(c => PanelDb.Scalar<long>(c, null, "SELECT COUNT(*) FROM audit WHERE find = ''")));
+    }
+
     // More than one chunk: all of it goes, and nothing newer
     [Fact]
     public void PruneTakesABigBacklogInChunks()

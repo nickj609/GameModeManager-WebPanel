@@ -9,6 +9,11 @@ public static class Format
     public static string? Medal(int? place) => place switch { 1 => "medal gold", 2 => "medal silver", 3 => "medal bronze", _ => null };
     public static string? Medal(string? place) => Medal(int.TryParse(place, System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture, out int n) ? n : null);
 
+    // A list's count under its pager: "1,234 in all", or "Over 10,000" for a search that stopped counting (PanelDb.CountCap)
+    public static string Total(int total) => total > GmmPanel.Data.PanelDb.CountCap
+        ? F("Over {0}", GmmPanel.Data.PanelDb.CountCap.ToString("N0"))
+        : F("{0} in all", total.ToString("N0"));
+
     // "2 min ago", for status and events
     public static string Ago(DateTimeOffset? at)
     {

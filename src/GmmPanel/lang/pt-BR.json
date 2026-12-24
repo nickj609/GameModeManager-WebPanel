@@ -1567,5 +1567,6 @@
   "Someone saved these settings since this page opened. Reload and try again.": "Alguém salvou estas configurações desde que a página abriu. Recarregue e tente de novo.",
   "Time zone": "Fuso horário",
   "For tasks, dates and peak hours": "Para tarefas, datas e horários de pico",
-  "Server default ({0})": "Padrão do servidor ({0})"
+  "Server default ({0})": "Padrão do servidor ({0})",
+  "Over {0}": "Mais de {0}"
 }

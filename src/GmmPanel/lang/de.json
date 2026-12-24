@@ -1567,5 +1567,6 @@
   "Someone saved these settings since this page opened. Reload and try again.": "Jemand hat diese Einstellungen gespeichert, seit die Seite geöffnet wurde. Lade neu und versuche es noch einmal.",
   "Time zone": "Zeitzone",
   "For tasks, dates and peak hours": "Für Aufgaben, Daten und Stoßzeiten",
-  "Server default ({0})": "Server-Standard ({0})"
+  "Server default ({0})": "Server-Standard ({0})",
+  "Over {0}": "Über {0}"
 }

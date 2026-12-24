@@ -1592,5 +1592,6 @@
   "Someone saved these settings since this page opened. Reload and try again.": "Ktoś zapisał te ustawienia, odkąd otwarto stronę. Odśwież i spróbuj ponownie.",
   "Time zone": "Strefa czasowa",
   "For tasks, dates and peak hours": "Dla zadań, dat i godzin szczytu",
-  "Server default ({0})": "Domyślna serwera ({0})"
+  "Server default ({0})": "Domyślna serwera ({0})",
+  "Over {0}": "Ponad {0}"
 }

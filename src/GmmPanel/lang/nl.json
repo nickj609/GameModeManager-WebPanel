@@ -1567,5 +1567,6 @@
   "Someone saved these settings since this page opened. Reload and try again.": "Iemand heeft deze instellingen opgeslagen sinds deze pagina openging. Herlaad en probeer het opnieuw.",
   "Time zone": "Tijdzone",
   "For tasks, dates and peak hours": "Voor taken, datums en spitsuren",
-  "Server default ({0})": "Standaard van de server ({0})"
+  "Server default ({0})": "Standaard van de server ({0})",
+  "Over {0}": "Meer dan {0}"
 }

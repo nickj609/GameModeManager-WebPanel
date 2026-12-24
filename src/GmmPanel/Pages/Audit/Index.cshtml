@@ -68,7 +68,7 @@
             @* Export: what the search above shows (every page of it), as a file; on the left, as on every table *@
             @{ string exportUrl = $"/audit?handler=Export&q={Uri.EscapeDataString(Model.Q)}&server={Uri.EscapeDataString(Model.Server)}&result={Uri.EscapeDataString(Model.Result)}&days={Model.Days}"; }
             <span class="list-export">@T("Export") <a href="@exportUrl&amp;format=csv" download>@T("CSV")</a> <a href="@exportUrl&amp;format=json" download>@T("JSON")</a></span>
-            <span class="meta pager-count"><span>@F("{0} in all", Model.Total.ToString("N0"))</span>@if (Model.Pages > 1) { <span>@F("Page {0} of {1}", Model.P.ToString("N0"), Model.Pages.ToString("N0"))</span> }</span>
+            <span class="meta pager-count"><span>@Format.Total(Model.Total)</span>@if (Model.Pages > 1) { <span>@F("Page {0} of {1}", Model.P.ToString("N0"), Model.Pages.ToString("N0"))</span> }</span>
             @if (Model.P > 1) { <a class="button small" href="@Model.PageUrl(Model.P - 1)">@T("Previous")</a> } else { <button type="button" class="small" disabled>@T("Previous")</button> }
             @if (Model.P < Model.Pages) { <a class="button small" href="@Model.PageUrl(Model.P + 1)">@T("Next")</a> } else { <button type="button" class="small" disabled>@T("Next")</button> }
         </div>

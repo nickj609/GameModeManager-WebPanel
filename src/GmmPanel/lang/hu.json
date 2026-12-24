@@ -1567,5 +1567,6 @@
   "Someone saved these settings since this page opened. Reload and try again.": "Valaki mentette ezeket a beállításokat, mióta megnyílt az oldal. Töltsd újra, és próbáld újra.",
   "Time zone": "Időzóna",
   "For tasks, dates and peak hours": "Feladatokhoz, dátumokhoz és csúcsidőhöz",
-  "Server default ({0})": "Szerver alapértelmezése ({0})"
+  "Server default ({0})": "Szerver alapértelmezése ({0})",
+  "Over {0}": "Több mint {0}"
 }

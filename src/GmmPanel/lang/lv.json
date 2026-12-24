@@ -1592,5 +1592,6 @@
   "Someone saved these settings since this page opened. Reload and try again.": "Kāds saglabāja šos iestatījumus, kopš lapa tika atvērta. Pārlādē un mēģini vēlreiz.",
   "Time zone": "Laika josla",
   "For tasks, dates and peak hours": "Uzdevumiem, datumiem un noslogotākajam laikam",
-  "Server default ({0})": "Servera noklusējums ({0})"
+  "Server default ({0})": "Servera noklusējums ({0})",
+  "Over {0}": "Vairāk nekā {0}"
 }

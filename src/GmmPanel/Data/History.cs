@@ -53,13 +53,16 @@ public sealed class History : IDisposable
         CREATE TABLE history_maps (id INTEGER PRIMARY KEY, server TEXT NOT NULL COLLATE NOCASE, map TEXT NOT NULL, label TEXT NOT NULL,
             mode TEXT NOT NULL, started INTEGER NOT NULL, ended INTEGER, peak INTEGER NOT NULL);
         CREATE INDEX history_maps_server ON history_maps (server);
-        """
+        """,
+        // 2: chat's folded copy for search (PanelDb.Fold). Lines from before it are folded in the background once the panel
+        // starts (DataCleanup, RefoldChat); "" until then
+        "ALTER TABLE history_chat ADD COLUMN find TEXT NOT NULL DEFAULT '';"
     };
 
     private const string PlayerColumns = "steamid, name, names, first_seen, last_seen, seconds, sessions, servers, server_seconds, week, week_seconds, country";
     private const string WritePlayerSql = $"INSERT OR REPLACE INTO history_players ({PlayerColumns}) VALUES (@steamid, @name, @names, @first, @last, @seconds, @sessions, @servers, @serverSeconds, @week, @weekSeconds, @country)";
     private const string AddCountSql = "INSERT OR REPLACE INTO history_counts (server, at, players, max_players) VALUES (@server, @at, @players, @max)";
-    private const string AddChatSql = "INSERT INTO history_chat (server, at, steamid, name, team, text, team_only) VALUES (@server, @at, @steamid, @name, @team, @text, @teamOnly)";
+    private const string AddChatSql = "INSERT INTO history_chat (server, at, steamid, name, team, text, team_only, find) VALUES (@server, @at, @steamid, @name, @team, @text, @teamOnly, @find)";
     private const string AddMapSql = "INSERT INTO history_maps (server, map, label, mode, started, ended, peak) VALUES (@server, @map, @label, @mode, @started, @ended, @peak)";
 
     // lifetime: the panel stopping (an update, a restart) ends the sessions and maps running then, as the host begins to stop,
@@ -73,6 +76,23 @@ public sealed class History : IDisposable
         _players = Load();
         _timer = new Timer(_ => Tick(), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(2));
         lifetime?.ApplicationStopping.Register(Stop);
+    }
+
+    // Chat from before its folded copy was kept (an upgraded panel): folded by DataCleanup, a minute after start
+    internal int RefoldChat(CancellationToken stop = default)
+    {
+        try
+        {
+            int done = _store.Db.Refold("history_chat", "text, name", row => ChatFind(row.GetString(2), row.GetString(1)), stop);
+            if (done > 0)
+                _logger.LogInformation("History: {Count} chat lines made searchable the new way", done);
+            return done;
+        }
+        catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException or ObjectDisposedException)
+        {
+            _logger.LogWarning("History: chat couldn't be made searchable yet ({Error}); it's tried again at the next start", error.Message);
+            return 0;
+        }
     }
 
     public sealed class PlayerRecord
@@ -244,9 +264,13 @@ public sealed class History : IDisposable
         if (!IsSteamId(message.SteamId) || message.Text.Length == 0)
             return;
         DateTimeOffset at = message.At == default ? DateTimeOffset.UtcNow : message.At;
+        string name = Clip(message.Name, 64), text = Clip(message.Text, 256);
         Write(server, (c, t) => RunOnce(c, t, AddChatSql, server, at.ToUnixTimeMilliseconds(), message.SteamId,
-            Clip(message.Name, 64), Clip(message.Team, 12), Clip(message.Text, 256), message.TeamOnly));
+            name, Clip(message.Team, 12), text, message.TeamOnly, ChatFind(name, text)));
     }
+
+    // What a chat search looks in: the line and who wrote it, folded (PanelDb.Fold)
+    private static string ChatFind(string? name, string? text) => PanelDb.Fold(text, name);
 
     // ---------- For the pages ----------
 
@@ -496,9 +520,12 @@ public sealed class History : IDisposable
 
     // The chat log, newest first: one server or all, a SteamID or a text search (any case, in any alphabet), from a time.
     // Each server is read through its own index, newest first and only as far as the page needs, then the servers' lines are
-    // merged; a SteamID reads its own index instead, as it finds fewer lines. Nothing here takes the lock.
+    // merged; a SteamID reads its own index instead, as it finds fewer lines. Nothing here takes the lock. A text search's count
+    // stops past PanelDb.CountCap, and so do its pages, so no search reads further than that into the log
     public (List<ChatLine> Rows, int Total) Chat(string? server, string? steamId, string search, int page, int pageSize, Func<string, bool>? allow = null, DateTimeOffset? since = null) => _store.Db.Read(c =>
     {
+        if (search.Length > 0)
+            page = Math.Clamp(page, 1, PanelDb.CountCap / Math.Max(pageSize, 1) + 1);
         // Which servers: the one asked for, those the viewer may see, or all at once (null)
         List<string?> servers = server != null ? new() { server } : allow != null ? ChatServers(c).ToList<string?>() : new() { null };
         if (allow != null)
@@ -517,10 +544,12 @@ public sealed class History : IDisposable
         }
         if (search.Length > 0)
         {
-            // .NET's own comparison: SQLite's LIKE ignores case only in English letters
-            c.CreateFunction<string, string, bool>("history_has", (text, part) => text.Contains(part, StringComparison.OrdinalIgnoreCase), isDeterministic: true);
-            where.Add("(history_has(text, @search) OR history_has(name, @search) OR steamid = @search)");
+            // The folded copy, by SQLite's own instr (any case, any alphabet); a line from before it was kept, by LIKE until
+            // it's folded (RefoldChat)
+            where.Add("(instr(find, @folded) > 0 OR steamid = @search OR (find = '' AND (text LIKE @like ESCAPE '\\' OR name LIKE @like ESCAPE '\\')))");
             parameters.Add(("@search", search));
+            parameters.Add(("@folded", PanelDb.Fold(search)));
+            parameters.Add(("@like", PanelDb.Like(search)));
         }
         var found = new List<(long Id, ChatLine Line)>();
         int total = 0;
@@ -530,7 +559,9 @@ public sealed class History : IDisposable
             var terms = name == null ? where : where.Append(steamId != null ? "+server = @server" : "server = @server").ToList();
             var args = name == null ? parameters : parameters.Append(("@server", name)).ToList();
             string filter = terms.Count > 0 ? " WHERE " + string.Join(" AND ", terms) : "";
-            total += (int)PanelDb.Scalar<long>(c, null, "SELECT COUNT(*) FROM history_chat" + filter, args.ToArray());
+            // A text search reads every line, so it's counted up to the cap ("Over 10,000"); the rest, through the indexes, in full
+            total = search.Length > 0 ? Math.Min(PanelDb.CountCap + 1, total + PanelDb.CountUpTo(c, "FROM history_chat" + filter, args.ToArray()))
+                : total + (int)PanelDb.Scalar<long>(c, null, "SELECT COUNT(*) FROM history_chat" + filter, args.ToArray());
             using SqliteCommand command = PanelDb.Command(c, null, $"SELECT id, server, at, steamid, name, team, text, team_only FROM history_chat{filter} ORDER BY at DESC, id DESC LIMIT @needed",
                 args.Append(("@needed", page * pageSize)).ToArray());
             using SqliteDataReader row = command.ExecuteReader();
@@ -768,7 +799,7 @@ public sealed class History : IDisposable
             foreach (var (server, file) in chat)
                 foreach (string text in File.ReadLines(file))
                     if (Parse<ChatLine>(text) is { } line && IsSteamId(line.SteamId ?? "") && line.At != default)
-                        Run(add, server, line.At.ToUnixTimeMilliseconds(), line.SteamId, line.Name ?? "", line.Team ?? "", line.Text ?? "", line.TeamOnly);
+                        Run(add, server, line.At.ToUnixTimeMilliseconds(), line.SteamId, line.Name ?? "", line.Team ?? "", line.Text ?? "", line.TeamOnly, ChatFind(line.Name, line.Text));
         }
         if (maps.Count > 0)
         {

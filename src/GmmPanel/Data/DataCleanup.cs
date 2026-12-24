@@ -3,18 +3,21 @@ using System.Collections.Concurrent;
 namespace GmmPanel.Data;
 
 // Every 6 hours (and a minute after start): applies the Panel page's Retention to the audit log, answered tickets and the
-// panel's own log files. History prunes chat, counts and players itself as it saves.
+// panel's own log files. History prunes chat, counts and players itself as it saves. The first pass also folds chat and audit
+// entries from before their search copy (PanelDb.Refold), once, as everything written since has one.
 public sealed class DataCleanup : BackgroundService
 {
     private readonly PanelStore _store;
     private readonly AuditLog _audit;
+    private readonly History _history;
     private readonly Tickets _tickets;
     private readonly ILogger<DataCleanup> _logger;
 
-    public DataCleanup(PanelStore store, AuditLog audit, Tickets tickets, ILogger<DataCleanup> logger)
+    public DataCleanup(PanelStore store, AuditLog audit, History history, Tickets tickets, ILogger<DataCleanup> logger)
     {
         _store = store;
         _audit = audit;
+        _history = history;
         _tickets = tickets;
         _logger = logger;
     }
@@ -25,6 +28,15 @@ public sealed class DataCleanup : BackgroundService
         try
         {
             await Task.Delay(TimeSpan.FromMinutes(1), stop);
+            try
+            {
+                _history.RefoldChat(stop);
+                _audit.Refold(stop);
+            }
+            catch (Exception error)
+            {
+                _logger.LogWarning(error, "Search copies couldn't be made");
+            }
             using var timer = new PeriodicTimer(TimeSpan.FromHours(6));
             do
             {

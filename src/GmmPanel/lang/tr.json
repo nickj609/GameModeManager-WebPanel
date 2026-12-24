@@ -1567,5 +1567,6 @@
   "Someone saved these settings since this page opened. Reload and try again.": "Bu sayfa açıldığından beri biri bu ayarları kaydetti. Yenileyip tekrar deneyin.",
   "Time zone": "Saat dilimi",
   "For tasks, dates and peak hours": "Görevler, tarihler ve yoğun saatler için",
-  "Server default ({0})": "Sunucu varsayılanı ({0})"
+  "Server default ({0})": "Sunucu varsayılanı ({0})",
+  "Over {0}": "{0} üzeri"
 }

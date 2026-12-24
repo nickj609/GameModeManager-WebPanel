@@ -1567,5 +1567,6 @@
   "Someone saved these settings since this page opened. Reload and try again.": "此页面打开后有人保存了这些设置。请刷新后重试。",
   "Time zone": "时区",
   "For tasks, dates and peak hours": "用于任务、日期和高峰时段",
-  "Server default ({0})": "服务器默认（{0}）"
+  "Server default ({0})": "服务器默认（{0}）",
+  "Over {0}": "超过 {0} 个"
 }

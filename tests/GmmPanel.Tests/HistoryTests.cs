@@ -191,6 +191,28 @@ public sealed class HistoryTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(_dir, "imported")));
     }
 
+    // Chat search by the folded copy: any case in any alphabet, names too; lines from before it (find '') by LIKE, then folded
+    [Fact]
+    public void ChatSearchFindsAnyCaseAndFoldsOlderLines()
+    {
+        using (History history = Start())
+        {
+            history.OnChat("main", new ChatMessage { SteamId = A, Name = "Łukasz", Text = "Привет всем" });
+            history.OnChat("main", new ChatMessage { SteamId = B, Name = "Bob", Text = "100% sure" });
+            Assert.Equal("Привет всем", Assert.Single(history.Chat(null, null, "ПРИВЕТ", 1, 25).Rows).Text);
+            Assert.Single(history.Chat(null, null, "łukasz", 1, 25).Rows);
+            Assert.Single(history.Chat(null, null, "0% s", 1, 25).Rows);   // % and _ are taken as typed
+            Assert.Empty(history.Chat(null, null, "всем\nbob", 1, 25).Rows);
+        }
+        _store.Db.Write((c, t) => PanelDb.Execute(c, t, "UPDATE history_chat SET find = ''"));   // As an upgraded panel has them
+
+        using History again = Start();
+        Assert.Single(again.Chat(null, null, "bob", 1, 25).Rows);   // By LIKE until folded
+        again.RefoldChat();
+        Assert.Equal(0L, _store.Db.Read(c => PanelDb.Scalar<long>(c, null, "SELECT COUNT(*) FROM history_chat WHERE find = ''")));
+        Assert.Single(again.Chat(null, null, "привет", 1, 25).Rows);
+    }
+
     // An old backup restored puts the folder back: what it holds replaces that kind here (here players, chat and counts; it has
     // no map log, so the map log stays)
     [Fact]

@@ -1567,5 +1567,6 @@
   "Someone saved these settings since this page opened. Reload and try again.": "Someone saved these settings since this page opened. Reload and try again.",
   "Time zone": "Time zone",
   "For tasks, dates and peak hours": "For tasks, dates and peak hours",
-  "Server default ({0})": "Server default ({0})"
+  "Server default ({0})": "Server default ({0})",
+  "Over {0}": "Over {0}"
 }
