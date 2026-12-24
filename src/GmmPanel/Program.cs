@@ -386,6 +386,12 @@ app.MapGet("/branding/{name}", (string name, SiteTheme theme, HttpContext contex
         context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
     return Results.File(path, SiteTheme.ContentType(name));
 }).AllowAnonymous().RequireRateLimiting("files");
+// The web app manifest, from the site's name, accent and icon (WebManifest): an hour, so a new look reaches home screens soon
+app.MapGet("/manifest.webmanifest", (SiteTheme theme, HttpContext context) =>
+{
+    context.Response.Headers.CacheControl = "public, max-age=3600";
+    return Results.Text(WebManifest.Json(theme), "application/manifest+json");
+}).AllowAnonymous().RequireRateLimiting("files");
 
 // Map pictures (data/maps), for everyone: Workshop previews, public anyway
 // Connect from a link (Discord's Connect button can't open steam:// itself): straight to the game
