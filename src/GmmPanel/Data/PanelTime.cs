@@ -51,9 +51,9 @@ public static class PanelTime
         {
             return Store?.Current.Site.TimeZone;
         }
-        catch (InvalidDataException)
+        catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException)
         {
-            return null;   // panel.json can't be read: the host's zone, so the error page itself can show a time
+            return null;   // panel.json can't be read just now: the host's zone, so a page (the error page too) can show a time
         }
     }
 }

@@ -398,42 +398,73 @@ public sealed class History : IDisposable
         return rows.Where(x => !leftOff(x.Player.SteamId)).OrderByDescending(x => x.Value).ToList();
     }
 
-    // Each player's place on both boards, for profiles: worked out at most once a minute (PlacesEvery), not a whole board per
-    // look. Who's left off counts as it was then, and the player asked about as they are now, so a profile hidden since has none
-    private sealed record Places(DateTimeOffset At, Func<string, bool> LeftOff, Dictionary<string, int> Total, Dictionary<string, int> Week);
+    // The boards (all time, this week, newest) and each player's place on them, for Stats and profiles: worked out at most
+    // once a minute (PlacesEvery) and shared by every look, not a whole board sorted and copied per page. Who's left off
+    // counts as it was then; the players asked about are checked as they are now, so a profile hidden since isn't shown
+    public sealed record BoardEntry(string SteamId, long Value, string[] Names, DateTimeOffset FirstSeen);
+    private sealed record Boards(DateTimeOffset At, Func<string, bool> LeftOff, BoardEntry[] Total, BoardEntry[] Week, BoardEntry[] Newest,
+        Dictionary<string, int> TotalPlaces, Dictionary<string, int> WeekPlaces);
     private readonly object _placesLock = new();
-    private Places? _places;
+    private Boards? _boards;
+
+    private Boards Ranked(Func<string, bool> leftOff)
+    {
+        lock (_placesLock)
+        {
+            // Delegates are equal when they're the same method on the same object (UserPrefs.IsHidden)
+            if (_boards is not { } known || DateTimeOffset.UtcNow - known.At >= PlacesEvery || !known.LeftOff.Equals(leftOff))
+                _boards = WorkOutBoards(leftOff);
+            return _boards;
+        }
+    }
 
     // A player's place on a board (their profiles), or null when they're not on it
     public int? Place(string steamId, bool week, Func<string, bool> leftOff)
     {
         if (leftOff(steamId))
             return null;
-        Places places;
-        lock (_placesLock)
-        {
-            // Delegates are equal when they're the same method on the same object (UserPrefs.IsHidden)
-            if (_places is not { } known || DateTimeOffset.UtcNow - known.At >= PlacesEvery || !known.LeftOff.Equals(leftOff))
-                _places = WorkOutPlaces(leftOff);
-            places = _places;
-        }
-        return (week ? places.Week : places.Total).TryGetValue(steamId, out int place) ? place : null;
+        Boards boards = Ranked(leftOff);
+        return (week ? boards.WeekPlaces : boards.TotalPlaces).TryGetValue(steamId, out int place) ? place : null;
     }
 
-    // As Board orders them (most first; a tie keeps the players' order), from a copy taken under the lock
-    private Places WorkOutPlaces(Func<string, bool> leftOff)
+    // A page of a board for Stats ("played", "week" or "newest", else null): its rows with their place on the whole board
+    // (kept when searching by name or SteamID), and how many match. Only the page's players are copied
+    public (List<(PlayerRecord Player, long Value, int Place)> Rows, int Total)? BoardPage(string board, string search, int page, int pageSize, Func<string, bool> leftOff)
+    {
+        Boards boards = Ranked(leftOff);
+        BoardEntry[]? list = board switch { "played" => boards.Total, "week" => boards.Week, "newest" => boards.Newest, _ => null };
+        if (list == null)
+            return null;
+        var matches = list.Select((entry, i) => (Entry: entry, Place: i + 1))
+            .Where(x => (search.Length == 0 || x.Entry.SteamId == search || x.Entry.Names.Any(n => n.Contains(search, StringComparison.OrdinalIgnoreCase)))
+                && !leftOff(x.Entry.SteamId))
+            .ToList();
+        var rows = new List<(PlayerRecord, long, int)>();
+        lock (_lock)
+            foreach (var (entry, place) in matches.Skip((Math.Max(page, 1) - 1) * pageSize).Take(pageSize))
+                if (_players.TryGetValue(entry.SteamId, out PlayerRecord? record))
+                    rows.Add((Copy(record), entry.Value, place));
+        return (rows, matches.Count);
+    }
+
+    // As Board orders them (most first; a tie keeps the players' order), from what's taken under the lock: each player's
+    // times, names and first sighting, no full copies
+    private Boards WorkOutBoards(Func<string, bool> leftOff)
     {
         DateTimeOffset now = DateTimeOffset.UtcNow;
-        Time[] times;
+        (Time Time, string[] Names, DateTimeOffset FirstSeen)[] players;
         lock (_lock)
         {
             var running = Running();
-            times = _players.Values.Select(p => Time.Of(p, running.GetValueOrDefault(p.SteamId))).ToArray();
+            players = _players.Values.Select(p => (Time.Of(p, running.GetValueOrDefault(p.SteamId)), p.Names.Count > 0 ? p.Names.ToArray() : new[] { p.Name }, p.FirstSeen)).ToArray();
         }
-        var shown = times.Where(t => !leftOff(t.SteamId)).ToList();
-        Dictionary<string, int> Ranked(bool week) => shown.Select(t => (t.SteamId, Value: t.Played(week, now))).Where(x => x.Value > 0)
-            .OrderByDescending(x => x.Value).Select((x, i) => (x.SteamId, Place: i + 1)).ToDictionary(x => x.SteamId, x => x.Place);
-        return new Places(now, leftOff, Ranked(false), Ranked(true));
+        var shown = players.Where(p => !leftOff(p.Time.SteamId)).ToList();
+        BoardEntry[] Board(bool week) => shown.Select(p => new BoardEntry(p.Time.SteamId, p.Time.Played(week, now), p.Names, p.FirstSeen)).Where(x => x.Value > 0)
+            .OrderByDescending(x => x.Value).ToArray();
+        static Dictionary<string, int> Places(BoardEntry[] board) => board.Select((x, i) => (x.SteamId, Place: i + 1)).ToDictionary(x => x.SteamId, x => x.Place);
+        BoardEntry[] total = Board(false), week = Board(true);
+        BoardEntry[] newest = shown.OrderByDescending(p => p.FirstSeen).Select(p => new BoardEntry(p.Time.SteamId, 0, p.Names, p.FirstSeen)).ToArray();
+        return new Boards(now, leftOff, total, week, newest, Places(total), Places(week));
     }
 
     // allow: the servers the viewer may see (null: all); a player shows when seen on one of them

@@ -84,6 +84,32 @@ public sealed class HistoryTests : IDisposable
         Assert.Null(history.Place(C, true, leftOff));   // No time this week
     }
 
+    // Stats' pages come from the same boards: a page at a time, places kept when searching, and someone hidden since gone at once
+    [Fact]
+    public void BoardPagesMatchTheBoards()
+    {
+        Players();
+        using History history = Start();
+        var hidden = new HashSet<string> { Hidden };
+        Func<string, bool> leftOff = hidden.Contains;
+
+        var (first, total) = history.BoardPage("played", "", 1, 2, leftOff)!.Value;
+        Assert.Equal(3, total);
+        Assert.Equal(new[] { (A, 1), (B, 2) }, first.Select(r => (r.Player.SteamId, r.Place)));
+        Assert.Equal(300, first[0].Value);
+        var (second, _) = history.BoardPage("played", "", 2, 2, leftOff)!.Value;
+        Assert.Equal((C, 3), (Assert.Single(second).Player.SteamId, second[0].Place));
+        Assert.Equal(new[] { B, A }, history.BoardPage("week", "", 1, 25, leftOff)!.Value.Rows.Select(r => r.Player.SteamId));
+        // Found by name or SteamID, at their place on the whole board
+        Assert.Equal(2, Assert.Single(history.BoardPage("played", "b", 1, 25, leftOff)!.Value.Rows).Place);
+        Assert.Equal(3, Assert.Single(history.BoardPage("played", C, 1, 25, leftOff)!.Value.Rows).Place);
+        Assert.Equal(4, history.BoardPage("newest", "", 1, 25, _ => false)!.Value.Total);
+        Assert.Null(history.BoardPage("maps", "", 1, 25, leftOff));
+
+        hidden.Add(A);   // Hidden since: off this page at once, though the places wait for the next minute
+        Assert.Equal(new[] { B, C }, history.BoardPage("played", "", 1, 25, leftOff)!.Value.Rows.Select(r => r.Player.SteamId));
+    }
+
     [Fact]
     public void PlacesFollowWhoIsLeftOff()
     {

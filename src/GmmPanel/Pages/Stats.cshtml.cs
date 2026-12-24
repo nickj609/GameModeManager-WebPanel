@@ -83,18 +83,12 @@ public class StatsModel : PublicListModel
     {
         if (list == "maps")
             return Maps(search, page);
-        // The same boards the profiles take their places from (History.Board)
-        var ordered = list switch
-        {
-            "played" or "week" => _history.Board(list == "week", _prefs.IsHidden),
-            "newest" => _history.All().Where(p => !_prefs.IsHidden(p.SteamId)).OrderByDescending(p => p.FirstSeen).Select(p => (Player: p, Value: 0L)).ToList(),
-            _ => null
-        };
-        if (ordered == null)
+        // The same boards the profiles take their places from, worked out once a minute for everyone (History.BoardPage); each
+        // player keeps their place on the whole board when searching, and only this page's players are copied
+        if (_history.BoardPage(list, search, page, PageSize, _prefs.IsHidden) is not { } board)
             return null;
-        // Each player keeps their place on the whole board when searching
-        var rows = ordered.Select((x, i) => (p: x.Player, x.Value, Place: i + 1))
-            .Where(x => search.Length == 0 || x.p.SteamId == search || x.p.Names.Any(n => n.Contains(search, StringComparison.OrdinalIgnoreCase))).ToList();
+        var (found, total) = board;
+        var rows = found.Select(x => (p: x.Player, x.Value, x.Place)).ToList();
         bool hours = list != "newest";
         // Every board has the same five columns after the player, in the same order where they share one
         List<DataColumn> columns = list switch
@@ -106,7 +100,7 @@ public class StatsModel : PublicListModel
         return new DataPage
         {
             Columns = columns,
-            Rows = rows.Skip((page - 1) * PageSize).Take(PageSize).Select((x, i) => new Dictionary<string, string?>
+            Rows = rows.Select(x => new Dictionary<string, string?>
             {
                 ["place"] = hours ? x.Place.ToString() : "",   // Newest is no ranking: its place column stays empty, so the boards line up
                 ["name"] = x.p.Name,
@@ -119,7 +113,7 @@ public class StatsModel : PublicListModel
             }).ToList(),
             Page = page,
             PageSize = PageSize,
-            Total = rows.Count
+            Total = total
         };
     }
 
