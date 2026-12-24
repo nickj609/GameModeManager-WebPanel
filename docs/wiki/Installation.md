@@ -227,7 +227,7 @@ From the source code, `tools/FakeAgent` stands in for a game server. With the pa
 dotnet run --project tools/FakeAgent -- ws://127.0.0.1:5085/agent <token> Production
 ```
 
-`bash tools/demo.sh` starts six of them with sample data. In Development (`ASPNETCORE_ENVIRONMENT=Development` and `Panel__DevSignInAs=<SteamID64 in the admin list>`) the sign-in page also has a button that skips Steam. It only works from the same machine at `localhost` or `127.0.0.1`, and signs in as that SteamID or one of the demo accounts (`76561198000000000` to `76561198000000005`), no other. See [Contributing](https://github.com/nickj609/GameModeManager-WebPanel/blob/main/CONTRIBUTING.md).
+Add `--gmm 2.5.0` to play an older GameModeManager, or `--allow maps,settings` for a server whose `Panel.Allow` leaves out the rest. `bash tools/demo.sh` starts six of them with sample data. In Development (`ASPNETCORE_ENVIRONMENT=Development` and `Panel__DevSignInAs=<SteamID64 in the admin list>`) the sign-in page also has a button that skips Steam. It only works from the same machine at `localhost` or `127.0.0.1`, and signs in as that SteamID or one of the demo accounts (`76561198000000000` to `76561198000000005`), no other. See [Contributing](https://github.com/nickj609/GameModeManager-WebPanel/blob/main/CONTRIBUTING.md).
 
 > [!WARNING]
 > Never run Development behind the tunnel.

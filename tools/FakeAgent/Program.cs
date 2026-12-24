@@ -6,7 +6,8 @@
 // Optional: GMMPANEL_ACCESS_ID and GMMPANEL_ACCESS_SECRET are sent as Cloudflare Access headers, to test through the tunnel.
 // It claims the GameModeManager whose status it sends: the sample's (the newest the panel uses). "--gmm 2.5.0" (or
 // GMM_VERSION=2.5.0) makes it an older one instead, which leaves out what came after it (as in the panel's
-// Agents/AgentVersion.cs), to see the panel with a server that hasn't updated.
+// Agents/AgentVersion.cs), to see the panel with a server that hasn't updated. "--allow maps,settings" (or ALLOW=...) says
+// its Panel.Allow leaves out the rest, to see what the panel turns off.
 
 using System.Net.WebSockets;
 using System.Text;
@@ -20,9 +21,16 @@ if (positional.IndexOf("--gmm") is var flag and >= 0 && flag + 1 < positional.Co
     olderGmm = positional[flag + 1];
     positional.RemoveRange(flag, 2);
 }
+// Panel.Allow, as the hello says it: "--allow maps,settings" (or ALLOW=maps,settings; "" for read only). Everything by default
+string? allow = Environment.GetEnvironmentVariable("ALLOW");
+if (positional.IndexOf("--allow") is var allowFlag and >= 0 && allowFlag + 1 < positional.Count)
+{
+    allow = positional[allowFlag + 1];
+    positional.RemoveRange(allowFlag, 2);
+}
 if (positional.Count < 2 || (olderGmm != null && !Version.TryParse(olderGmm, out _)))
 {
-    Console.Error.WriteLine("Usage: FakeAgent <ws url> <token> [server name] [mode map hostname max players] [--gmm <version>]");
+    Console.Error.WriteLine("Usage: FakeAgent <ws url> <token> [server name] [mode map hostname max players] [--gmm <version>] [--allow <groups>]");
     return 1;
 }
 
@@ -127,7 +135,8 @@ if (name == "Surf")
 // An older GameModeManager (--gmm) sends its own status: without what came after it
 OlderAgent.Shape(status, gmmVersion);
 
-await Send(new { type = "hello", protocol = 1, server = name, gmmVersion, cssVersion = "1.0.379" });
+// The panel turns off and refuses what Panel.Allow leaves out, so nothing outside it comes here to refuse
+await Send(OlderAgent.Hello(name, gmmVersion, allow));
 string? welcome = await Receive();
 Console.WriteLine($"Panel: {welcome}");
 if (welcome == null || !welcome.Contains("\"welcome\""))
