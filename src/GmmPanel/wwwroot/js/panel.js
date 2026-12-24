@@ -2255,7 +2255,13 @@
             plot.setAttribute("aria-valuemin", "0");
             plot.setAttribute("aria-valuemax", String(points.length - 1));
             svg.setAttribute("aria-hidden", "true");
+            // A slider has a value from the start: the last point the server was on
+            function describe(i) {
+                plot.setAttribute("aria-valuenow", String(i));
+                plot.setAttribute("aria-valuetext", when(from + i * step, kind) + ", " + count(points[i]));
+            }
             var at = -1;
+            describe(Math.max(0, last));
             function show(i) {
                 at = Math.max(0, Math.min(points.length - 1, i));
                 var players = points[at], start = from + at * step;
@@ -2272,8 +2278,7 @@
                 var width = plot.clientWidth, tipWidth = tip.offsetWidth;
                 var left = Math.max(0, Math.min(width - tipWidth, x / 100 * width - tipWidth / 2));
                 tip.style.setProperty("left", left + "px");
-                plot.setAttribute("aria-valuenow", String(at));
-                plot.setAttribute("aria-valuetext", when(start, kind) + ", " + count(players));
+                describe(at);
             }
             function hide() { plot.classList.remove("reading"); }
             plot.addEventListener("pointermove", function (event) {

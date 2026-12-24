@@ -2253,8 +2253,8 @@ img.foot-logo { height: 22px; max-width: 160px; object-fit: contain; display: bl
 .country-list li { display: grid; grid-template-columns: minmax(120px, 190px) 1fr 44px; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); font-size: 14px; }
 .country-list li:last-child { border-bottom: 0; }
 @media (min-width: 641px) {
-	.countries.list-only .country-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); column-gap: 40px; }
-	.countries.list-only .country-list li { border-bottom: 0; }
+	.countries.list-only .country-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); column-gap: 40px; }
+	.countries.list-only .country-list li { grid-template-columns: minmax(0, 1fr) 96px 44px; border-bottom: 0; }   /* Room for the bar in a column */
 }
 .country-cell { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .flag-blank { width: 20px; height: 15px; border-radius: 2px; flex: 0 0 auto; background: rgb(var(--ink) / 0.12); }
@@ -3506,7 +3506,7 @@ a.stat-tile { text-decoration: none; }
 }
 /* Public profile and server page: the cards solid (their colour over the panel's), so the panel's pattern shows only between them,
    not behind the text; the rank card keeps its purple */
-.pp-card, .pp-tile, .sv-tile, .sv ~ .info-lists > section, .sv ~ .info-graphs > section, .sv ~ .countries { background: linear-gradient(var(--row), var(--row)), var(--page-panel); }
+.pp-card, .pp-tile, .sv-tile { background: linear-gradient(var(--row), var(--row)), var(--page-panel); }
 .pp-card.pp-rank { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 26%, transparent), var(--row) 70%), var(--page-panel); }
 /* A note beside the dialog's buttons sits on their middle line, not at the top; the button stays at the right */
 .details-links:has(> small) { align-items: center; }
@@ -3524,9 +3524,9 @@ a.stat-tile { text-decoration: none; }
 }
 /* One corner scale, as the admin pages: 8 px (the site's --radius) for cards, tiles and the panel; 6 px for rows inside a card;
    12 px for a big profile picture. A card is never rounder than the panel it sits in (the cards were 16 px in an 8 px panel) */
-:is(.pp-card, .pp-tile, .sv-tile, .sv ~ .info-lists > section, .sv ~ .info-graphs > section, .sv ~ .countries) { border-radius: var(--radius); }
+:is(.pp-card, .pp-tile, .sv-tile) { border-radius: var(--radius); }
 /* Phones keep the picture rows square: button.look-card outranks this */
-:is(.pp-card .mission, .sv ~ .info-lists .live-row, .sv ~ .info-lists .map-log-row) { border-radius: 6px; }
+.pp-card .mission { border-radius: 6px; }
 :is(.pp-avatar, .me-banner + .me-head .avatar.huge) { border-radius: 12px; }
 :is(.player-head > .profile-head, .case-head) > .avatar.huge { border-radius: 12px; }
 /* Numbers line up on the right, under a right-aligned heading; a sortable one keeps its arrow on the left so the word stays over the digits */
@@ -3795,10 +3795,11 @@ a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decora
 /* ---------- A server's page as a server profile: its header and stat strip, then sections with no boxes, set apart by
    space and their titles (.sec): Players, a band of three lists, the countries ---------- */
 .sv ~ :is(.sec, .sv-band) { margin-top: 32px; }
-/* Phones: the hero's name sits over the picture's lower half, so the scrim darkens it there (an eased curve, as the rest) */
+/* Phones: the hero's words cover the whole picture (the side shade is off), so the scrim darkens all of it, most under the
+   name and buttons; the picture still tints it. Light ends in the dark at its clean edge, dark fades into the panel */
 @media (max-width: 640px) {
-	.sv-banner:has(> img)::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.45), rgb(0 0 0 / 0.2) 24%, color-mix(in srgb, var(--page-panel) 30%, transparent) 40%, color-mix(in srgb, var(--page-panel) 62%, transparent) 58%, color-mix(in srgb, var(--page-panel) 86%, transparent) 78%, var(--page-panel)); }
-	:root[data-theme="light"] .sv-banner:has(> img)::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.15) 24%, rgb(23 23 26 / 0.3) 40%, rgb(23 23 26 / 0.58) 58%, rgb(23 23 26 / 0.76) 78%, rgb(23 23 26 / 0.85)); }
+	.sv-banner:has(> img)::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.55), color-mix(in srgb, var(--page-panel) 60%, transparent) 35%, color-mix(in srgb, var(--page-panel) 75%, transparent) 60%, color-mix(in srgb, var(--page-panel) 88%, transparent) 82%, var(--page-panel)); }
+	:root[data-theme="light"] .sv-banner:has(> img)::after { background: linear-gradient(to bottom, rgb(23 23 26 / 0.55), rgb(23 23 26 / 0.62) 35%, rgb(23 23 26 / 0.74) 60%, rgb(23 23 26 / 0.84) 82%, rgb(23 23 26 / 0.88)); }
 }
 /* The in-game name over a picture: lighter than muted grey, with a shadow, so it reads over a bright sky */
 .sv:has(> .sv-banner > img) > .sv-hero .sv-host { color: var(--soft); text-shadow: 0 1px 3px rgb(0 0 0 / 0.6); }
@@ -3818,7 +3819,7 @@ a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decora
 }
 .sv-players .graph-wrap { margin: 8px 0 0; }
 .sv-players svg.graph { height: 176px; }
-.sv-players .graph-empty { min-height: 204px; }   /* As tall as a graph with its marks, so switching to an empty range doesn't jump */
+.sv-players .graph-empty { display: grid; place-items: center; min-height: 204px; margin-top: 8px; border-bottom: 1px solid var(--line-soft); }   /* As tall as a graph with its marks, on its baseline, so switching to an empty range doesn't jump */
 
 /* The players graphs (Graph.Players), wherever they are: the two gridlines' counts in a gutter at the left, the area in the
    accent fading down, and panel.js's readout (a line, a dot and the time with the count) on the point under the pointer or
@@ -3875,7 +3876,9 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .sv-list { margin: 0; padding: 0; list-style: none; }
 .sv-list > li { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 40px; padding: 6px 0; border-bottom: 1px solid var(--line-soft); font-size: 14px; }
 .sv-list > li:last-child { border-bottom: 0; }
-.sv-top .sv-list > li::before { content: counter(list-item); flex: none; width: 12px; color: var(--muted); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.sv-top .sv-list { counter-reset: rank; }
+.sv-top .sv-list > li { counter-increment: rank; }   /* A flex row isn't a list item, so its own counter */
+.sv-top .sv-list > li::before { content: counter(rank); flex: none; width: 12px; color: var(--muted); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 .sv-top-who { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
 .sv-top-who .live-name { flex: none; }
 /* How close each is to the first: a thin bar under the name */

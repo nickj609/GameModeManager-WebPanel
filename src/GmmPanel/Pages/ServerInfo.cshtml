@@ -92,10 +92,12 @@
             }
         </div>
     </div>
+    @* A graph once its history spans a twelfth of the range (2 hours of the day): a few minutes at the right edge read as a
+       broken graph *@
     @foreach (var range in Model.Ranges)
     {
         <div class="graph-pane" data-range="@range.Key" hidden="@(range.Key != Model.Shown)">
-            @if (range.Samples.Count > 1) { @Graph.Players(range.Samples, range.From, now, 600, 100, "graph", range.Label) }
+            @if (range.Samples.Count > 1 && range.Samples[^1].At - range.Samples[0].At >= (now - range.From) / 12) { @Graph.Players(range.Samples, range.From, now, 600, 100, "graph", range.Label) }
             else { <div class="empty graph-empty">@T("Not enough history yet.")</div> }
             @if (range.Key == "30d" && Model.Month.Any(d => d != null))
             {
