@@ -23,6 +23,8 @@ var panel = builder.Configuration.GetSection("Panel");
 
 var store = new PanelStore(Cli.DataDirectory(builder.Configuration));
 builder.Services.AddSingleton(store);
+// Display names and page names for code without the store at hand; set here once, so a test's own store never changes them
+ServerNames.Store = store;
 // The panel's own log files (data/logs, one a day), next to the console; kept Retention.LogDays
 FileLog.AddTo(builder.Logging, store.DataDirectory);
 

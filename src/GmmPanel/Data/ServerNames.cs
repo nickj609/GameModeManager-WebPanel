@@ -5,7 +5,7 @@ namespace GmmPanel.Data;
 public static class ServerNames
 {
     public const int MaxLabel = 24;   // Like the in-game menu rows, so tabs stay tidy
-    internal static PanelStore? Store;
+    internal static PanelStore? Store;   // Set once at startup (Program.cs), as PanelPermissions.Store; null in the tests
 
     public static string Label(string? id)
     {

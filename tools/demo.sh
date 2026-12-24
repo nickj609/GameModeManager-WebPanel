@@ -7,6 +7,7 @@
 #   tools/demo.sh
 #   OFFLINE=Retakes tools/demo.sh      (that one stays offline; several: "Retakes Surf")
 #   EMPTY=1 tools/demo.sh              (every server up with nobody on)
+#   OLDER="Surf=2.5.0" tools/demo.sh   (that one plays an older GameModeManager; several: "Surf=2.5.0 Arena=2.4.0")
 #   PANEL_URL=ws://127.0.0.1:5080/agent tools/demo.sh   (a dev panel on another port)
 set -u
 cd "$(dirname "$0")/.."
@@ -36,6 +37,8 @@ for entry in "${SERVERS[@]}"; do
   IFS='|' read -r name mode map host1 host2 max <<< "$entry"
   case " ${OFFLINE:-} " in *" $name "*) continue ;; esac
   host="$host1|$host2"
+  older=()
+  for pick in ${OLDER:-}; do [ "${pick%%=*}" = "$name" ] && older=(--gmm "${pick#*=}"); done
   file="$DATA/dev-token-$name.txt"
   if [ ! -s "$file" ]; then
     dotnet "$BIN/gmmpanel.dll" token new "$name" | tr -d '\r' | grep -E '^[A-Za-z0-9_-]{40,}$' | tail -1 > "$file"
@@ -44,7 +47,7 @@ for entry in "${SERVERS[@]}"; do
     # Stopped by the trap above: its agent goes too
     trap 'kill ${agent:-} 2>/dev/null; exit' TERM
     while true; do
-      dotnet "$AGENT" "$PANEL_URL" "$(tr -d '\r\n' < "$file")" "$name" "$mode" "$map" "$host" "$max" >/dev/null 2>&1 &
+      dotnet "$AGENT" "$PANEL_URL" "$(tr -d '\r\n' < "$file")" "$name" "$mode" "$map" "$host" "$max" ${older[@]+"${older[@]}"} >/dev/null 2>&1 &
       agent=$!
       wait $agent
       sleep 3

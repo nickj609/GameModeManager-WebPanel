@@ -1581,5 +1581,6 @@
   "Terms": "Koşullar",
   "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Seviyelerin altında bir satır, örneğin iadeler ve koşullarına bir bağlantı. Boşsa gösterilmez",
   "Recent maps on {0}": "{0} sunucusunda son haritalar",
-  "{0}% of players": "Oyuncuların %{0}"
+  "{0}% of players": "Oyuncuların %{0}",
+  "Needs GameModeManager {0} on {1}": "{1} sunucusunda GameModeManager {0} gerekli"
 }

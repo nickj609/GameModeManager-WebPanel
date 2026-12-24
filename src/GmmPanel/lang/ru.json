@@ -1606,5 +1606,6 @@
   "Terms": "Условия",
   "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Одна строка под уровнями, например о возвратах и ссылка на ваши условия. Пустая не показывается",
   "Recent maps on {0}": "Последние карты на {0}",
-  "{0}% of players": "{0}% игроков"
+  "{0}% of players": "{0}% игроков",
+  "Needs GameModeManager {0} on {1}": "Нужен GameModeManager {0} на {1}"
 }

@@ -14,6 +14,12 @@ public class PageTests(PanelHost panel)
     [InlineData("Missions", "/missions", PanelHost.Owner)]
     [InlineData("Stats", "/stats", PanelHost.Owner)]
     [InlineData("Public profile", "/u/" + PanelHost.Player, null)]
+    [InlineData("Server page", "/server/Production", null)]
+    [InlineData("Bans", "/bans", null)]
+    [InlineData("VIP", "/vip", null)]
+    [InlineData("Store", "/store", PanelHost.Player)]
+    [InlineData("Report", "/report", PanelHost.Player)]
+    [InlineData("Site settings", "/site", PanelHost.Owner)]
     public async Task Page_loads_without_errors(string name, string path, string? signedInAs)
     {
         IPage page = await panel.OpenAsync(signedInAs);

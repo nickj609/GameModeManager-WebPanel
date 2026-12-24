@@ -1581,5 +1581,6 @@
   "Terms": "Terms",
   "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "One line under the tiers, such as refunds and a link to your terms. Empty shows none",
   "Recent maps on {0}": "Recent maps on {0}",
-  "{0}% of players": "{0}% of players"
+  "{0}% of players": "{0}% of players",
+  "Needs GameModeManager {0} on {1}": "Needs GameModeManager {0} on {1}"
 }

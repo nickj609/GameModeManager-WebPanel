@@ -4,29 +4,43 @@
 //   dotnet run --project tools/FakeAgent -- ws://127.0.0.1:5085/agent <token> [server name]   (5085: the dev panel's port)
 //
 // Optional: GMMPANEL_ACCESS_ID and GMMPANEL_ACCESS_SECRET are sent as Cloudflare Access headers, to test through the tunnel.
+// It claims the GameModeManager whose status it sends: the sample's (the newest the panel uses). "--gmm 2.5.0" (or
+// GMM_VERSION=2.5.0) makes it an older one instead, which leaves out what came after it (as in the panel's
+// Agents/AgentVersion.cs), to see the panel with a server that hasn't updated.
 
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-if (args.Length < 2)
+var positional = new List<string>(args);
+string? olderGmm = Environment.GetEnvironmentVariable("GMM_VERSION") is { Length: > 0 } fromEnvironment ? fromEnvironment : null;
+if (positional.IndexOf("--gmm") is var flag and >= 0 && flag + 1 < positional.Count)
 {
-    Console.Error.WriteLine("Usage: FakeAgent <ws url> <token> [server name]");
+    olderGmm = positional[flag + 1];
+    positional.RemoveRange(flag, 2);
+}
+if (positional.Count < 2 || (olderGmm != null && !Version.TryParse(olderGmm, out _)))
+{
+    Console.Error.WriteLine("Usage: FakeAgent <ws url> <token> [server name] [mode map hostname max players] [--gmm <version>]");
     return 1;
 }
 
-string url = args[0];
-string token = args[1];
-string name = args.ElementAtOrDefault(2) ?? "Fake";
+string url = positional[0];
+string token = positional[1];
+string name = positional.ElementAtOrDefault(2) ?? "Fake";
 // Optional, to look like a different server: mode, map, hostname, max players (the demo in tools/demo.sh)
-string? fakeMode = args.ElementAtOrDefault(3), fakeMap = args.ElementAtOrDefault(4), fakeHost = args.ElementAtOrDefault(5);
-int fakeMax = int.TryParse(args.ElementAtOrDefault(6), out int max) ? max : 0;
+string? fakeMode = positional.ElementAtOrDefault(3), fakeMap = positional.ElementAtOrDefault(4), fakeHost = positional.ElementAtOrDefault(5);
+int fakeMax = int.TryParse(positional.ElementAtOrDefault(6), out int max) ? max : 0;
 var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 
 using Stream sample = typeof(Program).Assembly.GetManifestResourceStream("status.json")!;
 JsonNode message = JsonNode.Parse(sample)!;
 JsonObject status = message["status"]!.AsObject();
+string gmmVersion = olderGmm ?? (string)status["gmmVersion"]!;
+Version gmm = Version.Parse(gmmVersion);
+// Whether the GameModeManager it plays has what came in that version
+bool Has(int major, int minor, int build) => OlderAgent.Has(gmm, major, minor, build);
 if (fakeMode != null) { status["mode"] = new JsonObject { ["name"] = fakeMode, ["displayName"] = fakeMode }; }
 if (fakeMap != null) { status["map"] = new JsonObject { ["name"] = fakeMap, ["displayName"] = fakeMap }; }
 // Each stand-in server gets its own example address (documentation range), so Connect and the address show in dev
@@ -57,7 +71,13 @@ void Churn()
             roster.Add((id, fakeNames[i], rng.Next(2) == 0 ? "CT" : "T", rng.Next(30)));
     }
     status["players"] = roster.Count;
-    status["roster"] = new JsonArray(roster.Select(p => (JsonNode)new JsonObject { ["steamId"] = p.SteamId, ["name"] = p.Name, ["team"] = p.Team, ["score"] = p.Score, ["kills"] = p.Score / 2, ["deaths"] = Math.Max(0, p.Score / 3 - 1), ["ping"] = 20 + (int)(ulong.Parse(p.SteamId) % 60), ["country"] = FakeCountry(p.SteamId) }).ToArray());
+    status["roster"] = new JsonArray(roster.Select(p =>
+    {
+        var row = new JsonObject { ["steamId"] = p.SteamId, ["name"] = p.Name, ["team"] = p.Team, ["score"] = p.Score, ["kills"] = p.Score / 2, ["deaths"] = Math.Max(0, p.Score / 3 - 1), ["ping"] = 20 + (int)(ulong.Parse(p.SteamId) % 60), ["country"] = FakeCountry(p.SteamId) };
+        if (Has(2, 4, 1))
+            row["assists"] = p.Score / 5;
+        return (JsonNode)row;
+    }).ToArray());
 }
 Churn();
 
@@ -104,7 +124,10 @@ var vips = new List<FakeVip>
 };
 if (name == "Surf")
     status["data"]!.AsArray().Remove(status["data"]!.AsArray().First(d => (string?)d!["id"] == "vipcore"));
-await Send(new { type = "hello", protocol = 1, server = name, gmmVersion = "2.4.0", cssVersion = "1.0.379" });
+// An older GameModeManager (--gmm) sends its own status: without what came after it
+OlderAgent.Shape(status, gmmVersion);
+
+await Send(new { type = "hello", protocol = 1, server = name, gmmVersion, cssVersion = "1.0.379" });
 string? welcome = await Receive();
 Console.WriteLine($"Panel: {welcome}");
 if (welcome == null || !welcome.Contains("\"welcome\""))
@@ -181,6 +204,13 @@ async Task Answer(string text)
     JsonObject given = command["args"]?.AsObject() ?? new JsonObject();
     string Arg(string key) => (string?)given[key] ?? "";
     Console.WriteLine($"Command from {command["adminName"]}: {what} {given.ToJsonString()}");
+
+    // Skins and the store came in GameModeManager 2.5.0: an older one (--gmm) doesn't know them
+    if (!Has(2, 5, 0) && what is "skins" or "skin_set" or "store" or "store_do")
+    {
+        await Send(new { type = "result", id, ok = false, message = "Unknown command." });
+        return;
+    }
 
     object? followUp = null;
     string? output = null;
@@ -374,7 +404,9 @@ object? FollowUpFor(JsonNode setting)
 // As the agent does: WeaponPaints loaded or not. The stand-in called Surf has a database of its own, so the panel's warning shows
 void DescribeSkins(bool loaded)
 {
-    JsonNode source = status["data"]!.AsArray().First(d => (string?)d!["id"] == "weaponpaints")!;
+    // Not there before GameModeManager 2.5.0 (--gmm)
+    if (status["data"]!.AsArray().FirstOrDefault(d => (string?)d!["id"] == "weaponpaints") is not { } source)
+        return;
     source["available"] = loaded;
     source["reason"] = loaded ? null : "WeaponPaints isn't loaded.";
     source["database"] = loaded ? name == "Surf" ? "5F4E3D2C1B0A" : "0A1B2C3D4E5F" : null;
@@ -408,6 +440,9 @@ void DescribeSkins(bool loaded)
     if (columns.Count == 0)
         return (false, "That list isn't offered.", null);
     const int size = 25;
+    // A ban's origin (the server that issued it) came in GameModeManager 2.7.0
+    if (!Has(2, 7, 0))
+        all.ForEach(row => row.Remove("origin"));
     page = new { columns, rows = all.Skip((number - 1) * size).Take(size), page = number, pageSize = size, total = all.Count };
     return (true, "", null);
 }
@@ -961,6 +996,9 @@ object? Attached(string? value, List<(int Id, string Name)> all, string file) =>
             ["until"] = has && lasts > 0 ? box.Items[id].AddSeconds(lasts).ToUnixTimeSeconds().ToString() : ""
         });
     }
+    // Agents' pictures came in GameModeManager 2.7.0
+    if (!Has(2, 7, 0))
+        rows.ForEach(row => row.Remove("image"));
     page = new { columns = Array.Empty<object>(), rows, page = 1, pageSize = rows.Count, total = rows.Count - 1 };
     return (true, "", null);
 }

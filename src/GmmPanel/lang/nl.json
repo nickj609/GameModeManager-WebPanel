@@ -1581,5 +1581,6 @@
   "Terms": "Voorwaarden",
   "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Eén regel onder de niveaus, zoals terugbetalingen en een link naar je voorwaarden. Leeg toont niets",
   "Recent maps on {0}": "Recente maps op {0}",
-  "{0}% of players": "{0}% van de spelers"
+  "{0}% of players": "{0}% van de spelers",
+  "Needs GameModeManager {0} on {1}": "Heeft GameModeManager {0} nodig op {1}"
 }

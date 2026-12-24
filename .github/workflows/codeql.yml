@@ -1,0 +1,74 @@
+name: CodeQL
+
+# GitHub's code scanning on the panel's C# and its own JavaScript (not htmx or three.js, copied in as they're released),
+# and on these workflows: on each pull request, on main, and every Monday for newly added queries. What it finds is under
+# the repository's Security → Code scanning. Uses this file, not the repository's "default setup" (which has to stay off).
+
+permissions: {}
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '41 5 * * 1'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: csharp
+            build-mode: manual
+          - language: javascript-typescript
+            build-mode: none
+          - language: actions
+            build-mode: none
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - if: matrix.build-mode == 'manual'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Use .NET 10
+        if: matrix.build-mode == 'manual'
+        run: |
+          sdk=$(dotnet --list-sdks | awk '{print $1}' | grep '^10\.' | sort -V | tail -1)
+          if [ -z "$sdk" ]; then echo "No .NET 10 SDK here"; exit 1; fi
+          echo "{\"sdk\":{\"version\":\"$sdk\",\"rollForward\":\"disable\"}}" > global.json
+
+      - uses: github/codeql-action/init@v4 # pin me
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: security-extended
+          config: |
+            paths-ignore:
+              - src/GmmPanel/wwwroot/js/htmx-*.min.js
+              - src/GmmPanel/wwwroot/js/three/**
+
+      # The whole solution, as Checks builds it (the panel, the tests and the tools)
+      - name: Build
+        if: matrix.build-mode == 'manual'
+        run: dotnet build GmmPanel.slnx -c Release
+
+      - uses: github/codeql-action/analyze@v4 # pin me
+        with:
+          category: /language:${{ matrix.language }}

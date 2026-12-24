@@ -26,8 +26,10 @@ public sealed class PanelDb
     {
         DataDirectory = dataDirectory;
         Path = System.IO.Path.Combine(dataDirectory, FileName);
-        _connection = new SqliteConnectionStringBuilder { DataSource = Path, Mode = SqliteOpenMode.ReadWriteCreate, Pooling = true }.ToString();
+        _connection = Pooled(Path);
     }
+
+    private static string Pooled(string file) => new SqliteConnectionStringBuilder { DataSource = file, Mode = SqliteOpenMode.ReadWriteCreate, Pooling = true }.ToString();
 
     public string DataDirectory { get; }
     public string Path { get; }
@@ -172,8 +174,15 @@ public sealed class PanelDb
     // shows is what's held. Does nothing on a file made before auto_vacuum was set.
     public void Shrink() => Write((c, t) => Execute(c, t, "PRAGMA incremental_vacuum"));
 
-    // Lets go of the file (pooled connections keep it open): before a restore replaces it, and in tests before their folder goes
+    // Lets go of the file (pooled connections keep it open): before a restore replaces it
     public static void Release() => SqliteConnection.ClearAllPools();
+
+    // The same for one data folder's panel.db only: a test's, leaving the files of tests running beside it open
+    public static void Release(string dataDirectory)
+    {
+        using var connection = new SqliteConnection(Pooled(System.IO.Path.Combine(dataDirectory, FileName)));
+        SqliteConnection.ClearPool(connection);
+    }
 
     // An old file still to import, or a folder with one in it. Not a file JsonFile set aside as unreadable, nor the .tmp of a
     // save the old panel didn't finish (the file it was replacing is the good one)

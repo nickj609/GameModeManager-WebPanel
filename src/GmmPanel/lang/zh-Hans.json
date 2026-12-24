@@ -1581,5 +1581,6 @@
   "Terms": "条款",
   "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "等级下方的一行文字，例如退款说明和条款链接。留空则不显示",
   "Recent maps on {0}": "{0} 最近的地图",
-  "{0}% of players": "{0}% 的玩家"
+  "{0}% of players": "{0}% 的玩家",
+  "Needs GameModeManager {0} on {1}": "{1} 需要 GameModeManager {0}"
 }

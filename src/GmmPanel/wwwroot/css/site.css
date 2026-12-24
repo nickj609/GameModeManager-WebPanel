@@ -2108,6 +2108,7 @@ label.check.feature-check input { margin-top: 3px; flex: none; }
 label.check.feature-check > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 label.check.feature-check b { color: var(--title); font-size: 14px; font-weight: 600; }
 label.check.feature-check small { color: var(--muted); font-size: 13px; line-height: 1.4; font-weight: 500; }
+label.check.feature-check small.version-warn { color: var(--warn-text); }   /* The servers too old for all of it */
 img.foot-logo { height: 22px; max-width: 160px; object-fit: contain; display: block; }   /* The owner's logo picture, small */
 /* Site settings → Backgrounds: each one's display name beside it */
 @media (max-width: 640px) { .bg-row { flex-wrap: wrap; } }

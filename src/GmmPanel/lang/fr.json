@@ -1581,5 +1581,6 @@
   "Terms": "Conditions",
   "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Une ligne sous les niveaux, comme les remboursements et un lien vers tes conditions. Vide n'en affiche aucune",
   "Recent maps on {0}": "Cartes récentes sur {0}",
-  "{0}% of players": "{0} % des joueurs"
+  "{0}% of players": "{0} % des joueurs",
+  "Needs GameModeManager {0} on {1}": "Nécessite GameModeManager {0} sur {1}"
 }

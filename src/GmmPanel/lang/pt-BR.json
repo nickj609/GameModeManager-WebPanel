@@ -1581,5 +1581,6 @@
   "Terms": "Termos",
   "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Uma linha abaixo dos níveis, como reembolsos e um link para seus termos. Vazia não mostra nada",
   "Recent maps on {0}": "Mapas recentes em {0}",
-  "{0}% of players": "{0}% dos jogadores"
+  "{0}% of players": "{0}% dos jogadores",
+  "Needs GameModeManager {0} on {1}": "Precisa do GameModeManager {0} em {1}"
 }

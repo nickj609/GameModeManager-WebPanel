@@ -2,7 +2,7 @@
 > Nothing on your home network or the game host opens a port. `cloudflared`, next to the panel, connects out to Cloudflare, and GameModeManager connects out to Cloudflare too. The web console is off by default: turning it on needs RCON (see step 4).
 
 # Requirements
-- [GameModeManager](https://github.com/nickj609/GameModeManager) **2.4.0 or newer** on each game server (2.5.0 for Skins, Store, VIP and Ranks & missions).
+- [GameModeManager](https://github.com/nickj609/GameModeManager) **2.4.0 or newer** on each game server, 2.7.0 for everything (see [Versions](#versions)).
 - A domain for the panel's https address. These steps use [Cloudflare](https://www.cloudflare.com/) (the free plan is enough), but any https setup works: see [Other ways to host](#other-ways-to-host).
 - A computer that's always on: a Windows PC (x64), or a Raspberry Pi 4 or 5 with a 64-bit OS (with or without Docker). Or a server or Docker host on the internet.
 
@@ -174,6 +174,51 @@ Your SteamID64 is the 17-digit number in your Steam profile's address, or at [st
 Download a backup under **Site settings → Backup** before updating. Updating from a panel that kept its records as files (`tickets.json`, `audit.jsonl`, `history/` ...) needs nothing else: the first start moves them into `data/panel.db` and deletes the files. Backups from before `panel.db` still restore.
 
 New releases come out automatically when .NET ships a security fix.
+
+# Versions
+Releases follow [semantic versioning](https://semver.org): a patch (1.4.1) only fixes, a minor (1.5.0) adds features, and a major (2.0.0) may need you to do something when updating. Each release's notes say which GameModeManager it needs, and start with **Upgrade notes** when there's something to do.
+
+Every panel connects to GameModeManager 2.4.0 or newer. On an older one than its release needs, the parts that need more are missing there, and **Site settings → Servers** and **Features** name the servers to update.
+
+| Panel | GameModeManager for everything |
+| --- | --- |
+| Newer than 1.4.1 | 2.7.0 |
+| 1.4.0 – 1.4.1 | 2.6.0 |
+| 1.3.0 – 1.3.1 | 2.5.0 |
+| 1.2.0 | 2.4.1 |
+| 1.0.0 – 1.1.1 | 2.4.0 |
+
+# Backups off the Pi
+An SD card can fail without warning, and the backups on it go with it. Copy the data somewhere else every night, and try a restore now and then.
+
+**Every night.** Install the tools once: `sudo apt install sqlite3 rclone`, then `sudo rclone config` for where the copies go (Google Drive, OneDrive, Backblaze B2, or SFTP to another computer), named `panel-backup`. Save this as `/usr/local/bin/gmmpanel-backup` and make it executable (`sudo chmod 700`):
+
+```bash
+#!/bin/sh
+# A safe copy of the panel's data, then off the Pi. Docker's data volume; for the single file: /opt/gmmpanel/data
+set -e
+DATA=/var/lib/docker/volumes/gmm-panel_panel-data/_data
+COPY=/root/gmmpanel-backup
+mkdir -p "$COPY"
+sqlite3 "$DATA/panel.db" ".backup '$COPY/panel.db'"   # Whole even while the panel writes
+cp "$DATA/panel.json" "$COPY/"
+for folder in backgrounds maps branding ranks; do
+  if [ -d "$DATA/$folder" ]; then cp -r "$DATA/$folder" "$COPY/"; fi
+done
+rclone sync "$COPY" "panel-backup:gmmpanel/$(date +%a)"   # One copy per weekday: a week to go back
+```
+
+Then `sudo crontab -e` and add `30 4 * * * /usr/local/bin/gmmpanel-backup`. It leaves out `discord.json` (the webhook is a secret: set it again after a restore), `keys/` (everyone signs in again) and `logs/`. Keep the copies private: they hold every player's history.
+
+**A restore drill, every few months.** On another computer, unzip the panel, put one night's copy in its `data` folder, and check it starts and has your data:
+
+```bash
+sqlite3 data/panel.db "PRAGMA integrity_check"      # ok
+./gmmpanel server list                              # your servers
+ASPNETCORE_ENVIRONMENT=Development ./gmmpanel       # http://127.0.0.1:5080: the server list, Stats and the history
+```
+
+Then delete that copy. To move the panel for good, restore a **Site settings → Backup** download instead (see the [FAQ](https://github.com/nickj609/GameModeManager-WebPanel/wiki/FAQ-(Frequently-Asked-Questions))).
 
 # Trying it without a game server
 From the source code, `tools/FakeAgent` stands in for a game server. With the panel started by `dotnet run --project src/GmmPanel` (Development, port 5085):

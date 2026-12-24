@@ -1606,5 +1606,6 @@
   "Terms": "Noteikumi",
   "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Viena rinda zem līmeņiem, piemēram, par atmaksām un saite uz taviem noteikumiem. Tukša netiek rādīta",
   "Recent maps on {0}": "Nesenās kartes serverī {0}",
-  "{0}% of players": "{0}% spēlētāju"
+  "{0}% of players": "{0}% spēlētāju",
+  "Needs GameModeManager {0} on {1}": "Vajag GameModeManager {0} serverī {1}"
 }
