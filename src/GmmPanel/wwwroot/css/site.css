@@ -2180,14 +2180,17 @@ img.face { border-radius: 50%; }
 /* Phones: two centred rows, the name and the community's links, then the pages and the language. The links scroll
    sideways when there are more than fit */
 @media (max-width: 640px) {
-	.site-foot { height: auto; flex-wrap: wrap; justify-content: center; align-content: center; row-gap: 0; column-gap: 16px; padding: 16px 16px 4px; }
-	/* Grows to a third row when the links need their own. The pages are 40px tall to tap, so the bottom padding is small */
+	.site-foot { height: auto; flex-wrap: wrap; justify-content: center; align-content: center; row-gap: 0; column-gap: 16px; padding: 16px 16px 12px; }
+	/* Grows a row when the pages or the language need one: rows of 32px pages with no gap between them, each page 40px to
+	   tap (below), so a long word ("Конфиденциальность") wraps to the next line rather than a row 40px down */
 	.foot-brand small { display: none; }
 	.foot-brand b { font-size: 15px; letter-spacing: 1.2px; }
 	.foot-icons { gap: 0; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 	.foot-icon .ic { width: 18px; height: 18px; }
-	.foot-pages { margin-left: 0; justify-content: center; flex-wrap: wrap; gap: 4px 16px; min-width: 0; }
-	.foot-lang { flex: none; padding-left: 16px; }
+	.foot-pages { margin-left: 0; justify-content: center; flex-wrap: wrap; gap: 0 16px; min-width: 0; }
+	/* Usually on a row of its own here, so no divider before it */
+	.foot-lang { flex: none; padding-left: 0; }
+	.foot-lang::before { content: none; }
 	.foot-lang select { max-width: 120px; }
 }
 
@@ -2540,8 +2543,9 @@ a.live-name, a.server-name { line-height: 24px; }
 	/* Fields and buttons 36 px, as on desktop */
 	body .head-link, body .menu-button, body button.drawer-close { min-width: 40px; min-height: 40px; }
 	body button.quiet { min-width: 40px; min-height: 40px; }
-	/* Not the footer's name: it isn't a link */
-	.foot-link { display: block; min-width: 40px; text-align: center; line-height: 40px; overflow: hidden; text-overflow: ellipsis; }
+	/* Not the footer's name: it isn't a link. 32px rows, 40px to press: the area reaches 4px into the rows beside it */
+	.foot-link { display: block; position: relative; min-width: 40px; text-align: center; line-height: 32px; }
+	.foot-link::before { content: ""; position: absolute; inset: -4px 0; }
 	/* The language always fits */
 	.data .player { min-height: 40px; }
 	a.live-name, a.server-name { line-height: 40px; }
