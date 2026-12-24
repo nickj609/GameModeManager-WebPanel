@@ -556,7 +556,7 @@ button.primary:disabled:hover { background: var(--accent); }
 button.big { font-size: 16px; padding: 13px 24px; }
 .htmx-request button[type="submit"], button.htmx-request { opacity: 0.6; cursor: progress; }
 
-select, input[type="text"], input[type="url"], textarea, .con-form input, .skin-form input:is([type="number"], [type="search"]), .length-pick input[type="number"], .extra-search input {
+select, input:is([type="text"], [type="url"], [type="number"], [type="time"], [type="date"], [type="datetime-local"]), textarea, .con-form input, .skin-form input:is([type="number"], [type="search"]), .length-pick input[type="number"], .extra-search input {
 	font-family: var(--font);
 	font-size: 15px;
 	font-weight: 500;

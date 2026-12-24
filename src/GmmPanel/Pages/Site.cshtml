@@ -794,7 +794,7 @@ else
             </select></label>
         <label class="backup-day">@T("Day")
             <select name="day">@for (int i = 0; i < 7; i++) { int dayValue = (i + 1) % 7; <option value="@dayValue" selected="@((int)plan.Day == dayValue)">@T(backupDays[i])</option> }</select></label>
-        <label>@T("Time") <small>@GmmPanel.Data.PanelTime.Name</small><input type="time" name="time" value="@plan.Time" required></label>
+        <label><span>@T("Time") <small>@GmmPanel.Data.PanelTime.Name</small></span><input type="time" name="time" value="@plan.Time" required></label>
         <label>@T("Backups kept")<input type="number" name="keep" min="1" max="@BackupPlan.MaxKeep" value="@plan.Keep" required></label>
         <label class="wide">@T("Folder") <small>@T("Empty for data/backups")</small><input type="text" name="folder" value="@plan.Folder" maxlength="260" spellcheck="false" autocomplete="off" placeholder="@scheduled.DefaultFolder"></label>
         <div class="wide checks">

@@ -51,8 +51,8 @@
                 <option value="every">@T("Every few minutes")</option>
             </select>
         </label>
-        <label class="w-once">@T("Date and time") <small>@GmmPanel.Data.PanelTime.Name</small><input type="datetime-local" name="at"></label>
-        <label class="w-daily">@T("Time") <small>@GmmPanel.Data.PanelTime.Name</small><input type="time" name="time" value="04:00"></label>
+        <label class="w-once"><span>@T("Date and time") <small>@GmmPanel.Data.PanelTime.Name</small></span><input type="datetime-local" name="at"></label>
+        <label class="w-daily"><span>@T("Time") <small>@GmmPanel.Data.PanelTime.Name</small></span><input type="time" name="time" value="04:00"></label>
         <div class="w-daily wide days"><span class="task-label">@T("Days") <small>@T("Every day if none are ticked")</small></span>
             @for (int i = 0; i < 7; i++) { <label class="tick"><input type="checkbox" name="days" value="@dayValues[i]"><span>@T(dayNames[i])</span></label> }
         </div>
