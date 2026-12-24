@@ -218,6 +218,9 @@
 /* Discord's own colour, for the dashboard's Discord card and the Discord name on profiles */
 :root { --brand-discord: #7b84f6; }
 :root[data-theme="light"] { --brand-discord: #5865f2; }
+/* Medals: a board's top 3 (Stats' podium and places, profiles, the hall of fame), 4.5:1 on the page, a hovered row and a podium card's tint */
+:root { --medal-gold: #f0b93a; --medal-silver: #b9c3cc; --medal-bronze: #e09458; }
+:root[data-theme="light"] { --medal-gold: #735300; --medal-silver: #4f5761; --medal-bronze: #8a4314; }
 /* Pages without a background: the panel is the page itself, so no edges, side
    bars or pattern. A narrow page (sign in, setup, report) always has the dust, so its card has something behind it */
 :root[data-scenery=""] { --sticky: var(--page-solid); }
@@ -242,10 +245,6 @@
    to the panel, darker at the top, so a profile and a server look alike; the patterns draw over the same gradient */
 :root { --pp-plain: linear-gradient(to bottom, rgb(0 0 0 / 0.32) 0%, rgb(0 0 0 / 0.24) 10%, rgb(0 0 0 / 0.15) 20%, rgb(0 0 0 / 0.07) 30%, rgb(0 0 0 / 0.02) 40%, transparent 50%), var(--banner-fill); }
 :root[data-theme="light"] { --pp-plain: var(--banner-fill); }
-/* Gold, silver and bronze: a board's top 3 (.medal), the hall of fame's. Readable as words, 4.5:1 on a hovered row in both
-   themes (bronze was #b0652b, 3.4:1 on dark), darker on white */
-:root { --medal-1: #c08a00; --medal-2: #8a949e; --medal-3: #cc7d40; }
-:root[data-theme="light"] { --medal-1: #7f5c00; --medal-2: #5c6570; --medal-3: #9a4f1c; }
 
 } /* tokens */
 
@@ -2897,10 +2896,10 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 }
 
 /* ---------- Public profile: rank at a glance, where they play, what you can do, missions as a history ---------- */
-/* The top 3 of a board, in both themes (the tokens' --medal-N) */
-.medal.gold { color: var(--medal-1); }
-.medal.silver { color: var(--medal-2); }
-.medal.bronze { color: var(--medal-3); }
+/* The top 3 of a board, in both themes (the medal tokens); --medal for what's drawn in it (Stats' podium) */
+.medal.gold { --medal: var(--medal-gold); color: var(--medal); }
+.medal.silver { --medal: var(--medal-silver); color: var(--medal); }
+.medal.bronze { --medal: var(--medal-bronze); color: var(--medal); }
 .server-tag small { margin-left: 8px; color: var(--muted); font-weight: 500; }
 .more-servers { display: flex; flex-wrap: wrap; gap: 8px; }
 .more-servers > summary { list-style: none; cursor: pointer; color: var(--muted); }
@@ -3905,9 +3904,7 @@ a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decora
 .live-place { display: inline-flex; align-items: center; gap: 4px; font: 700 20px/1 var(--font-title); font-variant-numeric: tabular-nums; }
 .live-row.medal .live-place { color: var(--title); }
 .live-place .ic { flex: none; width: 16px; height: 16px; }
-.live-row.gold .live-place .ic { color: var(--medal-1); }
-.live-row.silver .live-place .ic { color: var(--medal-2); }
-.live-row.bronze .live-place .ic { color: var(--medal-3); }
+.live-row.medal .live-place .ic { color: var(--medal); }
 .live-who { display: flex; align-items: center; min-width: 0; }
 .live-who .player { display: inline-flex; align-items: center; gap: 12px; min-width: 0; color: var(--title); font-weight: 600; text-decoration: none; }
 .live-who a.player:hover .player-name { text-decoration: underline; }
@@ -3928,10 +3925,7 @@ a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decora
 .fame-board .table-wrap > table.data { min-width: 0; }
 .fame-board .data.board th.col-number:not(.place-col) { width: 88px; }   /* "150,000" whole in a half-width board */
 .fame-board .data.board th.col-key-hours.col-number { width: 128px; }   /* Its only number: "2 days 12 hours" whole */
-.fame-board .data td.place-col.medal { font-weight: 700; }
-.fame-board .data td.place-col.gold { color: var(--medal-1); }
-.fame-board .data td.place-col.silver { color: var(--medal-2); }
-.fame-board .data td.place-col.bronze { color: var(--medal-3); }
+.fame-board .data td.place-col.medal { color: var(--medal); font-weight: 700; }
 @media (max-width: 640px) {
 	.live-row { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; padding: 8px 12px 8px 8px; }
 	.live-rank { display: none; }
