@@ -2602,8 +2602,7 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .side-fold[open] > summary .count { display: none; }
 .side-fold > summary:hover { color: var(--title); }
 .side-fold > summary.side-group { margin: 16px 0 4px; padding: 0 12px; }
-/* A link on its own after a group (Tasks, with one server). With one server, a line under its card, the space as wide as between two groups' words (31px) */
-.side-fold + .side-link { margin-top: 16px; }
+/* With one server, a line under its card, the space as wide as between two groups' words (31px) */
 .side-switcher + .staff-links { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line-soft); }
 /* What the links under it cover: the chosen server, or all of them */
 .side-scope { margin: 12px 12px 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
@@ -3358,7 +3357,10 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .badges .mission-icon { width: 44px; height: 44px; background: transparent; }
 .badges b { color: var(--title); font-size: 13px; font-weight: 600; line-height: 1.2; }
 .badges small { color: var(--muted); font-size: 12px; }
-.achievements .meta > span { white-space: nowrap; }
+/* The goal, points and day wrap as wholes, with no gap at a line's start; a long goal wraps in its place rather than running into the ring */
+.achievements .meta { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.achievements .meta > * + * { margin-left: 0; }
+.achievements .meta > :not(:first-child) { white-space: nowrap; }
 .achievements .ach-day { display: none; }
 /* Phones: badges three to a row, smaller; achievement cards shorter, the day they were unlocked with the goal */
 @media (max-width: 640px) {

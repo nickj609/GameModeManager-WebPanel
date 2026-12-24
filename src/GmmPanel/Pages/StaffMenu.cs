@@ -43,18 +43,20 @@ public static class StaffMenu
     {
         var groups = new List<Group>();
         StatusSnapshot? s = view?.Status;
-        if (view != null)
+        // On its own at the top, without a heading: the overview, with the server's own sections as tabs on it
+        if (view != null && Tabs(a, view) is { Count: > 0 } tabs)
+            groups.Add(new("", new() { tabs[0] with { Also = string.Join(' ', tabs.Skip(1).Select(tab => tab.Id)) } }));
+        // With one server its own overview is all of them, so the tasks have a link of their own under it (the audit log a tab
+        // on them), or the audit log for someone who may not run them
+        if (!several && (a.CanManage || a.CanAdminister))
+            groups.Add(new("", new() { new("tasks", "Tasks", "timer", "/tasks", Also: "audit") }));
+        else if (!several && me.IsPanelAdmin)
+            groups.Add(new("", new() { new("audit", "Audit log", "list", "/audit") }));
+        if (view != null && a.CanManage && s != null)
         {
             string manage = $"/servers/{Uri.EscapeDataString(view.Name)}";
-            List<Item> Sections((string Id, string Label, string Icon)[] all, string page) => all
-                .Where(x => Allowed(x.Id, a, s) && (x.Id != "matchzy" || s.MatchZy != null))
-                .Select(x => new Item(x.Id, x.Label, x.Icon, $"{page}#{x.Id}")).ToList();
-            // On its own at the top, without a heading: the overview, with the server's own sections as tabs on it
-            var tabs = Tabs(a, view);
-            if (tabs.Count > 0)
-                groups.Add(new("", new() { tabs[0] with { Also = string.Join(' ', tabs.Skip(1).Select(tab => tab.Id)) } }));
-            if (a.CanManage && s != null)
-                groups.Add(new("Game", Sections(Game, manage)));
+            groups.Add(new("Game", Game.Where(x => Allowed(x.Id, a, s) && (x.Id != "matchzy" || s.MatchZy != null))
+                .Select(x => new Item(x.Id, x.Label, x.Icon, $"{manage}#{x.Id}")).ToList()));
         }
         // The panel's own lists and VIPs cover every server; the rest are read from the chosen one
         var lists = (view != null && a.IsStaff ? ModerateModel.ShownTo(a, ModerateModel.SourcesOf(view, vips)) : Enumerable.Empty<ModerateModel.Tab>()).ToLookup(tab => tab.Everywhere);
@@ -67,12 +69,6 @@ public static class StaffMenu
         if (several)
             groups.Add(new("", new() { new("all", "Overview", "server", "/overview", Also: "tasks audit") }, true));
         groups.AddRange(Grouped(true));
-        // With one server its own overview is all of them, so the tasks have a link of their own, last (the audit log a tab on
-        // them), or the audit log for someone who may not run them
-        if (!several && (a.CanManage || a.CanAdminister))
-            groups.Add(new("", new() { new("tasks", "Tasks", "timer", "/tasks", Also: "audit") }));
-        else if (!several && me.IsPanelAdmin)
-            groups.Add(new("", new() { new("audit", "Audit log", "list", "/audit") }));
         return groups.Where(g => g.Items.Count > 0).ToList();
     }
 

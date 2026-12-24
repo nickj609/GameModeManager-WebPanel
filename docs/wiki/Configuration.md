@@ -130,11 +130,12 @@ dotnet run --project tools/GameArt -- "C:\Program Files (x86)\Steam\steamapps\co
 
 Options: `--only backgrounds,maps,ranks,icons`, and `--replace` to overwrite. Pictures already there are kept. Run it again after a CS2 update that adds maps.
 
-With Docker the data folder is the `panel-data` volume. Write the art into an empty folder, then copy it into the panel's container (from the Docker host, after copying the folder there if GameArt ran on another PC). Nothing needs a restart:
+With Docker the data folder is the `panel-data` volume. Write the art into an empty folder, then copy it into the panel's container from the Docker host (copy the folder there first if GameArt ran on another PC). The panel runs as user 1654, so the copy has to be that user's, or the panel can't open it. Nothing needs a restart:
 
 ```bash
+mkdir art
 dotnet run --project tools/GameArt -- "<CS2 folder>" art
-docker cp art/. <panel container>:/data/
+tar -C art --owner=1654 --group=1654 --mode=u=rwX,go=rX -cf - . | docker cp -a - <panel container>:/data/
 ```
 
 ### Workshop maps
