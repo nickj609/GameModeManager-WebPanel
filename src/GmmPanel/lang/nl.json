@@ -1796,5 +1796,15 @@
   "Up to {0} step.": "Maximaal {0} stap.",
   "Up to {0} steps.": "Maximaal {0} stappen.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Stafleden die ervoor kiezen staan erop met hun Steam-naam, foto en rol, voor iedereen zichtbaar. Op hun profiel kunnen ze eraf.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Een straf die de staf in het paneel voor een regel geeft, wordt met de regel bewaard, zodat een herhaalde overtreding de volgende stap krijgt."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Een straf die de staf in het paneel voor een regel geeft, wordt met de regel bewaard, zodat een herhaalde overtreding de volgende stap krijgt.",
+  "Last seen {0}": "Laatst gezien {0}",
+  "Linked to {0} ban": "Gekoppeld aan {0} ban",
+  "Linked to {0} bans": "Gekoppeld aan {0} bans",
+  "No linked accounts.": "Geen gekoppelde accounts.",
+  "Accounts that used one of their IPs. A shared home or LAN looks the same.": "Accounts die een van hun IP's gebruikten. Een gedeeld huis of LAN ziet er hetzelfde uit.",
+  "{0} d": "{0} d",
+  "{0} h": "{0} u",
+  "{0} min": "{0} min",
+  "{0} for {1}?": "{0} voor {1}?",
+  "{0} permanently?": "{0} voor altijd?"
 }

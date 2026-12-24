@@ -794,7 +794,7 @@ a.admin-name:hover { text-decoration: underline; }
 .rule-note { display: block; color: var(--muted); font-size: 13px; }
 .rule-note[hidden] { display: none; }
 .rule-note.away { color: var(--warn); }
-.act-form .rule-note { margin-top: -4px; }
+.act-form .rule-note { margin-top: -8px; }
 .mod-form .rule-note { grid-column: 1 / -1; margin-top: -4px; }
 
 /* Design review agents: each adds its new rules between its own two lines (removed after the merge) */
@@ -826,6 +826,29 @@ a.admin-name:hover { text-decoration: underline; }
 /* == end dr-inbox == */
 
 /* == dr-player == */
+/* A player for staff: the name, then a red tag that opens Linked accounts when they shared an IP with a banned account (a
+   possible alt, as BattleMetrics flags them). On a phone the tag goes under the name */
+.player-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 2px 0 6px; }
+.player-title > h1 { margin: 0; min-width: 0; }
+.role-tag.alt-tag { flex: none; gap: 4px; height: 24px; padding: 0 8px; background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad-text); font-size: 13px; text-decoration: none; }
+.role-tag.alt-tag:hover { background: color-mix(in srgb, var(--bad) 30%, transparent); color: var(--bad-text); }
+.role-tag.alt-tag .ic { width: 14px; height: 14px; }
+.pane[data-pane="linked-accounts"] > .note { margin: 0 0 12px; }
+/* Play time in short units on phones ("9 d 23 h"), the words elsewhere */
+.stat-tile .tile-short { display: none; }
+@media (max-width: 640px) {
+	.stat-tile:has(> b > .tile-short) > b > .tile-long { display: none; }
+	.stat-tile .tile-short { display: inline; }
+}
+/* Actions' pop-up: each field with its label above it, as Moderate's forms; the rule first, its note under it */
+.act-dlg .act-form .act-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 13px; font-weight: 600; color: var(--soft); }
+#act-dlg .act-form { gap: 12px; }
+#act-dlg .act-form .act-row { gap: 12px; }
+#act-dlg .act-go { margin-top: 4px; }
+/* Moderate's ban, mute and warn forms: the rule on a line of its own, as wide as its words need (up to 480px), not wrapped
+   into one column */
+.mod-form > label:has(> select[data-rule-pick]) { grid-column: 1 / -1; width: 100%; max-width: 480px; }
+select[data-rule-pick] { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 /* == end dr-player == */
 
 /* == dr-staffui == */
@@ -853,10 +876,13 @@ a.admin-name:hover { text-decoration: underline; }
    under it on a long name or row of links and kept the side layout's line and indent */
 .me-head.player-head { flex-wrap: wrap; row-gap: 16px; }
 .me-head.player-head > .profile-head { flex: 1 1 0; min-width: 0; max-width: none; }
-/* All of them on one row, however many show; three a row on narrow screens (never five and a stray one) */
-.player-head .stat-tiles.me-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; gap: 8px; }
+/* All of them on one row, however many show; three a row on narrow screens (never five and a stray one). Each tile's label,
+   number and note sit on three rows shared by the whole line (subgrid), so a label on two lines (German, Russian) doesn't
+   push its number below the others */
+.player-head .stat-tiles.me-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; grid-template-rows: repeat(3, auto); gap: 8px; }
+.player-head .stat-tiles.me-tiles > .stat-tile { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 4px; align-items: start; }
 @media (max-width: 860px) {
-	.player-head .stat-tiles.me-tiles { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.player-head .stat-tiles.me-tiles { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: none; }
 }
 /* A SteamID that is its own copy button (admin player view, report): the plain grey number, lit on hover */
 /* Phones: plain numbers, no boxes, as the public profile and Steam's and GitHub's apps show them (the boxes took most of the first screen) */

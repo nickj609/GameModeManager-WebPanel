@@ -1796,5 +1796,15 @@
   "Up to {0} step.": "En fazla {0} adım.",
   "Up to {0} steps.": "En fazla {0} adım.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Bunu seçen ekip üyeleri Steam adı, resmi ve rolüyle herkese görünür. Profillerinden ayrılabilirler.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Ekibin panelden bir kural için verdiği ceza kuralla birlikte saklanır, böylece tekrar eden bir ihlal bir sonraki adımı alır."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Ekibin panelden bir kural için verdiği ceza kuralla birlikte saklanır, böylece tekrar eden bir ihlal bir sonraki adımı alır.",
+  "Last seen {0}": "Son görülme {0}",
+  "Linked to {0} ban": "{0} yasakla bağlantılı",
+  "Linked to {0} bans": "{0} yasakla bağlantılı",
+  "No linked accounts.": "Bağlantılı hesap yok.",
+  "Accounts that used one of their IPs. A shared home or LAN looks the same.": "IP'lerinden birini kullanan hesaplar. Ortak bir ev veya LAN da aynı görünür.",
+  "{0} d": "{0} g",
+  "{0} h": "{0} sa",
+  "{0} min": "{0} dk",
+  "{0} for {1}?": "{0} · {1}?",
+  "{0} permanently?": "{0} · kalıcı?"
 }

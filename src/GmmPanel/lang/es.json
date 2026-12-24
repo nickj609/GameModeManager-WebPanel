@@ -1796,5 +1796,15 @@
   "Up to {0} step.": "Hasta {0} paso.",
   "Up to {0} steps.": "Hasta {0} pasos.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Los miembros del staff que lo elijan aparecen con su nombre de Steam, su foto y su rol, a la vista de todos. Pueden salir desde su perfil.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Una sanción que el staff da desde el panel por una regla se guarda con la regla, para que una reincidencia reciba el siguiente paso."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Una sanción que el staff da desde el panel por una regla se guarda con la regla, para que una reincidencia reciba el siguiente paso.",
+  "Last seen {0}": "Visto por última vez {0}",
+  "Linked to {0} ban": "Vinculado a {0} baneo",
+  "Linked to {0} bans": "Vinculado a {0} baneos",
+  "No linked accounts.": "Sin cuentas vinculadas.",
+  "Accounts that used one of their IPs. A shared home or LAN looks the same.": "Cuentas que usaron una de sus IP. Un hogar o LAN compartidos se ve igual.",
+  "{0} d": "{0} d",
+  "{0} h": "{0} h",
+  "{0} min": "{0} min",
+  "{0} for {1}?": "¿{0} por {1}?",
+  "{0} permanently?": "¿{0} para siempre?"
 }
