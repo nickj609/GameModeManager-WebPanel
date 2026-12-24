@@ -1553,5 +1553,6 @@
   "{0} items": "{0} objets",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Faites une action maintenant ou selon un planning. Chaque exécution est dans le journal.",
   "Only when players are on": "Seulement s'il y a des joueurs",
-  "When empty": "S'il est vide"
+  "When empty": "S'il est vide",
+  "Needs GameModeManager {0} on {1}": "Nécessite GameModeManager {0} sur {1}"
 }

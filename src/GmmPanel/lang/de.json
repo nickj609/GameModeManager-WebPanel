@@ -1553,5 +1553,6 @@
   "{0} items": "{0} Gegenstände",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Eine Sache erledigen, jetzt oder nach Zeitplan. Jeder Lauf steht im Protokoll.",
   "Only when players are on": "Nur wenn Spieler da sind",
-  "When empty": "Wenn leer"
+  "When empty": "Wenn leer",
+  "Needs GameModeManager {0} on {1}": "Braucht GameModeManager {0} auf {1}"
 }

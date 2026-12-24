@@ -1553,5 +1553,6 @@
   "{0} items": "{0} öğe",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Bir şeyi şimdi veya bir zamanlamayla yap. Her çalıştırma kayda yazılır.",
   "Only when players are on": "Yalnızca oyuncu varken",
-  "When empty": "Boşken"
+  "When empty": "Boşken",
+  "Needs GameModeManager {0} on {1}": "{1} sunucusunda GameModeManager {0} gerekli"
 }

@@ -1553,5 +1553,6 @@
   "{0} items": "{0} items",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Do one thing now or on a schedule. Every run is in the audit log.",
   "Only when players are on": "Only when players are on",
-  "When empty": "When empty"
+  "When empty": "When empty",
+  "Needs GameModeManager {0} on {1}": "Needs GameModeManager {0} on {1}"
 }

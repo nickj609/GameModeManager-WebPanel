@@ -74,7 +74,7 @@ Each person picks these for themselves, and their browser remembers them:
 The button in the bottom-right corner of Stats and Rules picks their own background for these pages. Players choose the background of their public profile on **My profile**.
 
 # Features
-Turning a feature off hides its page, links, buttons and notifications. What's saved, like old reports or the rules, is kept.
+Turning a feature off hides its page, links, buttons and notifications. What's saved, like old reports or the rules, is kept. A feature that needs a newer GameModeManager than some servers run names them under it, with the version.
 
 | Feature | What it is |
 | --- | --- |

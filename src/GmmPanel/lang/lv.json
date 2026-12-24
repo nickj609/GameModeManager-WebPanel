@@ -1577,5 +1577,6 @@
   "{0} items|zero": "{0} priekšmetu",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Izpildi vienu darbību tagad vai pēc grafika. Katra izpilde ir žurnālā.",
   "Only when players are on": "Tikai, ja ir spēlētāji",
-  "When empty": "Ja tukšs"
+  "When empty": "Ja tukšs",
+  "Needs GameModeManager {0} on {1}": "Vajag GameModeManager {0} serverī {1}"
 }

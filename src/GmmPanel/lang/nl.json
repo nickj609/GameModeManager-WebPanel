@@ -1553,5 +1553,6 @@
   "{0} items": "{0} items",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Doe één ding, nu of volgens een planning. Elke uitvoering staat in het logboek.",
   "Only when players are on": "Alleen als er spelers zijn",
-  "When empty": "Indien leeg"
+  "When empty": "Indien leeg",
+  "Needs GameModeManager {0} on {1}": "Heeft GameModeManager {0} nodig op {1}"
 }

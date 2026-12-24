@@ -18,6 +18,11 @@
     <ProjectReference Include="..\..\src\GmmPanel\GmmPanel.csproj" />
   </ItemGroup>
 
+  <!-- FakeAgent's older agents, checked against the panel's version table (AgentVersionTests) -->
+  <ItemGroup>
+    <Compile Include="..\..\tools\FakeAgent\OlderAgent.cs" Link="FakeAgent\OlderAgent.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>

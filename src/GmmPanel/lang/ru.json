@@ -1577,5 +1577,6 @@
   "{0} items|few": "{0} предмета",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Одно действие сейчас или по расписанию. Каждый запуск записывается в журнал.",
   "Only when players are on": "Только когда есть игроки",
-  "When empty": "Если пуст"
+  "When empty": "Если пуст",
+  "Needs GameModeManager {0} on {1}": "Нужен GameModeManager {0} на {1}"
 }

@@ -1,7 +1,7 @@
 {
   "type": "status",
   "status": {
-    "gmmVersion": "2.4.0",
+    "gmmVersion": "2.7.0",
     "cssVersion": "1.0.379",
     "players": 7,
     "maxPlayers": 16,
@@ -65,7 +65,7 @@
     "server": { "hostname": "Example Community | Casual", "address": "203.0.113.10:27015", "port": 27015, "teamCt": "", "teamT": "" },
     "roster": [ { "steamId": "76561198000000003", "name": "Dev Player", "team": "CT", "score": 12, "kills": 6, "assists": 2, "deaths": 3, "ping": 41, "country": "US" } ],
     "plugins": [
-      { "name": "GameModeManager", "module": "GameModeManager", "version": "2.4.0", "author": "Striker-Nick", "description": "Game modes, maps and settings", "state": "loaded", "protected": true },
+      { "name": "GameModeManager", "module": "GameModeManager", "version": "2.7.0", "author": "Striker-Nick", "description": "Game modes, maps and settings", "state": "loaded", "protected": true },
       { "name": "MenuManagerCore", "module": "MenuManagerCore", "version": "1.3.01", "author": "NickFox, RRimmer", "description": "Panorama menus", "state": "loaded", "protected": false },
       { "name": "GG1MapChooser", "module": "GG1_MapChooser", "version": "1.9.4", "author": "Sergey", "description": "Map chooser", "state": "loaded", "protected": false },
       { "name": "CS2-SimpleAdmin", "module": "CS2-SimpleAdmin", "version": "1.9.1", "author": "daffyy", "description": "Admin plugin", "state": "loaded", "protected": false },
@@ -107,7 +107,7 @@
           { "id": "settime", "label": "Length", "row": true, "flag": "@css/root", "fields": [ "steamid", "minutes" ], "when": {} },
           { "id": "removevip", "label": "Remove", "row": true, "flag": "@css/root", "fields": [ "steamid" ], "when": {} } ] } ] },
       {
-        "id": "simpleadmin", "name": "CS2-SimpleAdmin", "available": true, "reason": null,
+        "id": "simpleadmin", "name": "CS2-SimpleAdmin", "available": true, "reason": null, "serverKey": "203.0.113.10:27015",
         "lists": [
           { "id": "bans", "label": "Bans", "search": true, "flag": "@css/ban", "filters": [ "active", "all" ], "actions": [
             { "id": "ban", "label": "Ban", "row": false, "flag": "@css/ban", "fields": [ "steamid", "minutes", "reason" ], "when": {} },

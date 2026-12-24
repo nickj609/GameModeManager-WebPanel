@@ -433,7 +433,9 @@
     <div class="site-grid">
         @foreach (var (id, label, what) in Features.All)
         {
-            <label class="check feature-check"><input type="checkbox" name="feature-@id" value="true" checked="@Features.On(Model.Store, id)"><span><b>@label</b><small>@what</small></span></label>
+            @* A server too old for all of it (AgentVersion's list) is named under it, so it's updated before or after turning it on *@
+            List<string> tooOld = AgentVersion.TooOld(Model.Data.Servers.Select(s => Model.Find(s.Name)), id);
+            <label class="check feature-check"><input type="checkbox" name="feature-@id" value="true" checked="@Features.On(Model.Store, id)"><span><b>@label</b><small>@what</small>@if (tooOld.Count > 0) { <small class="version-warn">@F("Needs GameModeManager {0} on {1}", AgentVersion.For(id), string.Join(", ", tooOld.Select(GmmPanel.Data.ServerNames.Label)))</small> }</span></label>
         }
     </div>
     <div class="buttons"><button type="submit" class="primary">@T("Save")</button></div>

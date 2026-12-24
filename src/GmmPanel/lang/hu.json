@@ -1553,5 +1553,6 @@
   "{0} items": "{0} tárgy",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Végezz el egy műveletet most vagy ütemezve. Minden futás bekerül a naplóba.",
   "Only when players are on": "Csak ha vannak játékosok",
-  "When empty": "Ha üres"
+  "When empty": "Ha üres",
+  "Needs GameModeManager {0} on {1}": "{1} szerveren GameModeManager {0} kell"
 }
