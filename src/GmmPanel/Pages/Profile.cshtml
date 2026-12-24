@@ -250,7 +250,7 @@
                         <span class="public-label">@T("Staff page")</span>
                         <span class="public-row">
                             <input type="hidden" name="listed" value="@(Model.ListedAsStaff ? "false" : "true")">
-                            <button type="submit" class="switch @(Model.ListedAsStaff ? "on" : "")" role="switch" aria-checked="@(Model.ListedAsStaff ? "true" : "false")" aria-label="@T("Staff page")" title="@T(Model.ListedAsStaff ? "Leave it" : "Be listed")"></button>
+                            <button type="submit" class="switch @(Model.ListedAsStaff ? "on" : "")" role="switch" aria-checked="@(Model.ListedAsStaff ? "true" : "false")" aria-label="@T("Staff page")" title="@T(Model.ListedAsStaff ? "Unlist me" : "List me")"></button>
                             <span>@T(Model.ListedAsStaff ? "Listed" : "Not listed")</span>
                             <a class="button small" href="@SitePages.Href(PanelData.Current, "staff")">@T("View")</a>
                         </span>

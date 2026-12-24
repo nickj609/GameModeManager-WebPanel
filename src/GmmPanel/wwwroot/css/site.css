@@ -3939,3 +3939,27 @@ a.admin-name:hover { text-decoration: underline; }
 .badges .ach-rare { margin-top: -4px; }
 /* My profile's banner: shorter than a public profile's, so the settings under it start higher (phones keep theirs) */
 @media (min-width: 641px) { .me-banner { height: 180px; } }
+/* Public features (search engines, server location and tags, rule punishments, Staff page). Site settings' public address
+   under the Features switches; the server list's location and tag chips and its mode tabs; the rule picker's note in Act and
+   Moderate, and a reason's link to its rule; the Staff page's list */
+.public-url { display: grid; gap: 4px; max-width: 480px; margin-top: 16px; }
+.server-place { margin: 12px 0 16px; }
+.servers-table .srv-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0 16px; }
+.servers-table a.srv-chip { text-decoration: none; }
+.servers-table a.srv-chip[href]:is(:hover, :focus-visible) { color: var(--accent-text); }
+.servers-table a.srv-chip.on { background: color-mix(in srgb, var(--accent) 24%, transparent); color: var(--accent-text); }
+.mode-tabs { margin-top: 4px; }
+.rule-note { display: block; color: var(--muted); font-size: 13px; }
+.rule-note[hidden] { display: none; }
+.rule-note.away { color: var(--warn); }
+.act-form .rule-note { margin-top: -4px; }
+.mod-form .rule-note { grid-column: 1 / -1; margin-top: -4px; }
+a.rule-cite { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+a.rule-cite:is(:hover, :focus-visible) { color: var(--accent-text); }
+.staff-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.staff-row { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px 16px; border-radius: var(--radius); background: var(--row); }
+.staff-row .avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+.staff-row .avatar.letter { font-size: 16px; }
+.staff-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--title); }
+a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decoration: none; }
+@media (max-width: 640px) { .staff-list { grid-template-columns: 1fr; gap: 8px; } }
