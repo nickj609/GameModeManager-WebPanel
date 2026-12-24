@@ -3877,7 +3877,7 @@ a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decora
 .good form:not(:has(button, a, span)) { display: none; }
 /* The buy or sell pop-up: the item on its stage again, the chat line at its foot */
 .dlg-picture .good-art { width: 100%; height: 100%; background: none; }
-.dlg-picture .good-art.pic img { height: 136px; margin-top: 8px; }
+.dlg-picture .good-art.pic img { width: auto; max-width: 100%; height: 136px; margin-top: 8px; object-fit: contain; object-position: 50% 100%; }
 .dlg-picture .good-chat { width: min(260px, calc(100% - 24px)); margin: 0 0 12px; justify-self: center; }
 .dlg-picture .good-art:has(+ .good-chat) .good-icon { height: 96px; align-self: start; }
 @media (prefers-reduced-motion: reduce) {
@@ -3886,13 +3886,13 @@ a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decora
 @media (max-width: 640px) {
 	.goods { grid-template-columns: minmax(0, 1fr); gap: var(--gap-row); }
 	.good { grid-template-columns: 48px minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; gap: 4px 12px; min-height: 72px; padding: 8px 12px; }
-	.good-art, .good.chat .good-art { grid-row: 1 / 3; grid-column: 1; align-self: center; width: 48px; height: 48px; background: none; }
-	.good-icon, .good.chat .good-icon { width: 48px; height: 48px; }
-	.good-glow { display: none; }
-	.good-swatch { display: inline; }
-	/* The agent's head and shoulders */
-	.good-art.pic { overflow: hidden; border-radius: 12px; background: rgb(var(--ink) / 0.06); }
-	.good-art.pic img { height: 100%; object-fit: cover; object-position: 50% 0; transform: scale(1.5); transform-origin: 50% 0; }
+	.good .good-art, .good.chat .good-art { grid-row: 1 / 3; grid-column: 1; align-self: center; width: 48px; height: 48px; background: none; }
+	.good .good-icon, .good.chat .good-icon { width: 48px; height: 48px; }
+	.good .good-glow { display: none; }
+	.good .good-swatch { display: inline; }
+	/* The agent's head and shoulders. The pop-up keeps the stage */
+	.good .good-art.pic { overflow: hidden; border-radius: 12px; background: rgb(var(--ink) / 0.06); }
+	.good .good-art.pic img { height: 100%; object-fit: cover; object-position: 50% 0; transform: scale(1.5); transform-origin: 50% 0; }
 	.good-name { grid-row: 1 / 3; grid-column: 2; align-self: center; padding: 0; }
 	.good-flags { position: static; flex: none; flex-direction: row; }
 	.good-foot { grid-row: 1 / 3; grid-column: 3; align-self: center; flex-direction: column; align-items: flex-end; gap: 4px; min-height: 0; padding: 0; }
@@ -3902,7 +3902,7 @@ a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decora
 	.good.chat .good-name { grid-row: 1; }
 	.good.chat .good-type { display: none; }
 	.good.chat .good-foot { grid-row: 1; flex-direction: row; align-items: center; gap: 8px; }
-	.good-chat, :root[data-theme="light"] .good-chat { grid-row: 2; grid-column: 2 / 4; align-self: start; margin: 0; padding: 0; background: none; }
+	.good .good-chat, :root[data-theme="light"] .good .good-chat { grid-row: 2; grid-column: 2 / 4; align-self: start; margin: 0; padding: 0; background: none; }
 	/* A shelf: two rows high, sideways with the next column peeking in, and See all for the whole list */
 	.goods-shelf .goods { grid-template-columns: none; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: calc(100% - 40px); gap: var(--gap-row) 8px;
 		margin: 0 -16px; padding: 0 16px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; }
