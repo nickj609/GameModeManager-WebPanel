@@ -112,12 +112,12 @@
                     }
                     @if (Allowed("server"))
                     {
-                        <div class="group-title">@T("Server")</div>
+                        <h2 class="group-title">@T("Server")</h2>
                         <partial name="_ServerSettings" model="Model" />
                     }
                     @if (warmup)
                     {
-                        <div class="group-title">@T("Warmup")</div>
+                        <h2 class="group-title">@T("Warmup")</h2>
                         if (!s.Warmup.Enabled)
                         {
                             <p class="note">@T("Warmup is turned off in GameModeManager's config.")</p>
@@ -141,7 +141,7 @@
                             </form>
                         }
                     }
-                    <div class="group-title">@T("Recent events")</div>
+                    <h2 class="group-title">@T("Recent events")</h2>
                     @if (events.Count == 0)
                     {
                         <div class="empty">@T("Nothing yet. Mode changes, votes, settings and warmups show here.")</div>
@@ -244,7 +244,7 @@
                         .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(g => g.Length == 0 ? 1 : 0).ThenBy(g => g, StringComparer.OrdinalIgnoreCase).ToList(); }
                     @foreach (string settingGroup in settingGroups)
                     {
-                    @if (settingGroups.Count > 1) { <div class="group-title">@(settingGroup.Length > 0 ? settingGroup : "Other")</div> }
+                    @if (settingGroups.Count > 1) { <h2 class="group-title">@(settingGroup.Length > 0 ? settingGroup : "Other")</h2> }
                     @foreach (SettingInfo setting in s.Settings.Where(x => a.Has(x.Flag) && string.Equals(x.Group, settingGroup, StringComparison.OrdinalIgnoreCase)))
                     {
                         bool on = setting.State == "On";
@@ -260,7 +260,7 @@
                                     <input type="hidden" name="on" value="@(on ? "false" : "true")">
                                     @if (askCheats) { <input type="hidden" name="confirm" value="true"> }
                                     <button type="submit" name="command" value="set_setting" class="switch @(on ? "on" : "")" @disabled
-                                            aria-label="@F(on ? "Turn {0} off" : "Turn {0} on", setting.Label)" aria-pressed="@(on ? "true" : "false")"
+                                            role="switch" aria-checked="@(on ? "true" : "false")" aria-label="@setting.Label"
                                             data-confirm="@(askCheats ? F("{0} turns on sv_cheats. Every player can use cheat commands like noclip and god mode until it's turned off.", setting.Label) : null)"
                                             data-confirm-title="@T("Turn on sv_cheats?")" data-confirm-yes="@T("Turn it on")" data-confirm-danger="true"></button>
                                 </form>
@@ -376,7 +376,7 @@
                         <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                             <input type="hidden" name="on" value="@(s.Rounds.Frozen ? "false" : "true")">
                             <button type="submit" name="command" value="freeze" class="switch @(s.Rounds.Frozen ? "on" : "")" @disabled
-                                    aria-label="@(s.Rounds.Frozen ? "Unfreeze" : "Freeze") players" aria-pressed="@(s.Rounds.Frozen ? "true" : "false")"></button>
+                                    role="switch" aria-checked="@(s.Rounds.Frozen ? "true" : "false")" aria-label="@T("Freeze players")"></button>
                         </form>
                     </div>
                     <p class="note">@T("End round and Restart match appear here after a change that needs one.")</p>
@@ -399,7 +399,7 @@
                                       Label: x.Group.Length == 0 && x.Label.Contains(": ") ? x.Label[(x.Label.IndexOf(": ") + 2)..] : x.Label))
                         .GroupBy(x => x.Group).OrderBy(g => g.Key.Length == 0 ? 1 : 0).ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
                     {
-                        @if (group.Key.Length > 0 || s.Actions.Any(x => x.Group.Length > 0 || x.Label.Contains(": "))) { <div class="group-title">@(group.Key.Length > 0 ? group.Key : T("Other"))</div> }
+                        @if (group.Key.Length > 0 || s.Actions.Any(x => x.Group.Length > 0 || x.Label.Contains(": "))) { <h2 class="group-title">@(group.Key.Length > 0 ? group.Key : T("Other"))</h2> }
                         @foreach (var item in group.OrderBy(x => x.Label, StringComparer.OrdinalIgnoreCase))
                         {
                             <div class="row">
@@ -438,7 +438,7 @@
                                 <input type="hidden" name="key" value="@t.Key">
                                 <input type="hidden" name="value" value="@(t.On ? "false" : "true")">
                                 <button type="submit" name="command" value="set_rotation" class="switch @(t.On ? "on" : "")" @disabled
-                                        aria-label="@F(t.On ? "Turn {0} off" : "Turn {0} on", t.Label)" aria-pressed="@(t.On ? "true" : "false")"></button>
+                                        role="switch" aria-checked="@(t.On ? "true" : "false")" aria-label="@t.Label"></button>
                             </form>
                         </div>
                     }
@@ -493,7 +493,7 @@
                         @* The match state beside the title, in words, as Maps shows the map *@
                         <div class="pane-head"><h1>@T("MatchZy")</h1><span class="crumb meta mz-state"><span class="@(mz.Live ? "ok" : mz.Practice || mz.Veto || mz.ReadyUp ? "warn" : "")">@(mz.Live ? "Match live" : mz.Practice ? "Practice" : mz.Veto ? "Veto" : mz.ReadyUp ? "Waiting for ready" : "No match")</span>@if (mz.Paused) { <span class="bad">@T("Paused")</span> }</span></div>
                         <p class="note">@T("Run a match or a practice with MatchZy.")</p>
-                        <div class="group-title">@T("Match")</div>
+                        <h2 class="group-title">@T("Match")</h2>
                         <div class="row">
                             <span class="label">@T("Start the match") <small>@T("Starts without waiting for everyone to ready")</small></span>
                             <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend"><input type="hidden" name="action" value="start">
@@ -525,10 +525,10 @@
                             <div class="row">
                                 <span class="label">@t.Label <small>@t.Hint</small></span>
                                 <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend"><input type="hidden" name="action" value="@t.Action">
-                                    <button type="submit" name="command" value="matchzy" class="switch @(t.On ? "on" : "")" @disabled aria-label="@F(t.On ? "Turn {0} off" : "Turn {0} on", t.Label)" aria-pressed="@(t.On ? "true" : "false")"></button></form>
+                                    <button type="submit" name="command" value="matchzy" class="switch @(t.On ? "on" : "")" @disabled role="switch" aria-checked="@(t.On ? "true" : "false")" aria-label="@t.Label"></button></form>
                             </div>
                         }
-                        <div class="group-title">@T("Practice")</div>
+                        <h2 class="group-title">@T("Practice")</h2>
                         <div class="row">
                             <span class="label">@T("Practice mode") <small>@T("Bots, smokes and spawns stay in game, as they act on the player who uses them")</small></span>
                             <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend"><input type="hidden" name="action" value="@(mz.Practice ? "exitpractice" : "practice")">
@@ -541,7 +541,7 @@
                         else
                         {
                         <div class="danger-zone">
-                            <div class="group-title">@T("Interrupt the match")</div>
+                            <h2 class="group-title">@T("Interrupt the match")</h2>
                             <div class="row">
                                 <span class="label">@T("Restart the match")</span>
                                 <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend"><input type="hidden" name="action" value="restart">

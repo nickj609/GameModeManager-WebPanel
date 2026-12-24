@@ -33,7 +33,10 @@
 	/* Fields (typing boxes, dropdowns, searches): the header search's charcoal, a little see-through, with a faint edge */
 	--field: rgb(14 14 16 / 0.7);
 	--search: rgb(14 14 16 / 0.94);   /* The header's open search: nearly solid, so it shows on any header opacity */
-	--field-line: rgb(var(--ink) / 0.1);
+	--field-line: rgb(var(--ink) / 0.36);   /* A field's edge: 3:1 against the field, so its box can be seen (WCAG non-text contrast) */
+	--field-hover: rgb(var(--ink) / 0.46);
+	--field-on: rgb(var(--ink) / 0.56);   /* Being typed in: stronger still, with the focus ring outside it */
+	--card-line: rgb(var(--ink) / 0.1);   /* A card or open list's edge: a soft line, not a field's */
 	--find: var(--field);   /* Search boxes on a page, and the dropdowns beside them */
 	--option: #141417;          /* A dropdown's open list: solid */
 	--bar: rgb(10 10 12);
@@ -60,9 +63,13 @@
 	--admin: var(--accent);       /* Pop-up and menu headers: the site colour itself, so they stand out over the darkened page */
 	--admin-text: var(--on-accent);
 	--ok: #5fbf6a;
+	--ok-solid: #1f7431;   /* A filled "yes" button (both themes): white words on it */
+	--ok-solid-hover: #28903e;
+	--coin: #d9a521;   /* Store credits: the coin and its tints */
 	--warn: #ef5350;            /* A light red, for heads-up states (the bell, reports, notes, pauses) */
 	--warn-text: color-mix(in srgb, var(--warn) 90%, white);   /* The heads-up colour as words and icons (darker in light mode) */
 	--caution: #f0b429;         /* Amber, for warnings: a state to know about, not a failure (red stays for errors) */
+	--caution-text: #f0b429;   /* Amber words (a warning count, Medium): the same on dark */
 	--bad: #e8554b;
 	--bad-text: #ff8a80;
 	--bad-solid: #c8372d;       /* Red behind white words, in both themes */
@@ -116,7 +123,10 @@
 	--line-soft: rgb(16 24 40 / 0.07);
 	--row: rgb(10 20 40 / 0.05);
 	--row-on: rgb(16 24 40 / 0.1);   /* Hover and the open row: twice a row's own tint, as in the dark look, so it shows */
-	--field-line: rgb(16 24 40 / 0.16);
+	--field-line: rgb(16 24 40 / 0.48);
+	--field-hover: rgb(16 24 40 / 0.6);
+	--field-on: rgb(16 24 40 / 0.7);
+	--card-line: rgb(16 24 40 / 0.16);
 	--text: #1e1e22;
 	--title: #111114;
 	--bright: #111114;   /* The title colour, not pure black: nothing in the light theme is #000 (softer menus, hovers and names) */
@@ -127,7 +137,8 @@
 	--code-text: #26262b;
 	--team-ct: #2f66c9;   /* Darker, readable on white */
 	--team-t: #9a6b0f;
-	--caution: #b7791f;   /* Darker amber, readable on white */
+	--caution: #b7791f;   /* Darker amber: badges, icons and outlines on white */
+	--caution-text: #8a5b0c;   /* Amber words on white or a hovered row: 4.5:1 (--caution is too pale for text) */
 	--accent-text: #895311;     /* Darker, for small labels and links on light */
 	--icon: #995c13;
 	--focus: #bb7117;
@@ -151,7 +162,7 @@
 }
 
 * { box-sizing: border-box; }
-html { background: var(--bg-top); }
+html { background: var(--bg-top); scroll-padding-top: calc(var(--top-height) + 16px); }   /* A link to #part (#yours, #reports), Tab and find-in-page stop clear of the fixed header */
 body {
 	margin: 0;
 	min-height: 100vh;
@@ -248,6 +259,8 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 /* Motion off: everything holds still. It starts on or off as Site settings says; the picker's Motion switch changes it
    for that viewer. */
 .no-motion .bg-still, .no-motion .bg-grain { animation: none; }
+/* A device that asks for less motion: still from the first frame, before panel.js runs, unless the viewer turned motion on */
+@media (prefers-reduced-motion: reduce) { :root:not(.motion) :is(.bg-still, .bg-grain) { animation: none; } }
 
 /* ---------- Header and footer: the header stays at the top, the footer ends the page ---------- */
 .site-top, .site-foot {
@@ -370,7 +383,10 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 	border-radius: var(--radius);
 	box-shadow: 0 24px 70px rgb(0 0 0 / calc(0.753 * var(--shadow)));
 	overflow: hidden;
+	overflow: clip;   /* Clips as hidden does without being a scroll box, so a table's header row can stick to the page */
 }
+/* Over a moving scene the blur is redrawn every frame: half as much there, which still hides the picture's detail */
+:root:not(.no-motion):has(#bg.has-scenes) .frame { -webkit-backdrop-filter: var(--frame-blur, blur(8px)); backdrop-filter: var(--frame-blur, blur(8px)); }
 .frame.narrow { max-width: 520px; margin-top: 8vh; }
 .frame::before, .frame::after { content: ""; position: absolute; top: 0; bottom: 0; width: 4px; background: var(--accent); z-index: 1; }
 .frame::before { left: 0; }
@@ -387,7 +403,7 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 .page-title { margin: 0 0 16px; }
 /* Every page's label above its title, a trail (Servers › Manage game) or one word (Rules): in the accent, as in the
    game's menus; a trail's links in the same colour, brighter on hover */
-.eyebrow { font-size: 13px; color: var(--accent-text); font-weight: 600; }
+.eyebrow { font-size: 13px; color: var(--muted); font-weight: 600; }
 .eyebrow a { color: inherit; text-decoration: none; }
 .eyebrow a:hover { color: var(--title); }
 .page-title h1 { margin: 2px 0 0; font-family: var(--font-title); font-size: 34px; font-weight: 700; color: var(--title); }
@@ -409,7 +425,7 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 /* ---------- Statuses: a coloured dot and plain text, no boxes ---------- */
 .ind { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; }
 .ind::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--off); flex: none; }
-.ind.ok::before { background: var(--ok); box-shadow: 0 0 8px #5fbf6a80; }
+.ind.ok::before { background: var(--ok); box-shadow: 0 0 8px color-mix(in srgb, var(--ok) 50%, transparent); }
 .ind.warn::before { background: var(--warn); box-shadow: 0 0 8px color-mix(in srgb, var(--warn) 50%, transparent); }
 .ind.bad::before { background: var(--bad); box-shadow: 0 0 8px #e8554b80; }
 .ind.off { color: var(--muted); }
@@ -425,7 +441,7 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 	border-bottom: 1px solid var(--line-soft);
 	margin-bottom: 18px;
 }
-.status .k { font-size: 13px; color: var(--accent-text); font-weight: 600; }
+.status .k { font-size: 13px; color: var(--muted); font-weight: 600; }
 .status .v { font-size: 20px; font-weight: 600; color: var(--title); overflow-wrap: anywhere; }
 .status .v small { font-size: 13px; color: var(--muted); font-weight: 500; }
 
@@ -465,7 +481,7 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 .pane-head { margin: 0 0 12px; }
 .pane-head .crumb { font-size: 13px; color: var(--muted); }
 .pane-head h1, .pane-head h2 { margin: 2px 0 0; font-family: var(--font-title); font-size: 26px; font-weight: 700; color: var(--title); }
-.group-title { font-size: 13px; color: var(--accent-text); font-weight: 600; margin: 16px 0 6px; }
+.group-title { font-size: 13px; color: var(--soft); font-weight: 600; margin: 16px 0 6px; }
 /* A section's first group heading, right under its description: the description's 12 px is the gap, no 16 more on top */
 .pane > .note + .group-title, .pane > .note + form > .group-title:first-child { margin-top: 0; }
 .danger-zone { margin-top: 18px; padding-top: 4px; border-top: 1px solid color-mix(in srgb, var(--bad) 30%, transparent); }
@@ -520,11 +536,12 @@ button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.
 a.button:not(.primary):not(.danger) { box-shadow: inset 0 1px 0 rgb(var(--ink) / 0.102), 0 1px 2px rgb(0 0 0 / calc(0.4 * var(--shadow))); }
 button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible, summary:focus-visible,
 [tabindex]:not(main):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-/* Fields being typed in: no ring around them; their own border just turns a little stronger, softly (a third of the text colour).
-   The ring above stays for buttons and links, which show it only to keyboard users */
+/* Fields being typed in: the same ring as buttons and links, and their own border a little stronger */
 input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="submit"], [type="button"]):focus-visible,
-textarea:focus-visible, select:focus-visible { outline: none; border-color: rgb(var(--ink) / 0.32); box-shadow: none; }
-.search input:focus-visible { border-color: transparent; box-shadow: none; }   /* The header search: its pill shows it instead */
+textarea:focus-visible, select:focus-visible { border-color: var(--field-on); box-shadow: none; }
+/* A search pill (the phone menu's): the ring goes round the pill, not the box inside it */
+.search input:focus-visible { outline: none; border-color: transparent; box-shadow: none; }
+.search:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 button.primary { background: var(--accent); color: var(--on-accent); }
 button.primary:hover { background: var(--accent-hover); }
 /* Risky ones: a red tint, solid red under the mouse; they always ask first */
@@ -600,7 +617,7 @@ select, input[type="text"], input[type="url"], textarea, .con-form input, .skin-
 
 /* Events and audit */
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
-th { text-align: left; font-size: 12px; color: var(--accent-text); font-weight: 600; padding: 8px 12px; border-bottom: 1px solid var(--line); }   /* Every table: 8px above and below, 12px at the sides (the 4px grid) */
+th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 8px 12px; border-bottom: 1px solid var(--line); }   /* Every table: 8px above and below, 12px at the sides (the 4px grid) */
 td { padding: 8px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: top; overflow-wrap: break-word; }
 td.time { color: var(--muted); white-space: nowrap; }
 .table-wrap { overflow-x: auto; }
@@ -613,11 +630,11 @@ td.time { color: var(--muted); white-space: nowrap; }
 .con-cmd { color: #fff; }
 .con-prompt { color: var(--accent-text); font-weight: 700; }
 .con-out { margin: 4px 0 0; color: #c9c9cc; white-space: pre-wrap; word-break: break-word; font: inherit; }
-.con-err { color: #ff8a80; }
+.con-err { color: var(--bad-text); }
 .con-dim { color: var(--muted); }
 .con-form { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); font-family: var(--font-mono); }
 .con-form input { flex: 1; font-family: var(--font-mono); font-size: 14px; background: transparent; border: 0; padding: 6px 0; }
-.con-form input:focus-visible { outline: none; }   /* Its field's border shows the focus */
+.con-form input:focus-visible { outline: none; }   /* The ring goes round its field (.con-field) instead */
 /* The console as a card: a header with the server and its tools, timed commands, the input as a field */
 .console { border: 1px solid rgb(255 255 255 / 0.1); }
 .con-head { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px 14px; background: rgb(255 255 255 / 0.03); border-bottom: 1px solid var(--line); }
@@ -632,8 +649,9 @@ td.time { color: var(--muted); white-space: nowrap; }
 .con-time { display: inline-block; width: 6ch; color: var(--muted); font-size: 12px; }
 .con-out { margin-left: 6ch; }
 .con-form { border-top-color: var(--line); }
-.con-field { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; margin: 0; padding: 6px 10px; border: 1px solid rgb(255 255 255 / 0.12); border-radius: 6px; background: rgb(255 255 255 / 0.04); }
-.con-field:focus-within { border-color: rgb(var(--ink) / 0.32); }
+.con-field { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; margin: 0; padding: 6px 10px; border: 1px solid var(--field-line); border-radius: 6px; background: rgb(255 255 255 / 0.04); }
+.con-field:focus-within { border-color: var(--field-on); }
+.con-field:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 .con-key { flex: none; font-family: var(--font); font-size: 12px; color: var(--muted); border: 1px solid rgb(255 255 255 / 0.16); border-radius: 4px; padding: 0 5px; line-height: 18px; }
 @media (max-width: 640px) { .con-key { display: none; } .con-out { margin-left: 0; } }
 .con-tool:disabled, .con-tool.con-clear:disabled:hover { opacity: 0.4; cursor: default; color: var(--muted); }
@@ -665,8 +683,8 @@ td.time { color: var(--muted); white-space: nowrap; }
 button.danger-solid { background: var(--bad-solid); color: #fff; box-shadow: none; }
 button.danger-solid:hover { background: var(--bad-solid-hover); }
 /* Buying: green, as the credits are */
-button.primary.yes-solid { background: #1f7431; color: #fff; }
-button.primary.yes-solid:hover { background: #28903e; }
+button.primary.yes-solid { background: var(--ok-solid); color: #fff; }
+button.primary.yes-solid:hover { background: var(--ok-solid-hover); }
 .dlg-choice {
 	position: relative;
 	justify-content: flex-start;
@@ -680,7 +698,7 @@ button.primary.yes-solid:hover { background: #28903e; }
 .dlg-choice:focus-visible, .search-hit:focus-visible { outline-offset: -2px; }   /* Inside, where the box would cut it off */
 /* No bar on a choice: the orange bar only marks where you are (the open page, section or picked option); hover only lights */
 .dlg-choice.go { color: var(--bright); }
-.dlg-or { margin: 0 6px 4px; color: var(--accent-text); font-size: 13px; font-weight: 600; }
+.dlg-or { margin: 0 6px 4px; color: var(--muted); font-size: 13px; font-weight: 600; }
 .dlg-choice.danger { color: var(--bad-text); background: var(--row); }
 .dlg-choice.cancel { color: var(--muted); }
 
@@ -702,9 +720,9 @@ button.primary.yes-solid:hover { background: #28903e; }
 .receipt .plus dd { color: var(--ok); }
 .receipt > div:last-child { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); }   /* One plain divider before the total */
 .receipt > div:last-child dt { color: var(--title); font-weight: 600; }
-.receipt > div:last-child dd { gap: 6px; padding: 4px 12px 4px 8px; border-radius: 999px; background: color-mix(in srgb, #d9a521 14%, transparent); color: var(--title); font-size: 15px; font-weight: 700; }   /* The new balance as the store page shows it: the coin pill */
+.receipt > div:last-child dd { gap: 6px; padding: 4px 12px 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--coin) 14%, transparent); color: var(--title); font-size: 15px; font-weight: 700; }   /* The new balance as the store page shows it: the coin pill */
 .receipt > div:last-child dd .ic.coin { width: 18px; height: 18px; }
-.ic.coin { flex: none; width: 18px; height: 18px; color: #d9a521; }
+.ic.coin { flex: none; width: 18px; height: 18px; color: var(--coin); }
 .store-credits .ic.coin { width: 18px; height: 18px; }
 .good-price .ic.coin { vertical-align: -2px; margin-right: 4px; }
 
@@ -739,7 +757,7 @@ button.primary.yes-solid:hover { background: #28903e; }
 	backdrop-filter: blur(14px);
 	box-shadow: 0 16px 40px rgb(0 0 0 / calc(0.69 * var(--shadow)));
 }
-.bg-menu-title { font-size: 13px; color: var(--accent-text); font-weight: 600; margin: 0 4px 8px; }
+.bg-menu-title { font-size: 13px; color: var(--muted); font-weight: 600; margin: 0 4px 8px; }
 .bg-option {
 	position: relative;
 	justify-content: space-between;
@@ -757,7 +775,8 @@ button.primary.yes-solid:hover { background: #28903e; }
 
 /* Toasts, like GameModeManager's notifications */
 /* Toasts: top right under the header (where the bell keeps them), newest first, floating over the page so nothing moves.
-   On phones, full width under the header. They slide in, stay 6 seconds and slide out; a tap closes one early. */
+   On phones, full width under the header. They slide in; a done one stays 6 seconds (the clock stops while it's pointed
+   at) and slides out, a red one stays until closed. A tap or the × closes one early. */
 #toasts { position: fixed; top: calc(var(--top-height) + 12px); right: 16px; display: flex; flex-direction: column-reverse; gap: 8px; z-index: 70; max-width: calc(100vw - 32px); }
 .toast {
 	display: flex;
@@ -775,7 +794,15 @@ button.primary.yes-solid:hover { background: #28903e; }
 	animation: toast-in 0.22s ease-out, toast-out 0.3s ease-in 6s forwards;
 }
 .toast.dismiss { animation: toast-out 0.2s ease-in forwards; }
-.toast.stay:not(.dismiss) { animation: toast-in 0.22s ease-out; }   /* Needs reading: stays until clicked */
+.toast:is(.stay, .err, .wait):not(.dismiss) { animation: toast-in 0.22s ease-out; }   /* Needs reading (a partial success, a refusal): stays until closed */
+#toasts:is(:hover, :focus-within) > .toast:not(.dismiss) { animation-play-state: paused; }   /* Pointed at or tabbed to: no toast leaves while it's read */
+.toast > span:nth-child(2) { flex: 1; min-width: 0; }   /* The words, the × at the right */
+.toast-close { flex: none; margin: -4px -6px -4px 0; padding: 4px; box-shadow: none !important; color: var(--muted); }
+.toast-close .ic { width: 16px; height: 16px; }
+button.quiet.toast-close:hover, button.quiet.toast-close:focus-visible { color: var(--bad); background: transparent; }
+/* Lost touch on a refresh: one quiet line, a grey dot and no stripe, gone once a request gets through */
+.toast.wait { cursor: default; }
+.toast.wait .toast-ic { width: 8px; height: 8px; margin: 0 4px; border-radius: 50%; -webkit-mask: none; mask: none; background: var(--muted); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-10px); } }
 @media (max-width: 640px) {
 	#toasts { left: 8px; right: 8px; top: calc(var(--top-height) + 8px); max-width: none; }
@@ -796,10 +823,6 @@ button.primary.yes-solid:hover { background: #28903e; }
 .steam svg { width: 20px; height: 20px; }
 
 /* ---------- Narrow windows and phones ---------- */
-@media (max-width: 1000px) {
-	.logo-sub { display: none; }
-}
-
 @media (max-width: 860px) {
 	.manage { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 	/* The section list folds into the open section's name as the title, with the phone's own list over it, as on the
@@ -843,6 +866,22 @@ button.primary.yes-solid:hover { background: #28903e; }
 	@keyframes toast-out { to { opacity: 0; visibility: hidden; } }
 }
 
+/* Forced colours (Windows contrast themes): the browser drops backgrounds, so what a fill alone shows gets an edge and a
+   system colour: a switch's track and knob, a status dot, a bar and its share */
+@media (forced-colors: active) {
+	.switch { border: 1px solid ButtonText; }
+	.switch::after, .switch.on, .players-fill { forced-color-adjust: none; }
+	.switch::after { background: ButtonText; top: 2px; left: 2px; }
+	.switch.on::after { left: 22px; }
+	.switch.half::after { left: 12px; }
+	.switch.on { background: Highlight; }
+	.switch.on::after { background: HighlightText; }
+	.ind::before { forced-color-adjust: none; border: 1px solid CanvasText; }   /* Its own colour kept, with an edge */
+	.players-track, progress { border: 1px solid CanvasText; }
+	.players-fill { background: Highlight; }
+	.toast, .dlg, .search-dlg { border: 1px solid CanvasText; }
+}
+
 /* Backdrop dimming, from Site settings */
 .bg::after { content: ""; position: absolute; inset: 0; background: #050506; opacity: max(0, calc((var(--dim) - 0.5) * 1.4)); pointer-events: none; }
 
@@ -853,14 +892,20 @@ button.primary.yes-solid:hover { background: #28903e; }
 /* Sign out: the same height as the gear beside it, text and icon centred */
 .who button.primary.small { height: 34px; padding: 0 14px; line-height: 1; gap: 6px; }
 
-/* ---------- Thin scrollbars that show while the mouse is over the list ---------- */
+/* ---------- Thin scrollbars, always shown so a touch screen sees there's more; brighter under the mouse ---------- */
 .scroll { max-height: min(62vh, 640px); overflow-y: auto; }
 .scroll, .table-wrap, .con-log, .bg-menu, .rail, .switcher-menu {
 	scrollbar-width: thin;
-	scrollbar-color: transparent transparent;
+	scrollbar-color: rgb(var(--ink) / 0.16) transparent;
 }
 .scroll:hover, .table-wrap:hover, .con-log:hover, .bg-menu:hover, .rail:hover, .switcher-menu:hover {
 	scrollbar-color: rgb(var(--ink) / 0.251) transparent;
+}
+/* Main tables scroll with the page (Stats, Bans, Moderation, the server list), their header row held under the fixed
+   header. Only where nothing scrolls sideways (wide windows, phones): a box that scrolls sideways can't hold a row to the page */
+@media (min-width: 1241px), (max-width: 640px) {
+	.table-wrap:not(.scroll):has(> table.data:is(.fit-cols, .board, .servers-table)) { overflow: visible; }
+	.table-wrap:not(.scroll) > table.data:is(.fit-cols, .board, .servers-table) > thead { position: sticky; top: var(--top-height); z-index: 2; background: var(--page-panel); }
 }
 
 /* ---------- The staff pages' server list (sidebar and phone menu) ---------- */
@@ -946,6 +991,10 @@ button.primary.yes-solid:hover { background: #28903e; }
 .card-art video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .button.primary { background: var(--accent); color: var(--on-accent); }
 .button.primary:hover { background: var(--accent-hover); }
+/* One filled orange button per view: a list's own buttons (each server's Connect, each item's Buy and Equip) are the plain
+   kind until pointed at, so the featured server's Connect or the page's main action stands out */
+.servers-table td.acts .button.primary, .good button.primary, .good button.primary:disabled:hover { background: var(--button); color: var(--button-text); }
+.servers-table td.acts .button.primary:is(:hover, :focus-visible), .good button.primary:not(:disabled):is(:hover, :focus-visible) { background: var(--accent); color: var(--on-accent); }
 .button.disabled { opacity: 0.38; pointer-events: none; }
 .addr { padding: 4px 8px; border-radius: 4px; background: var(--code); }
 
@@ -996,6 +1045,7 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--tit
 .data tbody tr.you, .data tbody tr.you:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }   /* On the row: wide windows lay a board out as a grid, where cells are only as tall as what's in them */
 .data tr.you td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .you-tag { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 38%, transparent); color: var(--accent-text); font-size: 12px; font-weight: 600; line-height: 20px; vertical-align: middle; }
+:root[data-theme="light"] .you-tag { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--title); }   /* Light: a paler tint with dark words, 4.5:1 whatever the accent */
 @media (max-width: 640px) { .you-tag { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }   /* Phones: the tint and bar mark the row; the tag would wrap under the name */
 .data td.acts { white-space: nowrap; text-align: right; }
 .data td.acts form { display: inline; }
@@ -1014,7 +1064,7 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--tit
 .acts-menu > summary .ic { width: 12px; height: 12px; }
 .acts-trigger { gap: 8px; padding: 6px 9px; border: 1px solid var(--field-line); border-radius: 5px; background: var(--field); color: var(--text);
 	font: 500 14px var(--font); cursor: pointer; white-space: nowrap; }
-.acts-trigger:hover, .acts-menu[open] > .acts-trigger { border-color: rgb(var(--ink) / 0.35); }
+.acts-trigger:hover, .acts-menu[open] > .acts-trigger { border-color: var(--field-hover); }
 .acts-trigger:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .acts-trigger .ic { color: currentColor; }   /* As the pickers' arrow, not orange */
 .acts-menu .acts-list { display: inline-flex; gap: 6px; justify-content: flex-end; }
@@ -1029,7 +1079,7 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--tit
 	td.acts:has(.acts-menu[open]:not(.single)) { z-index: 5; }   /* Each sticky cell is its own layer: the open one above the rows under it */
 	.acts-menu:not(.single) > summary { display: inline-flex; }
 	.acts-menu:not(.single) .acts-list { position: absolute; top: calc(100% + 4px); right: 0; z-index: 6; display: flex; flex-direction: column; gap: 0;
-		min-width: 160px; padding: 4px; border: 1px solid var(--field-line); border-radius: 5px; background: var(--option); box-shadow: 0 8px 24px rgb(0 0 0 / calc(0.5 * var(--shadow))); }   /* The pickers' own open list: same colour and edge */
+		min-width: 160px; padding: 4px; border: 1px solid var(--card-line); border-radius: 5px; background: var(--option); box-shadow: 0 8px 24px rgb(0 0 0 / calc(0.5 * var(--shadow))); }   /* The pickers' own open list: same colour and edge */
 	[data-theme="light"] .acts-menu:not(.single) .acts-list { background: var(--field); }   /* White, as the fields are; the light theme's list shade reads grey */
 	.acts-menu:not(.single) .acts-list form { margin: 0; }
 	/* Plain rows, as the account menu's: no button look at all */
@@ -1041,7 +1091,7 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--tit
 	.acts-menu:not(.single) .acts-list form:has(button.danger) { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
 }.pager { display: flex; align-items: center; gap: 10px; justify-content: flex-end; margin-top: 10px; color: var(--muted); font-size: 14px; }
 .mod-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: end; padding: 12px 14px; border-radius: var(--radius); background: var(--row); margin-bottom: 14px; }
-.mod-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--accent-text); font-weight: 600; }
+.mod-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--soft); font-weight: 600; }
 /* A field and its button on one line (a server's display name in its Settings pop-up) */
 .inline-form, .row form.inline-form { display: flex; gap: 14px; align-items: center; margin: 0 0 8px; }   /* .row form is display: contents */
 .inline-form input[type="text"] { flex: 1 1 auto; width: auto; min-width: 0; }
@@ -1050,7 +1100,7 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--tit
 .details-links .dlg-cancel { margin-left: auto; }
 .inline-form input[type="color"] { flex: none; width: 48px; height: 34px; padding: 3px; cursor: pointer; }
 .inline-form .colour-code { flex: 1 1 auto; color: var(--soft); font-family: var(--font-mono, monospace); font-size: 13px; text-transform: uppercase; }
-.rail-group { font-size: 13px; color: var(--accent-text); font-weight: 600; margin: 12px 12px 4px; }
+.rail-group { font-size: 13px; color: var(--muted); font-weight: 600; margin: 12px 12px 4px; }
 .rail-group:first-child { margin-top: 2px; }
 .loading { color: var(--muted); font-size: 14px; padding: 10px 2px; }
 
@@ -1116,7 +1166,7 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--tit
 .drawer-close { padding: 6px; }
 .drawer-close .ic { width: 22px; height: 22px; }
 .drawer-body { flex: 1; max-height: none; padding: 6px 14px 14px; position: relative; }   /* Holds hidden labels (.sr), so they don't stretch the menu itself */
-.drawer-group { font-size: 13px; color: var(--accent-text); font-weight: 600; margin: 16px 6px 8px; }
+.drawer-group { font-size: 13px; color: var(--muted); font-weight: 600; margin: 16px 6px 8px; }
 .drawer-link { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; margin-bottom: 3px; border-radius: 5px; background: var(--row); color: var(--text); font-size: 16px; font-weight: 500; }
 .drawer-link .ic { width: 20px; height: 20px; color: var(--icon); }
 .drawer-link:hover { background: var(--row-on); text-decoration: none; }
@@ -1220,7 +1270,7 @@ button.quiet.drawer-close:hover, button.quiet.drawer-close:focus-visible { color
 .steps li.done { color: var(--soft); }
 .steps li.done span { background: color-mix(in srgb, var(--ok) 70%, black); color: #fff; }
 .setup-form { display: flex; flex-direction: column; gap: 12px; margin: 6px 0 14px; }
-.setup-form label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--accent-text); font-weight: 600; }
+.setup-form label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--soft); font-weight: 600; }
 .setup-form label small { color: var(--muted); font-weight: 500; font-size: 13px; }
 .setup-form input { font-size: 16px; padding: 9px 11px; }
 .setup-form button { align-self: flex-start; }
@@ -1252,8 +1302,7 @@ textarea { resize: vertical; line-height: 1.45; width: 100%; }
 .check input { accent-color: var(--accent); width: 16px; height: 16px; }
 .card[hidden] { display: none; }
 a.card-art { display: block; color: inherit; text-decoration: none; }
-svg.graph { display: block; width: 100%; overflow: visible; }
-svg.graph { height: 90px; margin: 4px 0 14px; border-bottom: 1px solid var(--line-soft); }
+svg.graph { display: block; width: 100%; height: 90px; margin: 4px 0 14px; overflow: visible; border-bottom: 1px solid var(--line-soft); }
 svg.graph .line { fill: none; stroke: var(--accent); stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 svg.graph .area { fill: color-mix(in srgb, var(--accent) 18%, transparent); stroke: none; }
 /* The graph's marks (panel.js): a faint line at each midnight or every 6 hours, its label underneath */
@@ -1288,8 +1337,8 @@ svg.graph .area { fill: color-mix(in srgb, var(--accent) 18%, transparent); stro
 .chat-team.team-t { color: var(--team-t); }
 .chat-server { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); font-size: 13px; }
 .ticket-form { display: flex; flex-direction: column; gap: 12px; margin: 6px 0 16px; max-width: 640px; }
-.ticket-form label, .discord-form label:not(.check) { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--accent-text); font-weight: 600; }
-/* Under an orange heading (Appeal your ban), the one box's label in the text colour: two orange lines stacked read as two headings */
+.ticket-form label, .discord-form label:not(.check) { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--soft); font-weight: 600; }
+/* Under a heading (Appeal your ban), the one box's label in the text colour: two grey lines stacked read as two headings */
 .group-title + .ticket-form > label:only-of-type { color: var(--text); }
 .ticket-form label small { color: var(--muted); font-weight: 500; }
 .ticket-form button { align-self: flex-start; }
@@ -1339,7 +1388,7 @@ img.avatar.big { width: 56px; height: 56px; }
 .drawer-links .head-link .ic { width: 22px; height: 22px; }
 .drawer-links .head-link:hover { background: none; color: var(--title); }
 .discord-name { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; margin: 4px 0 16px; }
-.discord-name label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--accent-text); font-weight: 600; }
+.discord-name label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--soft); font-weight: 600; }
 .discord-name input { width: 220px; }
 .discord-name small { flex-basis: 100%; color: var(--muted); }
 .row .label .ic { width: 16px; height: 16px; vertical-align: -3px; color: var(--icon); }
@@ -1378,17 +1427,16 @@ img.avatar.huge { width: 96px; height: 96px; border-radius: 10px; box-shadow: 0 
 /* Always a field, as the pages' search boxes: not the header's round icon button it's built from (no grey circle on hover).
    16px from the divider above, as from the heading below */
 .search.drawer-search { width: 100%; height: 40px; padding: 0 10px; margin: 10px 0 12px; justify-content: flex-start; cursor: text; border-radius: 6px; background: var(--field); border: 1px solid var(--field-line); transition: border-color 0.15s; }
-.search.drawer-search:hover { background: var(--field); border-color: rgb(var(--ink) / 0.24); }
+.search.drawer-search:hover { background: var(--field); border-color: var(--field-hover); }
 .search.drawer-search:hover .ic { color: var(--icon); }
 .search.drawer-search input { width: 100%; opacity: 1; }
-.search.drawer-search input:focus-visible { outline: none; }
-.search.drawer-search:focus-within { width: 100%; background: var(--field); border-color: rgb(var(--ink) / 0.32); box-shadow: none; }   /* Typing: the same field, its border brighter (no floating shadow, as the header's has) */
+.search.drawer-search:focus-within { width: 100%; background: var(--field); border-color: var(--field-on); box-shadow: none; }   /* Typing: the same field, its border brighter (no floating shadow, as the header's has) */
 .search.drawer-search .search-results { left: 0; right: 0; width: auto; background: var(--menu-card); border-color: rgb(var(--ink) / 0.14); }   /* As the desktop search pop-up */
 
 /* Site settings: the Site look form */
 .site-form { display: flex; flex-direction: column; gap: 14px; margin-bottom: 10px; }
 .site-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 16px; align-items: end; padding: 12px 14px; border-radius: var(--radius); background: var(--row); }
-.site-grid label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--accent-text); font-weight: 600; }
+.site-grid label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--soft); font-weight: 600; }
 .site-grid label small { color: var(--muted); font-weight: 500; }
 .site-grid .wide { grid-column: 1 / -1; }
 /* Site look: the header logo, footer logo and favicon in three even columns, each with what's there now under it */
@@ -1402,7 +1450,7 @@ img.avatar.huge { width: 96px; height: 96px; border-radius: 10px; box-shadow: 0 
 .uploads .logo-now .logo-svg svg { max-width: 100%; }   /* Keeps its height; the drawing scales down inside */
 .uploads .logo-now img { max-width: 100%; }
 .uploads .wide-note { grid-column: 1 / -1; margin: 0; padding-top: 10px; border-top: 1px solid rgb(var(--ink) / 0.08); color: var(--muted); font-size: 12px; }   /* A footnote to all three */
-.uploads .wide-note code { font-size: 11px; }
+.uploads .wide-note code { font-size: 12px; }
 .site-grid input[type="range"] { accent-color: var(--accent); }
 .site-grid input[type="file"] { color: var(--soft); font: 500 13px/28px var(--font); }
 .colour span { display: flex; gap: 8px; align-items: center; }
@@ -1422,7 +1470,7 @@ img.logo-img { max-height: 40px; max-width: 220px; object-fit: contain; display:
 .favicon-now { width: 32px; height: 32px; object-fit: contain; border-radius: 4px; display: block; }
 .site-form .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
 .page-dlg .site-grid { max-height: calc(100vh - 176px); max-height: calc(100dvh - 176px); overflow-y: auto; }
-.site-grid .checks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; color: var(--accent-text); font-size: 13px; font-weight: 600; }
+.site-grid .checks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; color: var(--soft); font-size: 13px; font-weight: 600; }
 .icon-picks { display: flex; flex-wrap: wrap; gap: 4px; }
 .icon-picks small { width: 100%; color: var(--muted); font-size: 13px; }
 .icon-picks button { width: 32px; height: 32px; min-height: 0; padding: 0; justify-content: center; }
@@ -1431,7 +1479,7 @@ img.logo-img { max-height: 40px; max-width: 220px; object-fit: contain; display:
 
 /* Site settings: map pictures as thumbnails */
 .map-grid-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 8px; }
-.group-sub { font-size: 13px; color: var(--accent-text); font-weight: 600; }
+.group-sub { font-size: 13px; color: var(--soft); font-weight: 600; }
 .map-filter { flex: 0 1 240px; }   /* The pages' search box (.mod-search), narrower beside the heading */
 .skin-picks > .map-filter { flex: none; }   /* The skins' search sits in a column: 240 px there would be its height */
 .map-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; max-height: 460px; overflow: auto; padding-right: 4px; }
@@ -1440,6 +1488,7 @@ img.logo-img { max-height: 40px; max-width: 220px; object-fit: contain; display:
 .map-thumb figcaption { padding: 5px 8px; font-size: 13px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .map-thumb form { position: absolute; top: 6px; right: 6px; opacity: 0; transition: opacity 0.15s; }
 .map-thumb:hover form, .map-thumb:focus-within form { opacity: 1; }
+@media (hover: none) { .map-thumb form { opacity: 1; } }   /* A touch screen has no hover: the delete button always shows */
 /* A bare × over the picture (no box), red on hover */
 .thumb-delete { width: 24px; height: 24px; min-height: 0; padding: 0; justify-content: center; font-size: 22px; line-height: 1; font-weight: 500;
 	color: #fff; background: none !important; box-shadow: none !important; text-shadow: 0 1px 3px rgb(0 0 0 / 0.8), 0 0 8px rgb(0 0 0 / 0.5); }
@@ -1498,7 +1547,7 @@ img.avatar.small, .avatar.small { width: 28px; height: 28px; border-radius: 5px;
 .community { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 20px 0 8px; }
 .c-card { display: block; padding: 12px 14px; border-radius: var(--radius); background: var(--row); color: inherit; text-decoration: none; }
 a.c-card:hover { background: var(--row-on); }
-.c-card .k { font-size: 13px; color: var(--accent-text); font-weight: 600; margin-bottom: 4px; }
+.c-card .k { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
 .c-card .v { font-size: 18px; font-weight: 600; color: var(--title); }
 .c-card .c-sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
 .c-card .reg-row { margin-top: 6px; background: transparent; padding: 3px 0; }
@@ -1546,7 +1595,7 @@ a.c-card:hover { background: var(--row-on); }
 
 /* Tasks: what, where (a dropdown that takes several), when (its fields show for the picked choice), and the schedule */
 .task-fields { display: contents; }
-.task-label { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--accent-text); font-weight: 600; margin-bottom: 8px; }
+.task-label { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--soft); font-weight: 600; margin-bottom: 8px; }
 .task-label small { color: var(--muted); font-weight: 500; }
 .task-form:has(select[name="kind"] option[value="sayall"]:checked) .task-where { display: none; }   /* Every server: nothing to pick */
 .task-servers { min-width: 0; }
@@ -1596,7 +1645,7 @@ label.tick input:focus-visible + span { outline: 2px solid var(--focus); outline
 	.data.task-list tbody td.task-value:empty { display: none; }
 	.data.task-list tbody td.acts { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); box-shadow: none; }
 	.task-list tbody td.time.done { display: none; }   /* Ran already: nothing is next */
-	.task-list tbody td:is(.time, .task-last)::before { content: attr(data-label) ": "; }   /* Translated, from the page */
+	.task-list tbody td:is(.time, .task-last)::before { content: attr(data-label); margin-right: 8px; font-weight: 600; }   /* Translated, from the page; space and weight set it apart, no colon */
 }
 .muted { color: var(--muted); }
 
@@ -1646,7 +1695,7 @@ body.widget-body { margin: 0; padding: 0; background: transparent; min-height: 0
 	border-radius: var(--radius);
  z-index: 9; }
 /* Notifications stand out from the themed page like the toasts: solid charcoal (the other menus follow the theme) */
-.bell-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px 8px; font-size: 13px; color: var(--accent-text); font-weight: 600; }
+.bell-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px 8px; font-size: 13px; color: var(--muted); font-weight: 600; }
 .bell-list .notice { padding: 8px 10px; margin-bottom: 4px; font-size: 13px; }
 .bell-list .notice .ic { width: 16px; height: 16px; }
 .bell-list .notice.warn { border-left-color: var(--warn); }
@@ -1716,7 +1765,7 @@ body.widget-body { margin: 0; padding: 0; background: transparent; min-height: 0
 .me-name { font-size: 17px; font-weight: 700; color: var(--title); margin-right: 8px; }
 .me-facts { display: flex; flex-wrap: wrap; gap: 6px 22px; flex: 1; }
 .me-facts > span { display: flex; flex-direction: column; line-height: 1.2; }
-.me-facts small { font-size: 13px; color: var(--accent-text); font-weight: 600; }
+.me-facts small { font-size: 13px; color: var(--muted); font-weight: 600; }
 .me-facts b { font-size: 15px; color: var(--title); font-weight: 600; }
 
 .c-card.cta { position: relative; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, transparent), var(--row) 70%); }
@@ -1743,7 +1792,7 @@ select option, select optgroup { background: var(--option); color: var(--text); 
 	::picker(select) { margin-top: 4px; padding: 4px; border: 1px solid rgb(var(--ink) / 0.16); border-radius: var(--radius); background: var(--option); box-shadow: 0 12px 30px rgb(0 0 0 / calc(0.5 * var(--shadow))); }
 	select option { position: relative; padding: 7px 12px 7px 14px; border-radius: 4px; background: transparent; }
 	select option::checkmark { display: none; }
-	select option:hover, select option:focus-visible { background: rgb(var(--ink) / 0.07); outline: none; }
+	select option:hover, select option:focus-visible { background: rgb(var(--ink) / 0.07); }
 	select option:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 	select option:checked::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 4px 0 0 4px; background: var(--accent); }
 	select option:checked { color: var(--accent-text); font-weight: 600; background: var(--row-on); }   /* Lit as well as barred, like the menus and side tabs */
@@ -1760,7 +1809,7 @@ select option, select optgroup { background: var(--option); color: var(--text); 
 .server-tag:hover { background: var(--row-on); color: var(--title); }
 /* My profile: the public profile switch, styled like the Discord field above it (a small label, then the control) */
 .public-toggle { display: flex; flex-direction: column; gap: 6px; margin: 16px 0 0; }
-.public-label { font-size: 13px; color: var(--accent-text); font-weight: 600; }
+.public-label { font-size: 13px; color: var(--muted); font-weight: 600; }
 .public-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .only-you { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font: 500 13px var(--font); }
 .only-you .ic { width: 12px; height: 12px; }
@@ -1777,7 +1826,7 @@ a.live-name { color: inherit; text-decoration: none; } a.live-name:hover { color
 
 /* VIP perks: a card per tier, a shade lighter than the page, with the site's pattern (SiteTheme.cs) */
 .tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; margin: 16px 0 24px; }
-.tier { display: flex; flex-direction: column; gap: 16px; padding: 24px; border: 1px solid var(--field-line); border-radius: var(--radius); background: var(--tier-card); }
+.tier { display: flex; flex-direction: column; gap: 16px; padding: 24px; border: 1px solid var(--card-line); border-radius: var(--radius); background: var(--tier-card); }
 .tier.mine { border-color: var(--accent); }
 .tier { transition: border-color 0.15s; }
 .tier:not(.mine):hover { border-color: rgb(var(--ink) / 0.35); }   /* The one being looked at; yours keeps the accent */
@@ -1833,7 +1882,8 @@ img.face { border-radius: 50%; }
 .msg-event { display: flex; align-items: center; gap: 8px; padding-left: 48px; font-size: 14px; }
 /* Writing one: the text and its button in one box */
 .compose .msg-box { padding: 0; border: 1px solid var(--field-line); background: var(--field); }
-.compose .msg-box:focus-within { border-color: var(--accent); }
+.compose .msg-box:focus-within { border-color: var(--field-on); }
+.compose .msg-box:has(textarea:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }   /* The ring round the box, its text and button together */
 .compose textarea { display: block; width: 100%; min-height: 0; padding: 12px 16px; border: 0; background: none; resize: vertical; outline: 0; box-shadow: none; }
 .compose-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 16px; border-top: 1px solid var(--line-soft); border-radius: 0 0 7px 7px; background: var(--tier-card); }
 .compose-foot small { color: var(--muted); font-size: 13px; }
@@ -1881,7 +1931,7 @@ img.face { border-radius: 50%; }
 .rank-bar { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px 48px; margin: 20px 0 10px; padding: 16px; }
 .rank-bar:has(.rank-name) { position: relative; }   /* "Rank" in the corner, like a tile's label, so the emblem stays level with the points */
 .rank-name { display: flex; }   /* Only as tall as the emblem, so it centres on it */
-.rank-name > small { position: absolute; top: 12px; left: 16px; font-size: 13px; color: var(--accent-text); font-weight: 600; }
+.rank-name > small { position: absolute; top: 12px; left: 16px; font-size: 13px; color: var(--muted); font-weight: 600; }
 .rank-bar .rank { gap: 16px; font-family: var(--font-title); font-size: 28px; font-weight: 700; line-height: 1.1; color: var(--title); }
 .rank-bar .rank img { width: 120px; height: 48px; }
 .rank-bar .rank .ic { width: 48px; height: 48px; }
@@ -1896,7 +1946,6 @@ img.face { border-radius: 50%; }
 :is(.rank-points, .mission, .profile-missions) progress::-moz-progress-bar { background: var(--accent); }
 /* Missions as cards (My profile, public profiles) */
 .missions-part { margin-top: 32px; }
-#yours { scroll-margin-top: calc(var(--top-height) + 16px); }   /* The account menu's missions bar opens here: clear of the fixed header */
 .tab-pick + :is(.mission-hero, .missions-part) { margin-top: 16px; }   /* Missions page: its tabs to either tab's first block, as the title to the banner */
 .missions-part h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 12px; font-family: var(--font-title); font-size: 26px; font-weight: 700; color: var(--title); }
 .missions-part h2 small { font-family: var(--font); font-size: 14px; font-weight: 500; color: var(--muted); }
@@ -1997,15 +2046,16 @@ img.face { border-radius: 50%; }
 :root[data-theme="light"] .con-head { background: rgb(16 24 40 / 0.03); }
 :root[data-theme="light"] .con-cmd { color: var(--title); }
 :root[data-theme="light"] .con-out { color: #3d3d44; }
-:root[data-theme="light"] .con-err { color: var(--bad-text); }
-:root[data-theme="light"] .con-field { border-color: rgb(16 24 40 / 0.14); background: var(--field); }
-:root[data-theme="light"] .con-field:focus-within { border-color: rgb(var(--ink) / 0.32); }
+:root[data-theme="light"] .con-field { background: var(--field); }
 :root[data-theme="light"] .con-key { border-color: rgb(16 24 40 / 0.16); }
 /* Grey buttons: a soft shadow instead of the dark look's top highlight */
 :root[data-theme="light"] button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.tab):not(.scene-pick):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick),
 :root[data-theme="light"] a.button:not(.primary):not(.danger),
 :root[data-theme="light"] button.danger { box-shadow: 0 1px 2px rgb(0 0 0 / 0.16), inset 0 0 0 1px rgb(16 24 40 / 0.08); }
 :root[data-theme="light"] .switch:not(.on)::after { box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); }
+/* Off: a grey track 3:1 against the row, so the switch can be seen where the white knob alone can't */
+:root[data-theme="light"] .switch:not(.on) { background: rgb(var(--ink) / 0.5); }
+:root[data-theme="light"] .switch:not(.on):hover { background: rgb(var(--ink) / 0.6); }
 :root[data-theme="light"] .banner { color: var(--text); background: color-mix(in srgb, var(--bad) 12%, transparent); }
 :root[data-theme="light"] .banner.ok { background: color-mix(in srgb, var(--ok) 14%, transparent); }
 :root[data-theme="light"] .drawer::backdrop { background: rgb(16 24 40 / 0.35); }
@@ -2013,7 +2063,7 @@ img.face { border-radius: 50%; }
 :root[data-theme="light"] .team-ct { color: #2f6fae; }
 :root[data-theme="light"] .team-t { color: #87520f; }
 :root[data-theme="light"] .role-tag.admin { color: #8f1c16; }
-:root[data-theme="light"] .role-tag.moderator { color: #a3560f; }
+:root[data-theme="light"] .role-tag.moderator { color: #84450a; }   /* 4.5:1 on its orange tint over a hovered row */
 :root[data-theme="light"] .role-tag.player { color: #23629f; }
 :root[data-theme="light"] .role-tag.vip { color: #6a3fc4; }
 :root[data-theme="light"] .account-role.admin { color: #ab2a23; }
@@ -2194,7 +2244,6 @@ h1 img.flag { width: 30px; height: 22px; margin-left: 12px; vertical-align: 3px;
 .search-hit { position: relative; text-decoration: none; border-radius: 4px; }   /* 4px, so the bar follows the corner */
 .search-hit:hover, .search-hit:hover span, .search-hit:hover small { text-decoration: none; }
 .palette-results .search-hit.on { background: var(--row-on); }
-.search-hit:hover { background: var(--row-on); }
 /* The keys, as GitHub and Linear show them: one quiet line at the bottom */
 .palette-keys { display: flex; align-items: center; gap: 16px; padding: 9px 16px; border-top: 1px solid rgb(var(--ink) / 0.1); color: var(--muted); font-size: 12px; }
 .palette-keys span { display: inline-flex; align-items: center; gap: 4px; }
@@ -2277,7 +2326,7 @@ input[type="file"]:hover::file-selector-button { background: var(--button-hover)
 .status-text { font-weight: 600; white-space: nowrap; }
 .status-text.ok { color: var(--ok); }
 .status-text.bad { color: var(--bad-text); }
-.status-text.warn { color: var(--caution); }
+.status-text.warn { color: var(--caution-text); }
 .status-text.off { color: var(--muted); }
 
 /* Lists of people and records: each column is as wide as its content needs and they share the spare room, so nothing
@@ -2465,7 +2514,7 @@ input[type="range"] { min-height: 24px; }
 @media (max-width: 999px) { .drawer-link.in-cats { display: none; } }   /* Its categories are in the menu themselves */
 .manage.one { grid-template-columns: minmax(0, 1fr); }
 .staff-side { display: none; }
-.side-group { font-size: 13px; color: var(--accent-text); font-weight: 600; margin: 16px 12px 4px; }
+.side-group { font-size: 13px; color: var(--muted); font-weight: 600; margin: 16px 12px 4px; }
 .side-link { position: relative; display: flex; align-items: center; gap: 12px; min-height: 36px; padding: 0 12px; border-radius: 4px; color: var(--soft); font-size: 16px; }
 .side-link .ic { width: 20px; height: 20px; color: var(--icon); }
 .side-link > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2586,7 +2635,6 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .bg-list { flex: 0 1 auto; min-height: 0; max-height: none; }
 .bg-menu .look-motion { flex: none; min-height: 24px; margin: 0; padding: 0 4px; background: none; color: var(--muted); font-size: 13px; font-weight: 500; }
 .bg-menu .look-motion .ic { display: none; }
-.bg-menu .look-motion .switch { zoom: 0.75; }
 .bg-list + .look-motion { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
 /* The theme button: the moon in the dark theme, the sun in the light one */
 .theme-button { flex: 0 0 auto; margin-left: -10px; }
@@ -2620,7 +2668,6 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 	.all-counts .stat-tile small { color: var(--muted); font-weight: 500; }
 	.all-counts .stat-tile b { font: 700 13px var(--font); }
 	.all-counts .stat-tile.warn b { color: var(--warn-text); }
-.stat-tile.caution b { color: var(--caution); }   /* Warnings: amber, as their badge */
 }
 .tab-note { margin: 0 0 16px; color: var(--warm); }
 /* Overview's tabs are links (two pages share them): only beside the sections they name */
@@ -2676,7 +2723,7 @@ a.stat-tile:hover { background: var(--row-on); }
 .loadout-menu button { justify-content: flex-start; text-align: left; background: none !important; box-shadow: none !important; }
 .loadout-menu button:hover { background: var(--row-on) !important; }
 .loadout-menu button.danger, .loadout-menu button.danger:hover { color: var(--bad-text); }
-.dlg-field { display: flex; flex-direction: column; gap: 8px; padding: 4px 6px; font-size: 13px; font-weight: 600; color: var(--accent-text); }
+.dlg-field { display: flex; flex-direction: column; gap: 8px; padding: 4px 6px; font-size: 13px; font-weight: 600; color: var(--soft); }
 .loadout-teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .loadout-head { display: flex; align-items: center; gap: 8px; min-height: 36px; margin: 0 0 8px; }
 .loadout-head h3 { flex: 1; margin: 0; font-size: 18px; }
@@ -2701,7 +2748,7 @@ a.stat-tile:hover { background: var(--row-on); }
 .gone { display: none !important; }
 /* Sticker and charm slots, and the pop-up that fills them */
 .skin-slots { display: flex; flex-wrap: wrap; gap: 12px 24px; flex: 1 0 100%; }
-.skin-slots > div > span { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 600; color: var(--accent-text); }
+.skin-slots > div > span { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 600; color: var(--soft); }
 .skin-slots > div > div { display: flex; gap: 8px; }
 button.slot { width: 56px; height: 48px; padding: 4px; border-radius: 4px; background: var(--row); color: var(--muted); font-size: 20px; }
 button.slot:hover { background: var(--row-on); color: var(--bright); }
@@ -2726,7 +2773,6 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 .extra-more, .extra-grid .empty { grid-column: 1 / -1; }
 /* One weapon: the picked skin and its options stay in view on the left, the skins to pick from on the right */
 .skin-form { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 13fr); gap: 24px; align-items: start; }
-.frame:has(.skin-form) { overflow: clip; }   /* Hidden would keep the next line from sticking */
 .skin-side { position: sticky; top: calc(var(--top-height) + 16px); display: flex; flex-direction: column; gap: 16px; }
 .skin-picks { display: flex; flex-direction: column; gap: 16px; }
 .skin-view { border-radius: var(--radius); background: var(--row); overflow: hidden; }
@@ -2762,7 +2808,7 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 .skin-wear #skin-slide::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -6px; border: 3px solid #fff; border-radius: 50%; background: var(--accent); box-shadow: 0 1px 4px rgb(0 0 0 / 0.5); }
 .skin-wear #skin-slide::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border: 3px solid #fff; border-radius: 50%; background: var(--accent); box-shadow: 0 1px 4px rgb(0 0 0 / 0.5); }
 .skin-options { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
-.skin-options label:not(.check) { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--accent-text); }
+.skin-options label:not(.check) { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--soft); }
 .skin-options input[type="number"] { width: 96px; }
 .skin-options .check { min-height: 36px; }
 @media (max-width: 1100px) { .skin-form { grid-template-columns: minmax(0, 1fr); } .skin-side { position: static; } }
@@ -2810,7 +2856,7 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 /* Store: the player's cs2-store */
 .store-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }   /* The balance stays on the title's line, phones too */
 /* The balance as a small pill, as games and stores show a wallet: the coin and the number, the word for hover and screen readers */
-.store-title .store-credits { flex: none; display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 4px 12px 4px 8px; border-radius: 999px; background: color-mix(in srgb, #d9a521 14%, transparent); color: var(--title); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.store-title .store-credits { flex: none; display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 4px 12px 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--coin) 14%, transparent); color: var(--title); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .store-credits b { font-weight: 700; }
 .shelf { margin: 32px 0 12px; font-size: 22px; }
 /* Categories (Store, Stats): tabs, or a list to pick from on phones */
@@ -2862,7 +2908,9 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 
 /* ---------- Public profile: rank at a glance, where they play, what you can do, missions as a history ---------- */
 .medal.gold { color: #c08a00; }   /* The top 3 of a board, in both themes */
-:root[data-theme="light"] .medal.gold { color: #8f6700; }   /* Darker on white, so "#1" is readable (4.5:1) */
+:root[data-theme="light"] .medal.gold { color: #7f5c00; }   /* Darker on white, so "#1" is readable (4.5:1, a hovered row too) */
+:root[data-theme="light"] .medal.silver { color: #5c6570; }
+:root[data-theme="light"] .medal.bronze { color: #9a4f1c; }
 .medal.silver { color: #8a949e; }
 .medal.bronze { color: #b0652b; }
 .server-tag small { margin-left: 8px; color: var(--muted); font-weight: 500; }
@@ -2888,8 +2936,7 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 /* Facts about a player under their name (both player pages): rank, first seen, visits, a dot between */
 .profile-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; margin: 4px 0 8px; color: var(--muted); font-size: 13px; line-height: 20px; }   /* Text on one shared baseline */
 /* The facts are kept apart by space alone (no " · "); the status sits closer to the fact it goes with */
-.profile-facts .ind { margin-right: -8px; font-size: 14px; font-weight: 600; }   /* Online or Offline, then the muted facts beside it with no divider */
-.profile-facts .ind { align-items: baseline; }   /* Its baseline from the word, not the dot, so the facts sit level with it */
+.profile-facts .ind { align-items: baseline; margin-right: -8px; font-size: 14px; font-weight: 600; }   /* Online or Offline, then the muted facts beside it with no divider; its baseline from the word, not the dot, so the facts sit level with it */
 .profile-facts .ind::before { align-self: center; }
 .profile-facts .ind.off { font-weight: 400; }   /* Last online: plain grey, quieter than a bold Online */
 .profile-facts span > a { margin-left: 2px; }   /* The font's space is under 3px: a touch more before the server name */
@@ -2939,7 +2986,7 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 .look-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); align-items: start; gap: 16px; }
 .look-grid label > small { order: 2; }
 .look-grid .colour > span, .look-grid select, .look-grid .range-row { min-height: 36px; }
-.look-grid .look-sub { grid-column: 1 / -1; margin-top: 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.look-grid .look-sub { grid-column: 1 / -1; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }   /* A section label: sentence case, as the others */
 .look-grid .look-sub:first-child { margin-top: 0; }
 .look-grid .look-checks { grid-column: 1 / -1; }
 
@@ -2957,7 +3004,7 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 .logo-now:has(.pic-remove input:checked) .pic-gone { display: inline; color: var(--muted); font-size: 13px; }
 
 /* A length as a number and a unit (panel.js): Add VIP's Length field, and the pop-up of a VIP's Length button */
-.length-label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--accent-text); font-weight: 600; }
+.length-label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--soft); font-weight: 600; }
 .length-pick { display: flex; gap: 8px; }
 .length-pick input[type="number"] { width: 72px; flex: none; }
 .length-pick select { flex: 1; min-width: 0; }
@@ -3035,7 +3082,7 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 
 /* Site settings → Pages: a page's name with tags for where it's linked, its address under it in the code font */
 .page-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.page-tag { height: 18px; padding: 0 6px; font-size: 11px; font-weight: 600; }
+.page-tag { height: 18px; padding: 0 6px; font-size: 12px; font-weight: 600; }
 .page-path { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
 .page-was { margin-left: 8px; color: var(--muted); }
 
@@ -3070,7 +3117,7 @@ a.credits-way:hover { color: var(--accent-text); text-decoration: none; }
 .credits-balance { display: flex; align-items: center; gap: 8px; padding-bottom: 12px; margin-bottom: 8px; border-bottom: 1px solid var(--line-soft); color: var(--muted); font-size: 13px; }
 .credits-balance .ic.coin { width: 22px; height: 22px; }
 .credits-balance b { color: var(--title); font-family: var(--font-title); font-size: 22px; line-height: 1; font-variant-numeric: tabular-nums; }
-.credits-head { margin-bottom: 4px; color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.credits-head { margin-bottom: 4px; color: var(--muted); font-size: 13px; font-weight: 600; }
 /* The amounts in the coin's gold: deeper on light, so they read on its pale card */
 .credits-way b { min-width: 64px; color: #e0b041; font-variant-numeric: tabular-nums; }
 :root[data-theme="light"] .credits-way b { color: #8a6200; }
@@ -3092,7 +3139,7 @@ a.credits-way:hover { color: var(--accent-text); text-decoration: none; }
 .stat-tile.bad, .stat-tile.warn { border-left: 0; }
 .stat-tile.bad b { color: var(--bad-text, var(--warn-text)); }
 .stat-tile.warn b { color: var(--warn-text); }
-.stat-tile.caution b { color: var(--caution); }   /* Warnings: amber, as their badge */
+.stat-tile.caution b { color: var(--caution-text); }   /* Warnings: amber, as their badge */
 a.stat-tile { text-decoration: none; }
 a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .stat-tiles :is(.rank-bar) { flex: 1 1 100%; }
@@ -3124,7 +3171,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .mz-state > .warn { color: var(--accent-text); }   /* Setting up (ready, veto, practice): the accent, not the heads-up red */
 .mz-state > .bad { color: var(--bad-text); }
 /* Settings: when a change takes effect, as a tag coloured by how soon (next map stays grey) */
-.meta > .role-tag.applies { height: 18px; padding: 0 7px 3px; font-size: 11.5px; vertical-align: 1px; }   /* Text 1px up: the p's in "Applies" hang below the line and make it look low */
+.meta > .role-tag.applies { height: 18px; padding: 0 7px 3px; font-size: 12px; vertical-align: 1px; }   /* Text 1px up: the p's in "Applies" hang below the line and make it look low */
 .role-tag.applies.now { background: color-mix(in srgb, var(--ok) 22%, transparent); color: color-mix(in srgb, var(--ok) 70%, var(--title)); }
 .role-tag.applies.round { background: color-mix(in srgb, var(--accent) 24%, transparent); color: var(--accent-text); }
 .role-tag.applies.restart { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--warn-text); }
@@ -3449,11 +3496,10 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 .mission-ring .ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: 3.5; }
 .mission-ring .ring circle { stroke: rgb(var(--ink) / 0.1); }
 .mission-ring .ring .fill { stroke: var(--accent); stroke-linecap: round; }   /* The accent itself, as the done ring: its text shade is a dark brown on light */
-.mission-ring > span { position: relative; color: var(--text); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mission-ring > span { position: relative; color: var(--text); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .mission-ring.on .ring circle { fill: var(--accent); stroke: var(--accent); }
 .mission-ring .tick { position: relative; width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.level-easy { color: var(--ok); } .level-medium { color: var(--caution); } .level-hard { color: var(--bad); } .level-weekly { color: var(--accent-text); }
-:root[data-theme="light"] :is(.level-medium, .status-text.warn) { color: #8a5b0c; }   /* Small amber text: --caution is for badges and icons, too pale for words on white */
+.level-easy { color: var(--ok); } .level-medium { color: var(--caution-text); } .level-hard { color: var(--bad); } .level-weekly { color: var(--accent-text); }
 .scene-pic.banner-default { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 55%, var(--page-panel)), var(--page-panel)); }
 /* A server's public page (/server/x), as game server pages lead: the map's picture across the top with the server over its
    lower edge and Connect beside it (under it on phones), what it's playing as tiles, then every part in a card */
@@ -3841,7 +3887,7 @@ a.admin-name:hover { text-decoration: underline; }
 	.data.servers-status tbody td { padding: 0; border: 0; background: none; max-width: none; white-space: normal; overflow-wrap: anywhere; font-size: 13px; color: var(--muted); }
 	.data.servers-status tbody td:first-child { flex: 1 1 auto; min-width: 0; font-size: 15px; color: var(--text); }
 	.data.servers-status tbody td[data-label] { flex: 0 0 100%; }
-	.servers-status tbody td[data-label]::before { content: attr(data-label) ": "; }   /* Translated, from the page */
+	.servers-status tbody td[data-label]::before { content: attr(data-label); margin-right: 8px; font-weight: 600; }   /* Translated, from the page; space and weight set it apart, no colon */
 }
 
 /* Store and Skins: "Join <server> to ...", in the accent rather than an error's red, with Join at the end */
@@ -3864,5 +3910,5 @@ a.admin-name:hover { text-decoration: underline; }
 .vip-bar .tier-icon { width: 44px; height: 44px; }
 .vip-bar .button { flex: none; }
 .vip-bar.soon { border-color: color-mix(in srgb, var(--caution) 45%, transparent); background: color-mix(in srgb, var(--caution) 10%, var(--row)); }
-.vip-bar.soon small { color: var(--caution); }
+.vip-bar.soon small { color: var(--caution-text); }
 .dot-sep { margin: 0 6px; opacity: 0.6; }

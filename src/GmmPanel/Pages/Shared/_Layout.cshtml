@@ -89,10 +89,10 @@
         {
             <details class="nav-menu bar-wide @(Frame.MenuLinks.Count <= 2 ? "fold-only" : "") @(Frame.MenuLinks.Any(l => Frame.OnLink(l) != null) ? "on" : null)" id="nav-menu">
                 <summary>@Frame.MenuName<svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg></summary>
-                <div class="nav-menu-list" role="menu">
+                <div class="nav-menu-list">
                     @foreach (var item in Frame.MenuLinks)
                     {
-                        <a role="menuitem" class="nav-menu-item @Frame.OnLink(item)" href="@item.Url" target="@(item.NewTab ? "_blank" : null)" rel="@(item.NewTab ? "noopener noreferrer" : null)">@item.Label</a>
+                        <a class="nav-menu-item @Frame.OnLink(item)" href="@item.Url" target="@(item.NewTab ? "_blank" : null)" rel="@(item.NewTab ? "noopener noreferrer" : null)">@item.Label</a>
                     }
                 </div>
             </details>
@@ -115,7 +115,7 @@
                     @if (Frame.Avatar != null) { <img class="avatar" src="@Frame.Avatar" alt="" width="34" height="34" referrerpolicy="no-referrer"> }
                     <svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg>
                 </summary>
-                <div class="account-menu" role="menu">
+                <div class="account-menu">
                     <div class="profile-card">
                         @if (Frame.Avatar != null) { <img class="avatar big" src="@SteamProfile.Full(Frame.Avatar)" alt="" width="56" height="56" referrerpolicy="no-referrer"> }
                         <div>
@@ -135,11 +135,11 @@
                     </div>
                     @foreach (var link in Frame.Community.Concat(Frame.Account))
                     {
-                        <a role="menuitem" class="drawer-link @(link.On ? "on" : "")" href="@link.Href"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg>@T(link.Label)</a>
+                        <a class="drawer-link @(link.On ? "on" : "")" href="@link.Href"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg>@T(link.Label)</a>
                     }
                     <form method="post" asp-page="/SignIn" asp-page-handler="SignOut">
                         @* A plain item in red at the end, as GitHub and Discord show it: not the orange of a page's main action *@
-                        <button type="submit" role="menuitem" class="drawer-link menu-signout"><svg class="ic" aria-hidden="true"><use href="#i-signout"/></svg>@T("Sign out")</button>
+                        <button type="submit" class="drawer-link menu-signout"><svg class="ic" aria-hidden="true"><use href="#i-signout"/></svg>@T("Sign out")</button>
                     </form>
                 </div>
             </details>
@@ -190,7 +190,7 @@
                 <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
                 <input type="search" name="q" placeholder="@T("Search pages, servers, players")" autocomplete="off" spellcheck="false" maxlength="64" aria-label="@T("Search")"
                        hx-get="/search" hx-trigger="input changed delay:250ms, focus" hx-target="#drawer-search-results" hx-swap="innerHTML">
-                <div class="search-results" id="drawer-search-results" role="listbox"></div>
+                <div class="search-results" id="drawer-search-results"></div>
             </div>
             @* Where the sidebar doesn't fit: the categories. The server and their sections are on the page (_StaffPick) *@
             @if (side != null)
@@ -336,9 +336,12 @@
         <div class="palette-box">
             <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
             <input type="search" name="q" id="palette-input" placeholder="@T("Search pages, servers, players")" autocomplete="off" spellcheck="false" maxlength="64" aria-label="@T("Search pages, servers and players")"
+                   role="combobox" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false"
                    hx-get="/search" hx-trigger="input changed delay:250ms, focus" hx-target="#search-results" hx-swap="innerHTML">
         </div>
-        <div class="palette-results" id="search-results" role="listbox"></div>
+        @* A list box once there are results (panel.js); how many is read out from the line under it *@
+        <div class="palette-results" id="search-results"></div>
+        <div class="sr" id="search-count" role="status"></div>
         <div class="palette-keys" aria-hidden="true">
             <span><kbd>↑</kbd><kbd>↓</kbd> @T("Move")</span><span><kbd>Enter</kbd> @T("Open")</span><span><kbd>Esc</kbd> @T("Close")</span>
             <span class="palette-open"><kbd>Ctrl</kbd><kbd>K</kbd> @T("Search")</span>
@@ -360,7 +363,7 @@
     <div id="toasts" aria-live="polite">@if (ViewData["Toast"] is string toastText && toastText.Length > 0)
     {
         bool toastStay = ViewData["ToastStay"] as bool? == true;
-        <div class="toast @(toastStay ? "err stay" : "ok")" role="@(toastStay ? "alert" : "status")"><span class="toast-ic" aria-hidden="true"></span><span>@toastText</span></div>
+        <div class="toast @(toastStay ? "err stay" : "ok")" role="@(toastStay ? "alert" : "status")"><span class="toast-ic" aria-hidden="true"></span><span>@toastText</span><button type="button" class="quiet toast-close"><svg class="ic" aria-hidden="true"><use href="#i-no"/></svg><span class="sr">@T("Close")</span></button></div>
     }</div>
 </body>
 </html>

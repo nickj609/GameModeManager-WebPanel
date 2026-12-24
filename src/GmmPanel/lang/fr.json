@@ -1560,5 +1560,10 @@
   "Evidence must be a link starting https:// or http://.": "La preuve doit être un lien commençant par https:// ou http://.",
   "Only backups from your own panel": "Uniquement des sauvegardes de votre propre panel",
   "The backup's panel.db has triggers or views this panel doesn't have. Use a zip from \"Download backup\".": "Le panel.db de la sauvegarde contient des triggers ou des vues que ce panel n'a pas. Utilisez un zip de \"Télécharger la sauvegarde\".",
-  "Choose a reason.": "Choisissez un motif."
+  "Choose a reason.": "Choisissez un motif.",
+  "Reconnecting…": "Reconnexion…",
+  "Can't reach the panel. Check your connection.": "Impossible de joindre le panel. Vérifiez votre connexion.",
+  "The panel didn't answer. Try again.": "Le panel n'a pas répondu. Réessayez.",
+  "{0} result": "{0} résultat",
+  "{0} results": "{0} résultats"
 }

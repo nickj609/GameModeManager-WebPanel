@@ -19,6 +19,8 @@
     ViewData["PublicLink"] = true;   // _Player links to their public profile here: player history is for staff
     // Bans page: a Details button per row opens the whole record in a pop-up (panel.js fills #details-dlg from data-details)
     bool details = ViewData["Details"] as bool? == true;
+    // Bans and mutes: when each ends, from Issued and Length, as its own column after the others (the pop-up has it too)
+    bool ends = details && Model.Columns.Any(c => c.Key == "length") && Model.Columns.Any(c => c.Key == "created");
     bool board = ViewData["Board"] as bool? == true;   // Leaderboards: fixed, even columns
     // The pop-up's title names the player as the table does (_Player): the row's name, else the name our servers saw, else Steam's
     string Title(string? name, string? id) => !string.IsNullOrWhiteSpace(name) ? name
@@ -50,17 +52,18 @@
     // Details button, all but the player and the status (the pop-up has the rest); on a board, the times (Last seen) and the
     // Maps board's Peak and This week's all-time total, so the names have room
     string phoneHide = string.Join("", columns.Select((c, i) => (c, i)).Where(x => details ? x.c.Key != "name" && x.c.Kind != "status" : board && (x.c.Kind == "time" || x.c.Key is "peak" or "total"))
-        .Where(x => x.i < 9).Select(x => $" ph-{x.i + 1}"));
+        .Where(x => x.i < 9).Select(x => $" ph-{x.i + 1}")) + (ends && columns.Count < 9 ? $" ph-{columns.Count + 1}" : "");
     // The narrowest phones (below 360px): a board's rank goes too, its points stay (the rank's on the player's profile)
     string tinyHide = !board ? "" : string.Join("", columns.Select((c, i) => (c, i)).Where(x => x.c.Key == "rank" && x.i < 9).Select(x => $" pt-{x.i + 1}"));
 }
-<div class="table-wrap scroll">
-    <table class="data@(board ? $" board cols-{columns.Count(c => c.Key != "place")}" : $" fit-cols cols-{columns.Count}{(details ? " with-acts" : "")}")@phoneHide@tinyHide">
+<div class="table-wrap">
+    <table class="data@(board ? $" board cols-{columns.Count(c => c.Key != "place")}" : $" fit-cols cols-{columns.Count + (ends ? 1 : 0)}{(details ? " with-acts" : "")}")@phoneHide@tinyHide">
         <thead><tr>
             @foreach (DataColumn column in columns)
             {
                 <th class="@(column.Key == "place" ? "place-col" : "") col-@column.Kind col-key-@column.Key">@T(column.Label)</th>
             }
+            @if (ends) { <th class="col-time col-key-ends">@T("Ends")</th> }
             @if (details) { <th class="col-acts"><span class="sr">@T("Details")</span></th> }
         </tr></thead>
         <tbody>
@@ -91,11 +94,12 @@
                             @* As on Moderate (_DataTable): "8 days ago" when the moment is known, else a short date; exact on hover *@
                             if (long.TryParse(row.GetValueOrDefault(column.Key + ".at"), out long unix))
                             {
-                                <td class="time" title="@value">@Format.Ago(DateTimeOffset.FromUnixTimeSeconds(unix))</td>
+                                var at = DateTimeOffset.FromUnixTimeSeconds(unix);
+                                <td class="time" title="@value"><time datetime="@(at.ToString("yyyy-MM-ddTHH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture))">@Format.Ago(at)</time></td>
                             }
                             else
                             {
-                                <td class="time" title="@value">@Format.Short(value)</td>
+                                <td class="time" title="@value">@if (DateTime.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out DateTime local)) { <time datetime="@(local.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture))">@Format.Short(value)</time> } else { @Format.Short(value) }</td>
                             }
                             break;
                         case "map":
@@ -113,6 +117,7 @@
                             break;
                     }
                 }
+                @if (ends) { <td class="time">@Format.Ends(row.GetValueOrDefault("created"), row.GetValueOrDefault("length"), row.GetValueOrDefault("status"))</td> }
                 @if (details) { <td class="acts"><button type="button" class="small" data-details="@Record(row)">@T("Details")</button></td> }
             </tr>
         }

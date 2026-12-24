@@ -23,12 +23,12 @@
     void Graphs()
     {
             <section>
-                <div class="group-title">@T("Last 24 hours") <small>@F("peak {0}", peakDay)</small></div>
+                <h2 class="group-title">@T("Last 24 hours") <small>@F("peak {0}", peakDay)</small></h2>
                 @if (day.Count > 1) { @Graph.Players(day, now.AddHours(-24), now, 600, 100, "graph", F("Players over the last 24 hours, peak {0}", peakDay)) }
                 else { <div class="empty graph-empty">@T("Not enough history yet. The panel samples every 5 minutes.")</div> }
             </section>
             <section>
-                <div class="group-title">@T("Last 7 days") <small>@F("peak {0}", peakWeek)</small></div>
+                <h2 class="group-title">@T("Last 7 days") <small>@F("peak {0}", peakWeek)</small></h2>
                 @if (Model.Week.Count > 1) { @Graph.Players(Model.Week, now.AddDays(-7), now, 600, 100, "graph", F("Players over the last 7 days, peak {0}", peakWeek)) }
                 else { <div class="empty graph-empty">@T("Not enough history yet.")</div> }
             </section>
@@ -36,7 +36,7 @@
     void RecentMaps()
     {
                 @* The last maps played: the current one first, then how long each ran and its busiest moment *@
-                <div class="group-title">@T("Recent maps")</div>
+                <h2 class="group-title">@T("Recent maps")</h2>
                 @if (Model.Maps.Count == 0)
                 {
                     <div class="empty">@T("The panel notes each map change from now on.")</div>
@@ -88,7 +88,7 @@
             @if (address != null) { <button type="button" class="button sv-icon" data-copy-text="@address" title="@F("Copy {0}. Paste it after connect in the game's console", address)" aria-label="@F("Copy {0}. Paste it after connect in the game's console", address)"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }
             @if (Model.CanManage)
             {
-                <a class="button sv-icon" href="/servers/@Uri.EscapeDataString(view.Name)" title="@T("Manage")" aria-label="@T("Manage")"><svg class="ic" aria-hidden="true"><use href="#i-crosshair"/></svg></a>
+                <a class="button" href="/servers/@Uri.EscapeDataString(view.Name)"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>@T("Manage")</a>   @* Its word too: a gear alone reads as settings *@
             }
             @if (Model.FeatureOn("reports")) { <a class="button sv-icon" href="/report?server=@Uri.EscapeDataString(view.Name)" title="@F("Report a player on {0}", view.Name)" aria-label="@T("Report")"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg></a> }        </div>
     </div>
@@ -105,7 +105,7 @@
 
 <div class="info-lists">
         <section class="spot-live">
-            <div class="group-title">@T("Who's on") @if (s != null) { <small>@roster.Count / @s.MaxPlayers</small> }</div>
+            <h2 class="group-title">@T("Who's on") @if (s != null) { <small>@roster.Count / @s.MaxPlayers</small> }</h2>
             @if (roster.Count == 0)
             {
                 <div class="empty">@T(s == null ? "This server hasn't connected since the panel started." : view.Online ? "Nobody right now. Be the first." : "The server is offline.")</div>

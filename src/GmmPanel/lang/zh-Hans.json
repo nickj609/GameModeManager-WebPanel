@@ -1560,5 +1560,10 @@
   "Evidence must be a link starting https:// or http://.": "证据必须是以 https:// 或 http:// 开头的链接。",
   "Only backups from your own panel": "仅限你自己面板的备份",
   "The backup's panel.db has triggers or views this panel doesn't have. Use a zip from \"Download backup\".": "备份中的 panel.db 含有本面板没有的触发器或视图。请使用来自“下载备份”的 zip。",
-  "Choose a reason.": "请选择原因。"
+  "Choose a reason.": "请选择原因。",
+  "Reconnecting…": "正在重新连接…",
+  "Can't reach the panel. Check your connection.": "无法连接到面板。请检查你的网络连接。",
+  "The panel didn't answer. Try again.": "面板没有响应。请重试。",
+  "{0} result": "{0} 个结果",
+  "{0} results": "{0} 个结果"
 }

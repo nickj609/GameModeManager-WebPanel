@@ -1584,5 +1584,11 @@
   "Evidence must be a link starting https:// or http://.": "Доказательство должно быть ссылкой, начинающейся с https:// или http://.",
   "Only backups from your own panel": "Только копии вашей собственной панели",
   "The backup's panel.db has triggers or views this panel doesn't have. Use a zip from \"Download backup\".": "В panel.db из копии есть триггеры или представления, которых нет у этой панели. Используйте zip из \"Скачать копию\".",
-  "Choose a reason.": "Выберите причину."
+  "Choose a reason.": "Выберите причину.",
+  "Reconnecting…": "Переподключение…",
+  "Can't reach the panel. Check your connection.": "Панель недоступна. Проверьте подключение.",
+  "The panel didn't answer. Try again.": "Панель не ответила. Попробуйте ещё раз.",
+  "{0} result": "{0} результат",
+  "{0} results": "{0} результатов",
+  "{0} results|few": "{0} результата"
 }

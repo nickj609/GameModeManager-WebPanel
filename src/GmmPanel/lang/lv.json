@@ -1584,5 +1584,11 @@
   "Evidence must be a link starting https:// or http://.": "Pierādījumam jābūt saitei, kas sākas ar https:// vai http://.",
   "Only backups from your own panel": "Tikai jūsu paša paneļa rezerves kopijas",
   "The backup's panel.db has triggers or views this panel doesn't have. Use a zip from \"Download backup\".": "Rezerves kopijas panel.db ir trigeri vai skati, kuru šim panelim nav. Izmantojiet zip failu no \"Lejupielādēt rezerves kopiju\".",
-  "Choose a reason.": "Izvēlies iemeslu."
+  "Choose a reason.": "Izvēlies iemeslu.",
+  "Reconnecting…": "Atjauno savienojumu…",
+  "Can't reach the panel. Check your connection.": "Panelis nav sasniedzams. Pārbaudi savienojumu.",
+  "The panel didn't answer. Try again.": "Panelis neatbildēja. Mēģini vēlreiz.",
+  "{0} result": "{0} rezultāts",
+  "{0} results": "{0} rezultāti",
+  "{0} results|zero": "{0} rezultātu"
 }

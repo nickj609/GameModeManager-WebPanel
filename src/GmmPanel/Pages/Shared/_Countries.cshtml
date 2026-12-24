@@ -13,7 +13,7 @@
 @if (countries.Count > 0)
 {
     <section class="countries">
-        <div class="group-title">@T("Player countries") <small>@F("{0} players, last 30 days", total)</small></div>
+        <h2 class="group-title">@T("Player countries") <small>@F("{0} players, last 30 days", total)</small></h2>
         <div class="countries-body">
             <svg class="worldmap" viewBox="0 0 1000 394" role="img" aria-label="@T("Player countries")">
                 <use href="/img/world.svg#world" class="land"/>
@@ -42,7 +42,7 @@ else
     @* Too few players yet: the section keeps its place with one line (a country shows once History.MinPerCountry players
        from it have played, so nobody stands out) *@
     <section class="countries">
-        <div class="group-title">@T("Player countries")</div>
+        <h2 class="group-title">@T("Player countries")</h2>
         <p class="note">@F("Shows once {0} players from one country have played.", GmmPanel.Data.History.MinPerCountry)</p>
     </section>
 }

@@ -41,28 +41,111 @@
         if (meta) event.detail.headers["RequestVerificationToken"] = meta.content;
     });
 
-    // A toast made here (the server's come as HTML): red unless ok, with the same tick or cross as the server's
+    // A request with no answer in 25 seconds counts as lost (htmx waits for ever by default)
+    if (window.htmx) window.htmx.config.timeout = 25000;
+
+    // Four toasts at most, wherever they came from: the oldest go first (the reconnecting line isn't counted)
+    function trimToasts(toasts) {
+        var list = toasts.querySelectorAll(":scope > .toast:not(.wait)");
+        for (var i = 0; i < list.length - 4; i++) toasts.removeChild(list[i]);
+    }
+
+    // A toast's close button, as the server's toasts have it
+    function toastClose() {
+        var close = document.createElement("button");
+        close.type = "button";
+        close.className = "quiet toast-close";
+        close.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-no"/></svg>';
+        var words = document.createElement("span");
+        words.className = "sr";
+        words.textContent = t("Close");
+        close.appendChild(words);
+        return close;
+    }
+
+    // A toast made here (the server's come as HTML): red unless ok, with the same tick or cross as the server's. The same
+    // words twice show once
     function toast(text, ok) {
         var toasts = document.getElementById("toasts");
         if (!toasts) return;
+        if ([].some.call(toasts.children, function (old) { return old.dataset.text === text && !old.classList.contains("dismiss"); })) return;
         var item = document.createElement("div");
         item.className = ok ? "toast ok" : "toast err";
+        item.dataset.text = text;
         item.setAttribute("role", ok ? "status" : "alert");
         var icon = document.createElement("span");
         icon.className = "toast-ic";
         icon.setAttribute("aria-hidden", "true");
         var words = document.createElement("span");
+        words.className = "toast-words";
         words.textContent = text;
         item.appendChild(icon);
         item.appendChild(words);
+        item.appendChild(toastClose());
         toasts.appendChild(item);
+        trimToasts(toasts);
     }
 
+    // A request the page makes by itself (a refresh every few seconds, a list loading), not one someone asked for
+    function background(detail) {
+        var config = detail.requestConfig || {}, trigger = config.triggeringEvent, elt = detail.elt;
+        if ((config.verb || "get").toLowerCase() !== "get") return false;
+        return !trigger || /^(load|revealed|intersect)$/.test(trigger.type) || /\bevery\b/.test((elt && elt.getAttribute && elt.getAttribute("hx-trigger")) || "");
+    }
+
+    // A refresh that didn't get through: one quiet line until a request does, not a toast every few seconds
+    function reconnecting(on) {
+        var toasts = document.getElementById("toasts"), note = document.getElementById("reconnect");
+        if (!on) { if (note) note.parentNode.removeChild(note); return; }
+        if (note || !toasts) return;
+        note = document.createElement("div");
+        note.id = "reconnect";
+        note.className = "toast wait";
+        note.setAttribute("role", "status");
+        var icon = document.createElement("span");
+        icon.className = "toast-ic";
+        icon.setAttribute("aria-hidden", "true");
+        var words = document.createElement("span");
+        words.className = "toast-words";
+        words.textContent = t("Reconnecting…");
+        note.appendChild(icon);
+        note.appendChild(words);
+        toasts.insertBefore(note, toasts.firstChild);
+    }
+    document.addEventListener("htmx:afterRequest", function (event) { if (event.detail.successful) reconnecting(false); });
+
     document.addEventListener("htmx:responseError", function (event) {
-        var status = event.detail.xhr.status;
+        var status = event.detail.xhr.status, signedOut = status === 401 || status === 403;
+        if (background(event.detail) && !signedOut) { if (status !== 429) reconnecting(true); return; }
         toast(status === 429 ? t("Too many requests. Wait a moment.")
-            : status === 401 || status === 403 ? t("You're signed out. Reload the page.")
+            : signedOut ? t("You're signed out. Reload the page.")
             : t("The panel couldn't do that ({0}).").replace("{0}", status));
+    });
+    // No answer at all: the network or the panel is down (sendError), or it took too long (timeout)
+    document.addEventListener("htmx:sendError", function (event) {
+        if (background(event.detail)) reconnecting(true);
+        else toast(t("Can't reach the panel. Check your connection."));
+    });
+    document.addEventListener("htmx:timeout", function (event) {
+        if (background(event.detail)) reconnecting(true);
+        else toast(t("The panel didn't answer. Try again."));
+    });
+
+    // A hidden tab doesn't refresh (every Ns): each refresh it missed runs once when the tab is shown again
+    var missed = [];
+    document.addEventListener("htmx:beforeRequest", function (event) {
+        var elt = event.detail.elt;
+        if (!document.hidden || !elt || !elt.getAttribute || !/\bevery\b/.test(elt.getAttribute("hx-trigger") || "")) return;
+        var trigger = (event.detail.requestConfig || {}).triggeringEvent;
+        if (trigger && trigger.type !== "load") return;   // Something that happened (a change saved elsewhere) still refreshes
+        event.preventDefault();
+        if (missed.indexOf(elt) < 0) missed.push(elt);
+    });
+    document.addEventListener("visibilitychange", function () {
+        if (document.hidden || !window.htmx) return;
+        var due = missed;
+        missed = [];
+        due.forEach(function (elt) { if (document.body.contains(elt) && elt.getAttribute("hx-get")) window.htmx.ajax("GET", elt.getAttribute("hx-get"), { source: elt }); });
     });
 
     // ---------- 2. Sections ----------
@@ -110,6 +193,9 @@
         body.querySelectorAll(".tabs > .tab").forEach(function (tab) {
             var on = tab.dataset.tab === name;
             tab.classList.toggle("on", on);
+            // Buttons that switch panes in place: a tab list for screen readers (links between pages say aria-current instead)
+            tab.parentElement.setAttribute("role", "tablist");
+            tab.setAttribute("role", "tab");
             tab.setAttribute("aria-selected", on ? "true" : "false");
             tab.tabIndex = on ? 0 : -1;   // Tab goes to the open one; the arrow keys move between them
             if (on) tab.parentElement.scrollLeft = tab.offsetLeft - (tab.parentElement.clientWidth - tab.offsetWidth) / 2;   // On a phone: in view
@@ -389,11 +475,15 @@
         });
     });
 
+    // Esc closes them too, and the focus goes back to the menu's button (not lost to the page's top)
     document.addEventListener("keydown", function (event) {
         if (event.key !== "Escape") return;
         ["switcher", "account", "nav-menu", "loadout-more", "credits-menu"].forEach(function (id) {
             var menu = document.getElementById(id);
-            if (menu && menu.open) menu.open = false;
+            if (!menu || !menu.open) return;
+            menu.open = false;
+            var summary = menu.querySelector("summary");
+            if (summary) summary.focus();
         });
     });
 
@@ -561,7 +651,8 @@
             return button;
         }
         var single = answers.length === 1 && !wait;
-        cancels.forEach(function (c) { actions.appendChild(make(c, "small dlg-cancel")); });
+        var cancel = null;
+        cancels.forEach(function (c) { var made = actions.appendChild(make(c, "small dlg-cancel")); cancel = cancel || made; });
         if (single)
             actions.appendChild(make(answers[0], "small " + (answers[0].kind === "danger" ? "danger-solid" : "primary yes-solid")));
         else
@@ -570,7 +661,9 @@
         list.hidden = single;
         actions.hidden = actions.children.length === 0;
         dialog.showModal();
-        var first = (single || wait ? actions.lastElementChild : list.querySelector("button:not(:disabled)"));
+        // Something that can't be undone (a ban, a delete): Cancel has the focus, so a stray Enter or Space does nothing harmful
+        var danger = answers.some(function (c) { return c.kind === "danger"; });
+        var first = danger && cancel ? cancel : (single || wait ? actions.lastElementChild : list.querySelector("button:not(:disabled)"));
         if (first) first.focus();
     }
 
@@ -1298,10 +1391,21 @@
         return own;
     }
 
+    // A video only where it's worth its weight: motion on, data not being saved, a screen bigger than a phone's. Else the
+    // same map's picture, or the lit room
+    var lean = !!(navigator.connection && navigator.connection.saveData) || window.matchMedia("(prefers-reduced-data: reduce), (max-width: 640px)").matches;
+    function playable(next) {
+        if (!next || next.kind !== "video" || (motion && !lean)) return next;
+        var map = (next.map || "").toLowerCase();
+        for (var i = 0; map && i < choices.length; i++) if (choices[i].kind === "still" && (choices[i].map || "").toLowerCase() === map) return choices[i];
+        return null;
+    }
+
     function apply() {
         document.documentElement.classList.toggle("no-motion", !motion);   // On plain pages too: map tiles move as well
+        document.documentElement.classList.toggle("motion", motion);   // Motion turned on by hand: site.css lets the backdrop move even where the device asks for less
         if (!bg) return;
-        var next = resolve(), kind = next ? next.kind : "";
+        var next = playable(resolve()), kind = next ? next.kind : "";
         if (shown !== undefined && (next && next.id) === (shown && shown.id)) { syncVideo(); return; }
         shown = next;
 
@@ -1746,7 +1850,7 @@
                 if (!hits.length) return;
                 event.preventDefault();
                 at = event.key === "ArrowDown" ? Math.min(hits.length - 1, at + 1) : Math.max(0, at - 1);
-                hits.forEach(function (h, i) { h.classList.toggle("on", i === at); });
+                mark(hits, at);
                 hits[at].scrollIntoView({ block: "nearest" });
             }
             if (event.key === "Enter") {
@@ -1757,8 +1861,28 @@
         // The mouse takes over from the arrow keys, so two results are never marked at once
         dialog.addEventListener("mousemove", function (event) {
             var hit = event.target.closest(".search-hit"), on = dialog.querySelector(".search-hit.on");
-            if (hit && on && on !== hit) on.classList.remove("on");
+            if (hit && on && on !== hit) mark([], -1);
         });
+        // For screen readers the box is a combobox over a list box of the results: the one picked with the arrows is read
+        // out (aria-activedescendant), and so is how many there are, or the hint when there are none
+        var results = document.getElementById("search-results"), count = document.getElementById("search-count");
+        function mark(hits, at) {
+            if (!results) return;
+            [].forEach.call(results.querySelectorAll(".search-hit"), function (h) { var on = h === hits[at]; h.classList.toggle("on", on); h.setAttribute("aria-selected", on ? "true" : "false"); });
+            if (hits[at]) box.setAttribute("aria-activedescendant", hits[at].id); else box.removeAttribute("aria-activedescendant");
+        }
+        document.addEventListener("htmx:afterSwap", function (event) {
+            if (!results || event.detail.target !== results) return;
+            var hits = [].slice.call(results.querySelectorAll(".search-hit"));
+            hits.forEach(function (h, i) { h.id = "search-hit-" + i; h.setAttribute("role", "option"); });
+            if (hits.length) { results.setAttribute("role", "listbox"); results.setAttribute("aria-label", t("Search")); }
+            else { results.removeAttribute("role"); results.removeAttribute("aria-label"); }
+            box.setAttribute("aria-expanded", hits.length ? "true" : "false");
+            mark(hits, -1);
+            var hint = results.querySelector(".search-hint");
+            if (count) count.textContent = hits.length ? tn(hits.length, "{0} result", "{0} results").replace("{0}", hits.length) : hint ? hint.textContent : "";
+        });
+        dialog.addEventListener("close", function () { box.setAttribute("aria-expanded", "false"); box.removeAttribute("aria-activedescendant"); });
     })();
 
     // Appearance's colour pickers fill the text box next to them (empty text = the default colour)
@@ -1803,9 +1927,27 @@
         });
     })();
 
-    // A select that applies itself (the footer's language)
+    // A select that applies itself (the footer's language, a page's view). Picked with the mouse or a tap, at once; changed
+    // with the keys (the arrows change a closed one in place), on Enter or when the focus leaves it, so the first arrow
+    // doesn't reload the page
+    function autoSelect(el) { return el && el.matches && el.matches("select[data-autosubmit]") && el.form ? el : null; }
+    document.addEventListener("focusin", function (event) { var select = autoSelect(event.target); if (select) select.dataset.was = select.value; });
+    document.addEventListener("pointerdown", function (event) { var select = autoSelect(event.target); if (select) delete select.dataset.keyed; });
+    document.addEventListener("keydown", function (event) {
+        var select = autoSelect(event.target);
+        if (!select || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === "Enter") { if (select.value !== select.dataset.was) { event.preventDefault(); select.form.submit(); } return; }
+        if (/^(Arrow|Page|Home$|End$)/.test(event.key) || /^[^ ]$/.test(event.key)) select.dataset.keyed = "1";
+    });
     document.addEventListener("change", function (event) {
-        if (event.target.matches && event.target.matches("select[data-autosubmit]") && event.target.form) event.target.form.submit();
+        var select = autoSelect(event.target);
+        if (select && !select.dataset.keyed) select.form.submit();
+    });
+    document.addEventListener("focusout", function (event) {
+        var select = autoSelect(event.target);
+        if (!select || !select.dataset.keyed) return;
+        delete select.dataset.keyed;
+        if (select.value !== select.dataset.was) select.form.submit();
     });
 
     // ---------- The bell's menu: opening marks the notices read, a click elsewhere closes it, the refresh waits while open ----------
@@ -1969,26 +2111,24 @@
     window.addEventListener("scroll", function () { closeActions(null); }, { passive: true, capture: true });
     window.addEventListener("resize", function () { closeActions(null); });
 
-    // Toasts leave once they've slid out (so the ones after them move up), and a tap closes one early
+    // Toasts leave once they've slid out (so the ones after them move up), and a tap or their × closes one early
     (function () {
         var toasts = document.getElementById("toasts");
         if (!toasts) return;
+        // However one arrives (a swap, an out-of-band swap, made here), four at most
+        if (window.MutationObserver) new MutationObserver(function () { trimToasts(toasts); }).observe(toasts, { childList: true });
         toasts.addEventListener("animationend", function (event) {
             if (event.animationName === "toast-out" && event.target.parentNode === toasts) toasts.removeChild(event.target);
         });
         toasts.addEventListener("click", function (event) {
-            var toast = event.target.closest && event.target.closest(".toast");
-            if (toast && !(event.target.closest("a, button"))) toast.classList.add("dismiss");
+            var toast = event.target.closest && event.target.closest(".toast:not(.wait)");
+            if (toast && (event.target.closest(".toast-close") || !event.target.closest("a, button"))) toast.classList.add("dismiss");
         });
     })();
 
     // ---------- Start, and after every refresh ----------
 
     document.addEventListener("htmx:afterSwap", function (event) {
-        var toasts = document.getElementById("toasts");
-        if (toasts && event.target === toasts) {
-            while (toasts.children.length > 4) toasts.removeChild(toasts.firstElementChild);
-        }
         if (document.getElementById("server-body")) showTab(openTab || loadTab() || "");
         // Its first report since the panel started: the sidebar was drawn without this server's sections, so draw the page again
         if (document.getElementById("server-body") && openTab && document.getElementById("staff-side") && !document.querySelector("#staff-side .side-link.on")) location.reload();
@@ -1997,6 +2137,56 @@
         apply();  // The map may have changed, which a server's page follows
         showArt();
         fillBars();
+        scrollBoxes();
+    });
+
+    // A box that scrolls by itself (a table too wide for the window, a log) with nothing in it to Tab to: a Tab stop named
+    // by its section's title, so the arrow keys can scroll it
+    var boxTitles = 0;
+    function scrollBoxes() {
+        document.querySelectorAll(".table-wrap, .scroll").forEach(function (box) {
+            var scrolls = box.scrollWidth > box.clientWidth + 1 || box.scrollHeight > box.clientHeight + 1;
+            var reachable = box.querySelector("a[href], button, input, select, textarea, [tabindex]");
+            if (!scrolls || reachable) {
+                if (box.dataset.region) { box.removeAttribute("tabindex"); box.removeAttribute("role"); box.removeAttribute("aria-labelledby"); delete box.dataset.region; }
+                return;
+            }
+            if (box.dataset.region) return;
+            box.dataset.region = "1";
+            box.tabIndex = 0;
+            var part = box.closest(".pane, section, .frame-body"), title = part && part.querySelector("h1, h2, h3, .group-title");
+            if (!title) return;
+            if (!title.id) title.id = "box-title-" + (++boxTitles);
+            box.setAttribute("role", "region");
+            box.setAttribute("aria-labelledby", title.id);
+        });
+    }
+    document.addEventListener("DOMContentLoaded", scrollBoxes);
+    window.addEventListener("resize", function () { window.clearTimeout(scrollBoxes.later); scrollBoxes.later = window.setTimeout(scrollBoxes, 200); });
+
+    // A refresh keeps where each box was scrolled to (the 5-second one swaps the whole section, which would put them back
+    // at the top). A box is known by the section it's in and its place there
+    function boxKeys() {
+        var seen = {};
+        return [].map.call(document.querySelectorAll(".table-wrap, .scroll"), function (box) {
+            var home = box.parentElement && box.parentElement.closest("[data-pane], [id]");
+            var key = home ? home.dataset.pane || home.id : "";
+            seen[key] = (seen[key] || 0) + 1;
+            return { box: box, key: key + ":" + seen[key] };
+        });
+    }
+    var boxScroll = null;
+    document.addEventListener("htmx:beforeSwap", function (event) {
+        var target = event.detail.target;
+        if (!target || !target.contains) return;
+        boxScroll = {};
+        boxKeys().forEach(function (b) { if (target.contains(b.box) && (b.box.scrollTop || b.box.scrollLeft)) boxScroll[b.key] = [b.box.scrollTop, b.box.scrollLeft]; });
+    });
+    document.addEventListener("htmx:afterSettle", function () {
+        var saved = boxScroll;
+        boxScroll = null;
+        if (!saved) return;
+        boxKeys().forEach(function (b) { var at = saved[b.key]; if (at) { b.box.scrollTop = at[0]; b.box.scrollLeft = at[1]; } });
     });
 
     // After htmx has set up the page (its DOMContentLoaded handler was added first), so a list's load-list is heard

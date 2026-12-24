@@ -30,7 +30,7 @@
 }
 else if (!Model.Solo)
 {
-    <div class="table-wrap scroll">
+    <div class="table-wrap">
         <table class="data fixed-cols servers-table@(Model.StaffLinks.Count > 0 ? " with-manage" : "")">
             <thead><tr>
                 @* Every column sorts the whole list: again flips it; Players starts busiest first *@
@@ -54,7 +54,7 @@ else if (!Model.Solo)
                 string? pic = Model.ArtFor(s?.Map.Name);
                 @* The row opens the server's page (panel.js row-link); its links and buttons keep their own job *@
                 <tr class="row-link" data-href="/server/@Uri.EscapeDataString(view.Name)">
-                    <td class="one" title="@Label(view.Name)"><span class="ind @(view.Online ? "ok" : "bad")"><a class="server-name" id="srv-@Model.Number(view)" href="/server/@Uri.EscapeDataString(view.Name)">@Label(view.Name)</a></span>@if (s != null) {<small class="srv-sub meta"><span>@s.Mode.Label</span><span>@s.Map.Label</span></small>}</td>
+                    <td class="one" title="@Label(view.Name)"><span class="ind @(view.Online ? "ok" : "bad")"><a class="server-name" id="srv-@Model.Number(view)" href="/server/@Uri.EscapeDataString(view.Name)">@Label(view.Name)</a></span>@if (s != null) {<span class="sr">, </span><small class="srv-sub meta"><span>@s.Mode.Label</span><span class="sr">, </span><span>@s.Map.Label</span></small>}</td>
                     <td class="one col-key-mode" title="@(s?.Mode.Label)">@(s?.Mode.Label ?? T("No status yet"))</td>
                     <td class="map-cell col-key-map" title="@(s?.Map.Label)">@if (s != null) { @if (pic != null) {<img class="map-log-pic" src="@pic" alt="" loading="lazy">} else {<span class="map-log-pic none"><svg class="ic" aria-hidden="true"><use href="#i-logo-cross"/></svg></span>}<span>@s.Map.Label</span> }</td>
                     <td class="col-key-players"><span class="players-cell"><span class="players-track"><span class="players-fill" data-fill="@(max > 0 ? Math.Round(players * 100.0 / max) : 0)"></span></span><span class="num">@players / @max</span></span></td>

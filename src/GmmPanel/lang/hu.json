@@ -1560,5 +1560,10 @@
   "Evidence must be a link starting https:// or http://.": "A bizonyíték egy https:// vagy http:// kezdetű link legyen.",
   "Only backups from your own panel": "Csak a saját paneled mentései",
   "The backup's panel.db has triggers or views this panel doesn't have. Use a zip from \"Download backup\".": "A mentés panel.db fájljában olyan triggerek vagy nézetek vannak, amelyek ebben a panelben nincsenek. Használj egy zipet a \"Biztonsági mentés letöltése\" gombbal.",
-  "Choose a reason.": "Válassz okot."
+  "Choose a reason.": "Válassz okot.",
+  "Reconnecting…": "Újracsatlakozás…",
+  "Can't reach the panel. Check your connection.": "A panel nem érhető el. Ellenőrizd a kapcsolatot.",
+  "The panel didn't answer. Try again.": "A panel nem válaszolt. Próbáld újra.",
+  "{0} result": "{0} találat",
+  "{0} results": "{0} találat"
 }

@@ -16,7 +16,7 @@
         @if (part.Title != null)
         {
             var (icon, title) = VipModel.IconOf(part.Title);
-            <div class="group-title">@if (icon != null) { <svg class="ic" aria-hidden="true"><use href="#i-@icon"/></svg> }@title</div>
+            <h2 class="group-title">@if (icon != null) { <svg class="ic" aria-hidden="true"><use href="#i-@icon"/></svg> }@title</h2>
         }
         <ol class="rule-list" start="@(number + 1)">
             @foreach (string rule in part.Rules)

@@ -46,14 +46,14 @@
         @if (Model.Everyone.Count > 1 && peak > 0)
         {
             <section>
-                <div class="group-title">@T("Players, last 7 days") <small>@F("peak {0}", peak)</small></div>
+                <h2 class="group-title">@T("Players, last 7 days") <small>@F("peak {0}", peak)</small></h2>
                 @Graph.Players(Model.Everyone, now.AddDays(-7), now, 600, 100, "graph", F("Players over the last 7 days, peak {0}", peak))
             </section>
         }
         @if (Model.TopMaps.Count > 0)
         {
             <section>
-                <div class="group-title">@T("Top maps this week")</div>
+                <h2 class="group-title">@T("Top maps this week")</h2>
                 <div class="map-log">
                     @foreach (var map in Model.TopMaps)
                     {
