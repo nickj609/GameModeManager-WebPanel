@@ -2,6 +2,13 @@
 @model IndexModel
 @{
     ViewData["Title"] = SitePages.Title("servers", "Servers");
+    // The link preview: the featured server's banner (the busiest now, as the page shows it) across the card
+    if (Model.Featured?.Status is { } featuredNow && Model.BannerFor(featuredNow.Map.Name) is string banner)
+    {
+        ViewData["Image"] = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}{banner}";
+        ViewData["ImageWide"] = true;
+        ViewData["ImageAlt"] = featuredNow.Map.Label;
+    }
 }
 @* No notices here: those are the bell's. Top to bottom: the community's numbers, every server, then your
    stats and signs of life. A server's own page has who's on, its graphs and its map behind it. *@

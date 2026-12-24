@@ -7,9 +7,14 @@
     // The site's background behind it, as other pages; the map shows in the banner instead (Site settings: Server pages show their map)
     ViewData["Scenery"] = "pick";
     bool mapBanner = Store?.Current.Site.ServerMaps != false;
-    // The link preview: what it's playing and who's on, with the map's picture
+    // The link preview: what it's playing and who's on, with the map's wide picture across the card, as the banner has it
     if (s != null) ViewData["Description"] = $"{s.Mode.Label} · {s.Map.Label} · {s.Players}/{s.MaxPlayers}";
-    if (s != null && Model.ArtFor(s.Map.Name) is string preview) ViewData["Image"] = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}{preview}";
+    if (s != null && Model.BannerFor(s.Map.Name) is string preview)
+    {
+        ViewData["Image"] = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}{preview}";
+        ViewData["ImageWide"] = true;
+        ViewData["ImageAlt"] = s.Map.Label;
+    }
     DateTimeOffset now = DateTimeOffset.UtcNow;
     var day = Model.Week.Where(w => w.At >= now.AddHours(-24)).ToList();
     int peakDay = day.Count == 0 ? 0 : day.Max(d => d.Players);

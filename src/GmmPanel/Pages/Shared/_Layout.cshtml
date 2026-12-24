@@ -29,7 +29,9 @@
     <meta property="og:description" content="@Frame.Description">
     <meta property="og:type" content="website">
     <meta property="og:url" content="@(Frame.Origin + Context.Request.Path)">
-    @if (Frame.Image != null) { <meta property="og:image" content="@Frame.Image"> <meta name="twitter:card" content="summary"> }
+    @* A page's wide picture (ImageWide: a map's) shows across the card; a logo or Steam picture beside the text *@
+    @if (Frame.Image != null) { <meta property="og:image" content="@Frame.Image"> <meta name="twitter:card" content="@(ViewData["ImageWide"] is true ? "summary_large_image" : "summary")"> }
+    @if (Frame.Image != null && ViewData["ImageAlt"] is string imageAlt) { <meta property="og:image:alt" content="@imageAlt"> }
     <meta name="description" content="@Frame.Description">
     <meta name="theme-color" content="@Frame.Accent">   @* Discord colours the link card with it; phones tint the address bar *@
     <meta name="request-token" content="@Frame.Token">
