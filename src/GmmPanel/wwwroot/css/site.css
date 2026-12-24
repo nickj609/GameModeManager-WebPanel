@@ -3,9 +3,9 @@
    Orange is kept for heads-up states: a pause waiting for freeze time, a warmup, a vote. */
 
 /* Cascade layers, in this order: a later layer beats an earlier one whatever its selectors' weight, so rules don't need
-   !important or :not(#_) to win. The !important left: the reduced-motion and theme-switch transition stops, and a few bare
-   buttons and icons (.copy-id, .bell-clear, .loadout-menu, .only-you-lock ...) whose !important rules also outrank each
-   other; those go once each is given its layer by hand.
+   !important or :not(#_) to win. The only !important left are the reduced-motion and theme-switch transition stops, which
+   must win over everything (inline styles and the unlayered theme.css too). Bare buttons and icons (.copy-id, .bell-clear,
+   .loadout-menu, .only-you-lock ...) drop the button look in overrides, past the grey buttons' highlight and hover.
      reset       the box model
      tokens      custom properties on :root, both themes (theme.css, unlayered, sets the site's own colours over these)
      base        elements by tag: the page, links, form fields
@@ -1162,7 +1162,7 @@ button.primary.yes-solid:hover { background: var(--ok-solid-hover); }
 /* Pointed at or tabbed to: no toast leaves while it's read */
 .toast > span:nth-child(2) { flex: 1; min-width: 0; }
 /* The words, the × at the right */
-.toast-close { flex: none; margin: -4px -8px -4px 0; padding: 4px; box-shadow: none !important; color: var(--muted); }
+.toast-close { flex: none; margin: -4px -8px -4px 0; padding: 4px; color: var(--muted); }
 .toast-close .ic { width: 16px; height: 16px; }
 button.quiet.toast-close:hover, button.quiet.toast-close:focus-visible { color: var(--bad); background: transparent; }
 /* Lost touch on a refresh: one quiet line, a grey dot and no stripe, gone once a request gets through */
@@ -1366,7 +1366,7 @@ button.quiet.toast-close:hover, button.quiet.toast-close:focus-visible { color: 
 	.acts-menu:not(.single) .acts-list form { margin: 0; }
 	/* Plain rows, as the account menu's: no button look at all */
 	.acts-menu:not(.single) .acts-list button { width: 100%; min-height: 36px; justify-content: flex-start; padding: 0 12px; border: 0; border-radius: var(--r-row);
-		background: none; box-shadow: none !important; color: var(--text); font-size: 15px; font-weight: 500; text-align: left; }
+		background: none; color: var(--text); font-size: 15px; font-weight: 500; text-align: left; }
 	.acts-menu:not(.single) .acts-list button:hover, .acts-menu:not(.single) .acts-list button:focus-visible { background: var(--row-on); color: var(--title); }
 	.acts-menu:not(.single) .acts-list button.danger { color: var(--bad-text); }
 	.acts-menu:not(.single) .acts-list form:has(button.danger) { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
@@ -1799,7 +1799,7 @@ body.widget-body { margin: 0; padding: 0; background: transparent; min-height: 0
 .bell-list .notice { padding: 8px 12px; margin-bottom: 4px; font-size: 13px; }
 .bell-list .notice .ic { width: 16px; height: 16px; }
 .bell-empty { padding: 12px 8px; color: var(--muted); font-size: 13px; }
-.bell-clear { min-height: 0; padding: 0; background: none !important; box-shadow: none !important; border: 0; font-size: 13px; font-weight: 500; color: var(--muted); }
+.bell-clear { min-height: 0; padding: 0; border: 0; font-size: 13px; font-weight: 500; color: var(--muted); }
 .bell-clear:hover { color: var(--accent-text); }
 @media (max-width: 560px) {
 	.bell-list { position: fixed; right: 8px; left: 8px; width: auto; }
@@ -2284,7 +2284,7 @@ button.head-link:hover, button.head-link:focus-visible { background: rgb(var(--i
 .skip-link { position: absolute; left: 12px; top: -60px; z-index: 100; padding: 12px 16px; border-radius: var(--r-row); background: var(--menu-card); color: var(--title); border: 1px solid var(--line); font-weight: 600; }
 .skip-link:focus { top: 12px; }
 /* Copy beside a SteamID: a bare icon, shown on the row's hover or focus (always on touch screens) */
-.copy-id { width: 24px; height: 24px; min-height: 0; padding: 0; margin-left: 4px; vertical-align: middle; justify-content: center; background: none !important; box-shadow: none !important; border: 0; color: var(--muted); opacity: 0; }
+.copy-id { width: 24px; height: 24px; min-height: 0; padding: 0; margin-left: 4px; vertical-align: middle; justify-content: center; border: 0; color: var(--muted); opacity: 0; }
 .copy-id .ic { width: 14px; height: 14px; margin: 0; }
 .data tr:hover .copy-id, .copy-id:focus-visible { opacity: 1; }
 .copy-id:hover { color: var(--accent-text); }
@@ -2624,8 +2624,7 @@ a.stat-tile:hover { background: var(--row-on); }
 .loadout-more summary::-webkit-details-marker { display: none; }
 .loadout-menu { position: absolute; z-index: 5; top: calc(100% + 4px); right: 0; display: flex; flex-direction: column; min-width: 160px; padding: 4px;
 	border: 1px solid rgb(var(--ink) / 0.16); border-radius: var(--r-card); background: var(--menu-card); box-shadow: 0 12px 32px rgb(0 0 0 / calc(0.5 * var(--shadow))); }
-.loadout-menu button { justify-content: flex-start; text-align: left; background: none !important; box-shadow: none !important; }
-.loadout-menu button:hover { background: var(--row-on) !important; }
+.loadout-menu button { justify-content: flex-start; text-align: left; }
 .loadout-menu button.danger, .loadout-menu button.danger:hover { color: var(--bad-text); }
 .dlg-field { display: flex; flex-direction: column; gap: 8px; padding: 4px 8px; font-size: 13px; font-weight: 600; color: var(--soft); }
 .loadout-teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
@@ -2669,7 +2668,6 @@ button.slot:hover { background: var(--row-on); color: var(--bright); }
 .extra-grid { flex: 1; min-height: 160px; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); grid-auto-rows: max-content; gap: 8px; align-content: start; padding: 0 20px 16px; overflow-y: auto; }
 button.extra { height: auto; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; border-radius: var(--r-card); background: var(--row); text-align: center; }
 button.extra:hover { background: var(--row-on); }
-button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 .extra img { width: 100%; height: 72px; object-fit: contain; }
 .extra b { font-size: 12px; font-weight: 600; line-height: 16px; white-space: normal; overflow-wrap: anywhere; }
 .extra-more { grid-column: 1 / -1; }
@@ -2804,7 +2802,7 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 .stat-tile .tile-place.medal { color: var(--medal); }
 .staff-server[hidden] { display: none; }
 /* Over a section for every server (panel.js, _StaffPick) */
-.only-you-lock { width: 14px !important; height: 14px !important; margin-left: 2px; color: var(--muted); }
+.only-you-lock { margin-left: 2px; color: var(--muted); }
 /* On your own public profile: a button others don't see */
 /* My profile's Discord once set: the name with Change and Remove, like the settings beside it */
 .discord-name.set { flex-direction: column; align-items: flex-start; gap: 4px; }
@@ -2860,7 +2858,6 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 .details-go .copy-id { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-left: 0; border-radius: var(--r-row); }
 /* Links (Steam, Leetify) centred as the copy button is; bigger here, the pop-up's only links to them */
 .details-go .copy-id .ic { width: 18px; height: 18px; }
-.details-go .copy-id:hover { background: none !important; }
 /* Hover changes the icon's colour only: no box around it */
 /* Copy, Steam, Leetify and the admin view: a muted accent (part accent, part grey) that turns full on hover, as on the player pages. The footer's
    icons are plain grey that brightens on hover */
@@ -3026,7 +3023,7 @@ a.stat-tile { text-decoration: none; }
 /* Profiles (staff, My profile, public): Steam, Leetify, Discord and the rest as icons like the pop-up's */
 .profile-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0; margin: 4px 0 4px -5px; }
 .profile-links .copy-id { position: relative; }
-.profile-links .only-you-lock { position: absolute; right: 0; bottom: 2px; width: 10px !important; height: 10px !important; margin: 0; }
+.profile-links .only-you-lock { position: absolute; right: 0; bottom: 2px; margin: 0; }
 /* Your own public profile: Discord only you see */
 /* Under the SteamID, the first icon's glyph lined up with its digits */
 .profile-links .copy-id { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: 0; border-radius: var(--r-row); }
@@ -4298,8 +4295,17 @@ a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-t
 
 .servers-table td.acts .button.primary:is(:hover, :focus-visible), .good button.primary:not(:disabled):is(:hover, :focus-visible) { background: var(--accent); color: var(--on-accent); }
 @media (max-width: 900px) {
+	.acts-menu:not(.single) .acts-list button { box-shadow: none; }
 	.acts-menu:not(.single) .acts-list button.danger:hover, .acts-menu:not(.single) .acts-list button.danger:focus-visible { background: var(--bad-solid); color: #fff; }
 }
+/* Bare buttons and icons: a glyph or a word, never the grey button's fill, top highlight or hover, whatever page rule
+   draws them (the highlight's selector lists sixteen :not()s) */
+:is(.copy-id, .bell-clear, .loadout-menu button) { background: none; box-shadow: none; }
+.loadout-menu button:hover { background: var(--row-on); }
+button.extra.on { box-shadow: inset 0 0 0 2px var(--accent); }
+/* The lock beside a link only its owner sees: the size of a small icon, smaller on a profile's link row */
+.only-you-lock { width: 14px; height: 14px; }
+.profile-links .only-you-lock { width: 10px; height: 10px; }
 .menu-button, .drawer-close { box-shadow: none; }
 label.tick { position: relative; display: inline-flex; flex-direction: row; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--soft); }
 /* The player's own, in a pop-up */
@@ -4332,7 +4338,7 @@ a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 }
 /* Phones: a small button placed in a corner (Copy on a code box) keeps its place; the bigger tap area above made it relative */
 @media (max-width: 640px), (pointer: coarse) {
-	body .snippet button.small:not(#__) { position: absolute; }
+	body .snippet button.small { position: absolute; }
 }
 /* Solid: the panel's pattern doesn't show through under the picture */
 button.look-card { box-shadow: none; }

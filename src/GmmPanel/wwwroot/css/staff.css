@@ -137,7 +137,7 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .con-title { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--title); }
 .con-server { font-size: 13px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .con-tools { margin-left: auto; display: flex; gap: 4px; flex: none; }
-.con-tool { width: 28px; height: 28px; min-height: 0; padding: 0; justify-content: center; background: none !important; box-shadow: none !important; color: var(--muted); }
+.con-tool { width: 28px; height: 28px; min-height: 0; padding: 0; justify-content: center; color: var(--muted); }
 .con-tool:hover { color: var(--accent-text); }
 .con-tool.con-clear:hover { color: var(--bad); }
 .con-time { display: inline-block; width: 6ch; color: var(--muted); font-size: 12px; }
@@ -188,7 +188,7 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 /* Reload / Unload / Load as bare icons in a fixed column (every row's right edge lines up) */
 .plugin-acts { flex: none; width: 68px; display: flex; justify-content: flex-end; gap: 4px; }
 .plugin-acts form { display: inline; }
-.plugin-act { width: 30px; height: 30px; min-height: 0; padding: 0; justify-content: center; background: none !important; box-shadow: none !important; border: 0; color: var(--muted); }
+.plugin-act { width: 30px; height: 30px; min-height: 0; padding: 0; justify-content: center; border: 0; color: var(--muted); }
 .plugin-act:hover { color: var(--accent-text); }
 .plugin-act.unload:hover { color: var(--bad); }
 .plugin-act.load:hover { color: var(--ok); }
@@ -1097,6 +1097,8 @@ select[data-rule-pick] { white-space: nowrap; text-overflow: ellipsis; overflow:
 
 @layer overrides {
 
+/* The console's and the plugin list's icon buttons: bare glyphs, never the grey button's fill, highlight or hover */
+:is(.con-tool, .plugin-act) { background: none; box-shadow: none; }
 /* A pop-up's fields are stacked: that would be their height */
 .row .dlg form.site-grid { display: grid; padding: 16px 20px; background: none; }
 
