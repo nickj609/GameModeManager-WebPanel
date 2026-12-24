@@ -15,7 +15,7 @@ public static class ScriptTexts
         "End round", "Restart match", "Next round", "Apply it sooner", "Wait", "Undo", "Applies", "On", "Off", "OK",
         "Cleared.", "Nothing to copy.", "Couldn't copy.", "Couldn't clear.", "Default", "video", "yours",
         "How long", "Unit", "Permanent", "Save", "Add", "Replace", "{0} has {1} left.", "Current", "Upgrade", "Downgrade", "Sections",
-        "Task", "Setting", "Message", "Command", "Servers", "All servers", "Skips", "Empty servers"
+        "Task", "Setting", "Message", "Command", "Servers", "All servers", "Skips", "Empty servers", "When empty"
     };
 
     // The one-form and the plural, as Lang.N takes them; tn() picks the form for the count

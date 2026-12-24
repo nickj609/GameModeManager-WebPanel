@@ -30,6 +30,8 @@ public class TasksModel : PanelPage
 
     // The servers this person can run tasks on (manage or administer there), and the choices they offer together
     public List<ServerView> Servers { get; } = new();
+    // Only one: it's the one every task runs on, so the page has nothing to pick and no servers to name
+    public bool OneServer => Servers.Count == 1;
     public List<NamedItem> Modes { get; private set; } = new();
     public List<NamedItem> Maps { get; private set; } = new();
     public List<NamedItem> Settings { get; private set; } = new();
@@ -227,7 +229,7 @@ public class TasksModel : PanelPage
         if (fields.GetValueOrDefault("action") is { } action && Actions.FirstOrDefault(a => a.Name == action) is { } a1) fields["actionLabel"] = a1.Label;
 
         var mine = Servers.Select(s => s.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        servers = _everyServer ? mine.ToList() : Request.Form["servers"].OfType<string>().Where(mine.Contains).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        servers = _everyServer || OneServer ? mine.ToList() : Request.Form["servers"].OfType<string>().Where(mine.Contains).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (servers.Count == 0)
             return "Tick at least one server.";
         return null;

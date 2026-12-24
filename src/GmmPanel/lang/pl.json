@@ -1574,5 +1574,8 @@
   "Database": "Baza danych",
   "{0} item": "{0} przedmiot",
   "{0} items": "{0} przedmiotów",
-  "{0} items|few": "{0} przedmioty"
+  "{0} items|few": "{0} przedmioty",
+  "Do one thing now or on a schedule. Every run is in the audit log.": "Wykonaj jedną rzecz teraz lub według harmonogramu. Każde uruchomienie trafia do dziennika.",
+  "Only when players are on": "Tylko gdy są gracze",
+  "When empty": "Gdy pusty"
 }

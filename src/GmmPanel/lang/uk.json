@@ -1574,5 +1574,8 @@
   "Database": "База даних",
   "{0} item": "{0} предмет",
   "{0} items": "{0} предметів",
-  "{0} items|few": "{0} предмети"
+  "{0} items|few": "{0} предмети",
+  "Do one thing now or on a schedule. Every run is in the audit log.": "Виконуйте одну дію зараз або за розкладом. Кожен запуск є в журналі.",
+  "Only when players are on": "Лише коли є гравці",
+  "When empty": "Якщо порожній"
 }

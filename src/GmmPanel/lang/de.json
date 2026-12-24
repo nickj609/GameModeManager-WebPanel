@@ -1550,5 +1550,8 @@
   "The backup is from a newer panel. Update this panel first.": "Das Backup stammt von einem neueren Panel. Aktualisiere zuerst dieses Panel.",
   "Database": "Datenbank",
   "{0} item": "{0} Gegenstand",
-  "{0} items": "{0} Gegenstände"
+  "{0} items": "{0} Gegenstände",
+  "Do one thing now or on a schedule. Every run is in the audit log.": "Eine Sache erledigen, jetzt oder nach Zeitplan. Jeder Lauf steht im Protokoll.",
+  "Only when players are on": "Nur wenn Spieler da sind",
+  "When empty": "Wenn leer"
 }

@@ -1574,5 +1574,8 @@
   "Database": "Datubāze",
   "{0} item": "{0} priekšmets",
   "{0} items": "{0} priekšmeti",
-  "{0} items|zero": "{0} priekšmetu"
+  "{0} items|zero": "{0} priekšmetu",
+  "Do one thing now or on a schedule. Every run is in the audit log.": "Izpildi vienu darbību tagad vai pēc grafika. Katra izpilde ir žurnālā.",
+  "Only when players are on": "Tikai, ja ir spēlētāji",
+  "When empty": "Ja tukšs"
 }

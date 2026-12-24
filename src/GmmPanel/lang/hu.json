@@ -1550,5 +1550,8 @@
   "The backup is from a newer panel. Update this panel first.": "A mentés egy újabb panelből származik. Előbb frissítsd ezt a panelt.",
   "Database": "Adatbázis",
   "{0} item": "{0} tárgy",
-  "{0} items": "{0} tárgy"
+  "{0} items": "{0} tárgy",
+  "Do one thing now or on a schedule. Every run is in the audit log.": "Végezz el egy műveletet most vagy ütemezve. Minden futás bekerül a naplóba.",
+  "Only when players are on": "Csak ha vannak játékosok",
+  "When empty": "Ha üres"
 }

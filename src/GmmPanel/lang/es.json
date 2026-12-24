@@ -1550,5 +1550,8 @@
   "The backup is from a newer panel. Update this panel first.": "La copia es de un panel más nuevo. Actualiza primero este panel.",
   "Database": "Base de datos",
   "{0} item": "{0} objeto",
-  "{0} items": "{0} objetos"
+  "{0} items": "{0} objetos",
+  "Do one thing now or on a schedule. Every run is in the audit log.": "Haz una acción ahora o programada. Cada ejecución queda en el registro.",
+  "Only when players are on": "Solo con jugadores conectados",
+  "When empty": "Si está vacío"
 }

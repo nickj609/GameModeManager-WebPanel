@@ -1,5 +1,5 @@
 @model TasksModel
-@* The schedule: what, where, when it runs next, and what happened last time. Pause, resume or delete your own (panel
+@* The schedule: what, where (not with one server), when it runs next, and what happened last time. Pause, resume or delete your own (panel
    admins: any). *@
 <div class="group-title">@T("Scheduled")</div>
 @if (Model.List.Count == 0)
@@ -10,7 +10,7 @@ else
 {
     <div class="table-wrap">
         <table class="data task-list">
-            <thead><tr><th>@T("Task")</th><th>@T("Value")</th><th>@T("Servers")</th><th>@T("When")</th><th>@T("Next")</th><th>@T("Last time")</th><th>@T("Status")</th><th></th></tr></thead>
+            <thead><tr><th>@T("Task")</th><th>@T("Value")</th>@if (!Model.OneServer) { <th>@T("Servers")</th> }<th>@T("When")</th><th>@T("Next")</th><th>@T("Last time")</th><th>@T("Status")</th><th></th></tr></thead>
             <tbody>
             @foreach (var job in Model.List)
             {
@@ -18,7 +18,7 @@ else
                 <tr>
                     <td>@(kind == null ? job.Kind : T(kind.Label))<br><small class="muted">@F("by {0}", job.ByName)</small>@if (job.OnlyWithPlayers) { <span class="role-tag page-tag tag-after">@T("Only with players")</span> }</td>
                     <td class="task-value">@(kind == null ? "" : GmmPanel.Data.TaskKinds.Value(kind, job.Fields))</td>
-                    <td title="@string.Join(", ", job.Servers.Select(Label))">@Model.ServersText(job)</td>
+                    @if (!Model.OneServer) { <td title="@string.Join(", ", job.Servers.Select(Label))">@Model.ServersText(job)</td> }
                     <td>@GmmPanel.Data.Jobs.Schedule(job)</td>
                     <td class="time@(job.Next == null && !job.Paused ? " done" : "")" data-label="@T("Next")" title="@(job.Next?.ToLocalTime().ToString("d MMM HH:mm"))">@(job.Paused ? T("Paused") : job.Next is { } next ? Format.In(next) : "—")</td>
                     <td class="task-last" data-label="@T("Last time")" title="@(job.LastRun?.ToLocalTime().ToString("d MMM HH:mm"))">@(job.LastRun is { } ran ? Format.Ago(ran) : "—")</td>

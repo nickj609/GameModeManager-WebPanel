@@ -1550,5 +1550,8 @@
   "The backup is from a newer panel. Update this panel first.": "Yedek daha yeni bir panelden. Önce bu paneli güncelleyin.",
   "Database": "Veritabanı",
   "{0} item": "{0} öğe",
-  "{0} items": "{0} öğe"
+  "{0} items": "{0} öğe",
+  "Do one thing now or on a schedule. Every run is in the audit log.": "Bir şeyi şimdi veya bir zamanlamayla yap. Her çalıştırma kayda yazılır.",
+  "Only when players are on": "Yalnızca oyuncu varken",
+  "When empty": "Boşken"
 }

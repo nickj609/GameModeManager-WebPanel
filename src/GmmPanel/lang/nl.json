@@ -1550,5 +1550,8 @@
   "The backup is from a newer panel. Update this panel first.": "De back-up komt van een nieuwer paneel. Werk dit paneel eerst bij.",
   "Database": "Database",
   "{0} item": "{0} item",
-  "{0} items": "{0} items"
+  "{0} items": "{0} items",
+  "Do one thing now or on a schedule. Every run is in the audit log.": "Doe één ding, nu of volgens een planning. Elke uitvoering staat in het logboek.",
+  "Only when players are on": "Alleen als er spelers zijn",
+  "When empty": "Indien leeg"
 }

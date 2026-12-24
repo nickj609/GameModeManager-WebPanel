@@ -1550,5 +1550,8 @@
   "The backup is from a newer panel. Update this panel first.": "此备份来自更新版本的面板。请先更新此面板。",
   "Database": "数据库",
   "{0} item": "{0} 件物品",
-  "{0} items": "{0} 件物品"
+  "{0} items": "{0} 件物品",
+  "Do one thing now or on a schedule. Every run is in the audit log.": "立即或按计划执行一项操作。每次运行都会记入操作日志。",
+  "Only when players are on": "仅在有玩家时",
+  "When empty": "无人时"
 }

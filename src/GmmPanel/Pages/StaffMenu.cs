@@ -46,18 +46,23 @@ public static class StaffMenu
         // On its own at the top, without a heading: the overview, with the server's own sections as tabs on it
         if (view != null && Tabs(a, view) is { Count: > 0 } tabs)
             groups.Add(new("", new() { tabs[0] with { Also = string.Join(' ', tabs.Skip(1).Select(tab => tab.Id)) } }));
-        // With one server its own overview is all of them, so the tasks have a link of their own under it (the audit log a tab
-        // on them), or the audit log for someone who may not run them
-        if (!several && (a.CanManage || a.CanAdminister))
-            groups.Add(new("", new() { new("tasks", "Tasks", "timer", "/tasks", Also: "audit") }));
-        else if (!several && me.IsPanelAdmin)
-            groups.Add(new("", new() { new("audit", "Audit log", "list", "/audit") }));
+        List<Item>? game = null;
         if (view != null && a.CanManage && s != null)
         {
             string manage = $"/servers/{Uri.EscapeDataString(view.Name)}";
-            groups.Add(new("Game", Game.Where(x => Allowed(x.Id, a, s) && (x.Id != "matchzy" || s.MatchZy != null))
-                .Select(x => new Item(x.Id, x.Label, x.Icon, $"{manage}#{x.Id}")).ToList()));
+            game = Game.Where(x => Allowed(x.Id, a, s) && (x.Id != "matchzy" || s.MatchZy != null))
+                .Select(x => new Item(x.Id, x.Label, x.Icon, $"{manage}#{x.Id}")).ToList();
         }
+        // With one server there is no overview of them all to hold the tasks and the audit log as tabs: the tasks are the last
+        // of the game's sections (a link under the overview when those aren't shown), and the audit log has a link of its own
+        if (!several && game != null)
+            game.Add(new("tasks", "Tasks", "timer", "/tasks"));
+        else if (!several && (a.CanManage || a.CanAdminister))
+            groups.Add(new("", new() { new("tasks", "Tasks", "timer", "/tasks") }));
+        if (!several && me.IsPanelAdmin)
+            groups.Add(new("", new() { new("audit", "Audit log", "feather", "/audit") }));
+        if (game != null)
+            groups.Add(new("Game", game));
         // The panel's own lists and VIPs cover every server; the rest are read from the chosen one
         var lists = (view != null && a.IsStaff ? ModerateModel.ShownTo(a, ModerateModel.SourcesOf(view, vips)) : Enumerable.Empty<ModerateModel.Tab>()).ToLookup(tab => tab.Everywhere);
         List<Group> Grouped(bool everywhere) => lists[everywhere]

@@ -765,19 +765,19 @@
         }).filter(function (fact) { return fact[1] && fact[2]; });
     }
 
-    // What Run now is about to do: the task as its list names it, where, and the two ticks. Null when no server is
-    // ticked: the panel's own answer says so
+    // What Run now is about to do: the task as its list names it, where (not with one server: nothing to pick), and the two
+    // ticks. Null when no server is ticked: the panel's own answer says so
     function taskFacts(form) {
         var fields = form.elements, text = function (field) { return field.options ? field.options[field.selectedIndex].text.trim() : field.value.trim(); };
         var task = text(fields.kind), every = fields.kind.value === "sayall";
         var picked = Array.prototype.map.call(form.querySelectorAll("#task-fields select, #task-fields input[type='text']"), text).filter(Boolean).join(": ");
         var boxes = form.querySelectorAll("input[name='servers']"), on = form.querySelectorAll("input[name='servers']:checked");
-        if (!every && !on.length) return null;
+        if (!every && boxes.length && !on.length) return null;
         var icons = { mode: "trophy", nextmode: "trophy", map: "random", setting: "check", rotation: "refresh", action: "fast", say: "chat", sayall: "chat", console: "terminal" };
         var facts = [["list", t("Task"), task]];
         if (picked) facts.push([icons[fields.kind.value] || "list", fields.target ? t("Setting") : fields.text ? t("Message") : fields.line ? t("Command") : form.querySelector("#task-fields label").firstChild.textContent.trim(), picked]);
-        facts.push(["server", t("Servers"), every || on.length === boxes.length ? t("All servers") : Array.prototype.map.call(on, function (box) { return box.dataset.name; }).join(", ")]);
-        if (fields.onlyPlayers.checked) facts.push(["teamplayer", t("Skips"), t("Empty servers")]);
+        if (boxes.length) facts.push(["server", t("Servers"), every || on.length === boxes.length ? t("All servers") : Array.prototype.map.call(on, function (box) { return box.dataset.name; }).join(", ")]);
+        if (fields.onlyPlayers.checked) facts.push(["teamplayer", t("Skips"), boxes.length ? t("Empty servers") : t("When empty")]);
         return facts;
     }
 

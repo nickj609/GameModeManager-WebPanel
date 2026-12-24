@@ -5,7 +5,7 @@
 @model string
 @* The top of the pages that cover every server: the title, how they're doing, and the tabs for those who may open them: the
    list, the tasks and the audit log. The model is the open tab. With one server its own overview is the list and the numbers,
-   so the open tab is the title *@
+   and the sidebar has a link for each of the others, so the open tab is the title and there are no tabs *@
 @{
     var all = await AllServers.LoadAsync(PanelUser.From(User, Store)!, Store, Registry, TicketList, AccessRights);
     bool several = all.Servers.Count > 1;
@@ -19,9 +19,9 @@
 {
     <div class="stat-tiles all-counts" hx-get="/overview?handler=Counts" hx-trigger="every 10s" hx-swap="innerHTML"><partial name="_AllServersCounts" model="all" /></div>
 }
-@if (tabs.Count > 1)
+@if (several && tabs.Count > 1)
 {
-    <nav class="page-tabs" aria-label="@T(several ? "All servers" : "Admin")">
+    <nav class="page-tabs" aria-label="@T("All servers")">
         @foreach (var tab in tabs) { <a class="tab @(tab.Id == Model ? "on" : "")" href="@tab.Href" aria-current="@(tab.Id == Model ? "page" : null)">@T(tab.Label)</a> }
     </nav>
 }
