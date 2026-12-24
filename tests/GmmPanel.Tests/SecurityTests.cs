@@ -78,27 +78,154 @@ public class SecurityTests : IDisposable
     public async Task ConsoleLineNeedsTheSendersOwnFreshSignIn()
     {
         var restart = Line("mp_restartgame 1");
-        Assert.NotNull(CommandService.ConsoleProblem(User(Owner), "Production", restart, null));
-        Assert.Null(CommandService.ConsoleProblem(User(Owner), "Production", restart, await StepUp.Proof.OfAsync(Request(Owner))));
+        Assert.NotNull(CommandService.SignInProblem(User(Owner), "Production", "console", restart, null));
+        Assert.Null(CommandService.SignInProblem(User(Owner), "Production", "console", restart, await StepUp.Proof.OfAsync(Request(Owner))));
         // Someone else's sign-in proves nothing for this person
-        Assert.NotNull(CommandService.ConsoleProblem(User(Owner), "Production", restart, await StepUp.Proof.OfAsync(Request(Player))));
+        Assert.NotNull(CommandService.SignInProblem(User(Owner), "Production", "console", restart, await StepUp.Proof.OfAsync(Request(Player))));
     }
 
     [Fact]
     public void ScheduledConsoleLineOnlyFromAPanelAdminOfThatServer()
     {
         var restart = Line("mp_restartgame 1");
-        Assert.Null(CommandService.ConsoleProblem(User(Owner), "Test", restart, StepUp.Proof.ForTask(User(Owner))));
-        Assert.Null(CommandService.ConsoleProblem(User(Limited), "Production", restart, StepUp.Proof.ForTask(User(Limited))));
-        Assert.NotNull(CommandService.ConsoleProblem(User(Limited), "Test", restart, StepUp.Proof.ForTask(User(Limited))));
-        Assert.NotNull(CommandService.ConsoleProblem(User(Player), "Production", restart, StepUp.Proof.ForTask(User(Player))));
+        Assert.Null(CommandService.SignInProblem(User(Owner), "Test", "console", restart, StepUp.Proof.ForTask(User(Owner))));
+        Assert.Null(CommandService.SignInProblem(User(Limited), "Production", "console", restart, StepUp.Proof.ForTask(User(Limited))));
+        Assert.NotNull(CommandService.SignInProblem(User(Limited), "Test", "console", restart, StepUp.Proof.ForTask(User(Limited))));
+        Assert.NotNull(CommandService.SignInProblem(User(Player), "Production", "console", restart, StepUp.Proof.ForTask(User(Player))));
+    }
+
+    // Plugins and the admin lists hand out control of the server, as the console does: the sender's own sign-in from the last
+    // hour, never someone else's, and never a scheduled run's (nothing schedules them)
+    [Theory]
+    [InlineData("plugin", "", "")]
+    [InlineData("moderate", "simpleadmin", "admins")]
+    [InlineData("moderate", "simpleadmin", "groups")]
+    [InlineData("moderate", "server", "admins")]
+    public async Task PluginsAndAdminListsNeedTheSendersFreshSignIn(string name, string source, string list)
+    {
+        var args = new Dictionary<string, string> { ["source"] = source, ["list"] = list, ["action"] = "addadmin", ["plugin"] = "MatchZy" };
+        Assert.NotNull(CommandService.SignInProblem(User(Owner), "Production", name, args, null));
+        Assert.NotNull(CommandService.SignInProblem(User(Owner), "Production", name, args, await StepUp.Proof.OfAsync(Request(Owner, TimeSpan.FromHours(2)))));
+        Assert.NotNull(CommandService.SignInProblem(User(Owner), "Production", name, args, await StepUp.Proof.OfAsync(Request(Player))));
+        Assert.NotNull(CommandService.SignInProblem(User(Owner), "Production", name, args, StepUp.Proof.ForTask(User(Owner))));
+        Assert.Null(CommandService.SignInProblem(User(Owner), "Production", name, args, await StepUp.Proof.OfAsync(Request(Owner))));
+    }
+
+    [Fact]
+    public void BansAndSettingsNeedNoFreshSignIn()
+    {
+        Assert.Null(CommandService.SignInProblem(User(Limited), "Production", "moderate", new() { ["source"] = "simpleadmin", ["list"] = "bans", ["action"] = "ban" }, null));
+        Assert.Null(CommandService.SignInProblem(User(Limited), "Production", "query", new() { ["source"] = "simpleadmin", ["list"] = "admins" }, null));
+        Assert.Null(CommandService.SignInProblem(User(Limited), "Production", "set_hostname", new() { ["value"] = "Example.gg" }, null));
+    }
+
+    // A staff member with @css/root (not a panel admin) at immunity 50
+    private static Access Staff(int immunity, bool panelAdmin = false) =>
+        new(true, panelAdmin, new HashSet<string> { Flags.Root }, new List<string>(), immunity);
+
+    private static readonly Dictionary<string, CommandService.AdminGroup> Groups = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["#owner"] = new(100, new[] { "@css/root" }),
+        ["#console"] = new(0, new[] { "@css/rcon", "@css/generic" }),
+        ["#senior"] = new(80, new[] { "@css/ban", "@css/kick" }),
+        ["#mod"] = new(10, new[] { "@css/kick" })
+    };
+
+    private static Dictionary<string, string> AddAdmin(string flags, string immunity = "0") =>
+        new() { ["source"] = "simpleadmin", ["list"] = "admins", ["action"] = "addadmin", ["steamid"] = Player, ["name"] = "Someone", ["flags"] = flags, ["immunity"] = immunity, ["minutes"] = "0" };
+
+    // Only panel admins give the console or everything, named or through a group that has them
+    [Theory]
+    [InlineData("@css/root")]
+    [InlineData("@css/kick,@CSS/RCON")]
+    [InlineData("@css/kick #owner")]
+    [InlineData("#console")]
+    public void OnlyPanelAdminsGiveRootOrRcon(string flags)
+    {
+        Assert.NotNull(CommandService.GrantProblem(Staff(100), AddAdmin(flags), Groups));
+        Assert.Null(CommandService.GrantProblem(Staff(0, panelAdmin: true), AddAdmin(flags), Groups));
+        Assert.Null(CommandService.GrantProblem(Staff(100), AddAdmin("@css/kick #mod"), Groups));
+    }
+
+    [Theory]
+    [InlineData("51", false)]
+    [InlineData("50", true)]
+    [InlineData("0", true)]
+    public void ImmunityUpToTheSendersOwn(string immunity, bool allowed)
+    {
+        Assert.Equal(allowed, CommandService.GrantProblem(Staff(50), AddAdmin("@css/kick", immunity), Groups) == null);
+        var group = new Dictionary<string, string> { ["source"] = "simpleadmin", ["list"] = "groups", ["action"] = "addgroup", ["group"] = "helper", ["flags"] = "@css/kick", ["immunity"] = immunity };
+        Assert.Equal(allowed, CommandService.GrantProblem(Staff(50), group, Groups) == null);
+    }
+
+    // A group above the sender's immunity can't be given or removed; with root it can't be removed either; and when the server
+    // can't list its groups, nothing that names one goes through
+    [Fact]
+    public void GroupsAboveTheSenderStayTheirs()
+    {
+        Assert.NotNull(CommandService.GrantProblem(Staff(50), AddAdmin("#senior"), Groups));
+        Assert.Null(CommandService.GrantProblem(Staff(80), AddAdmin("#senior"), Groups));
+        Assert.NotNull(CommandService.GrantProblem(Staff(50), new() { ["list"] = "groups", ["action"] = "removegroup", ["group"] = "senior" }, Groups));
+        Assert.NotNull(CommandService.GrantProblem(Staff(100), new() { ["list"] = "groups", ["action"] = "removegroup", ["group"] = "#owner" }, Groups));
+        Assert.Null(CommandService.GrantProblem(Staff(50), new() { ["list"] = "groups", ["action"] = "removegroup", ["group"] = "mod" }, Groups));
+        Assert.NotNull(CommandService.GrantProblem(Staff(50), AddAdmin("#mod"), null));
+        Assert.Null(CommandService.GrantProblem(Staff(50), AddAdmin("@css/kick"), null));
+        Assert.Equal(new[] { "#mod", "#helper" }, CommandService.NamedGroups(new() { ["flags"] = "@css/kick #mod", ["group"] = "helper" }));
+    }
+
+    // Kicking, banning, or changing or removing an admin: not one with a higher immunity, and not when the server can't say
+    [Fact]
+    public void NobodyActsOnAHigherAdmin()
+    {
+        Assert.NotNull(CommandService.ImmunityProblem(60, Staff(50)));
+        Assert.Null(CommandService.ImmunityProblem(50, Staff(50)));
+        Assert.Null(CommandService.ImmunityProblem(0, Staff(50)));
+        Assert.NotNull(CommandService.ImmunityProblem(null, Staff(50)));
+        Assert.Null(CommandService.ImmunityProblem(99, Staff(0, panelAdmin: true)));
+    }
+
+    // The person reads a refusal in their language; the audit log keeps it in English
+    [Fact]
+    public void RefusalsAreLoggedInEnglish()
+    {
+        Lang.Current = "de";
+        try
+        {
+            CommandService.Outcome refused = CommandService.Refused(() => Lang.T("The server isn't connected."));
+            Assert.Equal("The server isn't connected.", refused.Logged);
+            Assert.Equal("Der Server ist nicht verbunden.", refused.Result.Message);
+            CommandService.Outcome? flag = CommandService.Refusal(() => Lang.F("You need the {0} admin flag on {1} for that.", "@css/ban", "Production"));
+            Assert.Equal("You need the @css/ban admin flag on Production for that.", flag?.Logged);
+            Assert.Equal("Dafür brauchst du das Admin-Recht @css/ban auf Production.", flag?.Result.Message);
+            CommandService.Outcome? stale = CommandService.Refusal(() => CommandService.SignInProblem(User(Owner), "Production", "console", Line("status"), null));
+            Assert.Equal("Not sent. Sign in again to use the console.", stale?.Logged);
+            Assert.Null(CommandService.Refusal(() => null));
+        }
+        finally
+        {
+            Lang.Current = "en";
+        }
+    }
+
+    [Theory]
+    [InlineData("tv_password secret")]
+    [InlineData("echo hi;TV_PASSWORD secret")]
+    [InlineData("tv_relaypassword x")]
+    [InlineData("sv_password x")]
+    [InlineData("alias x \"rcon_password y\"")]
+    [InlineData("echo xrcon_passwordx")]
+    public void ConsoleKeepsThePasswordsOut(string line)
+    {
+        var status = new StatusSnapshot { Console = new ConsoleInfo { Available = true } };
+        Assert.NotNull(CommandCatalog.Check("console", status, Line(line)));
+        Assert.Null(CommandCatalog.Check("console", status, Line("status")));
     }
 
     [Fact]
     public void ChatLineNeedsNoFreshSignIn()
     {
-        Assert.Null(CommandService.ConsoleProblem(User(Player), "Production", Line("say Server restarts in 5 minutes"), null));
-        Assert.NotNull(CommandService.ConsoleProblem(User(Player), "Production", Line("say hi; quit"), null));
+        Assert.Null(CommandService.SignInProblem(User(Player), "Production", "console", Line("say Server restarts in 5 minutes"), null));
+        Assert.NotNull(CommandService.SignInProblem(User(Player), "Production", "console", Line("say hi; quit"), null));
     }
 
     [Theory]

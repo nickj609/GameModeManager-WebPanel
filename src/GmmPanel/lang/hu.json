@@ -1553,5 +1553,12 @@
   "{0} items": "{0} tárgy",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Végezz el egy műveletet most vagy ütemezve. Minden futás bekerül a naplóba.",
   "Only when players are on": "Csak ha vannak játékosok",
-  "When empty": "Ha üres"
+  "When empty": "Ha üres",
+  "Not sent. Sign in again to change admins.": "Nincs elküldve. Jelentkezz be újra az adminok módosításához.",
+  "Not sent. Sign in again to load or unload plugins.": "Nincs elküldve. Jelentkezz be újra a pluginok betöltéséhez vagy eltávolításához.",
+  "Only panel admins manage @css/root and @css/rcon.": "Az @css/root és az @css/rcon jogot csak paneladminok kezelik.",
+  "Immunity can be up to {0}, your own.": "Az immunitás legfeljebb {0} lehet, a sajátod.",
+  "That group's immunity is higher than yours.": "Ennek a csoportnak magasabb az immunitása, mint a tiéd.",
+  "The server couldn't say what its groups give. Try again.": "A szerver nem tudta megmondani, mit adnak a csoportjai. Próbáld újra.",
+  "Changing admins needs a sign-in from the last hour.": "Az adminok módosításához az elmúlt órában történt belépés kell."
 }

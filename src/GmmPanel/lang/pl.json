@@ -1577,5 +1577,12 @@
   "{0} items|few": "{0} przedmioty",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Wykonaj jedną rzecz teraz lub według harmonogramu. Każde uruchomienie trafia do dziennika.",
   "Only when players are on": "Tylko gdy są gracze",
-  "When empty": "Gdy pusty"
+  "When empty": "Gdy pusty",
+  "Not sent. Sign in again to change admins.": "Nie wysłano. Zaloguj się ponownie, aby zmieniać adminów.",
+  "Not sent. Sign in again to load or unload plugins.": "Nie wysłano. Zaloguj się ponownie, aby wczytywać lub wyładowywać pluginy.",
+  "Only panel admins manage @css/root and @css/rcon.": "Tylko admini panelu zarządzają @css/root i @css/rcon.",
+  "Immunity can be up to {0}, your own.": "Immunitet może wynosić do {0}, tyle co twój.",
+  "That group's immunity is higher than yours.": "Immunitet tej grupy jest wyższy niż twój.",
+  "The server couldn't say what its groups give. Try again.": "Serwer nie mógł ustalić, co dają jego grupy. Spróbuj ponownie.",
+  "Changing admins needs a sign-in from the last hour.": "Zmiana adminów wymaga logowania z ostatniej godziny."
 }

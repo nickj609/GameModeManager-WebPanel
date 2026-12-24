@@ -1553,5 +1553,12 @@
   "{0} items": "{0} items",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Doe één ding, nu of volgens een planning. Elke uitvoering staat in het logboek.",
   "Only when players are on": "Alleen als er spelers zijn",
-  "When empty": "Indien leeg"
+  "When empty": "Indien leeg",
+  "Not sent. Sign in again to change admins.": "Niet verstuurd. Meld je opnieuw aan om admins te wijzigen.",
+  "Not sent. Sign in again to load or unload plugins.": "Niet verstuurd. Meld je opnieuw aan om plugins te laden of te ontladen.",
+  "Only panel admins manage @css/root and @css/rcon.": "Alleen paneeladmins beheren @css/root en @css/rcon.",
+  "Immunity can be up to {0}, your own.": "Immuniteit kan tot {0} gaan, je eigen.",
+  "That group's immunity is higher than yours.": "De immuniteit van die groep is hoger dan de jouwe.",
+  "The server couldn't say what its groups give. Try again.": "De server kon niet zeggen wat zijn groepen geven. Probeer het opnieuw.",
+  "Changing admins needs a sign-in from the last hour.": "Admins wijzigen vraagt een aanmelding van het afgelopen uur."
 }

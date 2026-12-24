@@ -1553,5 +1553,12 @@
   "{0} items": "{0} Gegenstände",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Eine Sache erledigen, jetzt oder nach Zeitplan. Jeder Lauf steht im Protokoll.",
   "Only when players are on": "Nur wenn Spieler da sind",
-  "When empty": "Wenn leer"
+  "When empty": "Wenn leer",
+  "Not sent. Sign in again to change admins.": "Nicht gesendet. Melde dich erneut an, um Admins zu ändern.",
+  "Not sent. Sign in again to load or unload plugins.": "Nicht gesendet. Melde dich erneut an, um Plugins zu laden oder zu entladen.",
+  "Only panel admins manage @css/root and @css/rcon.": "Nur Panel-Admins verwalten @css/root und @css/rcon.",
+  "Immunity can be up to {0}, your own.": "Die Immunität geht bis {0}, deiner eigenen.",
+  "That group's immunity is higher than yours.": "Die Immunität dieser Gruppe ist höher als deine.",
+  "The server couldn't say what its groups give. Try again.": "Der Server konnte nicht sagen, was seine Gruppen geben. Versuch es noch einmal.",
+  "Changing admins needs a sign-in from the last hour.": "Das Ändern von Admins braucht eine Anmeldung aus der letzten Stunde."
 }

@@ -132,9 +132,13 @@ public class ModerateModel : PanelPage
     // The servers where the viewer answers appeals, for the open count on the Appeals tab (null: every server)
     public Func<string, bool>? AppealsFrom { get; private set; }
 
+    // Signed in through Steam within the hour: the admins and groups lists can be changed (StepUp)
+    public bool Fresh { get; private set; }
+
     public async Task<IActionResult> OnGetAsync()
     {
         await LoadAsync();
+        Fresh = await StepUp.FreshAsync(HttpContext);
         AppealsFrom = await ServersWithAsync(PanelPermissions.Need("appeals"));
         Several = (await AccessForAll(PickableServers)).Count(right => right.Value.IsStaff) > 1;
         if (Server != null)
@@ -269,9 +273,10 @@ public class ModerateModel : PanelPage
             args["source"] = "simpleadmin";
             args["action"] = act[3..];
         }
+        // Changing the admins and groups lists needs StepUp's proof of a Steam sign-in from the last hour (CommandService checks it)
         CommandResult result = args.GetValueOrDefault("source") == PanelLists.Id
             ? await AnswerAsync(args)
-            : await _commands.RunAsync(Admin, ServerFor(args.GetValueOrDefault("source")), "moderate", args);
+            : await _commands.RunAsync(Admin, ServerFor(args.GetValueOrDefault("source")), "moderate", args, await StepUp.Proof.OfAsync(HttpContext));
         if (result.Ok)
             Response.Headers["HX-Trigger"] = JsonSerializer.Serialize(new { refreshList = true });
         return Partial("_Toast", result);

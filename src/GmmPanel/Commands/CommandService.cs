@@ -34,8 +34,8 @@ public static class CommandCatalog
         "start", "restart", "end", "skipveto", "knife", "playout", "whitelist", "practice", "exitpractice", "pause", "unpause"
     };
 
-    // Console lines the panel won't send: they would show or change the passwords that guard the server
-    private static readonly string[] ConsoleBlocked = { "rcon_password", "sv_password", "rcon" };
+    // Console lines the panel won't send: they would show or change the passwords that guard the server and its GOTV
+    private static readonly string[] ConsoleBlocked = { "rcon_password", "sv_password", "tv_password", "tv_relaypassword", "rcon" };
 
     private static readonly Dictionary<string, Command> Commands = new()
     {
@@ -110,7 +110,7 @@ public static class CommandCatalog
         ["matchzy"] = new((s, a) => s.MatchZy == null ? T("MatchZy isn't loaded on this server.")
             : MatchZyActions.Contains(a.GetValueOrDefault("action") ?? "") ? null : T("That isn't a MatchZy command the panel can run.")),
 
-        // Console: @css/rcon, a fresh sign-in (CommandService.ConsoleProblem), and never the passwords
+        // Console: @css/rcon, a fresh sign-in (CommandService.SignInProblem), and never the passwords
         ["console"] = new((s, a) =>
         {
             string line = (a.GetValueOrDefault("line") ?? "").Trim();
@@ -118,9 +118,10 @@ public static class CommandCatalog
                 return T("Type a command.");
             if (line.Length > 512 || line.Contains('\n') || line.Contains('\r'))
                 return T("One command, up to 512 characters.");
-            // Anywhere in the line, as ; runs several commands. This stops slips, not someone set on it: the console flag is
-            // full control of the server (it can run cfg files and aliases)
-            if (line.Split(new[] { ' ', ';', '"', '\t' }).Any(word => ConsoleBlocked.Contains(word.ToLowerInvariant())) || line.Contains("rcon_password", StringComparison.OrdinalIgnoreCase))
+            // Anywhere in the line, as ; runs several commands, and a password's name even inside other text. This stops
+            // slips, not someone set on it: the console flag is full control of the server (it can run cfg files and aliases)
+            if (line.Split(new[] { ' ', ';', '"', '\t' }).Any(word => ConsoleBlocked.Contains(word.ToLowerInvariant()))
+                || ConsoleBlocked.Any(word => word.EndsWith("password", StringComparison.Ordinal) && line.Contains(word, StringComparison.OrdinalIgnoreCase)))
                 return T("The panel doesn't send commands that show or change the server's passwords.");
             return s.Console.Available ? null : s.Console.Reason ?? T("The console isn't available on this server.");
         }),
@@ -323,15 +324,16 @@ public sealed class CommandService
         _access = access;
     }
 
-    // signIn: StepUp's proof of a fresh Steam sign-in, which a console line needs (ConsoleProblem)
+    // signIn: StepUp's proof of a fresh Steam sign-in, which the console, plugins and the admin lists need (SignInProblem)
     public async Task<CommandResult> RunAsync(PanelUser user, string server, string name, Dictionary<string, string> args, StepUp.Proof? signIn = null)
     {
         string what = $"{name} {string.Join(" ", args.Where(arg => arg.Key != "confirm").Select(arg => $"{arg.Key}={arg.Value}"))}".Trim();
         bool vip = name == "moderate" && args.GetValueOrDefault("source") == Vips.Source;
-        CommandResult result = vip ? await EveryVipServerAsync(user, server, args) : await TryRunAsync(user, server, name, args, signIn);
+        Outcome outcome = vip ? await EveryVipServerAsync(user, server, args) : await TryRunAsync(user, server, name, args, signIn);
+        CommandResult result = outcome.Result;
         // Reading a list isn't logged (every page and search would be); a refused read is, as a refused command is
         if (name != "query" || !result.Ok)
-            _audit.Write(user.Audit, what, server, result.Ok, result.Message);
+            _audit.Write(user.Audit, what, server, result.Ok, outcome.Logged);
         if (name != "query" && result.Ok)
         {
             // What's said to one player stays out of Discord; the audit log has it
@@ -347,86 +349,192 @@ public sealed class CommandService
         return result;
     }
 
-    // A VIP is a VIP on every server with VIPCore; what their group gives is each server's own (vip.json). The chosen server
-    // goes first and decides whether it worked, then the others where this person may do the same, one after another. Where
-    // servers share their VIPs (one database and ServerId) this writes the same thing again, and tells the one they're on.
-    private async Task<CommandResult> EveryVipServerAsync(PanelUser user, string server, Dictionary<string, string> args)
+    // What the person reads, in their language, and what the audit log keeps, in English: the log reads the same whoever
+    // wrote each line. A refusal is made twice from the same check (Refused, Refusal); the server's answer comes in English
+    internal sealed record Outcome(CommandResult Result, string Logged);
+
+    internal static Outcome Refused(Func<string> text) => new(new CommandResult(false, text()), Lang.English(text));
+
+    // A check's refusal, or null when it passes. Checks are pure, so asking again in English gives the same refusal
+    internal static Outcome? Refusal(Func<string?> check) =>
+        check() is string shown ? new Outcome(new CommandResult(false, shown), Lang.English(() => check() ?? shown)) : null;
+
+    private static Outcome Done(Func<string> text) => new(new CommandResult(true, text()), Lang.English(text));
+
+    // English for the length of one call: an async method's change to Lang.Current ends with the method, so the caller keeps
+    // the person's language
+    private static async Task<CommandResult> InEnglishAsync(Func<Task<CommandResult>> work)
     {
-        CommandResult first = await TryRunAsync(user, server, "moderate", args);
-        if (!first.Ok)
+        Lang.Current = "en";
+        return await work();
+    }
+
+    // How long the other VIPCore servers get, all at once, after the chosen one answered: well inside Cloudflare's 100 s
+    internal static TimeSpan EveryServerWait { get; set; } = TimeSpan.FromSeconds(20);
+
+    // A VIP is a VIP on every server with VIPCore; what their group gives is each server's own (vip.json). The chosen server
+    // goes first and decides whether it worked, then the others where this person may do the same, all at once, until
+    // EveryServerWait. Where servers share their VIPs (one database and ServerId) this writes the same thing again, and tells
+    // the one they're on.
+    private async Task<Outcome> EveryVipServerAsync(PanelUser user, string server, Dictionary<string, string> args)
+    {
+        Outcome first = await TryRunAsync(user, server, "moderate", args);
+        if (!first.Result.Ok)
             return first;
-        var missed = new List<string>();
-        foreach (ServerView view in _registry.All().Where(v => !v.Name.Equals(server, StringComparison.OrdinalIgnoreCase) && user.CanUse(v.Name)
-                     && v.Status?.Data?.Any(d => d.Id == Vips.Source) == true).OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase))
-            if (!view.Online || !(await TryRunAsync(user, view.Name, "moderate", args, counted: false)).Ok)
-                missed.Add(ServerNames.Label(view.Name));
-        return missed.Count == 0 ? new CommandResult(true, T("Sent to every server with VIPCore. Check the list in a moment."))
-            : new CommandResult(true, F("Sent, but not to {0} (offline, or without that VIP group). Servers that share VIPs get it anyway.", string.Join(", ", missed)));
+        var others = _registry.All().Where(v => !v.Name.Equals(server, StringComparison.OrdinalIgnoreCase) && user.CanUse(v.Name)
+                && v.Status?.Data?.Any(d => d.Id == Vips.Source) == true).OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(v => (v.Name, Sent: v.Online ? TryRunAsync(user, v.Name, "moderate", new Dictionary<string, string>(args), counted: false) : null)).ToList();
+        Task all = Task.WhenAll(others.Select(o => o.Sent).OfType<Task<Outcome>>());
+        await Task.WhenAny(all, Task.Delay(EveryServerWait));
+        // Late or failed: missed. A failure after the deadline is still seen, so it isn't left unobserved
+        _ = all.ContinueWith(done => done.Exception, TaskContinuationOptions.OnlyOnFaulted);
+        var missed = others.Where(o => o.Sent is not { IsCompletedSuccessfully: true } || !o.Sent.Result.Result.Ok).Select(o => ServerNames.Label(o.Name)).ToList();
+        return missed.Count == 0 ? Done(() => T("Sent to every server with VIPCore. Check the list in a moment."))
+            : Done(() => F("Sent, but not to {0} (offline, or without that VIP group). Servers that share VIPs get it anyway.", string.Join(", ", missed)));
     }
 
     // Not counted: the same command again on another server, already counted once
-    private async Task<CommandResult> TryRunAsync(PanelUser user, string server, string name, Dictionary<string, string> args, StepUp.Proof? signIn = null, bool counted = true)
+    private async Task<Outcome> TryRunAsync(PanelUser user, string server, string name, Dictionary<string, string> args, StepUp.Proof? signIn = null, bool counted = true)
     {
         if (!user.CanUse(server))
-            return new CommandResult(false, T("You can't use this server."));
+            return Refused(() => T("You can't use this server."));
         if (!CommandCatalog.Exists(name))
-            return new CommandResult(false, T("Unknown command."));
-        if (name == "console" && ConsoleProblem(user, server, args, signIn) is string stale)
-            return new CommandResult(false, stale);
+            return Refused(() => T("Unknown command."));
+        if (Refusal(() => SignInProblem(user, server, name, args, signIn)) is { } stale)
+            return stale;
         if (args.GetValueOrDefault("source") == Vips.Source && !_vips.On)
-            return new CommandResult(false, T("VIP is off in Site settings."));
+            return Refused(() => T("VIP is off in Site settings."));
 
         using RateLimitLease? lease = counted ? _limiter.AttemptAcquire(user.SteamId) : null;
         if (lease is { IsAcquired: false })
-            return new CommandResult(false, T("Too many commands in a minute. Wait a moment."));
+            return Refused(() => T("Too many commands in a minute. Wait a moment."));
 
         ServerView? view = _registry.Find(server);
         AgentConnection? connection = view?.Connection;
-        if (view?.Status == null || connection == null)
-            return new CommandResult(false, T("The server isn't connected."));
+        StatusSnapshot? status = view?.Status;
+        if (status == null || connection == null)
+            return Refused(() => T("The server isn't connected."));
 
         // The same flags the game would ask for, from this server's own admin list (panel admins have them all)
         Access access = await _access.ForAsync(user, server);
-        if (CommandFlags.All(name, view.Status, args).FirstOrDefault(f => !access.Has(f)) is string flag)
-            return new CommandResult(false, F("You need the {0} admin flag on {1} for that.", flag, server));
+        if (CommandFlags.All(name, status, args).FirstOrDefault(f => !access.Has(f)) is string flag)
+            return Refused(() => F("You need the {0} admin flag on {1} for that.", flag, server));
 
-        string? refused = CommandCatalog.Check(name, view.Status, args);
-        if (refused != null)
-            return new CommandResult(false, refused);
-        if (name == "moderate" && !access.PanelAdmin && await TargetProblemAsync(connection, user, access, args) is string protectedTarget)
-            return new CommandResult(false, protectedTarget);
+        if (Refusal(() => CommandCatalog.Check(name, status, args)) is { } refused)
+            return refused;
+        if (name == "moderate" && !access.PanelAdmin && await TargetProblemAsync(connection, user, access, args) is { } protectedTarget)
+            return Refused(protectedTarget);
 
-        return await connection.RunAsync(name, args, user.SteamId, user.Name);
+        // GameModeManager answers in English, as do the link's own messages (asked in English here): kept so in the log, and
+        // shown in the person's language where the panel has the line
+        CommandResult answer = await InEnglishAsync(() => connection.RunAsync(name, args, user.SteamId, user.Name));
+        string said = answer.Message ?? "";
+        return new Outcome(answer with { Message = T(said) }, said);
     }
 
-    // The console is full control of the server, so a line needs StepUp's proof that whoever sends it signed in through Steam
-    // within the hour. Checked here, where every console line passes, so no page can skip it. A scheduled one runs with
-    // nobody signed in: its maker must still be a panel admin for that server (panel.json, read now). A chat line runs
+    // What hands out control of a server needs StepUp's proof that whoever sends it signed in through Steam within the hour:
+    // a console line (full control), loading or unloading a plugin, and any change to the admins or groups lists (else an
+    // old stolen session could make an account of its own an owner and keep it once the session ends). Checked here, where
+    // every command passes, so no page can skip it. A scheduled task runs with nobody signed in: only console lines can be
+    // scheduled, and their maker must still be a panel admin for that server (panel.json, read now). A chat line runs
     // nothing else, so it's exempt
-    internal static string? ConsoleProblem(PanelUser user, string server, Dictionary<string, string> args, StepUp.Proof? signIn)
+    internal static string? SignInProblem(PanelUser user, string server, string name, Dictionary<string, string> args, StepUp.Proof? signIn)
     {
-        if (CommandCatalog.IsChatLine(args.GetValueOrDefault("line") ?? ""))
+        bool console = name == "console";
+        if (console ? CommandCatalog.IsChatLine(args.GetValueOrDefault("line") ?? "") : name != "plugin" && !(name == "moderate" && IsAdminList(args)))
             return null;
-        if (signIn == null || signIn.SteamId != user.SteamId)
-            return Lang.T("Not sent. Sign in again to use the console.");
-        return signIn.Scheduled && !user.IsServerAdmin(server) ? Lang.T("Only panel admins can schedule console commands.") : null;
+        if (signIn == null || signIn.SteamId != user.SteamId || (signIn.Scheduled && !console))
+            return T(console ? "Not sent. Sign in again to use the console." : name == "plugin" ? "Not sent. Sign in again to load or unload plugins." : "Not sent. Sign in again to change admins.");
+        return signIn.Scheduled && !user.IsServerAdmin(server) ? T("Only panel admins can schedule console commands.") : null;
     }
+
+    // CounterStrikeSharp's and CS2-SimpleAdmin's admins and groups (the server's own lists carry SimpleAdmin's add and remove)
+    internal static bool IsAdminList(Dictionary<string, string> args) => args.GetValueOrDefault("list") is "admins" or "groups";
 
     private static readonly HashSet<string> Punishments = new() { "ban", "mute", "gag", "silence", "warn", "kick" };
     private static readonly HashSet<string> Pardons = new() { "unban", "unmute", "ungag", "unsilence" };
 
+    // The flags that are the console and everything else: only panel admins hand them out, to an admin or a group
+    private static readonly string[] OwnerFlags = { Flags.Root, Flags.Rcon };
+
     // The game runs these as the server console, which no immunity stops, so it's checked here, as in game: nobody acts on an
-    // admin with a higher immunity. And nobody lifts their own punishment. Panel admins may do both.
-    private static async Task<string?> TargetProblemAsync(AgentConnection connection, PanelUser user, Access access, Dictionary<string, string> args)
+    // admin with a higher immunity, and on the admin lists nobody gives more than they have (GrantProblem). And nobody lifts
+    // their own punishment. Panel admins may do all of it (TryRunAsync doesn't ask)
+    private static async Task<Func<string>?> TargetProblemAsync(AgentConnection connection, PanelUser user, Access access, Dictionary<string, string> args)
     {
         string action = args.GetValueOrDefault("action") ?? "", target = args.GetValueOrDefault("steamid") ?? "";
         if (Pardons.Contains(action) && target == user.SteamId)
-            return T("You can't lift your own punishment. Another admin can.");
-        if (!Punishments.Contains(action) || target == user.SteamId)
+            return () => T("You can't lift your own punishment. Another admin can.");
+        if (IsAdminList(args))
+        {
+            IReadOnlyDictionary<string, AdminGroup>? groups = NamedGroups(args).Count > 0 ? await GroupsAsync(connection, user) : null;
+            if (GrantProblem(access, args, groups) is { } problem)
+                return problem;
+        }
+        else if (!Punishments.Contains(action))
             return null;
-        int? immunity = await AccessService.ImmunityAsync(connection, target, user);
-        return immunity == null ? T("The server couldn't say whether they're an admin. Try again.")
-            : immunity > access.Immunity ? T("They're an admin with a higher immunity than yours.")
-            : null;
+        if (target.Length == 0 || target == user.SteamId)
+            return null;
+        return ImmunityProblem(await AccessService.ImmunityAsync(connection, target, user), access);
+    }
+
+    // Acting on someone (a kick, a ban, changing or removing their admin rights): not an admin with a higher immunity.
+    // theirs: null when their server couldn't say
+    internal static Func<string>? ImmunityProblem(int? theirs, Access access) =>
+        access.PanelAdmin ? null
+        : theirs == null ? () => T("The server couldn't say whether they're an admin. Try again.")
+        : theirs > access.Immunity ? () => T("They're an admin with a higher immunity than yours.")
+        : null;
+
+    // A group as the server has it: CounterStrikeSharp's, CS2-SimpleAdmin's included
+    internal sealed record AdminGroup(int Immunity, string[] Flags);
+
+    // What an admin-list change gives: never @css/root or @css/rcon (named, or through a #group that has them) and no
+    // immunity above the sender's; and a group above the sender's immunity can't be changed or given. groups: the server's
+    // groups by name, null when it couldn't say (asked only when the change names a group)
+    internal static Func<string>? GrantProblem(Access access, Dictionary<string, string> args, IReadOnlyDictionary<string, AdminGroup>? groups)
+    {
+        if (access.PanelAdmin)
+            return null;
+        List<string> named = NamedGroups(args);
+        if (FlagList(args.GetValueOrDefault("flags")).Any(IsOwnerFlag) || named.Any(g => groups?.GetValueOrDefault(g)?.Flags.Any(IsOwnerFlag) == true))
+            return () => T("Only panel admins manage @css/root and @css/rcon.");
+        if (int.TryParse(args.GetValueOrDefault("immunity"), out int immunity) && immunity > access.Immunity)
+            return () => F("Immunity can be up to {0}, your own.", access.Immunity);
+        if (named.Count > 0 && groups == null)
+            return () => T("The server couldn't say what its groups give. Try again.");
+        return named.Any(g => groups!.GetValueOrDefault(g)?.Immunity > access.Immunity) ? () => T("That group's immunity is higher than yours.") : null;
+    }
+
+    // The groups a change names: in its flags ("@css/kick #mod"), and the one added or removed (SimpleAdmin adds the #)
+    internal static List<string> NamedGroups(Dictionary<string, string> args)
+    {
+        var named = FlagList(args.GetValueOrDefault("flags")).Where(f => f.StartsWith('#')).ToList();
+        if (args.GetValueOrDefault("group")?.Trim() is { Length: > 0 } group)
+            named.Add(group.StartsWith('#') ? group : "#" + group);
+        return named;
+    }
+
+    private static string[] FlagList(string? flags) =>
+        (flags ?? "").Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private static bool IsOwnerFlag(string flag) => OwnerFlags.Contains(flag, StringComparer.OrdinalIgnoreCase);
+
+    // The server's admin groups with their immunity and flags (its own "groups" list, up to 8 pages); null when it can't say
+    private static async Task<IReadOnlyDictionary<string, AdminGroup>?> GroupsAsync(AgentConnection connection, PanelUser asking)
+    {
+        var groups = new Dictionary<string, AdminGroup>(StringComparer.OrdinalIgnoreCase);
+        for (int page = 1; page <= 8; page++)
+        {
+            CommandResult read = await connection.RunAsync("query", new() { ["source"] = "server", ["list"] = "groups", ["page"] = page.ToString() }, asking.SteamId, asking.Name);
+            if (!read.Ok || read.Data == null)
+                return null;
+            foreach (var row in read.Data.Rows)
+                if (row.GetValueOrDefault("group") is { Length: > 0 } name)
+                    groups[name] = new AdminGroup(int.TryParse(row.GetValueOrDefault("immunity"), out int immunity) ? immunity : 0, FlagList(row.GetValueOrDefault("flags")));
+            if (page * Math.Max(1, read.Data.PageSize) >= read.Data.Total)
+                break;
+        }
+        return groups;
     }
 }
