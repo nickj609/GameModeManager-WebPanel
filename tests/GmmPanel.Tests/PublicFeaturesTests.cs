@@ -134,6 +134,14 @@ public sealed class PublicFeaturesTests : IDisposable
         Assert.Equal(2, rules[1].Number);
     }
 
+    // The Rules page never shows a rule's punishments, even ones staff mistyped; words after a bar stay
+    [Theory]
+    [InlineData("No cheats. | ban 1w, 30d, permanent", "No cheats.")]
+    [InlineData("No cheats. | ban 1x", "No cheats.")]
+    [InlineData("Be nice | to everyone", "Be nice | to everyone")]
+    [InlineData("No mic spam.", "No mic spam.")]
+    public void TheRulesPageLeavesThePunishmentsOut(string line, string shown) => Assert.Equal(shown, RulesModel.Shown(line));
+
     [Fact]
     public void LaterOffencesTakeTheNextStepAndTheLastRepeats()
     {

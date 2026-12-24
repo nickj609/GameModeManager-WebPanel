@@ -7,31 +7,30 @@
     int number = 0;
     string here = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}{HttpContext.Request.PathBase}{HttpContext.Request.Path}";
 }
-@* The server rules, numbered right through, in the owner's sections *@
+@* The server rules, numbered right through, in the owner's sections: each a title and a hairline, its rules hairline rows
+   with the number in the accent. Where to report someone is the link after the line under the heading, as Bans' appeal *@
 <div class="page-title">
     <h1>@SitePages.Title("rules", T("Server rules"))</h1>
-    <p>@SitePages.About("rules", Model.FeatureOn("reports") ? T("These apply on every server. See someone breaking them? Report it.") : T("These apply on every server."))</p>
+    <p>@SitePages.About("rules", T("These apply on every server."))@if (Model.FeatureOn("reports")) { @(" ")<a href="/report">@T("Report a player")</a> }</p>
 </div>
 <div class="rules">
     @foreach (var part in Model.Sections)
     {
-        @if (part.Title != null)
-        {
-            var (icon, title) = VipModel.IconOf(part.Title);
-            <h2 class="group-title">@if (icon != null) { <svg class="ic" aria-hidden="true"><use href="#i-@icon"/></svg> }@title</h2>
-        }
-        <ol class="rule-list" start="@(number + 1)">
-            @foreach (string rule in part.Rules)
+        <section class="sec">
+            @if (part.Title != null)
             {
-                number++;
-                var (icon, text) = VipModel.IconOf(RuleBook.Split(rule).Text);   // Without its punishments (RuleBook), which are for staff
-                @* Each rule has its own address (staff paste "rule 4" into a ban reason or Discord); the link icon copies it *@
-                <li id="rule-@number">@if (icon != null) { <svg class="ic" aria-hidden="true"><use href="#i-@icon"/></svg> }@Markdown.Inline(text)<a class="rule-link" href="#rule-@number" data-copy-text="@($"{here}#rule-{number}")" title="@T("Copy link")" aria-label="@T("Copy link")"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></a></li>
+                var (icon, title) = VipModel.IconOf(part.Title);
+                <div class="sec-head"><h2>@if (icon != null) { <svg class="ic" aria-hidden="true"><use href="#i-@icon"/></svg> }@title</h2></div>
             }
-        </ol>
+            <ol class="rule-list sec-rows" start="@(number + 1)">
+                @foreach (string rule in part.Rules)
+                {
+                    number++;
+                    var (icon, text) = VipModel.IconOf(RulesModel.Shown(rule));   // Without its punishments, which are for staff
+                    @* Each rule has its own address (staff paste "rule 4" into a ban reason or Discord); the link icon copies it *@
+                    <li id="rule-@number"><span class="rule-no">@Num(number)</span><span class="rule-text">@if (icon != null) { <svg class="ic" aria-hidden="true"><use href="#i-@icon"/></svg> }@Markdown.Inline(text)</span><a class="rule-link" href="#rule-@number" data-copy-text="@($"{here}#rule-{number}")" title="@T("Copy link")" aria-label="@T("Copy link")"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></a></li>
+                }
+            </ol>
+        </section>
     }
 </div>
-@if (Model.Viewer != null)
-{
-    @if (Model.FeatureOn("reports")) { <p class="note"><a href="/report">@T("Report a player")</a></p> }
-}
