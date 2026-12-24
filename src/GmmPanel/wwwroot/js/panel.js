@@ -1166,7 +1166,10 @@
                 face.hidden = !record.avatar;
                 if (record.avatar) face.src = record.avatar; else face.removeAttribute("src");
                 letter.hidden = !!record.avatar;
-                letter.textContent = (record.title || "?").charAt(0).toUpperCase();
+                // As Avatar.Letter and Avatar.Tone: "?" for a name that's only digits (a SteamID), the tone from the SteamID
+                var first = (record.title || "").match(/[\p{L}\p{N}]/u);
+                letter.textContent = !first || /^[\d\s]*$/.test(record.title || "") ? "?" : first[0].toUpperCase();
+                letter.className = "avatar letter" + (/^\d{17}$/.test(record.steamid || "") ? " tone-" + (Number(record.steamid.slice(-3)) % 8) : "");
             }
             // The copy icon copies their SteamID (the copy icons' own handler, above), and shows it on hover
             var copy = document.getElementById("details-copy");
