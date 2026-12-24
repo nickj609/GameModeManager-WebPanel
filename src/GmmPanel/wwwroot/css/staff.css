@@ -220,8 +220,9 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .inline-form button { flex: none; align-self: stretch; }
 .inline-form input[type="color"] { flex: none; width: 48px; height: 34px; padding: 3px; cursor: pointer; }
 .inline-form .colour-code { flex: 1 1 auto; color: var(--soft); font-family: var(--font-mono, monospace); font-size: 13px; text-transform: uppercase; }
-.rail-group { font-size: 13px; color: var(--muted); font-weight: 600; margin: 12px 12px 4px; }
-.rail-group:first-child { margin-top: 2px; }
+/* A rail's group names as the Admin sidebar's (.side-group): 28px high, 16px above */
+.rail-group { display: flex; align-items: center; min-height: 28px; font-size: 13px; color: var(--muted); font-weight: 600; margin: 16px 12px 4px; }
+.rail > .rail-group:first-of-type { margin-top: 0; }   /* After the phone picker panel.js puts first */
 
 @media (max-width: 860px) {
 	.rail-group { display: none; }
