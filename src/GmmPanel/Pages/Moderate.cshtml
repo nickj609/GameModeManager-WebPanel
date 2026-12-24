@@ -28,14 +28,15 @@
                 {
                     var found = Model.Find(tab);
                     <section class="pane @(tab.Id == "bans" ? "on" : "")" data-pane="@tab.Id" data-load="@(found is { Source.Available: true, List: not null } ? "1" : null)">
+                        @* The title first, where every staff page has it. The server's own lists name whose database they read (the
+                           panel's own lists cover every server), for someone with several: beside the title, as a section's muted fact *@
+                        <div class="pane-head"><h1>@T(tab.Label)</h1>@if (Model.Several) { <span class="crumb">@(tab.Everywhere ? T("All servers") : Label(server))</span> }</div>
                         @if (StaffMenu.PairOf(tab.Id, Model.Shown, TicketList, Model.AppealsFrom, Model.ReportsFrom) is { Count: > 0 } pair)
                         {
                             <nav class="page-tabs pair-tabs" aria-label="@T(tab.Label)">
                                 @foreach (var item in pair) { <a class="tab @(item.Id == tab.Id ? "on" : "")" href="@item.Href" data-section="@item.Id">@T(item.Label)@if (item.Open > 0) { <b class="count" title="@F("{0} open", item.Open)">@item.Open</b> }</a> }
                             </nav>
                         }
-                        @* The server's own lists say whose database they read (the panel's own lists cover every server), for someone with several *@
-                        <div class="pane-head"><h1>@T(tab.Label)</h1>@if (Model.Several) { <span class="crumb">@T(tab.Everywhere ? "All servers" : "This server")</span> }</div>
                         @{ string? about = tab.Id switch {   // Shown through T() below
                             "bans" => "Ban a player, or lift a ban.",
                             "mutes" => "Mute voice or gag chat, or lift either.",
@@ -67,7 +68,7 @@
                             @if (!Model.Fresh && tab.Id is "admins" or "groups" && list.Actions.Any(a => Model.CanDo(f.Source.Id, a)))
                             {
                                 @* StepUp: changing admins or groups needs a Steam sign-in from the last hour, as the console does *@
-                                <div class="banner warn"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T("Changing admins needs a sign-in from the last hour.")</span><a class="button small" href="/signin?ReturnUrl=%2Fmoderate">@T("Sign in again")</a></div>
+                                <div class="banner act"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span>@T("Changing admins needs a sign-in from the last hour.")</span><a class="button small" href="/signin?ReturnUrl=%2Fmoderate">@T("Sign in again")</a></div>
                             }
                             @* Writes offered above the list (ban a SteamID, add an admin ...) *@
                             @* Writes with the same fields share one form, with a choice of which (Mute, Gag, Silence) *@
