@@ -921,6 +921,20 @@ button.quiet.peek-icon:is(:hover, :focus-visible) { color: var(--bad); }
 	.list-appeals tr > :nth-child(5) { grid-column: 4; grid-row: 2; justify-self: end; }
 }
 
+/* The bell, for staff: under each count the newest few, indented to its words: who and when, then why and where (an appeal:
+   its first words) and who has claimed it */
+.bell-tickets { display: grid; margin: -2px 0 6px; }
+.bell-ticket { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; padding: 6px 10px 6px 38px; border-radius: var(--r-row); color: var(--text); font-size: 13px; text-decoration: none; }
+.bell-ticket:hover { background: var(--row); text-decoration: none; }
+.bell-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--title); font-weight: 600; }
+.bell-who .ticket-repeat { margin: 0 0 0 8px; }
+.bell-ticket .time { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.bell-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12px; }
+.bell-ticket:not(:has(.bell-claim)) .bell-what { grid-column: 1 / -1; }
+.bell-claim { display: inline-flex; align-items: center; gap: 4px; justify-self: end; max-width: 128px; color: var(--soft); font-size: 12px; font-weight: 600; }
+.bell-claim img, .bell-letter { flex: none; width: 16px; height: 16px; border-radius: 50%; }
+.bell-letter { display: grid; place-items: center; background: var(--row-on); font-size: 12px; line-height: 16px; }
+.bell-claimer { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* == end dr-inbox == */
 
 /* == dr-player == */

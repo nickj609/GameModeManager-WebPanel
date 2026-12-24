@@ -5,7 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace GmmPanel.Pages;
 
 // The header's bell, for everyone signed in, every minute: their own unread notices (Notices.cs checks for new ones), and
-// for staff the open appeals and reports they can answer. It never asks a server for anyone's rights: it reads what the
+// for staff the open appeals and reports they can answer, the newest few by name with who has claimed each (the staff
+// inbox, as Moderate's lists). It never asks a server for anyone's rights: it reads what the
 // pages already found (AccessService.Known), so an open tab costs the game servers nothing
 public class BellModel : PanelPage
 {
@@ -27,6 +28,10 @@ public class BellModel : PanelPage
     public int Appeals { get; private set; } = -1;
     public int Reports { get; private set; } = -1;
 
+    // The newest open ones, three of each kind: a report per reported player (with how many), as Moderate's list groups them
+    public List<(Tickets.Ticket Ticket, int Count)> WaitingAppeals { get; private set; } = new();
+    public List<(Tickets.Ticket Ticket, int Count)> WaitingReports { get; private set; } = new();
+
     public async Task<IActionResult> OnGetAsync()
     {
         if (Viewer == null)
@@ -37,11 +42,23 @@ public class BellModel : PanelPage
         Items = _notices.For(Viewer.SteamId).Take(12).ToList();
         Access access = _rights.Cached(Viewer, Selection.Get(HttpContext, Viewer, _store));
         if (FeatureOn("appeals") && access.Has(PanelPermissions.Need("appeals")))
-            Appeals = _tickets.Open("appeal", From(Viewer, known, PanelPermissions.Need("appeals")));   // Only those they may answer
+        {
+            Func<string, bool>? from = From(Viewer, known, PanelPermissions.Need("appeals"));
+            Appeals = _tickets.Open("appeal", from);   // Only those they may answer
+            WaitingAppeals = Waiting("appeal", from);
+        }
         if (FeatureOn("reports") && access.Has(PanelPermissions.Need("reports")))
-            Reports = _tickets.Open("report", From(Viewer, known, PanelPermissions.Need("reports")));   // Only their servers' (Tickets.Visible)
+        {
+            Func<string, bool>? from = From(Viewer, known, PanelPermissions.Need("reports"));
+            Reports = _tickets.Open("report", from);   // Only their servers' (Tickets.Visible)
+            WaitingReports = Waiting("report", from);
+        }
         return Page();
     }
+
+    private List<(Tickets.Ticket, int)> Waiting(string kind, Func<string, bool>? from) =>
+        _tickets.List(kind, "open", "").Where(t => Tickets.Visible(t, from))
+            .GroupBy(t => kind == "report" ? t.TargetSteamId : t.Id).Select(g => (g.First(), g.Count())).Take(3).ToList();
 
     // Opening the menu marks them read
     public IActionResult OnPostRead()
