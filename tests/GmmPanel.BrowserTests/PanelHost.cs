@@ -72,7 +72,8 @@ public sealed partial class PanelHost : IAsyncLifetime
         }
 
         // Ranks & missions, Store and VIP are off until the owner turns them on (Site settings, Features), and VIP needs its
-        // perks written: the Missions, Store and VIP pages need them, and the header has all its links
+        // perks written: the Missions, Store and VIP pages need them, and the header has all its links. Rules too, or /rules
+        // is a 404
         string settings = Path.Combine(_data, "panel.json");
         JsonNode stored = JsonNode.Parse(File.ReadAllText(settings))!;
         JsonNode features = stored["integrations"] ??= new JsonObject();
@@ -80,6 +81,7 @@ public sealed partial class PanelHost : IAsyncLifetime
             features["feature:" + feature] = true;
         stored["vipPerks"] = "## Gold | $5 a month | For regulars\nReserved slot | Join when it's full\n[chat] Chat tag | Gold before your name";
         stored["vipLink"] = "https://example.gg/vip";
+        stored["rules"] = "## General\nNo cheating, scripts or macros\nRespect other players\n## Voice\nNo mic spam";
         File.WriteAllText(settings, stored.ToJsonString());
 
         Start("panel", panel, environment);
