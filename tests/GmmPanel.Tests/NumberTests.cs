@@ -118,6 +118,16 @@ public class NumberTests
     [InlineData("de", 30 * 60, "30 Minuten")]
     public void PlayTime(string code, long seconds, string text) => Assert.Equal(text, In(code, () => Format.Hours(seconds)));
 
+    // The same in short units, for a phone's tiles
+    [Theory]
+    [InlineData("en", 45 * 60, "45 min")]
+    [InlineData("en", 5 * 3600, "5 h")]
+    [InlineData("en", 9 * 86400 + 23 * 3600, "9 d 23 h")]
+    [InlineData("en", 3 * 86400, "3 d")]
+    [InlineData("de", 9 * 86400 + 23 * 3600, "9 T. 23 Std.")]
+    [InlineData("ru", 9 * 86400 + 23 * 3600, "9 д 23 ч")]
+    public void PlayTimeShort(string code, long seconds, string text) => Assert.Equal(text, In(code, () => Format.HoursShort(seconds)));
+
     [Theory]
     [InlineData("en", 0, 0, 0, "under a minute")]
     [InlineData("en", 0, 0, 30, "30 minutes")]
