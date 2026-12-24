@@ -1,7 +1,9 @@
 @model TasksModel
 @* The schedule: what, where (not with one server), when it runs next, and what happened last time. Pause, resume or delete your own (panel
    admins: any). *@
-<h2 class="group-title">@T("Scheduled")</h2>
+@* Every task, the finished ones too: a section of its own under the form, with how many there are *@
+<section class="sec task-sec">
+<div class="sec-head"><h2>@T("Tasks")</h2>@if (Model.List.Count > 0) { <small>@N(Model.List.Count, "{0} task", "{0} tasks")</small> }</div>
 @if (Model.List.Count == 0)
 {
     <div class="empty">@T("Nothing scheduled. Pick \"Every day\" or \"Every few minutes\" above, for a nightly mode change or an announcement.")</div>
@@ -10,7 +12,7 @@ else
 {
     <div class="table-wrap">
         <table class="data task-list">
-            <thead><tr><th>@T("Task")</th><th>@T("Value")</th>@if (!Model.OneServer) { <th>@T("Servers")</th> }<th>@T("When")</th><th>@T("Next")</th><th>@T("Last time")</th><th>@T("Status")</th><th></th></tr></thead>
+            <thead><tr><th>@T("Task")</th><th>@T("Value")</th>@if (!Model.OneServer) { <th>@T("Servers")</th> }<th>@T("When")</th><th>@T("Next")</th><th>@T("Last run")</th><th>@T("Status")</th><th></th></tr></thead>
             <tbody>
             @foreach (var job in Model.List)
             {
@@ -20,8 +22,8 @@ else
                     <td class="task-value">@(kind == null ? "" : GmmPanel.Data.TaskKinds.Value(kind, job.Fields))</td>
                     @if (!Model.OneServer) { <td title="@string.Join(", ", job.Servers.Select(Label))">@Model.ServersText(job)</td> }
                     <td>@GmmPanel.Data.Jobs.Schedule(job)@if (job.When is "daily" or "once") { <br><small class="muted">@GmmPanel.Data.PanelTime.Name</small> }</td>
-                    <td class="time@(job.Next == null && !job.Paused ? " done" : "")" data-label="@T("Next")" title="@(job.Next is { } nextAt ? GmmPanel.Data.Lang.Date(nextAt, seconds: false) : null)">@(job.Paused ? T("Paused") : job.Next is { } next ? Format.In(next) : "—")</td>
-                    <td class="task-last" data-label="@T("Last time")" title="@(job.LastRun is { } ranAt ? GmmPanel.Data.Lang.Date(ranAt, seconds: false) : null)">@(job.LastRun is { } ran ? Format.Ago(ran) : "—")</td>
+                    <td class="time@(job.Next == null && !job.Paused ? " done" : "")" data-label="@T("Next")" title="@(job.Next is { } nextAt ? GmmPanel.Data.Jobs.Short(nextAt) : null)">@(job.Paused ? T("Paused") : job.Next is { } next ? Format.In(next) : "—")</td>
+                    <td class="task-last" data-label="@T("Last run")" title="@(job.LastRun is { } ranAt ? GmmPanel.Data.Jobs.Short(ranAt) : null)">@(job.LastRun is { } ran ? Format.Ago(ran) : "—")</td>
                     @{
                         // Paused, waiting for its first run, or how the last run went: Done green, a part red or amber
                         var last = GmmPanel.Data.TaskResult.Read(job.LastResult);
@@ -47,3 +49,4 @@ else
         </table>
     </div>
 }
+</section>

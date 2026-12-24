@@ -358,14 +358,18 @@ public sealed class Jobs
     public static readonly string[] DayNames = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
 
     // When it runs, in the request's language (the audit keeps English): "Every day at 04:00", "Mon, Wed at 20:00",
-    // "Every 30 min", "2026-11-13 21:00"
+    // "Every 30 min", "Nov 13, 21:00"
     public static string Schedule(Job job) => job.When switch
     {
         "every" => job.Every >= 60 && job.Every % 60 == 0 ? F("Every {0} h", job.Every / 60) : F("Every {0} min", job.Every),
         "daily" => job.Days.Count is 0 or 7 ? F("Every day at {0}", job.Time)
             : F("{0} at {1}", string.Join(", ", job.Days.OrderBy(d => ((int)d + 6) % 7).Select(d => T(DayNames[((int)d + 6) % 7]))), job.Time),
-        _ => job.At is { } at ? Date(at, seconds: false) : T("Once")
+        _ => job.At is { } at ? Short(at) : T("Once")
     };
+
+    // A moment on the panel's clock as every list writes dates (Format.Short): "Nov 13, 21:00", the year only when it isn't this one
+    public static string Short(DateTimeOffset at) =>
+        GmmPanel.Pages.Format.Short(PanelTime.Local(at).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture));
 }
 
 // Runs one task on its servers, for the Tasks page (Run now) and the schedule alike
@@ -488,7 +492,7 @@ public sealed class TaskResult
             return Text;
         string text = Key switch
         {
-            Missed => F("Missed {0}. The panel wasn't running.", Due is { } due ? Date(due, seconds: false) : ""),
+            Missed => F("Missed {0}. The panel wasn't running.", Due is { } due ? Jobs.Short(due) : ""),
             Gone => T("This kind of task isn't offered any more."),
             TimedOut => T("It didn't finish in time. See the panel's log."),
             Failed => T("It failed. See the panel's log."),
