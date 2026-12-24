@@ -479,7 +479,7 @@ public class SecurityTests : IDisposable
     [Fact]
     public async Task BackupNeedsFreshSignIn()
     {
-        var page = new SiteModel(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!)
+        var page = new SiteModel(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!)
         {
             PageContext = new PageContext { HttpContext = Request(Owner, TimeSpan.FromHours(2)) }
         };

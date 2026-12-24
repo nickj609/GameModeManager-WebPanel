@@ -18,6 +18,7 @@ public sealed class PanelData
     public string MenuName { get; set; } = "";           // The header menu holding them when there are 3 or more; "" = "Community"   // Icons in the header: the community's Discord, website, store ...
     public SiteLook Site { get; set; } = new();          // How the panel looks for everyone (Site settings, panel admins)
     public Retention Retention { get; set; } = new();    // How long the panel keeps its own records (Panel page)
+    public BackupPlan Backups { get; set; } = new();     // Scheduled backups (Site settings → Backup; BackupSchedule.cs)
     public Dictionary<string, string> BackgroundNames { get; set; } = new();   // Site settings: a background file's display name in the picker
     public Dictionary<string, bool> Integrations { get; set; } = new();   // Site settings, Features: "feature:<id>" switched off (false) is hidden
     public string Rules { get; set; } = "";             // Site settings: the server rules, one per line ("## " starts a section); /rules shows them

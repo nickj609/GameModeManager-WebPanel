@@ -3939,3 +3939,8 @@ a.admin-name:hover { text-decoration: underline; }
 .badges .ach-rare { margin-top: -4px; }
 /* My profile's banner: shorter than a public profile's, so the settings under it start higher (phones keep theirs) */
 @media (min-width: 641px) { .me-banner { height: 180px; } }
+
+/* ---------- Scheduled backups (Site settings → Backup): one block, kept together ---------- */
+/* The plan's form under its last run and next one; the day is asked only for Every week */
+.backup-plan { margin-top: 16px; }
+.backup-plan:not(:has(select[name="when"] option[value="weekly"]:checked)) .backup-day { display: none; }

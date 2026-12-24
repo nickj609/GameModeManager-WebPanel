@@ -58,6 +58,8 @@ builder.Services.AddSingleton<Tickets>();
 builder.Services.AddSingleton<PlayerNotes>();
 builder.Services.AddSingleton<Notices>();
 builder.Services.AddSingleton<Backup>();
+builder.Services.AddSingleton<ScheduledBackups>();
+builder.Services.AddHostedService<BackupClock>();
 builder.Services.AddSingleton<Jobs>();
 builder.Services.AddSingleton<TaskRunner>();
 builder.Services.AddHostedService<JobClock>();
