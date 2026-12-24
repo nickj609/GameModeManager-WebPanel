@@ -136,6 +136,15 @@
 		linear-gradient(180deg, rgba(18, 14, 10, 0.25) 0%, rgba(18, 14, 10, 0.05) 45%, rgba(8, 7, 6, 0.6) 100%),
 		linear-gradient(90deg, rgba(42, 26, 10, 0.22), rgba(42, 26, 10, 0.22));
 	--radius: 8px;
+	/* The scale for new rules (design review 2026-12-24): corners and gaps on the 4px grid */
+	--r-row: 4px;              /* Rows, tags, stripes, small buttons */
+	--r-card: var(--radius);   /* Cards and fields */
+	--r-hero: 12px;            /* A hero or the featured server, nothing else */
+	--gap-row: 4px;            /* Between a list's rows */
+	--gap-field: 12px;         /* Between fields, and between a field and its button */
+	--card-pad: 16px;          /* Inside a card */
+	--gap-card: 16px;          /* Between cards */
+	--gap-section: 24px;       /* Between a page's sections */
 	--top-height: 64px;
 	--foot-height: 62px;
 	--font: "Barlow", "Segoe UI", system-ui, sans-serif;
@@ -736,6 +745,20 @@ th[aria-sort="ascending"] .th-sort .ic { transform: rotate(180deg); }
 /* The box shows it's a link: no underline under the text */
 .crumb-back:hover .ic { transform: translateX(-2px); }
 .vip-bar .button { flex: none; }
+
+/* A page's section: no box, its title with a muted fact beside it and a hairline filling the rest of the line. Sections
+   aren't cards: cards are for things you act on (a server, a mission, a store item, a tier). Markup:
+   <section class="sec"><div class="sec-head"><h2>Who's on</h2><small>4 / 32</small><a class="sec-act">…</a></div>…</section>
+   A list in it is hairline rows (.sec-rows), no fill */
+.sec { min-width: 0; }
+.sec + .sec { margin-top: var(--gap-section); }
+.sec-head { display: flex; align-items: baseline; gap: 12px; min-width: 0; margin: 0 0 12px; }
+.sec-head > :is(h2, h3) { margin: 0; color: var(--title); font: 700 20px/1.2 var(--font-title); }
+.sec-head > small { color: var(--muted); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.sec-head::after { content: ""; flex: 1; align-self: center; min-width: 16px; height: 1px; background: var(--line-soft); }
+.sec-head > .sec-act { order: 1; flex: none; }   /* A link or switch at the end of the line, after the hairline */
+.sec-rows > * { padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
+.sec-rows > :last-child { border-bottom: 0; }
 
 } /* components */
 
