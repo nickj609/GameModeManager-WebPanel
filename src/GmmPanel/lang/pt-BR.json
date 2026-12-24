@@ -1553,5 +1553,8 @@
   "{0} items": "{0} itens",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Faça uma ação agora ou agendada. Cada execução fica no registro.",
   "Only when players are on": "Só com jogadores online",
-  "When empty": "Se estiver vazio"
+  "When empty": "Se estiver vazio",
+  "Copy link": "Copiar link",
+  "Bans and mutes on all our servers.": "Banimentos e silenciamentos em todos os nossos servidores.",
+  "Appeal a ban": "Recorrer de um banimento"
 }

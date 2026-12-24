@@ -1577,5 +1577,8 @@
   "{0} items|few": "{0} предмета",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Одно действие сейчас или по расписанию. Каждый запуск записывается в журнал.",
   "Only when players are on": "Только когда есть игроки",
-  "When empty": "Если пуст"
+  "When empty": "Если пуст",
+  "Copy link": "Копировать ссылку",
+  "Bans and mutes on all our servers.": "Баны и муты на всех наших серверах.",
+  "Appeal a ban": "Обжаловать бан"
 }

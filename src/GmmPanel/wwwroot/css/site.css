@@ -3870,3 +3870,13 @@ a.admin-name:hover { text-decoration: underline; }
 .drawer-fold > summary::-webkit-details-marker { display: none; }
 .drawer-fold > summary .caret { width: 12px; height: 12px; color: var(--muted); transform: rotate(-90deg); }
 .drawer-fold[open] > summary .caret { transform: none; }
+/* Rules: each rule's link at its top right, shown on hover or focus (always on touch screens); the rule linked to is marked */
+.rule-list li[id] { padding-right: 40px; scroll-margin-top: 96px; }
+.rule-list li .rule-link { position: absolute; top: 8px; right: 8px; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 4px; color: var(--muted); opacity: 0; }
+.rule-list li:hover .rule-link, .rule-list li .rule-link:focus-visible { opacity: 1; }
+.rule-list li .rule-link:hover { color: var(--title); background: rgb(var(--ink) / 0.07); }
+.rule-list li .rule-link .ic { width: 16px; height: 16px; margin: 0; vertical-align: 0; color: inherit; }
+.rule-list li:target { box-shadow: inset 4px 0 0 var(--accent); }
+@media (hover: none) { .rule-list li .rule-link { opacity: 1; } }
+/* Bans: the Appeal button on the viewer's own ban, before Details */
+.data td.acts .button + button { margin-left: 8px; }

@@ -35,6 +35,10 @@ public abstract class PublicListModel : PanelPage
     // Shown in place of the search and table when no connected server offers any of the lists (null: the table says it)
     public virtual string? NoneOffered => null;
 
+    // A link after the line under the heading (Bans: where to appeal), and the SteamID whose rows get an Appeal button
+    public virtual (string Text, string Href)? NoteLink => null;
+    public virtual string? AppealFor => null;
+
     // What else the page shows (not when searching or paging)
     protected virtual Task LoadPageAsync() => Task.CompletedTask;
 

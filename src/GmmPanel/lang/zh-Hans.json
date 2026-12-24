@@ -1553,5 +1553,8 @@
   "{0} items": "{0} 件物品",
   "Do one thing now or on a schedule. Every run is in the audit log.": "立即或按计划执行一项操作。每次运行都会记入操作日志。",
   "Only when players are on": "仅在有玩家时",
-  "When empty": "无人时"
+  "When empty": "无人时",
+  "Copy link": "复制链接",
+  "Bans and mutes on all our servers.": "我们所有服务器上的封禁和禁言。",
+  "Appeal a ban": "申诉封禁"
 }

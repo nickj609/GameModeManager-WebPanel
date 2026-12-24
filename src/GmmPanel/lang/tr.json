@@ -1553,5 +1553,8 @@
   "{0} items": "{0} öğe",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Bir şeyi şimdi veya bir zamanlamayla yap. Her çalıştırma kayda yazılır.",
   "Only when players are on": "Yalnızca oyuncu varken",
-  "When empty": "Boşken"
+  "When empty": "Boşken",
+  "Copy link": "Bağlantıyı kopyala",
+  "Bans and mutes on all our servers.": "Tüm sunucularımızdaki yasaklar ve susturmalar.",
+  "Appeal a ban": "Yasağa itiraz et"
 }

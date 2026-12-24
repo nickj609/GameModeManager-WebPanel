@@ -1553,5 +1553,8 @@
   "{0} items": "{0} Gegenstände",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Eine Sache erledigen, jetzt oder nach Zeitplan. Jeder Lauf steht im Protokoll.",
   "Only when players are on": "Nur wenn Spieler da sind",
-  "When empty": "Wenn leer"
+  "When empty": "Wenn leer",
+  "Copy link": "Link kopieren",
+  "Bans and mutes on all our servers.": "Banns und Stummschaltungen auf all unseren Servern.",
+  "Appeal a ban": "Bann anfechten"
 }

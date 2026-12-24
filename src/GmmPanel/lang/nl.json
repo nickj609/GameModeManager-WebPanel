@@ -1553,5 +1553,8 @@
   "{0} items": "{0} items",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Doe één ding, nu of volgens een planning. Elke uitvoering staat in het logboek.",
   "Only when players are on": "Alleen als er spelers zijn",
-  "When empty": "Indien leeg"
+  "When empty": "Indien leeg",
+  "Copy link": "Link kopiëren",
+  "Bans and mutes on all our servers.": "Bans en mutes op al onze servers.",
+  "Appeal a ban": "Bezwaar tegen een ban"
 }

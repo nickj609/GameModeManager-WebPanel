@@ -1553,5 +1553,8 @@
   "{0} items": "{0} tárgy",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Végezz el egy műveletet most vagy ütemezve. Minden futás bekerül a naplóba.",
   "Only when players are on": "Csak ha vannak játékosok",
-  "When empty": "Ha üres"
+  "When empty": "Ha üres",
+  "Copy link": "Link másolása",
+  "Bans and mutes on all our servers.": "Kitiltások és némítások az összes szerverünkön.",
+  "Appeal a ban": "Kitiltás fellebbezése"
 }

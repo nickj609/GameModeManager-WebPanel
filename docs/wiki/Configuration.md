@@ -80,8 +80,8 @@ Turning a feature off hides its page, links, buttons and notifications. What's s
 | --- | --- |
 | Public profiles | Each player's page (`/u/...`), linked from names everywhere. Players can still hide theirs. |
 | Player reports | Signed-in players report others; staff answer them under **Admin → Appeals & reports**. |
-| Ban appeals | Banned players appeal on My profile; staff answer them under **Admin → Appeals & reports**. Accepting an appeal unbans through CS2-SimpleAdmin. |
-| Rules page | The rules from **Pages → Rules**, linked in the footer and on the report form. |
+| Ban appeals | Banned players appeal on My profile (Bans links to it, and their own active ban there has an **Appeal** button); staff answer them under **Admin → Appeals & reports**. Accepting an appeal unbans through CS2-SimpleAdmin. |
+| Rules page | The rules from **Pages → Rules**, linked in the footer and on the report form. Each rule has its own address (`/rules#rule-4`), which its link icon copies. |
 | Play-time leaderboards | Play time on Stats (all time, this week, newest players), and the maps played. |
 | Player countries | A world map and the top countries on each server's page and on Stats. GameModeManager sends each player's country, never their IP. |
 | Linked accounts | For staff with `@css/ban`: a Linked accounts tab on each player's page (other accounts that used one of their IPs, with a warning when one is banned) and a Shared IPs tab under Moderation (players with no ban who used a banned player's IP after the ban, in the last 30 days). Needs CS2-SimpleAdmin with `CheckMultiAccountsByIp` on (its default) and GameModeManager 2.6.0. GameModeManager compares the IPs on the game server and sends only which accounts match, never an IP. A shared home or LAN looks the same as an alt, so check before banning. |

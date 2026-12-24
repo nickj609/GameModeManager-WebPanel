@@ -1577,5 +1577,8 @@
   "{0} items|zero": "{0} priekšmetu",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Izpildi vienu darbību tagad vai pēc grafika. Katra izpilde ir žurnālā.",
   "Only when players are on": "Tikai, ja ir spēlētāji",
-  "When empty": "Ja tukšs"
+  "When empty": "Ja tukšs",
+  "Copy link": "Kopēt saiti",
+  "Bans and mutes on all our servers.": "Aizliegumi un apklusinājumi visos mūsu serveros.",
+  "Appeal a ban": "Apstrīdēt aizliegumu"
 }

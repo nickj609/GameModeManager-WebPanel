@@ -20,6 +20,7 @@
     // Bans page: a Details button per row opens the whole record in a pop-up (panel.js fills #details-dlg from data-details)
     bool details = ViewData["Details"] as bool? == true;
     bool board = ViewData["Board"] as bool? == true;   // Leaderboards: fixed, even columns
+    string? appealFor = ViewData["AppealFor"] as string;   // Bans: the viewer, whose own active ban leads to their appeal
     // The pop-up's title names the player as the table does (_Player): the row's name, else the name our servers saw, else Steam's
     string Title(string? name, string? id) => !string.IsNullOrWhiteSpace(name) ? name
         : id == null || !CommandCatalog.IsSteamId(id) ? id ?? ""
@@ -113,7 +114,11 @@
                             break;
                     }
                 }
-                @if (details) { <td class="acts"><button type="button" class="small" data-details="@Record(row)">@T("Details")</button></td> }
+                @if (details)
+                {
+                    bool appeal = appealFor != null && row.GetValueOrDefault(steamKey) == appealFor && StatusClass(row.GetValueOrDefault("status")) == "bad";
+                    <td class="acts">@if (appeal) { <a class="button small" href="/profile#tickets">@T("Appeal")</a> }<button type="button" class="small" data-details="@Record(row)">@T("Details")</button></td>
+                }
             </tr>
         }
         </tbody>
