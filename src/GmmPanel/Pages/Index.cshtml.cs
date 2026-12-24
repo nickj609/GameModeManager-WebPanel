@@ -21,9 +21,14 @@ public class IndexModel : PanelPage
     private readonly UserPrefs _prefs;
     private readonly Backgrounds _backgrounds;
     private readonly IMemoryCache _cache;
+    private readonly Ranks _ranks;
+    private readonly Stores _stores;
 
-    public IndexModel(PanelStore store, AgentRegistry registry, History history, MapPictures maps, SteamProfile steam, UserPrefs prefs, Backgrounds backgrounds, IMemoryCache cache)
+    public IndexModel(PanelStore store, AgentRegistry registry, History history, MapPictures maps, SteamProfile steam, UserPrefs prefs, Backgrounds backgrounds, IMemoryCache cache,
+        Ranks ranks, Stores stores)
     {
+        _stores = stores;
+        _ranks = ranks;
         _cache = cache;
         _backgrounds = backgrounds;
         _prefs = prefs;
@@ -79,17 +84,55 @@ public class IndexModel : PanelPage
     public long MyPlayed { get; private set; }
     public string? MyServer { get; private set; }
     public string? MyAvatar => Viewer == null ? null : _steam.KnownAvatar(Viewer.SteamId);
+    // The signed-in card, as a player hub: their K4 rank and the way to the next one, today's missions and their store
+    // credits, each while its feature is on and a server can tell
+    public Ranks.Standing? MyRank { get; private set; }
+    public List<Ranks.Mission>? MyToday { get; private set; }   // Today's, not the week's; null: no missions to show
+    public long? MyCredits { get; private set; }
+    public string Href(string page) => SitePages.Href(_store.Current, page);   // Where the owner put a page (Site settings, Pages)
 
-    // The community row's third card, for whoever's looking: visitors are asked to sign in, everyone else gets the owner's
-    // Discord link (a community link with the Discord icon)
-    public string? Discord => _store.Current.Links.FirstOrDefault(l => l.Icon == "discord" && !l.NoCard)?.Url;   // Its Join card, unless switched off
+    // The owner's Discord link (a community link with the Discord icon), as a line at the end for everyone
+    public string? Discord => _store.Current.Links.FirstOrDefault(l => l.Icon == "discord" && !l.NoCard)?.Url;   // Its Join line, unless switched off
 
     public async Task OnGetAsync()
     {
         await LoadAsync();
         List();
+        Task hub = HubAsync();   // Asked for while the rest loads
         await LinesAsync();
         await CommunityAsync();
+        await hub;
+    }
+
+    private async Task HubAsync()
+    {
+        if (Viewer is not { } me)
+            return;
+        Task<long?> credits = FeatureOn("store") ? CreditsAsync(me) : Task.FromResult<long?>(null);
+        if (_ranks.Ready && await _ranks.OfAsync(me.SteamId) is { } rank)
+        {
+            MyRank = rank;
+            if (rank.HasMissions)
+                MyToday = (await _ranks.MissionsAsync(me.SteamId)).Where(m => !m.Weekly).ToList();
+        }
+        // A server's answer: the card waits at most 1.5 s for it, and goes without credits when it's late
+        if (await Task.WhenAny(credits, Task.Delay(1500)) == credits)
+            MyCredits = await credits;
+    }
+
+    // Their credits in the store of the server they're on, else the first (as the Store page opens), kept half a minute
+    private async Task<long?> CreditsAsync(PanelUser me)
+    {
+        string key = "home:credits:" + me.SteamId;
+        if (_cache.TryGetValue(key, out long kept))
+            return kept;
+        if (_stores.Servers(me) is not [var server, ..])
+            return null;
+        var result = await _stores.ReadAsync(me, server);
+        if (!result.Ok || result.Data is not { Rows: [var row, ..] } || !long.TryParse(row.GetValueOrDefault("credits"), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out long credits))
+            return null;
+        _cache.Set(key, credits, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(30) });
+        return credits;
     }
 
     // The list alone, every 10 s
