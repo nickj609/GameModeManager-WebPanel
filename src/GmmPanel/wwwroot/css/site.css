@@ -1006,7 +1006,7 @@ select, input:is([type="text"], [type="url"], [type="number"], [type="time"], [t
 .state.on { color: var(--text); }
 
 .note { color: var(--muted); font-size: 14px; margin: 4px 0 12px; }
-.empty { color: var(--muted); font-size: 14px; padding: 8px 2px 4px; }
+.empty { color: var(--muted); font-size: 14px; padding: 8px 0 4px; }
 .banner {
 	display: flex;
 	align-items: center;
@@ -3104,7 +3104,7 @@ a.stat-tile { text-decoration: none; }
 }
 /* 16 px from the picker to Rank */
 /* Phones: the tab picker already says Missions */
-.note > a:last-child { margin-left: 4px; }
+.note > * + a:last-child { margin-left: 4px; }   /* After something else, not a lone link (it sat 4px in from the edge) */
 /* Phones: the four counts on one line */
 .drawer-link.on { background: var(--row-on); }
 @media (max-width: 860px) {
@@ -3883,6 +3883,16 @@ a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decora
 /* == end dr-shell == */
 
 /* == dr-inbox == */
+/* Report a player: after the page's words, the rules and My profile, a dot between */
+.title-links a + a::before { content: "·"; display: inline-block; margin: 0 8px; color: var(--muted); }
+.title-links { margin-left: 4px; }
+.title-links a { white-space: nowrap; }
+/* The SteamID64 and Server, side by side, only for a player not listed (with nobody on there's no list, so they always show) */
+.report-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-field); align-items: start; }
+.report-form:has(#report-player):not(:has(#report-player option[value="other"]:checked)) .if-unlisted { display: none; }
+@media (max-width: 480px) {
+	.report-pair { grid-template-columns: minmax(0, 1fr); }
+}
 /* == end dr-inbox == */
 
 /* == dr-player == */

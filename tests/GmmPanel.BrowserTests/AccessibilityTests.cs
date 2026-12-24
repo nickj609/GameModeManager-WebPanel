@@ -89,13 +89,12 @@ public class AccessibilityTests(PanelHost panel, ITestOutputHelper output)
     }
 
     // A ticket: the player sends a report on someone a server has on, then sees it in its pop-up on My profile, and the
-    // owner opens its page
+    // owner opens its page (the player first: their server comes with them)
     [Fact]
     public async Task Ticket_has_no_serious_axe_violations()
     {
         IPage page = await panel.OpenAsync(PanelHost.Player);
         await page.GotoAsync("/report", new() { WaitUntil = WaitUntilState.NetworkIdle });
-        await page.Locator("#report-server").SelectOptionAsync("Production");
         string someone = await page.Locator("#report-player optgroup option").First.GetAttributeAsync("value")
             ?? throw new InvalidOperationException("Nobody on a server to report");
         await page.Locator("#report-player").SelectOptionAsync(someone);

@@ -39,7 +39,8 @@ public class ReportModel : PanelPage
     [BindProperty(SupportsGet = true, Name = "steamId")]
     public string? Target { get; set; }
 
-    // What was typed and picked, shown again when it's refused
+    // What was typed and picked, shown again when it's refused. Player: a listed one ("<steamid>|<server>", Pick), "other"
+    // (Not listed: the SteamID64 and Server fields), or "" (nothing picked yet)
     public string Player { get; private set; } = "";
     public string Reason { get; private set; } = "";
     public string Text { get; private set; } = "";
@@ -56,8 +57,14 @@ public class ReportModel : PanelPage
         if (!Features.On(_store.Current, "reports"))
             return NotFound();
         Load();
+        // From a profile's Report: that player, picked, when a server has them on now; else Not listed, their SteamID64 filled in
+        if (CommandCatalog.IsSteamId(Target ?? ""))
+            Player = Reportable.FirstOrDefault(r => r.Players.Any(p => p.SteamId == Target)) is { Server: { } on } ? Pick(Target!, on) : "other";
         return Page();
     }
+
+    // A listed player's choice: who, and the server they're on, so the report keeps it even if they leave before it's sent
+    public static string Pick(string steamId, string server) => $"{steamId}|{server}";
 
     public IActionResult OnPost(string? player, string? steamId, string? reason, string? text, string? evidence)
     {
@@ -69,10 +76,14 @@ public class ReportModel : PanelPage
         Text = text = (text ?? "").Trim();
         Evidence = (evidence ?? "").Trim();
         string? link = Tickets.EvidenceLink(evidence);
-        string target = (string.IsNullOrWhiteSpace(steamId) ? player : steamId)?.Trim() ?? "";
-        string server = (Server ?? "").Trim();
-        if (!_store.Current.Servers.Any(s => s.Name.Equals(server, StringComparison.OrdinalIgnoreCase)))
-            Refuse("server", "Choose the server it happened on.");
+        // A listed player names their server; Not listed (or nobody on, so no list) takes the SteamID64 and Server fields
+        bool picked = Player != "other" && Player.Contains('|');
+        string target = picked ? Player.Split('|', 2)[0] : (steamId ?? "").Trim();
+        string server = picked ? Player.Split('|', 2)[1] : (Server ?? "").Trim();
+        if (!picked && Player.Length == 0 && Reportable.Any(r => r.Players.Count > 0))
+            Refuse("player", "Choose a player.");
+        else if (!_store.Current.Servers.Any(s => s.Name.Equals(server, StringComparison.OrdinalIgnoreCase)))
+            Refuse(picked ? "player" : "server", "Choose the server it happened on.");
         else if (!CommandCatalog.IsSteamId(target))
             Refuse("player", "Pick a player, or enter their SteamID64 (17 digits, starting 7656119).");
         else if (target == Admin.SteamId)
