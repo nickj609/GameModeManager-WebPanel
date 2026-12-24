@@ -1,11 +1,14 @@
-# Writes the panel's release notes, in GameModeManager's format: ## Features / ## Bug Fixes / ## Misc, then Full Changelog.
+# Writes the panel's release notes, in GameModeManager's format: ## Upgrade notes (only when there are some) / ## Features /
+# ## Bug Fixes / ## Misc, then ## Works with and Full Changelog.
 # Where they come from, first that exists:
-#   1. docs/release-notes-<version>.md: notes written by hand for a big release (its "## " sections, as they are)
-#   2. the pull requests merged since the last release: their "## Features" / "## Bug Fixes" / "## Misc" sections from the
-#      template, gathered under one heading each. A pull request without them adds its title: under Bug Fixes when it starts
-#      with Fix or Security, else under Features
+#   1. docs/release-notes-<version>.md: notes written by hand for a big release (its "## " sections, as they are; start
+#      from docs/release-notes-template.md)
+#   2. the pull requests merged since the last release: their "## Upgrade notes" / "## Features" / "## Bug Fixes" /
+#      "## Misc" sections from the template, gathered under one heading each. A pull request without them adds its title:
+#      under Bug Fixes when it starts with Fix or Security, else under Features
 #   3. the commit subjects since the last release (a release without pull requests, like a runtime patch: none at all)
-# The release step adds the downloads and the runtime under these.
+# "Works with" is the GameModeManager each part needs, from the panel's own list (src/GmmPanel/Agents/AgentVersion.cs), so
+# it can't drift from what the panel checks. The release step adds the downloads and the runtime under these.
 # Preview locally: .github\scripts\release-notes.ps1 -Version 1.3.0 -PreviousTag v1.2.0
 
 param(
@@ -18,7 +21,30 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
-$headings = @("Features", "Bug Fixes", "Misc")
+$headings = @("Upgrade notes", "Features", "Bug Fixes", "Misc")
+
+# "## Works with": the newest GameModeManager for everything, the oldest that connects, and what each version between adds.
+# From AgentVersion.Table's rows, one a line: (null or "feature", new(2, 5, 0), "What it is")
+function Get-WorksWith {
+    $file = Join-Path $repoRoot "src/GmmPanel/Agents/AgentVersion.cs"
+    $at = 0
+    $rows = foreach ($line in (Get-Content $file -Encoding UTF8)) {
+        if ($line -match '^\s*\((?:null|"[a-z]+"), new\((\d+), (\d+), (\d+)\), "([^"]+)"\)') {
+            [pscustomobject]@{ Version = [version]"$($Matches[1]).$($Matches[2]).$($Matches[3])"; What = $Matches[4]; At = $at++ }
+        }
+    }
+    if (-not $rows) { throw "No version rows in $file" }
+    $rows = @($rows | Sort-Object Version, At)   # The list's own order within a version
+    $oldest = $rows[0].Version
+    $newest = $rows[-1].Version
+    $lines = @("GameModeManager **$newest** for everything, and $oldest at least. What needs more than $($oldest):")
+    foreach ($row in ($rows | Where-Object { $_.Version -gt $oldest })) {
+        $lines += "- $($row.Version): $($row.What)"
+    }
+    $lines += ""
+    $lines += "Every panel release and the GameModeManager it needs: [Versions](https://github.com/$Repo/wiki/Installation#versions)"
+    return "## Works with`n$($lines -join "`n")"
+}
 
 # $null when gh isn't signed in or the request fails
 function Get-GitHubJson([string]$Endpoint) {
@@ -57,7 +83,10 @@ if (-not $PreviousTag) {
 $notes = ""
 $handWritten = Join-Path $repoRoot "docs/release-notes-$Version.md"
 if (Test-Path $handWritten) {
-    $notes = (Get-Content $handWritten -Raw -Encoding UTF8).Replace("`r`n", "`n").Trim()
+    $notes = (Get-Content $handWritten -Raw -Encoding UTF8).Replace("`r`n", "`n")
+    $notes = [regex]::Replace($notes, '(?s)<!--.*?-->', '')                                  # The template's note
+    $notes = [regex]::Replace($notes, '(?m)^[ \t]*-[ \t]*(\n|\z)', '')                       # Bullets left empty
+    $notes = [regex]::Replace("$notes`n", '(?m)^## [^\n]+\n\s*(?=^## |\z)', '').Trim()     # Sections with nothing in them
 }
 else {
     $groups = [ordered]@{}
@@ -104,6 +133,7 @@ else {
 }
 
 if ($notes) { $notes += "`n`n" }
+if ($notes -notmatch '(?m)^## Works with') { $notes += (Get-WorksWith) + "`n`n" }   # Unless the hand-written notes have their own
 $notes += "**Full Changelog**: https://github.com/$Repo/compare/$PreviousTag...v$Version"
 
 if ($OutFile) { [System.IO.File]::WriteAllText($OutFile, "$notes`n", (New-Object System.Text.UTF8Encoding $false)) }

@@ -117,6 +117,18 @@ public class AgentVersionTests
         Assert.Equal(AgentVersion.Oldest.ToString(), (string?)self["version"]);
     }
 
+    // The release notes' "Works with" reads the list's rows from the source, one a line (.github/scripts/release-notes.ps1):
+    // each row has to stay in that shape
+    [Fact]
+    public void TheReleaseNotesCanReadEveryRow()
+    {
+        string source = File.ReadAllText(Path.Combine(Root, "src", "GmmPanel", "Agents", "AgentVersion.cs"));
+        var rows = Regex.Matches(source, @"(?m)^\s*\((?:null|""[a-z]+""), new\((\d+), (\d+), (\d+)\), ""([^""]+)""\)")
+            .Select(m => (new Version(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value)), m.Groups[4].Value))
+            .ToList();
+        Assert.Equal(AgentVersion.Table.Select(row => (row.Needs, row.What)), rows);
+    }
+
     // The wiki says the same: Installation's requirement and each feature's "Needs GameModeManager" in Configuration
     [Fact]
     public void TheWikiSaysTheSameVersions()

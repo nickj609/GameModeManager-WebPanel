@@ -35,7 +35,7 @@ bash tools/demo.sh                                                           # i
 
 In PowerShell, set the variable first: `$env:Panel__DevSignInAs = '76561198000000000'`. It adds a button to the sign-in page that skips Steam, only in Development and only from the same machine. The dev data (`panel.json`, `panel.db`, logs) is in `src/GmmPanel/bin/Debug/net10.0/data`.
 
-`tools/demo.sh` keeps `tools/FakeAgent` connected as six servers with players, chat and plugin data, until Ctrl+C. `OFFLINE=Retakes` leaves one off, `EMPTY=1` empties them, and `PANEL_URL` points them at another address. To see the panel as someone else, type another SteamID on the sign-in page: 76561198000000001 is a moderator, `...002` an admin, `...003` a player with a ban, `...004` a VIP and `...005` a moderator on Production only.
+`tools/demo.sh` keeps `tools/FakeAgent` connected as six servers with players, chat and plugin data, until Ctrl+C. `OFFLINE=Retakes` leaves one off, `EMPTY=1` empties them, `OLDER="Surf=2.5.0"` makes one an older GameModeManager (FakeAgent's `--gmm`), and `PANEL_URL` points them at another address. To see the panel as someone else, type another SteamID on the sign-in page: 76561198000000001 is a moderator, `...002` an admin, `...003` a player with a ban, `...004` a VIP and `...005` a moderator on Production only.
 
 Changes to GameModeManager's agent need a real game server too.
 
@@ -45,8 +45,15 @@ Changes to GameModeManager's agent need a real game server too.
 * **Every word people see is translated.** Add new strings to all 13 `lang/*.json` files with LangTool: `missing` lists them, `add rows.json` adds them.
 * **Keep labels short and plain**, and match the wording of GameModeManager's in-game menus.
 * **A protocol change touches both sides:** the panel, GameModeManager's agent, `docs/samples/status.json` and [the agent protocol](docs/wiki/Agent-Protocol.md).
+* **Using something only a newer GameModeManager sends** needs a row in `src/GmmPanel/Agents/AgentVersion.cs`, with its feature: it's the version the Servers banner asks for, the line under that feature in Site settings, and the release notes' "Works with". Leave it out of older agents in `tools/FakeAgent/OlderAgent.cs` too; the tests check they agree.
 * **Tests** (xUnit) go in `tests/GmmPanel.Tests`: add one with a bug fix when the code runs without a game server. A check that needs a browser goes in `tests/GmmPanel.BrowserTests`.
 * **Spacing** follows [.editorconfig](.editorconfig).
 
 ## Pull requests
-Branch from `main` (`feature/...` or `fix/...`) and open the pull request against `main` with the template: what changed (Features, Bug Fixes, Misc) and what you checked. `main` only takes pull requests, once their checks pass. When what people see or do changes, update [the wiki pages](docs/wiki) in the same pull request: they're published when it's merged.
+Branch from `main` (`feature/...` or `fix/...`) and open the pull request against `main` with the template: what changed (Features, Bug Fixes, Misc) and what you checked. `main` only takes pull requests, once their checks pass. When what people see or do changes, update [the wiki pages](docs/wiki) in the same pull request: they're published when it's merged. When updating to it needs something done (a newer GameModeManager first, a setting to change), say so under Upgrade notes.
+
+## Releases
+Versions follow [semantic versioning](https://semver.org): a patch only fixes, a minor adds features, and a major may need something done when updating. Release ([release.yml](.github/workflows/release.yml)) is run by hand with the version. Its notes come from the merged pull requests' sections, or from `docs/release-notes-<version>.md` for a big release (start from [the template](docs/release-notes-template.md)), with "Works with" from `AgentVersion.cs`. A new version also gets a row in the table under [Versions](docs/wiki/Installation.md#versions).
+
+## Security reviews
+A change to sign-in, sessions, permissions, the agent's connection, uploads or anything that stores what players send is checked against [OWASP ASVS 5.0](https://owasp.org/www-project-application-security-verification-standard/) level 2, the chapters that apply to it (V6 Authentication, V7 Session Management, V8 Authorization, V5 File Handling, V1 Encoding and Sanitization ...). Say in the pull request which you went through. Vulnerabilities go in a private report: see [SECURITY.md](SECURITY.md).
