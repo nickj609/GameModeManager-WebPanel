@@ -20,7 +20,7 @@ Site settings has one section at a time, picked in the menu on the left. A link 
 | Servers | **Discord** | A channel's webhook, and what to post there. See [Discord](#discord). |
 | Data | **Status** | The panel's version and whether a newer one is out, whether it runs in Development, whether others can read its data folder (Linux), a restore waiting for a restart (or how the last one went), old data files it couldn't read, the database's size, and each server's GameModeManager and CounterStrikeSharp versions and console. |
 | Data | **Retention** | How long records are kept. See [What the panel keeps](#what-the-panel-keeps). |
-| Data | **Backup** | Download the settings and records as one zip (`panel.json` and `panel.db`), and restore it on a new machine. A restore goes in when the panel next starts: restart it to finish, or **Cancel restore** before then. Restore only backups from your own panel: a `panel.db` with triggers or views the panel doesn't make is refused. What was there is kept as `data/before-restore-<time>.zip`; if the restore fails, nothing changes and the zip is kept as `data/restore-failed-<time>.zip` (the newest 3 of each are kept). Sign-ins are never in a backup, and a restore keeps the ones there. Backups from before `panel.db` still restore. |
+| Data | **Backup** | Download the settings and records as one zip (`panel.json` and `panel.db`), and restore it on a new machine. A restore goes in when the panel next starts: restart it to finish, or **Cancel restore** before then. Restore only backups from your own panel: a `panel.db` with triggers or views the panel doesn't make is refused. What was there is kept as `data/before-restore-<time>.zip`; if the restore fails, nothing changes and the zip is kept as `data/restore-failed-<time>.zip` (the newest 3 of each are kept). Sign-ins are never in a backup, and a restore keeps the ones there. Backups from before `panel.db` still restore. **Scheduled backups** make the same zip every day or week, kept in `data/backups` or a folder you mount. See [Scheduled backups](#scheduled-backups). |
 
 ## SVG Logos
 An SVG logo is drawn inside the page instead of as a picture, so it follows the theme, in the header and the footer:
@@ -64,7 +64,7 @@ The light theme follows the accent, but keeps its own greys (tinted by the surfa
 **Theme file:** Export theme saves the look as a `.json` file (colours, font, logo size, rounding, opacity, pattern, darken and motion; not the site's name, texts, logos, backgrounds or language), to keep a copy or share it. Import loads one, checked like the form. **Reset** puts the colours, pattern and background back to the panel's own and keeps the name and logos. A site set up before 2026-12 keeps its panel or page colour as the surface.
 
 # Time zone
-**Appearance → Time zone** is the panel's own clock: scheduled tasks run by it (a daily task at 04:00 is 04:00 there, through clock changes), and the dates the panel writes, the Tasks page and the home page's peak hours use it. The Tasks page shows it beside each daily or one-off task and under the time fields.
+**Appearance → Time zone** is the panel's own clock: scheduled tasks and [scheduled backups](#scheduled-backups) run by it (a daily task at 04:00 is 04:00 there, through clock changes), and the dates the panel writes, the Tasks page and the home page's peak hours use it. The Tasks page shows it beside each daily or one-off task and under the time fields.
 
 **Server default** is the host's zone: `TZ` in Docker (UTC without it), the machine's zone elsewhere. To set it in Docker instead, add `TZ: Europe/London` (an [IANA id](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)) under the panel's `environment` in `docker-compose.yml`. The release image carries the zone data; a test build on the Pi (`tools/update-pi.ps1`) reads the Pi's own, mounted read-only. A clock change that skips a task's time runs it when the gap ends (02:30 runs at 03:00); a time that happens twice runs once, the first time.
 
@@ -200,6 +200,7 @@ Everything is in the `data` folder next to the program. Keep it private (`chmod 
 | `keys/` | Sign-in cookie keys. Losing them only means signing in again. | Always |
 | `logs/` | The panel's own log, one file a day | 14 days |
 | `backgrounds/`, `maps/`, `branding/`, `ranks/` | Your backgrounds, map pictures, logo and rank pictures | Always |
+| `backups/` | Scheduled backups, when no other folder is set. Never in a backup itself. | The newest 7, or as set |
 
 | In `panel.db` | What's in it | Kept (Retention) |
 | --- | --- | --- |
@@ -217,3 +218,20 @@ Each change to the records is one SQLite transaction and `panel.json` is saved w
 Panels before `panel.db` kept the records as files (`audit.jsonl`, `tickets.json`, `history/` ...). The first start reads each one into `panel.db` and deletes it; so does the start after restoring an old backup. A file it can't read isn't imported: it's kept as `<name>.corrupt-<time>.json` (in `history/` for the history), and **Site settings → Status** shows it.
 
 Visitors see only the graphs, who's on now and each server's most played this week (names, no SteamIDs; never a player who hides their profile, play time or servers). The **Privacy** page, linked in the footer, tells players what's kept about them, using your Retention settings.
+
+## Scheduled backups
+**Site settings → Backup → Scheduled backups** makes the **Download backup** zip by itself, every day or on one day a week, at a time in the panel's [time zone](#time-zone). Pick what goes in with the same three ticks; the Discord webhook stays out unless you tick it.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| When | Off | Off, Every day, or Every week (then **Day** too) |
+| Time | 04:00 | In the panel's time zone, shown beside it |
+| Backups kept | 7 | The newest this many stay (1 to 90). Only zips it made are deleted (`gmmpanel-backup-<date>-<time>.zip`), never other files there. |
+| Folder | Empty: `data/backups` | A full path to keep them somewhere else, such as a USB drive or a network share mounted on the machine. It must already be there: an unmounted share isn't made in its place, so it can't fill the panel's own disk. A folder in `data` (other than under `data/backups`) is refused, as it would go in every backup. |
+
+Saving checks that the panel can write to the folder and refuses it otherwise. The section shows the last backup (when, the file and its size, or why it failed), the next one, and whether the folder was writable when last tried. **Back up now** makes one at once into the same folder.
+
+- A backup due while the panel was off runs as soon as it's back, once. Changing the schedule or the time zone works the next one out again from then.
+- Only one runs at a time; a second asked for meanwhile is refused. Each zip is written as `.zip.tmp` and renamed once whole, so a folder never holds half of one; a failed run deletes nothing.
+- Each run is in the panel's log (see [Logging](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Logging)). The panel keeps the last 30 results on this machine: they're never in a backup, and a restore keeps the ones here.
+- The zips hold every player's history. Keep the folder private, and copy it off the machine (see [Installation](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Installation#backups-off-the-pi)).

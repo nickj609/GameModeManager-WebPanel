@@ -34,8 +34,9 @@ public partial class SiteModel : PanelPage
     private readonly GmmPanel.Agents.AgentRegistry _registry;
 
     public SiteModel(PanelStore store, SiteTheme theme, AuditLog audit, Backgrounds backgrounds, MapPictures maps, GmmPanel.Agents.AgentRegistry registry,
-        AccessService access, Discord discord, DataCleanup cleanup, Backup backup)
+        AccessService access, Discord discord, DataCleanup cleanup, Backup backup, ScheduledBackups scheduled)
     {
+        _scheduled = scheduled;
         _access = access;
         _discord = discord;
         _cleanup = cleanup;

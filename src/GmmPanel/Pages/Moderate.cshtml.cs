@@ -156,7 +156,7 @@ public class ModerateModel : PanelPage
     {
         if (!await LoadAsync())
             return Content("");
-        Result = await PageOfAsync(int.TryParse(Request.Query["page"], out int page) ? page : 1);
+        Result = await PageOfAsync(int.TryParse(Request.Query["page"], out int page) ? page : 1, Request.Query["older"].ToString(), Request.Query["newer"].ToString());
         return Partial("_DataTable", this);
     }
 
@@ -171,12 +171,15 @@ public class ModerateModel : PanelPage
             return Content(first.Message);
         var rows = data.Rows.ToList();
         int pages = Math.Max(1, (data.Total + data.PageSize - 1) / Math.Max(1, data.PageSize));
-        for (int page = 2; page <= pages && rows.Count < 2000; page++)
+        // A list read by time goes on from each page's last line (the chat log); the others by page number
+        string? older = data.ByTime ? data.Older : null;
+        for (int page = 2; (data.ByTime ? older != null : page <= pages) && rows.Count < 2000; page++)
         {
-            CommandResult next = await PageOfAsync(page);
+            CommandResult next = await PageOfAsync(page, older);
             if (!next.Ok || next.Data == null || next.Data.Rows.Count == 0)
                 break;
             rows.AddRange(next.Data.Rows);
+            older = next.Data.Older;
         }
         rows = rows.Take(2000).ToList();
         var columns = data.Columns;
@@ -204,8 +207,9 @@ public class ModerateModel : PanelPage
         return "\"" + value.Replace("\"", "\"\"") + "\"";
     }
 
-    // One page of the list the query names, with its filters: the panel's own, or through the agent
-    private async Task<CommandResult> PageOfAsync(int number)
+    // One page of the list the query names, with its filters: the panel's own, or through the agent. older, newer: a panel
+    // list read by time goes on from that line (the chat log's Older and Newer)
+    private async Task<CommandResult> PageOfAsync(int number, string? older = null, string? newer = null)
     {
         var args = Args(Request.Query);
         Source = Sources.FirstOrDefault(d => d.Id == args.GetValueOrDefault("source"));
@@ -222,7 +226,7 @@ public class ModerateModel : PanelPage
         {
             result = List == null ? new CommandResult(false, T("That list isn't offered."))
                 : !Access.Has(List.Flag) ? new CommandResult(false, F("You need the {0} admin flag on {1} for that.", List.Flag, Server))
-                : _lists.Page(List.Id, Filter, Search, number, await ServersWithAsync(List.Flag), Sort, OnlyServer, Range);
+                : _lists.Page(List.Id, Filter, Search, number, await ServersWithAsync(List.Flag), Sort, OnlyServer, Range, older, newer);
         }
         else
         {

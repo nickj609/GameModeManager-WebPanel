@@ -46,6 +46,8 @@ public static partial class AuditText
         (new(@"^features: (.+)$"), "Features updated ($1)"),
         (new(@"^backup downloaded (.+)$"), "Backup downloaded $1"),
         (new(@"^backup restored (.+)$"), "Backup restored $1"),
+        (new(@"^backup schedule$"), "Backup schedule updated"),
+        (new(@"^backup now$"), "Backed up now"),
     };
 
     public static Action Describe(string what)

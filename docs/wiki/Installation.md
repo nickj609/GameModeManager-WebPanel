@@ -191,6 +191,18 @@ Every panel connects to GameModeManager 2.4.0 or newer. On an older one than its
 # Backups off the Pi
 An SD card can fail without warning, and the backups on it go with it. Copy the data somewhere else every night, and try a restore now and then.
 
+**Scheduled backups.** The panel can make its own zips every day or week (**Site settings → Backup → Scheduled backups**, see [Configuration](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#scheduled-backups)). In Docker they go to `/data/backups` in the container, which is `/var/lib/docker/volumes/gmm-panel_panel-data/_data/backups` on the Pi: still on the SD card. To keep them on a USB drive or a mounted share instead, give the panel that folder, writable by the container's user (UID 1654), and set **Folder** to `/backups`:
+
+```yaml
+services:
+  panel:
+    volumes:
+      - panel-data:/data
+      - /mnt/usb/gmmpanel:/backups   # sudo mkdir -p /mnt/usb/gmmpanel && sudo chown 1654:1654 /mnt/usb/gmmpanel
+```
+
+Then `docker compose up -d`. If the drive isn't mounted when Docker starts, Docker makes an empty folder in its place that the panel can't write to, so **Site settings → Backup** shows **Not writable** and no backup fills the SD card. Without a drive or share, the nightly copy below takes the data off the Pi.
+
 **Every night.** Install the tools once: `sudo apt install sqlite3 rclone`, then `sudo rclone config` for where the copies go (Google Drive, OneDrive, Backblaze B2, or SFTP to another computer), named `panel-backup`. Save this as `/usr/local/bin/gmmpanel-backup` and make it executable (`sudo chmod 700`):
 
 ```bash

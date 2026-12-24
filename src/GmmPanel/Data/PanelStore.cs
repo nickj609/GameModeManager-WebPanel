@@ -18,6 +18,7 @@ public sealed class PanelData
     public string MenuName { get; set; } = "";           // The header menu holding them when there are 3 or more; "" = "Community"   // Icons in the header: the community's Discord, website, store ...
     public SiteLook Site { get; set; } = new();          // How the panel looks for everyone (Site settings, panel admins)
     public Retention Retention { get; set; } = new();    // How long the panel keeps its own records (Panel page)
+    public BackupPlan Backups { get; set; } = new();     // Scheduled backups (Site settings → Backup; BackupSchedule.cs)
     public Dictionary<string, string> BackgroundNames { get; set; } = new();   // Site settings: a background file's display name in the picker
     public Dictionary<string, bool> Integrations { get; set; } = new();   // Site settings, Features: "feature:<id>" switched off (false) is hidden
     public string Rules { get; set; } = "";             // Site settings: the server rules, one per line ("## " starts a section); /rules shows them
@@ -329,10 +330,9 @@ public sealed class PanelStore
     // After this process saved panel.json (the command line's changes are seen when Current next rereads it)
     public event Action? Changed;
 
-    // A copy of panel.json as it is on disk now, to change and Save. Two of these at once (two admins saving, the setup
-    // wizard beside Site settings) would each save over the other's change: use Change or Edit, which hold the write lock
-    // from the read to the save
-    public PanelData LoadForEdit()
+    // A copy of panel.json as it is on disk now, for Edit: read under the write lock, so no other change lands between this
+    // read and its save (every change goes through Change, TryChange, Edit or AddServer)
+    private PanelData Copy()
     {
         lock (_lock)
         {
@@ -371,7 +371,7 @@ public sealed class PanelStore
         Monitor.Enter(_write);
         try
         {
-            return new Editing(this, LoadForEdit());
+            return new Editing(this, Copy());
         }
         catch
         {
@@ -420,8 +420,9 @@ public sealed class PanelStore
     }
 
     // A new server with its display name ("" or its ID: none), as one change: null when a server of that ID is there by now
-    // (adding one would replace its token and cut it off). Returns its token, shown once
-    public string? AddServer(string server, string? displayName)
+    // (adding one would replace its token and cut it off). Returns its token, shown once. with: more to save in the same
+    // change, only when the server goes in (the setup wizard's agent address)
+    public string? AddServer(string server, string? displayName, Action<PanelData>? with = null)
     {
         string token = NewToken();
         string? taken = TryChange(data =>
@@ -429,6 +430,7 @@ public sealed class PanelStore
             if (data.Servers.Any(entry => entry.Name.Equals(server, StringComparison.OrdinalIgnoreCase)))
                 return "taken";
             data.Servers.Add(new ServerEntry { Name = server, DisplayName = displayName is { Length: > 0 } shown && shown != server ? shown : "", TokenHash = HashToken(token) });
+            with?.Invoke(data);
             return null;
         });
         return taken == null ? token : null;

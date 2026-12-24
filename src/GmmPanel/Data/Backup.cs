@@ -8,7 +8,8 @@ namespace GmmPanel.Data;
 // The panel's settings and records as one zip (Site settings → Backup, panel admins), and back. In it: panel.json, the
 // records as panel.db (SQLite's own copy, whole even while the panel writes; never its -wal or -shm), the player history
 // and pictures when asked for, the Discord webhook (a secret) only when asked for. Never in it: data/keys (sign-in keys, tied
-// to this machine), logs, the dev tokens, and who's signed in where (sessions).
+// to this machine), logs, the dev tokens, who's signed in where (sessions), and the scheduled backups (data/backups and
+// their runs: BackupSchedule.cs).
 // A restore takes only the files a backup can hold, refuses paths that leave the data folder, a panel.db SQLite can't read
 // and one with triggers or views the panel doesn't have, and first saves what's there now as before-restore-<time>.zip (the
 // newest 3 are kept). Its panel.db replaces the database whole, except a
@@ -29,9 +30,11 @@ public sealed class Backup
     private static readonly string[] Media = { "branding/", "maps/", "ranks/", "backgrounds/" };
     private const string Secret = "discord.json";
     private const string HistoryStore = "history";
-    // Never backed up nor restored: each device's sign-in (its id works as a password for that browser). A restore keeps the
-    // ones here, so it neither signs anyone out nor brings back a sign-in someone has since ended
-    private static readonly string[] LocalStores = { "sessions" };
+    // Never backed up nor restored: each device's sign-in (its id works as a password for that browser), and the scheduled
+    // backups' runs (they name files on this machine). A restore keeps the ones here, so it neither signs anyone out nor
+    // brings back a sign-in someone has since ended. The scheduled zips themselves (data/backups) are never in a backup:
+    // only the files and folders named here go in
+    private static readonly string[] LocalStores = { "sessions", "backups" };
     private const string PendingName = "restore-pending.zip";
     public const long MaxRestoreBytes = 300L * 1024 * 1024;
 

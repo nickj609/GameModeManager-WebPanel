@@ -735,6 +735,55 @@ else
     <button type="submit" class="danger" data-confirm="@T("The backup's files replace the ones here. What's here now is kept as data\\before-restore-<time>.zip first.")" data-confirm-title="@T("Restore this backup?")" data-confirm-yes="@T("Restore")" data-confirm-danger="true">@T("Restore")</button>
     </div>
 </form>
+@* Scheduled backups (BackupSchedule.cs): the same zip every day or week at a time in the panel's zone, to data/backups or a
+   mounted folder, the newest few kept. How the last went, when the next is and whether the folder takes files; then the plan.
+   The day shows only for Every week (site.css) *@
+@{
+    var scheduled = Model.Scheduled;
+    var plan = scheduled.Plan;
+    var lastRun = scheduled.Last;
+    DateTimeOffset? nextRun = scheduled.Next(DateTimeOffset.UtcNow);
+    var writable = scheduled.Writable;
+    string[] backupDays = GmmPanel.Data.Jobs.DayNames;
+}
+<h3 class="group-title">@T("Scheduled backups")</h3>
+<div class="table-wrap"><table class="data status-table backup-runs"><tbody>
+    <tr><th>@T("Last backup")</th>
+        @if (lastRun == null) { <td>—</td><td></td> }
+        else
+        {
+            <td title="@Format.Time(lastRun.At)">@Format.Ago(lastRun.At) <small class="muted">@(lastRun.Ok ? $"{lastRun.File}, {Format.Bytes(lastRun.Bytes)}" : T(lastRun.Problem))</small></td>
+            <td><span class="ind @(lastRun.Ok ? "ok" : "bad")">@T(lastRun.Ok ? "Done" : "Failed")</span></td>
+        }
+    </tr>
+    <tr><th>@T("Next backup")</th><td>@if (nextRun is { } next) { @Lang.Date(next, seconds: false) <small class="muted">@Format.In(next)</small> } else { @T("Off") }</td><td></td></tr>
+    <tr><th>@T("Folder")</th><td><code>@scheduled.FolderOf(plan)</code></td>
+        <td>@if (writable is { } folderState) { <span class="ind @(folderState.Ok ? "ok" : "bad")" title="@(folderState.Problem is { } why ? T(why) : null)">@T(folderState.Ok ? "Writable" : "Not writable")</span> }</td></tr>
+</tbody></table></div>
+<form method="post" asp-page-handler="BackupPlan" class="site-form backup-plan">
+    <div class="site-grid">
+        <label>@T("When")
+            <select name="when">
+                <option value="off" selected="@(plan.When == "off")">@T("Off")</option>
+                <option value="daily" selected="@(plan.When == "daily")">@T("Every day")</option>
+                <option value="weekly" selected="@(plan.When == "weekly")">@T("Every week")</option>
+            </select></label>
+        <label class="backup-day">@T("Day")
+            <select name="day">@for (int i = 0; i < 7; i++) { int dayValue = (i + 1) % 7; <option value="@dayValue" selected="@((int)plan.Day == dayValue)">@T(backupDays[i])</option> }</select></label>
+        <label>@T("Time") <small>@GmmPanel.Data.PanelTime.Name</small><input type="time" name="time" value="@plan.Time" required></label>
+        <label>@T("Backups kept")<input type="number" name="keep" min="1" max="@BackupPlan.MaxKeep" value="@plan.Keep" required></label>
+        <label class="wide">@T("Folder") <small>@T("Empty for data/backups")</small><input type="text" name="folder" value="@plan.Folder" maxlength="260" spellcheck="false" autocomplete="off" placeholder="@scheduled.DefaultFolder"></label>
+        <div class="wide checks">
+            <label class="check"><input type="checkbox" name="history" value="true" checked="@plan.History"> @T("Player history and chat")</label>
+            <label class="check"><input type="checkbox" name="media" value="true" checked="@plan.Media"> @T("Logo, pictures and backgrounds")</label>
+            <label class="check"><input type="checkbox" name="secrets" value="true" checked="@plan.Secrets"> @T("Discord webhook")</label>
+        </div>
+    </div>
+    <div class="buttons">
+        <button type="submit" class="primary">@T("Save")</button>
+        <button type="submit" formaction="/site?handler=BackupNow" formnovalidate disabled="@scheduled.Running">@T("Back up now")</button>
+    </div>
+</form>
 </section>
         </div>
     </div>

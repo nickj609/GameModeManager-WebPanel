@@ -90,7 +90,7 @@ public static class Cli
 
     private static int ListAdmins(PanelStore store)
     {
-        foreach (AdminEntry admin in store.LoadForEdit().Admins)
+        foreach (AdminEntry admin in store.Current.Admins)
             Console.WriteLine($"{admin.SteamId}  {admin.Role,-6}  {admin.Name}  {(admin.Servers.Count > 0 ? string.Join(", ", admin.Servers) : "every server")}");
         return 0;
     }
@@ -120,7 +120,7 @@ public static class Cli
 
     private static int ListServers(PanelStore store)
     {
-        foreach (ServerEntry server in store.LoadForEdit().Servers)
+        foreach (ServerEntry server in store.Current.Servers)
             Console.WriteLine(server.Name);
         return 0;
     }

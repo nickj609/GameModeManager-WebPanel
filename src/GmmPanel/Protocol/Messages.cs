@@ -127,6 +127,12 @@ public sealed class DataPage
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 25;
     public int Total { get; set; }
+
+    // The panel's own lists read by time (the chat log, GmmPanel.Data.Keyset): where the older and newer pages start, null at
+    // either end. Panel-side only: never read from an agent nor sent
+    [JsonIgnore] public bool ByTime { get; set; }
+    [JsonIgnore] public string? Older { get; set; }
+    [JsonIgnore] public string? Newer { get; set; }
 }
 
 public sealed class DataColumn

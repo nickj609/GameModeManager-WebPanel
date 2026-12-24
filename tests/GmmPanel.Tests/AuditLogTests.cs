@@ -122,6 +122,71 @@ public sealed class AuditLogTests : IDisposable
         Assert.Equal(new[] { "page p5" }, audit.Find(new AuditSearch(DateTimeOffset.MinValue, "p5"), newestFirst: true, 0, 3).Select(e => e.What));
     }
 
+    // By time, a page goes on from the entry beside it (Keyset): entries in the same millisecond keep their order, nothing is
+    // skipped or shown twice either way, and going back reaches the first page whole
+    [Fact]
+    public void PagesByTimeGoOnFromAnEntry()
+    {
+        DateTimeOffset at = DateTimeOffset.UtcNow.AddDays(-1);
+        // 7 in one millisecond, then 4 a second apart
+        OldFile(Enumerable.Range(0, 11).Select(i => new AuditEntry(i < 7 ? at : at.AddSeconds(i), "Ann (1)", $"task t{i} pause", null, true, "")).ToArray());
+        AuditLog audit = Start();
+        var all = new AuditSearch(DateTimeOffset.MinValue);
+        List<string> newest = Enumerable.Range(0, 11).Reverse().Select(i => $"task t{i} pause").ToList();
+
+        // Newest first, on through Older to the end: 3, 3, 3 and 2
+        var pages = new List<KeysetPage<AuditEntry>> { audit.Page(all, newestFirst: true, 3) };
+        Assert.True(pages[0].First);
+        Assert.Null(pages[0].Newer);
+        while (pages[^1].Older is { } older)
+        {
+            pages.Add(audit.Page(all, newestFirst: true, 3, older: older));
+            Assert.False(pages[^1].First);
+            Assert.NotNull(pages[^1].Newer);
+        }
+        Assert.Equal(newest, pages.SelectMany(p => p.Rows).Select(e => e.What));
+        Assert.Equal(4, pages.Count);
+        // Back through Newer: the same pages, the last step the first page itself
+        for (int i = pages.Count - 1; i > 0; i--)
+        {
+            KeysetPage<AuditEntry> back = audit.Page(all, newestFirst: true, 3, newer: pages[i].Newer);
+            Assert.Equal(pages[i - 1].Rows, back.Rows);
+            Assert.Equal(i == 1, back.First);
+        }
+
+        // Oldest first (the When header): Newer goes on, Older goes back
+        var oldest = new List<KeysetPage<AuditEntry>> { audit.Page(all, newestFirst: false, 4) };
+        Assert.Null(oldest[0].Older);
+        while (oldest[^1].Newer is { } newer)
+            oldest.Add(audit.Page(all, newestFirst: false, 4, newer: newer));
+        Assert.Equal(Enumerable.Reverse(newest), oldest.SelectMany(p => p.Rows).Select(e => e.What));
+        Assert.Equal(oldest[1].Rows, audit.Page(all, newestFirst: false, 4, older: oldest[2].Older).Rows);
+
+        // A search pages the same way; past the last entry is the first page again
+        var search = new AuditSearch(DateTimeOffset.MinValue, "T1");   // t1 and t10
+        KeysetPage<AuditEntry> found = audit.Page(search, newestFirst: true, 1);
+        Assert.Equal("task t10 pause", Assert.Single(found.Rows).What);
+        Assert.Equal("task t1 pause", Assert.Single(audit.Page(search, newestFirst: true, 1, older: found.Older).Rows).What);
+        Assert.True(audit.Page(all, newestFirst: true, 3, older: new Keyset(0, 0)).First);
+    }
+
+    [Theory]
+    [InlineData("1766600000000.42", 1766600000000L, 42L)]
+    [InlineData("0.0", 0L, 0L)]
+    [InlineData("12", null, null)]
+    [InlineData("-1.2", null, null)]
+    [InlineData("1.2.3", null, null)]
+    [InlineData("1.x", null, null)]
+    [InlineData("", null, null)]
+    public void AKeysetReadsOnlyItsOwnAddress(string text, long? at, long? id)
+    {
+        Keyset? key = Keyset.Parse(text);
+        Assert.Equal(at, key?.At);
+        Assert.Equal(id, key?.Id);
+        if (key is { } read)
+            Assert.Equal(text, read.ToString());
+    }
+
     [Fact]
     public void PruneDropsWhatsOlderThanTheCut()
     {

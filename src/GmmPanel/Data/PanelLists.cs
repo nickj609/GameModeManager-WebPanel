@@ -59,8 +59,10 @@ public sealed class PanelLists
 
     // allow: the servers whose rows the viewer may see (they have the list's permission there); null for all. An appeal
     // goes to the servers whose bans it's about, or to all staff when it names none (Tickets.Visible).
-    // onlyServer: Moderate's server picker (chat, player history, reports); range: the chat log's time range (hour, day, week)
-    public CommandResult Page(string list, string filter, string search, int page, Func<string, bool>? allow = null, string sort = "", string onlyServer = "", string range = "")
+    // onlyServer: Moderate's server picker (chat, player history, reports); range: the chat log's time range (hour, day, week).
+    // older and newer: the chat log goes on from a line (Keyset) instead of by page number; page is then only the number shown
+    public CommandResult Page(string list, string filter, string search, int page, Func<string, bool>? allow = null, string sort = "", string onlyServer = "", string range = "",
+        string? older = null, string? newer = null)
     {
         page = Math.Clamp(page, 1, 10000);
         search = search.Trim();
@@ -78,7 +80,7 @@ public sealed class PanelLists
             "appeals" => Tickets("appeals", filter, search, page, allow, sort),
             "reports" => Tickets("reports", filter, search, page, allow, sort),
             "online" => Online(search, page, allow, sort),
-            "chat" => Chat(search, page, allow, since),
+            "chat" => Chat(search, page, allow, since, Keyset.Parse(older), Keyset.Parse(newer)),
             "seen" => Seen(search, page, allow, sort, onlyServer),
             _ => new DataPage()
         };
@@ -185,13 +187,18 @@ public sealed class PanelLists
         };
     }
 
-    private DataPage Chat(string search, int page, Func<string, bool>? allow, DateTimeOffset? since)
+    // Newest first by Keyset: a deep page reads only its own lines. The page number is carried only to be shown ("Page 3 of
+    // 40"): the first page is 1, any other at least 2
+    private DataPage Chat(string search, int page, Func<string, bool>? allow, DateTimeOffset? since, Keyset? older, Keyset? newer)
     {
-        var (rows, total) = _history.Chat(null, History.IsSteamId(search) ? search : null, History.IsSteamId(search) ? "" : search, page, PageSize, allow, since);
+        var (lines, total) = _history.ChatPage(History.IsSteamId(search) ? search : null, History.IsSteamId(search) ? "" : search, PageSize, allow, since, older, newer);
         return new DataPage
         {
             Columns = new() { Col("at", "When", "time"), Col("server", "Server"), Col("name", "Player"), Col("steamid", "SteamID", "steamid"), Col("text", "Message") },
-            Rows = rows.Select(l => new Dictionary<string, string?>
+            ByTime = true,
+            Older = lines.Older?.ToString(),
+            Newer = lines.Newer?.ToString(),
+            Rows = lines.Rows.Select(l => new Dictionary<string, string?>
             {
                 ["at"] = Format.Time(l.At),
                 ["at.at"] = l.At.ToUnixTimeSeconds().ToString(),   // The moment, for "ago" (_DataTable)
@@ -202,7 +209,7 @@ public sealed class PanelLists
                 ["team"] = l.Team,                     // Not columns: team chat's "(Counter-Terrorist)" before the words (_DataTable)
                 ["teamonly"] = l.TeamOnly ? "yes" : ""
             }).ToList(),
-            Page = page,
+            Page = lines.First ? 1 : Math.Max(2, page),
             PageSize = PageSize,
             Total = total
         };

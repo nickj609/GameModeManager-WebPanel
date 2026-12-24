@@ -3976,3 +3976,7 @@ svg.day-bars { display: block; flex: 1 0 180px; width: 100%; height: 180px; over
 .pp-top-maps progress::-webkit-progress-value { border-radius: 999px; background: var(--icon); }
 .pp-top-maps progress::-moz-progress-bar { border-radius: 999px; background: var(--icon); }
 .pp-top-maps .map-log-when { font-variant-numeric: tabular-nums; }
+/* ---------- Scheduled backups (Site settings → Backup): one block, kept together ---------- */
+/* The plan's form under its last run and next one; the day is asked only for Every week */
+.backup-plan { margin-top: 16px; }
+.backup-plan:not(:has(select[name="when"] option[value="weekly"]:checked)) .backup-day { display: none; }

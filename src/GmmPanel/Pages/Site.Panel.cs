@@ -16,6 +16,7 @@ public partial class SiteModel
     private readonly Discord _discord;
     private readonly DataCleanup _cleanup;
     private readonly Backup _backup;
+    private readonly ScheduledBackups _scheduled;
 
     public PanelData Data => _store.Current;
     public string? NewToken { get; private set; }
@@ -107,6 +108,55 @@ public partial class SiteModel
             return Done(T("No restore is waiting."), failed: true);
         _audit.Write(Admin.Audit, "backup restore cancelled", null, true, "");
         return Done(T("Restore cancelled."));
+    }
+
+    // Scheduled backups (BackupSchedule.cs): when, where, how many, and what goes in; the last run and the next for the page
+    public ScheduledBackups Scheduled => _scheduled;
+
+    // Saved only once the folder is known to take a file, so a folder the panel can't write isn't found out at night
+    public IActionResult OnPostBackupPlan(string? when, string? time, int day, int keep, string? folder, bool history, bool media, bool secrets)
+    {
+        if (!Owner)
+            return LocalRedirect("/denied");
+        when ??= "";
+        time = (time ?? "").Trim();
+        folder = (folder ?? "").Trim();
+        if (!BackupPlan.Whens.Contains(when) || day is < 0 or > 6)
+            return Done(T("That isn't a schedule."), failed: true);
+        if (!TimeOnly.TryParseExact(time, "HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _))
+            return Done(T("Times look like 04:00."), failed: true);
+        if (keep is < 1 or > BackupPlan.MaxKeep)
+            return Done(F("Keep 1 to {0} backups.", BackupPlan.MaxKeep), failed: true);
+        if (_scheduled.FolderProblem(folder) is string bad)
+            return Done(bad, failed: true);
+        string where = folder.Length > 0 ? folder : _scheduled.DefaultFolder;
+        if ((when != "off" || folder.Length > 0) && _scheduled.Probe(where) is string unwritable)
+            return Done(F("The panel can't write to {0}. {1}", where, T(unwritable)), failed: true);
+        var plan = new BackupPlan { When = when, Time = time, Day = (DayOfWeek)day, Keep = keep, Folder = folder, History = history, Media = media, Secrets = secrets };
+        _store.Change(data => data.Backups = plan);
+        _audit.Write(Admin.Audit, "backup schedule", null, true, when == "off" ? "off"
+            : $"{when} {time}{(when == "weekly" ? " " + plan.Day : "")}, keep {keep}, in {(folder.Length > 0 ? folder : "data/backups")} (history {history}, pictures {media}, webhook {secrets})");
+        return Done(_scheduled.Next(DateTimeOffset.UtcNow) is { } next ? F("Saved. Next backup {0}.", Lang.Date(next, seconds: false)) : T("Saved. Scheduled backups are off."));
+    }
+
+    // One now, as the plan says (its folder, what goes in): waited on for up to 20 seconds, else it goes on by itself and the
+    // section shows how it went once it's done
+    public async Task<IActionResult> OnPostBackupNowAsync()
+    {
+        if (!Owner)
+            return LocalRedirect("/denied");
+        if (_scheduled.Running)
+            return Done(T("A backup is running."), failed: true);
+        _audit.Write(Admin.Audit, "backup now", null, true, $"in {(_scheduled.Plan.Folder.Length > 0 ? _scheduled.Plan.Folder : "data/backups")}");
+        Task<ScheduledBackups.Run?> run = _scheduled.RunAsync(manual: true);
+        if (await Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(20))) != run)
+            return Done(T("Backing up. Reload for the result."));
+        return await run switch
+        {
+            null => Done(T("A backup is running."), failed: true),
+            { Ok: true } done => Done(F("Backed up as {0}.", done.File)),
+            { } failed => Done(F("The backup failed. {0}", T(failed.Problem)), failed: true)
+        };
     }
 
     // Retention: how many days each record is kept (0 = all of it); "clean" also runs the cleanup now
