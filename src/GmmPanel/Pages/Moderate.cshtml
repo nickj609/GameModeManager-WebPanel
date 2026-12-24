@@ -86,6 +86,16 @@
                                     {
                                         <input type="hidden" name="action" value="@action.Id">
                                     }
+                                    @* CS2-SimpleAdmin's ban, mute and warn: a rule with punishments (Site settings, Rules) fills the
+                                       action, the length for the SteamID's next offence and the reason (panel.js) *@
+                                    @if (f.Source.Id == "simpleadmin" && list.Id is "bans" or "mutes" or "warns" && action.Fields.Contains("reason") && Model.RulePicks.Count > 0)
+                                    {
+                                        <label>@T("Rule")<select name="rule" data-rule-pick data-offences="/moderate?handler=Offences&amp;server=@q">
+                                            <option value="">@T("No rule")</option>
+                                            @foreach (var rule in Model.RulePicks) { <option value="@rule.Number" data-key="@rule.Key" data-reason="@rule.Reason" data-steps="@rule.Steps">@rule.Label</option> }
+                                        </select></label>
+                                        <small class="rule-note" data-rule-note data-template="@T("Offence {0} · {1}")" data-away="@T("Not offered here")" hidden></small>
+                                    }
                                     @foreach (string field in action.Fields)
                                     {
                                         switch (field)

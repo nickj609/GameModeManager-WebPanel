@@ -56,6 +56,7 @@ builder.Services.AddHttpClient<PanelStatus>();
 builder.Services.AddSingleton<History>();
 builder.Services.AddSingleton<Tickets>();
 builder.Services.AddSingleton<PlayerNotes>();
+builder.Services.AddSingleton<Offences>();   // Punishments given from the panel for a rule (RuleBook)
 builder.Services.AddSingleton<Notices>();
 builder.Services.AddSingleton<Backup>();
 builder.Services.AddSingleton<Jobs>();
@@ -239,7 +240,7 @@ new Backup(store).ApplyPending(app.Logger);
 
 // Then every store sets up its tables in panel.db and moves in the old JSON file it finds (the first start after updating,
 // or after an old backup was restored), so the old files are gone from the start rather than on each one's first use
-foreach (Type type in new[] { typeof(Tickets), typeof(PlayerNotes), typeof(UserPrefs), typeof(Loadouts), typeof(Sessions), typeof(Jobs), typeof(AuditLog), typeof(Notices), typeof(History) })
+foreach (Type type in new[] { typeof(Tickets), typeof(PlayerNotes), typeof(Offences), typeof(UserPrefs), typeof(Loadouts), typeof(Sessions), typeof(Jobs), typeof(AuditLog), typeof(Notices), typeof(History) })
     app.Services.GetRequiredService(type);
 
 if (app.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(panel["DevSignInAs"]))

@@ -348,6 +348,8 @@
                 {
                     <label class="wide">@T("Rules") <small>@Code(T("One per line. {0} starts a section. Empty hides the page"), "## ")</small>
                         <textarea name="text" id="rules-text" rows="12" maxlength="@SiteModel.MaxRules" spellcheck="true" placeholder="@T("## General\n[heart] Be respectful to other players.\n[ban] No cheats, scripts or exploits.\n## Chat\nNo spam or advertising.")">@Model.Store.Rules</textarea></label>
+                    @* Punishment presets (RuleBook): staff pick the rule when they act on a player in the panel *@
+                    <p class="note wide">@Code(T("End a rule with {0} to fill punishments from it, a step per offence. Staff pick the rule in the panel only"), "| warn, ban 1d, 1w, permanent")</p>
                 }
                 @if (entry.Id == "vip")
                 {

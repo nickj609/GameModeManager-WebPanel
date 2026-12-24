@@ -23,6 +23,11 @@
     bool ends = details && Model.Columns.Any(c => c.Key == "length") && Model.Columns.Any(c => c.Key == "created");
     bool board = ViewData["Board"] as bool? == true;   // Leaderboards: fixed, even columns
     string? appealFor = ViewData["AppealFor"] as string;   // Bans: the viewer, whose own active ban leads to their appeal
+    // A reason that names a rule ("Rule 4 · No cheats", RuleBook) links to it on the Rules page, while that page is there
+    var site = PanelData.Current;
+    bool citing = Model.Columns.Any(c => c.Key == "reason") && SitePages.On(site, SitePages.Find("rules"));
+    int ruleCount = citing ? GmmPanel.Data.RuleBook.Read(site.Rules).Count : 0;
+    string rulesHref = citing ? SitePages.Href(site, "rules") : "";
     // The pop-up's title names the player as the table does (_Player): the row's name, else the name our servers saw, else Steam's
     string Title(string? name, string? id) => !string.IsNullOrWhiteSpace(name) ? name
         : id == null || !CommandCatalog.IsSteamId(id) ? id ?? ""
@@ -112,6 +117,9 @@
                             break;
                         case "number":
                             <td class="number @(column.Key == "place" ? "place-col" : "") @(row.GetValueOrDefault(column.Key + ".tone") is { Length: > 0 } tone ? tone : null)">@value</td>
+                            break;
+                        case var _ when column.Key == "reason" && GmmPanel.Data.RuleBook.Cited(value, ruleCount) is { } cited:
+                            <td class="one col-long" title="@value">@(value![..cited.Start])<a class="rule-cite" href="@(rulesHref)#rule-@cited.Number">@(value.Substring(cited.Start, cited.Length))</a>@(value[(cited.Start + cited.Length)..])</td>
                             break;
                         default:
                             <td class="one @(column.Key switch { "reason" => "col-long", "text" or "flags" => "col-long col-wide", _ => "" })" title="@value">@(column.Key == "type" ? Format.Sanction(value) : value)</td>

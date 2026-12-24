@@ -24,7 +24,7 @@
             @foreach (string rule in part.Rules)
             {
                 number++;
-                var (icon, text) = VipModel.IconOf(rule);
+                var (icon, text) = VipModel.IconOf(RuleBook.Split(rule).Text);   // Without its punishments (RuleBook), which are for staff
                 @* Each rule has its own address (staff paste "rule 4" into a ban reason or Discord); the link icon copies it *@
                 <li id="rule-@number">@if (icon != null) { <svg class="ic" aria-hidden="true"><use href="#i-@icon"/></svg> }@Markdown.Inline(text)<a class="rule-link" href="#rule-@number" data-copy-text="@($"{here}#rule-{number}")" title="@T("Copy link")" aria-label="@T("Copy link")"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></a></li>
             }

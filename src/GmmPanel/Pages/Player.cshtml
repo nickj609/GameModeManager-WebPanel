@@ -74,6 +74,15 @@
             <div class="dlg-head details-head"><span id="act-dlg-title">@T("Act")</span><small>@(r?.Name ?? Model.SteamName ?? Model.SteamId)</small></div>
             <div class="ticket-section">
                 <form class="act-form" hx-post="@self?handler=Act" hx-target="#toasts" hx-swap="beforeend">
+                    @* A rule with punishments (Site settings, Rules) fills what, how long for their next offence, and the reason (panel.js) *@
+                    @if (Model.RulePicks.Count > 0)
+                    {
+                        <select name="rule" aria-label="@T("Rule")" data-rule-pick>
+                            <option value="">@T("No rule")</option>
+                            @foreach (var rule in Model.RulePicks) { <option value="@rule.Number" data-pick="@rule.Pick" data-minutes="@rule.Minutes" data-length="@GmmPanel.Data.RuleBook.Length(Math.Max(0, rule.Minutes))" data-reason="@rule.Reason" data-note="@rule.Note" disabled="@(rule.Pick == null)" title="@(rule.Pick == null ? F("{0}. Not offered here", rule.Note) : rule.Note)">@rule.Label</option> }
+                        </select>
+                        <small class="rule-note" data-rule-note hidden></small>
+                    }
                     <div class="act-row">
                         <select name="pick" aria-label="@T("What")">
                             @foreach (var a in Model.Acts) { <option value="@a.List:@a.Id" data-fields="@(a.Minutes ? "minutes reason" : "reason")">@a.Label</option> }

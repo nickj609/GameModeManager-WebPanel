@@ -427,7 +427,12 @@ public partial class SiteModel : PanelPage
         if (clean.Any(c => char.IsControl(c) && c != '\n'))
             return "The text can't contain control characters.";
         if (page == "rules")
+        {
+            // A rule's punishments after "|" (RuleBook) must read as steps, or staff would be offered the wrong ones
+            if (RuleBook.Problem(clean) is string badPreset)
+                return badPreset;
             data.Rules = clean;
+        }
         else if (page == "privacy")
             data.PrivacyText = clean;
         else

@@ -55,10 +55,12 @@ public class ModerateModel : PanelPage
     private readonly History _history;
     private readonly AuditLog _audit;
     private readonly Vips _vips;
+    private readonly Offences _offences;
 
-    public ModerateModel(PanelStore store, AgentRegistry registry, CommandService commands, PanelLists lists, Tickets tickets, History history, AuditLog audit, Vips vips)
+    public ModerateModel(PanelStore store, AgentRegistry registry, CommandService commands, PanelLists lists, Tickets tickets, History history, AuditLog audit, Vips vips, Offences offences)
     {
         _vips = vips;
+        _offences = offences;
         _audit = audit;
         _store = store;
         _registry = registry;
@@ -281,9 +283,35 @@ public class ModerateModel : PanelPage
         CommandResult result = args.GetValueOrDefault("source") == PanelLists.Id
             ? await AnswerAsync(args)
             : await _commands.RunAsync(Admin, ServerFor(args.GetValueOrDefault("source")), "moderate", args, await StepUp.Proof.OfAsync(HttpContext));
+        // A rule picked (RuleBook): what was done counts towards that player's next offence for it
+        if (result.Ok && args.GetValueOrDefault("source") == "simpleadmin" && args.GetValueOrDefault("action") is { } done && RuleBook.Actions.Contains(done)
+            && args.GetValueOrDefault("steamid") is { } punished && Offences.Pick(_store.Current, Request.Form["rule"]) is { } broken)
+            _offences.Add(punished, broken, done, RuleBook.Timed(done) && int.TryParse(args.GetValueOrDefault("minutes"), out int minutes) ? minutes : -1,
+                Admin.SteamId, Admin.Name, ServerFor("simpleadmin"));
         if (result.Ok)
             Response.Headers["HX-Trigger"] = JsonSerializer.Serialize(new { refreshList = true });
         return Partial("_Toast", result);
+    }
+
+    // The rules with punishments (RuleBook), for CS2-SimpleAdmin's ban, mute and warn forms: each with its steps, which
+    // panel.js picks from by how many times the SteamID typed was punished for it (OnGetOffences)
+    public sealed record RulePick(int Number, string Label, string Reason, string Key, string Steps);
+    public List<RulePick> RulePicks => _rulePicks ??= RuleBook.Read(_store.Current.Rules).Where(r => r.Steps.Count > 0)
+        .Select(r => new RulePick(r.Number, RuleBook.Short(r), RuleBook.Reason(r, _store.Current.Site.Language), r.Key,
+            JsonSerializer.Serialize(r.Steps.Select(s => new { a = s.Action, m = s.Minutes, l = RuleBook.Length(Math.Max(0, s.Minutes)), n = RuleBook.Label(s) }))))
+        .ToList();
+    private List<RulePick>? _rulePicks;
+
+    // How many times the panel punished a SteamID for each rule (by its key), for staff who can ban, mute or warn here
+    public async Task<IActionResult> OnGetOffencesAsync(string? steamid)
+    {
+        if (!await LoadAsync())
+            return NotFound();
+        bool punishes = Sources.FirstOrDefault(s => s.Id == "simpleadmin")?.Lists.Where(l => l.Id is "bans" or "mutes" or "warns")
+            .SelectMany(l => l.Actions).Any(a => !a.Row && RuleBook.Actions.Contains(a.Id) && CanDo(a)) == true;
+        if (!punishes)
+            return Forbid();
+        return steamid != null && CommandCatalog.IsSteamId(steamid) ? new JsonResult(_offences.Counts(steamid)) : BadRequest();
     }
 
     // Bulk (the bar over CS2-SimpleAdmin's lists): one undo (Unban, Unmute ...) for each ticked SteamID, each sent and checked as
