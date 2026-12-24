@@ -592,8 +592,8 @@ input[type="range"] { min-height: 24px; }
 }
 .site-top.nav-drawer .theme-button { margin-left: auto; }
 .side-fold > summary::-webkit-details-marker { display: none; }
-/* With one server, a line under its card, the space as wide as between two groups' words (31px) */
-.side-switcher + .staff-links { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line-soft); }
+/* With one server, a line under its card, then the inbox (as with several, under their counts) */
+.side-switcher + .staff-links { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
 .credits-menu[open] > summary .caret { transform: rotate(180deg); }
 /* Public profile: Missions closer to the header */
 @media (min-width: 861px) {

@@ -6,8 +6,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace GmmPanel.Tests;
 
-// The Admin sidebar with several servers: one Overview (the server's), All servers' list, tasks and audit log as links of
-// their own, and Appeals & reports first among the players
+// The Admin sidebar with several servers: Appeals & reports on top, one Overview (the server's), and the dashboard, tasks and
+// audit log as links of their own
 public sealed class StaffMenuTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "gmmpanel-tests", Guid.NewGuid().ToString("N"));
@@ -31,22 +31,29 @@ public sealed class StaffMenuTests : IDisposable
         var groups = Groups(runsTasks: true);
 
         Assert.Single(groups.SelectMany(g => g.Items), item => item.Label == "Overview");
-        var all = groups.Single(g => g.Everywhere && g.Label.Length == 0);
-        Assert.Equal(new[] { ("all", "Servers"), ("tasks", "Tasks") }, all.Items.Select(item => (item.Id, item.Label)));
+        var all = groups.Single(g => g.Everywhere && g.Label.Length == 0 && !g.Inbox);
+        Assert.Equal(new[] { ("all", "Dashboard"), ("tasks", "Tasks") }, all.Items.Select(item => (item.Id, item.Label)));
         Assert.All(all.Items, item => Assert.Equal("", item.Also));   // No tabs on their pages any more
     }
 
     [Fact]
     public void TasksShowOnlyForThoseWhoMayRunThem() =>
-        Assert.Equal(new[] { "all" }, Groups(runsTasks: false).Single(g => g.Everywhere && g.Label.Length == 0).Items.Select(item => item.Id));
+        Assert.Equal(new[] { "all" }, Groups(runsTasks: false).Single(g => g.Everywhere && g.Label.Length == 0 && !g.Inbox).Items.Select(item => item.Id));
 
+    // The one link with a count of what's waiting leads the sidebar, on its own, for every server; the players' lists follow the server's
     [Fact]
-    public void AppealsAndReportsLeadThePlayers()
+    public void AppealsAndReportsLeadTheSidebar()
     {
-        var players = Groups(runsTasks: true).Single(g => g.Label == "Players");
+        var groups = Groups(runsTasks: true);
 
-        Assert.Equal("Appeals & reports", players.Items[0].Label);
-        Assert.True(players.Everywhere);
+        var inbox = groups[0];
+        Assert.True(inbox.Inbox);
+        Assert.True(inbox.Everywhere);
+        var link = Assert.Single(inbox.Items);
+        Assert.Equal("Appeals & reports", link.Label);
+        Assert.Equal(new[] { "appeals", "reports" }, link.Parts!.Select(part => part.Id));
+        Assert.DoesNotContain(groups.Skip(1).SelectMany(g => g.Items), item => item.Id is "appeals" or "reports");
+        Assert.True(groups.Single(g => g.Label == "Players").Everywhere);
     }
 
     // Open reports counted like appeals: only those from servers where the viewer answers reports

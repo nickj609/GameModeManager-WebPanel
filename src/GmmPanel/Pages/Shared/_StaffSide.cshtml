@@ -34,32 +34,42 @@
     }
 }
 @{
-    // The groups fold: all open, and panel.js folds the last ones only while the window is too short for them. A group someone
-    // folds stays that way
-    void Link(StaffMenu.Item item)
+    // The groups fold: panel.js opens all it can, the page's own first, and folds the rest only while the window is too short for
+    // them. A group someone folds or opens stays that way
+    void Link(StaffMenu.Item item, string kind = "")
     {
-        <a class="side-link @(Model.IsLit(item) ? "on" : "")" href="@item.Href" data-section="@item.Id" data-also="@(item.Also.Length > 0 ? item.Also : null)" aria-current="@(Model.IsLit(item) ? "page" : null)"><svg class="ic" aria-hidden="true"><use href="#i-@item.Icon"/></svg><span>@T(item.Label)</span>@if (item.Open > 0) { <b class="count" title="@F("{0} open", item.Open)">@item.Open</b> }</a>
+        <a class="side-link @kind @(Model.IsLit(item) ? "on" : "")" href="@item.Href" data-section="@item.Id" data-also="@(item.Also.Length > 0 ? item.Also : null)" aria-current="@(Model.IsLit(item) ? "page" : null)"><svg class="ic" aria-hidden="true"><use href="#i-@item.Icon"/></svg><span>@T(item.Label)</span>@if (item.Open > 0) { <b class="count" title="@F("{0} open", item.Open)">@item.Open</b> }</a>
+    }
+    void Fold(string name, string kind, List<StaffMenu.Group> inside)
+    {
+        int open = inside.Sum(group => group.Items.Sum(item => item.Open));
+        <details class="side-fold @kind" data-fold="@name" open>
+            <summary class="@(kind == "scope" ? "side-scope" : "side-group")"><span>@T(name)</span>@if (open > 0) { <b class="count" title="@F("{0} open", open)">@open</b> }<svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg></summary>
+            @foreach (var group in inside) { Group(group); }
+        </details>
+    }
+    void Group(StaffMenu.Group group)
+    {
+        if (group.Label.Length > 0)
+            Fold(group.Label, "", new() { group with { Label = "" } });
+        else
+            foreach (var item in group.Items) { Link(item); }
     }
 }
 <nav class="staff-links" aria-label="@T("Admin")">
-    @* Which server a section covers, only for someone with several *@
-    @{ bool several = Model.Servers.Servers.Count > 1; bool? scope = null; }
-    @foreach (var group in Model.Groups)
+    @* First the inbox, for every server. Then, for someone with several, which server a section covers: each a group that folds *@
+    @foreach (var item in Model.Groups.Where(group => group.Inbox).SelectMany(group => group.Items)) { Link(item, "inbox"); }
+    @{ var rest = Model.Groups.Where(group => !group.Inbox).ToList(); }
+    @if (Model.Servers.Servers.Count > 1)
     {
-        if (several && scope != group.Everywhere)
+        foreach (bool everywhere in new[] { false, true })
         {
-            scope = group.Everywhere;
-            <div class="side-scope">@T(group.Everywhere ? "All servers" : "This server")</div>
+            var scope = rest.Where(group => group.Everywhere == everywhere).ToList();
+            if (scope.Count > 0) { Fold(everywhere ? "All servers" : "This server", "scope", scope); }
         }
-        if (group.Label.Length == 0)
-        {
-            foreach (var item in group.Items) { Link(item); }
-            continue;
-        }
-        int open = group.Items.Sum(item => item.Open);
-        <details class="side-fold" data-fold="@group.Label" open>
-            <summary class="side-group"><span>@T(group.Label)</span>@if (open > 0) { <b class="count" title="@F("{0} open", open)">@open</b> }<svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg></summary>
-            @foreach (var item in group.Items) { Link(item); }
-        </details>
+    }
+    else
+    {
+        foreach (var group in rest) { Group(group); }
     }
 </nav>
