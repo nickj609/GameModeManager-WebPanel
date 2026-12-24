@@ -3,187 +3,232 @@
 @inject GmmPanel.Auth.SteamProfile Steam
 @{
     var t = Model.Ticket;
+    bool pane = Model.Pane;
+    if (pane) { Layout = null; }
     string kind = Model.Report ? T("Report") : T("Appeal");
     string target = t.TargetName.Length > 0 ? t.TargetName : t.TargetSteamId;
     ViewData["Title"] = $"{kind}: {target}";
     ViewData["Staff"] = true;
     ViewData["StaffItem"] = Model.Report ? "reports" : "appeals";
     string self = $"/tickets/{t.Id}";
+    string titleId = $"tk-title-{t.Id}";
     string statusClass = t.Status switch { "OPEN" => "warn", "ACCEPTED" => "ok", _ => "off" };
     string statusText = T(t.Status switch { "OPEN" => "Open", "ACCEPTED" => "Accepted", "REJECTED" => "Rejected", _ => "Closed" });
     string writer = Model.Report ? T("the reporter") : T("the player");
-    await Message.LoadPicturesAsync(Steam, t.Comments.Select(c => c.SteamId).Append(t.SteamId).Append(Model.Admin.SteamId));
+    // Who has it: a claim from the last 2 hours (Tickets.ClaimedNow). Yours shows Unclaim; someone else's only says so
+    string? claimer = t.ClaimedNow;
+    bool mine = claimer != null && t.ClaimedBySteamId == Model.Admin.SteamId;
+    await Message.LoadPicturesAsync(Steam, t.Comments.Select(c => c.SteamId).Append(t.SteamId).Append(Model.Admin.SteamId).Append(t.ClaimedBySteamId).Append(t.HandledBySteamId));
 }
-@* One appeal or report: what was said, the answer, and staff's comments *@
-<nav class="crumbs" aria-label="@T("Back")"><a class="crumb-back" href="/moderate#@(Model.Report ? "reports" : "appeals")"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span>@(Model.Report ? T("Reports") : T("Appeals"))</span></a></nav>
-<div class="me-head case-top">
-<div class="profile-head case-head">
-    @if (Model.TargetAvatar != null) { <img class="avatar huge" src="@Model.TargetAvatar" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
-    else { <span class="avatar huge letter @Avatar.Tone(t.TargetSteamId)">@Avatar.Letter(target)</span> }
-    <div class="profile-who">
-        <div class="eyebrow">@(Model.Report ? T("Player report") : T("Ban appeal"))</div>
-        <div class="case-name"><h1>@target</h1></div>
-        @* Where they are now, under the name as on every player card *@
-        @if (Model.TargetOnline is { } on || Model.TargetLastSeen != null)
+@* One appeal or report: who it's about and what to do, the facts in one line, then the conversation and, for a report, what
+   helps decide. The page, or Moderate's side panel (Pane: no layout, its own bar with Open page and Close; staff.js) *@
+@if (!pane)
+{
+    <nav class="crumbs" aria-label="@T("Back")"><a class="crumb-back" href="/moderate#@(Model.Report ? "reports" : "appeals")"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span>@(Model.Report ? T("Reports") : T("Appeals"))</span></a></nav>
+}
+<article class="tk @(pane ? "tk-pane" : "tk-page")" data-ticket="@t.Id" aria-labelledby="@titleId">
+    @if (pane)
+    {
+        <div class="peek-bar">
+            <span class="peek-kind">@(Model.Report ? T("Player report") : T("Ban appeal"))</span>
+            <a class="peek-icon" href="@self" title="@T("Open page")" aria-label="@T("Open page")"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg></a>
+            <button type="button" class="quiet peek-icon" data-peek-close title="@T("Close")" aria-label="@T("Close")"><svg class="ic" aria-hidden="true"><use href="#i-no"/></svg></button>
+        </div>
+    }
+    <header class="tk-head">
+        <div class="profile-head case-head">
+            @if (Model.TargetAvatar != null) { <img class="avatar huge" src="@Model.TargetAvatar" alt="" width="88" height="88" referrerpolicy="no-referrer"> }
+            else { <span class="avatar huge letter @Avatar.Tone(t.TargetSteamId)">@Avatar.Letter(target)</span> }
+            <div class="profile-who">
+                @if (!pane) { <div class="eyebrow">@(Model.Report ? T("Player report") : T("Ban appeal"))</div> }
+                <div class="case-name">@if (pane) { <h2 id="@titleId"><a href="/players/@t.TargetSteamId">@target</a></h2> } else { <h1 id="@titleId">@target</h1> }</div>
+                @* Where they are now, under the name as on every player card *@
+                @if (Model.TargetOnline is { } now) { <div class="profile-facts"><span class="ind ok">@T("Online")</span><span>@T("Playing on") <a href="/server/@Uri.EscapeDataString(now.Server)">@Label(now.Server)</a></span></div> }
+                else if (Model.TargetLastSeen != null) { <div class="profile-facts"><span class="ind off">@F("Last seen {0}", Format.Ago(Model.TargetLastSeen))</span></div> }
+                @* Copy the SteamID (shown on hover), then where else to look at them, as on their player page *@
+                <div class="profile-links">
+                    <button type="button" class="copy-id shown" data-copy-text="@t.TargetSteamId" title="@T("Copy SteamID") · @t.TargetSteamId" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
+                    <a class="copy-id shown" href="https://steamcommunity.com/profiles/@t.TargetSteamId" target="_blank" rel="noopener noreferrer" title="@T("Steam")" aria-label="@T("Steam")"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg></a>
+                    <a class="copy-id shown" href="https://leetify.com/app/profile/@t.TargetSteamId" target="_blank" rel="noopener noreferrer" title="@T("Leetify")" aria-label="@T("Leetify")"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg></a>
+                    <a class="copy-id shown" href="/players/@t.TargetSteamId" title="@T("Admin view")" aria-label="@T("Admin view")"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></a>
+                </div>
+            </div>
+        </div>
+        @* Open: Answer, the one orange button; Claim beside it, so other staff see who has it (the lists and the bell say so).
+           Opening Answer on one nobody has claims it while the pop-up is open (staff.js), and closing it without sending lets go *@
+        @if (Model.Open)
         {
-            <div class="profile-facts">
-                @if (Model.TargetOnline is { } now) { <span class="ind ok">@T("Online")</span><span>@T("Playing on") <a href="/server/@Uri.EscapeDataString(now.Server)">@Label(now.Server)</a></span> }
-                else { <span class="ind off">@F("Last online {0}", Format.Ago(Model.TargetLastSeen))</span> }
+            <div class="tk-go">
+                <button type="button" class="primary act-open" data-dlg="answer-dlg" data-claim="@(claimer == null ? self + "?handler=Claim" : null)">@T("Answer")</button>
+                @if (claimer == null || mine)
+                {
+                    <form hx-post="@self?handler=Claim" hx-target="#toasts" hx-swap="beforeend">
+                        <input type="hidden" name="claim" value="@(mine ? "false" : "true")">
+                        @if (pane) { <input type="hidden" name="pane" value="true"> }
+                        <button type="submit">@(mine ? T("Unclaim") : T("Claim"))</button>
+                    </form>
+                }
             </div>
         }
-        @* Copy the SteamID (shown on hover), then where else to look at them, as icons like on their player page *@
-        <div class="profile-links">
-            <button type="button" class="copy-id shown" data-copy-text="@t.TargetSteamId" title="@T("Copy SteamID") · @t.TargetSteamId" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
-            <a class="copy-id shown" href="https://steamcommunity.com/profiles/@t.TargetSteamId" target="_blank" rel="noopener noreferrer" title="@T("Steam")" aria-label="@T("Steam")"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg></a>
-            <a class="copy-id shown" href="https://leetify.com/app/profile/@t.TargetSteamId" target="_blank" rel="noopener noreferrer" title="@T("Leetify")" aria-label="@T("Leetify")"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg></a>
-            <a class="copy-id shown" href="/players/@t.TargetSteamId" title="@T("Admin view")" aria-label="@T("Admin view")"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></a>
-        </div>
-    </div>
-</div>
-@* The case at a glance on the right (under it on a phone), open or answered: its status, where, why and when. While it's open,
-   Answer opens the answer in a pop-up, as Act on a player's page; opening it tells other staff you're answering (panel.js),
-   so two don't answer the same one, and closing it without sending lets go. Once answered, what was done *@
-<div class="me-settings player-act case-answer">
-    <dl class="case-outcome">
-        <dt>@T("Status")</dt><dd><span class="ind @statusClass">@statusText</span></dd>
-        @if (Model.Report && t.Server.Length > 0) { <dt>@T("Server")</dt><dd><b>@Label(t.Server)</b></dd> }
-        @if (Model.Report && t.Reason.Length > 0) { <dt>@T("Reason")</dt><dd><b>@T(Tickets.ReasonLabel(t.Reason))</b></dd> }
+    </header>
+
+    @* The case at a glance: its status first, then where, why and when; who has it or who answered, and what was done *@
+    <dl class="tk-facts">
+        <div><dt>@T("Status")</dt><dd><span class="ind @statusClass">@statusText</span></dd></div>
+        @if (Model.Report && t.Server.Length > 0) { <div><dt>@T("Server")</dt><dd>@Label(t.Server)</dd></div> }
+        @if (Model.Report && t.Reason.Length > 0) { <div><dt>@T("Reason")</dt><dd>@T(Tickets.ReasonLabel(t.Reason))</dd></div> }
         @* The reporter's link (http or https only, Tickets.EvidenceLink), named by its site so staff see where it goes *@
-        @if (Model.Report && t.Evidence.Length > 0) { <dt>@T("Evidence")</dt><dd><a href="@t.Evidence" target="_blank" rel="noopener noreferrer nofollow" title="@t.Evidence">@Tickets.EvidenceHost(t.Evidence)</a></dd> }
-        @if ((Model.Open ? t.Created : t.HandledAt) is { } when)
+        @if (Model.Report && t.Evidence.Length > 0) { <div><dt>@T("Evidence")</dt><dd><a href="@t.Evidence" target="_blank" rel="noopener noreferrer nofollow" title="@t.Evidence">@Tickets.EvidenceHost(t.Evidence)</a></dd></div> }
+        <div><dt>@T("Sent")</dt><dd title="@Format.Time(t.Created)">@Format.Ago(t.Created)</dd></div>
+        @if (claimer != null)
         {
-            <dt>@T("When")</dt><dd>@Format.Time(when) <span class="muted">@Format.Ago(when)</span></dd>
+            <div class="tk-who"><dt>@T("Claimed by")</dt><dd>@if (mine) { <b>@T("You")</b> } else { <partial name="_Player" model="@((claimer, t.ClaimedBySteamId))" /> }<span class="muted" title="@(t.ClaimedAt is { } claimed ? Format.Time(claimed) : "")">@Format.Ago(t.ClaimedAt)</span></dd></div>
+        }
+        @if (!Model.Open && t.HandledBy.Length > 0)
+        {
+            <div class="tk-who"><dt>@T("Answered by")</dt><dd><partial name="_Player" model="@((t.HandledBy, t.HandledBySteamId.Length > 0 ? t.HandledBySteamId : null))" /><span class="muted" title="@(t.HandledAt is { } handled ? Format.Time(handled) : "")">@Format.Ago(t.HandledAt)</span></dd></div>
         }
         @if (Model.Report && t.Outcome.Length > 0)
         {
-            <dt>@T("Action")</dt>
+            <div><dt>@T("Action")</dt>
             <dd>@if (t.Outcome == "kick") { @F("Kick from {0}", Label(t.OutcomeServer)) }
                 else if (t.Outcome == "close") { @T("No action") }
-                else { <b>@t.Outcome</b>@if (t.OutcomeMinutes is { } length && PlayerModel.Lengths.FirstOrDefault(l => l.Minutes == length).Label is { } span) { <span class="muted">@T(span)</span> } }</dd>
+                else { @T(t.Outcome)@if (t.OutcomeMinutes is { } length && PlayerModel.Lengths.FirstOrDefault(l => l.Minutes == length).Label is { } span) { <span class="muted">@T(span)</span> } }</dd></div>
         }
     </dl>
+
+    <div class="tk-body @(Model.Report ? "with-side" : null)">
+        @* The conversation, as it happened: what was sent, then comments, replies and the answer *@
+        <section class="sec tk-thread">
+            <div class="sec-head"><h2>@(Model.Report ? T("Report details") : T("Appeal details"))</h2>@if (t.Comments.Count > 0) { <small>@N(t.Comments.Count, "{0} comment", "{0} comments")</small> }</div>
+            <div class="thread">
+                <partial name="_Message" model="@(new Message(t.SteamId, t.Name.Length > 0 ? t.Name : t.SteamId, t.Created, t.Text) { Link = true })" />
+                @{ bool answered = t.HandledAt == null || t.Status == "OPEN"; }
+                @foreach (var c in t.Comments.OrderBy(c => c.At))
+                {
+                    @if (!answered && c.At >= t.HandledAt)
+                    {
+                        answered = true;
+                        <div class="msg-event"><span class="ind @statusClass"><span>@statusText @T("by") <b>@t.HandledBy</b></span></span><span class="time">@Format.Ago(t.HandledAt)</span></div>
+                    }
+                    bool fromWriter = c.SteamId == t.SteamId;   // The writer's own reply, from their profile
+                    <partial name="_Message" model="@(new Message(c.SteamId.Length > 0 ? c.SteamId : null, c.Name, c.At, c.Text)
+                        { Tag = fromWriter ? T("Reply") : c.Public ? F("Shown to {0}", writer) : T("Staff only"), TagClass = fromWriter ? "warn" : c.Public ? "ok" : "off" })" />
+                }
+                @if (!answered)
+                {
+                    <div class="msg-event"><span class="ind @statusClass"><span>@statusText @T("by") <b>@t.HandledBy</b></span></span><span class="time">@Format.Ago(t.HandledAt)</span></div>
+                }
+                <form class="msg compose" hx-post="@self?handler=Comment" hx-target="#toasts" hx-swap="beforeend">
+                    @if (pane) { <input type="hidden" name="pane" value="true"> }
+                    <partial name="_Face" model="@((Model.Admin.SteamId, Model.Admin.Name))" />
+                    <div class="msg-box">
+                        <textarea name="text" rows="3" maxlength="@Tickets.MaxComment" minlength="2" required aria-label="@T("Comment")" placeholder="@T("Checked the demo, nothing seen")"></textarea>
+                        <div class="compose-foot">
+                            <label class="check"><input type="checkbox" name="show" value="true"> @F("Show to {0}", writer)</label>
+                            <button type="submit" class="small">@T("Add comment")</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </section>
+        @if (Model.Report)
+        {
+            <div class="tk-side">
+                @* What they said on that server just before it was sent *@
+                <section class="sec">
+                    <div class="sec-head"><h2>@T("Recent chat")</h2><small>@Label(t.Server)</small></div>
+                    @if (Model.ChatBefore.Count == 0)
+                    {
+                        <div class="empty">@T("Nothing they said there before it was sent.")</div>
+                    }
+                    else
+                    {
+                        <div class="chat-before">
+                            @{ ViewData["ChatOneServer"] = true; }<partial name="_ChatLines" model="Model.ChatBefore" />@{ ViewData.Remove("ChatOneServer"); }
+                        </div>
+                    }
+                </section>
+                @* Their other reports: repeat players stand out, and nobody answers the same thing twice. In the side panel, each opens there *@
+                <section class="sec">
+                    @{ int openOthers = Model.Others.Count(o => o.Status == "OPEN"); }
+                    <div class="sec-head"><h2>@T("Other reports")</h2>@if (Model.Others.Count > 0) { <small class="meta"><span>@Model.Others.Count</span><span>@F("{0} open", openOthers)</span></small> }</div>
+                    @if (Model.Others.Count == 0)
+                    {
+                        <div class="empty">@T("This is the only one.")</div>
+                    }
+                    else
+                    {
+                        <div class="other-reports">
+                            @foreach (var o in Model.Others.Take(8))
+                            {
+                                @* The whole reason on hover (the row cuts it); past a month a short day ("Nov 13"), as fits the row, the exact time on hover *@
+                                <a class="other-report" href="/tickets/@o.Id" data-peek-id="@(pane ? o.Id : null)" title="@(o.Reason.Length > 0 ? T(Tickets.ReasonLabel(o.Reason)) + " · " : "")@o.Text">
+                                    <span class="ind @(o.Status == "OPEN" ? "warn" : "off")">@T(o.Status == "OPEN" ? "Open" : "Closed")</span>
+                                    <span class="other-text meta">@if (o.Reason.Length > 0) { <b>@T(Tickets.ReasonLabel(o.Reason))</b> }<span>@o.Text</span></span>
+                                    <span class="time" title="@Format.Time(o.Created)">@(DateTimeOffset.UtcNow - o.Created < TimeSpan.FromDays(30) ? Format.Ago(o.Created) : Format.Day(GmmPanel.Data.PanelTime.Day(o.Created)))</span>
+                                </a>
+                            }
+                        </div>
+                    }
+                </section>
+            </div>
+        }
+    </div>
+
     @if (Model.Open)
     {
-        bool mine = t.ClaimedBySteamId == Model.Admin.SteamId;
-        bool taken = t.ClaimedBySteamId.Length > 0 && !mine && t.ClaimedAt > DateTimeOffset.UtcNow.AddHours(-2);
-        <div class="case-go">
-            <button type="button" class="danger act-open" data-dlg="answer-dlg" data-claim="@(taken ? null : self + "?handler=Claim")"><svg class="ic" aria-hidden="true"><use href="#i-gavel"/></svg>@T("Answer")</button>
-            @if (taken) { <span class="ind warn meta"><span>@F("{0} is looking at it", t.ClaimedBy)</span><span class="muted">@Format.Ago(t.ClaimedAt)</span></span> }
-        </div>
+        @* The answer: what to do (a report: kick, CS2-SimpleAdmin's actions the viewer's flags allow, or close; an appeal: accept or
+           reject), each field with its label. The yes names what was picked: red for a punishment, as Act on a player's page, else orange (panel.js) *@
         <dialog class="dlg details-dlg ticket-dlg act-dlg" id="answer-dlg" aria-labelledby="answer-dlg-title">
             <div class="dlg-head details-head"><span id="answer-dlg-title">@T("Answer")</span><small>@target</small></div>
             <div class="ticket-section">
-            <form class="act-form" hx-post="@self?handler=Answer" hx-target="#toasts" hx-swap="beforeend">
-                <div class="act-row">
-                    <select name="pick" aria-label="@T("What")">
-                        @if (Model.Report)
+                <form class="act-form answer-form" hx-post="@self?handler=Answer" hx-target="#toasts" hx-swap="beforeend">
+                    @if (pane) { <input type="hidden" name="pane" value="true"> }
+                    <div class="act-row">
+                        <label class="answer-field">@T("Action")
+                            <select name="pick">
+                                @if (Model.Report)
+                                {
+                                    @if (Model.KickOn != null) { <option value="kick" data-fields="comment" data-yes="@T("Kick")">@F("Kick from {0}", Label(Model.KickOn))</option> }
+                                    @foreach (var a in Model.Acts) { <option value="@a.List:@a.Id" data-fields="@(a.Minutes ? "minutes reason comment" : "reason comment")">@T(a.Label)</option> }
+                                    <option value="close" data-fields="comment" data-calm="true" selected="@(Model.Acts.Count > 0 ? null : "selected")">@T("Close")</option>
+                                }
+                                else
+                                {
+                                    <option value="accept" data-calm="true">@T("Accept and unban")</option>
+                                    <option value="reject" data-calm="true">@T("Reject")</option>
+                                }
+                            </select>
+                        </label>
+                        @if (Model.Report && Model.Acts.Count > 0)
                         {
-                            @if (Model.KickOn != null) { <option value="kick" data-fields="comment">@F("Kick from {0}", Label(Model.KickOn))</option> }
-                            @foreach (var a in Model.Acts) { <option value="@a.List:@a.Id" data-fields="@(a.Minutes ? "minutes reason comment" : "reason comment")">@T(a.Label)</option> }
-                            <option value="close" data-fields="comment" data-calm="true" selected="@(Model.Acts.Count > 0 ? null : "selected")">@T("Close")</option>
+                            <label class="answer-field" data-field="minutes">@T("Length")
+                                <select name="minutes">
+                                    @foreach (var (m, label) in PlayerModel.Lengths) { <option value="@m" selected="@(m == 1440)">@T(label)</option> }
+                                </select>
+                            </label>
                         }
-                        else
-                        {
-                            <option value="accept">@T("Accept and unban")</option>
-                            <option value="reject">@T("Reject")</option>
-                        }
-                    </select>
+                    </div>
                     @if (Model.Report && Model.Acts.Count > 0)
                     {
-                        <select name="minutes" aria-label="@T("How long")" data-field="minutes">
-                            @foreach (var (m, label) in PlayerModel.Lengths) { <option value="@m" selected="@(m == 1440)">@T(label)</option> }
-                        </select>
+                        <label class="answer-field" data-field="reason">@T("Reason")
+                            <input type="text" name="reason" maxlength="120" placeholder="@(t.Text.Length > 60 ? t.Text[..57] + "..." : t.Text)">
+                            <small>@T("Empty for the report's text")</small>
+                        </label>
                     }
-                </div>
-                @if (Model.Report && Model.Acts.Count > 0) { <input type="text" name="reason" maxlength="120" placeholder="@T("Empty for the report's text")" aria-label="@T("Reason")" data-field="reason"> }
-                <textarea name="comment" rows="2" maxlength="@Tickets.MaxComment" placeholder="@T("Comment")" aria-label="@T("Comment")" data-field="comment"></textarea>
-                <label class="check" data-field="comment"><input type="checkbox" name="show" value="true"> @F("Show the comment to {0}", writer)</label>
-                @if (Model.Report && Model.Others.Count(o => o.Status == "OPEN") is > 0 and int more)
-                {
-                    <label class="check"><input type="checkbox" name="others" value="true" checked> @(more == 1 ? F("Also close the other open report on {0}", target) : N(more, "Also close the other {0} open report on {1}", "Also close the other {0} open reports on {1}", target))</label>
-                }
-                <div class="act-go"><button type="button" data-dlg-close>@T("Cancel")</button><button type="submit" class="danger" data-confirm="@target (@t.TargetSteamId)." data-confirm-title="@T("Confirm?")" data-confirm-yes="@T("Confirm")" data-confirm-danger="true" data-act-from="pick">@T("Confirm")</button></div>
-            </form>
+                    <label class="answer-field" data-field="comment">@T("Comment")
+                        <textarea name="comment" rows="3" maxlength="@Tickets.MaxComment"></textarea>
+                    </label>
+                    <label class="check" data-field="comment"><input type="checkbox" name="show" value="true"> @F("Show the comment to {0}", writer)</label>
+                    @if (Model.Report && Model.Others.Count(o => o.Status == "OPEN") is > 0 and int more)
+                    {
+                        <label class="check"><input type="checkbox" name="others" value="true" checked> @(more == 1 ? F("Also close the other open report on {0}", target) : N(more, "Also close the other {0} open report on {1}", "Also close the other {0} open reports on {1}", target))</label>
+                    }
+                    <div class="act-go"><button type="button" data-dlg-close>@T("Cancel")</button><button type="submit" class="primary" data-confirm="@target (@t.TargetSteamId)." data-confirm-title="@T("Confirm?")" data-confirm-yes="@T("Confirm")" data-act-from="pick">@T("Confirm")</button></div>
+                </form>
                 @if (Model.Report && Model.Acts.Count == 0) { <p class="note">@T("Ban, mute and gag need CS2-SimpleAdmin and the matching admin flag.")</p> }
             </div>
         </dialog>
     }
-</div>
-</div>
-
-@* The conversation on the left, as it happened: what was sent, then comments, replies and the answer. What helps decide is on the
-   right (below it on a phone) *@
-<div class="case">
-    <section class="thread">
-        <h2 class="group-title">@(Model.Report ? T("Report details") : T("Appeal details"))</h2>
-        <partial name="_Message" model="@(new Message(t.SteamId, t.Name.Length > 0 ? t.Name : t.SteamId, t.Created, t.Text) { Link = true })" />
-        @{ bool answered = t.HandledAt == null || t.Status == "OPEN"; }
-        @foreach (var c in t.Comments.OrderBy(c => c.At))
-        {
-            @if (!answered && c.At >= t.HandledAt)
-            {
-                answered = true;
-                <div class="msg-event"><span class="ind @statusClass"><span>@statusText @T("by") <b>@t.HandledBy</b></span></span><span class="time">@Format.Ago(t.HandledAt)</span></div>
-            }
-            bool fromWriter = c.SteamId == t.SteamId;   // The writer's own reply, from their profile
-            <partial name="_Message" model="@(new Message(c.SteamId.Length > 0 ? c.SteamId : null, c.Name, c.At, c.Text)
-                { Tag = fromWriter ? T("Reply") : c.Public ? F("Shown to {0}", writer) : T("Staff only"), TagClass = fromWriter ? "warn" : c.Public ? "ok" : "off" })" />
-        }
-        @if (!answered)
-        {
-            <div class="msg-event"><span class="ind @statusClass"><span>@statusText @T("by") <b>@t.HandledBy</b></span></span><span class="time">@Format.Ago(t.HandledAt)</span></div>
-        }
-        <form class="msg compose" hx-post="@self?handler=Comment" hx-target="#toasts" hx-swap="beforeend">
-            <partial name="_Face" model="@((Model.Admin.SteamId, Model.Admin.Name))" />
-            <div class="msg-box">
-                <textarea name="text" rows="3" maxlength="@Tickets.MaxComment" minlength="2" required aria-label="@T("Comment")" placeholder="@T("Checked the demo, nothing seen")"></textarea>
-                <div class="compose-foot">
-                    <label class="check"><input type="checkbox" name="show" value="true"> @F("Show to {0}", writer)</label>
-                    <button type="submit" class="small">@T("Add comment")</button>
-                </div>
-            </div>
-        </form>
-    </section>
-    <aside class="case-side">
-    @if (Model.Report)
-    {
-        @* What they said on that server just before it was sent *@
-        <section>
-            <h2 class="group-title">@T("Recent chat") <small>@Label(t.Server)</small></h2>
-            @if (Model.ChatBefore.Count == 0)
-            {
-                <div class="empty">@T("Nothing they said there before it was sent.")</div>
-            }
-            else
-            {
-                <div class="chat-before">
-                    @{ ViewData["ChatOneServer"] = true; }<partial name="_ChatLines" model="Model.ChatBefore" />@{ ViewData.Remove("ChatOneServer"); }
-                </div>
-            }
-        </section>
-        @* Their other reports: repeat players stand out, and nobody answers the same thing twice *@
-        <section>
-            @{ int openOthers = Model.Others.Count(o => o.Status == "OPEN"); }
-            <h2 class="group-title">@T("Other reports") <small class="meta">@if (Model.Others.Count == 0) { <span>@T("none")</span> } else { <span>@Model.Others.Count</span><span>@F("{0} open", openOthers)</span> }</small></h2>
-            @if (Model.Others.Count == 0)
-            {
-                <div class="empty">@T("This is the only one.")</div>
-            }
-            else
-            {
-                <div class="other-reports">
-                    @foreach (var o in Model.Others.Take(8))
-                    {
-                        @* The whole reason on hover (the row cuts it); past a month a short day ("Nov 13"), as fits the row, the exact time on hover *@
-                        <a class="other-report" href="/tickets/@o.Id" title="@(o.Reason.Length > 0 ? T(Tickets.ReasonLabel(o.Reason)) + ": " : "")@o.Text">
-                            <span class="ind @(o.Status == "OPEN" ? "warn" : "off")">@T(o.Status == "OPEN" ? "Open" : "Closed")</span>
-                            <span class="other-text meta">@if (o.Reason.Length > 0) { <b>@T(Tickets.ReasonLabel(o.Reason))</b> }<span>@o.Text</span></span>
-                            <span class="time" title="@Format.Time(o.Created)">@(DateTimeOffset.UtcNow - o.Created < TimeSpan.FromDays(30) ? Format.Ago(o.Created) : Format.Day(GmmPanel.Data.PanelTime.Day(o.Created)))</span>
-                        </a>
-                    }
-                </div>
-            }
-        </section>
-    }
-    </aside>
-</div>
+</article>

@@ -653,19 +653,6 @@ a.server-bar { margin: 0; color: var(--soft); text-decoration: none; }
 @media (max-width: 999px) {
 	.staff-pick:has(.title-pick:not([hidden])) ~ * .pair-tabs { display: none; }
 }
-/* An appeal with nothing to say there */
-/* An appeal or report: its header closes with a line, as a player's page does above Act, so the thread below reads as its own part */
-.staff .case-top { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
-/* Where and why, right under the name, then the SteamID */
-/* The line 16px from the icons' glyphs and 16px above the thread, as a player's page spaces its line (the icon boxes reach 5px below the glyph) */
-.staff .case-top { margin-bottom: 16px; }
-.staff .case-top .case-head:not(#_) { margin-bottom: 0; }
-.staff .case-top + .case { margin-top: 0; }
-/* Wide windows: the header's two halves share the width, so the answer isn't a sliver at the far edge */
-@media (min-width: 1000px) {
-	.staff .case-top > .case-head { flex: 1 1 0; }
-	.staff .case-top > .case-answer { flex: 1 1 0; min-width: 320px; max-width: 520px; }
-}
 
 /* A player, for staff: who they are | their numbers | Act, in one row as on the public profile, with the line under it as My profile.
    After My profile's header rules, which this header also meets (it is followed by the sections). 32 px each side of a line */
@@ -739,16 +726,13 @@ a.admin-name:hover { text-decoration: underline; }
 @media (max-width: 480px) {
 	.me-head.player-head > .act-open { flex: 1 1 100%; justify-content: center; margin-left: 0; }
 }
-@media (min-width: 1000px) {
-	.staff .case-top > .case-answer:has(> .case-go) { max-width: none; }
-}
 /* Reports and appeals: From and Answered by as the person's picture, the name on hover (the link's title) and beside it where
-   the window has room, as assignee columns elsewhere. Looking at it (open): a dashed amber ring */
+   the window has room, as assignee columns elsewhere. Claimed by (an open one): the name always, as the bell shows it */
 .who-cell .player-name { display: none; }
 @media (min-width: 1500px) {
 	.who-cell .player-name { display: inline; }
 }
-.who-looking .avatar { outline: 2px dashed var(--caution); outline-offset: -2px; }
+.who-looking .player-name { display: inline; }
 /* Site settings → Servers → Embed: note, preview, code, evenly spaced */
 .embed-dlg .note { margin: 0; }
 .embed-preview { display: block; width: 420px; max-width: 100%; height: 100px; border: 0; background: transparent; }
@@ -817,6 +801,134 @@ a.admin-name:hover { text-decoration: underline; }
 /* == end dr-shell == */
 
 /* == dr-inbox == */
+/* An appeal or report (Ticket.cshtml), as its own page or in Moderate's side panel: who it's about with Answer and Claim at
+   the right, the facts in one line under a hairline, then the conversation beside what helps decide (a report's chat before
+   it and their other reports). The header keeps the player page's look (.case-head: an 88px picture level with the name) */
+.tk-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px 32px; }
+.tk-head > .case-head { flex: 1 1 320px; min-width: 0; margin: 0; }
+.tk-head .case-head .profile-who { flex: 1; }
+.tk-head .case-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.tk-go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tk-go form { margin: 0; }
+.tk-go button { height: 36px; }
+@media (max-width: 480px) {
+	.tk-go { flex: 1 1 100%; }
+	.tk-go > * { flex: 1 1 0; }
+	.tk-go button { width: 100%; height: 40px; }
+}
+/* The facts: each label over its value, in one line that wraps; the status first */
+.tk-facts { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 20px 0 0; padding: 16px 0; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); }
+.tk-facts > div { min-width: 0; }
+.tk-facts dt { color: var(--muted); font-size: 13px; font-weight: 500; }
+.tk-facts dd { display: flex; align-items: center; gap: 8px; min-height: 24px; margin: 4px 0 0; color: var(--title); font-size: 15px; font-weight: 600; }
+.tk-facts dd .muted { color: var(--muted); font-size: 13px; font-weight: 500; }
+.tk-facts .ind { font-size: 15px; }
+.tk-facts .player { display: inline-flex; align-items: center; gap: 8px; min-width: 0; color: var(--title); text-decoration: none; }
+.tk-facts .player:hover .player-name { text-decoration: underline; }
+.tk-facts .player .avatar.small { width: 24px; height: 24px; }
+.tk-facts > .tk-who { grid-column: 1 / -1; }   /* Two columns (phones, the side panel): who and when, on one line */
+.tk-facts .player-name { white-space: nowrap; }
+@media (max-width: 640px) {
+	.tk-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+}
+/* The conversation, and a report's side column on wide pages; an appeal's thread alone, as wide as reads well */
+.tk-body { display: grid; grid-template-columns: minmax(0, 760px); gap: var(--gap-section) 40px; margin-top: var(--gap-section); }
+@media (min-width: 1100px) {
+	.tk-page .tk-body.with-side { grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); }
+}
+.tk-side { min-width: 0; }
+.tk .sec .empty { padding: 0; }
+/* Their chat before it in its own scroll box, room inside for the lines' hover overhang with the words level with the title */
+.chat-before { max-height: 320px; overflow-y: auto; overflow-x: hidden; padding: 0 8px; margin: 0 -8px; }
+.other-reports { display: grid; gap: var(--gap-row); }
+.other-report { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 12px; border-radius: var(--r-row); background: var(--row); color: var(--text); text-decoration: none; }
+.other-report:hover { background: var(--row-on); text-decoration: none; }
+.other-report .ind { font-size: 13px; font-weight: 500; }
+.other-report .other-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+.other-report .time { color: var(--muted); font-size: 12px; }
+
+/* The Answer pop-up: each field with its label over it and its hint under it, 12px apart */
+.act-dlg .answer-form { gap: var(--gap-field); }
+.act-dlg .answer-form .act-row { gap: var(--gap-field); }
+.answer-form .answer-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; color: var(--soft); font-size: 13px; font-weight: 600; }
+.answer-form .answer-field[hidden] { display: none; }
+.answer-form .answer-field small { color: var(--muted); font-weight: 500; }
+
+/* Moderate's side panel (staff.js): under the header at the right, the page making room beside it on wide windows. A drawer's
+   surface (--pop), its bar staying at the top as it scrolls: what it is, Open page and Close as bare icons */
+:root { --peek-w: clamp(400px, 32vw, 520px); }
+.peek { position: fixed; z-index: 5; top: var(--top-height); right: 0; bottom: 0; width: var(--peek-w); overflow-y: auto; overscroll-behavior: contain; border-left: 1px solid var(--line); background: var(--pop); box-shadow: -12px 0 32px rgb(0 0 0 / calc(0.3 * var(--shadow))); }
+.peek[hidden] { display: none; }
+.peek:focus { outline: 0; }
+.peek[aria-busy="true"] > .tk { opacity: 0.6; transition: opacity .15s; }
+@media (min-width: 1200px) {
+	:root.peek-open body { padding-right: var(--peek-w); }
+}
+.peek-bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 4px; margin: 0 -20px; padding: 8px 12px 8px 20px; border-bottom: 1px solid var(--line-soft); background: var(--pop-top); }
+.peek-kind { flex: 1; min-width: 0; color: var(--muted); font-size: 13px; font-weight: 600; }
+.peek-icon, button.quiet.peek-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; color: var(--muted); }
+.peek-icon .ic { width: 18px; height: 18px; }
+a.peek-icon:hover { color: var(--accent-text); }
+button.quiet.peek-icon:is(:hover, :focus-visible) { color: var(--bad); }
+.tk-pane { padding: 0 20px 24px; }
+.tk-pane .tk-head { padding-top: 20px; gap: 16px; }
+.tk-pane .tk-head > .case-head { flex-basis: 100%; }
+.tk-pane .tk-head .case-head > .avatar.huge { width: 64px; height: 64px; font-size: 28px; }
+.tk-pane .case-name > h2 { margin: 2px 0 4px; color: var(--title); font: 700 24px/1.15 var(--font-title); }
+.tk-pane .case-name > h2 a { color: inherit; text-decoration: none; }
+.tk-pane .case-name > h2 a:hover { text-decoration: underline; }
+.tk-pane .tk-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin-top: 16px; }
+.tk-pane .tk-body { margin-top: 20px; }
+.peek-empty { padding: 24px 20px; }
+
+/* Appeals and reports: the row open in the side panel lit, a bar of the accent at its start */
+.data.ticket-list tr.peek-on, .data.ticket-list tr.peek-on:hover { background: var(--row-on); }
+.data.ticket-list tr.peek-on > td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+/* Too narrow for the columns (phones, or beside the side panel): each one a short block, as an inbox, instead of a table to
+   scroll or squeeze: who and its status, then why, where, when and who has it, then what they wrote. By place, as
+   PanelLists lists the columns (the SteamID is in the player's cell) */
+.table-wrap:has(> table.ticket-list) { container: ticket-list / inline-size; }
+@container ticket-list (max-width: 760px) {
+	.data.ticket-list, .data.ticket-list tbody { display: block; }
+	.data.ticket-list thead { display: none; }
+	.data.ticket-list tr { display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); align-items: center; gap: 4px 12px; padding: 12px; border-bottom: 1px solid var(--line-soft); }
+	.data.ticket-list tr.row-link:hover td { background: none; }
+	.data.ticket-list tr.row-link:hover { background: var(--row); }
+	.data.ticket-list tr.peek-on > td:first-child { box-shadow: none; }
+	.data.ticket-list tr.peek-on { box-shadow: inset 3px 0 0 var(--accent); }
+	.data.ticket-list td { display: block; min-width: 0; max-width: none; padding: 0; border: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.data.ticket-list tr > :first-child { grid-column: 1 / 4; grid-row: 1; width: auto; max-width: none; }
+	.data.ticket-list td.ticket-cell.one { grid-column: 1 / -1; grid-row: 3; max-width: none; white-space: normal; }
+	.data.ticket-list td.ticket-cell.one a { display: -webkit-box; }
+	.data.ticket-list .who-cell .avatar { width: 20px; height: 20px; }
+	.data.ticket-list :is(td.time, td.one) { color: var(--muted); font-size: 13px; }
+	/* Reports: Reported, Server, Reason, Details, From, When, Status, Claimed by */
+	.list-reports tr > :nth-child(7) { grid-column: 4; grid-row: 1; justify-self: end; }
+	.list-reports tr > :nth-child(3) { grid-column: 1; grid-row: 2; }
+	.list-reports tr > :nth-child(2) { grid-column: 2; grid-row: 2; }
+	.list-reports tr > :nth-child(6) { grid-column: 3; grid-row: 2; }
+	.list-reports tr > :nth-child(8) { grid-column: 4; grid-row: 2; justify-self: end; }
+	.list-reports tr > :nth-child(5) { display: none; }
+	/* Appeals: Player, Details, When, Status, Claimed by */
+	.list-appeals tr > :nth-child(4) { grid-column: 4; grid-row: 1; justify-self: end; }
+	.list-appeals tr > :nth-child(3) { grid-column: 1 / 4; grid-row: 2; }
+	.list-appeals tr > :nth-child(5) { grid-column: 4; grid-row: 2; justify-self: end; }
+}
+
+/* The bell, for staff: under each count the newest few, indented to its words: who and when, then why and where (an appeal:
+   its first words) and who has claimed it */
+.bell-tickets { display: grid; margin: -2px 0 6px; }
+.bell-ticket { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; padding: 6px 10px 6px 38px; border-radius: var(--r-row); color: var(--text); font-size: 13px; text-decoration: none; }
+.bell-ticket:hover { background: var(--row); text-decoration: none; }
+.bell-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--title); font-weight: 600; }
+.bell-who .ticket-repeat { margin: 0 0 0 8px; }
+.bell-ticket .time { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.bell-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12px; }
+.bell-ticket:not(:has(.bell-claim)) .bell-what { grid-column: 1 / -1; }
+.bell-claim { display: inline-flex; align-items: center; gap: 4px; justify-self: end; max-width: 128px; color: var(--soft); font-size: 12px; font-weight: 600; }
+.bell-claim img, .bell-letter { flex: none; width: 16px; height: 16px; border-radius: 50%; }
+.bell-letter { display: grid; place-items: center; background: var(--row-on); font-size: 12px; line-height: 16px; }
+.bell-claimer { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* == end dr-inbox == */
 
 /* == dr-player == */

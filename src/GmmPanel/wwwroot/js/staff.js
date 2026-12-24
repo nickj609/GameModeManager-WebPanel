@@ -190,18 +190,22 @@
     });
 
     // ---------- 4. Pop-ups ----------
-    // A report or appeal's Answer pop-up: opening it tells other staff you're answering ("… is looking at it"), closing it
-    // without sending lets go. Sending reloads the page, so nothing is let go then
-    (function () {
-        var dialog = document.getElementById("answer-dlg");
-        var opener = document.querySelector("[data-dlg='answer-dlg'][data-claim]");
-        if (!dialog || !opener || !window.htmx) return;
-        var url = opener.dataset.claim, sent = false;
+    // A report or appeal's Answer pop-up, on its page or in Moderate's side panel: opening one nobody has claimed claims it
+    // (other staff see "Claimed by"), closing it without sending lets go. Sending reloads the page or the panel, so nothing
+    // is let go then. One claimed with Claim has no data-claim: the pop-up leaves that claim alone
+    document.addEventListener("click", function (event) {
+        var opener = event.target.closest && event.target.closest("[data-dlg][data-claim]");
+        var dialog = opener && document.getElementById(opener.dataset.dlg);
+        if (!dialog || !window.htmx) return;
+        var url = opener.dataset.claim;
         var claim = function (on) { window.htmx.ajax("POST", url, { target: "#toasts", swap: "beforeend", values: { claim: on, quiet: true } }); };
-        opener.addEventListener("click", function () { sent = false; claim(true); });
-        dialog.querySelector("form.act-form").addEventListener("htmx:beforeRequest", function () { sent = true; });
-        dialog.addEventListener("close", function () { if (!sent) claim(false); });
-    })();
+        dialog.dataset.sent = "";
+        claim(true);
+        if (dialog.dataset.claimBound) return;
+        dialog.dataset.claimBound = "1";
+        dialog.querySelector("form.act-form").addEventListener("htmx:beforeRequest", function () { dialog.dataset.sent = "1"; });
+        dialog.addEventListener("close", function () { if (!dialog.dataset.sent) claim(false); });
+    });
     // The player page's Actions pop-up closes once what was picked is sent (its toast says how it went)
     document.body.addEventListener("htmx:afterRequest", function (event) {
         var form = event.target.closest && event.target.closest("#act-dlg form.act-form");
@@ -382,6 +386,97 @@
 // == end dr-shell ==
 
 // == dr-inbox ==
+// Moderate's appeals and reports: on a wide window a row opens its ticket in a side panel beside the list, answered there
+// without leaving it (Ticket.cshtml?handler=Pane). Open page, a middle click or Ctrl on the row's link still open the page;
+// narrow windows open the page as before. The panel's forms send pane=true, so an answer, comment or claim reloads the panel
+// and the list (ticketChanged, refreshList) instead of the page. Close, Escape or switching lists shuts it
+(function () {
+    "use strict";
+    if (!window.htmx || !document.getElementById("mod-body")) return;
+    var wide = window.matchMedia("(min-width: 1200px)");
+    var peek = null, current = null, back = null;
+
+    // The row of the open one stays lit, also after the list reloads
+    function mark() {
+        document.querySelectorAll("#mod-body tr.row-link[data-href]").forEach(function (row) {
+            row.classList.toggle("peek-on", current !== null && row.dataset.href === "/tickets/" + current);
+        });
+    }
+    function load(id, focus) {
+        current = id;
+        peek.setAttribute("aria-busy", "true");
+        return window.htmx.ajax("GET", "/tickets/" + encodeURIComponent(id) + "?handler=Pane", { target: peek, swap: "innerHTML" }).then(function () {
+            peek.removeAttribute("aria-busy");
+            var title = peek.querySelector(".tk [id^='tk-title-']");
+            if (title) peek.setAttribute("aria-labelledby", title.id); else peek.removeAttribute("aria-labelledby");
+            if (focus) peek.focus({ preventScroll: true });
+        });
+    }
+    function open(id, from) {
+        if (!peek) {
+            peek = document.createElement("aside");
+            peek.className = "peek";
+            peek.id = "ticket-peek";
+            peek.tabIndex = -1;
+            document.body.appendChild(peek);
+        }
+        back = from || back;
+        peek.hidden = false;
+        peek.scrollTop = 0;
+        document.documentElement.classList.add("peek-open");
+        load(id, true);
+        mark();
+    }
+    function close() {
+        if (!peek || peek.hidden) return;
+        peek.querySelectorAll("dialog[open]").forEach(function (dialog) { dialog.close(); });
+        peek.hidden = true;
+        peek.textContent = "";
+        current = null;
+        document.documentElement.classList.remove("peek-open");
+        mark();
+        if (back && document.contains(back)) back.focus({ preventScroll: true });
+        back = null;
+    }
+
+    // Before panel.js's own row click, which opens the page unless this prevented it
+    document.addEventListener("click", function (event) {
+        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || !wide.matches || !event.target.closest) return;
+        // Another report on them, from the panel: there too
+        var other = event.target.closest("#ticket-peek a[data-peek-id]");
+        if (other) { event.preventDefault(); open(other.dataset.peekId); return; }
+        var row = event.target.closest("#mod-body tr.row-link[data-href^='/tickets/']");
+        if (!row) return;
+        // Links and buttons in the row keep their own job (the player, Copy), but the ticket's own link opens it here
+        var own = event.target.closest("a, button, summary, input, select, label");
+        if (own && !own.matches("td.ticket-cell a")) return;
+        if (window.getSelection && String(window.getSelection()).length > 0) return;   // Selecting text to copy it
+        event.preventDefault();
+        open(row.dataset.href.slice("/tickets/".length), row.querySelector("td.ticket-cell a"));
+    }, true);
+    document.addEventListener("click", function (event) {
+        if (event.target.closest && event.target.closest("#ticket-peek [data-peek-close]")) close();
+    });
+    // Escape: a pop-up shuts first (it has the key), then the panel, from inside it or the list
+    document.addEventListener("keydown", function (event) {
+        if (event.key !== "Escape" || !peek || peek.hidden || document.querySelector("dialog[open], details[data-bell][open]")) return;
+        var at = document.activeElement;
+        if (at && at !== document.body && !peek.contains(at) && !(at.closest && at.closest("#mod-body"))) return;
+        close();
+    });
+    window.addEventListener("hashchange", close);
+    // Narrower than the panel and the list side by side: it would cover the list, so it shuts (rows open the page then)
+    if (wide.addEventListener) wide.addEventListener("change", function (event) { if (!event.matches) close(); });
+    // An answer, comment or claim sent from the panel: it shows the ticket as it is now (the list reloads through refreshList)
+    document.body.addEventListener("ticketChanged", function (event) {
+        var id = event.detail && event.detail.value;
+        if (!peek || peek.hidden || current === null || (id && id !== current)) return;
+        peek.querySelectorAll("dialog[open]").forEach(function (dialog) { dialog.dataset.sent = "1"; dialog.close(); });
+        var scroll = peek.scrollTop;
+        load(current, false).then(function () { peek.scrollTop = scroll; });
+    });
+    document.addEventListener("htmx:afterSettle", mark);
+})();
 // == end dr-inbox ==
 
 // == dr-player ==

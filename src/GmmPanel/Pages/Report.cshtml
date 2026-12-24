@@ -3,33 +3,43 @@
 @{
     ViewData["Title"] = SitePages.Title("report", "Report a player");
     ViewData["Narrow"] = true;
+    // FACEIT's order: the player, then why, then what happened. The player comes from who's on now, by server, whose server
+    // it then is; "Not listed" (or nobody on) asks for their SteamID64 and the server instead (site.css hides those two otherwise)
+    bool listed = Model.Reportable.Any(r => r.Players.Count > 0);
+    bool other = !listed || Model.Player == "other";
 }
 <div class="page-title">
     <h1>@SitePages.Title("report", T("Report a player"))</h1>
-    <p>@SitePages.About("report", T("Cheating, abuse, griefing? Tell the staff what happened. You'll see their answer on your profile.")) <a href="/profile?tab=tickets">@T("My profile")</a></p>
+    <p>@SitePages.About("report", T("Cheating, abuse, griefing? Tell the staff what happened. You'll see their answer on your profile.")) <span class="title-links">@if (Model.HasRules) { <a href="/rules">@SitePages.Title("rules", T("Server rules"))</a> }<a href="/profile?tab=tickets">@T("My profile")</a></span></p>
 </div>
 @* A refused report: the problem here, taking the focus (a screen reader says it), and a link to its field, where it's said again *@
 @if (Model.Problem != null)
 {
-    <div class="banner" role="alert" tabindex="-1" autofocus><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@if (Model.ProblemField != null) { <a href="#report-@Model.ProblemField">@T(Model.Problem)</a> } else { @T(Model.Problem) }</span></div>
+    <div class="banner" role="alert" tabindex="-1" autofocus><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@if (Model.ProblemField != null) { <a href="#report-@(Model.ProblemField == "player" && other ? "steamid" : Model.ProblemField)">@T(Model.Problem)</a> } else { @T(Model.Problem) }</span></div>
 }
-@if (Model.HasRules) { <p class="note"><a href="/rules">@T("Read the server rules")</a></p> }
-<form method="post" class="ticket-form">
-    <label>@T("Server")<select name="server" id="report-server" required aria-invalid="@(Model.Wrong("server") ? "true" : null)" aria-describedby="@Model.ErrorFor("server")">
-        @foreach (var (server, _) in Model.Reportable) { <option value="@server" selected="@(string.Equals(server, Model.Server, StringComparison.OrdinalIgnoreCase))">@Label(server)</option> }
-    </select></label>
-    @if (Model.Wrong("server")) { <small class="field-error" id="report-error">@T(Model.Problem!)</small> }
-    <label>@T("Player")<select name="player" id="report-player" aria-invalid="@(Model.Wrong("player") ? "true" : null)" aria-describedby="@Model.ErrorFor("player")">
-        <option value="">@T("Not listed")</option>
-        @foreach (var (server, players) in Model.Reportable.Where(r => r.Players.Count > 0))
-        {
-            <optgroup label="@F("On {0} now", server)">
-                @foreach (var (steamId, name) in players) { <option value="@steamId" selected="@(steamId == Model.Player)">@name</option> }
-            </optgroup>
-        }
-    </select></label>
-    <label>SteamID64 <small>@T("For a player not listed. It's in their Steam profile's address.")</small><input type="text" name="steamId" value="@Model.SteamIdShown" inputmode="numeric" pattern="7656119[0-9]{10}" maxlength="17" placeholder="7656119..." aria-invalid="@(Model.Wrong("player") ? "true" : null)" aria-describedby="@Model.ErrorFor("player")"></label>
-    @if (Model.Wrong("player")) { <small class="field-error" id="report-error">@T(Model.Problem!)</small> }
+<form method="post" class="ticket-form report-form">
+    @if (listed)
+    {
+        <label>@T("Player")<select name="player" id="report-player" required aria-invalid="@(Model.Wrong("player") && !other ? "true" : null)" aria-describedby="@(other ? null : Model.ErrorFor("player"))">
+            <option value="" disabled selected="@(Model.Player.Length == 0)">@T("Choose a player")</option>
+            @foreach (var (server, players) in Model.Reportable.Where(r => r.Players.Count > 0))
+            {
+                <optgroup label="@F("On {0} now", Label(server))">
+                    @foreach (var (steamId, name) in players) { string pick = ReportModel.Pick(steamId, server); <option value="@pick" selected="@(pick == Model.Player)">@name</option> }
+                </optgroup>
+            }
+            <option value="other" selected="@(Model.Player == "other")">@T("Not listed")</option>
+        </select></label>
+        @if (Model.Wrong("player") && !other) { <small class="field-error" id="report-error">@T(Model.Problem!)</small> }
+    }
+    @* Someone not on now: their SteamID64, and where it happened *@
+    <div class="report-pair if-unlisted">
+        <label>SteamID64<input type="text" name="steamId" id="report-steamid" value="@Model.SteamIdShown" inputmode="numeric" pattern="7656119[0-9]{10}" maxlength="17" placeholder="7656119..." aria-invalid="@(Model.Wrong("player") && other ? "true" : null)" aria-describedby="@(other ? Model.ErrorFor("player") : null)"><small>@T("It's in their Steam profile's address.")</small></label>
+        <label>@T("Server")<select name="server" id="report-server" aria-invalid="@(Model.Wrong("server") ? "true" : null)" aria-describedby="@Model.ErrorFor("server")">
+            @foreach (var (server, _) in Model.Reportable) { <option value="@server" selected="@(string.Equals(server, Model.Server, StringComparison.OrdinalIgnoreCase))">@Label(server)</option> }
+        </select></label>
+    </div>
+    @if ((Model.Wrong("player") && other) || Model.Wrong("server")) { <small class="field-error if-unlisted" id="report-error">@T(Model.Problem!)</small> }
     @* What kind of report: staff sort and filter by it, and Discord shows it *@
     <label>@T("Reason")<select name="reason" id="report-reason" required aria-invalid="@(Model.Wrong("reason") ? "true" : null)" aria-describedby="@Model.ErrorFor("reason")">
         <option value="" disabled selected="@(Model.Reason.Length == 0)">@T("Choose a reason")</option>
@@ -39,7 +49,7 @@
     <label>@T("What happened?")<textarea name="text" id="report-text" rows="4" maxlength="@Tickets.MaxText" minlength="10" required aria-invalid="@(Model.Wrong("text") ? "true" : null)" aria-describedby="@Model.ErrorFor("text")">@Model.Text</textarea></label>
     @if (Model.Wrong("text")) { <small class="field-error" id="report-error">@T(Model.Problem!)</small> }
     @* A clip, demo or screenshot staff can open (Tickets.EvidenceLink), on the ticket and in the Discord post *@
-    <label>@T("Evidence link") <small>@T("Optional. A clip, demo or screenshot.")</small><input type="url" name="evidence" id="report-evidence" value="@Model.Evidence" maxlength="@Tickets.MaxEvidence" placeholder="https://" spellcheck="false" autocomplete="off" aria-invalid="@(Model.Wrong("evidence") ? "true" : null)" aria-describedby="@Model.ErrorFor("evidence")"></label>
+    <label>@T("Evidence link")<input type="url" name="evidence" id="report-evidence" value="@Model.Evidence" maxlength="@Tickets.MaxEvidence" placeholder="https://" spellcheck="false" autocomplete="off" aria-invalid="@(Model.Wrong("evidence") ? "true" : null)" aria-describedby="@Model.ErrorFor("evidence")"><small>@T("Optional. A clip, demo or screenshot.")</small></label>
     @if (Model.Wrong("evidence")) { <small class="field-error" id="report-error">@T(Model.Problem!)</small> }
     <button type="submit" class="primary">@T("Send report")</button>
 </form>

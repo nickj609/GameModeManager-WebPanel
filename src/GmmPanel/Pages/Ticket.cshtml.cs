@@ -1,3 +1,5 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using GmmPanel.Agents;
 using GmmPanel.Auth;
 using GmmPanel.Commands;
@@ -11,6 +13,8 @@ namespace GmmPanel.Pages;
 // One appeal or report, for staff: what was said, by whom, who answered it, staff's comments (open or answered), and the
 // answer: for a report, ban, mute, gag, silence or warn through CS2-SimpleAdmin (or close it); for an appeal, accept (it
 // unbans through CS2-SimpleAdmin first) or reject. A comment can be shown to the writer, on their profile and their bell.
+// The same view is Moderate's side panel (?handler=Pane, no layout): its forms send pane=true, and an answer then refreshes the
+// panel and the list (HX-Trigger ticketChanged, refreshList) instead of reloading the page.
 public class TicketModel : PanelPage
 {
     private readonly PanelStore _store;
@@ -44,6 +48,9 @@ public class TicketModel : PanelPage
     public bool Report => Ticket.Kind == "report";
     public bool Open => Ticket.Status == "OPEN";
 
+    // Moderate's side panel: the ticket without the page around it
+    public bool Pane { get; private set; }
+
     // A report's answers: CS2-SimpleAdmin's actions that take a SteamID, a length and a reason, where the flags allow
     public List<PlayerModel.Act> Acts { get; } = new();
 
@@ -61,6 +68,23 @@ public class TicketModel : PanelPage
     {
         if (!await LoadAsync())
             return LocalRedirect("/denied");
+        await LoadMoreAsync();
+        return Page();
+    }
+
+    // The side panel: one it can't show says so in its place
+    public async Task<IActionResult> OnGetPaneAsync()
+    {
+        Pane = true;
+        if (!await LoadAsync())
+            return Content($"<p class=\"empty peek-empty\">{HtmlEncoder.Default.Encode(T("You can't open this one."))}</p>", "text/html");
+        await LoadMoreAsync();
+        return Page();
+    }
+
+    // What the page shows besides the ticket: who it's about now, and for a report their chat and other reports
+    private async Task LoadMoreAsync()
+    {
         TargetAvatar = CommandCatalog.IsSteamId(Ticket.TargetSteamId) ? await _steam.AvatarAsync(Ticket.TargetSteamId) : null;
         TargetOnline = _history.OnlineNow(Ticket.TargetSteamId);
         TargetLastSeen = _history.Player(Ticket.TargetSteamId)?.LastSeen;
@@ -71,10 +95,9 @@ public class TicketModel : PanelPage
                 .Where(l => l.At <= Ticket.Created.AddMinutes(1)).Take(10).Reverse().ToList();
             Others = _tickets.ReportsAbout(Ticket.TargetSteamId, Ticket.Id, await ServersWithAsync(PanelPermissions.Need("reports")));
         }
-        return Page();
     }
 
-    public async Task<IActionResult> OnPostAnswerAsync(string? pick, int minutes, string? reason, string? comment, bool show, bool others)
+    public async Task<IActionResult> OnPostAnswerAsync(string? pick, int minutes, string? reason, string? comment, bool show, bool others, bool pane)
     {
         if (!await LoadAsync())
             return Forbid();
@@ -163,11 +186,11 @@ public class TicketModel : PanelPage
             if (closed > 0)
                 done += " " + N(closed, "{0} other report on them is closed too.", "{0} other reports on them are closed too.");
         }
-        Response.Headers["HX-Refresh"] = "true";
+        Changed(pane);
         return Toast(true, done);
     }
 
-    public async Task<IActionResult> OnPostCommentAsync(string? text, bool show)
+    public async Task<IActionResult> OnPostCommentAsync(string? text, bool show, bool pane)
     {
         if (!await LoadAsync())
             return Forbid();
@@ -180,24 +203,34 @@ public class TicketModel : PanelPage
         if (show && Ticket.SteamId != Admin.SteamId)
             _notices.Add(Ticket.SteamId, "ticket", Report ? "Staff replied to your report." : "Staff replied to your appeal.", "", "/profile?tab=tickets");
         _audit.Write(Admin.Audit, $"{Ticket.Kind} {Ticket.Id} comment{(show ? " (shown to the writer)" : "")}", null, true, "");
-        Response.Headers["HX-Refresh"] = "true";
+        Changed(pane);
         return Toast(true, T("Comment saved."));
     }
 
-    // "Looking at it": claim the report, or let it go. Quiet: the Answer pop-up opening and closing (no toast, no reload)
-    public async Task<IActionResult> OnPostClaimAsync(bool claim, bool quiet)
+    // Claim it, so other staff see who has it (the lists, the bell), or unclaim it. Quiet: the Answer pop-up opening on one
+    // nobody has, and closing without sending (no toast, no reload)
+    public async Task<IActionResult> OnPostClaimAsync(bool claim, bool quiet, bool pane)
     {
         if (!await LoadAsync())
             return Forbid();
         if (!_tickets.Claim(Ticket.Id, Admin.Name, Admin.SteamId, claim))
-            return Toast(false, Open ? F("{0} is looking at it.", Ticket.ClaimedBy) : T("Someone already answered it."));
+            return Toast(false, Open ? F("{0} has claimed it.", Ticket.ClaimedBy) : T("Someone already answered it."));
         if (quiet)
             return new EmptyResult();
-        Response.Headers["HX-Refresh"] = "true";
-        return Toast(true, claim ? "You're looking at it. Other staff see that." : "Let go.");
+        Changed(pane);
+        return Toast(true, claim ? T("Claimed. Other staff see it's yours.") : T("Unclaimed."));
     }
 
     private PartialViewResult Toast(bool ok, string message) => Partial("_Toast", new CommandResult(ok, message));
+
+    // After a change: the page reloads; the side panel reloads itself and Moderate's open list (staff.js, panel.js)
+    private void Changed(bool pane)
+    {
+        if (pane)
+            Response.Headers["HX-Trigger"] = JsonSerializer.Serialize(new { ticketChanged = Ticket.Id, refreshList = true });
+        else
+            Response.Headers["HX-Refresh"] = "true";
+    }
 
     // The ticket and the viewer's rights: the appeals or reports flag on the server picked in the header
     private async Task<bool> LoadAsync()
