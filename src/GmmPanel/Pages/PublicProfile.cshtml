@@ -65,6 +65,7 @@
         <div class="pp-links">
             <a class="copy-id shown" href="https://steamcommunity.com/profiles/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="Steam" aria-label="Steam"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg></a>
             <a class="copy-id shown" href="https://leetify.com/app/profile/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="Leetify" aria-label="Leetify"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg></a>
+            <a class="copy-id shown" href="https://csstats.gg/player/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="csstats.gg" aria-label="csstats.gg"><svg class="ic" aria-hidden="true"><use href="#i-ranking"/></svg></a>
             @if (Model.Discord != null) { <button type="button" class="copy-id shown" data-copy-text="@Model.Discord" title="@Model.Discord" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg>@if (Model.HiddenPart("discord")) { <svg class="ic only-you-lock" aria-label="@T("Only you see this")"><use href="#i-lock"/></svg> }</button> }
             @if (Model.Own) { <a class="copy-id shown" href="/profile" title="@T("Edit profile")" aria-label="@T("Edit profile")"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></a> }
             @if (Model.Viewer != null && !Model.Own && Model.FeatureOn("reports")) { <a class="copy-id shown" href="/report?steamId=@Model.SteamId" title="@T("Report")" aria-label="@T("Report")"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg></a> }
@@ -106,6 +107,16 @@
                     <div class="pp-tiles">
                         <div class="pp-tile"><b>@Format.Hours(Model.Played)</b><small>@T("Played")</small>@if (r is { } first) { <span class="tile-note" title="@Format.Time(first.FirstSeen)">@F("First seen {0}", Format.Day(GmmPanel.Data.PanelTime.Day(first.FirstSeen)))</span> }<partial name="_BoardPlace" model="@((Model.PlacePlayed, "played"))" /></div>
                         <div class="pp-tile"><b>@Format.Hours(Model.PlayedThisWeek)</b><small>@T("This week")</small><span class="tile-note">@T("Since Monday")</span><partial name="_BoardPlace" model="@((Model.PlaceWeek, "week"))" /></div>
+                        @* Their last 12 weeks, a square a day, with what they add up to in words *@
+                        @if (r != null)
+                        {
+                            long recent = Model.Days.Values.Sum();
+                            int playedDays = Model.Days.Count(d => d.Value >= 60);
+                            <div class="pp-tile pp-activity">
+                                @Graph.Weeks(Model.Days, Model.LastDay, PublicProfileModel.Weeks)
+                                <div class="act-sum"><b>@Format.Hours(recent)</b><small>@N(playedDays, "on {0} day", "on {0} days")</small><span class="tile-note">@T("Last 12 weeks")</span></div>
+                            </div>
+                        }
                     </div>
                     @if (Model.HiddenPart("playtime")) { <div class="pp-tiles-note">@OnlyYou(true)</div> }
                 }
@@ -135,9 +146,27 @@
                         }
                     </section>
                 }
-                @* With no missions beside them, the cards fill the row: what's been on lately where they play most (the
-                   panel's map log), a reason to join them *@
-                @if (!missions && Model.Shows("servers") && Model.Servers.Count > 0 && PlayHistory.RecentMaps(Model.Servers[0].Server, 5) is { Count: > 0 } lately)
+                @* The maps they play most, each with a bar for its share of the most played one's time *@
+                @if (Model.TopMaps.Count > 0)
+                {
+                    long mostMap = Math.Max(1, Model.TopMaps.Max(m => m.Seconds));
+                    <section class="pp-card">
+                        <h2>@T("Top maps")@OnlyYou(Model.HiddenPart("playtime") || Model.HiddenPart("servers"))</h2>
+                        <div class="map-log pp-maps pp-top-maps">
+                            @foreach (var top in Model.TopMaps)
+                            {
+                                <div class="map-log-row">
+                                    <partial name="_MapPic" model="top.Map" />
+                                    <span class="map-log-name"><b>@(top.Label.Length > 0 ? top.Label : top.Map)</b><progress value="@top.Seconds" max="@mostMap" aria-hidden="true"></progress></span>
+                                    <span class="map-log-when">@Format.Hours(top.Seconds)</span>
+                                </div>
+                            }
+                        </div>
+                    </section>
+                }
+                @* With no missions beside them and no top maps of their own yet, the cards fill the row: what's been on lately
+                   where they play most (the panel's map log), a reason to join them *@
+                @if (!missions && Model.TopMaps.Count == 0 && Model.Shows("servers") && Model.Servers.Count > 0 && PlayHistory.RecentMaps(Model.Servers[0].Server, 5) is { Count: > 0 } lately)
                 {
                     <section class="pp-card">
                         <h2>@F("Recent maps on {0}", Label(Model.Servers[0].Server))@OnlyYou(Model.HiddenPart("servers"))</h2>

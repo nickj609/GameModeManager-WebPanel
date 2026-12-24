@@ -1745,5 +1745,16 @@
   "Done on {1} of {0} server.": "Выполнено на {1} из {0} сервера.",
   "Done on {1} of {0} servers.": "Выполнено на {1} из {0} серверов.",
   "Done on {1} of {0} servers.|few": "Выполнено на {1} из {0} серверов.",
-  "Payments are final. [Terms](https://example.gg/terms)": "Оплата не возвращается. [Условия](https://example.gg/terms)"
+  "Payments are final. [Terms](https://example.gg/terms)": "Оплата не возвращается. [Условия](https://example.gg/terms)",
+  "Last 30 days": "Последние 30 дней",
+  "uptime {0}": "аптайм {0}",
+  "Most players each day": "Пик игроков за день",
+  "Day": "День",
+  "Top maps": "Любимые карты",
+  "Last 12 weeks": "Последние 12 недель",
+  "on {0} day": "за {0} день",
+  "on {0} days": "за {0} дней",
+  "on {0} days|few": "за {0} дня",
+  "Retakes with friendly admins every evening.": "Ретейки с дружелюбными админами каждый вечер.",
+  "On its page, under the header. **Bold** and [links](https://example.gg) work.": "На его странице, под шапкой. Работают **жирный** и [ссылки](https://example.gg)."
 }

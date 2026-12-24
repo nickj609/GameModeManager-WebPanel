@@ -1686,5 +1686,15 @@
   "Peak {0} player": "Piek {0} speler",
   "Done on {1} of {0} server.": "Gedaan op {1} van {0} server.",
   "Done on {1} of {0} servers.": "Gedaan op {1} van {0} servers.",
-  "Payments are final. [Terms](https://example.gg/terms)": "Betalingen zijn definitief. [Voorwaarden](https://example.gg/terms)"
+  "Payments are final. [Terms](https://example.gg/terms)": "Betalingen zijn definitief. [Voorwaarden](https://example.gg/terms)",
+  "Last 30 days": "Afgelopen 30 dagen",
+  "uptime {0}": "uptime {0}",
+  "Most players each day": "Meeste spelers per dag",
+  "Day": "Dag",
+  "Top maps": "Meest gespeelde maps",
+  "Last 12 weeks": "Afgelopen 12 weken",
+  "on {0} day": "op {0} dag",
+  "on {0} days": "op {0} dagen",
+  "Retakes with friendly admins every evening.": "Retakes met vriendelijke admins, elke avond.",
+  "On its page, under the header. **Bold** and [links](https://example.gg) work.": "Op zijn pagina, onder de kop. **Vet** en [links](https://example.gg) werken."
 }

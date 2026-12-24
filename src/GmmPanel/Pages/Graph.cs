@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using GmmPanel.Data;
 using Microsoft.AspNetCore.Html;
 
 namespace GmmPanel.Pages;
@@ -73,4 +74,65 @@ public static class Graph
             (line.Length == 0 ? "" : $"<path class=\"area\" d=\"{area}\"/><path class=\"line\" d=\"{line}\"/>") +
             "</svg><div class=\"graph-axis\" aria-hidden=\"true\"></div></div>");
     }
+
+    // A bar a day (a server's month: each day's busiest moment), plain SVG as the lines are: scaled to the busiest day, each
+    // bar rounded at its top and standing on the baseline. A day the server sent nothing has no bar; one it was up and empty,
+    // a sliver. A pointer on a day shows its date and peak (an SVG title, no script). Under it each Monday's date, in the
+    // page's language (the panel's days). The picture is for eyes: the page gives screen readers the same numbers as a table
+    public static IHtmlContent Days(IReadOnlyList<int?> peaks, DateOnly first, int width, int height)
+    {
+        int count = Math.Max(1, peaks.Count);
+        double top = Math.Max(1, peaks.Max(p => p ?? 0));
+        double slot = (double)width / count, bar = slot * 0.64;
+        var bars = new StringBuilder();
+        var axis = new StringBuilder();
+        for (int i = 0; i < peaks.Count; i++)
+        {
+            DateOnly day = first.AddDays(i);
+            if (peaks[i] is int peak)
+            {
+                double h = BarHeight(peak, top, height), x = i * slot + (slot - bar) / 2, y = height - h, r = Math.Min(2, h / 2);
+                bars.Append($"<g><title>{Encode(Format.Day(day) + " · " + Lang.F("peak {0}", Lang.Num(peak)))}</title>")
+                    .Append($"<rect class=\"hit\" x=\"{D(i * slot)}\" y=\"0\" width=\"{D(slot)}\" height=\"{height}\"/>")
+                    .Append($"<path class=\"{(peak == 0 ? "bar idle" : "bar")}\" d=\"M{D(x)},{height} V{D(y + r)} Q{D(x)},{D(y)} {D(x + r)},{D(y)} H{D(x + bar - r)} Q{D(x + bar)},{D(y)} {D(x + bar)},{D(y + r)} V{height} Z\"/></g>");
+            }
+            // Not at the very ends, where the date would stick out of the box
+            bool label = day.DayOfWeek == DayOfWeek.Monday && i > 1 && i < peaks.Count - 2;
+            axis.Append(label ? $"<span>{Encode(Format.Day(day))}</span>" : "<span></span>");
+        }
+        return new HtmlString($"<div class=\"day-graph\"><svg class=\"day-bars\" viewBox=\"0 0 {width} {height}\" preserveAspectRatio=\"none\" aria-hidden=\"true\">{bars}</svg>" +
+            $"<div class=\"day-axis\" aria-hidden=\"true\">{axis}</div></div>");
+    }
+
+    // A bar's height: its share of the busiest day, 2 at least so an empty day still shows, 4 spare at the top
+    internal static double BarHeight(int peak, double top, int height) => Math.Max(2, peak / top * (height - 4));
+
+    // A player's last weeks, a square a day (Monday at the top, this week on the right), darker the longer they played; a
+    // pointer on one shows its date and time. The days still to come stay empty. For eyes: the page says the total in words
+    public static IHtmlContent Weeks(IReadOnlyDictionary<DateOnly, long> played, DateOnly today, int weeks)
+    {
+        DateOnly first = FirstOfWeeks(today, weeks);
+        var cells = new StringBuilder();
+        for (int i = 0; i < weeks * 7; i++)
+        {
+            DateOnly day = first.AddDays(i);
+            if (day > today)
+            {
+                cells.Append("<span class=\"later\"></span>");
+                continue;
+            }
+            long seconds = played.GetValueOrDefault(day);
+            cells.Append($"<span class=\"l{Level(seconds)}\" title=\"{Encode(Format.Day(day) + " · " + Format.Hours(seconds))}\"></span>");
+        }
+        return new HtmlString($"<div class=\"act-grid\" aria-hidden=\"true\">{cells}</div>");
+    }
+
+    // The Monday the weeks start on: this week's, and the weeks before it
+    public static DateOnly FirstOfWeeks(DateOnly today, int weeks) => today.AddDays(-(((int)today.DayOfWeek + 6) % 7) - 7 * (weeks - 1));
+
+    // How dark a day's square is: under a minute none, then under 1, 2 and 4 hours, then more
+    internal static int Level(long seconds) => seconds < 60 ? 0 : seconds < 3600 ? 1 : seconds < 7200 ? 2 : seconds < 14400 ? 3 : 4;
+
+    private static string D(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+    private static string Encode(string text) => System.Net.WebUtility.HtmlEncode(text);
 }

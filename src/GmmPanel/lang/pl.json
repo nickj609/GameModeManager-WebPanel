@@ -1745,5 +1745,16 @@
   "Done on {1} of {0} server.": "Wykonano na {1} z {0} serwera.",
   "Done on {1} of {0} servers.": "Wykonano na {1} z {0} serwerów.",
   "Done on {1} of {0} servers.|few": "Wykonano na {1} z {0} serwerów.",
-  "Payments are final. [Terms](https://example.gg/terms)": "Płatności są ostateczne. [Warunki](https://example.gg/terms)"
+  "Payments are final. [Terms](https://example.gg/terms)": "Płatności są ostateczne. [Warunki](https://example.gg/terms)",
+  "Last 30 days": "Ostatnie 30 dni",
+  "uptime {0}": "dostępność {0}",
+  "Most players each day": "Najwięcej graczy dziennie",
+  "Day": "Dzień",
+  "Top maps": "Najczęściej grane mapy",
+  "Last 12 weeks": "Ostatnie 12 tygodni",
+  "on {0} day": "w {0} dniu",
+  "on {0} days": "w {0} dniach",
+  "on {0} days|few": "w {0} dniach",
+  "Retakes with friendly admins every evening.": "Retake z życzliwymi adminami co wieczór.",
+  "On its page, under the header. **Bold** and [links](https://example.gg) work.": "Na jego stronie, pod nagłówkiem. Działa **pogrubienie** i [linki](https://example.gg)."
 }

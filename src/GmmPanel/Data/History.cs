@@ -15,7 +15,7 @@ namespace GmmPanel.Data;
 // so a page reading a month of chat never holds up an agent's status, nor the other way round.
 // Before panel.db the history was files in data/history; that folder, when there is one (an older panel's, or an old backup
 // restored), goes into these tables when the panel starts and is then deleted (Import).
-public sealed class History : IDisposable
+public sealed partial class History : IDisposable
 {
     private const string Store = "history";
     private readonly PanelStore _store;
@@ -56,7 +56,9 @@ public sealed class History : IDisposable
         """,
         // 2: chat's folded copy for search (PanelDb.Fold). Lines from before it are folded in the background once the panel
         // starts (DataCleanup, RefoldChat); "" until then
-        "ALTER TABLE history_chat ADD COLUMN find TEXT NOT NULL DEFAULT '';"
+        "ALTER TABLE history_chat ADD COLUMN find TEXT NOT NULL DEFAULT '';",
+        // 3: play time by day and by map (History.Days.cs). Filled from here on: no session from before was kept to fill them from
+        DaysSchema
     };
 
     private const string PlayerColumns = "steamid, name, names, first_seen, last_seen, seconds, sessions, servers, server_seconds, week, week_seconds, country";
@@ -129,7 +131,9 @@ public sealed class History : IDisposable
                 _sampledAt[server] = now;
                 sample = true;
             }
+            MapPlay? before = _mapNow.GetValueOrDefault(server);
             ended = TrackMap(server, status, now);
+            MapStarted(server, before, now);
             if (status.Roster != null)
             {
                 if (!_online.TryGetValue(server, out var online))
@@ -164,6 +168,7 @@ public sealed class History : IDisposable
                 if (ended != null)
                     AddMap(c, t, server, ended);
             });
+        WriteDays();
     }
 
     // ---------- Recent maps: each map a server played, how long and its busiest moment ----------
@@ -257,6 +262,7 @@ public sealed class History : IDisposable
                 foreach (string steamId in online.Keys.ToList())
                     End(server, steamId, DateTimeOffset.UtcNow);
         }
+        WriteDays();
     }
 
     public void OnChat(string server, ChatMessage message)
@@ -614,6 +620,7 @@ public sealed class History : IDisposable
     {
         if (!_online.TryGetValue(server, out var online) || !online.Remove(steamId, out DateTimeOffset since))
             return;
+        Played(server, steamId, since, now);
         if (_players.TryGetValue(steamId, out PlayerRecord? record))
         {
             record.Seconds += (long)Math.Max(0, (now - since).TotalSeconds);
@@ -667,6 +674,7 @@ public sealed class History : IDisposable
     // marked again, to be tried next time, if they can't be)
     internal void Save()
     {
+        WriteDays();   // Time by day and map that couldn't be written as it came
         lock (_save)
         {
             List<PlayerRecord> changed;
@@ -709,6 +717,7 @@ public sealed class History : IDisposable
             _store.Db.DeleteInChunks("history_counts", "server, at", "at < @cut", ("@cut", now.AddDays(-keep.CountDays).ToUnixTimeMilliseconds()));
         if (keep.PlayerDays == 0)
             return;
+        PruneDays(now.AddDays(-keep.PlayerDays));
         lock (_save)
         {
             List<string> gone;
