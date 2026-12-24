@@ -99,14 +99,14 @@ public class LayoutTests(PanelHost panel)
         () => {
           const found = [];
           const describe = el => el.tagName.toLowerCase() + [...el.classList].map(c => '.' + c).join('');
-          const blocks = ['.sv', '.sv ~ .info-lists', '.sv ~ .info-graphs', '.sv ~ .countries']
+          const blocks = ['.sv', '.sv ~ .info-lists:not(.sv-month)', '.sv ~ .info-graphs', '.sv ~ .sv-month', '.sv ~ .countries']
             .map(s => document.querySelector(s)).filter(el => el && el.getBoundingClientRect().height > 0);
-          if (blocks.length < 3) found.push(`${blocks.length} of the page's blocks, not 3 or 4`);
+          if (blocks.length < 3) found.push(`${blocks.length} of the page's blocks, not 3 to 5`);
           for (let i = 1; i < blocks.length; i++) {
             const gap = blocks[i].getBoundingClientRect().top - blocks[i - 1].getBoundingClientRect().bottom;
             if (Math.abs(gap - 16) > 0.5) found.push(`${describe(blocks[i])} is ${gap.toFixed(1)}px under ${describe(blocks[i - 1])}, not 16`);
           }
-          const rows = [['.sv ~ .info-lists', 16], ['.sv ~ .info-graphs', 16], ['.sv-tiles', 8]];
+          const rows = [['.sv ~ .info-lists:not(.sv-month)', 16], ['.sv ~ .info-graphs', 16], ['.sv ~ .sv-month', 16], ['.sv-tiles', 8]];
           for (const [selector, want] of rows) {
             const row = document.querySelector(selector);
             if (!row) continue;

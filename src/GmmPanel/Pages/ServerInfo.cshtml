@@ -23,7 +23,8 @@
     string? address = view.Online ? view.ConnectAddress : null;
     var roster = view.Online ? s?.Roster ?? new() : new();
     string? art = s == null ? null : Model.ArtFor(s.Map.Name);
-    // The same places whatever is on: who's on beside the recent maps, then the two graphs side by side, then the countries.
+    // The same places whatever is on: who's on beside the recent maps, then the two graphs side by side, the month beside
+    // the week's most played, then the countries.
     // The recent maps are about as many as the players (4 to 8), so neither list leaves much of a gap beside the other. Maps and graphs are the panel's own history, so they show even before the
     // server reports again
     void Graphs()
