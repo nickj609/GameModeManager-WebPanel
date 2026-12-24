@@ -94,7 +94,7 @@
             @if (address != null) { <button type="button" class="button sv-icon" data-copy-text="@address" title="@F("Copy {0}. Paste it after connect in the game's console", address)" aria-label="@F("Copy {0}. Paste it after connect in the game's console", address)"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }
             @if (Model.CanManage)
             {
-                <a class="button" href="/servers/@Uri.EscapeDataString(view.Name)"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>@T("Manage")</a>   @* Its word too: a gear alone reads as settings *@
+                <a class="button sv-icon" href="/servers/@Uri.EscapeDataString(view.Name)" title="@T("Manage")" aria-label="@T("Manage")"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></a>   @* A gear, as on the home page's featured server: the word made the row too wide for a phone *@
             }
             @if (Model.FeatureOn("reports")) { <a class="button sv-icon" href="/report?server=@Uri.EscapeDataString(view.Name)" title="@F("Report a player on {0}", view.Name)" aria-label="@T("Report")"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg></a> }        </div>
     </div>
