@@ -1583,5 +1583,7 @@
   "Appeal a ban": "Apstrīdēt aizliegumu",
   "Pick a tier, pay and include your SteamID, or send it to staff.": "Izvēlies līmeni, samaksā un norādi savu SteamID vai nosūti to komandai.",
   "Terms": "Noteikumi",
-  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Viena rinda zem līmeņiem, piemēram, par atmaksām un saite uz taviem noteikumiem. Tukša netiek rādīta"
+  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Viena rinda zem līmeņiem, piemēram, par atmaksām un saite uz taviem noteikumiem. Tukša netiek rādīta",
+  "Recent maps on {0}": "Nesenās kartes serverī {0}",
+  "{0}% of players": "{0}% spēlētāju"
 }

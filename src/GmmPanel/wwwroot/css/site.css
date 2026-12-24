@@ -3883,3 +3883,9 @@ a.admin-name:hover { text-decoration: underline; }
 /* VIP: their SteamID in the first step, with its copy button; the owner's terms line under the tiers */
 .vip-id { display: inline-flex; align-items: center; margin-left: 4px; font-family: ui-monospace, Consolas, monospace; font-size: 16px; color: var(--title); }
 .vip-terms { margin: 0 0 24px; color: var(--muted); font-size: 13px; }
+/* Profiles: the recent maps card, as the home page's week list (no row colour on the card's own); an achievement's rarity */
+.pp-maps .map-log-row { grid-template-columns: 44px minmax(0, 1fr) auto; padding: 2px 0; background: none; }
+.ach-rare { color: var(--muted); }
+.badges .ach-rare { margin-top: -4px; }
+/* My profile's banner: shorter than a public profile's, so the settings under it start higher (phones keep theirs) */
+@media (min-width: 641px) { .me-banner { height: 180px; } }

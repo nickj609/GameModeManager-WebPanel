@@ -1559,5 +1559,7 @@
   "Appeal a ban": "Contester un bannissement",
   "Pick a tier, pay and include your SteamID, or send it to staff.": "Choisis un niveau, paie et indique ton SteamID, ou envoie-le à l'équipe.",
   "Terms": "Conditions",
-  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Une ligne sous les niveaux, comme les remboursements et un lien vers tes conditions. Vide n'en affiche aucune"
+  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Une ligne sous les niveaux, comme les remboursements et un lien vers tes conditions. Vide n'en affiche aucune",
+  "Recent maps on {0}": "Cartes récentes sur {0}",
+  "{0}% of players": "{0} % des joueurs"
 }

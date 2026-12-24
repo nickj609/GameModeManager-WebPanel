@@ -1559,5 +1559,7 @@
   "Appeal a ban": "Kitiltás fellebbezése",
   "Pick a tier, pay and include your SteamID, or send it to staff.": "Válassz egy szintet, fizess, és add meg a SteamID-det, vagy küldd el a stábnak.",
   "Terms": "Feltételek",
-  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Egy sor a szintek alatt, például a visszatérítésekről és egy link a feltételeidhez. Üresen nem jelenik meg"
+  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Egy sor a szintek alatt, például a visszatérítésekről és egy link a feltételeidhez. Üresen nem jelenik meg",
+  "Recent maps on {0}": "{0} legutóbbi pályái",
+  "{0}% of players": "A játékosok {0}%-a"
 }

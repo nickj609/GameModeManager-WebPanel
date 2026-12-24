@@ -1559,5 +1559,7 @@
   "Appeal a ban": "Bann anfechten",
   "Pick a tier, pay and include your SteamID, or send it to staff.": "Wähle eine Stufe, zahle und gib deine SteamID an oder schick sie dem Team.",
   "Terms": "Bedingungen",
-  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Eine Zeile unter den Stufen, etwa zu Erstattungen und ein Link zu deinen Bedingungen. Leer zeigt keine"
+  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Eine Zeile unter den Stufen, etwa zu Erstattungen und ein Link zu deinen Bedingungen. Leer zeigt keine",
+  "Recent maps on {0}": "Letzte Karten auf {0}",
+  "{0}% of players": "{0} % der Spieler"
 }

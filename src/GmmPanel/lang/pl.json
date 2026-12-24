@@ -1583,5 +1583,7 @@
   "Appeal a ban": "Odwołaj się od bana",
   "Pick a tier, pay and include your SteamID, or send it to staff.": "Wybierz poziom, zapłać i podaj swoje SteamID albo wyślij je ekipie.",
   "Terms": "Warunki",
-  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Jedna linia pod poziomami, np. o zwrotach i link do twoich warunków. Pusta nic nie pokazuje"
+  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Jedna linia pod poziomami, np. o zwrotach i link do twoich warunków. Pusta nic nie pokazuje",
+  "Recent maps on {0}": "Ostatnie mapy na {0}",
+  "{0}% of players": "{0}% graczy"
 }

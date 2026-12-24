@@ -1559,5 +1559,7 @@
   "Appeal a ban": "Yasağa itiraz et",
   "Pick a tier, pay and include your SteamID, or send it to staff.": "Bir seviye seç, öde ve SteamID'ni ekle ya da ekibe gönder.",
   "Terms": "Koşullar",
-  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Seviyelerin altında bir satır, örneğin iadeler ve koşullarına bir bağlantı. Boşsa gösterilmez"
+  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Seviyelerin altında bir satır, örneğin iadeler ve koşullarına bir bağlantı. Boşsa gösterilmez",
+  "Recent maps on {0}": "{0} sunucusunda son haritalar",
+  "{0}% of players": "Oyuncuların %{0}"
 }

@@ -1559,5 +1559,7 @@
   "Appeal a ban": "申诉封禁",
   "Pick a tier, pay and include your SteamID, or send it to staff.": "选择一个等级，付款并附上你的 SteamID，或将其发给管理人员。",
   "Terms": "条款",
-  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "等级下方的一行文字，例如退款说明和条款链接。留空则不显示"
+  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "等级下方的一行文字，例如退款说明和条款链接。留空则不显示",
+  "Recent maps on {0}": "{0} 最近的地图",
+  "{0}% of players": "{0}% 的玩家"
 }

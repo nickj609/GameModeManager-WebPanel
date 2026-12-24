@@ -1583,5 +1583,7 @@
   "Appeal a ban": "Оскаржити бан",
   "Pick a tier, pay and include your SteamID, or send it to staff.": "Виберіть рівень, оплатіть і вкажіть свій SteamID або надішліть його персоналу.",
   "Terms": "Умови",
-  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Один рядок під рівнями, наприклад про повернення коштів і посилання на ваші умови. Порожній не показується"
+  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Один рядок під рівнями, наприклад про повернення коштів і посилання на ваші умови. Порожній не показується",
+  "Recent maps on {0}": "Останні мапи на {0}",
+  "{0}% of players": "{0}% гравців"
 }
