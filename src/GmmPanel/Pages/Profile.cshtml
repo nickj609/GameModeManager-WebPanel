@@ -334,7 +334,7 @@
                     <div class="pane-head"><h2>@T("Appeals & reports")</h2></div>
                     @if (Model.Banned && Model.FeatureOn("appeals"))
                     {
-                        <div class="group-title">@T("Appeal your ban")</div>
+                        <h3 class="group-title">@T("Appeal your ban")</h3>
                         <form method="post" asp-page-handler="Appeal" class="ticket-form" id="appeal-form">
                             <label>@T("Why should it be lifted?")<textarea name="text" rows="4" maxlength="@Tickets.MaxText" minlength="10" required></textarea></label>
                             <button type="submit" class="primary">@T("Send appeal")</button>

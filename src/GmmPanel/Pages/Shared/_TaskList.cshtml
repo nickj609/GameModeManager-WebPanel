@@ -1,7 +1,7 @@
 @model TasksModel
 @* The schedule: what, where (not with one server), when it runs next, and what happened last time. Pause, resume or delete your own (panel
    admins: any). *@
-<div class="group-title">@T("Scheduled")</div>
+<h2 class="group-title">@T("Scheduled")</h2>
 @if (Model.List.Count == 0)
 {
     <div class="empty">@T("Nothing scheduled. Pick \"Every day\" or \"Every few minutes\" above, for a nightly mode change or an announcement.")</div>

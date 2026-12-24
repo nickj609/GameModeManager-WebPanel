@@ -34,13 +34,13 @@
         <div class="dlg-head details-head"><span id="token-dlg-title">@F("Connect {0}", GmmPanel.Data.ServerNames.Label(tokenServer))</span><small class="mono">@tokenServer</small></div>
         <div class="ticket-section">
             @if (Model.Message != null) { <p class="note">@Model.Message</p> }
-            <div class="group-title">@T("1. GameModeManager.json")</div>
+            <h3 class="group-title">@T("1. GameModeManager.json")</h3>
             <p class="note">@Code(T("Replace its {0} block."), "Panel")</p>
             <div class="snippet"><pre id="token-panel">@GmmSettings.PanelBlock(Model.AgentUrl, tokenServer, GmmSettings.ConsoleOn(Model.Find(tokenServer)?.Status))</pre><button type="button" class="small" data-copy="token-panel">@T("Copy")</button></div>
-            <div class="group-title">@T("2. panel-secrets.json, next to it")</div>
+            <h3 class="group-title">@T("2. panel-secrets.json, next to it")</h3>
             <p class="note">@T("Shown once. Lost it? Use New token in its Settings.")</p>
             <div class="snippet"><pre id="token-secrets">@secrets</pre><button type="button" class="small" data-copy="token-secrets">@T("Copy")</button></div>
-            <div class="group-title">@T("3. Change the map or restart")</div>
+            <h3 class="group-title">@T("3. Change the map or restart")</h3>
             <p class="note">@T("It shows as online here within a minute.")</p>
         </div>
         <div class="details-links">
@@ -66,7 +66,7 @@
 <section class="pane" data-pane="look"><div class="pane-head"><span class="crumb">@T("Site")</span><h2>@T("Appearance")</h2></div>
 <p class="note">@T("Colours, fonts and logo, on every page.")</p>
 <form method="post" asp-page-handler="Site" enctype="multipart/form-data" class="site-form" id="look-form">
-    <div class="group-title">@T("Branding") <small>@T("Your site's name and logos")</small></div>
+    <h3 class="group-title">@T("Branding") <small>@T("Your site's name and logos")</small></h3>
     <div class="site-grid">
         <label>@T("Site name") <small>@T("The tab title, and the logo when there's no picture")</small><input type="text" name="name" maxlength="40" value="@look.Name" placeholder="@T("GameModeManager Panel")"></label>
         <label>@T("Subtitle") <small>@T("Under the logo")</small><input type="text" name="sub" maxlength="40" value="@look.Sub" placeholder="@T("GameModeManager")"></label>
@@ -109,7 +109,7 @@
                 <input type="text" name="@field" value="@value" maxlength="7" placeholder="@fallback" title="@F("Empty for {0}, the panel's own", fallback)" spellcheck="false" pattern="#[0-9a-fA-F]{6}"></span></label>
         }
     }
-    <div class="group-title">@T("Theme") <small>@T("Colours and shape on every page")</small></div>
+    <h3 class="group-title">@T("Theme") <small>@T("Colours and shape on every page")</small></h3>
     <div class="site-grid look-grid">
         <label>@T("Theme") <small>@T("Each person can pick their own")</small><select name="theme">
             @foreach (var (value, text) in new[] { ("auto", "System"), ("dark", "Dark"), ("light", "Light") })
@@ -129,13 +129,13 @@
             @foreach (var b in Model.OwnBackgrounds.Where(b => b.Kind == "still")) { <option value="@b.Id" selected="@(look.Banner == b.Id)">@(b.Scene ? b.Name : F("{0} (yours)", b.Name))</option> }
         </select></label>
     </div>
-    <div class="group-title">@T("Header and footer")</div>
+    <h3 class="group-title">@T("Header and footer")</h3>
     <div class="site-grid look-grid">
         @{ Colour("bars", "Dark theme", look.Bars, "#0a0a0c"); Colour("barslight", "Light theme", look.BarsLight, "#eceef3", "Must be light, as the text on it is dark"); }
         <label>@T("Logo size") <small>@T("The header logo's height")</small><span class="range-row"><input type="range" name="logoHeight" min="24" max="48" value="@look.LogoSize" data-percent="logo-out" data-unit=" px"><output id="logo-out">@look.LogoSize px</output></span></label>
         <label>@T("Opacity") <small>@T("Below 100% blurs the page behind, menus included. Solid over a background")</small><span class="range-row"><input type="range" name="barsOpacity" min="70" max="100" step="5" value="@look.BarsOpacity" data-percent="opacity-out"><output id="opacity-out">@look.BarsOpacity%</output></span></label>
     </div>
-    <div class="group-title">@T("Pages with a background") <small>@T("Server details, Stats, player profiles, Rules, reports and sign in")</small></div>
+    <h3 class="group-title">@T("Pages with a background") <small>@T("Server details, Stats, player profiles, Rules, reports and sign in")</small></h3>
     <div class="site-grid look-grid">
         <label>@T("Background") <small>@T("Each person can pick another")</small><select name="background">
             <option value="" selected="@(look.Background.Length == 0)">@T("Default")</option>
@@ -159,7 +159,7 @@
     </div>
 </form>
 @* The look as a file: to keep a copy before trying things, or to share it with another panel (Site.Theme.cs) *@
-<div class="group-title">@T("Theme file") <small>@T("Colours, font, shape and background settings. Not your name, logos or pictures")</small></div>
+<h3 class="group-title">@T("Theme file") <small>@T("Colours, font, shape and background settings. Not your name, logos or pictures")</small></h3>
 <form method="post" asp-page-handler="Theme" enctype="multipart/form-data" class="theme-file">
     <a class="button" href="?handler=Theme" download>@T("Export theme")</a>
     <input type="file" name="theme" accept=".json,application/json" required aria-label="@T("Theme file")">
@@ -198,7 +198,7 @@
         <dialog class="dlg details-dlg ticket-dlg" id="@bgDialog" aria-labelledby="@bgDialog-title">
             <div class="dlg-head details-head"><span id="@bgDialog-title">@b.Name</span><small class="mono">@file</small></div>
             <div class="ticket-section">
-                <div class="group-title">@T("Display name")</div>
+                <h3 class="group-title">@T("Display name")</h3>
                 <form method="post" asp-page-handler="RenameBackground" class="inline-form" id="@bgDialog-form">
                     <input type="hidden" name="name" value="@file">
                     <input type="text" name="title" maxlength="40" value="@Model.DisplayName(file)" placeholder="@b.Name" aria-label="@T("Display name")">
@@ -265,7 +265,7 @@
         <dialog class="dlg details-dlg ticket-dlg" id="link-dlg-@i" aria-labelledby="link-dlg-@i-title">
             <div class="dlg-head details-head"><span id="link-dlg-@i-title">@link.Label</span></div>
             <div class="ticket-section">
-                <div class="group-title">@T("Colour")</div>
+                <h3 class="group-title">@T("Colour")</h3>
                 <form method="post" asp-page-handler="LinkColor" class="inline-form" id="link-form-@i">
                     <input type="hidden" name="index" value="@i">
                     <input type="color" name="color" value="@(link.Color.Length > 0 ? link.Color : Model.AccentColour)" aria-label="@T("Colour")" data-colour-code="link-code-@i">
@@ -278,7 +278,7 @@
             {
                 @* The server list's "Join our Discord" card: on unless switched off here *@
                 <div class="ticket-section">
-                    <div class="group-title">@T("Server list")</div>
+                    <h3 class="group-title">@T("Server list")</h3>
                     <form method="post" asp-page-handler="LinkCard" class="inline-form">
                         <input type="hidden" name="index" value="@i">
                         <label class="check"><input type="checkbox" name="card" value="true" checked="@(!link.NoCard)"> @T("Show a Join card")</label>
@@ -419,7 +419,7 @@
         <button type="submit" class="primary">@T("Add")</button>
     </form>
 }
-<div class="group-title">@T("Menu name")</div>
+<h3 class="group-title">@T("Menu name")</h3>
 <form method="post" asp-page-handler="MenuName" class="inline-form">
     <input type="text" name="name" maxlength="20" value="@Model.Data.MenuName" placeholder="@T("Community")" aria-label="@T("Menu name")">
     <button type="submit">@T("Save")</button>
@@ -525,13 +525,13 @@
         <dialog class="dlg details-dlg ticket-dlg" id="gmm-@server.Name" aria-labelledby="gmm-@server.Name-title">
             <div class="dlg-head details-head"><span id="gmm-@server.Name-title">@GmmPanel.Data.ServerNames.Label(server.Name)</span><small class="mono">@server.Name</small></div>
             <div class="ticket-section">
-                <div class="group-title">@T("Display name")</div>
+                <h3 class="group-title">@T("Display name")</h3>
                 <form method="post" asp-page-handler="ServerLabel" class="inline-form" id="srv-form-@server.Name">
                     <input type="hidden" name="server" value="@server.Name">
                     <input type="text" name="label" maxlength="@GmmPanel.Data.ServerNames.MaxLabel" value="@server.DisplayName" placeholder="@server.Name" aria-label="@T("Display name")">
                 </form>
                 <p class="note">@T("Shown on its tab, card and pages. Its ID, token and history stay the same.")</p>
-                <div class="group-title">GameModeManager.json</div>
+                <h3 class="group-title">GameModeManager.json</h3>
                 <p class="note">@Code(T("Replace the {0} block in its {1}, then change the map. Its token stays the same."), "Panel", "GameModeManager.json")</p>
                 <div class="snippet"><pre id="gmm-block-@server.Name">@GmmSettings.PanelBlock(Model.AgentUrl, server.Name, GmmSettings.ConsoleOn(Model.Find(server.Name)?.Status))</pre><button type="button" class="small" data-copy="gmm-block-@server.Name">@T("Copy")</button></div>
             </div>
@@ -558,7 +558,7 @@
 </form>
 @* One sentence: the setup page, then (Features → Status widget) where bots read every server's status *@
 <p class="note">@T("The") <a href="/setup">@T("setup page")</a> @if (Model.FeatureOn("widget")) { @Code(T("walks through adding a server, with the GameModeManager settings to paste. Bots and scripts can read every server's status from {0}."), "/status.json") <button type="button" class="copy-id shown" data-copy-text="@Request.Scheme://@Request.Host/status.json" title="@T("Copy")" aria-label="@T("Copy")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> } else { @T("walks through adding a server, with the GameModeManager settings to paste.") }</p>
-<div class="group-title">@T("Agent address")</div>
+<h3 class="group-title">@T("Agent address")</h3>
 <form method="post" asp-page-handler="AgentUrl" class="mod-form">
     <label>@T("Where game servers connect") <small>@T("Moved domains? Change it, then paste each server's new Settings")</small>
         <input type="text" name="url" maxlength="200" value="@Model.Data.AgentUrl" placeholder="@Model.AgentUrl"></label>
@@ -646,7 +646,7 @@
     }
     <tr><th>@T("Panel admins")</th><td>@PanelData.Current.Admins.Count</td><td>@if (PanelData.Current.Admins.Count > 3) { <span class="ind warn">@T("Keep panel admins few")</span> }</td></tr>
 </tbody></table></div>
-<div class="group-title">@T("Servers")</div>
+<h3 class="group-title">@T("Servers")</h3>
 @if (PanelData.Current.Servers.Count == 0) { <div class="empty">@T("No servers yet.")</div> }
 else
 {

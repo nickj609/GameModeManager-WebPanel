@@ -193,6 +193,9 @@
         body.querySelectorAll(".tabs > .tab").forEach(function (tab) {
             var on = tab.dataset.tab === name;
             tab.classList.toggle("on", on);
+            // Buttons that switch panes in place: a tab list for screen readers (links between pages say aria-current instead)
+            tab.parentElement.setAttribute("role", "tablist");
+            tab.setAttribute("role", "tab");
             tab.setAttribute("aria-selected", on ? "true" : "false");
             tab.tabIndex = on ? 0 : -1;   // Tab goes to the open one; the arrow keys move between them
             if (on) tab.parentElement.scrollLeft = tab.offsetLeft - (tab.parentElement.clientWidth - tab.offsetWidth) / 2;   // On a phone: in view
@@ -2134,6 +2137,56 @@
         apply();  // The map may have changed, which a server's page follows
         showArt();
         fillBars();
+        scrollBoxes();
+    });
+
+    // A box that scrolls by itself (a table too wide for the window, a log) with nothing in it to Tab to: a Tab stop named
+    // by its section's title, so the arrow keys can scroll it
+    var boxTitles = 0;
+    function scrollBoxes() {
+        document.querySelectorAll(".table-wrap, .scroll").forEach(function (box) {
+            var scrolls = box.scrollWidth > box.clientWidth + 1 || box.scrollHeight > box.clientHeight + 1;
+            var reachable = box.querySelector("a[href], button, input, select, textarea, [tabindex]");
+            if (!scrolls || reachable) {
+                if (box.dataset.region) { box.removeAttribute("tabindex"); box.removeAttribute("role"); box.removeAttribute("aria-labelledby"); delete box.dataset.region; }
+                return;
+            }
+            if (box.dataset.region) return;
+            box.dataset.region = "1";
+            box.tabIndex = 0;
+            var part = box.closest(".pane, section, .frame-body"), title = part && part.querySelector("h1, h2, h3, .group-title");
+            if (!title) return;
+            if (!title.id) title.id = "box-title-" + (++boxTitles);
+            box.setAttribute("role", "region");
+            box.setAttribute("aria-labelledby", title.id);
+        });
+    }
+    document.addEventListener("DOMContentLoaded", scrollBoxes);
+    window.addEventListener("resize", function () { window.clearTimeout(scrollBoxes.later); scrollBoxes.later = window.setTimeout(scrollBoxes, 200); });
+
+    // A refresh keeps where each box was scrolled to (the 5-second one swaps the whole section, which would put them back
+    // at the top). A box is known by the section it's in and its place there
+    function boxKeys() {
+        var seen = {};
+        return [].map.call(document.querySelectorAll(".table-wrap, .scroll"), function (box) {
+            var home = box.parentElement && box.parentElement.closest("[data-pane], [id]");
+            var key = home ? home.dataset.pane || home.id : "";
+            seen[key] = (seen[key] || 0) + 1;
+            return { box: box, key: key + ":" + seen[key] };
+        });
+    }
+    var boxScroll = null;
+    document.addEventListener("htmx:beforeSwap", function (event) {
+        var target = event.detail.target;
+        if (!target || !target.contains) return;
+        boxScroll = {};
+        boxKeys().forEach(function (b) { if (target.contains(b.box) && (b.box.scrollTop || b.box.scrollLeft)) boxScroll[b.key] = [b.box.scrollTop, b.box.scrollLeft]; });
+    });
+    document.addEventListener("htmx:afterSettle", function () {
+        var saved = boxScroll;
+        boxScroll = null;
+        if (!saved) return;
+        boxKeys().forEach(function (b) { var at = saved[b.key]; if (at) { b.box.scrollTop = at[0]; b.box.scrollLeft = at[1]; } });
     });
 
     // After htmx has set up the page (its DOMContentLoaded handler was added first), so a list's load-list is heard

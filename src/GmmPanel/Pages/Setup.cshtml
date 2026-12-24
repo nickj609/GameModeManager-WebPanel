@@ -61,13 +61,13 @@
         string panelBlock = GmmPanel.Data.GmmSettings.PanelBlock(Model.AgentUrl ?? "", Model.Server ?? "");
         string secrets = "{\n  \"Token\": \"" + Model.Token + "\"\n}";
         <p class="note">@T("This token is shown once, as the panel keeps only its hash. Lost it? Make a new one in Site settings, Servers. The old one stops working.")</p>
-        <div class="group-title">@F("1. In GameModeManager.json on {0}", Model.Server)</div>
+        <h3 class="group-title">@F("1. In GameModeManager.json on {0}", Model.Server)</h3>
         <p class="note">@Code(T("Replace its {0} block (in {1})."), "Panel", "addons/counterstrikesharp/configs/plugins/GameModeManager/")</p>
         <div class="snippet"><pre id="snip-panel">@panelBlock</pre><button type="button" class="small" data-copy="snip-panel">@T("Copy")</button></div>
-        <div class="group-title">@T("2. New file panel-secrets.json, next to it")</div>
+        <h3 class="group-title">@T("2. New file panel-secrets.json, next to it")</h3>
         <p class="note">@Code(T("Keep it out of git. Behind Cloudflare Access? Also add {0} and {1}."), "\"AccessClientId\"", "\"AccessClientSecret\"")</p>
         <div class="snippet"><pre id="snip-secrets">@secrets</pre><button type="button" class="small" data-copy="snip-secrets">@T("Copy")</button></div>
-        <div class="group-title">@T("3. Restart the server or change the map")</div>
+        <h3 class="group-title">@T("3. Restart the server or change the map")</h3>
         <a class="button primary" href="/setup?server=@Uri.EscapeDataString(Model.Server ?? "")">@T("Done")</a>
         break;
 

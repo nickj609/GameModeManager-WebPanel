@@ -383,6 +383,7 @@ code { font-family: var(--font-mono); font-size: max(12px, 0.88em); padding: 1px
 	border-radius: var(--radius);
 	box-shadow: 0 24px 70px rgb(0 0 0 / calc(0.753 * var(--shadow)));
 	overflow: hidden;
+	overflow: clip;   /* Clips as hidden does without being a scroll box, so a table's header row can stick to the page */
 }
 /* Over a moving scene the blur is redrawn every frame: half as much there, which still hides the picture's detail */
 :root:not(.no-motion):has(#bg.has-scenes) .frame { -webkit-backdrop-filter: var(--frame-blur, blur(8px)); backdrop-filter: var(--frame-blur, blur(8px)); }
@@ -891,14 +892,20 @@ button.quiet.toast-close:hover, button.quiet.toast-close:focus-visible { color: 
 /* Sign out: the same height as the gear beside it, text and icon centred */
 .who button.primary.small { height: 34px; padding: 0 14px; line-height: 1; gap: 6px; }
 
-/* ---------- Thin scrollbars that show while the mouse is over the list ---------- */
+/* ---------- Thin scrollbars, always shown so a touch screen sees there's more; brighter under the mouse ---------- */
 .scroll { max-height: min(62vh, 640px); overflow-y: auto; }
 .scroll, .table-wrap, .con-log, .bg-menu, .rail, .switcher-menu {
 	scrollbar-width: thin;
-	scrollbar-color: transparent transparent;
+	scrollbar-color: rgb(var(--ink) / 0.16) transparent;
 }
 .scroll:hover, .table-wrap:hover, .con-log:hover, .bg-menu:hover, .rail:hover, .switcher-menu:hover {
 	scrollbar-color: rgb(var(--ink) / 0.251) transparent;
+}
+/* Main tables scroll with the page (Stats, Bans, Moderation, the server list), their header row held under the fixed
+   header. Only where nothing scrolls sideways (wide windows, phones): a box that scrolls sideways can't hold a row to the page */
+@media (min-width: 1241px), (max-width: 640px) {
+	.table-wrap:not(.scroll):has(> table.data:is(.fit-cols, .board, .servers-table)) { overflow: visible; }
+	.table-wrap:not(.scroll) > table.data:is(.fit-cols, .board, .servers-table) > thead { position: sticky; top: var(--top-height); z-index: 2; background: var(--page-panel); }
 }
 
 /* ---------- The staff pages' server list (sidebar and phone menu) ---------- */
@@ -984,6 +991,10 @@ button.quiet.toast-close:hover, button.quiet.toast-close:focus-visible { color: 
 .card-art video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .button.primary { background: var(--accent); color: var(--on-accent); }
 .button.primary:hover { background: var(--accent-hover); }
+/* One filled orange button per view: a list's own buttons (each server's Connect, each item's Buy and Equip) are the plain
+   kind until pointed at, so the featured server's Connect or the page's main action stands out */
+.servers-table td.acts .button.primary, .good button.primary, .good button.primary:disabled:hover { background: var(--button); color: var(--button-text); }
+.servers-table td.acts .button.primary:is(:hover, :focus-visible), .good button.primary:not(:disabled):is(:hover, :focus-visible) { background: var(--accent); color: var(--on-accent); }
 .button.disabled { opacity: 0.38; pointer-events: none; }
 .addr { padding: 4px 8px; border-radius: 4px; background: var(--code); }
 
@@ -2759,7 +2770,6 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 .extra-more, .extra-grid .empty { grid-column: 1 / -1; }
 /* One weapon: the picked skin and its options stay in view on the left, the skins to pick from on the right */
 .skin-form { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 13fr); gap: 24px; align-items: start; }
-.frame:has(.skin-form) { overflow: clip; }   /* Hidden would keep the next line from sticking */
 .skin-side { position: sticky; top: calc(var(--top-height) + 16px); display: flex; flex-direction: column; gap: 16px; }
 .skin-picks { display: flex; flex-direction: column; gap: 16px; }
 .skin-view { border-radius: var(--radius); background: var(--row); overflow: hidden; }

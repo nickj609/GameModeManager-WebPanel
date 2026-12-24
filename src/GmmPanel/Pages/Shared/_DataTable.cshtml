@@ -124,7 +124,7 @@ else
             }
         </div>
     }
-    <div class="table-wrap scroll">
+    <div class="table-wrap">
         <table class="data fit-cols cols-@columns.Count @(list?.Id == "chat" ? "list-chat" : null) @(rowActions.Count > 0 && !tickets ? "with-acts" : "")@(list?.Id is "admins" or "groups" ? " details-wide" : "")@phoneHide" data-fit-order="@fitOrder">
             <thead><tr>
                 @foreach (DataColumn column in columns)
@@ -186,11 +186,12 @@ else
                                    known time zone, so only shortened. The exact time on hover either way *@
                                 if (long.TryParse(row.GetValueOrDefault(column.Key + ".at"), out long unix))
                                 {
-                                    <td class="time" title="@value">@(DateTimeOffset.FromUnixTimeSeconds(unix) is var at && at > DateTimeOffset.UtcNow ? Format.In(at) : Format.Ago(at))</td>
+                                    var at = DateTimeOffset.FromUnixTimeSeconds(unix);
+                                    <td class="time" title="@value"><time datetime="@(at.ToString("yyyy-MM-ddTHH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture))">@(at > DateTimeOffset.UtcNow ? Format.In(at) : Format.Ago(at))</time></td>
                                 }
                                 else
                                 {
-                                    <td class="time" title="@value">@Format.Short(value)</td>
+                                    <td class="time" title="@value">@if (DateTime.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out DateTime local)) { <time datetime="@(local.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture))">@Format.Short(value)</time> } else { @Format.Short(value) }</td>
                                 }
                                 break;
                             case "number":
