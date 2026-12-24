@@ -6,9 +6,10 @@ using Microsoft.Extensions.Caching.Memory;
 namespace GmmPanel.Agents;
 
 // K4-System's ranks and missions, as the servers' GameModeManager reads them: the Ranks board on Stats, and a player's own
-// rank, points and missions on their profile. Nothing is written. There's one board for the whole site: the ranks most servers
-// share (the same K4 database and table prefix). A server with ranks of its own isn't on it; its Plugins row says so. Off until
-// the owner turns Ranks & missions on.
+// rank, points and missions on their profile. Nothing is written. The site's ranks are the ones most servers share (the same
+// K4 database and table prefix): profiles, the Missions page and the hall of fame read those. A server with ranks of its own
+// isn't on them (its Plugins row says so), but Stats can pick its set instead (Picks). Off until the owner turns Ranks &
+// missions on.
 public sealed class Ranks
 {
     public const string Source = "k4system";
@@ -34,17 +35,41 @@ public sealed class Ranks
 
     public bool On => Features.On(_store.Current, "ranks");
 
-    // The servers that share the site's ranks. Offline ones count too, by what they last sent, so the board doesn't change to
-    // another server's ranks while they restart
-    private List<string> Servers() => _registry.All().Select(v => (v.Name, Data: Find(v))).Where(v => v.Data is { Available: true })
+    // The sets of servers with K4 data of their own: servers that share its database and table prefix are one set, each in
+    // name order. The site's ranks (the set with the most servers) first. Offline ones count too, by what they last sent, so
+    // the board doesn't change to another server's ranks while they restart
+    public List<List<string>> Groups() => _registry.All().Select(v => (v.Name, Data: Find(v))).Where(v => v.Data is { Available: true })
         .GroupBy(v => v.Data!.Database ?? v.Name, v => v.Name)
         .Select(g => g.OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToList())
-        .OrderByDescending(g => g.Count).ThenBy(g => g[0], StringComparer.OrdinalIgnoreCase).FirstOrDefault() ?? new();
+        .OrderByDescending(g => g.Count).ThenBy(g => g[0], StringComparer.OrdinalIgnoreCase).ToList();
+
+    // The servers that share the site's ranks, or the set a server is in (Stats' server picker); one in no set: the site's
+    private List<string> Servers(string? pick = null)
+    {
+        List<List<string>> groups = Groups();
+        return (pick is { Length: > 0 } ? groups.FirstOrDefault(g => g.Contains(pick, StringComparer.OrdinalIgnoreCase)) : null) ?? groups.FirstOrDefault() ?? new();
+    }
+
+    // Stats' server picker for a board: each set that can show it now, by its first server, the site's first. Empty while
+    // only one can, so servers that share one database show once and a site with one set has no picker
+    public List<(string Key, List<string> Servers)> Picks(string list)
+    {
+        if (!On)
+            return new();
+        var picks = Groups().Where(g => Offers(list, g)).Select(g => (g[0], g)).ToList();
+        return picks.Count > 1 ? picks : new();
+    }
 
     // Whether a connected server can show the ranks, and the Missions board
     public bool Ready => On && Offers("ranks");
     public bool HasTop => On && Offers("top");
     public bool HasPool => On && Offers("pool");
+
+    // The K/D and HS% boards (GameModeManager 2.7.0 or newer): without them the Kills board still shows both rates
+    public bool HasRates => On && Offers("kdboard") && Offers("hsboard");
+
+    // The kills those boards need before they rank a player (Site settings, Features)
+    public int Minimum => _store.Current.Stats.Minimum;
 
     // For K4-System's row on a server's Plugins: null when the server sends nothing about it. Apart: it has ranks of its own
     public (bool Ready, string? Reason, bool Apart)? State(string server)
@@ -54,8 +79,10 @@ public sealed class Ranks
         return (own.Available, own.Reason, own.Available && !Servers().Contains(server));
     }
 
-    // A board of everyone: "ranks" by points, or "top" by missions finished
-    public Task<CommandResult> BoardAsync(string list, string search, int page) => ReadAsync(list, search, page);
+    // A board of everyone: "ranks" by points, "top" by missions finished, "statboard" by kills, "kdboard" and "hsboard" by
+    // their rate (of those with Minimum kills); the site's, or the set of a server picked on Stats
+    public Task<CommandResult> BoardAsync(string list, string search, int page, string? pick = null) =>
+        ReadAsync(list, search, page, pick: pick, min: list is "kdboard" or "hsboard" ? Minimum : null);
 
     // Where a player stands, or null when they have no rank yet
     public async Task<Standing?> OfAsync(string steamId) => await RowsAsync("player", steamId) is not [var row, ..] ? null
@@ -182,7 +209,9 @@ public sealed class Ranks
 
     private static DataSource? Find(ServerView? view) => view?.Status?.Data?.FirstOrDefault(d => d.Id == Source);
 
-    private bool Offers(string list) => Servers().Any(s => _registry.Find(s) is { Online: true } view && Find(view)?.Lists.Any(l => l.Id == list) == true);
+    private bool Offers(string list) => Offers(list, Servers());
+
+    private bool Offers(string list, List<string> servers) => servers.Any(s => _registry.Find(s) is { Online: true } view && Find(view)?.Lists.Any(l => l.Id == list) == true);
 
     // One player's rows: theirs only, whatever the server answered. Every page the server has, up to four (two weeks of
     // missions are at most 45)
@@ -202,14 +231,15 @@ public sealed class Ranks
         return rows;
     }
 
-    // From the first server that answers, kept a minute
-    private async Task<CommandResult> ReadAsync(string list, string search, int page, string filter = "")
+    // From the first server of the set that answers, kept a minute. min: the kills the K/D and HS% boards need
+    private async Task<CommandResult> ReadAsync(string list, string search, int page, string filter = "", string? pick = null, int? min = null)
     {
-        string key = $"{list}|{filter}|{page}|{search}";
+        List<string> servers = Servers(pick);
+        string key = $"{list}|{filter}|{page}|{search}|{servers.FirstOrDefault()}|{min}";
         if (_cache.TryGetValue(key, out CommandResult? kept) && kept != null)
             return kept;
         var result = new CommandResult(false, "No connected server can show this right now.");
-        foreach (string server in Servers())
+        foreach (string server in servers)
         {
             if (_registry.Find(server) is not { Connection: { } connection } view || Find(view)?.Lists.FirstOrDefault(l => l.Id == list) is not { } offered)
                 continue;
@@ -218,6 +248,8 @@ public sealed class Ranks
                 args["search"] = search;
             if (offered.Filters.Contains(filter))
                 args["filter"] = filter;
+            if (min is int kills)
+                args["min"] = kills.ToString(CultureInfo.InvariantCulture);
             result = await Data.Lang.English(() => connection.RunAsync("query", args, "", "Ranks"));   // Kept for everyone: the page translates it
             if (result.Ok)
                 break;

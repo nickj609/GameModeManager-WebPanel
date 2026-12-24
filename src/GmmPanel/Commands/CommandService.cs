@@ -164,6 +164,10 @@ public static class CommandCatalog
             if (search.Length > 0 && (!list.Search || TextProblem(search, 64, "The search", false) != null))
                 return T("Search by a name or SteamID64, up to 64 characters, without quotes or semicolons.");
             string filter = a.GetValueOrDefault("filter") ?? "";
+            // K4-System's K/D and HS% boards: the kills a player needs, digits only
+            string min = a.GetValueOrDefault("min") ?? "";
+            if (min.Length > 0 && !(int.TryParse(min, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int kills) && kills is >= 1 and <= 100000))
+                return T("That filter isn't offered.");
             return filter.Length == 0 || list.Filters.Contains(filter) ? null : T("That filter isn't offered.");
         }),
 

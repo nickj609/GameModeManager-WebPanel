@@ -5,23 +5,30 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace GmmPanel.Pages;
 
-// Leaderboards, for everyone: K4-System's ranks, kills and missions, the panel's own play time (all time, this week, newest
-// players) and maps. Lists about the same thing share a tab and are picked beside the search. Players who hide their public
-// profile are left off the boards. Bans and mutes have their own page (Bans).
+// Leaderboards, for everyone: K4-System's ranks, kills (with K/D and HS% boards) and missions, the panel's own play time (all
+// time, this week, newest players), maps, and the hall of fame (past seasons' winners, Seasons). Lists about the same thing
+// share a tab and are picked beside the search; where servers keep K4 data apart, its boards pick the server too. Players who
+// hide their public profile are left off the boards. Bans and mutes have their own page (Bans).
 public class StatsModel : PublicListModel
 {
     private const int PageSize = 25;
+    public const int SeasonsPerPage = 6;
     private readonly History _history;
     private readonly UserPrefs _prefs;
     private readonly MapPictures _maps;
     private readonly Ranks _ranks;
+    private readonly Seasons _seasons;
 
-    public StatsModel(PublicData data, History history, UserPrefs prefs, MapPictures maps, Ranks ranks) : base(data)
+    public StatsModel(PublicData data, History history, UserPrefs prefs, MapPictures maps, Ranks ranks, Seasons seasons) : base(data)
     {
         _ranks = ranks;
-        Lists = (ranks.Ready ? new[] { ("ranks", Ranks.Source, "ranks", "Ranks") } : Array.Empty<(string, string, string, string)>())
-            .Concat(ranks.HasStats ? new[] { ("kills", Ranks.Source, "statboard", "Kills") } : Array.Empty<(string, string, string, string)>())
-            .Concat(ranks.HasTop ? new[] { ("missions", Ranks.Source, "top", "Missions") } : Array.Empty<(string, string, string, string)>()).Concat(Boards).ToArray();
+        _seasons = seasons;
+        static (string, string, string, string)[] If(bool on, params (string, string, string, string)[] lists) => on ? lists : Array.Empty<(string, string, string, string)>();
+        Lists = If(ranks.Ready, ("ranks", Ranks.Source, "ranks", "Ranks"))
+            .Concat(If(ranks.HasStats, ("kills", Ranks.Source, "statboard", "Kills")))
+            // Older servers have no such boards: the Kills board still shows both rates
+            .Concat(If(ranks.HasStats && ranks.HasRates, ("kd", Ranks.Source, "kdboard", "K/D"), ("hs", Ranks.Source, "hsboard", "HS%")))
+            .Concat(If(ranks.HasTop, ("missions", Ranks.Source, "top", "Missions"))).Concat(Boards).ToArray();
         _maps = maps;
         _history = history;
         _prefs = prefs;
@@ -36,16 +43,59 @@ public class StatsModel : PublicListModel
         ("played", PanelSource, "played", "All time"),
         ("week", PanelSource, "week", "This week"),
         ("newest", PanelSource, "newest", "Newest"),
-        ("maps", PanelSource, "maps", "Maps")
+        ("maps", PanelSource, "maps", "Maps"),
+        ("fame", PanelSource, "fame", "Hall of fame")
     };
 
-    public override string Tab((string Id, string Source, string List, string Label) list) => list.Id is "played" or "week" or "newest" ? "Play time" : list.Label;
+    public override string Tab((string Id, string Source, string List, string Label) list) => list.Id switch
+    {
+        "played" or "week" or "newest" => "Play time",
+        "kills" or "kd" or "hs" => "Kills",
+        _ => list.Label
+    };
 
     public override string Path => "/stats";
     public override string PageId => "stats";
     public override string Heading => "Stats";   // As the header and the tab call it
 
-    public override bool Offered((string Id, string Source, string List, string Label) list) => list.Source == Ranks.Source || base.Offered(list);
+    // The hall of fame while it's on (Features), even before the first season ends: its tab says when that is
+    public override bool Offered((string Id, string Source, string List, string Label) list) =>
+        list.Id == "fame" ? FeatureOn("seasons") : list.Source == Ranks.Source || base.Offered(list);
+
+    // A K4 board where servers keep K4 data apart: each set once, the site's first, named by its servers
+    private List<(string Key, List<string> Servers)> ServerSets => ShowsRanks ? _ranks.Picks(Current.List) : new();
+
+    // The set shown: the one with the server picked, else the first
+    private string? Pick => ServerSets is { Count: > 0 } sets ? (sets.FirstOrDefault(s => s.Servers.Contains(Srv ?? "", StringComparer.OrdinalIgnoreCase)).Key ?? sets[0].Key) : null;
+
+    public override List<(string Value, string Label, bool On)> Picks
+    {
+        get
+        {
+            string? pick = Pick;
+            return ServerSets.Select(s => (s.Key, Names(s.Servers), s.Key == pick)).ToList();
+        }
+    }
+
+    // "Retakes", "Casual, Deathmatch", or "Casual, Deathmatch +2 more"
+    private static string Names(List<string> servers) =>
+        string.Join(", ", servers.Take(2).Select(ServerNames.Label)) + (servers.Count > 2 ? " " + Lang.F("+{0} more", servers.Count - 2) : "");
+
+    // The hall of fame: its own view, a page of past seasons
+    public override string? OwnView => Current.Id == "fame" ? "_HallOfFame" : null;
+    public List<Seasons.Season> Seasons { get; private set; } = new();
+    public int SeasonCount { get; private set; }
+    public DateTimeOffset? SeasonEnds { get; private set; }
+
+    protected override Task LoadPageAsync()
+    {
+        if (Current.Id == "fame")
+        {
+            (Seasons, SeasonCount) = _seasons.Past(Math.Clamp(PageNumber, 1, 1000), SeasonsPerPage);
+            SeasonEnds = _seasons.Ends;
+        }
+        return Task.CompletedTask;
+    }
 
     // Old links: the bans boards moved to their own page. Nothing to show (no ranks, play time off): no page
     protected override IActionResult? Instead() => Show switch
@@ -55,12 +105,14 @@ public class StatsModel : PublicListModel
     };
 
     protected override async Task<CommandResult?> OwnListAsync(string search, int page) =>
-        ShowsRanks ? Ranks.WithRates(WithoutHidden(await _ranks.BoardAsync(Current.List, search, page), _prefs)) : null;
+        ShowsRanks ? Ranks.WithRates(WithoutHidden(await _ranks.BoardAsync(Current.List, search, page, Pick), _prefs))
+        : Current.Id == "fame" ? new CommandResult(true, "")   // Its own view (LoadPageAsync)
+        : null;
 
     // Their own row: on the ranks and the play-time boards (Newest and Maps rank no one), unless they hide their profile
     protected override async Task<Dictionary<string, string?>?> MineAsync(string steamId) =>
         _prefs.IsHidden(steamId) ? null
-        : ShowsRanks ? RowOf(Ranks.WithRates(await _ranks.BoardAsync(Current.List, steamId, 1)).Data, steamId)
+        : ShowsRanks ? RowOf(Ranks.WithRates(await _ranks.BoardAsync(Current.List, steamId, 1, Pick)).Data, steamId)
         : Current.List is "played" or "week" ? RowOf(PanelList(Current.List, steamId, 1), steamId)
         : null;
 
@@ -72,6 +124,10 @@ public class StatsModel : PublicListModel
     {
         "missions" => "Missions completed in the last 2 weeks.",
         "kills" => "Kills on our servers, with K/D and HS%.",
+        // Translated here, as the count goes in (the page's T leaves a translated line as it is)
+        "kd" => Lang.N(_ranks.Minimum, "Best K/D of players with {0} kill or more.", "Best K/D of players with {0} kills or more."),
+        "hs" => Lang.N(_ranks.Minimum, "Best HS% of players with {0} kill or more.", "Best HS% of players with {0} kills or more."),
+        "fame" => "Each month's top players, kept for good.",
         _ when ShowsRanks => "Points earned by playing on our servers.",
         "played" => "Hours played on all our servers, since the panel started counting.",
         "week" => "Hours played this week (from Monday).",

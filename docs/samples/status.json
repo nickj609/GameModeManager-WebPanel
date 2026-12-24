@@ -98,6 +98,8 @@
         { "id": "pool", "label": "All missions", "search": false, "flag": "@css/root", "filters": [ "en", "de", "es", "fr", "hu", "lv", "nl", "pl", "pt-BR", "ru", "tr", "uk", "zh-Hans" ], "actions": [] },
         { "id": "stats", "label": "Stats", "search": true, "flag": "@css/root", "filters": [], "actions": [] },
         { "id": "statboard", "label": "Stats", "search": true, "flag": "@css/root", "filters": [], "actions": [] },
+        { "id": "kdboard", "label": "K/D", "search": true, "flag": "@css/root", "filters": [], "actions": [] },
+        { "id": "hsboard", "label": "HS%", "search": true, "flag": "@css/root", "filters": [], "actions": [] },
         { "id": "achievements", "label": "Achievements", "search": true, "flag": "@css/root", "filters": [ "en", "de", "es", "fr", "hu", "lv", "nl", "pl", "pt-BR", "ru", "tr", "uk", "zh-Hans" ], "actions": [] },
         { "id": "allachievements", "label": "All achievements", "search": false, "flag": "@css/root", "filters": [ "en", "de", "es", "fr", "hu", "lv", "nl", "pl", "pt-BR", "ru", "tr", "uk", "zh-Hans" ], "actions": [] } ] },
       { "id": "vipcore", "name": "VIPCore", "available": true, "reason": null, "lists": [

@@ -538,9 +538,21 @@ public partial class SiteModel : PanelPage
         // Old switches for single plugins (K4, VIPCore, cs2-store) are dropped
         foreach (string old in data.Integrations.Keys.Where(k => !k.StartsWith("feature:")).ToList())
             data.Integrations.Remove(old);
+        bool Picked(string id) => Request.Form[$"feature-{id}"] == "true";
         foreach (var (id, _, _) in Features.All)
-            data.Integrations["feature:" + id] = Request.Form[$"feature-{id}"] == "true";
-        string list = string.Join(", ", data.Integrations.Select(i => $"{i.Key} {(i.Value ? "on" : "off")}"));
+        {
+            if (Features.Saved(id, Picked(id), Picked) is bool on)
+                data.Integrations["feature:" + id] = on;
+            else
+                data.Integrations.Remove("feature:" + id);
+        }
+        // Stats: the K/D and HS% boards' minimum and the hall of fame's size, from their lists only
+        if (int.TryParse(Request.Form["minKills"], out int min) && StatsSettings.MinChoices.Contains(min))
+            data.Stats.MinKills = min;
+        if (int.TryParse(Request.Form["seasonTop"], out int top) && StatsSettings.TopChoices.Contains(top))
+            data.Stats.SeasonTop = top;
+        string list = string.Join(", ", data.Integrations.Select(i => $"{i.Key} {(i.Value ? "on" : "off")}")
+            .Append($"stats min kills {data.Stats.Minimum}, hall of fame top {data.Stats.Top}"));
         return Saved(data, "Features saved. Pages and links follow on everyone's next page.", $"features: {list}", "integrations");
     }
 

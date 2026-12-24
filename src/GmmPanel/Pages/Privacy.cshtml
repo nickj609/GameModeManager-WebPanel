@@ -39,6 +39,10 @@
         {
             <li><b>@T("Rank and missions")</b> @T("K4-System on the game servers keeps your points, rank and missions with your SteamID. Your rank and completed missions are public, unless you hide your profile.")</li>
         }
+        @if (GmmPanel.Data.Features.On(Store.Current, "seasons"))
+        {
+            <li><b>@T("Hall of fame")</b> @T("If you're one of a month's top players, your SteamID, name and place are kept for good. They show on Stats and your profile, unless you hide your profile.")</li>
+        }
     </ul>
 
     <h2>@T("What you send")</h2>

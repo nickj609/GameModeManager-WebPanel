@@ -503,6 +503,7 @@ public sealed class TaskResult
 // The schedule's clock: every 15 seconds, runs what's due as the person who made it. A run missed by more than 10 minutes
 // (the panel was off) is skipped, not run late, and says so. The jobs due at once run side by side, each given Deadline: one
 // on a hung server doesn't hold up the others, and the clock goes on. Nothing a run throws (a busy database, a bug) stops it.
+// The hall of fame's seasons (Seasons) tick beside it, on the same clock.
 public sealed class JobClock : BackgroundService
 {
     public static readonly TimeSpan Deadline = TimeSpan.FromMinutes(3);
@@ -510,10 +511,12 @@ public sealed class JobClock : BackgroundService
     private readonly TaskRunner _runner;
     private readonly PanelStore _store;
     private readonly ILogger<JobClock> _logger;
+    private readonly Seasons? _seasons;
     private readonly HashSet<string> _running = new();   // Jobs past their deadline still running: not started again until they end
 
-    public JobClock(Jobs jobs, TaskRunner runner, PanelStore store, ILogger<JobClock> logger)
+    public JobClock(Jobs jobs, TaskRunner runner, PanelStore store, ILogger<JobClock> logger, Seasons? seasons = null)
     {
+        _seasons = seasons;
         _jobs = jobs;
         _runner = runner;
         _store = store;
@@ -527,7 +530,8 @@ public sealed class JobClock : BackgroundService
         {
             try
             {
-                await TickAsync(DateTimeOffset.UtcNow, stop);
+                DateTimeOffset now = DateTimeOffset.UtcNow;
+                await Task.WhenAll(TickAsync(now, stop), _seasons?.TickAsync(now, stop) ?? Task.CompletedTask);
             }
             catch (OperationCanceledException) when (stop.IsCancellationRequested)
             {

@@ -26,6 +26,22 @@ public sealed class PanelData
     public string VipPerks { get; set; } = "";          // Site settings: what VIP gives, written as the rules are; /vip shows it
     public string VipTerms { get; set; } = "";          // One line under /vip's tiers: refunds and terms (Markdown links), "" for none
     public string VipLink { get; set; } = "";           // Where /vip's button goes: the owner's own payment page (https)
+    public StatsSettings Stats { get; set; } = new();   // Site settings, Features: the K/D and HS% boards' minimum, the hall of fame's size
+}
+
+// Stats' own settings (Site settings, Features): the kills a player needs before the K/D and HS% boards rank them, and how
+// many players each month's hall of fame keeps from each board. A value not in the choices (an older file, a hand edit) is
+// the default
+public sealed class StatsSettings
+{
+    public int MinKills { get; set; } = 100;
+    public int SeasonTop { get; set; } = 10;
+
+    public static readonly int[] MinChoices = { 25, 50, 100, 250, 500, 1000 };   // From 25: the rates need 20 (Ranks.Stats)
+    public static readonly int[] TopChoices = { 3, 5, 10, 25 };                   // One page of a board at most
+
+    public int Minimum => MinChoices.Contains(MinKills) ? MinKills : 100;
+    public int Top => TopChoices.Contains(SeasonTop) ? SeasonTop : 10;
 }
 
 public sealed class AdminEntry
@@ -476,12 +492,20 @@ public static class Features
         ("skins", "Skins", "Players pick their own WeaponPaints skins. Valve can ban servers for it"),
         ("store", "Store", "Players use their cs2-store credits and items. No custom models or gameplay items"),
         ("vip", "VIP", "VIPCore's VIPs for staff, and a VIP page for players"),
-        ("ranks", "Ranks & missions", "K4-System's ranks and missions on Stats, profiles and a Missions page")
+        ("ranks", "Ranks & missions", "K4-System's ranks and missions on Stats, profiles and a Missions page"),
+        ("seasons", "Hall of fame", "Each month's top players on Stats, and a badge on their profile")
     };
 
     // Off until the owner turns them on
     private static readonly HashSet<string> OffByDefault = new() { "skins", "store", "vip", "ranks" };
 
-    public static bool On(PanelData data, string id) => !data.Integrations.TryGetValue("feature:" + id, out bool on) ? !OffByDefault.Contains(id) : on;
+    // Unset, these follow another: the hall of fame is on while ranks are
+    private static readonly Dictionary<string, string> Follows = new() { ["seasons"] = "ranks" };
+
+    public static bool On(PanelData data, string id) => data.Integrations.TryGetValue("feature:" + id, out bool on) ? on
+        : Follows.TryGetValue(id, out string? leader) ? On(data, leader) : !OffByDefault.Contains(id);
+
+    // What Features saves for a switch: nothing (null) for one left as it follows, so it goes on following
+    public static bool? Saved(string id, bool on, Func<string, bool> picked) => Follows.TryGetValue(id, out string? leader) && picked(leader) == on ? null : on;
 }
 

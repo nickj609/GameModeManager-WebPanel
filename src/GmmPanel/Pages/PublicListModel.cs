@@ -51,6 +51,16 @@ public abstract class PublicListModel : PanelPage
     [BindProperty(SupportsGet = true, Name = "q")]
     public string? Search { get; set; }
 
+    // A server picked beside the search (Stats: the K4 boards of the servers sharing its database), kept in the page's links
+    [BindProperty(SupportsGet = true, Name = "srv")]
+    public string? Srv { get; set; }
+
+    // That picker's choices for the list shown, as (value, label, picked), the default first; none: no picker
+    public virtual List<(string Value, string Label, bool On)> Picks => new();
+
+    // A partial that replaces the search and table for the list shown (Stats' hall of fame), or null
+    public virtual string? OwnView => null;
+
     // The asked list when it's offered, else the first that is
     public (string Id, string Source, string List, string Label) Current =>
         Lists.FirstOrDefault(l => l.Id == Show && Offered(l)) is { Id: not null } found ? found
@@ -81,7 +91,10 @@ public abstract class PublicListModel : PanelPage
         page?.Rows.FirstOrDefault(r => r.GetValueOrDefault("steamid") == steamId);
 
     public string ListUrl(string? show = null, int? page = null, string? search = null) =>
-        $"{Path}?show={Uri.EscapeDataString(show ?? Current.Id)}&p={page ?? PageNumber}&q={Uri.EscapeDataString(search ?? Search ?? "")}";
+        $"{Path}?show={Uri.EscapeDataString(show ?? Current.Id)}&p={page ?? PageNumber}&q={Uri.EscapeDataString(search ?? Search ?? "")}{Keep}";
+
+    // The server picked, for a link or a page of the list ("" when none)
+    public string Keep => Srv is { Length: > 0 } srv && srv.Length <= 40 ? $"&srv={Uri.EscapeDataString(srv)}" : "";
 
     public async Task<IActionResult> OnGetAsync()
     {

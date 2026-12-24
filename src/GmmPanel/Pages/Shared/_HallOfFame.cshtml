@@ -1,0 +1,63 @@
+@model PublicListModel
+@* Stats' Hall of fame (Seasons): each past month, newest first, with its top players on the Rank board (K4-System, while
+   Ranks & missions is on) and in play time that month (while the play-time boards are on), as the boards show them *@
+@{
+    var stats = (StatsModel)Model;
+    bool ranks = Model.FeatureOn("ranks"), played = Model.FeatureOn("playtime");
+    int pages = Math.Max(1, (stats.SeasonCount + StatsModel.SeasonsPerPage - 1) / StatsModel.SeasonsPerPage);
+    int page = Math.Clamp(Model.PageNumber, 1, pages);
+    ViewData["Board"] = true;   // _Rows: even columns
+    ViewData.Remove("Mine");
+
+    static DataColumn Col(string key, string label, string kind = "text") => new() { Key = key, Label = label, Kind = kind };
+    static DataPage Board(List<Seasons.Winner> winners, bool rank) => new()
+    {
+        Columns = rank
+            ? new() { Col("place", "#", "number"), Col("name", "Player"), Col("steamid", "SteamID", "steamid"), Col("rank", "Rank"), Col("points", "Points", "number") }
+            : new() { Col("place", "#", "number"), Col("name", "Player"), Col("steamid", "SteamID", "steamid"), Col("hours", "Played", "number") },
+        Rows = winners.Select(w => new Dictionary<string, string?>
+        {
+            ["place"] = Num(w.Place), ["name"] = w.Name, ["steamid"] = w.SteamId,
+            ["rank"] = w.Rank, ["rank.no"] = w.RankNo.Length > 0 ? w.RankNo : null, ["points"] = Num(w.Value), ["hours"] = Format.Hours(w.Value)
+        }).ToList(),
+        Page = 1, PageSize = winners.Count, Total = winners.Count
+    };
+}
+@if (stats.Seasons.Count == 0)
+{
+    @* Its place kept: when the first one ends *@
+    <div class="empty">@(stats.SeasonEnds is { } ends ? F("The first season ends {0}.", Format.Day(GmmPanel.Data.PanelTime.Day(ends.AddSeconds(-1)))) : T("No seasons yet."))</div>
+}
+else
+{
+    @foreach (var season in stats.Seasons)
+    {
+        <section class="fame-season" id="season-@season.Month" aria-labelledby="season-@season.Month-title">
+            <h2 id="season-@season.Month-title">@GmmPanel.Data.Seasons.Title(season.Month)</h2>
+            <div class="fame-boards">
+                @if (ranks)
+                {
+                    <div class="fame-board">
+                        <h3>@T("Rank")</h3>
+                        @if (season.Ranks.Count > 0) { <partial name="_Rows" model="@Board(season.Ranks, true)" /> } else { <p class="empty">@T("Nothing here.")</p> }
+                    </div>
+                }
+                @if (played)
+                {
+                    <div class="fame-board">
+                        <h3>@T("Play time")</h3>
+                        @if (season.Played.Count > 0) { <partial name="_Rows" model="@Board(season.Played, false)" /> } else { <p class="empty">@T("Nothing here.")</p> }
+                    </div>
+                }
+            </div>
+        </section>
+    }
+    @if (pages > 1)
+    {
+        <div class="pager">
+            <span class="meta pager-count"><span>@F("Page {0} of {1}", Num(page), Num(pages))</span></span>
+            @if (page > 1) { <a class="button small" href="@Model.ListUrl("fame", page - 1, "")">@T("Previous")</a> } else { <button type="button" class="small" disabled>@T("Previous")</button> }
+            @if (page < pages) { <a class="button small" href="@Model.ListUrl("fame", page + 1, "")">@T("Next")</a> } else { <button type="button" class="small" disabled>@T("Next")</button> }
+        </div>
+    }
+}

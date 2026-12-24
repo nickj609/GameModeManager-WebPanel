@@ -440,7 +440,7 @@ void DescribeSkins(bool loaded)
     string search = ((string?)a["search"] ?? "").ToLowerInvariant();
     string filter = (string?)a["filter"] ?? "active";
     int number = int.TryParse((string?)a["page"], out int n) ? n : 1;
-    var all = SampleRows(source, list, out var columns)
+    var all = SampleRows(source, list, out var columns, int.TryParse((string?)a["min"], out int min) && min is >= 1 and <= 100000 ? min : 100)
         // Linked accounts: the other accounts on the sample player's IPs, for one of those players (the search is their SteamID)
         .Where(row => list != "linked" || search is "76561198000000003" or "76561198001000000" or "76561198001000077" && row["steamid"] != search)
         .Where(row => list == "linked" || search.Length == 0 || row.Values.Any(v => v != null && v.ToLowerInvariant().Contains(search)))
@@ -456,7 +456,8 @@ void DescribeSkins(bool loaded)
     return (true, "", null);
 }
 
-List<Dictionary<string, string?>> SampleRows(string source, string list, out List<object> columns)
+// min: the kills the K/D and HS% boards need, as the panel sends it
+List<Dictionary<string, string?>> SampleRows(string source, string list, out List<object> columns, int min = 100)
 {
     object Col(string key, string label, string kind = "text") => new { key, label, kind };
     string[] names = { "Alex", "Sam", "Jordan", "Riley", "Casey", "Morgan", "Taylor", "Jamie", "Avery", "Quinn", "Drew", "Rowan" };
@@ -587,7 +588,10 @@ List<Dictionary<string, string?>> SampleRows(string source, string list, out Lis
             break;
         case "k4system/stats":
         case "k4system/statboard":
-            // Most kills first; the sample owner and player are on it
+        case "k4system/kdboard":
+        case "k4system/hsboard":
+            // Most kills first; the sample owner and player are on it. The K/D and HS% boards: the same players with min kills
+            // or more, best rate first, ties sharing a place (so the lucky few with 3 kills and no deaths aren't on them)
             columns.AddRange(new[] { Col("place", "#", "number"), Col("name", "Player"), Col("steamid", "SteamID", "steamid"), Col("kills", "Kills", "number"), Col("deaths", "Deaths", "number"),
                 Col("assists", "Assists", "number"), Col("headshots", "Headshots", "number"), Col("mvp", "MVPs", "number"), Col("lastseen", "Last seen", "time") });
             for (int i = 0; i < 40; i++)
@@ -601,6 +605,17 @@ List<Dictionary<string, string?>> SampleRows(string source, string list, out Lis
                     ["round_win"] = (rounds * (40 + (i * 7) % 25) / 100).ToString(), ["round_lose"] = (rounds * (60 - (i * 7) % 25) / 100).ToString(), ["game_win"] = (rounds / 30).ToString(),
                     ["game_lose"] = (rounds / 34).ToString(), ["rounds_overall"] = rounds.ToString(), ["shoots"] = (kills * 11).ToString(), ["hits_given"] = (kills * 3).ToString(), ["played"] = (rounds * 110).ToString()
                 });
+            }
+            foreach (var (lucky, kills) in new[] { ("Fresh", 12), ("One Tap", 7), ("Lucky", 3) })
+                rows.Add(new() { ["place"] = (rows.Count + 1).ToString(), ["name"] = lucky, ["steamid"] = Steam(rows.Count + 500), ["kills"] = kills.ToString(), ["deaths"] = "0", ["assists"] = "0",
+                    ["headshots"] = kills.ToString(), ["mvp"] = "1", ["lastseen"] = When(1), ["firstblood"] = "1", ["round_win"] = "3", ["round_lose"] = "1", ["game_win"] = "0", ["game_lose"] = "0",
+                    ["rounds_overall"] = "4", ["shoots"] = (kills * 3).ToString(), ["hits_given"] = kills.ToString(), ["played"] = "600" });
+            if (list is "kdboard" or "hsboard")
+            {
+                double Rate(Dictionary<string, string?> r) => list == "kdboard" ? double.Parse(r["kills"]!) / Math.Max(1, double.Parse(r["deaths"]!)) : double.Parse(r["headshots"]!) / double.Parse(r["kills"]!);
+                rows = rows.Where(r => int.Parse(r["kills"]!) >= min).OrderByDescending(r => Math.Round(Rate(r), 4)).ThenByDescending(r => int.Parse(r["kills"]!)).ToList();
+                for (int i = 0; i < rows.Count; i++)
+                    rows[i]["place"] = (i > 0 && Math.Round(Rate(rows[i]), 4) == Math.Round(Rate(rows[i - 1]), 4) ? rows[i - 1]["place"] : (i + 1).ToString());
             }
             break;
         case "k4system/achievements":

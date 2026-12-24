@@ -32,7 +32,10 @@ public static class OlderAgent
         }
 
         if (!Has(gmm, 2, 7, 0))
+        {
             Source("simpleadmin")?.Remove("serverKey");   // Appeals then go to all staff
+            Drop("k4system", "kdboard", "hsboard");        // The Kills board shows both rates then
+        }
         if (!Has(gmm, 2, 6, 0))
         {
             Drop("k4system", "stats", "statboard", "achievements", "allachievements");

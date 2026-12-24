@@ -34,7 +34,7 @@ public class AgentVersionTests
     }
 
     [Theory]
-    [InlineData("ranks", "2.6.0")]
+    [InlineData("ranks", "2.7.0")]
     [InlineData("store", "2.7.0")]
     [InlineData("skins", "2.5.0")]
     [InlineData("alts", "2.6.0")]
@@ -50,7 +50,8 @@ public class AgentVersionTests
     {
         var views = new[] { Server("New", AgentVersion.Expected.ToString()), Server("Old", "2.5.0"), Server("Test build", "2.6.0-test.7b7a6a3"), Server("Unreadable", "dev"), null };
 
-        Assert.Equal(new[] { "Old" }, AgentVersion.TooOld(views, "ranks"));
+        Assert.Equal(new[] { "Old", "Test build" }, AgentVersion.TooOld(views, "ranks"));
+        Assert.Equal(new[] { "Old" }, AgentVersion.TooOld(views, "alts"));
         Assert.Equal(new[] { "Old", "Test build" }, AgentVersion.TooOld(views, "store"));
         Assert.Empty(AgentVersion.TooOld(views, "skins"));
         Assert.Empty(AgentVersion.TooOld(views, "rules"));
@@ -98,6 +99,8 @@ public class AgentVersionTests
         JsonObject before27 = Shaped("2.6.0");
         Assert.Null(Source(before27, "simpleadmin")!["serverKey"]);
         Assert.Contains("statboard", Lists(before27, "k4system"));
+        Assert.DoesNotContain("kdboard", Lists(before27, "k4system"));
+        Assert.DoesNotContain("hsboard", Lists(before27, "k4system"));
         Assert.Equal("2.6.0", (string?)before27["gmmVersion"]);
 
         JsonObject before26 = Shaped("2.5.0");
