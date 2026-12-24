@@ -1823,5 +1823,13 @@
   "{0} for {1}?": "{0} · {1}?",
   "{0} permanently?": "{0} · kalıcı?",
   "Linked accounts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Bağlantılı hesaplar için GameModeManager 2.6.0 veya üstü ve CheckMultiAccountsByIp açık CS2-SimpleAdmin gerekir.",
-  "Dashboard": "Pano"
+  "Dashboard": "Pano",
+  "#{0} of {1}": "#{0} / {1}",
+  "Highest rank": "En yüksek rütbe",
+  "Hours played": "Oynanan saat",
+  "Hours played on our servers.": "Sunucularımızda oynanan saat.",
+  "Hours this week": "Bu haftaki saat",
+  "No achievements yet.": "Henüz başarım yok.",
+  "Top {0} here": "Burada ilk {0}",
+  "{0} this week": "Bu hafta {0}"
 }

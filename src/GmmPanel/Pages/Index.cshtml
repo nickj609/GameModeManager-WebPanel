@@ -11,7 +11,6 @@
         ViewData["ImageAlt"] = featuredNow.Map.Label;
     }
     static int Number(string? text) => int.TryParse(text, System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture, out int number) ? number : 0;
-    string Letter(string name) => name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?";
     string? ProfileOf(string steamId) => Model.FeatureOn("profiles") ? "/u/" + steamId : null;
 }
 @* No notices here: those are the bell's. Top to bottom: the community's numbers beside your own card, every server, then
@@ -51,7 +50,7 @@
             {
                 <div class="home-me-who">
                     @if (Model.MyAvatar != null) { <img class="avatar" src="@Model.MyAvatar" alt="" width="40" height="40" referrerpolicy="no-referrer"> }
-                    else { <span class="avatar letter">@Letter(viewer.Name)</span> }
+                    else { <span class="avatar letter @Avatar.Tone(viewer.SteamId)">@Avatar.Letter(viewer.Name)</span> }
                     <b>@viewer.Name</b>
                 </div>
             }
@@ -176,7 +175,7 @@
                         var pic = Model.AvatarOf(p.SteamId);
                         <li><a href="@ProfileOf(p.SteamId)">
                             @if (pic != null) { <img class="avatar" src="@pic" alt="" width="48" height="48" referrerpolicy="no-referrer"> }
-                            else { <span class="avatar letter">@Letter(p.Name)</span> }
+                            else { <span class="avatar letter @Avatar.Tone(p.SteamId)">@Avatar.Letter(p.Name)</span> }
                             <b>@p.Name</b>
                             <small>@Format.Hours(seconds)</small>
                         </a></li>
@@ -195,7 +194,7 @@
                         var pic = Model.AvatarOf(p.SteamId);
                         <li><a href="@ProfileOf(p.SteamId)" title="@p.Name">
                             @if (pic != null) { <img class="avatar" src="@pic" alt="@p.Name" width="40" height="40" referrerpolicy="no-referrer"> }
-                            else { <span class="avatar letter" role="img" aria-label="@p.Name">@Letter(p.Name)</span> }
+                            else { <span class="avatar letter @Avatar.Tone(p.SteamId)" role="img" aria-label="@p.Name">@Avatar.Letter(p.Name)</span> }
                         </a></li>
                     }
                 </ul>

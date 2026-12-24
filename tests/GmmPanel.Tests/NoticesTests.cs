@@ -107,7 +107,7 @@ public sealed class NoticesTests : IDisposable
         notices = Start();
         Assert.Empty(notices.For(A));
         Assert.Contains("Moderator", State(A));
-        notices.Add(A, "ticket", "Staff replied to your report.", "", "/profile#tickets");
+        notices.Add(A, "ticket", "Staff replied to your report.", "", "/profile?tab=tickets");
         Assert.Equal(1, Start().Unread(A));
     }
 

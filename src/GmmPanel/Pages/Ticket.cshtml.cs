@@ -178,7 +178,7 @@ public class TicketModel : PanelPage
             return Toast(false, T("That one has 50 comments already."));
         // The writer hears about a reply they can see
         if (show && Ticket.SteamId != Admin.SteamId)
-            _notices.Add(Ticket.SteamId, "ticket", Report ? "Staff replied to your report." : "Staff replied to your appeal.", "", "/profile#tickets");
+            _notices.Add(Ticket.SteamId, "ticket", Report ? "Staff replied to your report." : "Staff replied to your appeal.", "", "/profile?tab=tickets");
         _audit.Write(Admin.Audit, $"{Ticket.Kind} {Ticket.Id} comment{(show ? " (shown to the writer)" : "")}", null, true, "");
         Response.Headers["HX-Refresh"] = "true";
         return Toast(true, T("Comment saved."));

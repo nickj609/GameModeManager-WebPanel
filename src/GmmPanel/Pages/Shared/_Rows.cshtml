@@ -139,7 +139,7 @@
                 @if (details)
                 {
                     bool appeal = appealFor != null && row.GetValueOrDefault(steamKey) == appealFor && StatusClass(row.GetValueOrDefault("status")) == "bad";
-                    <td class="acts">@if (appeal) { <a class="button small" href="/profile#tickets">@T("Appeal")</a> }<button type="button" class="small" data-details="@Record(row)">@T("Details")</button></td>
+                    <td class="acts">@if (appeal) { <a class="button small" href="/profile?tab=tickets">@T("Appeal")</a> }<button type="button" class="small" data-details="@Record(row)">@T("Details")</button></td>
                 }
             </tr>
         }

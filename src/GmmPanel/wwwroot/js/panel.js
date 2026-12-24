@@ -1184,7 +1184,10 @@
                 face.hidden = !record.avatar;
                 if (record.avatar) face.src = record.avatar; else face.removeAttribute("src");
                 letter.hidden = !!record.avatar;
-                letter.textContent = (record.title || "?").charAt(0).toUpperCase();
+                // As Avatar.Letter and Avatar.Tone: "?" for a name that's only digits (a SteamID), the tone from the SteamID
+                var first = (record.title || "").match(/[\p{L}\p{N}]/u);
+                letter.textContent = !first || /^[\d\s]*$/.test(record.title || "") ? "?" : first[0].toUpperCase();
+                letter.className = "avatar letter" + (/^\d{17}$/.test(record.steamid || "") ? " tone-" + (Number(record.steamid.slice(-3)) % 8) : "");
             }
             // The copy icon copies their SteamID (the copy icons' own handler, above), and shows it on hover
             var copy = document.getElementById("details-copy");
@@ -2038,10 +2041,16 @@
     });
 
     // After htmx has set up the page (its DOMContentLoaded handler was added first), so a list's load-list is heard
-    // A link to a section (#reports from the bell) opens it; else the one picked last time
+    // A link to a section (#reports from the bell, or ?tab=tickets, which survives Steam's sign-in where a # doesn't) opens it;
+    // else the one picked last time. The ?tab= then leaves the address, so a reload opens the section picked since
     function startTab() {
-        var wanted = location.hash.slice(1);
+        var query = new URLSearchParams(location.search), asked = query.get("tab");
+        var wanted = location.hash.slice(1) || asked || "";
         var body = tabBody();
+        if (asked) {
+            query.delete("tab");
+            window.history.replaceState(window.history.state, "", location.pathname + (query.toString() ? "?" + query : "") + location.hash);
+        }
         if (wanted && body && body.querySelector('.pane[data-pane="' + CSS.escape(wanted) + '"]')) { saveTab(wanted); return wanted; }
         return loadTab() || "";
     }

@@ -26,7 +26,7 @@
 <div class="me-head player-head">
     <div class="profile-head">
         @if (Model.Avatar != null) { <img class="avatar huge" src="@SteamProfile.Full(Model.Avatar)" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
-        else { <span class="avatar huge letter">@((r?.Name ?? Model.SteamName ?? "?")[..1].ToUpperInvariant())</span> }
+        else { <span class="avatar huge letter @Avatar.Tone(Model.SteamId)">@Avatar.Letter(r?.Name ?? Model.SteamName)</span> }
         <div class="profile-who">
             @* Shared an IP with a banned account: a red tag beside the name that opens Linked accounts, as BattleMetrics flags
                alts. Maybe ban evasion, maybe a household or a LAN: the tag's tooltip and the section say so *@

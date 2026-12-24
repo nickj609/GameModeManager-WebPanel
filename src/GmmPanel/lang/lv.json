@@ -1891,5 +1891,13 @@
   "{0} for {1}?": "{0} · {1}?",
   "{0} permanently?": "{0} uz visiem laikiem?",
   "Linked accounts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Saistītajiem kontiem vajag GameModeManager 2.6.0 vai jaunāku un CS2-SimpleAdmin ar ieslēgtu CheckMultiAccountsByIp.",
-  "Dashboard": "Vadības panelis"
+  "Dashboard": "Vadības panelis",
+  "#{0} of {1}": "#{0} no {1}",
+  "Highest rank": "Augstākais rangs",
+  "Hours played": "Nospēlētās stundas",
+  "Hours played on our servers.": "Nospēlētās stundas mūsu serveros.",
+  "Hours this week": "Stundas šonedēļ",
+  "No achievements yet.": "Vēl nav sasniegumu.",
+  "Top {0} here": "Top {0} šeit",
+  "{0} this week": "{0} šonedēļ"
 }

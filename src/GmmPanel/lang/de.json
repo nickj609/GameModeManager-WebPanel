@@ -1823,5 +1823,13 @@
   "{0} for {1}?": "{0} für {1}?",
   "{0} permanently?": "{0} für immer?",
   "Linked accounts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Verknüpfte Konten brauchen GameModeManager 2.6.0 oder neuer und CS2-SimpleAdmin mit eingeschaltetem CheckMultiAccountsByIp.",
-  "Dashboard": "Dashboard"
+  "Dashboard": "Dashboard",
+  "#{0} of {1}": "#{0} von {1}",
+  "Highest rank": "Höchster Rang",
+  "Hours played": "Gespielte Stunden",
+  "Hours played on our servers.": "Gespielte Stunden auf unseren Servern.",
+  "Hours this week": "Stunden diese Woche",
+  "No achievements yet.": "Noch keine Erfolge.",
+  "Top {0} here": "Top {0} hier",
+  "{0} this week": "{0} diese Woche"
 }

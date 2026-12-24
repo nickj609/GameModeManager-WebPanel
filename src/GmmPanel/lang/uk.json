@@ -1891,5 +1891,13 @@
   "{0} permanently?": "{0} назавжди?",
   "Linked accounts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "Для пов'язаних акаунтів потрібен GameModeManager 2.6.0 або новіший і CS2-SimpleAdmin з увімкненим CheckMultiAccountsByIp.",
   "Dashboard": "Панель керування",
-  "Page": "Сторінка"
+  "Page": "Сторінка",
+  "#{0} of {1}": "#{0} з {1}",
+  "Highest rank": "Найвищий ранг",
+  "Hours played": "Годин у грі",
+  "Hours played on our servers.": "Години гри на наших серверах.",
+  "Hours this week": "Годин цього тижня",
+  "No achievements yet.": "Досягнень поки немає.",
+  "Top {0} here": "Топ-{0} тут",
+  "{0} this week": "{0} цього тижня"
 }

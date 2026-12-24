@@ -476,7 +476,7 @@
 {
     <div class="row">
         @* Their Steam picture and name, linking to their player page (the SteamID is copied there), then which servers *@
-        <span class="label admin-who">@{ var face = Steam.KnownAvatar(admin.SteamId); }@if (face != null) { <img class="avatar admin-face" src="@face" alt="" width="40" height="40" referrerpolicy="no-referrer"> } else { <span class="avatar admin-face letter">@(admin.Name.Length > 0 ? char.ToUpperInvariant(admin.Name[0]) : '?')</span> }<span class="page-name"><a class="admin-name" href="/players/@admin.SteamId">@admin.Name</a>@if (admin.Servers.Count == 0) { <span class="role-tag page-tag power-tag">@T("All servers")</span> } else { foreach (string sv in admin.Servers) { <span class="role-tag page-tag">@sv</span> } }</span></span>
+        <span class="label admin-who">@{ var face = Steam.KnownAvatar(admin.SteamId); }@if (face != null) { <img class="avatar admin-face" src="@face" alt="" width="40" height="40" referrerpolicy="no-referrer"> } else { <span class="avatar admin-face letter @Avatar.Tone(admin.SteamId)">@Avatar.Letter(admin.Name)</span> }<span class="page-name"><a class="admin-name" href="/players/@admin.SteamId">@admin.Name</a>@if (admin.Servers.Count == 0) { <span class="role-tag page-tag power-tag">@T("All servers")</span> } else { foreach (string sv in admin.Servers) { <span class="role-tag page-tag">@sv</span> } }</span></span>
         @if (admin.SteamId == Model.Admin.SteamId)
         {
             <span class="state on">@T("You")</span>

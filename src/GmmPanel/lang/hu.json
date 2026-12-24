@@ -1823,5 +1823,13 @@
   "{0} permanently?": "{0} · végleges?",
   "Linked accounts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on.": "A kapcsolt fiókokhoz GameModeManager 2.6.0 vagy újabb kell, és CS2-SimpleAdmin bekapcsolt CheckMultiAccountsByIp beállítással.",
   "Dashboard": "Vezérlőpult",
-  "Page": "Oldal"
+  "Page": "Oldal",
+  "#{0} of {1}": "#{0} / {1}",
+  "Highest rank": "Legmagasabb rang",
+  "Hours played": "Játszott órák",
+  "Hours played on our servers.": "A szervereinken játszott órák.",
+  "Hours this week": "Órák ezen a héten",
+  "No achievements yet.": "Még nincsenek teljesítmények.",
+  "Top {0} here": "Top {0} itt",
+  "{0} this week": "{0} ezen a héten"
 }
