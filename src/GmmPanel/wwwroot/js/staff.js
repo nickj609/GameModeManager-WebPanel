@@ -340,3 +340,46 @@
         if (event.target.classList && (event.target.classList.contains("pick-row") || event.target.classList.contains("pick-all"))) event.stopPropagation();
     }, true);
 })();
+
+// Design review agents: each adds its own IIFE between its two lines (removed after the merge)
+// == dr-server ==
+// == end dr-server ==
+
+// == dr-home ==
+// == end dr-home ==
+
+// == dr-profile ==
+// == end dr-profile ==
+
+// == dr-stats ==
+// == end dr-stats ==
+
+// == dr-fame ==
+// == end dr-fame ==
+
+// == dr-lists ==
+// == end dr-lists ==
+
+// == dr-store ==
+// == end dr-store ==
+
+// == dr-shell ==
+// == end dr-shell ==
+
+// == dr-inbox ==
+// == end dr-inbox ==
+
+// == dr-player ==
+// == end dr-player ==
+
+// == dr-staffui ==
+// == end dr-staffui ==
+
+// == dr-staffflow ==
+// == end dr-staffflow ==
+
+// == dr-admin ==
+// == end dr-admin ==
+
+// == dr-words ==
+// == end dr-words ==

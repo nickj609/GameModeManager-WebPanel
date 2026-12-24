@@ -2182,3 +2182,46 @@
         try { window.sessionStorage.setItem(KEY, JSON.stringify({ path: location.pathname, hash: location.hash, name: pageName().slice(0, 40) })); } catch (e) { }
     });
 })();
+
+// Design review agents: each adds its own IIFE between its two lines (removed after the merge)
+// == dr-server ==
+// == end dr-server ==
+
+// == dr-home ==
+// == end dr-home ==
+
+// == dr-profile ==
+// == end dr-profile ==
+
+// == dr-stats ==
+// == end dr-stats ==
+
+// == dr-fame ==
+// == end dr-fame ==
+
+// == dr-lists ==
+// == end dr-lists ==
+
+// == dr-store ==
+// == end dr-store ==
+
+// == dr-shell ==
+// == end dr-shell ==
+
+// == dr-inbox ==
+// == end dr-inbox ==
+
+// == dr-player ==
+// == end dr-player ==
+
+// == dr-staffui ==
+// == end dr-staffui ==
+
+// == dr-staffflow ==
+// == end dr-staffflow ==
+
+// == dr-admin ==
+// == end dr-admin ==
+
+// == dr-words ==
+// == end dr-words ==

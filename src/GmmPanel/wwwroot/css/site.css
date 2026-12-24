@@ -3857,6 +3857,48 @@ a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decora
 	.sv-stats .sv-tile b { font-size: 18px; }
 }
 
+/* Design review agents: each adds its new rules between its own two lines (removed after the merge) */
+/* == dr-server == */
+/* == end dr-server == */
+
+/* == dr-home == */
+/* == end dr-home == */
+
+/* == dr-profile == */
+/* == end dr-profile == */
+
+/* == dr-stats == */
+/* == end dr-stats == */
+
+/* == dr-fame == */
+/* == end dr-fame == */
+
+/* == dr-lists == */
+/* == end dr-lists == */
+
+/* == dr-store == */
+/* == end dr-store == */
+
+/* == dr-shell == */
+/* == end dr-shell == */
+
+/* == dr-inbox == */
+/* == end dr-inbox == */
+
+/* == dr-player == */
+/* == end dr-player == */
+
+/* == dr-staffui == */
+/* == end dr-staffui == */
+
+/* == dr-staffflow == */
+/* == end dr-staffflow == */
+
+/* == dr-admin == */
+/* == end dr-admin == */
+
+/* == dr-words == */
+/* == end dr-words == */
 } /* pages */
 
 @layer overrides {
