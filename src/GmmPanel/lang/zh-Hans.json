@@ -1863,5 +1863,6 @@
   "{0} picture": "{0} 张图片",
   "{0} pictures": "{0} 张图片",
   "{0} year": "{0} 年",
-  "{0} years": "{0} 年"
+  "{0} years": "{0} 年",
+  "Too many requests. Wait a minute and try again.": "请求过多。请等一分钟后重试。"
 }

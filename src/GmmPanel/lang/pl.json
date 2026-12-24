@@ -1933,5 +1933,6 @@
   "{0} pictures|few": "{0} obrazy",
   "{0} year": "{0} rok",
   "{0} years": "{0} lat",
-  "{0} years|few": "{0} lata"
+  "{0} years|few": "{0} lata",
+  "Too many requests. Wait a minute and try again.": "Za dużo żądań. Poczekaj minutę i spróbuj ponownie."
 }

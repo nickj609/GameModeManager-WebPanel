@@ -1863,5 +1863,6 @@
   "{0} picture": "{0} resim",
   "{0} pictures": "{0} resim",
   "{0} year": "{0} yıl",
-  "{0} years": "{0} yıl"
+  "{0} years": "{0} yıl",
+  "Too many requests. Wait a minute and try again.": "Çok fazla istek. Bir dakika bekleyip tekrar dene."
 }

@@ -1863,5 +1863,6 @@
   "{0} picture": "{0} image",
   "{0} pictures": "{0} images",
   "{0} year": "{0} an",
-  "{0} years": "{0} ans"
+  "{0} years": "{0} ans",
+  "Too many requests. Wait a minute and try again.": "Trop de requêtes. Attendez une minute et réessayez."
 }

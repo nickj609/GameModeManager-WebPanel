@@ -1863,5 +1863,6 @@
   "{0} picture": "{0} kép",
   "{0} pictures": "{0} kép",
   "{0} year": "{0} év",
-  "{0} years": "{0} év"
+  "{0} years": "{0} év",
+  "Too many requests. Wait a minute and try again.": "Túl sok kérés. Várj egy percet, és próbáld újra."
 }

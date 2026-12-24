@@ -1933,5 +1933,6 @@
   "{0} pictures|zero": "{0} attēlu",
   "{0} year": "{0} gads",
   "{0} years": "{0} gadi",
-  "{0} years|zero": "{0} gadu"
+  "{0} years|zero": "{0} gadu",
+  "Too many requests. Wait a minute and try again.": "Pārāk daudz pieprasījumu. Pagaidi minūti un mēģini vēlreiz."
 }

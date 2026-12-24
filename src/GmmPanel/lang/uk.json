@@ -1933,5 +1933,6 @@
   "{0} pictures|few": "{0} зображення",
   "{0} year": "{0} рік",
   "{0} years": "{0} років",
-  "{0} years|few": "{0} роки"
+  "{0} years|few": "{0} роки",
+  "Too many requests. Wait a minute and try again.": "Забагато запитів. Зачекайте хвилину й спробуйте знову."
 }
