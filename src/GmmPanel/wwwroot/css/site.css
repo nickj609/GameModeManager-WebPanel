@@ -441,7 +441,6 @@ input[type="range"] { min-height: 24px; }
 	letter-spacing: 2px;
 	text-transform: uppercase;
 }
-.who { margin-left: auto; display: flex; align-items: center; gap: 16px; color: var(--soft); font-size: 14px; white-space: nowrap; }
 
 .shell {
 	position: relative;
@@ -487,8 +486,6 @@ input[type="range"] { min-height: 24px; }
 .row select { flex: 1; }
 .row.stack select { flex: 1 1 200px; }
 
-/* Keycaps, as in the menu footers */
-.key { display: inline-block; min-width: 22px; height: 22px; line-height: 22px; padding: 0 4px; font-size: 13px; text-align: center; background: #f2eeee; color: #160a0b; border-radius: var(--r-row); font-weight: 600; }
 
 @media (max-width: 860px) {
 	/* Beats the rule hiding it, which comes later */
@@ -548,7 +545,6 @@ input[type="range"] { min-height: 24px; }
 .drawer-close { color: var(--soft); }
 .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
 .discord-name input { width: 220px; }
-.recent { margin-top: 12px; }
 .head-tools + .account { margin-left: 0; }
 .profile-head .discord-name { margin: 16px 0 0; }
 /* Search, the bell 8px beside it, then 20px to the divider and the account */
@@ -727,7 +723,6 @@ th[aria-sort="ascending"] .th-sort .ic { transform: rotate(180deg); }
 /* Online or Offline, then the muted facts beside it with no divider; its baseline from the word, not the dot, so the facts sit level with it */
 .profile-facts .ind::before { align-self: center; }
 .profile-facts .ind.off { font-weight: 400; }
-.stat-tile .tile-place .ic { width: 14px; height: 14px; }
 .dlg-choice:disabled::before { content: none; }
 @media (max-width: 640px), (pointer: coarse) {
 	body :is(button, a.button).small::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 40px; transform: translateY(-50%); }
@@ -842,19 +837,6 @@ a:hover { text-decoration: underline; }
 .page-title p { margin: 8px 0 0; color: var(--warm); }
 .ind.off { color: var(--muted); }
 /* After a setting that turns on sv_cheats */
-/* Status strip */
-.status {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-	gap: 8px 16px;
-	padding: 16px 0;
-	border-top: 1px solid var(--line-soft);
-	border-bottom: 1px solid var(--line-soft);
-	margin-bottom: 16px;
-}
-.status .k { font-size: 13px; color: var(--muted); font-weight: 600; }
-.status .v { font-size: 20px; font-weight: 600; color: var(--title); overflow-wrap: anywhere; }
-.status .v small { font-size: 13px; color: var(--muted); font-weight: 500; }
 
 /* ---------- Sections down the left, like the admin menu ---------- */
 /* A rail's rows are the Admin sidebar's (.side-link): 36px, 16px words, 20px icons, the same colours */
@@ -1197,7 +1179,6 @@ button.quiet.toast-close:hover, button.quiet.toast-close:focus-visible { color: 
 	.site-top, .site-foot { padding: 0 16px; gap: 8px; }
 	/* The page's 16 px edge, so the logo lines up with what's under it */
 	.logo { gap: 8px; }
-	.who button span { display: none; }
 	.site-top nav { margin-left: 0; gap: 0; min-width: 0; }
 	.site-top nav a { padding: 0 8px; font-size: 13px; }
 	.frame-body { padding: 16px 16px 24px; }
@@ -1219,12 +1200,6 @@ button.quiet.toast-close:hover, button.quiet.toast-close:focus-visible { color: 
 	.toast, .dlg { border: 1px solid CanvasText; }
 	.search-dlg { border: 1px solid CanvasText; }
 }
-
-/* ---------- Site settings: the look's preview ---------- */
-.who button.small .ic { width: 17px; height: 17px; }
-
-/* Sign out: the same height as the gear beside it, text and icon centred */
-.who button.primary.small { height: 34px; padding: 0 16px; line-height: 1; gap: 8px; }
 
 /* ---------- Thin scrollbars, always shown so a touch screen sees there's more; brighter under the mouse ---------- */
 .scroll { max-height: min(62vh, 640px); overflow-y: auto; }
@@ -1593,13 +1568,6 @@ svg.graph .area { stroke: none; }   /* Filled with the gradient Graph.cs draws (
 .ticket-form .field-error { margin-top: -8px; color: var(--bad-text); font-size: 13px; font-weight: 600; }
 .ticket-form [aria-invalid="true"] { border-color: var(--bad); }
 
-/* Dashboard lines above the cards */
-.lines { display: flex; flex-direction: column; gap: 8px; margin: -2px 0 16px; }
-.line { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-radius: var(--r-card); background: var(--row); color: var(--soft); font-size: 14px; }
-.line .ic { width: 18px; height: 18px; flex: 0 0 auto; color: var(--icon); }
-.line b { color: var(--title); }
-.line a { color: var(--accent-text); }
-.line .role-tag { margin: 0; }
 
 /* Header: search, link icons, the Steam picture and the profile card */
 .search { position: relative; display: flex; align-items: center; gap: 8px; }
@@ -1633,9 +1601,6 @@ img.avatar.big { width: 56px; height: 56px; }
 .discord-name label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--soft); font-weight: 600; }
 .discord-name small { flex-basis: 100%; color: var(--muted); }
 .row .label .ic { width: 16px; height: 16px; vertical-align: -3px; color: var(--icon); }
-
-/* Dashboard: the line on top, the You and Staff sections under the servers */
-.line { margin: -2px 0 16px; }
 
 /* Header tools at the right: link icons, then search as an icon that opens into a box */
 .head-tools { display: flex; align-items: center; gap: 8px; margin-left: auto; }
@@ -1693,25 +1658,12 @@ img.logo-img { max-height: 40px; max-width: 220px; object-fit: contain; display:
 .map-filter { flex: 0 1 240px; }
 /* The pages' search box (.mod-search), narrower beside the heading */
 .skin-picks > .map-filter { flex: none; }
-/* A server's page: two lists side by side, both as tall as the longer one, up to eight rows (then they scroll); then two graphs */
-.info-lists, .info-graphs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 28px; margin-top: 20px; }
-/* One gap all the way down: 20px, a line, 20px (the banner has the first line) */
-.info-graphs, .info-graphs + .countries { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line-soft); }
 /* The Servers page's week: the graph as tall as the five maps beside it (phones keep the graphs' own height) */
 @media (min-width: 641px) {
 	.home-week svg.graph { height: 168px; }
 }
 .graph-empty { display: flex; align-items: center; justify-content: center; flex: 1; padding: 12px; text-align: center; }
 .graph-empty { min-height: 113px; }
-/* Each graph in its own tile, or the two side by side read as one */
-.info-graphs > section { padding: 12px 16px; border-radius: var(--r-card); background: var(--row); }
-.info-graphs .group-title { margin-top: 0; }
-.info-graphs .graph-wrap { margin-bottom: 0; }
-@media (max-width: 860px) {
-	.info-lists, .info-graphs { grid-template-columns: minmax(0, 1fr); }
-	.info-graphs { gap: 12px; }
-}
-.live-row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: var(--r-row); background: var(--row); min-width: 0; }
 .live-name { flex: 1; min-width: 0; color: var(--title); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 img.avatar.small, .avatar.small { width: 28px; height: 28px; border-radius: var(--r-row); flex: 0 0 auto; }
 .avatar.letter { display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--accent) 35%, #222); color: #fff; font-weight: 700; font-size: 13px; }
@@ -1745,7 +1697,6 @@ img.avatar.small, .avatar.small { width: 28px; height: 28px; border-radius: var(
 .head-link.bell.on { color: var(--title); }
 
 /* A player, for staff: facts under the head, Act and notes side by side */
-.player-facts { margin: 0 0 16px; }
 .avatar.huge.letter { display: inline-flex; width: 96px; height: 96px; font-size: 40px; }
 
 /* Audit log: the export bar */
@@ -1839,12 +1790,6 @@ body.widget-body { margin: 0; padding: 0; background: transparent; min-height: 0
 	.data tr:hover td.acts { background: linear-gradient(rgb(var(--ink) / 0.04) 0 0), var(--sticky); }
 	.data thead th:last-child:empty { position: sticky; right: 0; }
 }
-
-/* ---------- Status widget: one card per server, the code to paste under its name ---------- */
-.embed-card { padding: 12px; margin-bottom: 8px; border-radius: var(--r-row); background: var(--row); }
-.embed-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
-.embed-head b { color: var(--title); }
-.embed-buttons { display: inline-flex; gap: 8px; }
 
 /* My profile's name row */
 .me-name { font-size: 17px; font-weight: 700; color: var(--title); margin-right: 8px; }
@@ -2078,10 +2023,9 @@ img.face { border-radius: 50%; }
 .map-log-name b { color: var(--title); }
 .map-log-name small { color: var(--muted); margin-left: 8px; }
 .map-log-when { color: var(--soft); }
-.map-log-len, .map-log-peak { color: var(--muted); font-variant-numeric: tabular-nums; }
+.map-log-peak { color: var(--muted); font-variant-numeric: tabular-nums; }
 @media (max-width: 560px) {
 	.map-log-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
-	.map-log-len { display: none; }
 	.map-log-peak { display: none; }
 }
 
@@ -2522,10 +2466,6 @@ a.live-name, a.server-name { line-height: 24px; }
 .tabs > .tab.on, .page-tabs > .tab.on { color: var(--bright); box-shadow: inset 0 -3px 0 var(--accent); }
 .tabs > .tab:focus-visible, .page-tabs > .tab:focus-visible { outline-offset: -2px; }
 .tabs .count, .page-tabs .count { min-width: 22px; padding: 1px 8px; border-radius: 999px; background: var(--warn); color: #111; font-size: 12px; font-weight: 700; text-align: center; }
-@media (min-width: 1000px) {
-	/* "Act" right over what it heads, as a field label over its field */
-	.player-act > .note { margin: 0; }
-}
 .server-tag { display: inline-flex; align-items: center; }
 /* My profile → Profile background: the pictures to choose from */
 .scene-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; max-height: min(60vh, 520px); padding: 16px 20px; overflow-y: auto; }
@@ -2794,12 +2734,6 @@ button.extra:hover { background: var(--row-on); }
 /* The font's space is under 3px: a touch more before the server name */
 .stat-tile .tile-note { font-size: 13px; color: var(--muted); }
 /* A plain line under a tile's number (Points: what's left to the next rank) */
-/* A profile's place on a Stats board, under a play-time tile: a small badge, the top 3 with a trophy in their medal's colour */
-.stat-tile .tile-place { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 4px 12px; border-radius: 999px; background: var(--code); color: var(--muted); font-size: 13px; font-weight: 600; line-height: 16px; }
-.stat-tile .tile-place:hover { color: var(--accent-text); }
-.stat-tile .tile-place.medal { background: color-mix(in srgb, currentColor 14%, transparent); }
-.stat-tile .tile-place.medal:hover { color: var(--bright); }
-.stat-tile .tile-place.medal { color: var(--medal); }
 .staff-server[hidden] { display: none; }
 /* Over a section for every server (panel.js, _StaffPick) */
 .only-you-lock { margin-left: 2px; color: var(--muted); }
@@ -3033,10 +2967,6 @@ a.stat-tile { text-decoration: none; }
 .profile-links .copy-id .ic { width: 18px; height: 18px; }
 .profile-links ~ .profile-facts:last-child { margin-bottom: -2px; }
 /* A player's page: the facts close the header now, as far above the divider as Act is below it */
-/* Phones, a player's page (staff): a divider between Act and the counts, like the one above Act */
-@media (max-width: 640px) {
-	.me-head:has(.player-act) + :is(.note, .stat-tiles) { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
-}
 /* Grey tags that mean power or a problem get a colour: a site admin on every server and full panel access as the Admin tag, a menu item hidden because its page is off as a warning */
 .role-tag.power-tag { background: color-mix(in srgb, #e0484a 28%, transparent); color: #ff9c9a; }
 :root[data-theme="light"] .role-tag.power-tag { color: #8f1c16; }
@@ -3064,8 +2994,6 @@ a.stat-tile { text-decoration: none; }
 	.me-head { row-gap: 12px; }
 	.me-head + .me-body { margin-top: 12px; }
 	.me-head > :is(.profile-stats, .player-stats) { margin-top: -4px; }
-	/* Under the icons' own room, the line as far from them as from the numbers */
-	.me-head > .me-settings.player-act { padding-top: 12px; }
 }
 /* Public profiles (/u/id), as game profiles are: a banner with the picture over its lower edge, then cards. Phones: one column;
    wide screens: rank, numbers, where they play and loadouts in a column beside the missions */
@@ -3314,7 +3242,7 @@ a.stat-tile { text-decoration: none; }
 }
 /* Public profile and server page: the cards solid (their colour over the panel's), so the panel's pattern shows only between them,
    not behind the text; the rank card keeps its purple */
-.pp-card, .pp-tile, .sv-tile { background: linear-gradient(var(--row), var(--row)), var(--page-panel); }
+.sv-tile { background: linear-gradient(var(--row), var(--row)), var(--page-panel); }
 /* A note beside the dialog's buttons sits on their middle line, not at the top; the button stays at the right */
 .details-links:has(> small) { align-items: center; }
 .details-links > small + button { margin-left: auto; }
@@ -3329,11 +3257,10 @@ a.stat-tile { text-decoration: none; }
 @media (max-width: 640px) {
 	:is(.player-head > .profile-head, .case-head) > .avatar.huge { width: 72px; height: 72px; font-size: 30px; }
 }
-/* One corner scale, as the admin pages: 8 px (the site's --radius) for cards, tiles and the panel; 6 px for rows inside a card;
-   12 px for a big profile picture. A card is never rounder than the panel it sits in (the cards were 16 px in an 8 px panel) */
-:is(.pp-card, .pp-tile, .sv-tile) { border-radius: var(--r-card); }
+/* One corner scale (--r-row, --r-card, --r-hero): cards and tiles --r-card, a big profile picture --r-hero. A card is never
+   rounder than the panel it sits in */
+.sv-tile { border-radius: var(--r-card); }
 /* Phones keep the picture rows square: button.look-card outranks this */
-.pp-card .mission { border-radius: var(--r-row); }
 :is(.pp-avatar, .me-banner + .me-head .avatar.huge) { border-radius: var(--r-hero); }
 :is(.player-head > .profile-head, .case-head) > .avatar.huge { border-radius: var(--r-hero); }
 /* Numbers line up on the right, under a right-aligned heading; a sortable one keeps its arrow on the left so the word stays over the digits */
@@ -3479,14 +3406,6 @@ a.stat-tile { text-decoration: none; }
 .act-grid .l4 { background: var(--icon); }
 .act-grid .later { background: none; }
 .act-sum { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-/* A profile's top maps: the recent maps' rows, a bar under each name for its share of the most played */
-.pp-top-maps .map-log-name { display: flex; flex-direction: column; gap: 4px; }
-.pp-top-maps .map-log-name b { overflow: hidden; text-overflow: ellipsis; }
-.pp-top-maps progress { width: 100%; height: 4px; border: 0; border-radius: 999px; background: rgb(var(--ink) / 0.08); overflow: hidden; appearance: none; }
-.pp-top-maps progress::-webkit-progress-bar { background: transparent; }
-.pp-top-maps progress::-webkit-progress-value { border-radius: 999px; background: var(--icon); }
-.pp-top-maps progress::-moz-progress-bar { border-radius: 999px; background: var(--icon); }
-.pp-top-maps .map-log-when { font-variant-numeric: tabular-nums; }
 /* ---------- Stats: the server picker, the hall of fame (Seasons) and its badges on profiles (B5, B6): one block ---------- */
 /* A K4 board's server picker, beside the search, as Moderate's (the field's grey) */
 .list-pick { display: flex; flex: none; margin: 0; }
@@ -4105,7 +4024,7 @@ a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-t
    item's colour, an agent's picture), its name and type, then the price and what can be done with it. On phones a 72px row
    each: the item's tile, its name and type, the price over the button on the right */
 .goods { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--gap-field); margin: 0; padding: 0; list-style: none; }
-.tab-pick + :is(.goods-shelf, .goods-all), .page-tabs + :is(.goods-shelf, .goods-all) { margin-top: var(--gap-section); }
+.page-tabs + :is(.goods-shelf, .goods-all) { margin-top: var(--gap-section); }
 .shelf-all { display: none; }   /* Phones: a shelf shows two rows at a time */
 .good { position: relative; display: grid; grid-template-rows: 112px auto 1fr; min-width: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--tier-card); overflow: hidden; transition: border-color 0.15s; }
 .good:hover { border-color: rgb(var(--ink) / 0.22); }

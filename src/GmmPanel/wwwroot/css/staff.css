@@ -232,7 +232,6 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 /* Panel page */
 .discord-form { display: flex; flex-direction: column; gap: var(--gap-field); max-width: 640px; margin-bottom: 24px; }
 .discord-form .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
-.line.staff { border-left: 3px solid var(--warn); border-radius: var(--r-row); }
 /* As the desktop search pop-up */
 /* Site settings: the Site look form */
 .site-form { display: flex; flex-direction: column; gap: var(--gap-field); margin-bottom: 12px; }
@@ -499,8 +498,6 @@ a.server-bar { margin: 0; color: var(--soft); text-decoration: none; }
 @media (min-width: 1000px) {
 	.staff .me-head:not(.player-head) { flex-wrap: nowrap; gap: 24px; }
 	.staff .me-head .profile-head { flex: 1; min-width: 0; }
-	.staff .player-act { flex: 0 0 325px; }
-	.staff .player-act { gap: 8px; }
 	.staff .me-tiles { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 0; }
 	.staff .me-tiles .stat-tile { padding: 8px 12px; }
 	.staff .me-tiles .stat-tile b { font-size: 18px; white-space: nowrap; }
@@ -665,12 +662,9 @@ a.server-bar { margin: 0; color: var(--soft); text-decoration: none; }
 	/* As wide as its numbers */
 	.staff .me-head.player-head .stat-tiles.me-tiles { display: grid; grid-template-columns: repeat(3, max-content); gap: 16px 32px; }
 	/* Three a row: two rows when bans, mutes and the rest show */
-	/* Act under them, the full width, behind a line: beside the numbers its form (300 px) has no room until the page is wide */
-	.me-head.player-head > .player-act { flex: 0 0 100%; align-self: flex-start; min-width: 0; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line-soft); }
 }
 @media (min-width: 1400px) {
 	.me-head.player-head:has(+ .me-body) { flex-wrap: nowrap; }
-	.me-head.player-head > .player-act { flex: 1 1 300px; padding: 0 0 0 32px; border-top: 0; border-left: 1px solid var(--line-soft); }
 }
 @media (max-width: 860px) {
 	.me-head.player-head > .player-stats { flex: 0 0 100%; padding-top: 16px; border-top: 1px solid var(--line-soft); }
@@ -680,12 +674,6 @@ a.server-bar { margin: 0; color: var(--soft); text-decoration: none; }
 	.me-head.player-head > .profile-head { flex: 0 0 auto; max-width: 360px; }
 	.me-head.player-head > .player-stats { flex: 0 1 auto; }
 }
-/* Phones, profile headers: the lines between who you are, the settings or numbers and what follows are as far from the words
-   above them as from those below (the rows' and icons' own room counted) */
-@media (max-width: 640px) {
-	/* Under the icons' own room, the line as far from them as from the numbers */
-	.me-head.player-head > .player-act { padding-top: 12px; }
-}
 /* A player for staff, Act under the numbers: the line between as far from the numbers as from Act */
 @media (min-width: 861px) and (max-width: 1399px) {
 	.me-head.player-head:has(+ .me-body) { row-gap: 8px; }
@@ -693,7 +681,6 @@ a.server-bar { margin: 0; color: var(--soft); text-decoration: none; }
 .status-table .ind + a { margin-left: 12px; }
 /* The rest of the line, beside Act */
 .me-head.player-head > .player-stats { flex: 0 0 100%; margin: 0; padding: 0; border: 0; }
-.me-head.player-head > .player-act { flex: 0 0 100%; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line-soft); }
 .player-head .stat-tiles .stat-tile { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-card); background: linear-gradient(var(--row), var(--row)), var(--page-panel); }
 @media (max-width: 640px) {
 	.player-head .stat-tiles .stat-tile { padding: 0; border: 0; border-radius: 0; background: none; }
