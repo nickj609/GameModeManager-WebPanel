@@ -12,7 +12,7 @@ Site settings has one section at a time, picked in the menu on the left. A link 
 | Site | **Social** | Icons in the footer and at the top of the phone menu (Discord, YouTube, Twitch ...). They open in a new tab and use the accent colour unless you give one its own. |
 | Site | **Features** | Switch off parts of the panel you don't want. See [Features](#features). |
 | Site | **Widget** | An embeddable server card for your website, and `/status.json` for bots. |
-| Pictures | **Backgrounds** | Upload pictures or short WebM/MP4 videos (up to 25 MB), give each a display name, and choose whether visitors see your own backgrounds too. |
+| Pictures | **Backgrounds** | Upload pictures or short WebM/MP4 videos (up to 25 MB), and give each a display name. They're public: anyone can open them, visitors included. |
 | Pictures | **Maps** | The map squares on server pages, recent maps and the Admin overview: one picture per map (up to 2 MB), named after the map. |
 | People | **Panel admins** | Who has full access. |
 | People | **Permissions** | The admin flag each part of the panel needs. See [Permissions](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Permissions). |

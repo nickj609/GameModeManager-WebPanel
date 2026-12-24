@@ -12,11 +12,11 @@
 
 Anyone who can read a list in Admin can also export it (CSV or JSON, up to 2,000 rows); each export is in the audit log.
 
-Admin flags come from each server: CounterStrikeSharp's `admins.json` and `admin_groups.json`, and CS2-SimpleAdmin's admins. GameModeManager tells the panel the flags of whoever signs in, and the panel checks them before each command. As in game, staff can't kick, ban, mute or warn an admin with a higher immunity. They also can't lift their own punishment, or open their own appeal or a report about themselves. While a server is offline, its last answer counts for up to 12 hours.
+Admin flags come from each server: CounterStrikeSharp's `admins.json` and `admin_groups.json`, and CS2-SimpleAdmin's admins. GameModeManager tells the panel the flags of whoever signs in, and the panel checks them before each command. As in game, staff can't kick, ban, mute or warn an admin with a higher immunity, or change or remove one. On the admin lists they can't give an immunity above their own or a group with a higher one, and only panel admins give `@css/root` or `@css/rcon` (named or through a group). They also can't lift their own punishment, or open their own appeal or a report about themselves. While a server is offline, its last answer counts for up to 12 hours.
 
 A panel admin can be limited to some servers (**Site settings → Panel admins → Servers**). They can do everything on those, but can't open Site settings or the audit log, and on other servers they see what a player sees.
 
-Console commands, on the Console tab or in Tasks, also need a Steam sign-in from the last hour. Only panel admins of those servers can schedule one, and each run checks they still are.
+Console commands, on the Console tab or in Tasks, also need a Steam sign-in from the last hour. Only panel admins of those servers can schedule one, and each run checks they still are. So do loading and unloading plugins, and changing a server's admins and groups. The console refuses lines with `rcon_password`, `sv_password`, `tv_password`, `tv_relaypassword` or `rcon`: a guard against slips, not a wall, so give `@css/rcon` only to people you trust with the server.
 
 > [!WARNING]
 > Connect only servers whose admins you trust. A ban counts on every server that shares CS2-SimpleAdmin's database, so their staff can lift each other's bans, and a server's token can add players and chat to the shared player history.

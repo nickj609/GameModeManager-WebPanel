@@ -58,6 +58,10 @@ Copy `deploy/docker-compose.yml` and `deploy/.env.example` (as `.env`, with your
 docker compose up -d
 docker compose logs panel   # the setup code
 ```
+
+The compose file caps the panel at 1 GB of memory with a 512 MB `/tmp` (backups and restores pass through it), and cloudflared at 256 MB. With a backup of pictures and videos bigger than 512 MB, raise `PANEL_TMP_SIZE` and `PANEL_MEMORY` in `.env` together (for example `1g` and `2g`). If Docker warns that the kernel has no memory limit support, the caps are skipped; on Raspberry Pi OS add `cgroup_enable=memory` to `/boot/firmware/cmdline.txt` and reboot.
+
+cloudflared runs `latest` until you pin it. Once the tunnel works, set `CLOUDFLARED_VERSION` in `.env` to the version `docker compose exec cloudflared cloudflared --version` shows, and raise it when you update: Cloudflare supports each release for a year.
 </details>
 
 <details>
@@ -69,7 +73,7 @@ Unzip `gmmpanel-<version>-linux-arm64.zip` and install `deploy/gmmpanel.service`
 The panel prints a **setup code**. Open `https://panel.<your domain>/setup` and follow the wizard: the code, your name, Steam sign-in (you become the first panel admin), your first server's token and the settings to paste, and optionally your site's name, logo, colour and background.
 
 > [!TIP]
-> Outside Development the panel only answers through the tunnel's https address: `http://127.0.0.1:5080` returns "400 Bad Request" on purpose (only `/healthz` answers there).
+> Outside Development the panel only answers through the tunnel's https address: `http://127.0.0.1:5080` returns "400 Bad Request" on purpose (only `/healthz` answers there: "ok", or 503 when the database or the `data` folder fails, with the reason in the log).
 
 # 3. Add each game server
 Add a server under **Site settings → Servers**, or from the command line:
@@ -178,7 +182,7 @@ From the source code, `tools/FakeAgent` stands in for a game server. With the pa
 dotnet run --project tools/FakeAgent -- ws://127.0.0.1:5085/agent <token> Production
 ```
 
-`bash tools/demo.sh` starts six of them with sample data. In Development (`ASPNETCORE_ENVIRONMENT=Development` and `Panel__DevSignInAs=<SteamID64 in the admin list>`) the sign-in page also has a button that skips Steam. It only works from the same machine. See [Contributing](https://github.com/nickj609/GameModeManager-WebPanel/blob/main/CONTRIBUTING.md).
+`bash tools/demo.sh` starts six of them with sample data. In Development (`ASPNETCORE_ENVIRONMENT=Development` and `Panel__DevSignInAs=<SteamID64 in the admin list>`) the sign-in page also has a button that skips Steam. It only works from the same machine at `localhost` or `127.0.0.1`, and signs in as that SteamID or one of the demo accounts (`76561198000000000` to `76561198000000005`), no other. See [Contributing](https://github.com/nickj609/GameModeManager-WebPanel/blob/main/CONTRIBUTING.md).
 
 > [!WARNING]
 > Never run Development behind the tunnel.

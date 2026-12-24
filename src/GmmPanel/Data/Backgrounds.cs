@@ -2,8 +2,9 @@ namespace GmmPanel.Data;
 
 // The backgrounds behind the panel, like CS2's main menu: the owner's files in data/backgrounds, videos (.webm, .mp4) or
 // pictures. tools/GameArt fills it with CS2's own menu scenery (each scene's map screenshot, from the owner's installed
-// game); those show under their names in the game ("Dust II", "Mirage") and to everyone. Other files are the
-// owner's own (clips they recorded ...), shown to signed-in people, or everyone with Site settings' option. None ship.
+// game); those show under their names in the game ("Dust II", "Mirage"). Other files are the owner's own (clips they
+// recorded ...). None ship. Every file here is public: /media/<name> serves it to anyone, visitors included, so nothing
+// private belongs in this folder.
 // Site settings can give any of them a display name (panel.json BackgroundNames), which wins over the scene's or file's name.
 // A file named after a map (de_dust2.jpg) is what "Auto" shows while a server is on that map.
 // Kind: still or video. Map: the file's name, which "Auto" matches. Scene: one of CS2's menu scenes.
