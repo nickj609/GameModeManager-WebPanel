@@ -55,7 +55,11 @@ public sealed class AgentHub
         string from = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
         if (server == null)
         {
-            _audit.Write($"agent from {from}", "connect", null, false, "unknown or missing server token");
+            // Anyone who gets past Cloudflare Access can knock: each one is logged, but the audit log hears from an address
+            // at most every 10 minutes
+            _logger.LogWarning("Agent connect from {From} refused: unknown or missing server token", from);
+            if (_refused.First(from))
+                _audit.Write($"agent from {from}", "connect", null, false, "unknown or missing server token");
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return;
         }
@@ -73,11 +77,11 @@ public sealed class AgentHub
             await SendErrorAsync(socket, "Expected hello first.", stopping);
             return;
         }
-        if (hello.Protocol != AgentProtocol.Version)
+        if (hello.Protocol is < AgentProtocol.MinVersion or > AgentProtocol.Version)
         {
             string text = hello.Protocol > AgentProtocol.Version
-                ? $"GameModeManager speaks protocol {hello.Protocol}; this panel speaks {AgentProtocol.Version}. Update the panel."
-                : $"GameModeManager speaks protocol {hello.Protocol}; this panel speaks {AgentProtocol.Version}. Update GameModeManager.";
+                ? $"GameModeManager speaks protocol {hello.Protocol}; this panel speaks {AgentProtocol.Spoken}. Update the panel."
+                : $"GameModeManager speaks protocol {hello.Protocol}; this panel speaks {AgentProtocol.Spoken}. Update GameModeManager.";
             _audit.Write($"agent {server.Name}", "connect", server.Name, false, text);
             await SendErrorAsync(socket, text, stopping);
             return;
@@ -103,7 +107,7 @@ public sealed class AgentHub
             // Back after a short drop (a map change, a restart) says nothing; back after an "offline" post says so
             if (_reportedOffline.TryRemove(server.Name, out _))
                 _discord.Server(server.Name, true);
-            await connection.SendAsync(new WelcomeMessage { Server = server.Name }, stopping);
+            await connection.SendAsync(new WelcomeMessage { Server = server.Name, Protocol = hello.Protocol }, stopping);
             await ReadLoopAsync(socket, connection, view, server.Name, stopping);
         }
         catch (Exception exception) when (exception is WebSocketException or OperationCanceledException or InvalidDataException or JsonException)
@@ -131,17 +135,66 @@ public sealed class AgentHub
         try
         {
             string? text = await AgentConnection.ReceiveTextAsync(socket, timeout.Token);
-            if (text == null)
-                return null;
-            using JsonDocument document = JsonDocument.Parse(text);
-            if (TypeOf(document) != "hello")
-                return null;
-            return document.Deserialize<HelloMessage>(AgentProtocol.Json);
+            return text == null ? null : Read(text) as HelloMessage;
         }
         catch (Exception exception) when (exception is OperationCanceledException or JsonException or InvalidDataException or WebSocketException)
         {
             return null;
         }
+    }
+
+    // One message from the agent, checked before anything uses it: an object with a string type, no null in a list, and
+    // what its type needs (a status object; a result's string id and true or false ok). Null: a type this panel doesn't
+    // know (from a newer agent). A message of the wrong shape throws InvalidDataException or JsonException
+    internal static object? Read(string text) => Read(text, out _);
+
+    internal static object? Read(string text, out JsonElement status)
+    {
+        status = default;
+        using JsonDocument document = JsonDocument.Parse(text);
+        JsonElement root = document.RootElement;
+        if (root.ValueKind != JsonValueKind.Object || TypeOf(root) is not string type)
+            throw new InvalidDataException("a message without a type");
+        NoNullItems(root);
+        switch (type)
+        {
+            case "hello":
+                return Typed<HelloMessage>(root);
+            case "status":
+                if (!root.TryGetProperty("status", out JsonElement snapshot) || snapshot.ValueKind != JsonValueKind.Object)
+                    throw new InvalidDataException("a status without its snapshot");
+                status = snapshot.Clone();
+                return Typed<StatusMessage>(root);
+            case "event":
+                return Typed<EventMessage>(root);
+            case "chat":
+                return Typed<ChatMessage>(root);
+            case "result":
+                if (!root.TryGetProperty("id", out JsonElement id) || id.ValueKind != JsonValueKind.String
+                    || !root.TryGetProperty("ok", out JsonElement ok) || ok.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                    throw new InvalidDataException("a result without its id or ok");
+                return Typed<ResultMessage>(root);
+            default:
+                return null;
+        }
+    }
+
+    private static T Typed<T>(JsonElement root) =>
+        root.Deserialize<T>(AgentProtocol.Read) ?? throw new InvalidDataException("an empty " + typeof(T).Name);
+
+    // Lists never hold null in this protocol (the reader's null checks don't reach inside lists)
+    private static void NoNullItems(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+            foreach (JsonProperty property in element.EnumerateObject())
+                NoNullItems(property.Value);
+        else if (element.ValueKind == JsonValueKind.Array)
+            foreach (JsonElement item in element.EnumerateArray())
+            {
+                if (item.ValueKind == JsonValueKind.Null)
+                    throw new InvalidDataException("a null in a list");
+                NoNullItems(item);
+            }
     }
 
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _reportedOffline = new(StringComparer.OrdinalIgnoreCase);
@@ -165,41 +218,72 @@ public sealed class AgentHub
             if (!StillValid(connection))
                 return;
 
-            using JsonDocument document = JsonDocument.Parse(text);
-            switch (TypeOf(document))
+            // A message of the wrong shape, or one that trips the panel up: logged, and the link closes as invalid data (1007);
+            // the agent connects again, and the panel's other links carry on
+            try
             {
-                case "status":
-                    StatusMessage? status = document.Deserialize<StatusMessage>(AgentProtocol.Json);
-                    if (status != null)
-                    {
-                        view.SetStatus(status.Status, document.RootElement.GetProperty("status"));
+                switch (Read(text, out JsonElement raw))
+                {
+                    case StatusMessage status:
+                        view.SetStatus(status.Status, raw);
                         _history.OnStatus(server, status.Status);
-                    }
-                    break;
-                case "event":
-                    EventMessage? message = document.Deserialize<EventMessage>(AgentProtocol.Json);
-                    if (message != null)
+                        break;
+                    case EventMessage message:
                         view.AddEvent(message);
-                    break;
-                case "chat":
-                    ChatMessage? chat = document.Deserialize<ChatMessage>(AgentProtocol.Json);
-                    if (chat != null)
+                        break;
+                    case ChatMessage chat:
                         _history.OnChat(server, chat);
-                    break;
-                case "result":
-                    ResultMessage? result = document.Deserialize<ResultMessage>(AgentProtocol.Json);
-                    if (result != null)
+                        break;
+                    case ResultMessage result:
                         connection.Complete(result);
-                    break;
-                // Anything else is from a newer agent; ignored, not fatal
+                        break;
+                    // A second hello means nothing now; anything else is from a newer agent. Ignored, not fatal
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                _logger.LogWarning("Agent {Server} sent a message the panel can't use ({Problem}); the link is closed", server, exception.Message);
+                await connection.CloseAsync(WebSocketCloseStatus.InvalidPayloadData, "invalid message");
+                return;
             }
         }
     }
 
-    private static string? TypeOf(JsonDocument document) =>
-        document.RootElement.ValueKind == JsonValueKind.Object && document.RootElement.TryGetProperty("type", out JsonElement type)
-            ? type.GetString()
-            : null;
+    private static string? TypeOf(JsonElement root) =>
+        root.TryGetProperty("type", out JsonElement type) && type.ValueKind == JsonValueKind.String ? type.GetString() : null;
+
+    // Agent connects refused for a wrong token: when each address was last written to the audit log
+    private readonly Refusals _refused = new(TimeProvider.System);
+
+    internal sealed class Refusals(TimeProvider time)
+    {
+        public static readonly TimeSpan Window = TimeSpan.FromMinutes(10);
+        public const int MaxAddresses = 10_000;   // Past this many at once, new addresses are only logged
+        private readonly Dictionary<string, DateTimeOffset> _last = new();
+        private DateTimeOffset _pruned;
+
+        // Whether this refusal goes in the audit log: the address's first in the window
+        public bool First(string from)
+        {
+            DateTimeOffset now = time.GetUtcNow();
+            lock (_last)
+            {
+                if (now - _pruned > TimeSpan.FromMinutes(1))
+                {
+                    foreach (var (address, at) in _last.ToList())
+                        if (now - at >= Window)
+                            _last.Remove(address);
+                    _pruned = now;
+                }
+                if (_last.TryGetValue(from, out DateTimeOffset last) && now - last < Window)
+                    return false;
+                if (!_last.ContainsKey(from) && _last.Count >= MaxAddresses)
+                    return false;
+                _last[from] = now;
+                return true;
+            }
+        }
+    }
 
     private static async Task SendErrorAsync(WebSocket socket, string text, CancellationToken stopping)
     {
