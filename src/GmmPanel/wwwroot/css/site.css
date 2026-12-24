@@ -4046,3 +4046,8 @@ a.rule-cite:is(:hover, :focus-visible) { color: var(--accent-text); }
 .staff-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--title); }
 a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decoration: none; }
 @media (max-width: 640px) { .staff-list { grid-template-columns: 1fr; gap: 8px; } }
+
+/* ---------- The home page's featured server, light theme: its icon buttons (copy, Manage) sit over the map picture as the
+   server page's do, so they take the same solid grey; light's see-through tint vanishes on a photo ---------- */
+:root[data-theme="light"] .featured:not(.plain) .sv-acts .button.sv-icon:not(#_) { background: color-mix(in srgb, var(--page-panel) 86%, rgb(16 24 40)); box-shadow: none; }
+:root[data-theme="light"] .featured:not(.plain) .sv-acts .button.sv-icon:not(#_):hover { background: color-mix(in srgb, var(--page-panel) 78%, rgb(16 24 40)); }
