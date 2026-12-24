@@ -1560,5 +1560,6 @@
   "Immunity can be up to {0}, your own.": "Dokunulmazlık en fazla {0} olabilir, sizinki kadar.",
   "That group's immunity is higher than yours.": "Bu grubun dokunulmazlığı sizinkinden yüksek.",
   "The server couldn't say what its groups give. Try again.": "Sunucu, gruplarının ne verdiğini söyleyemedi. Tekrar deneyin.",
-  "Changing admins needs a sign-in from the last hour.": "Adminleri değiştirmek için son bir saat içinde giriş gerekir."
+  "Changing admins needs a sign-in from the last hour.": "Adminleri değiştirmek için son bir saat içinde giriş gerekir.",
+  "Adding a server needs a sign-in from the last hour.": "Sunucu eklemek için son bir saat içinde giriş gerekir."
 }

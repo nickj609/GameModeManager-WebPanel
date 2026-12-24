@@ -215,6 +215,7 @@ public class IndexModel : PanelPage
     // What the home page reads from the history files, kept a minute: every visit and refresh meanwhile shares it
     private T Kept<T>(string key, Func<T> read) => _cache.GetOrCreate(key, entry =>
     {
+        entry.Size = 1;   // The shared cache has a size (Program.cs)
         entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(1);
         return read();
     })!;

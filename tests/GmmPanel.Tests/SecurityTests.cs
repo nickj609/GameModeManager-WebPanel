@@ -7,10 +7,17 @@ using GmmPanel.Pages;
 using GmmPanel.Protocol;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace GmmPanel.Tests;
 
@@ -38,8 +45,8 @@ public class SecurityTests : IDisposable
 
     private static Dictionary<string, string> Line(string line) => new() { ["line"] = line };
 
-    // A request with the panel's cookie: signed in as steamId that long ago, or not signed in (null)
-    private static HttpContext Request(string? steamId, TimeSpan ago = default)
+    // A request with the panel's cookie: signed in as steamId that long ago, or not signed in (null). setup: the wizard's state
+    private static HttpContext Request(string? steamId, TimeSpan ago = default, SetupState? setup = null)
     {
         AuthenticateResult result = AuthenticateResult.NoResult();
         if (steamId != null)
@@ -49,8 +56,177 @@ public class SecurityTests : IDisposable
             ClaimsPrincipal principal = PanelUser.Principal(steamId, "Someone", Roles.Player, CookieAuthenticationDefaults.AuthenticationScheme);
             result = AuthenticateResult.Success(new AuthenticationTicket(principal, properties, CookieAuthenticationDefaults.AuthenticationScheme));
         }
-        var services = new ServiceCollection().AddSingleton<IAuthenticationService>(new FakeAuthentication(result)).BuildServiceProvider();
-        return new DefaultHttpContext { RequestServices = services };
+        var collection = new ServiceCollection().AddSingleton<IAuthenticationService>(new FakeAuthentication(result));
+        if (setup != null)
+            collection.AddSingleton(setup);
+        return new DefaultHttpContext { RequestServices = collection.BuildServiceProvider() };
+    }
+
+    private static SetupState Setup(PanelStore store) => new(store, NullLogger<SetupState>.Instance, new EphemeralDataProtectionProvider());
+
+    // A POST to /setup through StepUp's filter: whether the handler ran, and what the filter answered instead
+    private static async Task<(bool Ran, IActionResult? Result)> PostThroughStepUp(HttpContext http)
+    {
+        http.Request.Method = "POST";
+        http.Request.Path = "/setup";
+        var page = new PageContext(new ActionContext(http, new RouteData(), new CompiledPageActionDescriptor()));
+        var context = new PageHandlerExecutingContext(page, Array.Empty<IFilterMetadata>(), null, new Dictionary<string, object?>(), new object());
+        bool ran = false;
+        await new StepUpAttribute().OnPageHandlerExecutionAsync(context, () =>
+        {
+            ran = true;
+            return Task.FromResult<PageHandlerExecutedContext>(null!);
+        });
+        return (ran, context.Result);
+    }
+
+    // A request for the development sign-in: from this machine to host, in that environment, with Panel:DevSignInAs set to Owner
+    private static HttpContext DevRequest(string host, string environment = "Development", string from = "127.0.0.1")
+    {
+        IConfiguration settings = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Panel:DevSignInAs"] = Owner }).Build();
+        var services = new ServiceCollection()
+            .AddSingleton(settings)
+            .AddSingleton<IWebHostEnvironment>(new FakeEnvironment { EnvironmentName = environment })
+            .BuildServiceProvider();
+        var http = new DefaultHttpContext { RequestServices = services };
+        http.Connection.RemoteIpAddress = System.Net.IPAddress.Parse(from);
+        http.Request.Host = new HostString(host);
+        return http;
+    }
+
+    private sealed class FakeEnvironment : IWebHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = "Development";
+        public string ApplicationName { get; set; } = "gmmpanel";
+        public string WebRootPath { get; set; } = "";
+        public Microsoft.Extensions.FileProviders.IFileProvider WebRootFileProvider { get; set; } = new Microsoft.Extensions.FileProviders.NullFileProvider();
+        public string ContentRootPath { get; set; } = "";
+        public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } = new Microsoft.Extensions.FileProviders.NullFileProvider();
+    }
+
+    // Only addressed to this machine (a site that points its own name at 127.0.0.1 can't use it), never through a proxy,
+    // and only as Panel:DevSignInAs or a demo account
+    [Theory]
+    [InlineData("127.0.0.1:5085", true)]
+    [InlineData("localhost:5085", true)]
+    [InlineData("LOCALHOST", true)]
+    [InlineData("[::1]:5085", true)]
+    [InlineData("panel.example.gg", false)]
+    [InlineData("panel.example.gg:5085", false)]
+    [InlineData("localhost.example.gg", false)]
+    [InlineData("10.0.0.5:5085", false)]
+    public void DevSignInOnlyAddressedToThisMachine(string host, bool allowed) =>
+        Assert.Equal(allowed ? Owner : null, DevSignIn.SteamId(DevRequest(host)));
+
+    [Fact]
+    public void DevSignInOnlyInDevelopmentFromThisMachine()
+    {
+        Assert.Null(DevSignIn.SteamId(DevRequest("127.0.0.1:5085", environment: "Production")));
+        Assert.Null(DevSignIn.SteamId(DevRequest("127.0.0.1:5085", from: "192.168.1.20")));
+        HttpContext proxied = DevRequest("127.0.0.1:5085");
+        proxied.Request.Headers["CF-Connecting-IP"] = "203.0.113.9";
+        Assert.Null(DevSignIn.SteamId(proxied));
+    }
+
+    [Theory]
+    [InlineData(null, Owner)]
+    [InlineData("", Owner)]
+    [InlineData(Owner, Owner)]
+    [InlineData("76561198000000003", "76561198000000003")]
+    [InlineData("76561198000000005", "76561198000000005")]
+    [InlineData("76561198000000006", null)]
+    [InlineData("76561197960287930", null)]
+    [InlineData("anything", null)]
+    public void DevSignInTakesOnlyTheConfiguredOrDemoAccounts(string? typed, string? expected)
+    {
+        Assert.Equal(expected, DevSignIn.Pick(DevRequest("127.0.0.1:5085"), typed));
+        Assert.Null(DevSignIn.Pick(DevRequest("panel.example.gg"), typed));
+    }
+
+    // Steam's profile page, counted: answers after the test lets it
+    private sealed class FakeSteam : HttpMessageHandler
+    {
+        public int Asked;
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Interlocked.Increment(ref Asked);
+            await Release.Task;
+            return new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent("<profile><steamID><![CDATA[Someone]]></steamID><avatarMedium><![CDATA[https://avatars.steamstatic.com/abc_medium.jpg]]></avatarMedium></profile>")
+            };
+        }
+    }
+
+    private static SteamProfile Profiles(FakeSteam steam, Func<string, bool> known) =>
+        new(new HttpClient(steam), new MemoryCache(new MemoryCacheOptions { SizeLimit = 100 }), known, new SteamProfile.Questions());
+
+    // Many pages wanting the same picture at once ask Steam once, and the shared cache's size limit takes the entries
+    [Fact]
+    public async Task OneQuestionPerProfileAtATime()
+    {
+        var steam = new FakeSteam();
+        SteamProfile profiles = Profiles(steam, _ => true);
+        Task<string?>[] asking = Enumerable.Range(0, 20).Select(_ => profiles.AvatarAsync(Player)).ToArray();
+        steam.Release.SetResult();
+        string?[] answers = await Task.WhenAll(asking);
+        Assert.Equal(1, steam.Asked);
+        Assert.All(answers, url => Assert.Equal("https://avatars.steamstatic.com/abc_medium.jpg", url));
+        Assert.Equal("Someone", profiles.KnownName(Player));
+        Assert.Equal("Someone", await profiles.NameAsync(Player));
+        Assert.Equal(1, steam.Asked);
+    }
+
+    // Anyone can open /u/<any SteamID>: profiles the panel hasn't seen share an allowance, and past it Steam isn't asked
+    [Fact]
+    public async Task UnknownProfilesShareAnAllowance()
+    {
+        var steam = new FakeSteam();
+        steam.Release.SetResult();
+        SteamProfile profiles = Profiles(steam, steamId => steamId == Player);
+        for (int n = 0; n < SteamProfile.Questions.UnknownPerMinute + 10; n++)
+            await profiles.AvatarAsync((76561197960265728L + n).ToString());
+        Assert.Equal(SteamProfile.Questions.UnknownPerMinute, steam.Asked);
+        Assert.NotNull(await profiles.AvatarAsync(Player));
+        Assert.Equal("Someone", await profiles.NameAsync("76561197960265727"));   // Signing in doesn't wait on it
+        Assert.Equal(SteamProfile.Questions.UnknownPerMinute + 2, steam.Asked);
+    }
+
+    // Setup's add-a-server step makes a server token and saves the agent address: a fresh sign-in, as Site settings
+    [Fact]
+    public async Task SetupNeedsAFreshSignIn()
+    {
+        Assert.NotNull(typeof(SetupModel).GetCustomAttributes(typeof(StepUpAttribute), false).SingleOrDefault());
+        var (ran, result) = await PostThroughStepUp(Request(Owner, TimeSpan.FromHours(2), Setup(_store)));
+        Assert.False(ran);
+        Assert.Equal("/signin?ReturnUrl=%2Fsetup", Assert.IsType<LocalRedirectResult>(result).Url);
+        HttpContext htmx = Request(Owner, TimeSpan.FromHours(2), Setup(_store));
+        htmx.Request.Headers["HX-Request"] = "true";
+        (ran, result) = await PostThroughStepUp(htmx);
+        Assert.False(ran);
+        Assert.IsType<NoContentResult>(result);
+        Assert.Equal("/signin?ReturnUrl=%2Fsetup", htmx.Response.Headers["HX-Redirect"].ToString());
+        Assert.True((await PostThroughStepUp(Request(Owner, TimeSpan.FromMinutes(5), Setup(_store)))).Ran);
+    }
+
+    // Before the first panel admin nobody is signed in yet: the setup code and the Steam step still go through
+    [Fact]
+    public async Task FirstRunSetupGoesThroughStepUp()
+    {
+        string empty = Path.Combine(Path.GetTempPath(), "gmmpanel-tests-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            SetupState firstRun = Setup(new PanelStore(empty));
+            Assert.True(firstRun.Needed);
+            Assert.True((await PostThroughStepUp(Request(null, setup: firstRun))).Ran);
+            Assert.False((await PostThroughStepUp(Request(null, setup: Setup(_store)))).Ran);
+        }
+        finally
+        {
+            TestFolder.Delete(empty);
+        }
     }
 
     private sealed class FakeAuthentication(AuthenticateResult result) : IAuthenticationService

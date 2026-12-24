@@ -37,7 +37,9 @@ builder.Services.AddSingleton<AgentRegistry>();
 builder.Services.AddSingleton<AgentHub>();
 builder.Services.AddSingleton<CommandService>();
 builder.Services.AddSingleton<Backgrounds>();
-builder.Services.AddMemoryCache();
+// Shared by Access (rights), SteamProfile (pictures and names) and the home page; visitors pick some of its keys (/u/<id>),
+// so it has a size: every entry counts 1, and past the limit the oldest and least needed go first
+builder.Services.AddMemoryCache(options => options.SizeLimit = 50_000);
 builder.Services.AddSingleton<AccessService>();
 builder.Services.AddSingleton<SetupState>();
 builder.Services.AddSingleton<PublicData>();

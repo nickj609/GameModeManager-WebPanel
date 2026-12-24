@@ -1560,5 +1560,6 @@
   "Immunity can be up to {0}, your own.": "免疫等级最高为 {0}，即你自己的等级。",
   "That group's immunity is higher than yours.": "该组的免疫等级比你高。",
   "The server couldn't say what its groups give. Try again.": "服务器无法确认其各组给予的权限，请重试。",
-  "Changing admins needs a sign-in from the last hour.": "更改管理员需要一小时内的登录。"
+  "Changing admins needs a sign-in from the last hour.": "更改管理员需要一小时内的登录。",
+  "Adding a server needs a sign-in from the last hour.": "添加服务器需要一小时内的登录。"
 }

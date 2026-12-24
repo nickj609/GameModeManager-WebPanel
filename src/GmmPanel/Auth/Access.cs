@@ -198,8 +198,8 @@ public sealed class AccessService
             if (_asking.TryRemove(new KeyValuePair<string, Question>(key, question)))
             {
                 if (asked != null)
-                    _cache.Set(key + ":last", asked, TimeSpan.FromHours(12));
-                _cache.Set(key, found, Fresh);
+                    _cache.Set(key + ":last", asked, Kept(TimeSpan.FromHours(12)));
+                _cache.Set(key, found, Kept(Fresh));
             }
             answer.SetResult(found);
         }
@@ -233,6 +233,9 @@ public sealed class AccessService
             _cache.Remove(Key(view.Name, steamId) + ":last");
         }
     }
+
+    // The shared cache has a size (Program.cs): each answer counts 1, and stays over Steam's pictures when it fills up
+    private static MemoryCacheEntryOptions Kept(TimeSpan time) => new() { Size = 1, Priority = CacheItemPriority.High, AbsoluteExpirationRelativeToNow = time };
 
     private static Access Full => new(true, true, new(), new());
     private static Access Player => new(true, false, new(), new());

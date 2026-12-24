@@ -1560,5 +1560,6 @@
   "Immunity can be up to {0}, your own.": "Az immunitás legfeljebb {0} lehet, a sajátod.",
   "That group's immunity is higher than yours.": "Ennek a csoportnak magasabb az immunitása, mint a tiéd.",
   "The server couldn't say what its groups give. Try again.": "A szerver nem tudta megmondani, mit adnak a csoportjai. Próbáld újra.",
-  "Changing admins needs a sign-in from the last hour.": "Az adminok módosításához az elmúlt órában történt belépés kell."
+  "Changing admins needs a sign-in from the last hour.": "Az adminok módosításához az elmúlt órában történt belépés kell.",
+  "Adding a server needs a sign-in from the last hour.": "Szerver hozzáadásához az elmúlt órában történt belépés kell."
 }

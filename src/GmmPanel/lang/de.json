@@ -1560,5 +1560,6 @@
   "Immunity can be up to {0}, your own.": "Die Immunität geht bis {0}, deiner eigenen.",
   "That group's immunity is higher than yours.": "Die Immunität dieser Gruppe ist höher als deine.",
   "The server couldn't say what its groups give. Try again.": "Der Server konnte nicht sagen, was seine Gruppen geben. Versuch es noch einmal.",
-  "Changing admins needs a sign-in from the last hour.": "Das Ändern von Admins braucht eine Anmeldung aus der letzten Stunde."
+  "Changing admins needs a sign-in from the last hour.": "Das Ändern von Admins braucht eine Anmeldung aus der letzten Stunde.",
+  "Adding a server needs a sign-in from the last hour.": "Das Hinzufügen eines Servers braucht eine Anmeldung aus der letzten Stunde."
 }

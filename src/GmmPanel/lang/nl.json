@@ -1560,5 +1560,6 @@
   "Immunity can be up to {0}, your own.": "Immuniteit kan tot {0} gaan, je eigen.",
   "That group's immunity is higher than yours.": "De immuniteit van die groep is hoger dan de jouwe.",
   "The server couldn't say what its groups give. Try again.": "De server kon niet zeggen wat zijn groepen geven. Probeer het opnieuw.",
-  "Changing admins needs a sign-in from the last hour.": "Admins wijzigen vraagt een aanmelding van het afgelopen uur."
+  "Changing admins needs a sign-in from the last hour.": "Admins wijzigen vraagt een aanmelding van het afgelopen uur.",
+  "Adding a server needs a sign-in from the last hour.": "Een server toevoegen vraagt een aanmelding van het afgelopen uur."
 }
