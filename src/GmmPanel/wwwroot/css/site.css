@@ -3609,9 +3609,10 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .home-intro > .page-title { margin-bottom: 12px; }
 .home-intro > .stats-line { margin: 0; }
 .home-me { display: flex; flex-direction: column; gap: 8px; width: 400px; padding: var(--card-pad); }
-.home-me-rank { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.home-me-rank { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-width: 0; }   /* A long rank name puts the points on the next line */
 .home-me-rank .rank { gap: 12px; color: var(--title); font: 700 22px/1.1 var(--font-title); }
-.home-me-rank .rank > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-me-rank .rank { min-width: 0; }
+.home-me-rank .rank > span { text-wrap: balance; overflow-wrap: anywhere; }   /* "Distinguished Master Guardian" wraps, never cut */
 .home-me-rank .rank img { width: 80px; height: 32px; }
 .home-me-rank .rank .ic { width: 32px; height: 32px; }
 .home-me-place { display: flex; flex: none; align-items: baseline; gap: 8px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -4090,9 +4091,9 @@ a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-t
 	.goods-shelf .good { scroll-snap-align: start; }
 	.goods-shelf .goods:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 	.shelf-all { display: inline; font-size: 14px; font-weight: 600; }
-	.goods-shelf > .sec-head { margin-bottom: 8px; }
+	.goods-shelf > .sec-head { margin-bottom: 4px; }
 	.banner.store-join small { display: none; }   /* The phone's page stays short: the line under the banner is for wider screens */
-	.goods-shelf + .goods-shelf { margin-top: 20px; }
+	.goods-shelf + .goods-shelf { margin-top: 16px; }
 }
 /* VIP: the tier most VIPs have, as the page's one highlight, with the Missions banner's glow and a tag */
 .tier.popular:not(.mine, .picked) { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
