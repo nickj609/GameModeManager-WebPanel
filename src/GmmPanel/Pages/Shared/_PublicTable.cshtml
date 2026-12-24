@@ -21,7 +21,7 @@ else
     <partial name="_Rows" model="data" />
     <div class="pager">
         <span class="meta pager-count"><span>@F("{0} in all", Num(data.Total))</span>@if (pages > 1) { <span>@F("Page {0} of {1}", Num(data.Page), Num(pages))</span> }</span>
-        <button type="button" class="small" @(data.Page > 1 ? "" : "disabled") hx-get="@Model.Path?handler=List&amp;show=@Model.Current.Id&amp;p=@(data.Page - 1)&amp;q=@Uri.EscapeDataString(Model.Search ?? "")" hx-target="#public-list" hx-swap="innerHTML">@T("Previous")</button>
-        <button type="button" class="small" @(data.Page < pages ? "" : "disabled") hx-get="@Model.Path?handler=List&amp;show=@Model.Current.Id&amp;p=@(data.Page + 1)&amp;q=@Uri.EscapeDataString(Model.Search ?? "")" hx-target="#public-list" hx-swap="innerHTML">@T("Next")</button>
+        <button type="button" class="small" @(data.Page > 1 ? "" : "disabled") hx-get="@Model.Path?handler=List&amp;show=@Model.Current.Id&amp;p=@(data.Page - 1)&amp;q=@Uri.EscapeDataString(Model.Search ?? "")@Model.Keep" hx-target="#public-list" hx-swap="innerHTML">@T("Previous")</button>
+        <button type="button" class="small" @(data.Page < pages ? "" : "disabled") hx-get="@Model.Path?handler=List&amp;show=@Model.Current.Id&amp;p=@(data.Page + 1)&amp;q=@Uri.EscapeDataString(Model.Search ?? "")@Model.Keep" hx-target="#public-list" hx-swap="innerHTML">@T("Next")</button>
     </div>
 }

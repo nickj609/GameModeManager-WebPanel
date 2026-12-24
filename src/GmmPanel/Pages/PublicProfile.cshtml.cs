@@ -19,9 +19,11 @@ public class PublicProfileModel : PanelPage
     private readonly Backgrounds _backgrounds;
     private readonly GmmPanel.Agents.Ranks _ranks;
     private readonly Loadouts _loadouts;
+    private readonly Seasons _seasons;
 
-    public PublicProfileModel(History history, SteamProfile steam, UserPrefs prefs, Backgrounds backgrounds, GmmPanel.Agents.Ranks ranks, Loadouts loadouts)
+    public PublicProfileModel(History history, SteamProfile steam, UserPrefs prefs, Backgrounds backgrounds, GmmPanel.Agents.Ranks ranks, Loadouts loadouts, Seasons seasons)
     {
+        _seasons = seasons;
         _loadouts = loadouts;
         _ranks = ranks;
         _backgrounds = backgrounds;
@@ -60,6 +62,8 @@ public class PublicProfileModel : PanelPage
     public int? PlaceWeek { get; private set; }
     public List<Loadouts.Loadout> Saved { get; private set; } = new();   // The loadouts they saved on Skins
     public List<(string Server, long Seconds)> Servers { get; private set; } = new();   // Where they play, the most hours first ("Plays on": the top 3, then the rest)
+    // The seasons they placed in (Hall of fame), newest first: their best place, and each board's, of the parts they show
+    public List<(string Month, int Place, List<Seasons.Winner> Boards)> Fame { get; private set; } = new();
 
     // Staff with the player history flag somewhere get a link to the full staff page
     public bool StaffLink { get; private set; }
@@ -124,6 +128,9 @@ public class PublicProfileModel : PanelPage
         }
         if (FeatureOn("skins") && Shows("loadouts"))
             Saved = _loadouts.Of(SteamId);
+        if (FeatureOn("seasons"))
+            Fame = _seasons.Of(SteamId).Select(s => (s.Month, Boards: s.Boards.Where(b => b.Board == Seasons.RankBoard ? FeatureOn("ranks") && Shows("ranks") : FeatureOn("playtime") && Shows("playtime")).ToList()))
+                .Where(s => s.Boards.Count > 0).Select(s => (s.Month, s.Boards.Min(b => b.Place), s.Boards)).ToList();
         // Nobody we know: never seen on a server, by the panel or by K4-System (which may have been there first)
         if (Record == null && Rank == null && Stats == null && Saved.Count == 0)
             Response.StatusCode = 404;

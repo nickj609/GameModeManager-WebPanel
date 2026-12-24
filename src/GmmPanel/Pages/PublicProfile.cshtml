@@ -60,6 +60,17 @@
                 @if (Model.Online is { } now) { <span class="ind ok">@T("Playing on") @Label(now.Server)</span> }
                 else { <span class="pp-seen">@F("Last online {0}", Format.Ago(r!.LastSeen))</span> }
             }
+            @* A badge for each season they placed in (Hall of fame): their best place, each board's on hover, the top 3 in their medal's colour *@
+            @if (!Model.Hidden && Model.Fame.Count > 0)
+            {
+                <div class="fame-badges">
+                    @foreach (var (month, place, boards) in Model.Fame)
+                    {
+                        string what = string.Join(", ", boards.Select(b => $"#{Num(b.Place)} {T(b.Board == GmmPanel.Data.Seasons.RankBoard ? "Rank" : "Play time")}"));
+                        <a class="fame-badge @Format.Medal(place)" href="@SitePages.Href(PanelData.Current, "stats")?show=fame#season-@month" title="@what"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg><b>#@Num(place)</b><span>@GmmPanel.Data.Seasons.Title(month)</span></a>
+                    }
+                </div>
+            }
         </div>
         @* Steam, Leetify, Discord, then Edit profile / Report / Admin view; Discord has no link for a username, so it copies it for Add Friend *@
         <div class="pp-links">

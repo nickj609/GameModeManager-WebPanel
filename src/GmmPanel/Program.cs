@@ -60,6 +60,7 @@ builder.Services.AddSingleton<Notices>();
 builder.Services.AddSingleton<Backup>();
 builder.Services.AddSingleton<Jobs>();
 builder.Services.AddSingleton<TaskRunner>();
+builder.Services.AddSingleton<Seasons>();   // The hall of fame, on JobClock's tick
 builder.Services.AddHostedService<JobClock>();
 builder.Services.AddSingleton<DataCleanup>();
 builder.Services.AddHostedService(services => services.GetRequiredService<DataCleanup>());
