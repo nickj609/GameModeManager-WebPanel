@@ -3550,7 +3550,9 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 /* Who's on as a scoreboard: the name takes the room left, cut short with an ellipsis; ping goes when the column is narrow */
 .sv-on { container-type: inline-size; }
 .sv-board { font-size: 14px; }
-.sv-board :is(th, td) { padding: 8px 0 8px 12px; vertical-align: middle; white-space: nowrap; }
+.sv-board :is(th, td) { padding: 4px 0 4px 12px; vertical-align: middle; white-space: nowrap; }
+/* 40px rows, as the top players' and recent maps' beside them, so the band's three lists keep one line */
+.sv-board td { height: 40px; }
 .sv-board :is(th, td):first-child { width: 100%; max-width: 0; padding-left: 0; }
 .sv-board th { padding-top: 0; border-bottom-color: var(--line-soft); }
 .sv-board tr:last-child td { border-bottom: 0; }
