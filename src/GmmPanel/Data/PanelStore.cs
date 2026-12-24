@@ -215,6 +215,8 @@ public sealed class ServerEntry
     public string Name { get; set; } = "";          // The ID: its token, history, links and logs go by it, so it never changes
     public string DisplayName { get; set; } = "";   // What people read (tabs, cards, titles); "" = the ID. Changed any time
     public string TokenHash { get; set; } = "";   // SHA-256 of the server's token, hex. The token itself is never stored
+    public string Location { get; set; } = "";    // Where it is: a region or country from ServerPlaces.All, "" = not said
+    public List<string> Tags { get; set; } = new();   // The owner's own words about it (Competitive, 128 tick ...), as chips on the server list
 }
 
 // Panel admins: everyone in panel.json's list (made by the setup wizard, the Panel page or `gmmpanel admin add`). They can do

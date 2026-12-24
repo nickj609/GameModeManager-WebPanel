@@ -246,12 +246,28 @@ public partial class SiteModel
         if (data.Servers.FirstOrDefault(s => s.Name.Equals(server, StringComparison.OrdinalIgnoreCase)) is not { } entry)
             return Done("That server isn't on the list.", failed: true);
         entry.DisplayName = label == entry.Name ? "" : label;
+        if (Place(entry) is string badPlace)
+            return Done(badPlace, failed: true);
         _store.Save(data);
         _audit.Write(Admin.Audit, $"server {entry.Name} display name {(label.Length > 0 ? label : "cleared")}", entry.Name, true, "");
         string shown = label.Length > 0 ? label : entry.Name;
         // Two servers may share a name if the owner wants; say so, as visitors can't tell them apart
         bool shared = data.Servers.Count(s => (s.DisplayName.Length > 0 ? s.DisplayName : s.Name).Equals(shown, StringComparison.OrdinalIgnoreCase)) > 1;
         return Done(shared ? $"Saved. Another server is also shown as {shown}, so people can't tell them apart." : $"{entry.Name} is shown as {shown}.");
+    }
+
+    // Its location and tags from the same form (ServerPlaces), when the form has them (an older page's doesn't: kept as they
+    // are). Why they can't be saved, or null
+    private string? Place(ServerEntry entry)
+    {
+        if (Request.Form.ContainsKey("location"))
+            entry.Location = GmmPanel.Data.ServerPlaces.Find(Request.Form["location"].ToString())?.Id ?? "";
+        if (!Request.Form.ContainsKey("tags"))
+            return null;
+        var (tags, problem) = GmmPanel.Data.ServerPlaces.Tags(Request.Form["tags"].ToString());
+        if (problem == null)
+            entry.Tags = tags;
+        return problem;
     }
 
     private static string? LabelProblem(string label) =>

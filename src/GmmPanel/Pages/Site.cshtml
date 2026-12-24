@@ -545,6 +545,14 @@
                     <input type="text" name="label" maxlength="@GmmPanel.Data.ServerNames.MaxLabel" value="@server.DisplayName" placeholder="@server.Name" aria-label="@T("Display name")">
                 </form>
                 <p class="note">@T("Shown on its tab, card and pages. Its ID, token and history stay the same.")</p>
+                @* Where it is and its tags, saved with the name: the server list's region filter and chips (two or more servers) *@
+                <div class="site-grid server-place">
+                    <label>@T("Location")<select name="location" form="srv-form-@server.Name">
+                        <option value="">@T("Not set")</option>
+                        @foreach (var place in GmmPanel.Data.ServerPlaces.All) { <option value="@place.Id" selected="@(server.Location == place.Id)" data-region="@(place.Country ? place.Id : null)">@GmmPanel.Data.ServerPlaces.Label(place)</option> }
+                    </select></label>
+                    <label>@T("Tags") <small>@F("Up to {0}, split by commas", Num(GmmPanel.Data.ServerPlaces.MaxTags))</small><input type="text" name="tags" form="srv-form-@server.Name" maxlength="120" value="@string.Join(", ", server.Tags)" placeholder="@T("Competitive, 128 tick")"></label>
+                </div>
                 <h3 class="group-title">GameModeManager.json</h3>
                 <p class="note">@Code(T("Replace the {0} block in its {1}, then change the map. Its token stays the same."), "Panel", "GameModeManager.json")</p>
                 <div class="snippet"><pre id="gmm-block-@server.Name">@GmmSettings.PanelBlock(Model.AgentUrl, server.Name, GmmSettings.ConsoleOn(Model.Find(server.Name)?.Status))</pre><button type="button" class="small" data-copy="gmm-block-@server.Name">@T("Copy")</button></div>
