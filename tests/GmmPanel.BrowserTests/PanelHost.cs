@@ -71,10 +71,15 @@ public sealed partial class PanelHost : IAsyncLifetime
                 ?? throw new InvalidOperationException($"No token in the output of \"token new {server.Name}\":\n{output}");
         }
 
-        // Ranks & missions is off until the owner turns it on (Site settings, Features); the Missions page needs it
+        // Ranks & missions, Store and VIP are off until the owner turns them on (Site settings, Features), and VIP needs its
+        // perks written: the Missions, Store and VIP pages need them, and the header has all its links
         string settings = Path.Combine(_data, "panel.json");
         JsonNode stored = JsonNode.Parse(File.ReadAllText(settings))!;
-        (stored["integrations"] ??= new JsonObject())["feature:ranks"] = true;
+        JsonNode features = stored["integrations"] ??= new JsonObject();
+        foreach (string feature in new[] { "ranks", "store", "vip" })
+            features["feature:" + feature] = true;
+        stored["vipPerks"] = "## Gold | $5 a month | For regulars\nReserved slot | Join when it's full\n[chat] Chat tag | Gold before your name";
+        stored["vipLink"] = "https://example.gg/vip";
         File.WriteAllText(settings, stored.ToJsonString());
 
         Start("panel", panel, environment);

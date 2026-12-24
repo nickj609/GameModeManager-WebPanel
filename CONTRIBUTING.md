@@ -14,10 +14,10 @@ dotnet test tests/GmmPanel.Tests -c Release    # the unit tests
 dotnet run --project tools/LangTool -- check   # every language has every string: 0 problems
 ```
 
-Pull requests run these three and the browser tests, and build the Docker image ([checks.yml](.github/workflows/checks.yml)); any warning fails the build there.
+Pull requests run these three and the browser tests, and build the Docker image and scan it with Trivy ([checks.yml](.github/workflows/checks.yml)); any warning fails the build there. CodeQL scans the code ([codeql.yml](.github/workflows/codeql.yml)), and Dependabot opens a pull request each week for newer actions, packages and base images.
 
 ### Browser tests
-`tests/GmmPanel.BrowserTests` opens the panel in Chromium with [Playwright](https://playwright.dev/dotnet/): Home, Manage, Moderate, Missions, Leaderboards and a public profile load with no console errors, a Manage button posts through htmx, and Manage in Polish and Russian has no label wider than its box. They start their own panel (Development, a free local port, a temporary data folder) with two FakeAgents and use the Development sign-in. Install Chromium once after a build, then run them:
+`tests/GmmPanel.BrowserTests` opens the panel in Chromium with [Playwright](https://playwright.dev/dotnet/): Home, Manage, Moderate, Missions, Leaderboards, a public profile, a server's page, Bans, VIP, Store, Report and Site settings load with no console errors, a Manage button posts through htmx, and Manage in Polish and Russian has no label wider than its box. The layout tests check the header fits in German and Russian at 1366 and 1440 px wide with its gaps on the 4px grid, and a server page's cards are 16px apart. The page weight tests hold a first visit to Home, a server page and a profile to a budget of KB and requests (each run prints what they weigh). They start their own panel (Development, a free local port, a temporary data folder) with two FakeAgents and use the Development sign-in. Install Chromium once after a build, then run them:
 
 ```bash
 pwsh tests/GmmPanel.BrowserTests/bin/Release/net10.0/playwright.ps1 install --only-shell chromium   # Linux: add --with-deps
