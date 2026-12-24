@@ -27,7 +27,7 @@
    they're on, GameModeManager has WeaponPaints read them again at once, so then nothing needs saying) *@
 @if (Model.Offered && History.OnlineNow(Model.Admin.SteamId) == null)
 {
-    <div class="banner join-banner"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>
+    <div class="banner act"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>
         <span>@T(Model.OneServer ? "Your picks load when you connect to the server." : "Your picks load when you connect to a server.")</span>
         @if (Model.Address != null) { <a class="button small primary" href="steam://connect/@Model.Address" title="@F("Opens CS2 and connects to {0}", Model.Address)">@T("Connect")</a> }
         else { <a class="button small primary" href="/">@T("Servers")</a> }

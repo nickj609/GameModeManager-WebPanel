@@ -2217,8 +2217,7 @@
     });
 })();
 
-// Design review agents: each adds its own IIFE between its two lines (removed after the merge)
-// == dr-server ==
+// ---------- Server page: the players graph's range switch and readout ----------
 // The players graphs: their range switch (a server's page) and a readout on each point
 (function () {
     "use strict";
@@ -2328,9 +2327,8 @@
     document.addEventListener("htmx:afterSettle", readouts);
     readouts();
 })();
-// == end dr-server ==
 
-// == dr-home ==
+// ---------- Tabs that scroll sideways ----------
 // Tabs that run out of room scroll sideways (site.css): the open one in view when the page opens, and a fade on each side that
 // has more, kept up as they scroll and resize. Tabs htmx swaps in (VIP's, a server's) get the same
 (function () {
@@ -2365,18 +2363,8 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { document.querySelectorAll(rows).forEach(function (row) { inView(row); edges(row); }); });
     document.addEventListener("htmx:afterSettle", function (event) { setUp(event.target); });
 })();
-// == end dr-home ==
 
-// == dr-profile ==
-// == end dr-profile ==
-
-// == dr-stats ==
-// == end dr-stats ==
-
-// == dr-fame ==
-// == end dr-fame ==
-
-// == dr-lists ==
+// ---------- Bans and mutes: a row opens its Details ----------
 // Bans and mutes: the whole row opens its Details pop-up, as its chevron does (the button the keyboard reaches); a link,
 // button or field inside it keeps its own job, as on the appeal and report rows
 (function () {
@@ -2401,9 +2389,8 @@
         acts.hidden = false;
     });
 })();
-// == end dr-lists ==
 
-// == dr-store ==
+// ---------- Store and VIP: a shelf that scrolls, the tier you came back for ----------
 // Store: a shelf that scrolls sideways (phones) takes a tab stop, so the keyboard can scroll it; one that fits takes none.
 // VIP: back from signing in to get a tier (/vip?tier=Gold), that tier's card is in view
 (function () {
@@ -2421,9 +2408,8 @@
     var picked = document.querySelector(".tier.picked");
     if (picked) picked.scrollIntoView({ block: "nearest" });
 })();
-// == end dr-store ==
 
-// == dr-shell ==
+// ---------- Search openers on a page ----------
 // A button that opens search (the 404 page's Search): the header's own opener, so it's the same pop-up as Ctrl K's
 (function () {
     "use strict";
@@ -2433,22 +2419,3 @@
         if (button && open) open.click();
     });
 })();
-// == end dr-shell ==
-
-// == dr-inbox ==
-// == end dr-inbox ==
-
-// == dr-player ==
-// == end dr-player ==
-
-// == dr-staffui ==
-// == end dr-staffui ==
-
-// == dr-staffflow ==
-// == end dr-staffflow ==
-
-// == dr-admin ==
-// == end dr-admin ==
-
-// == dr-words ==
-// == end dr-words ==

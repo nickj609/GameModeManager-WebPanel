@@ -360,32 +360,7 @@
     }, true);
 })();
 
-// Design review agents: each adds its own IIFE between its two lines (removed after the merge)
-// == dr-server ==
-// == end dr-server ==
-
-// == dr-home ==
-// == end dr-home ==
-
-// == dr-profile ==
-// == end dr-profile ==
-
-// == dr-stats ==
-// == end dr-stats ==
-
-// == dr-fame ==
-// == end dr-fame ==
-
-// == dr-lists ==
-// == end dr-lists ==
-
-// == dr-store ==
-// == end dr-store ==
-
-// == dr-shell ==
-// == end dr-shell ==
-
-// == dr-inbox ==
+// ---------- Appeals & reports: Moderate's side panel ----------
 // Moderate's appeals and reports: on a wide window a row opens its ticket in a side panel beside the list, answered there
 // without leaving it (Ticket.cshtml?handler=Pane). Open page, a middle click or Ctrl on the row's link still open the page;
 // narrow windows open the page as before. The panel's forms send pane=true, so an answer, comment or claim reloads the panel
@@ -477,9 +452,8 @@
     });
     document.addEventListener("htmx:afterSettle", mark);
 })();
-// == end dr-inbox ==
 
-// == dr-player ==
+// ---------- Punishing: a yes that names what it does ----------
 // Punishing (a player's Actions, Moderate's ban, mute and warn forms): the yes names what it does and for how long ("Ban for 1 day?",
 // "Ban permanently?"), worked out as it's asked so it holds whatever filled the form (the rule picker, a SteamID's count, a
 // hand-picked length). Under the title, the player, the rule and the reason as the pop-up's lines. And the red tag beside a
@@ -538,16 +512,3 @@
         if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }); }
     });
 })();
-// == end dr-player ==
-
-// == dr-staffui ==
-// == end dr-staffui ==
-
-// == dr-staffflow ==
-// == end dr-staffflow ==
-
-// == dr-admin ==
-// == end dr-admin ==
-
-// == dr-words ==
-// == end dr-words ==
