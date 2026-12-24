@@ -6,7 +6,7 @@
     ViewData["StaffItem"] = "audit";
 }
 <partial name="_AllServersTabs" model="@("audit")" />
-<p class="tab-note">@T("Every sign-in, refusal and command, newest first. Kept as set in") <a href="/site#retention">@T("Retention")</a>.</p>
+<p class="page-about">@T("Every sign-in, refusal and command, newest first. Kept as set in") <a href="/site#retention">@T("Retention")</a>.</p>
 
 @* Filters: a plain GET form, so a search can be bookmarked or shared with another panel admin *@
 <form class="audit-export" method="get" action="/audit">
@@ -22,7 +22,7 @@
         <option value="refused" selected="@(Model.Result == "refused")">@T("Failure")</option>
     </select>
     <select name="days" aria-label="@T("How far back")">
-        @foreach (var (d, label) in new[] { (1, "Last day"), (7, "Last 7 days"), (30, "Last 30 days"), (90, "Last 90 days"), (0, "Everything") }) { <option value="@d" selected="@(Model.Days == d)">@label</option> }
+        @foreach (var (d, label) in new[] { (1, "Last day"), (7, "Last 7 days"), (30, "Last 30 days"), (90, "Last 90 days"), (0, "Everything") }) { <option value="@d" selected="@(Model.Days == d)">@T(label)</option> }
     </select>
     <button type="submit" class="primary">@T("Search")</button>
     @if (Model.Q.Length > 0 || Model.Server.Length > 0 || Model.Result.Length > 0 || Model.Days != 7) { <a class="button small" href="/audit">@T("Clear")</a> }
@@ -51,12 +51,17 @@
             {
                 @* "Name (SteamID64)" shows as the name, the ID quietly under it; the action's details (or why it failed) under the action *@
                 var who = System.Text.RegularExpressions.Regex.Match(entry.Who, @"^(.*) \((\d{17})\)$");
-                var action = AuditText.Describe(entry.What);
+                var action = Model.Describe(entry);
+                string? detail = AuditText.Detail(entry.What, entry.Detail, entry.Ok);
+                // The player it's about, by name and linked, where the title names one (a bare SteamID gets the name the panel knows)
+                int cut = action.Player is { } about ? action.Title.IndexOf(about.Shown, StringComparison.Ordinal) : -1;
+                string playerId = action.Player?.SteamId ?? "", playerName = action.Player is { } named ? (named.Shown == named.SteamId ? Model.NameOf(named.SteamId) ?? named.Shown : named.Shown) : "";
+                string titleStart = cut >= 0 ? action.Title[..cut] : action.Title, titleEnd = cut >= 0 ? action.Title[(cut + action.Player!.Shown.Length)..] : "";
                 <tr>
                     <td class="time" title="@Format.TimeUtc(entry.At) UTC">@Format.Ago(entry.At)</td>
                     @* The name, linked to the player; the SteamID on hover *@
                     <td class="audit-user">@if (who.Success) { <a href="/players/@who.Groups[2].Value" title="@who.Groups[2].Value"><b>@who.Groups[1].Value</b></a> } else { <b>@entry.Who</b> }</td>
-                    <td class="audit-action"><b>@action.Title</b>@if (action.Code != null) { <code>@action.Code</code> }@if (entry.Detail.Length > 0) { <small>@entry.Detail</small> }</td>
+                    <td class="audit-action"><b>@titleStart@if (cut >= 0) { <a href="/players/@playerId" title="@playerId">@playerName</a>@titleEnd }</b>@if (action.Code != null) { <code>@action.Code</code> }@if (action.Note != null) { <small>@action.Note</small> }@if (detail != null) { <small>@detail</small> }</td>
                     <td class="audit-server@(entry.Server == null ? " none" : "")">@(entry.Server ?? "–")</td>
                     @* Every row says how it went, in words (red when it failed) *@
                     <td class="audit-result"><span class="status-text @(entry.Ok ? "ok" : "bad")">@T(entry.Ok ? "Success" : "Failure")</span></td>

@@ -15,12 +15,34 @@ public class IndexModel : PanelPage
     public const int PageSize = 25;   // As every other table
     private readonly AuditLog _audit;
     private readonly PanelStore _store;
+    private readonly History _history;
+    private readonly SteamProfile _steam;
 
-    public IndexModel(AuditLog audit, PanelStore store)
+    public IndexModel(AuditLog audit, PanelStore store, History history, SteamProfile steam)
     {
         _audit = audit;
         _store = store;
+        _history = history;
+        _steam = steam;
     }
+
+    // An entry's action in words. A Features save written as the whole list is worded by what changed since the save before
+    // it (read once, only when the page shows one)
+    private List<AuditEntry>? _featureSaves;
+    public AuditText.Action Describe(AuditEntry entry)
+    {
+        string? before = null;
+        if (entry.What.StartsWith("features: ", StringComparison.Ordinal))
+        {
+            _featureSaves ??= _audit.WholeFeatureSaves();
+            int at = _featureSaves.FindIndex(e => e.At == entry.At && e.What == entry.What && e.Who == entry.Who);
+            before = at > 0 ? _featureSaves[at - 1].What : null;
+        }
+        return AuditText.Describe(entry.What, before);
+    }
+
+    // A SteamID's name as the panel knows it (who played, Steam's own), so an action names the player rather than the number
+    public string? NameOf(string steamId) => _history.Player(steamId)?.Name is { Length: > 0 } played ? played : _steam.KnownName(steamId);
 
     [BindProperty(SupportsGet = true)] public string Q { get; set; } = "";
     [BindProperty(SupportsGet = true)] public string Server { get; set; } = "";
@@ -111,7 +133,7 @@ public class IndexModel : PanelPage
         {
             time = e.At.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss"),
             user = e.Who ?? "",
-            action = AuditText.Text(e.What ?? ""),
+            action = AuditText.Text(Describe(e)),
             server = e.Server ?? "",
             result = e.Ok ? "Success" : "Failure",
             details = e.Detail ?? ""
