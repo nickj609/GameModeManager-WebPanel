@@ -3830,7 +3830,6 @@ a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decora
 /* == dr-inbox == */
 /* Report a player: after the page's words, the rules and My profile, a dot between */
 .title-links a + a::before { content: "·"; display: inline-block; margin: 0 8px; color: var(--muted); }
-.title-links { margin-left: 4px; }
 .title-links a { white-space: nowrap; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }   /* Underlined as every link in a line of text */
 /* The SteamID64 and Server, side by side, only for a player not listed (with nobody on there's no list, so they always show) */
 .report-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-field); align-items: start; }
