@@ -2203,6 +2203,23 @@
 // == end dr-lists ==
 
 // == dr-store ==
+// Store: a shelf that scrolls sideways (phones) takes a tab stop, so the keyboard can scroll it; one that fits takes none.
+// VIP: back from signing in to get a tier (/vip?tier=Gold), that tier's card is in view
+(function () {
+    var shelves = document.querySelectorAll(".goods-shelf .goods");
+    function mark() {
+        shelves.forEach(function (list) {
+            if (list.scrollWidth > list.clientWidth + 1) list.setAttribute("tabindex", "0");
+            else list.removeAttribute("tabindex");
+        });
+    }
+    if (shelves.length) {
+        mark();
+        window.addEventListener("resize", mark);
+    }
+    var picked = document.querySelector(".tier.picked");
+    if (picked) picked.scrollIntoView({ block: "nearest" });
+})();
 // == end dr-store ==
 
 // == dr-shell ==

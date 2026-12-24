@@ -2840,7 +2840,6 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 /* The balance as a small pill, as games and stores show a wallet: the coin and the number, the word for hover and screen readers */
 .store-title .store-credits { flex: none; display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 4px 12px 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--coin) 14%, transparent); color: var(--title); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .store-credits b { font-weight: 700; }
-.shelf { margin: 32px 0 12px; font-size: 22px; }
 /* Categories (Store, Stats): tabs, or a list to pick from on phones */
 .tab-pick { display: none; }
 @media (max-width: 640px) {
@@ -2850,46 +2849,6 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 	.public-tools > .seg { display: flex; width: 100%; }
 	.public-tools > .seg a { flex: 1; justify-content: center; }
 	.tab-pick select { width: 100%; min-height: 44px; font-size: 16px; font-weight: 600; }
-}
-.tab-pick + .shelf { margin-top: 24px; }
-.shelf a { color: var(--title); text-decoration: none; }
-.shelf a:hover { color: var(--accent-text); }
-/* Compact cards: the type's icon on a tile in the item's colour, name and type beside it, then the price and actions */
-.goods { display: grid; grid-template-columns: repeat(auto-fill, minmax(256px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-.good { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--tier-card); transition: border-color 0.15s; }
-.good:hover { border-color: rgb(var(--ink) / 0.22); }
-.good.on, .good.on:hover { border-color: var(--accent); }
-.good-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.good-icon { flex: none; width: 48px; height: 48px; color: var(--soft); }
-.good-icon.bright { color: var(--title); }
-/* White in the game: wings, the chicken, energy */
-:root[data-theme="light"] .good-icon.bright { color: var(--soft); }
-.good-pic { flex: none; width: 48px; height: 48px; overflow: hidden; border-radius: 12px; background: rgb(var(--ink) / 0.06); }
-.good-pic img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transform: scale(1.5); transform-origin: 50% 0; }
-/* The agent's head and shoulders */
-.good-name { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
-.good-name b { color: var(--title); font-size: 16px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.good-name small { color: var(--muted); font-size: 13px; }
-.good-flags { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; align-self: flex-start; }
-.good-flag { padding: 0 8px; border-radius: 4px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 700; line-height: 20px; white-space: nowrap; }
-.good-flag.vip { background: #e4ae39; color: #1b1404; }
-/* Chat in the game's dark box; a scoreboard tag before the name, as on its row */
-.good-chat { box-sizing: border-box; width: 100%; padding: 8px 12px; border-radius: 8px; background: rgb(0 0 0 / 0.3); }
-:root[data-theme="light"] .good-chat { background: rgb(var(--ink) / 0.06); }
-.good-chat svg { display: block; width: 100%; height: 20px; }
-.good-chat text { font: 600 15px var(--font); white-space: pre; }
-.good-who { fill: #8ab4e8; }
-:root[data-theme="light"] .good-who { fill: #2f62a3; }
-.good-foot { display: flex; align-items: center; gap: 8px; min-height: 32px; margin-top: auto; }
-.good-price { flex: 1; color: var(--soft); font-size: 14px; line-height: 24px; white-space: nowrap; }
-.good-price strong { color: var(--title); font-family: var(--font-title); font-size: 18px; font-weight: 700; }
-.good form { display: flex; gap: 8px; margin: 0; }
-.good form:not(:has(button, a, span)) { display: none; }
-@media (prefers-reduced-motion: reduce) {
-	.good { transition: none; }
-}
-@media (max-width: 640px) {
-	.goods { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 }
 
 /* ---------- Public profile: rank at a glance, where they play, what you can do, missions as a history ---------- */
@@ -3877,6 +3836,85 @@ a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decora
 /* == end dr-lists == */
 
 /* == dr-store == */
+/* Store: an inventory. On a screen, tiles in a grid as CS2's inventory: the item on its stage (the type's icon glowing in the
+   item's colour, an agent's picture), its name and type, then the price and what can be done with it. On phones a 72px row
+   each: the item's tile, its name and type, the price over the button on the right */
+.goods { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--gap-field); margin: 0; padding: 0; list-style: none; }
+.tab-pick + :is(.goods-shelf, .goods-all), .page-tabs + :is(.goods-shelf, .goods-all) { margin-top: var(--gap-section); }
+.shelf-all { display: none; }   /* Phones: a shelf shows two rows at a time */
+.good { position: relative; display: grid; grid-template-rows: 112px auto 1fr; min-width: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--tier-card); overflow: hidden; transition: border-color 0.15s; }
+.good:hover { border-color: rgb(var(--ink) / 0.22); }
+.good.on, .good.on:hover { border-color: var(--accent); }
+.good-art { grid-row: 1; grid-column: 1; display: grid; place-items: center; min-width: 0; height: 112px; overflow: hidden; background: rgb(0 0 0 / 0.22); color: var(--soft); }
+:root[data-theme="light"] .good-art { background: rgb(var(--ink) / 0.04); }
+.good-icon { display: block; width: 100%; height: 100%; }
+.good-icon.bright { color: var(--title); }
+/* White in the game: wings, the chicken, energy */
+:root[data-theme="light"] .good-icon.bright { color: var(--soft); }
+.good-swatch { display: none; }
+/* An agent on the stage from the waist up, as the game's inventory shows one */
+.good-art.pic img { width: 100%; height: 112px; min-height: 0; object-fit: cover; object-position: 50% 8%; }
+.good-name { grid-row: 2; grid-column: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 12px 0; }
+.good-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.good-line b { min-width: 0; color: var(--title); font-size: 16px; font-weight: 600; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.good-name small { min-width: 0; color: var(--muted); font-size: 13px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.good-flags { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.good-flag { padding: 0 8px; border-radius: var(--r-row); background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 700; line-height: 20px; white-space: nowrap; }
+.good-flag.vip { background: #e4ae39; color: #1b1404; }
+/* A colour or tag as the game's chat shows it, in its dark box at the stage's foot; a scoreboard tag before the name, as on its row */
+.good.chat .good-art { place-items: start center; }
+.good.chat .good-icon { height: 72px; }
+.good-chat { grid-row: 1; grid-column: 1; align-self: end; min-width: 0; margin: 0 8px 8px; padding: 8px 12px; border-radius: var(--r-row); background: rgb(0 0 0 / 0.36); }
+:root[data-theme="light"] .good-chat { background: rgb(var(--ink) / 0.07); }
+.good-chat svg { display: block; width: 100%; height: 20px; }
+.good-chat text { font: 600 15px var(--font); white-space: pre; }
+.good-who { fill: #8ab4e8; }
+:root[data-theme="light"] .good-who { fill: #2f62a3; }
+.good-foot { grid-row: 3; grid-column: 1; align-self: end; display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 8px 12px 12px; box-sizing: content-box; }
+.good-price { flex: 1; min-width: 0; color: var(--soft); font-size: 14px; line-height: 24px; white-space: nowrap; }
+.good-price strong { color: var(--title); font-family: var(--font-title); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.good form { display: flex; gap: 8px; margin: 0; }
+.good form:not(:has(button, a, span)) { display: none; }
+/* The buy or sell pop-up: the item on its stage again, the chat line at its foot */
+.dlg-picture .good-art { width: 100%; height: 100%; background: none; }
+.dlg-picture .good-art.pic img { height: 136px; margin-top: 8px; }
+.dlg-picture .good-chat { width: min(260px, calc(100% - 24px)); margin: 0 0 12px; justify-self: center; }
+.dlg-picture .good-art:has(+ .good-chat) .good-icon { height: 96px; align-self: start; }
+@media (prefers-reduced-motion: reduce) {
+	.good { transition: none; }
+}
+@media (max-width: 640px) {
+	.goods { grid-template-columns: minmax(0, 1fr); gap: var(--gap-row); }
+	.good { grid-template-columns: 48px minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; gap: 4px 12px; min-height: 72px; padding: 8px 12px; }
+	.good-art, .good.chat .good-art { grid-row: 1 / 3; grid-column: 1; align-self: center; width: 48px; height: 48px; background: none; }
+	.good-icon, .good.chat .good-icon { width: 48px; height: 48px; }
+	.good-glow { display: none; }
+	.good-swatch { display: inline; }
+	/* The agent's head and shoulders */
+	.good-art.pic { overflow: hidden; border-radius: 12px; background: rgb(var(--ink) / 0.06); }
+	.good-art.pic img { height: 100%; object-fit: cover; object-position: 50% 0; transform: scale(1.5); transform-origin: 50% 0; }
+	.good-name { grid-row: 1 / 3; grid-column: 2; align-self: center; padding: 0; }
+	.good-flags { position: static; flex: none; flex-direction: row; }
+	.good-foot { grid-row: 1 / 3; grid-column: 3; align-self: center; flex-direction: column; align-items: flex-end; gap: 4px; min-height: 0; padding: 0; }
+	.good-price { flex: none; line-height: 20px; }
+	.good-price strong { font-size: 17px; }
+	/* A chat line needs the row's width: the price beside the button, and the line under both, in place of the type */
+	.good.chat .good-name { grid-row: 1; }
+	.good.chat .good-type { display: none; }
+	.good.chat .good-foot { grid-row: 1; flex-direction: row; align-items: center; gap: 8px; }
+	.good-chat, :root[data-theme="light"] .good-chat { grid-row: 2; grid-column: 2 / 4; align-self: start; margin: 0; padding: 0; background: none; }
+	/* A shelf: two rows high, sideways with the next column peeking in, and See all for the whole list */
+	.goods-shelf .goods { grid-template-columns: none; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: calc(100% - 40px); gap: var(--gap-row) 8px;
+		margin: 0 -16px; padding: 0 16px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; }
+	.goods-shelf .goods::-webkit-scrollbar { display: none; }
+	.goods-shelf .goods:not(:has(> :nth-child(3))) { grid-auto-columns: 100%; }
+	.goods-shelf .good { scroll-snap-align: start; }
+	.goods-shelf .goods:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+	.shelf-all { display: inline; font-size: 14px; font-weight: 600; }
+	.goods-shelf > .sec-head { margin-bottom: 8px; }
+	.banner.store-join small { display: none; }   /* The phone's page stays short: the line under the banner is for wider screens */
+	.goods-shelf + .goods-shelf { margin-top: 20px; }
+}
 /* == end dr-store == */
 
 /* == dr-shell == */
