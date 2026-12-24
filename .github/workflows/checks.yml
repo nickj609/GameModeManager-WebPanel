@@ -124,7 +124,7 @@ jobs:
       # A high or critical vulnerability with a fix out, in the base image or a package the panel ships, fails it. Most
       # are fixed by Microsoft's next base image: rerun this when it's out (image-scan.yml checks the released one weekly)
       - name: Vulnerabilities
-        uses: aquasecurity/trivy-action@0.33.1 # pin me
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: gmm-webpanel:check
           severity: CRITICAL,HIGH
