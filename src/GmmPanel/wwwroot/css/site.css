@@ -3807,13 +3807,6 @@ main p:not(.hero-links) > a:not([class]), .profile-facts span > a:not([class]) {
 .mode-tabs { margin-top: 4px; }
 a.rule-cite { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 a.rule-cite:is(:hover, :focus-visible) { color: var(--accent-text); }
-.staff-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-.staff-row { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px 16px; border-radius: var(--radius); background: var(--row); }
-.staff-row .avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
-.staff-row .avatar.letter { font-size: 16px; }
-.staff-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--title); }
-a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decoration: none; }
-@media (max-width: 640px) { .staff-list { grid-template-columns: 1fr; gap: 8px; } }
 
 
 /* ---------- A server page's stats under its header: one strip, not four boxes. Each cell has its icon on the accent's tint
@@ -3882,6 +3875,19 @@ a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decora
 	.rule-link { opacity: 1; }
 }
 
+/* Staff: each role's members under its title (.sec), a roster rather than boxes: a 48px picture, the name, and where they
+   play now or when they were last seen. A member opens their profile, tinted under the mouse */
+.staff-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 256px), 1fr)); gap: var(--gap-row) var(--gap-section); margin: 0; padding: 0; list-style: none; }
+.staff-row { display: flex; align-items: center; gap: 12px; min-width: 0; margin: 0 -8px; padding: 8px; border-radius: var(--r-card); color: inherit; }
+a.staff-row[href]:is(:hover, :focus-visible) { background: var(--row); text-decoration: none; }
+a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-text); }
+.staff-row .avatar { flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
+.staff-row .avatar.letter { font-size: 18px; }
+.staff-who { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.staff-name, .staff-seen { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.staff-name { color: var(--title); font-size: 16px; font-weight: 600; line-height: 20px; }
+.staff-seen { color: var(--muted); font-size: 13px; font-weight: 500; line-height: 16px; }
+.staff-seen.ind { display: flex; gap: 6px; color: var(--soft); font-size: 13px; font-weight: 500; }
 /* == end dr-lists == */
 
 /* == dr-store == */
