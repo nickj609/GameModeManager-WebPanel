@@ -3,11 +3,14 @@ using GmmPanel.Auth;
 using GmmPanel.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using static GmmPanel.Data.Lang;
 
 namespace GmmPanel.Pages;
 
 // The header's search (Ctrl+K): pages the viewer can open, servers by name, hostname, mode or map, and for staff the
-// players the panel has seen. Answers with a short list of links for the dropdown.
+// players the panel has seen. Answers with a short list of links for the dropdown. Pages and sections are named as the
+// header, the staff sidebar (StaffMenu) and Site settings' rail name them, in the viewer's language, with where they are
+// under the name ("Console", then "Arena")
 [EnableRateLimiting("public")]
 public class SearchModel : PanelPage
 {
@@ -15,19 +18,28 @@ public class SearchModel : PanelPage
     private readonly AgentRegistry _registry;
     private readonly History _history;
     private readonly PublicData _data;
+    private readonly Ranks _ranks;
+    private readonly Tickets _tickets;
+    private readonly Vips _vips;
 
-    public SearchModel(PanelStore store, AgentRegistry registry, History history, PublicData data)
+    public SearchModel(PanelStore store, AgentRegistry registry, History history, PublicData data, Ranks ranks, Tickets tickets, Vips vips)
     {
         _store = store;
         _registry = registry;
         _history = history;
         _data = data;
+        _ranks = ranks;
+        _tickets = tickets;
+        _vips = vips;
     }
 
     public sealed record Hit(string Href, string Label, string Detail, string Icon);
 
     public List<Hit> Hits { get; } = new();
     public string Query { get; private set; } = "";
+
+    // How many pages and sections show at most, before the servers and players
+    private const int MaxPlaces = 6;
 
     public async Task<IActionResult> OnGetAsync(string? q)
     {
@@ -38,48 +50,88 @@ public class SearchModel : PanelPage
             return Partial("_SearchResults", this);
         bool Match(string? text) => text != null && text.Contains(Query, StringComparison.OrdinalIgnoreCase);
 
+        PanelData data = _store.Current;
         string? server = Viewer == null ? null : Selection.Get(HttpContext, Viewer, _store);
         Access access = await AccessAsync(server);
+        bool staff = access.IsStaff;
 
-        // Pages
-        var pages = new List<Hit> { new("/", SitePages.Label(_store.Current, "servers"), "Page", "list") };
-        if (access.IsStaff && server != null)
+        // Pages and sections, each with the words it's found by: its name, also in English (people often type that), the
+        // line under it, and any others it stands for
+        var places = new List<(Hit Hit, string[] Words)>();
+        void Add(string href, string english, string label, string detail, string icon, params string[] words)
         {
-            if (access.CanManage) pages.Add(new($"/servers/{Uri.EscapeDataString(server)}", "Manage Game", $"Page · {server}", "crosshair"));
-            if (access.CanAdminister) pages.Add(new($"/servers/{Uri.EscapeDataString(server)}/admin", "Manage Server", $"Page · {server}", "server"));
-            if (access.CanManage) pages.Add(new($"/servers/{Uri.EscapeDataString(server)}#overview", "Admin", $"Overview · {server}", "shield"));
-            pages.Add(new("/moderate", "Moderate", "Bans, mutes, appeals, reports, chat, admins", "ban"));
+            if (!places.Any(p => p.Hit.Href == href))
+                places.Add((new(href, label, detail, icon), words.Prepend(english).Append(detail).ToArray()));
         }
-        if (_data.Offers("simpleadmin", "bans")) pages.Add(new("/bans", "Bans", "Page", "gavel"));
-        if (_store.Current.Servers.Count > 0 && Features.On(_store.Current, "playtime")) pages.Add(new("/stats", SitePages.Label(_store.Current, "stats"), "Page", "stats"));
-        if (Viewer != null && FeatureOn("skins")) pages.Add(new("/skins", SitePages.Label(_store.Current, "skins"), "Page", "star"));
-        if (Viewer != null && FeatureOn("store")) pages.Add(new("/store", SitePages.Label(_store.Current, "store"), "Page", "store"));
-        if (VipModel.Offered(_store.Current)) pages.Add(new("/vip", SitePages.Label(_store.Current, "vip"), "Page", "trophy"));
-        foreach (string id in new[] { "report", "rules", "staff", "privacy" })
-            if (SitePages.Find(id) is { } page && (id != "report" || Viewer != null) && SitePages.On(_store.Current, page))
-                pages.Add(new(page.Path, SitePages.Label(_store.Current, id), "Page", page.Icon));
-        if (Viewer != null) pages.Add(new("/profile", "My profile", "Appeals, reports, Discord", "teamplayer"));
+        string page = T("Page");
+
+        // The header's pages, by the header's rules (LayoutModel): Report is for players, as staff answer reports on Moderate
+        bool stats = (data.Servers.Count > 0 && Features.On(data, "playtime")) || _ranks.Ready;
+        foreach (SitePages.Entry entry in SitePages.All.Where(p => p.Id switch
+                 {
+                     "stats" => stats, "bans" => _data.Offers("simpleadmin", "bans"), "report" => !staff && SitePages.On(data, p),
+                     "skins" or "store" => Viewer != null && SitePages.On(data, p), _ => SitePages.On(data, p)
+                 }))
+            Add(SitePages.Href(data, entry.Id), entry.Label, SitePages.Label(data, entry.Id), page, entry.Icon);
+
+        // The staff sections of the server they look after, as the sidebar has them; the overview's tabs (Console ...) each
+        // on their own, and a pair of lists by the one asked for ("reports" opens Reports)
+        if (staff && server != null && Viewer != null)
+        {
+            ServerView? view = _registry.Find(server);
+            var others = await AccessForAll(data.Servers.Select(s => s.Name).Where(name => name != server && Viewer.CanUse(name)));
+            bool several = others.Values.Any(other => other.IsStaff);
+            string here = ServerNames.Label(server);
+            foreach (StaffMenu.Group group in StaffMenu.Groups(Viewer, access, view, _tickets, _vips.Through(Viewer, server)?.Data, several))
+            {
+                string where = group.Everywhere ? T("All servers") : here;
+                foreach (StaffMenu.Item item in group.Items)
+                {
+                    if (item.Id == "overview" && view != null)
+                    {
+                        foreach (StaffMenu.Item tab in StaffMenu.Tabs(access, view))
+                            Add(tab.Href, tab.Label, T(tab.Label), where, tab.Icon);
+                        continue;
+                    }
+                    var parts = item.Parts ?? new();
+                    string href = parts.Where(part => Match(T(part.Label)) || Match(part.Label)).ToList() is { Count: 1 } asked ? asked[0].Href : item.Href;
+                    Add(href, item.Label, T(item.Label), where, item.Icon, parts.SelectMany(part => new[] { part.Label, T(part.Label) }).ToArray());
+                }
+            }
+        }
+
+        // Their own page, and for panel admins the audit log and Site settings with each of its sections (its rail's names)
+        if (Viewer != null)
+            Add("/profile", "My profile", T("My profile"), page, "teamplayer", "Discord", T("Appeals & reports"), T("Sign-ins"));
         if (Viewer?.IsPanelAdmin == true)
         {
-            pages.Add(new("/audit", "Audit log", "Page", "shield"));
-            pages.Add(new("/site", "Site settings", "Look, backgrounds, features, admins, servers, Discord, backup", "settings"));
+            Add("/audit", "Audit log", T("Audit log"), page, "feather");
+            Add("/site", "Site settings", T("Site settings"), page, "settings");
+            string site = T("Site settings");
+            foreach (SiteModel.Section section in SiteModel.Sections)
+                Add($"/site#{section.Id}", section.Label, T(section.Label), site, section.Icon);
         }
-        Hits.AddRange(pages.Where(p => Match(p.Label) || Match(p.Detail)).Take(4));
+
+        // Names that start with what's typed first, then names that have it, then the rest that match
+        Hits.AddRange(places.Where(p => Match(p.Hit.Label) || p.Words.Any(Match))
+            .OrderBy(p => p.Hit.Label.StartsWith(Query, StringComparison.OrdinalIgnoreCase) ? 0 : Match(p.Hit.Label) ? 1 : 2)
+            .Select(p => p.Hit).Take(MaxPlaces));
 
         // Servers, by name, hostname, mode or map
-        foreach (ServerEntry entry in _store.Current.Servers.Where(s => Viewer == null || Viewer.CanUse(s.Name)))
+        foreach (ServerEntry entry in data.Servers.Where(s => Viewer == null || Viewer.CanUse(s.Name)))
         {
             ServerView view = _registry.Get(entry.Name);
             var s = view.Status;
-            if (Match(entry.Name) || Match(s?.Server?.Hostname) || Match(s?.Mode.Label) || Match(s?.Map.Label) || Match(s?.Map.Name))
-                Hits.Add(new($"/server/{Uri.EscapeDataString(entry.Name)}", entry.Name,
-                    s == null ? "No status yet" : $"{s.Mode.Label} · {s.Map.Label} · {(view.Online ? s.Players : 0)}/{s.MaxPlayers}", "server"));
+            string label = ServerNames.Label(entry.Name);
+            if (Match(entry.Name) || Match(label) || Match(s?.Server?.Hostname) || Match(s?.Mode.Label) || Match(s?.Map.Label) || Match(s?.Map.Name))
+                Hits.Add(new($"/server/{Uri.EscapeDataString(entry.Name)}", label,
+                    s == null ? T("No status yet") : $"{s.Mode.Label} · {s.Map.Label} · {(view.Online ? s.Players : 0)}/{s.MaxPlayers}", "server"));
         }
 
         // Players the panel has seen: staff with the player history flag
         if (Viewer != null && access.Has(PanelPermissions.Need("history")) && Query.Length >= 2)
             foreach (var player in _history.Players(Query, 1, 6, await ServersWithAsync(PanelPermissions.Need("history"))).Rows)
-                Hits.Add(new($"/players/{player.SteamId}", player.Name, $"Player · {player.SteamId}", "teamplayer"));
+                Hits.Add(new($"/players/{player.SteamId}", player.Name, $"{T("Player")} · {player.SteamId}", "teamplayer"));
 
         return Partial("_SearchResults", this);
     }
