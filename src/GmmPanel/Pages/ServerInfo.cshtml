@@ -33,7 +33,7 @@
                 else { <div class="empty graph-empty">@T("Not enough history yet.")</div> }
             </section>
     }
-    void RecentMaps()
+    async Task RecentMaps()
     {
                 @* The last maps played: the current one first, then how long each ran and its busiest moment *@
                 <div class="group-title">@T("Recent maps")</div>
@@ -46,10 +46,8 @@
                     <div class="map-log">
                         @foreach (var play in Model.Maps.Take(Math.Clamp(roster.Count, 4, 8)))
                         {
-                            string? pic = Model.ArtFor(play.Map);
                             <div class="map-log-row">
-                                @* No picture: the crosshair on the accent, as the server card shows it *@
-                                @if (pic != null) { <img class="map-log-pic" src="@pic" alt="" loading="lazy"> } else { <span class="map-log-pic none"><svg class="ic" aria-hidden="true"><use href="#i-logo-cross"/></svg></span> }
+                                <partial name="_MapPic" model="play.Map" />
                                 <span class="map-log-name"><b>@play.Label</b> <small>@play.Mode</small></span>
                                 <span class="map-log-when">@(play.End == null ? T("Now") : Format.Ago(play.Start))</span>
                                 <span class="map-log-len">@(((play.End ?? now) - play.Start).TotalMinutes < 1 ? "<1 min" : Format.Span((play.End ?? now) - play.Start))</span>
@@ -66,7 +64,7 @@
    (under it on phones), then what it's playing as tiles *@
 <div class="sv">
     @{ string? svPicture = mapBanner && s != null ? Model.BannerFor(s.Map.Name) : null; }
-    <div class="sv-banner @(svPicture == null ? "plain" : null)" data-map="@(s?.Map.Name ?? "")">@if (svPicture != null) { <img src="@svPicture" alt=""><span class="sv-shade"></span> }</div>
+    <div class="sv-banner @(svPicture == null ? "plain" : null)" data-map="@(s?.Map.Name ?? "")">@if (svPicture != null) { <img src="@svPicture" alt="" width="1280" height="720" fetchpriority="high" decoding="async"><span class="sv-shade"></span> }</div>
     <div class="sv-hero">
         <div class="sv-who">
             @* The name, then whether it's up and its in-game name, unless that only repeats the name ("Example | Retakes") *@
@@ -131,7 +129,7 @@
                 </div>
             }
         </section>
-        <section>@{ RecentMaps(); }</section>
+        <section>@{ await RecentMaps(); }</section>
 </div>
 <div class="info-graphs">@{ Graphs(); }</div>
 @if (Model.Countries is { } countries) { <partial name="_Countries" model="countries" /> }

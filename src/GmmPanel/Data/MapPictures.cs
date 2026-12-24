@@ -1,14 +1,18 @@
 namespace GmmPanel.Data;
 
-// Map pictures for the dashboard cards and server pages: data/maps/<map>.png (or .jpg, .webp), and <map>.wide.jpg for banners, shown to everyone. tools/GameArt
-// fills it with CS2's own map screenshots from the owner's installed game, and with --workshop each Workshop map's Steam
-// preview (its big Workshop screenshot for the banner, with a Steam Web API key). Nothing here is in git or a release.
+// Map pictures for the dashboard cards and server pages: data/maps/<map>.png (or .jpg, .webp), <map>.wide.jpg for banners
+// and <map>.thumb.webp for list rows, shown to everyone. tools/GameArt fills it with CS2's own map screenshots from the
+// owner's installed game, and with --workshop each Workshop map's Steam preview (its big Workshop screenshot for the banner,
+// with a Steam Web API key). Nothing here is in git or a release.
 public sealed class MapPictures
 {
     private static readonly Dictionary<string, string> Types = new(StringComparer.OrdinalIgnoreCase)
     {
         [".png"] = "image/png", [".jpg"] = "image/jpeg", [".jpeg"] = "image/jpeg", [".webp"] = "image/webp"
     };
+
+    // The small copies are WebP from GameArt; a JPEG one works too
+    private static readonly string[] ThumbTypes = { ".webp", ".jpg" };
 
     public MapPictures(PanelStore store)
     {
@@ -18,15 +22,26 @@ public sealed class MapPictures
 
     public string Folder { get; }
 
-    // The picture's address for a map name, or null
-    public string? UrlFor(string? map)
+    // The picture's address for a map name, or null. It carries the file's version (its time), so browsers keep it for good
+    // (Program.cs /maps): a new picture under the same name has a new address
+    public string? UrlFor(string? map) => FileFor(map, Types.Keys) is { } file ? Address(file) : null;
+
+    // A list row's picture (44x30 on the page, site.css .map-log-pic): the small copy (88x60, tools/GameArt) for most screens
+    // with the full one for the sharpest, else the full one alone. The small copy counts only while it's as new as its picture,
+    // so a row never shows an older picture than the card
+    public sealed record Picture(string Src, string? SrcSet);
+
+    public Picture? RowPicture(string? map)
     {
-        if (string.IsNullOrEmpty(map) || !IsName(map))
+        if (FileFor(map, Types.Keys) is not { } full)
             return null;
-        foreach (string ext in Types.Keys)
-            if (File.Exists(Path.Combine(Folder, map + ext)))
-                return $"/maps/{Uri.EscapeDataString(map + ext)}";
-        return null;
+        string fullUrl = Address(full);
+        if (FileFor(map + ".thumb", ThumbTypes) is { } thumb && thumb.LastWriteTimeUtc >= full.LastWriteTimeUtc.AddSeconds(-2))
+        {
+            string thumbUrl = Address(thumb);
+            return new Picture(thumbUrl, $"{thumbUrl} 88w, {fullUrl} 512w");
+        }
+        return new Picture(fullUrl, null);
     }
 
     // A profile's banner when they haven't picked one: the map played most (the last 90 days) on the server they play on most,
@@ -53,6 +68,27 @@ public sealed class MapPictures
             return null;
         string path = Path.Combine(Folder, name + ext);
         return File.Exists(path) ? (path, type) : null;
+    }
+
+    // An address's version (?v=), from the file's time: what UrlFor gives for the file as it is now
+    public static string Version(string path) => Version(new FileInfo(path));
+
+    private static string Version(FileInfo file) => (file.LastWriteTimeUtc.Ticks / TimeSpan.TicksPerMillisecond).ToString("x");
+
+    private static string Address(FileInfo file) => $"/maps/{Uri.EscapeDataString(file.Name)}?v={Version(file)}";
+
+    // The map's file with the first of these types there, or null
+    private FileInfo? FileFor(string? map, IEnumerable<string> types)
+    {
+        if (string.IsNullOrEmpty(map) || !IsName(map))
+            return null;
+        foreach (string ext in types)
+        {
+            var file = new FileInfo(Path.Combine(Folder, map + ext));
+            if (file.Exists)
+                return file;
+        }
+        return null;
     }
 
     // Map names only: letters, digits, _ - and dots inside

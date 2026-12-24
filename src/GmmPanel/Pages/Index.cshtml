@@ -57,9 +57,8 @@
                 <div class="map-log">
                     @foreach (var map in Model.TopMaps)
                     {
-                        string? pic = Model.ArtFor(map.Map);
                         <div class="map-log-row">
-                            @if (pic != null) { <img class="map-log-pic" src="@pic" alt="" loading="lazy"> } else { <span class="map-log-pic none"><svg class="ic" aria-hidden="true"><use href="#i-logo-cross"/></svg></span> }
+                            <partial name="_MapPic" model="map.Map" />
                             <span class="map-log-name"><b>@map.Label</b></span>
                             <span class="map-log-when" title="@T("Played")">@Format.Hours(map.Seconds)</span>
                             <span class="map-log-peak" title="@T("Most players at once")">@F("peak {0}", map.Peak)</span>

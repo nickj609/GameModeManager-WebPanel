@@ -100,7 +100,7 @@
                             break;
                         case "map":
                             @* Stats' Maps board: the map's picture beside its name, as in Recent maps *@
-                            <td class="map-cell" title="@value">@if (row.GetValueOrDefault(column.Key + ".pic") is { Length: > 0 } pic) {<img class="map-log-pic" src="@pic" alt="" loading="lazy">} else {<span class="map-log-pic none"><svg class="ic" aria-hidden="true"><use href="#i-logo-cross"/></svg></span>}<b>@value</b></td>
+                            <td class="map-cell" title="@value">@if (row.GetValueOrDefault(column.Key + ".pic") is { Length: > 0 } pic) { string? srcset = row.GetValueOrDefault(column.Key + ".srcset"); <img class="map-log-pic" src="@pic" srcset="@srcset" sizes="@(srcset != null ? "44px" : null)" width="44" height="30" alt="" loading="lazy" decoding="async">} else {<span class="map-log-pic none"><svg class="ic" aria-hidden="true"><use href="#i-logo-cross"/></svg></span>}<b>@value</b></td>
                             break;
                         case "text" when column.Key == "rank":
                             <td class="one" title="@value"><partial name="_Rank" model="@((value, row.GetValueOrDefault("rank.no")))" /></td>

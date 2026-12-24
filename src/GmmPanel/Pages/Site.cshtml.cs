@@ -74,7 +74,9 @@ public partial class SiteModel : PanelPage
     public bool Failed { get; private set; }
     public List<Background> OwnBackgrounds => _backgrounds.Own();
     public string? DisplayName(string file) => _backgrounds.DisplayName(file);
-    public List<string> MapFiles => Directory.EnumerateFiles(_maps.Folder).Select(Path.GetFileName).OfType<string>().Order().ToList();
+    // Not the list rows' small copies (GameArt's <map>.thumb.webp): they go with their picture
+    public List<string> MapFiles => Directory.EnumerateFiles(_maps.Folder).Select(Path.GetFileName).OfType<string>()
+        .Where(f => !Path.GetFileNameWithoutExtension(f).EndsWith(".thumb", StringComparison.OrdinalIgnoreCase)).Order().ToList();
     public const long MaxUpload = 25 * 1024 * 1024;
 
     // Maps your servers play (their map lists) that have no picture yet, for the upload form
@@ -235,7 +237,10 @@ public partial class SiteModel : PanelPage
         if (name.Length == 0 || name == "README.txt" || !System.IO.File.Exists(path))
             return Fail("That file isn't there any more.");
         System.IO.File.Delete(path);
-        if (kind != "map")
+        if (kind == "map")
+            foreach (string ext in new[] { ".webp", ".jpg" })
+                System.IO.File.Delete(Path.Combine(folder, Path.GetFileNameWithoutExtension(name) + ".thumb" + ext));   // Its small copy for list rows goes with it (none: nothing happens)
+        else
             SetDisplayName(name, null);
         _audit.Write(Admin.Audit, $"delete {(kind == "map" ? "map picture" : "background")} {name}", null, true, "");
         TempData["Saved"] = $"{name} deleted.";

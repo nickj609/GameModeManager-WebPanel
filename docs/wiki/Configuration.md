@@ -121,6 +121,7 @@ The panel ships none of the game's art. `tools/GameArt` takes it from an install
 
 - CS2's menu scenery (Ancient, Dust II, Mirage ...) as backgrounds, from each scene's full-HD map screenshot (`backgrounds/<map>.jpg`).
 - Every official map's screenshot as its map picture: cropped square for the server cards (`maps/<map>.jpg`), and up to 1280×720 for the banners on server pages and profiles (`maps/<map>.wide.jpg`).
+- A small copy of every map picture in the folder, yours too, for the server list and the recent and top maps (`maps/<map>.thumb.webp`, 88×60), so the home page doesn't load full pictures for its small ones. A picture without one shows in full. Made again when its picture is newer.
 - The competitive rank emblems, for Ranks & missions (`ranks/<number>.png`, 0 to 18 from the lowest). Your own `.png`, `.svg` or `.webp` there works too.
 - The killfeed and interface icons K4-System's missions use (`icons/<name>.png`).
 
@@ -128,7 +129,13 @@ The panel ships none of the game's art. `tools/GameArt` takes it from an install
 dotnet run --project tools/GameArt -- "C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive" <data folder>
 ```
 
-Options: `--only backgrounds,maps,ranks,icons`, and `--replace` to overwrite. Pictures already there are kept. Run it again after a CS2 update that adds maps.
+Options: `--only backgrounds,maps,thumbs,ranks,icons`, and `--replace` to overwrite. Pictures already there are kept. Run it again after a CS2 update that adds maps. For the small copies alone, of the pictures already there (after uploading your own, or art made by an older GameArt), no game is needed:
+
+```bash
+dotnet run --project tools/GameArt -- <data folder> --only thumbs
+```
+
+Map pictures' addresses change with the file, so browsers keep them for good and still see a new one at once.
 
 With Docker the data folder is the `panel-data` volume. Write the art into an empty folder, then copy it into the panel's container from the Docker host (copy the folder there first if GameArt ran on another PC). The panel runs as user 1654, so the copy has to be that user's, or the panel can't open it. Nothing needs a restart:
 

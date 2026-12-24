@@ -397,7 +397,8 @@ app.MapGet("/maps/{name}", (string name, MapPictures maps, HttpContext context) 
     var file = maps.Find(name);
     if (file == null)
         return Results.NotFound();
-    context.Response.Headers.CacheControl = "public, max-age=86400";
+    // The address with the file's version (MapPictures.UrlFor) never shows another picture: kept a year, not even checked
+    context.Response.Headers.CacheControl = context.Request.Query["v"] == MapPictures.Version(file.Value.Path) ? "public, max-age=31536000, immutable" : "public, max-age=86400";
     return Results.File(file.Value.Path, file.Value.Type);
 }).AllowAnonymous().RequireRateLimiting("files");
 

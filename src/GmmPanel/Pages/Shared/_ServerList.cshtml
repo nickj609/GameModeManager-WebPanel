@@ -8,7 +8,8 @@
     string? fsAddress = featured.Online ? featured.ConnectAddress : null;
     string fsWhy = Model.FeaturedWhy switch { "week" => T("Most played this week"), "featured" => T("Featured"), "online" => T("Online"), "offline" => T("Offline"), _ => T("Busiest now") };
     <div class="featured @(fsPic == null ? "plain" : null)" translate="no">
-        @if (fsPic != null) { <img src="@fsPic" alt="" loading="lazy"> }
+        @* Most likely the page's largest picture: fetched first, never lazily *@
+        @if (fsPic != null) { <img src="@fsPic" alt="" width="1280" height="720" fetchpriority="high" decoding="async"> }
         <div class="featured-who">
             <small class="@(Model.FeaturedWhy == "offline" ? "off" : null)">@fsWhy</small>
             <a class="featured-name" href="/server/@Uri.EscapeDataString(featured.Name)">@Label(featured.Name)</a>
@@ -51,12 +52,11 @@ else if (!Model.Solo)
                 int players = view.Online ? s?.Players ?? 0 : 0;
                 int max = s?.MaxPlayers ?? 0;
                 string? address = view.Online ? view.ConnectAddress : null;
-                string? pic = Model.ArtFor(s?.Map.Name);
                 @* The row opens the server's page (panel.js row-link); its links and buttons keep their own job *@
                 <tr class="row-link" data-href="/server/@Uri.EscapeDataString(view.Name)">
                     <td class="one" title="@Label(view.Name)"><span class="ind @(view.Online ? "ok" : "bad")"><a class="server-name" id="srv-@Model.Number(view)" href="/server/@Uri.EscapeDataString(view.Name)">@Label(view.Name)</a></span>@if (s != null) {<small class="srv-sub meta"><span>@s.Mode.Label</span><span>@s.Map.Label</span></small>}</td>
                     <td class="one col-key-mode" title="@(s?.Mode.Label)">@(s?.Mode.Label ?? T("No status yet"))</td>
-                    <td class="map-cell col-key-map" title="@(s?.Map.Label)">@if (s != null) { @if (pic != null) {<img class="map-log-pic" src="@pic" alt="" loading="lazy">} else {<span class="map-log-pic none"><svg class="ic" aria-hidden="true"><use href="#i-logo-cross"/></svg></span>}<span>@s.Map.Label</span> }</td>
+                    <td class="map-cell col-key-map" title="@(s?.Map.Label)">@if (s != null) { <partial name="_MapPic" model="s.Map.Name" /><span>@s.Map.Label</span> }</td>
                     <td class="col-key-players"><span class="players-cell"><span class="players-track"><span class="players-fill" data-fill="@(max > 0 ? Math.Round(players * 100.0 / max) : 0)"></span></span><span class="num">@players / @max</span></span></td>
                     <td class="col-addr">@if (address != null) { <button type="button" class="addr-copy" data-copy-text="@address" title="@F("Copy {0}. Paste it after connect in the game's console", address)"><span class="mono">@address</span><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }</td>
                     <td class="acts">

@@ -10,22 +10,28 @@ using ValveResourceFormat.ResourceTypes;
 //                                panel shows it as the scene's name ("Dust II") and "Auto" while a server is on that map
 //   data/maps/<map>.jpg          the same, cropped square, for the server cards and pages
 //   data/maps/<map>.wide.jpg     the same, up to 1280x720, for the banners on server pages and profiles
+//   data/maps/<map>.thumb.webp   each map picture there (the owner's too) at 88x60, twice the size list rows draw it, so the
+//                                home page doesn't load full pictures for its small ones
 //   data/ranks/<0-18>.png        the competitive rank emblems, for K4-System's ranks (0 is unranked)
 //   data/icons/<name>.png        the killfeed and interface icons K4-System's missions use
 // Run it on a machine with CS2 (or the game server's own install) and point it at the panel's data folder; run it again
 // after a CS2 update that adds maps. Nothing is overwritten unless --replace is given, so the owner's own pictures stay.
+// --only thumbs makes the small copies alone, for the pictures already in the data folder: no game needed.
 //
 // Workshop maps aren't in the game, so --workshop takes a list of them (the server's gamemodes_server.txt, or lines of
 // "<map> <Workshop ID>") and asks Steam for each map's preview: the square picture and a wide copy. The Workshop preview is
 // small (about 640 wide); with a Steam Web API key in STEAM_WEB_API_KEY the wide copy comes from the map's first Workshop
 // screenshot at least 1280 wide instead. Without a CS2 folder, only the Workshop maps are made.
 //
-//   dotnet run --project tools/GameArt -- <CS2 folder or pak01_dir.vpk> <panel data folder> [--only backgrounds,maps,ranks,icons] [--replace]
+//   dotnet run --project tools/GameArt -- <CS2 folder or pak01_dir.vpk> <panel data folder> [--only backgrounds,maps,thumbs,ranks,icons] [--replace]
 //   dotnet run --project tools/GameArt -- <panel data folder> --workshop <gamemodes_server.txt or list> [--replace]
+//   dotnet run --project tools/GameArt -- <panel data folder> --only thumbs [--replace]
 
 const string Screenshots = "panorama/images/map_icons/screenshots/1080p/";
 // The banner size: wide enough for a desktop banner without stretching
 const int WideWidth = 1280, WideHeight = 720;
+// The list rows' size (site.css .map-log-pic is 44x30), twice over for sharp screens; MapPictures.RowPicture says the same
+const int ThumbWidth = 88, ThumbHeight = 60;
 // CS2's menu scenes (maps/<map>_vanity.vpk) that have a map screenshot, without Ancient's night one; Warehouse is menu-only,
 // with no picture in the game.
 // The panel names them (Data/Backgrounds.cs MenuScenes).
@@ -35,7 +41,10 @@ string[] menuScenes = { "de_ancient", "de_anubis", "ar_baggage", "de_cache", "de
 // The arguments that aren't options or their values: the CS2 folder (optional with --workshop) and the data folder
 string? workshopList = Value("--workshop");
 string[] positional = args.Where((a, i) => !a.StartsWith("--") && !(i > 0 && args[i - 1] is "--only" or "--workshop")).ToArray();
-if (positional.Length is < 1 or > 2 || (positional.Length < 2 && workshopList == null) || args.Contains("--help"))
+HashSet<string> only = (Value("--only") ?? "backgrounds,maps,thumbs,ranks,icons").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
+// The small copies come with the map pictures (official or Workshop), or alone for the pictures already there
+bool thumbs = only.Contains("thumbs") || only.Contains("maps") || workshopList != null;
+if (positional.Length is < 1 or > 2 || (positional.Length < 2 && workshopList == null && !(only.Count == 1 && only.Contains("thumbs"))) || args.Contains("--help"))
 {
     Console.WriteLine("""
         GameArt: CS2's menu scenery as backgrounds, its map screenshots as map pictures, and its rank emblems and icons, for the GameModeManager panel.
@@ -43,8 +52,10 @@ if (positional.Length is < 1 or > 2 || (positional.Length < 2 && workshopList ==
 
           dotnet run --project tools/GameArt -- <CS2 folder or pak01_dir.vpk> <panel data folder> [options]
           dotnet run --project tools/GameArt -- <panel data folder> --workshop <file> [--replace]
+          dotnet run --project tools/GameArt -- <panel data folder> --only thumbs [--replace]
 
-          --only <list>      backgrounds, maps, ranks, icons (comma-separated; all without it)
+          --only <list>      backgrounds, maps, thumbs, ranks, icons (comma-separated; all without it). thumbs: the small
+                             copies of the map pictures already in the data folder, for the list rows
           --workshop <file>  Workshop maps to fetch: the server's gamemodes_server.txt, or lines of "<map> <Workshop ID>"
           --replace          overwrite pictures already there (the owner's own uploads are kept without it)
 
@@ -57,7 +68,6 @@ if (positional.Length is < 1 or > 2 || (positional.Length < 2 && workshopList ==
 string? vpkPath = positional.Length == 2 ? FindVpk(positional[0]) : null;
 string dataFolder = Path.GetFullPath(positional[^1]);
 bool replace = args.Contains("--replace");
-HashSet<string> only = (Value("--only") ?? "backgrounds,maps,ranks,icons").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
 if (!Directory.Exists(dataFolder))
 {
@@ -113,6 +123,10 @@ if (only.Contains("backgrounds") || only.Contains("maps"))
 // Workshop maps: each one's Steam preview, and with a key its first big Workshop screenshot for the wide copy
 if (workshopList != null)
     await Workshop(workshopList);
+
+// The list rows' small copies, of every map picture now in the folder
+if (thumbs)
+    Thumbs();
 
 // The rank emblems are vector drawings of up to 550 KB: drawn here as small pictures
 if (only.Contains("ranks"))
@@ -305,6 +319,47 @@ async Task Workshop(string file)
     static string Id(System.Text.Json.JsonElement item) => item.GetProperty("publishedfileid").ToString().Trim('"');
 }
 
+// A small copy of each map picture in data/maps (<map>.thumb.webp), the owner's own uploads too, from the file the panel
+// shows (the first of .png, .jpg, .jpeg, .webp, as MapPictures picks it): made again when that picture is newer, so a row
+// never shows another picture than the card. The banners (.wide) need none
+void Thumbs()
+{
+    string folder = Path.Combine(dataFolder, "maps");
+    if (!Directory.Exists(folder))
+        return;
+    string[] order = { ".png", ".jpg", ".jpeg", ".webp" };
+    var pictures = Directory.EnumerateFiles(folder)
+        .Select(file => (File: file, Name: Path.GetFileNameWithoutExtension(file), Ext: Path.GetExtension(file).ToLowerInvariant()))
+        .Where(p => order.Contains(p.Ext) && !p.Name.EndsWith(".wide", StringComparison.OrdinalIgnoreCase) && !p.Name.EndsWith(".thumb", StringComparison.OrdinalIgnoreCase))
+        .GroupBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+        .Select(g => g.OrderBy(p => Array.IndexOf(order, p.Ext)).First())
+        .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    int before = written;
+    foreach (var (file, name, _) in pictures)
+    {
+        string[] thumb = Existing(folder, name + ".thumb");
+        // Kept while it's as new as its picture; older (a new upload, or a picture copied in), it's made again
+        if (thumb.Length > 0 && !replace)
+        {
+            if (File.GetLastWriteTimeUtc(thumb[0]) >= File.GetLastWriteTimeUtc(file).AddSeconds(-2))
+            {
+                kept++;
+                continue;
+            }
+            foreach (string old in thumb)
+                File.Delete(old);
+        }
+        using SKBitmap? picture = SKBitmap.Decode(file);
+        if (picture == null)
+        {
+            Console.WriteLine($"  {Path.GetFileName(file)}: couldn't decode, no small copy");
+            continue;
+        }
+        Save(picture, folder, name + ".thumb", ".webp", ThumbWidth, ThumbHeight, Fit.Wide);
+    }
+    Console.WriteLine($"{pictures.Count} map pictures, {written - before} small copies made");
+}
+
 static async Task<SKBitmap?> Download(HttpClient http, string url)
 {
     try
@@ -335,9 +390,9 @@ SKBitmap? Texture(PackageEntry entry)
     return resource.DataBlock is Texture texture ? texture.GenerateBitmap() : null;
 }
 
-// Writes the picture at most width x height, as JPEG or PNG: whole (Within), its middle square (Square), or its middle at
-// width:height (Wide). Keeps a picture already there (any type) unless --replace, or unless it's narrower than upgradeBelow
-// (a banner made from a small preview, now that a big screenshot is here)
+// Writes the picture at most width x height, as JPEG, PNG or WebP (by ext): whole (Within), its middle square (Square), or its
+// middle at width:height (Wide). Keeps a picture already there (any type) unless --replace, or unless it's narrower than
+// upgradeBelow (a banner made from a small preview, now that a big screenshot is here)
 void Save(SKBitmap source, string folder, string name, string ext, int width, int height, Fit fit, int upgradeBelow = 0)
 {
     Directory.CreateDirectory(folder);
@@ -363,7 +418,7 @@ void Save(SKBitmap source, string folder, string name, string ext, int width, in
         using var image = SKImage.FromBitmap(source);
         canvas.DrawImage(image, new SKRect(crop.Left, crop.Top, crop.Right, crop.Bottom), new SKRect(0, 0, w, h), new SKSamplingOptions(SKCubicResampler.Mitchell));
     }
-    using SKData data = output.Encode(ext == ".png" ? SKEncodedImageFormat.Png : SKEncodedImageFormat.Jpeg, 88);
+    using SKData data = output.Encode(ext switch { ".png" => SKEncodedImageFormat.Png, ".webp" => SKEncodedImageFormat.Webp, _ => SKEncodedImageFormat.Jpeg }, ext == ".webp" ? 82 : 88);
     File.WriteAllBytes(Path.Combine(folder, name + ext), data.ToArray());
     written++;
 }

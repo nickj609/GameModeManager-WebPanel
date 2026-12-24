@@ -27,7 +27,8 @@ public sealed class BannerMapsTests : IDisposable
 
         var choices = BannerMaps.Choices(new[] { status }, pictures, Array.Empty<Background>());
 
-        Assert.Equal(new[] { ("map:de_dust2", "Dust II", "/maps/de_dust2.wide.jpg") }, choices);
+        Assert.Equal(new[] { ("map:de_dust2", "Dust II", pictures.WideFor("de_dust2")!) }, choices);
+        Assert.StartsWith("/maps/de_dust2.wide.jpg?v=", choices[0].Url);
     }
 
     // A picture the site uploaded for a map is that map's one entry, and the upload isn't listed again with the others

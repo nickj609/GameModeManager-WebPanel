@@ -190,8 +190,6 @@ public class IndexModel : PanelPage
     public List<(DateTimeOffset At, int Players, int Max)> Everyone { get; private set; } = new();
     public List<History.MapTotal> TopMaps { get; private set; } = new();
 
-    public string? ArtFor(string? map) => _maps.UrlFor(map);
-
     // The featured server, and its map at full size as on its own page
     public ServerView? Featured { get; private set; }
     public int? FeaturedWeekPeak { get; private set; }   // Set when it's the most played this week, not the busiest now
