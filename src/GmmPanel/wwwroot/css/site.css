@@ -3881,6 +3881,20 @@ a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decora
 /* == end dr-store == */
 
 /* == dr-shell == */
+/* Sign in at every width. Where the menu button shows, it sits between the theme and the menu, without the divider that
+   parts the account from the tools on a wide bar */
+@media (max-width: 1040px) {
+	.site-top .sign-in { margin-left: 0; padding: 0 12px; }
+	.site-top .sign-in::before { content: none; }
+}
+.site-top.nav-drawer .sign-in { margin-left: 0; padding: 0 12px; }
+.site-top.nav-drawer .sign-in::before { content: none; }
+/* The smallest phones: the logo gives way before Sign in and the menu do */
+@media (max-width: 380px) {
+	.site-top > .logo { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+	.site-top .logo-name { display: block; overflow: hidden; text-overflow: ellipsis; }
+}
+
 /* An error's code, big and in the accent, over its title */
 .page-title .error-code { display: block; margin-bottom: 4px; font: 700 64px/1 var(--font-title); color: var(--accent-text); }
 .error-ways { display: flex; flex-wrap: wrap; gap: var(--gap-field); }
