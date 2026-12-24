@@ -1,0 +1,60 @@
+@model StatsModel
+@inject GmmPanel.Auth.SteamProfile Steam
+@inject GmmPanel.Data.History History
+@inject GmmPanel.Data.PanelStore PanelData
+@* Page 1 of a Stats board opens with its top 3 as cards in their medal's colour: the player's picture and name (a map's on
+   Maps), their rank where the board has ranks, the number the board ranks by, and one more for what it leaves out (a kill
+   count beside a rate). Listed 1, 2, 3 for screen readers; shown 2, 1, 3 with the first raised (site.css, .podium) *@
+@{
+    var columns = Model.Result?.Data?.Columns ?? new();
+    string sorted = Model.Sorted ?? "";
+    string Label(string key) => T(columns.FirstOrDefault(c => c.Key == key)?.Label ?? "");
+    bool profiles = GmmPanel.Data.Features.On(PanelData.Current, "profiles");
+}
+<ol class="podium" aria-label="@T("Top 3")">
+    @for (int i = 0; i < Model.Podium.Count; i++)
+    {
+        var row = Model.Podium[i];
+        string? id = row.GetValueOrDefault("steamid") is { } s && CommandCatalog.IsSteamId(s) ? s : null;
+        string? map = row.GetValueOrDefault("map");
+        // The name as the table shows it (_Player): the row's, else the one our servers saw, else Steam's, else the SteamID
+        string name = map ?? (row.GetValueOrDefault("name") is { Length: > 0 } named ? named
+            : id == null ? "" : History.Player(id)?.Name is { Length: > 0 } seen ? seen : Steam.KnownName(id) ?? id);
+        string? avatar = id == null ? null : Steam.KnownAvatar(id);
+        string? second = Model.Second is { } key && row.GetValueOrDefault(key) is { Length: > 0 } more ? more : null;
+        bool mine = id != null && id == Model.Viewer?.SteamId;
+        string value = row.GetValueOrDefault(sorted) ?? "";   // A length of time ("3 days 4 hours") goes in smaller type than a number
+        <li class="pod pod-@(i + 1) @Format.Medal(row.GetValueOrDefault("place"))@(mine ? " you" : "")">
+            <span class="pod-place"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>@row.GetValueOrDefault("place")</span>
+            @if (map != null)
+            {
+                <span class="pod-who">
+                    @if (row.GetValueOrDefault("map.pic") is { Length: > 0 } pic) { string? srcset = row.GetValueOrDefault("map.srcset"); <img class="pod-map" src="@pic" srcset="@srcset" sizes="@(srcset != null ? "160px" : null)" width="160" height="90" alt="" decoding="async"> }
+                    else { <span class="pod-map none"><svg class="ic" aria-hidden="true"><use href="#i-logo-cross"/></svg></span> }
+                    <b class="pod-name" title="@name">@name</b>
+                </span>
+            }
+            else
+            {
+                <a class="pod-who" href="@(id != null && profiles ? "/u/" + id : null)" title="@(id != null ? $"{name} · SteamID64 {id}" : name)">
+                    @if (avatar != null) { <img class="pod-face" src="@avatar" alt="" width="64" height="64" referrerpolicy="no-referrer"> }
+                    else { <span class="pod-face avatar letter">@(name.Length > 0 && !name.All(char.IsAsciiDigit) ? char.ToUpperInvariant(name[0]) : '?')</span> }
+                    <b class="pod-name">@name</b>
+                </a>
+                @if (mine) { <span class="you-tag">@T("You")</span> }
+            }
+            @if (row.GetValueOrDefault("rank") is { Length: > 0 } rank) { <span class="pod-rank"><partial name="_Rank" model="@((rank, row.GetValueOrDefault("rank.no")))" /></span> }
+            <span class="pod-value@(value.Length > 9 ? " long" : "")"><b>@value</b><small>@Label(sorted)</small></span>
+            @if (second != null) { <span class="pod-more"><small>@Label(Model.Second!)</small> @second</span> }
+        </li>
+    }
+    @* A board with fewer than three keeps the podium's shape: the empty steps, for whoever's next *@
+    @for (int i = Model.Podium.Count; i < 3; i++)
+    {
+        <li class="pod pod-@(i + 1) @Format.Medal(i + 1) open" aria-hidden="true">
+            <span class="pod-place"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>@Num(i + 1)</span>
+            <span class="pod-face"></span>
+            <span class="pod-value"><b>–</b></span>
+        </li>
+    }
+</ol>

@@ -7,6 +7,9 @@
     ViewData["Board"] = !Model.ShowsBans;     // Leaderboards: even columns
     ViewData["Mine"] = Model.Mine;            // The signed-in player's own row, pinned first
     ViewData["AppealFor"] = Model.AppealFor;  // Bans: their own active ban gets an Appeal button
+    // The line with no rows: the page's own (Empty), or one a caller passes, else "Nothing here."
+    string empty = ViewData["Empty"] as string ?? Model.Empty;
+    var stats = Model as StatsModel;
 }
 @if (result == null || !result.Ok || data == null)
 {
@@ -14,10 +17,15 @@
 }
 else if (data.Rows.Count == 0)
 {
-    <div class="empty">@((Model.Search ?? "").Length > 0 ? F("Nothing matches \"{0}\".", Model.Search) : T("Nothing here."))</div>
+    @* An empty board keeps its podium's shape, its three steps open *@
+    @if (stats is { Sorted: not null } && (Model.Search ?? "").Length == 0) { <partial name="_Podium" model="stats" /> }
+    <div class="empty">@((Model.Search ?? "").Length > 0 ? F("Nothing matches \"{0}\".", Model.Search) : T(empty))</div>
+    @if (stats?.Goal is { } goal) { <partial name="_BoardGoal" model="goal" /> }
 }
 else
 {
+    @if (stats is { Podium.Count: > 0 }) { <partial name="_Podium" model="stats" /> }
+    @if (stats?.Goal is { } goal) { <partial name="_BoardGoal" model="goal" /> }
     <partial name="_Rows" model="data" />
     <div class="pager">
         <span class="meta pager-count"><span>@F("{0} in all", Num(data.Total))</span>@if (pages > 1) { <span>@F("Page {0} of {1}", Num(data.Page), Num(pages))</span> }</span>
