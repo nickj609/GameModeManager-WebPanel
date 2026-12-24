@@ -46,13 +46,8 @@ public sealed class AuditLog
 
     private static string OneLine(string text) => text.Replace("\r", " ").Replace("\n", " ");
 
-    // Drops entries older than the cut (DataCleanup, from Retention.AuditDays). Returns how many went.
-    public int Prune(DateTimeOffset cut)
-    {
-        int dropped = 0;
-        _db.Write((c, t) => dropped = PanelDb.Execute(c, t, "DELETE FROM audit WHERE at < @cut", ("@cut", cut.ToUnixTimeMilliseconds())));
-        return dropped;
-    }
+    // Drops entries older than the cut (DataCleanup, from Retention.AuditDays), in chunks. Returns how many went.
+    public int Prune(DateTimeOffset cut) => _db.DeleteInChunks("audit", "rowid", "at < @cut", ("@cut", cut.ToUnixTimeMilliseconds()));
 
     // Everything since a time, oldest first
     public List<AuditEntry> Since(DateTimeOffset since) => Find(new AuditSearch(since));

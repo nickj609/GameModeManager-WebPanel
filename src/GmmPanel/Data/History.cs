@@ -629,37 +629,38 @@ public sealed class History : IDisposable
     }
 
     // What the Retention settings say has had its time: chat and counts by when they were written, players by when they were
-    // last seen. 0 keeps it all.
+    // last seen. 0 keeps it all. In chunks (PanelDb.DeleteInChunks), so a first cleanup of a year of chat doesn't hold up the
+    // agents' statuses and sign-ins for its whole length
     internal void Prune()
     {
         Retention keep = _store.Current.Retention;
         DateTimeOffset now = DateTimeOffset.UtcNow;
+        if (keep.ChatDays > 0)
+            _store.Db.DeleteInChunks("history_chat", "rowid", "at < @cut", ("@cut", now.AddDays(-keep.ChatDays).ToUnixTimeMilliseconds()));
+        if (keep.CountDays > 0)
+            _store.Db.DeleteInChunks("history_counts", "server, at", "at < @cut", ("@cut", now.AddDays(-keep.CountDays).ToUnixTimeMilliseconds()));
+        if (keep.PlayerDays == 0)
+            return;
         lock (_save)
         {
-            var gone = new List<string>();
-            if (keep.PlayerDays > 0)
-                lock (_lock)
-                {
-                    DateTimeOffset cut = now.AddDays(-keep.PlayerDays);
-                    gone = _players.Values.Where(p => p.LastSeen < cut).Select(p => p.SteamId).ToList();
-                    foreach (string id in gone)
-                    {
-                        _players.Remove(id);
-                        _changed.Remove(id);
-                    }
-                }
-            if (keep.ChatDays == 0 && keep.CountDays == 0 && gone.Count == 0)
-                return;
-            _store.Db.Write((c, t) =>
+            List<string> gone;
+            lock (_lock)
             {
-                if (keep.ChatDays > 0)
-                    PanelDb.Execute(c, t, "DELETE FROM history_chat WHERE at < @cut", ("@cut", now.AddDays(-keep.ChatDays).ToUnixTimeMilliseconds()));
-                if (keep.CountDays > 0)
-                    PanelDb.Execute(c, t, "DELETE FROM history_counts WHERE at < @cut", ("@cut", now.AddDays(-keep.CountDays).ToUnixTimeMilliseconds()));
-                using SqliteCommand forget = Statement(c, t, "DELETE FROM history_players WHERE steamid = @steamid");
+                DateTimeOffset cut = now.AddDays(-keep.PlayerDays);
+                gone = _players.Values.Where(p => p.LastSeen < cut).Select(p => p.SteamId).ToList();
                 foreach (string id in gone)
-                    Run(forget, id);
-            });
+                {
+                    _players.Remove(id);
+                    _changed.Remove(id);
+                }
+            }
+            foreach (string[] chunk in gone.Chunk(PanelDb.Chunk))
+                _store.Db.Write((c, t) =>
+                {
+                    using SqliteCommand forget = Statement(c, t, "DELETE FROM history_players WHERE steamid = @steamid");
+                    foreach (string id in chunk)
+                        Run(forget, id);
+                });
         }
     }
 

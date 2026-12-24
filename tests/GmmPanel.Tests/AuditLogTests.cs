@@ -134,6 +134,18 @@ public sealed class AuditLogTests : IDisposable
         Assert.Equal(new[] { "retention", "site look" }, Start().Since(DateTimeOffset.MinValue).Select(e => e.What));
     }
 
+    // More than one chunk: all of it goes, and nothing newer
+    [Fact]
+    public void PruneTakesABigBacklogInChunks()
+    {
+        int old = PanelDb.Chunk * 2 + 7;
+        OldFile(Enumerable.Range(0, old).Select(i => Entry(400, "Ann (1)", $"old {i}")).Append(Entry(1, "Ann (1)", "new")).ToArray());
+        AuditLog audit = Start();
+
+        Assert.Equal(old, audit.Prune(DateTimeOffset.UtcNow.AddDays(-365)));
+        Assert.Equal("new", Assert.Single(Start().Since(DateTimeOffset.MinValue)).What);
+    }
+
     // A backup from before panel.db, restored: its audit.jsonl replaces the entries there
     [Fact]
     public void AnOldFileRestoredReplacesTheEntries()

@@ -143,6 +143,25 @@ public sealed class PanelDb
         return command;
     }
 
+    // A big delete (a cleanup) in chunks of Chunk rows, each its own transaction with a short pause after, so the agents'
+    // statuses, sign-ins and pages that write in between wait milliseconds rather than the whole cleanup. key: the table's
+    // row key ("rowid", or a WITHOUT ROWID table's primary key columns, "server, at"). How many rows went
+    public const int Chunk = 2000;
+
+    public int DeleteInChunks(string table, string key, string where, params (string Name, object? Value)[] parameters)
+    {
+        int total = 0;
+        while (true)
+        {
+            int gone = 0;
+            Write((c, t) => gone = Execute(c, t, $"DELETE FROM {table} WHERE ({key}) IN (SELECT {key} FROM {table} WHERE {where} LIMIT {Chunk})", parameters));
+            total += gone;
+            if (gone < Chunk)
+                return total;
+            Thread.Sleep(20);
+        }
+    }
+
     public static int Execute(SqliteConnection connection, SqliteTransaction? transaction, string sql, params (string Name, object? Value)[] parameters)
     {
         using SqliteCommand command = Command(connection, transaction, sql, parameters);

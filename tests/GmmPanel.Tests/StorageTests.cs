@@ -299,6 +299,23 @@ public sealed class StorageTests : IDisposable
         Assert.True(NewSessions().Touch(here, Player));
     }
 
+    // A panel nobody signs in to still drops sign-ins gone idle (the sweep, every 30 minutes)
+    [Fact]
+    public void TheSweepDropsIdleSignIns()
+    {
+        DateTimeOffset seen = DateTimeOffset.UtcNow;
+        Put("sessions.json", new Dictionary<string, Sessions.Session>
+        {
+            ["phone"] = new() { SteamId = Player, Started = seen, LastSeen = seen },
+            ["idle"] = new() { SteamId = Player, Started = seen.AddDays(-2), LastSeen = seen.AddDays(-2) }
+        });
+        using Sessions sessions = NewSessions();
+        Assert.Equal(2L, Count("sessions"));
+        sessions.Sweep();
+        Assert.Equal(1L, Count("sessions"));
+        Assert.Equal("phone", Assert.Single(NewSessions().Of(Player)).Id);
+    }
+
     [Fact]
     public void JobsImportTheirFileAndReadBackAfterARestart()
     {
