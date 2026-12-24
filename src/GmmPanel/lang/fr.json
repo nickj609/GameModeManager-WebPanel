@@ -1831,5 +1831,12 @@
   "Hours this week": "Heures cette semaine",
   "No achievements yet.": "Aucun succès pour l'instant.",
   "Top {0} here": "Top {0} ici",
-  "{0} this week": "{0} cette semaine"
+  "{0} this week": "{0} cette semaine",
+  "Live": "En direct",
+  "The top 3 if it ended now.": "Le top 3 s'il se terminait maintenant.",
+  "Nobody has a rank yet.": "Personne n'a encore de rang.",
+  "Nobody has played this month yet.": "Personne n'a encore joué ce mois-ci.",
+  "Past seasons": "Saisons passées",
+  "Nobody was ranked.": "Personne n'avait de rang.",
+  "Nobody played that month.": "Personne n'a joué ce mois-là."
 }

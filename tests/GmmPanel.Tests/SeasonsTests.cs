@@ -31,7 +31,8 @@ public sealed class SeasonsTests : IDisposable
     }
 
     private Seasons New(PanelStore store, TimeZoneInfo? zone = null) => new(store, () => _totals.Select(p => (p.Key, "P" + p.Key[^1], p.Value)).ToList(),
-        (top, _) => { _rankReads++; return Task.FromResult(_ranks); }, id => _hidden.Contains(id), () => zone ?? TimeZoneInfo.Utc, NullLogger.Instance);
+        (top, _) => { _rankReads++; _rankTop = top; return Task.FromResult(_ranks); }, id => _hidden.Contains(id), () => zone ?? TimeZoneInfo.Utc, NullLogger.Instance);
+    private int _rankTop;
 
     private static Seasons.Winner Rank(int place, string steamId, long points) => new("", Seasons.RankBoard, place, steamId, "P" + steamId[^1], points, "Gold", "12");
 
@@ -172,6 +173,63 @@ public sealed class SeasonsTests : IDisposable
         Assert.Equal("2026-11", Assert.Single(past).Month);
         Assert.DoesNotContain(past[0].Played, w => w.SteamId == B);
         Assert.Equal("2026-10", Assert.Single(seasons.Past(2, 1).Seasons).Month);
+    }
+
+    // The month being counted, as it would be kept if it ended now: the top 3 of each board, and the viewer's own
+    // play-time place when they're further down; hidden profiles left out
+    [Fact]
+    public async Task TheMonthBeingCountedShowsItsTop3SoFar()
+    {
+        const string D = "76561198000000004", E = "76561198000000005";
+        PanelStore store = Store();
+        Seasons seasons = New(store);
+        Assert.Null(await seasons.LiveAsync(Utc(2026, 11, 3)));   // Nothing counted yet
+        _totals[A] = 1000;
+        await seasons.TickAsync(Utc(2026, 11, 3));
+        _totals[A] += 7200;
+        _totals[B] = 3600;
+        _totals[C] = 600;
+        _totals[D] = 120;
+        _totals[E] = 9000;
+        _hidden.Add(E);
+        _ranks = new(new() { Rank(1, B, 5000), Rank(2, A, 4000), Rank(3, C, 3000) }, false);
+
+        Seasons.Live live = (await seasons.LiveAsync(Utc(2026, 11, 10), D))!;
+        Assert.Equal("2026-11", live.Month);
+        Assert.Equal(Utc(2026, 12, 1, 0), live.Ends);
+        Assert.Equal(Seasons.LiveTop, _rankTop);
+        Assert.Equal(new[] { (B, 1, "2026-11"), (A, 2, "2026-11"), (C, 3, "2026-11") }, live.Ranks.Select(w => (w.SteamId, w.Place, w.Month)));
+        Assert.False(live.RanksWait);
+        Assert.Equal(new[] { (A, 1, 7200L), (B, 2, 3600L), (C, 3, 600L) }, live.Played.Select(w => (w.SteamId, w.Place, w.Value)));
+        Assert.Equal((D, 4, 120L), (live.Mine!.SteamId, live.Mine.Place, live.Mine.Value));
+        Assert.Null((await seasons.LiveAsync(Utc(2026, 11, 10), E))!.Mine);   // Hidden: not on it
+
+        // No server can read the ranks just now: the Rank board waits, play time doesn't
+        _ranks = new(null, true);
+        live = (await seasons.LiveAsync(Utc(2026, 11, 10)))!;
+        Assert.True(live.RanksWait);
+        Assert.Empty(live.Ranks);
+        Assert.Equal(3, live.Played.Count);
+
+        // The month ended, the tick that keeps it not yet: nothing; switched off: nothing
+        Assert.Null(await seasons.LiveAsync(Utc(2026, 12, 1, 0)));
+        store.Change(data => data.Integrations["feature:seasons"] = false);
+        Assert.Null(await seasons.LiveAsync(Utc(2026, 11, 10)));
+    }
+
+    // Its play time is worked out at most once a minute, as the boards are
+    [Fact]
+    public async Task TheMonthsPlayTimeIsKeptAMinute()
+    {
+        Seasons seasons = New(Store());
+        _totals[A] = 0;
+        await seasons.TickAsync(Utc(2026, 11, 3));
+        _totals[A] = 600;
+        DateTimeOffset at = Utc(2026, 11, 10);
+        Assert.Equal(600, Assert.Single((await seasons.LiveAsync(at))!.Played).Value);
+        _totals[A] = 1200;
+        Assert.Equal(600, Assert.Single((await seasons.LiveAsync(at.AddSeconds(30)))!.Played).Value);
+        Assert.Equal(1200, Assert.Single((await seasons.LiveAsync(at.AddSeconds(61)))!.Played).Value);
     }
 
     [Fact]

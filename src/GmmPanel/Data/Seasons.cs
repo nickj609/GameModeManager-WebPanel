@@ -7,8 +7,9 @@ namespace GmmPanel.Data;
 // Seasons and the hall of fame. A season is a calendar month in the panel's time zone (PanelTime). As each ends, the panel
 // keeps the top players (Site settings, Features: StatsSettings.Top) of two boards in panel.db: K4-System's Rank board (the
 // site's ranks as they stand then: K4's points never reset) and the month's own play time (History: each player's total
-// now, less their total when the month began). Stats' Hall of fame lists the seasons, and a winner's public profile has a
-// badge for each season they placed in. Features → Hall of fame switches it (on while Ranks & missions is, unless set).
+// now, less their total when the month began). Stats' Hall of fame lists the seasons under the month being counted, as it
+// would be kept if it ended now (Live), and a winner's public profile has a badge for each season they placed in.
+// Features → Hall of fame switches it (on while Ranks & missions is, unless set).
 //
 // What's kept: the month being counted with everyone's play time at its start (seasons_now, seasons_start), and the
 // winners (seasons_winners). JobClock's loop calls Tick every 15 seconds. A month that ended while the panel was off is
@@ -80,17 +81,20 @@ public sealed class Seasons
     // "2026-12": the month a moment falls in, by the panel's clock
     public string MonthOf(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, _zone()).ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
-    // When the month being counted ends (the panel's midnight), for the empty Hall of fame; null while nothing's counted
-    public DateTimeOffset? Ends
+    // When the month being counted ends (the panel's midnight); null while nothing's counted
+    public DateTimeOffset? Ends => Counting()?.Ends;
+
+    // The month being counted, when it began and when it ends, as seasons_now holds them
+    private (string Month, DateTimeOffset Starts, DateTimeOffset Ends)? Counting()
     {
-        get
-        {
-            string? month = Read(c => PanelDb.Scalar<string?>(c, null, "SELECT month FROM seasons_now WHERE id = 1"));
-            if (month == null || !DateTime.TryParseExact(month, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime first))
-                return null;
-            return PanelTime.FromLocal(first.AddMonths(1), _zone());
-        }
+        string? month = Read(c => PanelDb.Scalar<string?>(c, null, "SELECT month FROM seasons_now WHERE id = 1"));
+        if (month == null || !DateTime.TryParseExact(month, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime first))
+            return null;
+        return (month, PanelTime.FromLocal(first, _zone()), PanelTime.FromLocal(first.AddMonths(1), _zone()));
     }
+
+    // The month that ended whose Rank board no server could read yet (it's tried again), else null
+    public string? RanksDue => Read(c => PanelDb.Scalar<string?>(c, null, "SELECT ranks_due FROM seasons_now WHERE id = 1"));
 
     // ---------- The clock ----------
 
@@ -141,9 +145,12 @@ public sealed class Seasons
         }
     }
 
-    // The month just counted, its top play times: each player's total now less their total at its start, ties sharing a
-    // place, hidden profiles left out
-    private List<Winner> Played()
+    // The month just counted, its top play times
+    private List<Winner> Played() => Placed(MonthPlay(), _now!.Month, PlayBoard, Top);
+
+    // The month's play time so far, most first: each player's total now less their total at its start, a minute at least,
+    // hidden profiles left out
+    private List<(string SteamId, string Name, long Seconds)> MonthPlay()
     {
         Dictionary<string, long> start = Read(c =>
         {
@@ -154,9 +161,8 @@ public sealed class Seasons
                 found[row.GetString(0)] = row.GetInt64(1);
             return found;
         });
-        var month = _totals().Select(p => (p.SteamId, p.Name, Seconds: p.Seconds - start.GetValueOrDefault(p.SteamId)))
+        return _totals().Select(p => (p.SteamId, p.Name, Seconds: p.Seconds - start.GetValueOrDefault(p.SteamId)))
             .Where(p => p.Seconds >= 60 && !_hidden(p.SteamId)).OrderByDescending(p => p.Seconds).ThenBy(p => p.SteamId, StringComparer.Ordinal).ToList();
-        return Placed(month.Select(p => (p.SteamId, p.Name, p.Seconds)), _now!.Month, PlayBoard, Top);
     }
 
     // Places on a board, as Stats counts them: one more than everyone above, so ties share one; those placed within the top
@@ -305,6 +311,40 @@ public sealed class Seasons
         var shown = winners.Where(w => !_hidden(w.SteamId)).ToList();
         return (months.Select(m => new Season(m, shown.Where(w => w.Month == m && w.Board == RankBoard).ToList(), shown.Where(w => w.Month == m && w.Board == PlayBoard).ToList())).ToList(), total);
     });
+
+    // The month being counted, as it would be kept if it ended now (Stats' hall of fame shows it above the past ones): the
+    // top 3 of each board, the Rank board as it stands and the month's play time so far, and a player's own play-time place.
+    // RanksWait: no server can read the ranks just now. Null while nothing's counted, and between the month's end and the
+    // tick that keeps it
+    public sealed record Live(string Month, DateTimeOffset Starts, DateTimeOffset Ends, List<Winner> Ranks, bool RanksWait, List<Winner> Played, Winner? Mine);
+    public const int LiveTop = 3;
+
+    public async Task<Live?> LiveAsync(DateTimeOffset now, string? viewer = null, CancellationToken stop = default)
+    {
+        if (!On || Counting() is not { } counting || now >= counting.Ends)
+            return null;
+        RankRead ranks = await _ranks(LiveTop, stop);
+        List<Winner> played = PlayedSoFar(counting.Month, now);
+        return new Live(counting.Month, counting.Starts, counting.Ends, ranks.Rows?.Select(w => w with { Month = counting.Month }).ToList() ?? new(), ranks.Rows == null && ranks.Retry,
+            played.TakeWhile(w => w.Place <= LiveTop).ToList(), viewer == null ? null : played.FirstOrDefault(w => w.SteamId == viewer));
+    }
+
+    // The month's play time so far, everyone placed: worked out at most once a minute and shared, as Stats' boards are
+    private static readonly TimeSpan LiveEvery = TimeSpan.FromMinutes(1);
+    private readonly object _liveLock = new();
+    private (DateTimeOffset At, string Month, List<Winner> Placed)? _live;
+
+    private List<Winner> PlayedSoFar(string month, DateTimeOffset now)
+    {
+        lock (_liveLock)
+        {
+            if (_live is { } known && known.Month == month && now >= known.At && now - known.At < LiveEvery)
+                return known.Placed;
+            List<Winner> placed = Placed(MonthPlay(), month, PlayBoard, int.MaxValue);
+            _live = (now, month, placed);
+            return placed;
+        }
+    }
 
     // A player's seasons, newest first: their best place in each, and on which boards they placed
     public List<(string Month, int Place, List<Winner> Boards)> Of(string steamId) => Read(c =>

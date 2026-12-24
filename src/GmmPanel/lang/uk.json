@@ -1899,5 +1899,12 @@
   "Hours this week": "Годин цього тижня",
   "No achievements yet.": "Досягнень поки немає.",
   "Top {0} here": "Топ-{0} тут",
-  "{0} this week": "{0} цього тижня"
+  "{0} this week": "{0} цього тижня",
+  "Live": "Триває",
+  "The top 3 if it ended now.": "Трійка найкращих, якби він закінчився зараз.",
+  "Nobody has a rank yet.": "Поки ні в кого немає рангу.",
+  "Nobody has played this month yet.": "Цього місяця ще ніхто не грав.",
+  "Past seasons": "Минулі сезони",
+  "Nobody was ranked.": "Ні в кого не було рангу.",
+  "Nobody played that month.": "Того місяця ніхто не грав."
 }

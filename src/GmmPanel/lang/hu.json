@@ -1831,5 +1831,12 @@
   "Hours this week": "Órák ezen a héten",
   "No achievements yet.": "Még nincsenek teljesítmények.",
   "Top {0} here": "Top {0} itt",
-  "{0} this week": "{0} ezen a héten"
+  "{0} this week": "{0} ezen a héten",
+  "Live": "Élő",
+  "The top 3 if it ended now.": "A legjobb 3, ha most érne véget.",
+  "Nobody has a rank yet.": "Még senkinek nincs rangja.",
+  "Nobody has played this month yet.": "Ebben a hónapban még senki sem játszott.",
+  "Past seasons": "Korábbi szezonok",
+  "Nobody was ranked.": "Senkinek sem volt rangja.",
+  "Nobody played that month.": "Abban a hónapban senki sem játszott."
 }

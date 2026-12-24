@@ -3671,9 +3671,7 @@ svg.day-bars { display: block; flex: 1 0 180px; width: 100%; height: 180px; over
 /* A K4 board's server picker, beside the search, as Moderate's (the field's grey) */
 .list-pick { display: flex; flex: none; margin: 0; }
 .list-pick select { max-width: 260px; background-color: var(--find); }
-/* A season: its month, then its boards side by side (stacked when narrow), 24px between seasons */
-.fame-season + .fame-season { margin-top: 24px; }
-.fame-season h2 { margin: 0 0 12px; font-size: 20px; }
+/* A past season (a .sec): its month, then its boards side by side (stacked when narrow) */
 .fame-boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px 24px; }
 .fame-board { min-width: 0; }
 .fame-board h3 { margin: 0 0 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
@@ -4065,6 +4063,74 @@ a.pod-who[href]:hover .pod-name { text-decoration: underline; }
 /* == end dr-stats == */
 
 /* == dr-fame == */
+/* The hall of fame's month being counted (_HallOfFame, _FameRow): the Missions banner, the month and when it ends on the
+   left, each board's top 3 on the right as podium rows: a 3px stripe and a fading tint in the medal's colour (.medal sets
+   it as the row's colour), the place with a trophy, the player, the value in the title face. The viewer's own row under
+   them when they're further down, in the accent's tint as on the boards */
+.fame-live { grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr); align-items: start; }
+.fame-live:not(:has(.fame-live-boards)) { grid-template-columns: minmax(0, 1fr); }   /* Ranks and play time both off */
+.fame-live .live-tag { margin-bottom: 8px; }
+.fame-live .hero-more { display: flex; flex-wrap: wrap; align-items: baseline; }
+.fame-live .live-left { color: var(--soft); white-space: nowrap; }
+/* The month gone so far, as a profile's rank bar: thin, the accent fading to its text shade */
+.live-bar { display: block; width: 100%; max-width: 280px; height: 4px; margin-top: 12px; border: 0; border-radius: 999px; background: rgb(var(--ink) / 0.12); overflow: hidden; appearance: none; }
+.live-bar::-webkit-progress-bar { background: transparent; }
+.live-bar::-webkit-progress-value { border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-text)); }
+.live-bar::-moz-progress-bar { border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-text)); }
+.live-bar + p { margin-top: 12px; }
+.fame-live + .sec { margin-top: var(--gap-section); }
+.live-tag::before { animation: live-pulse 2s ease-in-out infinite; }
+@keyframes live-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); } 60% { box-shadow: 0 0 0 6px transparent; } }
+.no-motion .live-tag::before { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+	:root:not(.motion) .live-tag::before { animation: none; }
+}
+.fame-live-boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--gap-card) var(--gap-section); min-width: 0; }
+.live-board { min-width: 0; }
+.live-board h3 { margin: 0 0 8px; color: var(--muted); font-size: 13px; font-weight: 600; line-height: 20px; }
+.live-board .empty { margin: 0; padding: 12px 0 0; }
+.live-rows { display: flex; flex-direction: column; gap: var(--gap-row); margin: 0; padding: 0; list-style: none; }
+.live-rows.live-mine { margin-top: 8px; }
+.live-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; min-height: 52px; padding: 8px 16px 8px 12px;
+	border-radius: var(--r-row); background: var(--row-on); color: var(--muted); }
+.live-row.medal { background: linear-gradient(90deg, color-mix(in srgb, currentColor 20%, transparent), transparent 65%), var(--row-on); box-shadow: inset 3px 0 0 currentColor; }
+.live-row.you:not(.medal) { background: color-mix(in srgb, var(--accent) 14%, var(--row-on)); box-shadow: inset 3px 0 0 var(--accent); }
+/* The place in the title colour over the medal's tint (readable whatever the medal), its trophy in the medal's colour */
+.live-place { display: inline-flex; align-items: center; gap: 4px; font: 700 20px/1 var(--font-title); font-variant-numeric: tabular-nums; }
+.live-row.medal .live-place { color: var(--title); }
+.live-place .ic { flex: none; width: 16px; height: 16px; }
+.live-row.medal .live-place .ic { color: var(--medal); }
+.live-who { display: flex; align-items: center; min-width: 0; }
+.live-who .player { display: inline-flex; align-items: center; gap: 12px; min-width: 0; color: var(--title); font-weight: 600; text-decoration: none; }
+.live-who a.player:hover .player-name { text-decoration: underline; }
+.live-who .player-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-who .player > :is(.avatar, .flag) { flex: none; }
+.live-who .avatar.small { width: 32px; height: 32px; border-radius: var(--r-row); }
+/* The rank's emblem alone (its name on hover and read out), so the name keeps the room */
+.live-rank { display: flex; justify-content: center; width: 50px; }   /* One width, so the emblems line up row to row */
+.live-rank .rank img { width: 50px; height: 20px; }
+.live-rank .rank > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.live-val { color: var(--title); font: 700 18px/1 var(--font-title); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; min-width: 112px; }   /* Most values: the emblems stay put */
+@media (max-width: 1100px) {
+	.fame-live { grid-template-columns: minmax(0, 1fr); }
+}
+/* Past seasons: two boards side by side, so without a board's usual 620px least width (it pushed them over each other);
+   the top 3 places in their medal's colour, as on the boards */
+.fame-past > .empty { padding-top: 0; }
+.fame-board .table-wrap > table.data { min-width: 0; }
+.fame-board .data.board th.col-number:not(.place-col) { width: 88px; }   /* "150,000" whole in a half-width board */
+.fame-board .data.board th.col-key-hours.col-number { width: 128px; }   /* Its only number: "2 days 12 hours" whole */
+.fame-board .data td.place-col.medal { color: var(--medal); font-weight: 700; }
+@media (max-width: 640px) {
+	.live-row { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; padding: 8px 12px 8px 8px; }
+	.live-rank { display: none; }
+	.live-who .avatar.small { width: 28px; height: 28px; }
+	.live-who .player { gap: 8px; }
+	.live-place { font-size: 18px; }
+	.live-val { min-width: 0; font-size: 16px; }
+	/* A rank without its emblem yet (chevrons): the chevrons alone, as the boards show an emblem alone here */
+	.fame-board table.board .rank .ic + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 /* == end dr-fame == */
 
 /* == dr-lists == */
