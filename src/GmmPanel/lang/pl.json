@@ -1577,5 +1577,12 @@
   "{0} items|few": "{0} przedmioty",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Wykonaj jedną rzecz teraz lub według harmonogramu. Każde uruchomienie trafia do dziennika.",
   "Only when players are on": "Tylko gdy są gracze",
-  "When empty": "Gdy pusty"
+  "When empty": "Gdy pusty",
+  "Evidence": "Dowód",
+  "Evidence link": "Link do dowodu",
+  "Optional. A clip, demo or screenshot.": "Opcjonalnie. Klip, demo lub zrzut ekranu.",
+  "Evidence must be a link starting https:// or http://.": "Dowód musi być linkiem zaczynającym się od https:// lub http://.",
+  "Only backups from your own panel": "Tylko kopie z własnego panelu",
+  "The backup's panel.db has triggers or views this panel doesn't have. Use a zip from \"Download backup\".": "panel.db z kopii ma wyzwalacze lub widoki, których ten panel nie ma. Użyj pliku zip z \"Pobierz kopię zapasową\".",
+  "Choose a reason.": "Wybierz powód."
 }

@@ -436,4 +436,131 @@ public sealed class RestoreTests : IDisposable
         Assert.Equal("The backup is from a newer panel. Update this panel first.", problem);
         Assert.False(_backup.Pending);
     }
+
+    // ---------- Streamed to the response, triggers and views, old restore zips ----------
+
+    // "Download backup" goes straight to the response, which takes no synchronous write (Kestrel refuses them), and
+    // restores as the file one did. Pictures are packed already, so they go in as they are; text is packed
+    [Fact]
+    public async Task AStreamedBackupRestores()
+    {
+        Put("panel.json", OldPanel);
+        Rows("things", "things", "backed-up");
+        Put("maps/de_dust2.png", new string('a', 400_000));
+        Put("maps/logo.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\">" + new string(' ', 20000) + "<rect width=\"10\" height=\"10\"/></svg>");
+        var response = new AsyncOnlyStream();
+        await _backup.WriteAsync(response, history: true, media: true, secrets: false);
+        Assert.InRange(response.Largest, 1, 128 * 1024);   // Sent in pieces as it was made (the picture alone is 400 KB)
+        Rows("things", "things", "later");
+
+        var backup = new MemoryStream(response.Written.ToArray());
+        using (var zip = new ZipArchive(backup, ZipArchiveMode.Read, leaveOpen: true))
+        {
+            Assert.Equal(new[] { "maps/de_dust2.png", "maps/logo.svg", "panel.db", "panel.json" }, zip.Entries.Select(e => e.FullName).Order());
+            ZipArchiveEntry picture = zip.GetEntry("maps/de_dust2.png")!, drawing = zip.GetEntry("maps/logo.svg")!;
+            Assert.True(picture.CompressedLength >= picture.Length);
+            Assert.True(drawing.CompressedLength < drawing.Length / 10);
+        }
+        backup.Position = 0;
+        var (problem, files) = await _backup.StageAsync(backup);
+        Assert.Null(problem);
+        Assert.Equal(4, files);
+        Start();
+
+        Assert.Null(Backup.LastRestore?.Problem);
+        Assert.Equal("backed-up", Here("things"));
+        NothingLeftBehind();
+    }
+
+    // A trigger or view runs inside the panel's own reads and writes: one a zip made by hand adds (here one that empties a
+    // table at each new row) is refused at upload and again at the start; one the panel here has too goes in
+    [Theory]
+    [InlineData("CREATE TRIGGER things_wipe AFTER INSERT ON things BEGIN DELETE FROM things; END")]
+    [InlineData("CREATE VIEW things_all AS SELECT id FROM things")]
+    public async Task RefusesTriggersAndViewsThisPanelDoesNotHave(string extra)
+    {
+        const string Refused = "The backup's panel.db has triggers or views this panel doesn't have. Use a zip from \"Download backup\".";
+        Put("panel.json", OldPanel);
+        Rows("things", "things", "here");
+        byte[] theirs = OtherPanel(db =>
+        {
+            Rows(db, "things", "things", "theirs");
+            db.Write((c, t) => PanelDb.Execute(c, t, extra));
+        });
+
+        var (problem, _) = await _backup.StageAsync(ZipBytes(("panel.json", Encoding.UTF8.GetBytes(NewPanel)), ("panel.db", theirs)));
+        Assert.Equal(Refused, problem);
+        Assert.False(_backup.Pending);
+
+        // Put there by hand, past the upload's check
+        using (FileStream pending = File.Create(Path.Combine(_dir, "restore-pending.zip")))
+            ZipBytes(("panel.json", Encoding.UTF8.GetBytes(NewPanel)), ("panel.db", theirs)).CopyTo(pending);
+        Start();
+        Assert.Equal(Refused, Backup.LastRestore?.Problem);
+        Assert.Equal(OldPanel, Read("panel.json"));
+        Assert.Equal("here", Here("things"));
+        NothingLeftBehind();
+
+        // The same one here: a backup of this panel's
+        _store.Db.Write((c, t) => PanelDb.Execute(c, t, extra));
+        (problem, _) = await _backup.StageAsync(ZipBytes(("panel.json", Encoding.UTF8.GetBytes(NewPanel)), ("panel.db", theirs)));
+        Assert.Null(problem);
+    }
+
+    // Each before-restore and restore-failed zip is a whole backup: the newest 3 of each stay, the one just made among them
+    [Fact]
+    public async Task KeepsTheNewestThreeRestoreZips()
+    {
+        Put("panel.json", OldPanel);
+        foreach (string day in new[] { "20200101", "20200102", "20200103", "20200104" })
+        {
+            Put($"before-restore-{day}-120000.zip", "old");
+            Put($"restore-failed-{day}-120000.zip", "old");
+        }
+        await _backup.StageAsync(Zip(("panel.json", NewPanel)));
+        Start();
+
+        Assert.Null(Backup.LastRestore?.Problem);
+        string[] before = Directory.GetFiles(_dir, "before-restore-*.zip").Select(Path.GetFileName).Order().ToArray()!;
+        Assert.Equal(3, before.Length);
+        Assert.Equal(new[] { "before-restore-20200103-120000.zip", "before-restore-20200104-120000.zip" }, before[..2]);
+        Assert.DoesNotContain("2020", before[2]);   // The one this restore made
+        Assert.Equal(new[] { "restore-failed-20200102-120000.zip", "restore-failed-20200103-120000.zip", "restore-failed-20200104-120000.zip" },
+            Directory.GetFiles(_dir, "restore-failed-*.zip").Select(Path.GetFileName).Order());
+
+        Put("restore-pending.zip", "not a zip");   // A failed one keeps its zip, and the newest 3
+        Start();
+        string[] failed = Directory.GetFiles(_dir, "restore-failed-*.zip").Select(Path.GetFileName).Order().ToArray()!;
+        Assert.Equal(3, failed.Length);
+        Assert.Contains(Backup.LastRestore?.Kept, failed);
+    }
+
+    // A response stream as Kestrel's: it can't seek, and refuses synchronous writes
+    private sealed class AsyncOnlyStream : Stream
+    {
+        public MemoryStream Written { get; } = new();
+        public long Largest { get; private set; }
+        public override bool CanRead => false;
+        public override bool CanSeek => false;
+        public override bool CanWrite => true;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() => throw new InvalidOperationException("Synchronous operations are disallowed.");
+        public override void Write(byte[] buffer, int offset, int count) => throw new InvalidOperationException("Synchronous operations are disallowed.");
+        public override void Write(ReadOnlySpan<byte> buffer) => throw new InvalidOperationException("Synchronous operations are disallowed.");
+        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+        {
+            return WriteAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+        }
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            Written.Write(buffer.Span);
+            Largest = Math.Max(Largest, buffer.Length);
+            return ValueTask.CompletedTask;
+        }
+        public override Task FlushAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+    }
 }

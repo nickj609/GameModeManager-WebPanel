@@ -1293,6 +1293,9 @@ svg.graph .area { fill: color-mix(in srgb, var(--accent) 18%, transparent); stro
 .group-title + .ticket-form > label:only-of-type { color: var(--text); }
 .ticket-form label small { color: var(--muted); font-weight: 500; }
 .ticket-form button { align-self: flex-start; }
+/* A refused form's problem under its field, 4px below it as a hint (the form's gap is 12px), and the field's edge in red */
+.ticket-form .field-error { margin-top: -8px; color: var(--bad-text); font-size: 13px; font-weight: 600; }
+.ticket-form [aria-invalid="true"] { border-color: var(--bad); }
 
 /* Panel page */
 .perm-form > button { margin-top: 12px; }

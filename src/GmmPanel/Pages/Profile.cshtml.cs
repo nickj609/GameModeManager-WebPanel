@@ -62,6 +62,8 @@ public class ProfileModel : PanelPage
     public bool Banned { get; private set; }
     public string? Message { get; private set; }
     public bool MessageOk { get; private set; }
+    public string AppealText { get; private set; } = "";   // A refused appeal's words, shown again in its box
+    public bool AppealWrong { get; private set; }          // The refusal is about those words: said beside the box too
     public string? DiscordName => _prefs.Discord(Admin.SteamId);
     public long Played { get; private set; }
     public long PlayedThisWeek { get; private set; }
@@ -227,11 +229,14 @@ public class ProfileModel : PanelPage
         if (!FeatureOn("appeals"))
             return NotFound();
         await LoadAsync();
-        text = (text ?? "").Trim();
+        AppealText = text = (text ?? "").Trim();
         if (!Banned)
             Fail("You have no active ban to appeal.");
         else if (text.Length is < 10 or > Tickets.MaxText)
+        {
             Fail($"Say why, in 10 to {Tickets.MaxText} characters.");
+            AppealWrong = true;
+        }
         else if (_tickets.Add(new Tickets.Ticket { Kind = "appeal", SteamId = Admin.SteamId, Name = Admin.Name, TargetSteamId = Admin.SteamId, TargetName = Admin.Name, Text = text, Servers = Issuers() }) is string refused)
             Fail(refused);
         else

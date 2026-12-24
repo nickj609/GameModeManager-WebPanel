@@ -1553,5 +1553,12 @@
   "{0} items": "{0} itens",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Faça uma ação agora ou agendada. Cada execução fica no registro.",
   "Only when players are on": "Só com jogadores online",
-  "When empty": "Se estiver vazio"
+  "When empty": "Se estiver vazio",
+  "Evidence": "Prova",
+  "Evidence link": "Link da prova",
+  "Optional. A clip, demo or screenshot.": "Opcional. Um clipe, demo ou captura de tela.",
+  "Evidence must be a link starting https:// or http://.": "A prova deve ser um link que comece com https:// ou http://.",
+  "Only backups from your own panel": "Somente backups do seu próprio painel",
+  "The backup's panel.db has triggers or views this panel doesn't have. Use a zip from \"Download backup\".": "O panel.db do backup tem triggers ou views que este painel não tem. Use um zip de \"Baixar backup\".",
+  "Choose a reason.": "Escolha um motivo."
 }

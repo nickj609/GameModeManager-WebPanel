@@ -33,7 +33,8 @@
 @if (Model.Message != null && Model.MessageOk) { ViewData["Toast"] = T(Model.Message); }
 @if (Model.Message != null && !Model.MessageOk)
 {
-    <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T(Model.Message)</span></div>
+    @* Takes the focus, so a screen reader says it; a refused appeal's links to its box, where it's said again *@
+    <div class="banner" role="alert" tabindex="-1" autofocus><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@if (Model.AppealWrong) { <a href="#appeal-text">@T(Model.Message)</a> } else { @T(Model.Message) }</span></div>
 }
 
 <div class="me-head">
@@ -335,8 +336,10 @@
                     @if (Model.Banned && Model.FeatureOn("appeals"))
                     {
                         <div class="group-title">@T("Appeal your ban")</div>
-                        <form method="post" asp-page-handler="Appeal" class="ticket-form" id="appeal-form">
-                            <label>@T("Why should it be lifted?")<textarea name="text" rows="4" maxlength="@Tickets.MaxText" minlength="10" required></textarea></label>
+                        @* Sent to #tickets, so a refused one opens on this section again, with what was typed *@
+                        <form method="post" asp-page-handler="Appeal" asp-fragment="tickets" class="ticket-form" id="appeal-form">
+                            <label>@T("Why should it be lifted?")<textarea name="text" id="appeal-text" rows="4" maxlength="@Tickets.MaxText" minlength="10" required aria-invalid="@(Model.AppealWrong ? "true" : null)" aria-describedby="@(Model.AppealWrong ? "appeal-error" : null)">@Model.AppealText</textarea></label>
+                            @if (Model.AppealWrong) { <small class="field-error" id="appeal-error">@T(Model.Message!)</small> }
                             <button type="submit" class="primary">@T("Send appeal")</button>
                         </form>
                     }

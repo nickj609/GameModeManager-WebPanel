@@ -51,19 +51,28 @@ public partial class SiteModel
         return Done(changed.Count == 0 ? "Nothing changed." : "Permissions saved. They count on everyone's next click.");
     }
 
-    // Backup: settings and records as a zip (history, pictures and the Discord webhook only when ticked). A temp file, so a
-    // big one isn't held in memory; it goes when the download ends. Every record and maybe the webhook, so a Steam sign-in
-    // from the last hour first, as saving needs (StepUp's attribute only covers POSTs), then back to the Backup section
+    // Backup: settings and records as a zip (history, pictures and the Discord webhook only when ticked), sent as it's made,
+    // so a big one is neither held anywhere nor kept waiting past a proxy's timeout. Every record and maybe the webhook, so a
+    // Steam sign-in from the last hour first, as saving needs (StepUp's attribute only covers POSTs), then back to the
+    // Backup section
     public async Task<IActionResult> OnGetBackupAsync(bool history, bool media, bool secrets)
     {
         if (!await StepUp.FreshAsync(HttpContext))
             return LocalRedirect("/signin?ReturnUrl=" + Uri.EscapeDataString("/site#backup"));
-        string temp = Path.GetTempFileName();
-        using (FileStream write = System.IO.File.Create(temp))
-            _backup.Write(write, history, media, secrets);
         _audit.Write(Admin.Audit, $"backup downloaded (history {history}, pictures {media}, webhook {secrets})", null, true, "");
-        var read = new FileStream(temp, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, FileOptions.DeleteOnClose);
-        return File(read, "application/zip", $"gmmpanel-backup-{DateTime.Now:yyyy-MM-dd}.zip");
+        var disposition = new Microsoft.Net.Http.Headers.ContentDispositionHeaderValue("attachment");
+        disposition.SetHttpFileName($"gmmpanel-backup-{DateTime.Now:yyyy-MM-dd}.zip");
+        Response.ContentType = "application/zip";
+        Response.Headers.ContentDisposition = disposition.ToString();
+        try
+        {
+            await _backup.WriteAsync(Response.Body, history, media, secrets, HttpContext.RequestAborted);
+        }
+        catch (OperationCanceledException) when (HttpContext.RequestAborted.IsCancellationRequested)
+        {
+            // The download was stopped: nothing more to send
+        }
+        return new EmptyResult();
     }
 
     // Restore: the zip is checked now and goes in when the panel next starts (Backup.ApplyPending), as the panel holds its

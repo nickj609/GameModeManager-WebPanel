@@ -40,11 +40,13 @@ public sealed class AllServers
         }
         all.Servers = all.Servers.OrderBy(server => server.View.Online).ThenByDescending(server => Players(server.View))
             .ThenBy(server => ServerNames.Label(server.View.Name), StringComparer.OrdinalIgnoreCase).ToList();
-        all.Reports = lists.Contains("reports") ? tickets.Open("report") : null;
-        // Appeals: those for servers where they answer appeals (Tickets.Visible)
-        all.Appeals = lists.Contains("appeals")
-            ? tickets.Open("appeal", user.IsPanelAdmin ? null : server => known.GetValueOrDefault(server)?.Has(PanelPermissions.Need("appeals")) == true)
-            : null;
+        // Reports and appeals: those for servers where they answer them (Tickets.Visible)
+        all.Reports = lists.Contains("reports") ? tickets.Open("report", From(user, known, PanelPermissions.Need("reports"))) : null;
+        all.Appeals = lists.Contains("appeals") ? tickets.Open("appeal", From(user, known, PanelPermissions.Need("appeals"))) : null;
         return all;
     }
+
+    // The servers where they have that flag (null: every server, panel admins)
+    private static Func<string, bool>? From(PanelUser user, Dictionary<string, Access> known, string flag) =>
+        user.IsPanelAdmin ? null : server => known.GetValueOrDefault(server)?.Has(flag) == true;
 }

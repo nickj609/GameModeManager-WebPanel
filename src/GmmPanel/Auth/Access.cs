@@ -222,6 +222,11 @@ public sealed class AccessService
         return Stale(user, server) ?? Player;
     }
 
+    // The same, or null when nothing is known (not asked in 12 hours): for the bell, which never asks
+    public Access? Known(PanelUser user, string server) =>
+        user.IsServerAdmin(server) ? Full
+        : _cache.TryGetValue(Key(server, user.SteamId), out Access? known) && known != null ? known : Stale(user, server);
+
     // Forget what's known about someone (after their admin rights changed through the panel), and what's being asked now
     public void Forget(string steamId)
     {

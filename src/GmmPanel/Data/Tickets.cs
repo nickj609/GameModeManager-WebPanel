@@ -54,14 +54,16 @@ public sealed class Tickets
             public INTEGER NOT NULL
         );
         CREATE INDEX tickets_comments_ticket ON tickets_comments (ticket);
-        """
+        """,
+        // 2: a report's evidence link
+        "ALTER TABLE tickets ADD COLUMN evidence TEXT;"
     };
 
     private static readonly string[] Columns =
     {
         "id", "kind", "server", "servers", "steam_id", "name", "target_steam_id", "target_name", "text", "created", "status", "handled_by",
         "handled_by_steam_id", "handled_at", "outcome", "outcome_minutes", "outcome_server", "reason", "target_was_on", "claimed_by",
-        "claimed_by_steam_id", "claimed_at"
+        "claimed_by_steam_id", "claimed_at", "evidence"
     };
 
     private static readonly string Upsert = $"INSERT INTO tickets ({string.Join(", ", Columns)}) VALUES ({string.Join(", ", Columns.Select(c => "@" + c))}) " +
@@ -93,7 +95,7 @@ public sealed class Tickets
             HandledBySteamId = row.Text("handled_by_steam_id"), HandledAt = row.TimeOrNull("handled_at"), Outcome = row.Text("outcome"),
             OutcomeMinutes = row.NumberOrNull("outcome_minutes") is long minutes ? (int)minutes : null, OutcomeServer = row.Text("outcome_server"),
             Reason = row.Text("reason"), TargetWasOn = row.NumberOrNull("target_was_on") is long on ? on != 0 : null, ClaimedBy = row.Text("claimed_by"),
-            ClaimedBySteamId = row.Text("claimed_by_steam_id"), ClaimedAt = row.TimeOrNull("claimed_at")
+            ClaimedBySteamId = row.Text("claimed_by_steam_id"), ClaimedAt = row.TimeOrNull("claimed_at"), Evidence = row.Text("evidence")
         });
         var byId = tickets.ToDictionary(t => t.Id);
         foreach (var (id, comment) in StoreRows.Query(c, "SELECT * FROM tickets_comments ORDER BY id", row =>
@@ -110,7 +112,8 @@ public sealed class Tickets
             ("@name", x.Name), ("@target_steam_id", x.TargetSteamId), ("@target_name", x.TargetName), ("@text", x.Text), ("@created", StoreRows.Ms(x.Created)),
             ("@status", x.Status), ("@handled_by", x.HandledBy), ("@handled_by_steam_id", x.HandledBySteamId), ("@handled_at", StoreRows.Ms(x.HandledAt)),
             ("@outcome", x.Outcome), ("@outcome_minutes", x.OutcomeMinutes), ("@outcome_server", x.OutcomeServer), ("@reason", x.Reason),
-            ("@target_was_on", x.TargetWasOn), ("@claimed_by", x.ClaimedBy), ("@claimed_by_steam_id", x.ClaimedBySteamId), ("@claimed_at", StoreRows.Ms(x.ClaimedAt)));
+            ("@target_was_on", x.TargetWasOn), ("@claimed_by", x.ClaimedBy), ("@claimed_by_steam_id", x.ClaimedBySteamId), ("@claimed_at", StoreRows.Ms(x.ClaimedAt)),
+            ("@evidence", x.Evidence));
         if (withComments)
             foreach (Comment comment in x.Comments ?? new())
                 Write(c, t, x.Id, comment);
@@ -145,6 +148,7 @@ public sealed class Tickets
         public string ClaimedBy { get; set; } = "";         // "Looking at it": who, so two staff don't answer the same one
         public string ClaimedBySteamId { get; set; } = "";
         public DateTimeOffset? ClaimedAt { get; set; }
+        public string Evidence { get; set; } = "";          // Reports: a link the writer gave (a clip, demo or screenshot; EvidenceLink), "" for none
 
         public Ticket Clone()
         {
@@ -201,6 +205,27 @@ public sealed class Tickets
         "other" => "Other",
         _ => ""
     };
+
+    public const int MaxEvidence = 300;
+
+    // A report's evidence link, as typed: "" for none, null when it isn't one. Only a whole http or https address with a host,
+    // no spaces and no user name or password in it (they make a link read as another site's), up to MaxEvidence characters;
+    // kept as .NET writes it out, escaped, so it's safe in a page's link and in Discord's button
+    public static string? EvidenceLink(string? text)
+    {
+        text = (text ?? "").Trim();
+        if (text.Length == 0)
+            return "";
+        if (text.Length > MaxEvidence || text.Any(c => char.IsWhiteSpace(c) || char.IsControl(c)))
+            return null;
+        if (!Uri.TryCreate(text, UriKind.Absolute, out Uri? uri) || uri.Scheme is not ("http" or "https") || uri.Host.Length == 0 || uri.UserInfo.Length > 0)
+            return null;
+        return uri.AbsoluteUri.Length <= MaxEvidence ? uri.AbsoluteUri : null;
+    }
+
+    // Where an evidence link goes, to show with it ("youtube.com")
+    public static string EvidenceHost(string link) =>
+        Uri.TryCreate(link, UriKind.Absolute, out Uri? uri) ? (uri.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? uri.Host[4..] : uri.Host) : "";
 
     // "Looking at it": claim it, or let it go (only whoever claimed it, unless it's over 2 hours old)
     public bool Claim(string id, string name, string steamId, bool claim)

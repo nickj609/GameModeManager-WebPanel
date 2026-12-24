@@ -9,8 +9,9 @@ namespace GmmPanel.Data;
 // records as panel.db (SQLite's own copy, whole even while the panel writes; never its -wal or -shm), the player history
 // and pictures when asked for, the Discord webhook (a secret) only when asked for. Never in it: data/keys (sign-in keys, tied
 // to this machine), logs, the dev tokens, and who's signed in where (sessions).
-// A restore takes only the files a backup can hold, refuses paths that leave the data folder and a panel.db SQLite can't
-// read, and first saves what's there now as before-restore-<time>.zip. Its panel.db replaces the database whole, except a
+// A restore takes only the files a backup can hold, refuses paths that leave the data folder, a panel.db SQLite can't read
+// and one with triggers or views the panel doesn't have, and first saves what's there now as before-restore-<time>.zip (the
+// newest 3 are kept). Its panel.db replaces the database whole, except a
 // store the backup doesn't hold (the sign-ins, a history left out, one newer than the backup): that is carried over from the
 // one here, as a file missing from an old backup was left as it was. Backups from before panel.db (tickets.json,
 // audit.jsonl, history/ ...) still restore: their files go back in the data folder, and at the next start each store
@@ -48,59 +49,164 @@ public sealed class Backup
 
     public bool Pending => File.Exists(Path.Combine(_store.DataDirectory, PendingName));
 
+    // "Download backup": straight to the response as it's made, so the first bytes leave at once and nothing waits whole in a
+    // temp file (in Docker /tmp is memory). The response takes asynchronous writes only, and the zip's async calls still end
+    // each entry with a small synchronous one: those are held and sent with the next (Held)
+    public async Task WriteAsync(Stream output, bool history, bool media, bool secrets, CancellationToken cancel = default)
+    {
+        await using var held = new Held(output);
+        await using (ZipArchive zip = await ZipArchive.CreateAsync(held, ZipArchiveMode.Create, leaveOpen: true, entryNameEncoding: null, cancel))
+            foreach (var (file, name, level) in Contents(_store.Db, history, media, secrets))
+            {
+                if (file != null)
+                {
+                    await zip.CreateEntryFromFileAsync(file, name, level, cancel);
+                    continue;
+                }
+                string copy = CopyDatabase(_store.Db, history);
+                try
+                {
+                    await zip.CreateEntryFromFileAsync(copy, name, level, cancel);
+                }
+                finally
+                {
+                    DeleteCopy(copy);
+                }
+            }
+        await held.FlushAsync(cancel);
+    }
+
+    // A response for the zip: asynchronous writes go on to it, after any synchronous ones held before them (an entry's last
+    // packed bytes and its sizes, a few KB). Were everything written synchronously, the whole zip would wait here, as the
+    // old download did; never worse than that
+    private sealed class Held(Stream output) : Stream
+    {
+        private readonly MemoryStream _held = new();
+
+        public override bool CanRead => false;
+        public override bool CanSeek => false;
+        public override bool CanWrite => true;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+
+        public override void Write(byte[] buffer, int offset, int count) => _held.Write(buffer, offset, count);
+        public override void Write(ReadOnlySpan<byte> buffer) => _held.Write(buffer);
+        public override void Flush() { }
+
+        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            WriteAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+        public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            await SendHeldAsync(cancellationToken);
+            await output.WriteAsync(buffer, cancellationToken);
+        }
+
+        public override async Task FlushAsync(CancellationToken cancellationToken)
+        {
+            await SendHeldAsync(cancellationToken);
+            await output.FlushAsync(cancellationToken);
+        }
+
+        private async Task SendHeldAsync(CancellationToken cancel)
+        {
+            if (_held.Length == 0)
+                return;
+            await output.WriteAsync(_held.GetBuffer().AsMemory(0, (int)_held.Length), cancel);
+            _held.SetLength(0);
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+    }
+
     public void Write(Stream output, bool history, bool media, bool secrets) => Write(output, _store.Db, history, media, secrets);
 
     private void Write(Stream output, PanelDb db, bool history, bool media, bool secrets)
     {
         using var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
+        foreach (var (file, name, level) in Contents(db, history, media, secrets))
+        {
+            if (file != null)
+            {
+                zip.CreateEntryFromFile(file, name, level);
+                continue;
+            }
+            string copy = CopyDatabase(db, history);
+            try
+            {
+                zip.CreateEntryFromFile(copy, name, level);
+            }
+            finally
+            {
+                DeleteCopy(copy);
+            }
+        }
+    }
+
+    // What goes in, in order: each file, its name in the zip and how it's packed. A null file is panel.db, copied as it's
+    // added (CopyDatabase). Pictures and videos are packed already, so they go in as they are: packing them again costs
+    // the Pi time and saves nothing
+    private List<(string? File, string Name, CompressionLevel Level)> Contents(PanelDb db, bool history, bool media, bool secrets)
+    {
+        var contents = new List<(string?, string, CompressionLevel)>();
         string root = _store.DataDirectory;
         foreach (string file in secrets ? new[] { Settings, Secret } : new[] { Settings })
             if (File.Exists(Path.Combine(root, file)))
-                zip.CreateEntryFromFile(Path.Combine(root, file), file, CompressionLevel.Optimal);
+                contents.Add((Path.Combine(root, file), file, CompressionLevel.Optimal));
         if (File.Exists(db.Path))
-            AddDatabase(zip, db, history);
+            contents.Add((null, Database, CompressionLevel.Optimal));
         // Old files not in panel.db yet: before-restore-<time>.zip, taken before the stores start, when a restore was waiting
         // over an update. Their store imports them, so they're there only until then
         foreach (string file in OldFiles.Where(f => File.Exists(Path.Combine(root, f))))
-            zip.CreateEntryFromFile(Path.Combine(root, file), file, CompressionLevel.Optimal);
+            contents.Add((Path.Combine(root, file), file, CompressionLevel.Optimal));
         string oldHistory = Path.Combine(root, OldHistory.TrimEnd('/'));
         if (history && Directory.Exists(oldHistory))
             foreach (string file in Directory.EnumerateFiles(oldHistory, "*", SearchOption.AllDirectories))
-                zip.CreateEntryFromFile(file, Path.GetRelativePath(root, file).Replace('\\', '/'), CompressionLevel.Optimal);
+                contents.Add((file, Path.GetRelativePath(root, file).Replace('\\', '/'), CompressionLevel.Optimal));
         foreach (string folder in media ? Media : Array.Empty<string>())
         {
             string dir = Path.Combine(root, folder.TrimEnd('/'));
             if (!Directory.Exists(dir))
                 continue;
             foreach (string file in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
-                zip.CreateEntryFromFile(file, Path.GetRelativePath(root, file).Replace('\\', '/'), CompressionLevel.Optimal);
+                contents.Add((file, Path.GetRelativePath(root, file).Replace('\\', '/'), Packed.Contains(Path.GetExtension(file)) ? CompressionLevel.NoCompression : CompressionLevel.Optimal));
         }
+        return contents;
     }
 
+    // Files that are compressed already (an SVG is text, so it's packed)
+    private static readonly HashSet<string> Packed = new(StringComparer.OrdinalIgnoreCase) { ".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif", ".ico", ".mp4", ".webm", ".m4v", ".mov" };
+
     // panel.db as SQLite's online copy (the file itself may be mid-write, its last changes still in panel.db-wal), without
-    // the stores a backup doesn't hold, as one file
-    private static void AddDatabase(ZipArchive zip, PanelDb db, bool history)
+    // the stores a backup doesn't hold, as one file beside it: added to the zip, then deleted (DeleteCopy)
+    private static string CopyDatabase(PanelDb db, bool history)
     {
         string copy = $"{db.Path}.backup-{Guid.NewGuid():N}";
         try
         {
             db.CopyTo(copy);
-            using (SqliteConnection connection = OpenFile(copy))
-            {
-                Execute(connection, "PRAGMA journal_mode = DELETE");   // No -wal beside it, in the zip or once unpacked
-                bool dropped = false;
-                foreach (string store in history ? LocalStores : LocalStores.Append(HistoryStore))
-                    dropped |= Drop(connection, store);
-                if (dropped)
-                    Execute(connection, "VACUUM");   // What they took goes from the file, not only from the tables
-            }
-            zip.CreateEntryFromFile(copy, Database, CompressionLevel.Optimal);
+            using SqliteConnection connection = OpenFile(copy);
+            Execute(connection, "PRAGMA journal_mode = DELETE");   // No -wal beside it, in the zip or once unpacked
+            bool dropped = false;
+            foreach (string store in history ? LocalStores : LocalStores.Append(HistoryStore))
+                dropped |= Drop(connection, store);
+            if (dropped)
+                Execute(connection, "VACUUM");   // What they took goes from the file, not only from the tables
+            return copy;
         }
-        finally
+        catch
         {
-            TryDelete(copy);
-            TryDelete(copy + "-journal");
+            DeleteCopy(copy);
+            throw;
         }
+    }
+
+    private static void DeleteCopy(string copy)
+    {
+        TryDelete(copy);
+        TryDelete(copy + "-journal");
     }
 
     // A store left out of a backup: its tables (their indexes and triggers go with them) and its row in schema, so a restore
@@ -231,11 +337,24 @@ public sealed class Backup
                 TryDelete(before);
             LastRestore = new Outcome(DateTimeOffset.UtcNow, 0, error.Message, Path.GetFileName(zipFile));
             logger.LogError("The backup couldn't be restored, so the data is as it was: {Error} The backup is kept as {Kept}", error.Message, Path.GetFileName(zipFile));
+            KeepNewest(root);
             return;
         }
         TryDelete(zipFile);
         LastRestore = new Outcome(DateTimeOffset.UtcNow, unpacked.Count, null, null);
         logger.LogInformation("Backup restored: {Count} files. What was there before is in {Before}", unpacked.Count, Path.GetFileName(before));
+        KeepNewest(root);
+    }
+
+    // Each before-restore-<time>.zip and restore-failed-<time>.zip is a whole backup, so only the newest 3 of each stay (by
+    // the time in the name). The one just made is always among them
+    internal const int KeptZips = 3;
+
+    private static void KeepNewest(string root)
+    {
+        foreach (string pattern in new[] { "before-restore-*.zip", "restore-failed-*.zip" })
+            foreach (string old in Directory.GetFiles(root, pattern).OrderByDescending(Path.GetFileName, StringComparer.Ordinal).Skip(KeptZips))
+                TryDelete(old);
     }
 
     private const string Unpacked = ".restoring";
@@ -300,11 +419,15 @@ public sealed class Backup
         }
     }
 
-    // A backup's panel.db before it goes in: SQLite reads all of it, it's the panel's (it has the schema table), and no
-    // store in it is newer than the one here, as the panel wouldn't start on that. Null when it's fine; else why not
+    // A backup's panel.db before it goes in: SQLite reads all of it, it's the panel's (it has the schema table), no store in
+    // it is newer than the one here, as the panel wouldn't start on that, and it has no trigger or view the database here
+    // doesn't have. Those run with the panel's own reads and writes, so one from a zip made by hand (one that deletes each
+    // new audit row, say) would act inside the panel; the panel's stores make them only through PanelDb.Ensure, so a backup
+    // of ours has the same ones. Null when it's fine; else why not
     private static string? CheckDatabase(string file, string current)
     {
         Dictionary<string, long> theirs;
+        HashSet<string> theirObjects;
         try
         {
             using SqliteConnection connection = OpenFile(file);
@@ -312,20 +435,35 @@ public sealed class Backup
                 || Scalar<long>(connection, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'schema'") == 0)
                 return T("The backup's panel.db can't be read.");
             theirs = Versions(connection);
+            theirObjects = TriggersAndViews(connection);
         }
         catch (SqliteException)
         {
             return T("The backup's panel.db can't be read.");
         }
-        if (!File.Exists(current))
-            return null;
-        using (SqliteConnection connection = OpenFile(current))
-        {
-            Dictionary<string, long> ours = Versions(connection);
-            if (theirs.Any(t => !LocalStores.Contains(t.Key) && ours.TryGetValue(t.Key, out long version) && t.Value > version))
-                return T("The backup is from a newer panel. Update this panel first.");
-        }
+        HashSet<string> ourObjects = new(StringComparer.Ordinal);
+        if (File.Exists(current))
+            using (SqliteConnection connection = OpenFile(current))
+            {
+                Dictionary<string, long> ours = Versions(connection);
+                if (theirs.Any(t => !LocalStores.Contains(t.Key) && ours.TryGetValue(t.Key, out long version) && t.Value > version))
+                    return T("The backup is from a newer panel. Update this panel first.");
+                ourObjects = TriggersAndViews(connection);
+            }
+        if (!theirObjects.IsSubsetOf(ourObjects))
+            return T("The backup's panel.db has triggers or views this panel doesn't have. Use a zip from \"Download backup\".");
         return null;
+    }
+
+    // A database's triggers and views, each as its type, name, table and SQL
+    private static HashSet<string> TriggersAndViews(SqliteConnection connection)
+    {
+        var found = new HashSet<string>(StringComparer.Ordinal);
+        using SqliteCommand list = PanelDb.Command(connection, null, "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE type IN ('trigger', 'view')");
+        using SqliteDataReader read = list.ExecuteReader();
+        while (read.Read())
+            found.Add(string.Join('\u001f', Enumerable.Range(0, 4).Select(i => read.IsDBNull(i) ? "" : read.GetString(i))));
+        return found;
     }
 
     private static Dictionary<string, long> Versions(SqliteConnection connection)

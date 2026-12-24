@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using GmmPanel.Data;
 using GmmPanel.Commands;
 using GmmPanel.Protocol;
@@ -6,8 +8,10 @@ using Microsoft.Extensions.Caching.Memory;
 namespace GmmPanel.Agents;
 
 // What visitors and players may read: a fixed set of lists with fewer columns (no admin names), and a player's own rows.
-// Read through any connected server that has the plugin (their databases are shared), and kept a minute, so visitors can't
-// make the game servers busy.
+// Read through a connected server that has the plugin (their databases are shared), and kept a minute, so visitors can't
+// make the game servers busy. Each question goes to one of those servers, picked by the question (Pick): the same one
+// while they stay up, so a player's own rows come from one place, and spread over all of them, so no server's main thread
+// answers every visitor and no server, whatever it's named, decides the public lists alone.
 public sealed class PublicData
 {
     // Public lists and the columns they show
@@ -29,6 +33,8 @@ public sealed class PublicData
     private readonly AgentRegistry _registry;
     // Its own cache with a limit: visitors choose the search words, so it mustn't grow with them
     private readonly MemoryCache _cache = new(new MemoryCacheOptions { SizeLimit = 1000 });
+    // Mixed into Pick, new each start: nobody can choose a server name that wins a given question
+    private readonly byte[] _salt = RandomNumberGenerator.GetBytes(16);
 
     public PublicData(AgentRegistry registry)
     {
@@ -36,7 +42,7 @@ public sealed class PublicData
     }
 
     // Whether any connected server can show this list now
-    public bool Offers(string source, string list) => Find(source, list) != null;
+    public bool Offers(string source, string list) => Servers(source, list).Any();
 
     public Task<CommandResult> PublicAsync(string source, string list, int page, string search, string filter) =>
         ReadAsync(source, list, Public, page, search, filter, own: null);
@@ -48,7 +54,7 @@ public sealed class PublicData
     {
         if (!allowed.TryGetValue($"{source}/{list}", out string[]? columns))
             return new CommandResult(false, "That list isn't public.");
-        ServerView? view = Find(source, list);
+        ServerView? view = Pick(Servers(source, list).ToList(), $"{(own != null ? "own" : "public")}|{source}|{list}|{page}|{search}|{filter}");
         if (view?.Status == null || view.Connection == null)
             return new CommandResult(false, "No connected server can show this right now.");
 
@@ -87,8 +93,30 @@ public sealed class PublicData
         return result;
     }
 
-    private ServerView? Find(string source, string list) => _registry.All()
-        .Where(v => v.Online && v.Status?.Data?.Any(d => d.Id == source && d.Available && d.Lists.Any(l => l.Id == list)) == true)
-        .OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase)
-        .FirstOrDefault();
+    // The connected servers that can show this list now
+    private IEnumerable<ServerView> Servers(string source, string list) => _registry.All()
+        .Where(v => v.Online && v.Status?.Data?.Any(d => d.Id == source && d.Available && d.Lists.Any(l => l.Id == list)) == true);
+
+    // The server for a question: the one whose name, mixed with the question and the salt, hashes highest (rendezvous
+    // hashing). Each question keeps its server while that server stays up, and a server going away moves only its own
+    internal ServerView? Pick(IReadOnlyList<ServerView> servers, string question)
+    {
+        ServerView? best = null;
+        ulong top = 0;
+        foreach (ServerView view in servers)
+        {
+            ulong score = Score(view.Name, question);
+            if (best == null || score > top || score == top && string.Compare(view.Name, best.Name, StringComparison.OrdinalIgnoreCase) < 0)
+                (best, top) = (view, score);
+        }
+        return best;
+    }
+
+    private ulong Score(string server, string question)
+    {
+        byte[] text = Encoding.UTF8.GetBytes($"{server.ToLowerInvariant()}\n{question}");
+        Span<byte> hash = stackalloc byte[32];
+        HMACSHA256.HashData(_salt, text, hash);
+        return BitConverter.ToUInt64(hash);
+    }
 }

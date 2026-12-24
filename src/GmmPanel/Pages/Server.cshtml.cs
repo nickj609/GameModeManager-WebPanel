@@ -64,14 +64,15 @@ public class ServerModel : PanelPage
         return Partial("_ServerBody", this);
     }
 
-    // What the body shows that can change: the server (its revision, which who's on doesn't move), the open reports and
-    // appeals, what the viewer may do there and whether the console works for them
+    // What the body shows that can change: the server (its revision, which who's on doesn't move), this server's open
+    // reports and appeals (as _ServerBody counts them), what the viewer may do there and whether the console works for them
     public string Revision
     {
         get
         {
             Tickets tickets = HttpContext.RequestServices.GetRequiredService<Tickets>();
-            return $"{View.Revision}-{tickets.Open("report")}-{tickets.Open("appeal")}-{(uint)Access.Stamp.GetHashCode():x}-{(Fresh ? 1 : 0)}";
+            bool Here(string server) => server.Equals(View.Name, StringComparison.OrdinalIgnoreCase);
+            return $"{View.Revision}-{tickets.Open("report", Here)}-{tickets.Open("appeal", Here)}-{(uint)Access.Stamp.GetHashCode():x}-{(Fresh ? 1 : 0)}";
         }
     }
 
