@@ -70,6 +70,7 @@ public sealed class SiteLook
     public bool Motion { get; set; } = true;        // The backdrop's slow drift and dust, on or off to start with; each person can switch it
     public int Dim { get; set; } = 5;               // How dark the backdrop starts, 0 to 100 percent
     public string Language { get; set; } = "";      // The default language (lang/<code>.json); "" = each browser's own
+    public string TimeZone { get; set; } = "";      // The panel's time zone (PanelTime): an IANA id, like Europe/London; "" = the host's (TZ, else UTC in Docker)
     public string Theme { get; set; } = "auto";     // dark, light, or auto (each visitor's device); a viewer can pick their own
 
     public static readonly string[] Patterns = { "none", "dots", "grid", "lines" };
@@ -239,6 +240,7 @@ public sealed class PanelStore
     public PanelStore(string dataDirectory)
     {
         ServerNames.Store = this;
+        PanelTime.Store = this;
         Directory.CreateDirectory(dataDirectory);
         DataDirectory = dataDirectory;
         _path = Path.Combine(dataDirectory, "panel.json");

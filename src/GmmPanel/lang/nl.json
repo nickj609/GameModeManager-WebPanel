@@ -1564,5 +1564,8 @@
   "{0} server skipped, nobody on.": "{0} server overgeslagen, niemand online.",
   "{0} servers skipped, nobody on.": "{0} servers overgeslagen, niemand online.",
   "{0} failed.": "{0} mislukt.",
-  "Someone saved these settings since this page opened. Reload and try again.": "Iemand heeft deze instellingen opgeslagen sinds deze pagina openging. Herlaad en probeer het opnieuw."
+  "Someone saved these settings since this page opened. Reload and try again.": "Iemand heeft deze instellingen opgeslagen sinds deze pagina openging. Herlaad en probeer het opnieuw.",
+  "Time zone": "Tijdzone",
+  "For tasks, dates and peak hours": "Voor taken, datums en spitsuren",
+  "Server default ({0})": "Standaard van de server ({0})"
 }

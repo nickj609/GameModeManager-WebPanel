@@ -1564,5 +1564,8 @@
   "{0} server skipped, nobody on.": "{0} sunucu atlandı, kimse yoktu.",
   "{0} servers skipped, nobody on.": "{0} sunucu atlandı, kimse yoktu.",
   "{0} failed.": "{0} başarısız oldu.",
-  "Someone saved these settings since this page opened. Reload and try again.": "Bu sayfa açıldığından beri biri bu ayarları kaydetti. Yenileyip tekrar deneyin."
+  "Someone saved these settings since this page opened. Reload and try again.": "Bu sayfa açıldığından beri biri bu ayarları kaydetti. Yenileyip tekrar deneyin.",
+  "Time zone": "Saat dilimi",
+  "For tasks, dates and peak hours": "Görevler, tarihler ve yoğun saatler için",
+  "Server default ({0})": "Sunucu varsayılanı ({0})"
 }

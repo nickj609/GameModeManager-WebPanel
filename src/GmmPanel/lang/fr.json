@@ -1564,5 +1564,8 @@
   "{0} server skipped, nobody on.": "{0} serveur ignoré, personne en ligne.",
   "{0} servers skipped, nobody on.": "{0} serveurs ignorés, personne en ligne.",
   "{0} failed.": "{0} a échoué.",
-  "Someone saved these settings since this page opened. Reload and try again.": "Quelqu'un a enregistré ces réglages depuis l'ouverture de la page. Rechargez et réessayez."
+  "Someone saved these settings since this page opened. Reload and try again.": "Quelqu'un a enregistré ces réglages depuis l'ouverture de la page. Rechargez et réessayez.",
+  "Time zone": "Fuseau horaire",
+  "For tasks, dates and peak hours": "Pour les tâches, les dates et les heures de pointe",
+  "Server default ({0})": "Par défaut du serveur ({0})"
 }

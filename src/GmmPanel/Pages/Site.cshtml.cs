@@ -99,10 +99,10 @@ public partial class SiteModel : PanelPage
         if (reset)
         {
             using PanelStore.Editing editing = _store.Edit();
-            // Colours, pattern and backgrounds only: the name, texts, language and pictures are the community's own, and a
+            // Colours, pattern and backgrounds only: the name, texts, language, time zone and pictures are the community's own, and a
             // deleted logo can't be brought back (each picture has its own Remove it)
             SiteLook was = editing.Data.Site;
-            editing.Data.Site = new SiteLook { Name = was.Name, Sub = was.Sub, Footer = was.Footer, Logo = was.Logo, FooterLogo = was.FooterLogo, Favicon = was.Favicon, Language = was.Language };
+            editing.Data.Site = new SiteLook { Name = was.Name, Sub = was.Sub, Footer = was.Footer, Logo = was.Logo, FooterLogo = was.FooterLogo, Favicon = was.Favicon, Language = was.Language, TimeZone = was.TimeZone };
             return Saved(editing.Data, "Colours and background are back to the panel's own.", audit: "site look reset");
         }
         foreach (var (value, what, max) in new[] { (name, "The site name", 40), (sub, "The line under the logo", 40), (footer, "The footer text", 120) })
@@ -160,6 +160,9 @@ public partial class SiteModel : PanelPage
         site.Dim = int.TryParse(Request.Form["dim"], out int dim) ? Math.Clamp(dim, 0, 100) : 5;
         string language = Request.Form["language"].ToString();
         site.Language = Lang.Languages.Any(l => l.Code == language) ? language : "";
+        // A zone this machine has (as the list offers), else the host's own. A new one moves the daily tasks' next runs
+        string zone = Request.Form["timeZone"].ToString().Trim(), zoneBefore = site.TimeZone;
+        site.TimeZone = PanelTime.Find(zone) is { } found ? found.Id : "";
 
         foreach (var (_, remove, name_, _, _) in pictures)
         {
@@ -183,7 +186,10 @@ public partial class SiteModel : PanelPage
                 default: site.Favicon = saved; break;
             }
         }
-        return Saved(data, "Appearance saved. Everyone sees it on their next page.");
+        IActionResult done = Saved(data, "Appearance saved. Everyone sees it on their next page.");
+        if (site.TimeZone != zoneBefore)
+            HttpContext.RequestServices.GetRequiredService<Jobs>().Reschedule();
+        return done;
     }
 
     // A form's stamp: a short hash of the settings it shows, as they were when the page was made. A form posted after

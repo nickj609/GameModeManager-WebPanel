@@ -265,6 +265,32 @@ public sealed class Jobs
         }
     }
 
+    // The panel's time zone changed (Site settings): each daily task's next run, by the new zone. A one-off keeps its moment
+    public void Reschedule()
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        lock (_lock)
+        {
+            var moved = new List<(int At, Job Job)>();
+            for (int i = 0; i < _jobs.Count; i++)
+                if (_jobs[i] is { When: "daily", Paused: false } daily && NextRun(daily, now) is var next && next != daily.Next)
+                {
+                    Job job = daily.Clone();
+                    job.Next = next;
+                    moved.Add((i, job));
+                }
+            if (moved.Count == 0)
+                return;
+            _store.Db.Write((c, t) =>
+            {
+                foreach (var (_, job) in moved)
+                    Write(c, t, job);
+            });
+            foreach (var (at, job) in moved)
+                _jobs[at] = job;
+        }
+    }
+
     // The runner: the jobs due now, and afterwards what happened
     public List<Job> Due(DateTimeOffset now)
     {
@@ -297,8 +323,11 @@ public sealed class Jobs
         }
     }
 
-    // When it runs next, from "after" on, in the panel's own time zone
-    public static DateTimeOffset? NextRun(Job job, DateTimeOffset after)
+    // When it runs next, from "after" on, in the panel's own time zone (PanelTime): a daily task's 04:00 is 04:00 there,
+    // through clock changes
+    public static DateTimeOffset? NextRun(Job job, DateTimeOffset after) => NextRun(job, after, PanelTime.Zone);
+
+    public static DateTimeOffset? NextRun(Job job, DateTimeOffset after, TimeZoneInfo zone)
     {
         switch (job.When)
         {
@@ -311,12 +340,13 @@ public sealed class Jobs
             case "daily":
                 if (!TimeOnly.TryParseExact(job.Time, "HH:mm", out TimeOnly time))
                     return null;
-                DateTime local = after.ToLocalTime().DateTime;
-                for (int day = 0; day <= 7; day++)
+                DateTime local = TimeZoneInfo.ConvertTime(after, zone).DateTime;
+                for (int day = 0; day <= 8; day++)
                 {
                     DateTime candidate = local.Date.AddDays(day).Add(time.ToTimeSpan());
-                    if (candidate > local && (job.Days.Count == 0 || job.Days.Contains(candidate.DayOfWeek)))
-                        return new DateTimeOffset(candidate, TimeZoneInfo.Local.GetUtcOffset(candidate));
+                    if (candidate > local && (job.Days.Count == 0 || job.Days.Contains(candidate.DayOfWeek))
+                        && PanelTime.FromLocal(candidate, zone) is var runs && runs > after)
+                        return runs;
                 }
                 return null;
             default:

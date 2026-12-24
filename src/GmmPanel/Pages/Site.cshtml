@@ -157,6 +157,10 @@
             <option value="" selected="@(look.Language.Length == 0)">@T("Auto")</option>
             @foreach (var (code, langName) in Lang.Languages) { <option value="@code" selected="@(look.Language == code)">@langName</option> }
         </select></label>
+        <label>@T("Time zone") <small>@T("For tasks, dates and peak hours")</small><select name="timeZone">
+            <option value="" selected="@(look.TimeZone.Length == 0)">@F("Server default ({0})", TimeZoneInfo.Local.Id)</option>
+            @foreach (string zone in PanelTime.Choices()) { <option value="@zone" selected="@(look.TimeZone == zone)">@zone</option> }
+        </select></label>
     </div>
 </form>
 @* The look as a file: to keep a copy before trying things, or to share it with another panel (Site.Theme.cs) *@

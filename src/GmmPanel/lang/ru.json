@@ -1589,5 +1589,8 @@
   "{0} servers skipped, nobody on.": "Пропущено {0} серверов, никого не было.",
   "{0} servers skipped, nobody on.|few": "Пропущено {0} сервера, никого не было.",
   "{0} failed.": "Сбой на {0}.",
-  "Someone saved these settings since this page opened. Reload and try again.": "Кто-то сохранил эти настройки, пока страница была открыта. Обновите её и попробуйте снова."
+  "Someone saved these settings since this page opened. Reload and try again.": "Кто-то сохранил эти настройки, пока страница была открыта. Обновите её и попробуйте снова.",
+  "Time zone": "Часовой пояс",
+  "For tasks, dates and peak hours": "Для задач, дат и часов пик",
+  "Server default ({0})": "По умолчанию сервера ({0})"
 }

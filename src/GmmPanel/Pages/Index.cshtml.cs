@@ -224,14 +224,17 @@ public class IndexModel : PanelPage
     private sealed record WeekCounts(long Total, int Peak, Dictionary<long, double> Slots, double[] ByHour, int[] Samples);
     private const long Slot = 600;
 
-    private WeekCounts WeekOf(string server) => Kept($"home:week:{server.ToLowerInvariant()}", () =>
+    private WeekCounts WeekOf(string server) => WeekOf(server, PanelTime.Zone);
+
+    // Kept per zone, so a new time zone in Site settings shows at once
+    private WeekCounts WeekOf(string server, TimeZoneInfo zone) => Kept($"home:week:{server.ToLowerInvariant()}:{zone.Id}", () =>
     {
         var counts = _history.Counts(server, DateTimeOffset.UtcNow.AddDays(-7));
         var byHour = new double[24];
         var samples = new int[24];
         foreach (var (at, players, _) in counts)
         {
-            int hour = at.ToLocalTime().Hour;
+            int hour = TimeZoneInfo.ConvertTime(at, zone).Hour;
             byHour[hour] += players;
             samples[hour]++;
         }

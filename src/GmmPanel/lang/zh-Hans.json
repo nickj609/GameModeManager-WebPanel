@@ -1564,5 +1564,8 @@
   "{0} server skipped, nobody on.": "已跳过 {0} 台服务器，没人在线。",
   "{0} servers skipped, nobody on.": "已跳过 {0} 台服务器，没人在线。",
   "{0} failed.": "{0} 失败。",
-  "Someone saved these settings since this page opened. Reload and try again.": "此页面打开后有人保存了这些设置。请刷新后重试。"
+  "Someone saved these settings since this page opened. Reload and try again.": "此页面打开后有人保存了这些设置。请刷新后重试。",
+  "Time zone": "时区",
+  "For tasks, dates and peak hours": "用于任务、日期和高峰时段",
+  "Server default ({0})": "服务器默认（{0}）"
 }

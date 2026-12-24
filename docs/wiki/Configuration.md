@@ -6,7 +6,7 @@ Site settings has one section at a time, picked in the menu on the left. A link 
 
 | Group | Section | What it sets |
 | --- | --- | --- |
-| Site | **Appearance** | The site's name, a logo (PNG, JPEG, WebP or SVG, up to 512 KB; see [SVG logos](#svg-logos)), an optional smaller logo for the footer, a favicon (the browser tab's icon: PNG, ICO or SVG; the default is a white crosshair), the line under it, the footer text, the theme people start with, the corner rounding, the default language, and the [colours and background](#colours-and-background). |
+| Site | **Appearance** | The site's name, a logo (PNG, JPEG, WebP or SVG, up to 512 KB; see [SVG logos](#svg-logos)), an optional smaller logo for the footer, a favicon (the browser tab's icon: PNG, ICO or SVG; the default is a white crosshair), the line under it, the footer text, the theme people start with, the corner rounding, the default language, the [time zone](#time-zone), and the [colours and background](#colours-and-background). |
 | Site | **Pages** | Each page's name, address, title and description, and whether it's linked in the header, the footer, both or neither, and whether those links open a new tab. Call Store "Shop" and it moves to `/shop`, unless you type another address; the built-in address keeps working and leads to yours. The title matches the name unless you write one. What you type is the same in every language. Bans (bans and mutes from CS2-SimpleAdmin) is linked in the header and Report in the footer until you move them. Rules, VIP and Privacy have their text here too: see [Rules](#rules), [VIP page](#vip-page) and [Privacy](#privacy). |
 | Site | **Menu** | Up to 6 links of your own in the header, to other sites or a panel address. One or two show beside the pages; three or more, or a narrower window, go in one menu you name ("Community" by default). Each can open in a new tab and has an icon for the phone menu. A link to a page that's off, or already in the header, is left out. |
 | Site | **Social** | Icons in the footer and at the top of the phone menu (Discord, YouTube, Twitch ...). They open in a new tab and use the accent colour unless you give one its own. |
@@ -62,6 +62,13 @@ The panel keeps only the shapes and text: scripts, event handlers, styles, embed
 The light theme follows the accent, but keeps its own greys (tinted by the surface): the other colours are for the dark theme. A colour that would make text hard to read isn't saved.
 
 **Theme file:** Export theme saves the look as a `.json` file (colours, font, logo size, rounding, opacity, pattern, darken and motion; not the site's name, texts, logos, backgrounds or language), to keep a copy or share it. Import loads one, checked like the form. **Reset** puts the colours, pattern and background back to the panel's own and keeps the name and logos. A site set up before 2026-12 keeps its panel or page colour as the surface.
+
+# Time zone
+**Appearance → Time zone** is the panel's own clock: scheduled tasks run by it (a daily task at 04:00 is 04:00 there, through clock changes), and the dates the panel writes, the Tasks page and the home page's peak hours use it. The Tasks page shows it beside each daily or one-off task and under the time fields.
+
+**Server default** is the host's zone: `TZ` in Docker (UTC without it), the machine's zone elsewhere. To set it in Docker instead, add `TZ: Europe/London` (an [IANA id](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)) under the panel's `environment` in `docker-compose.yml`. The release image carries the zone data; a test build on the Pi (`tools/update-pi.ps1`) reads the Pi's own, mounted read-only. A clock change that skips a task's time runs it when the gap ends (02:30 runs at 03:00); a time that happens twice runs once, the first time.
+
+Times are kept in UTC, so changing the zone moves nothing that's saved: a one-off task keeps its moment, and each daily task's next run moves to its time in the new zone. The panel's log files are named and stamped in UTC whatever the zone (see [Logging](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Logging)).
 
 # Theme and Motion
 Each person picks these for themselves, and their browser remembers them:
