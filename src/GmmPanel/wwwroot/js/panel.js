@@ -2063,33 +2063,40 @@
         if (document.getElementById("staff-side")) window.scrollTo(0, 0);
     });
     showArt();
-    // Graph marks: a faint line and a label at each midnight (7 days) or every 6 hours (24 hours), in this viewer's own
-    // time zone and language. Graph.cs leaves the times on the wrapper; positions are set here (the CSP allows that)
+    // Graph marks: a faint line and a label every 6 hours (24 hours: "6 PM"), at each midnight (7 days: the day's name in
+    // the middle of its day) or each Monday (30 days: its date), in this viewer's own time zone and language. Graph.cs leaves
+    // the times on the wrapper; positions are set here (the CSP allows that)
     function graphMarks() {
         var lang = document.documentElement.lang || "en";
         document.querySelectorAll(".graph-wrap[data-from]").forEach(function (wrap) {
             if (wrap.dataset.marked) return;
             wrap.dataset.marked = "1";
-            var from = +wrap.dataset.from, to = +wrap.dataset.to, days = wrap.dataset.marks === "days";
-            var axis = wrap.querySelector(".graph-axis");
+            var from = +wrap.dataset.from, to = +wrap.dataset.to, kind = wrap.dataset.marks;
+            var plot = wrap.querySelector(".graph-plot") || wrap, axis = wrap.querySelector(".graph-axis");
             var at = new Date(from);
             at.setMinutes(0, 0, 0);
-            if (days) at.setHours(24); else at.setHours(Math.ceil((at.getHours() + 1) / 6) * 6);
-            for (; at.getTime() < to; days ? at.setDate(at.getDate() + 1) : at.setHours(at.getHours() + 6)) {
+            if (kind === "hours") at.setHours(Math.ceil((at.getHours() + 1) / 6) * 6);
+            else {
+                at.setHours(24);
+                if (kind === "weeks") while (at.getDay() !== 1) at.setDate(at.getDate() + 1);
+            }
+            var next = function () { if (kind === "hours") at.setHours(at.getHours() + 6); else at.setDate(at.getDate() + (kind === "weeks" ? 7 : 1)); };
+            for (; at.getTime() < to; next()) {
                 var x = (at.getTime() - from) / (to - from) * 100;
                 if (x < 2 || x > 98) continue;
                 var mark = document.createElement("span");
                 mark.className = "graph-mark";
-                mark.style.left = x + "%";
-                wrap.insertBefore(mark, axis);
+                mark.style.setProperty("left", x + "%");
+                plot.appendChild(mark);
                 var text = document.createElement("span");
-                // A day's name sits in the middle of its day (midnight + 12 h), an hour's on its line
-                var labelX = days ? (at.getTime() + 43200000 - from) / (to - from) * 100 : x;
+                var labelX = kind === "days" ? (at.getTime() + 43200000 - from) / (to - from) * 100 : x;
                 if (labelX > 97) continue;
-                text.style.left = labelX + "%";
+                text.style.setProperty("left", labelX + "%");
                 try {
-                    text.textContent = days ? at.toLocaleDateString(lang, { weekday: "short" }) : at.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
-                } catch (e) { text.textContent = days ? at.toDateString().slice(0, 3) : at.getHours() + ":00"; }
+                    text.textContent = kind === "days" ? at.toLocaleDateString(lang, { weekday: "short" })
+                        : kind === "weeks" ? at.toLocaleDateString(lang, { month: "short", day: "numeric" })
+                        : at.toLocaleTimeString(lang, { hour: "numeric" });
+                } catch (e) { text.textContent = kind === "hours" ? at.getHours() + ":00" : at.toDateString().slice(0, kind === "days" ? 3 : 10); }
                 axis.appendChild(text);
             }
         });
@@ -2212,6 +2219,115 @@
 
 // Design review agents: each adds its own IIFE between its two lines (removed after the merge)
 // == dr-server ==
+// The players graphs: their range switch (a server's page) and a readout on each point
+(function () {
+    "use strict";
+    var text = window.GmmText || { t: function (s) { return s; }, tn: function (n, one, many) { return n === 1 ? one : many; } };
+    var lang = document.documentElement.lang || "en";
+
+    // The range switch is links (?range=7d), so it works without this script and a shared link keeps the range: here it
+    // shows that range's graph and facts in place, and the address follows for a reload
+    document.addEventListener("click", function (event) {
+        var link = event.target.closest && event.target.closest("a.graph-range[data-range]");
+        var section = link && link.closest("[data-ranges]");
+        if (!section || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        var range = link.dataset.range;
+        section.querySelectorAll("[data-range]").forEach(function (el) {
+            if (el.classList.contains("graph-range")) {
+                if (el.dataset.range === range) el.setAttribute("aria-current", "true");
+                else el.removeAttribute("aria-current");
+            } else el.hidden = el.dataset.range !== range;
+        });
+        try { window.history.replaceState(window.history.state, "", link.href); } catch (e) { }
+    });
+
+    // A point's time, as the graph's buckets go: 10 minutes ("6:10 PM"), an hour ("Mon 6 PM") or 4 hours ("Mon, Dec 14, 4 PM")
+    function when(ms, kind) {
+        var options = kind === "hours" ? { hour: "numeric", minute: "2-digit" }
+            : kind === "days" ? { weekday: "short", hour: "numeric" }
+            : { weekday: "short", month: "short", day: "numeric", hour: "numeric" };
+        try { return new Date(ms).toLocaleString(lang, options); } catch (e) { return new Date(ms).toLocaleString(); }
+    }
+    function count(players) {
+        if (players === null) return text.t("Offline");
+        var number = players;
+        try { number = players.toLocaleString(lang); } catch (e) { }
+        return text.tn(players, "{0} player", "{0} players").replace("{0}", number);
+    }
+    function part(cls) {
+        var el = document.createElement(cls === "graph-tip" ? "div" : "span");
+        el.className = cls;
+        el.setAttribute("aria-hidden", "true");
+        return el;
+    }
+
+    // The readout: the pointer over a graph, or the arrow keys once it has the focus (a slider over its points, so a screen
+    // reader says each one), shows a line, a dot and the point's time and count. Graph.cs leaves each bucket's count in
+    // data-points (empty: offline), its length in data-step and the scale's top in data-top
+    function readouts() {
+        document.querySelectorAll(".graph-wrap[data-points]").forEach(function (wrap) {
+            var plot = wrap.querySelector(".graph-plot"), svg = plot && plot.querySelector("svg");
+            if (!svg || wrap.dataset.read) return;
+            wrap.dataset.read = "1";
+            var points = wrap.dataset.points.split(",").map(function (p) { return p === "" ? null : +p; });
+            var from = +wrap.dataset.from, to = +wrap.dataset.to, step = +wrap.dataset.step, top = +wrap.dataset.top, kind = wrap.dataset.marks;
+            var last = points.length - 1;
+            while (last > 0 && points[last] === null) last--;
+            var guide = part("graph-guide"), dot = part("graph-dot"), tip = part("graph-tip");
+            plot.append(guide, dot, tip);
+            plot.setAttribute("role", "slider");
+            plot.tabIndex = 0;
+            plot.setAttribute("aria-label", svg.getAttribute("aria-label") || "");
+            plot.setAttribute("aria-valuemin", "0");
+            plot.setAttribute("aria-valuemax", String(points.length - 1));
+            svg.setAttribute("aria-hidden", "true");
+            // A slider has a value from the start: the last point the server was on
+            function describe(i) {
+                plot.setAttribute("aria-valuenow", String(i));
+                plot.setAttribute("aria-valuetext", when(from + i * step, kind) + ", " + count(points[i]));
+            }
+            var at = -1;
+            describe(Math.max(0, last));
+            function show(i) {
+                at = Math.max(0, Math.min(points.length - 1, i));
+                var players = points[at], start = from + at * step;
+                var x = Math.min(100, (at + 0.5) * step / (to - from) * 100);
+                guide.style.setProperty("left", x + "%");
+                dot.classList.toggle("off", players === null);
+                dot.style.setProperty("left", x + "%");
+                dot.style.setProperty("bottom", (players || 0) / top * 100 + "%");
+                var time = document.createElement("span");
+                time.textContent = when(start, kind);
+                tip.replaceChildren(time, document.createTextNode(count(players)));
+                plot.classList.add("reading");
+                // The time and count beside the line, kept inside the graph
+                var width = plot.clientWidth, tipWidth = tip.offsetWidth;
+                var left = Math.max(0, Math.min(width - tipWidth, x / 100 * width - tipWidth / 2));
+                tip.style.setProperty("left", left + "px");
+                describe(at);
+            }
+            function hide() { plot.classList.remove("reading"); }
+            plot.addEventListener("pointermove", function (event) {
+                var box = plot.getBoundingClientRect();
+                if (box.width > 0) show(Math.floor((event.clientX - box.left) / box.width * (to - from) / step));
+            });
+            plot.addEventListener("pointerleave", function () { if (document.activeElement !== plot) hide(); });
+            plot.addEventListener("focus", function () { show(at < 0 ? last : at); });
+            plot.addEventListener("blur", hide);
+            plot.addEventListener("keydown", function (event) {
+                var page = Math.max(1, Math.round(points.length / 12));
+                var moves = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -page, PageUp: page };
+                var next = event.key === "Home" ? 0 : event.key === "End" ? points.length - 1 : event.key in moves ? (at < 0 ? last : at) + moves[event.key] : null;
+                if (next === null) return;
+                event.preventDefault();
+                show(next);
+            });
+        });
+    }
+    document.addEventListener("htmx:afterSettle", readouts);
+    readouts();
+})();
 // == end dr-server ==
 
 // == dr-home ==

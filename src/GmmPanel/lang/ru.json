@@ -68,7 +68,6 @@
   "Players over the last 24 hours, peak {0}": "Игроки за последние 24 часа, пик {0}",
   "Players over the last 7 days, peak {0}": "Игроки за последние 7 дней, пик {0}",
   "The graph fills in as the panel samples, every 5 minutes.": "График заполняется по мере замеров панели, каждые 5 минут.",
-  "Not enough history yet. The panel samples every 5 minutes.": "Пока мало истории. Панель делает замер каждые 5 минут.",
   "Not enough history yet.": "Пока мало истории.",
   "Server": "Сервер",
   "This server hasn't connected since the panel started.": "Этот сервер не подключался с запуска панели.",
@@ -197,7 +196,6 @@
   "Recent maps": "Последние карты",
   "Rules": "Правила",
   "Server rules": "Правила сервера",
-  "The panel notes each map change from now on.": "Панель теперь отмечает каждую смену карты.",
   "Leaderboards": "Таблицы лидеров",
   "Newest": "Новые",
   "Hours played on all our servers, since the panel started counting.": "Часы игры на всех наших серверах с начала подсчёта панелью.",
@@ -1944,5 +1942,10 @@
   "Showing what it last reported. The controls come back when it reconnects.": "Показаны последние данные. Управление вернётся после переподключения.",
   "Last day": "Последний день",
   "Last 90 days": "Последние 90 дней",
-  "Everything": "За всё время"
+  "Everything": "За всё время",
+  "24h": "24 ч",
+  "7d": "7 дн.",
+  "30d": "30 дн.",
+  "Players over the last 30 days, peak {0}": "Игроки за последние 30 дней, пик {0}",
+  "This server is offline.": "Этот сервер не в сети."
 }

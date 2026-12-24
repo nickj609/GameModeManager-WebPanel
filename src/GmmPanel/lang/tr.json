@@ -78,7 +78,6 @@
   "Players over the last 24 hours, peak {0}": "Son 24 saatteki oyuncular, en yüksek {0}",
   "Players over the last 7 days, peak {0}": "Son 7 gündeki oyuncular, en yüksek {0}",
   "The graph fills in as the panel samples, every 5 minutes.": "Grafik, panel her 5 dakikada ölçtükçe dolar.",
-  "Not enough history yet. The panel samples every 5 minutes.": "Henüz yeterli geçmiş yok. Panel her 5 dakikada ölçer.",
   "Not enough history yet.": "Henüz yeterli geçmiş yok.",
   "Server": "Sunucu",
   "This server hasn't connected since the panel started.": "Bu sunucu panel başladığından beri bağlanmadı.",
@@ -206,7 +205,6 @@
   "Recent maps": "Son haritalar",
   "Rules": "Kurallar",
   "Server rules": "Sunucu kuralları",
-  "The panel notes each map change from now on.": "Panel bundan sonra her harita değişikliğini not eder.",
   "Leaderboards": "Liderlik tabloları",
   "Newest": "En yeniler",
   "Hours played on all our servers, since the panel started counting.": "Panel saymaya başladığından beri tüm sunucularımızda oynanan saatler.",
@@ -1873,5 +1871,10 @@
   "{0} pictures": "{0} resim",
   "{0} year": "{0} yıl",
   "{0} years": "{0} yıl",
-  "Too many requests. Wait a minute and try again.": "Çok fazla istek. Bir dakika bekleyip tekrar dene."
+  "Too many requests. Wait a minute and try again.": "Çok fazla istek. Bir dakika bekleyip tekrar dene.",
+  "24h": "24 sa",
+  "7d": "7 gün",
+  "30d": "30 gün",
+  "Players over the last 30 days, peak {0}": "Son 30 gündeki oyuncular, en yüksek {0}",
+  "This server is offline.": "Bu sunucu çevrimdışı."
 }

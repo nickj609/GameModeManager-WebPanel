@@ -230,24 +230,42 @@ public sealed class PlayDaysTests : IDisposable
     }
 
     [Fact]
-    public void TheBarsFollowThePeaks()
+    public void TheGridlinesAreRoundCountsThePeakFitsUnder()
     {
-        Assert.Equal(96, Graph.BarHeight(10, 10, 100));
-        Assert.Equal(48, Graph.BarHeight(5, 10, 100));
-        Assert.Equal(2, Graph.BarHeight(0, 10, 100));   // An empty day still shows
+        // The step, twice over, reaches the peak: 10 players get lines at 5 and 10, 11 at 6 and 12, 64 at 40 and 80
+        Assert.Equal(new[] { 1, 1, 1, 2, 2, 5, 6, 8, 20, 40, 60 }, new[] { 0, 1, 2, 3, 4, 10, 11, 16, 32, 64, 101 }.Select(Graph.Step));
+    }
 
-        // 30 days from a Thursday: a bar for each day the server reported, a sliver for the empty ones, a label each Monday
-        // that isn't at an end
-        var peaks = Enumerable.Range(0, 30).Select(i => i % 5 == 0 ? (int?)null : i % 7).ToArray();
-        string html = Graph.Days(peaks, new DateOnly(2027, 1, 7), 600, 100).ToString()!;
-        Assert.Equal(peaks.Count(p => p != null), Regex.Matches(html, "<path class=\"bar").Count);
-        Assert.Equal(peaks.Count(p => p == 0), Regex.Matches(html, "class=\"bar idle\"").Count);
-        Assert.Equal(30, Regex.Matches(html, "<span").Count);
-        Assert.Equal(4, Regex.Matches(html, "<span>[^<]").Count);   // 11, 18, 25 January and 1 February
+    [Fact]
+    public void ThePlayersGraphShowsEachBucketsBusiestMoment()
+    {
+        // A day of samples, 5 minutes apart: 3 then 8 in the first 10 minutes, offline for an hour, then 4 alone
+        DateTimeOffset from = new(2027, 1, 7, 0, 0, 0, TimeSpan.Zero), to = from.AddDays(1);
+        var samples = new List<(DateTimeOffset At, int Players, int Max)> { (from, 3, 32), (from.AddMinutes(5), 8, 32), (from.AddMinutes(70), 4, 32) };
+        string html = Graph.Players(samples, from, to, 600, 100, "graph", "Players").ToString()!;
+
+        // 144 buckets of 10 minutes: the first is the busier sample, then empty ones (offline), the lone 4, and none after
+        string points = Regex.Match(html, "data-points=\"([^\"]*)\"").Groups[1].Value;
+        string[] buckets = points.Split(',');
+        Assert.Equal(144, buckets.Length);
+        Assert.Equal("8", buckets[0]);
+        Assert.Equal("", buckets[1]);
+        Assert.Equal("4", buckets[7]);
+        Assert.Equal(2, buckets.Count(b => b.Length > 0));
+        Assert.Contains("data-marks=\"hours\"", html);
+        Assert.Contains("data-step=\"600000\"", html);
+
+        // Two runs, so the line breaks once; the lone bucket still draws a step. Gridlines at 4 and 8, scaled so the upper
+        // one is at 80% of the height
+        Assert.Equal(2, Regex.Matches(Regex.Match(html, "class=\"line\" d=\"([^\"]*)\"").Groups[1].Value, "M").Count);
+        Assert.Contains("d=\"M0,60H600M0,20H600\"", html);
+        Assert.Contains("<span class=\"graph-y y1\" aria-hidden=\"true\">4</span><span class=\"graph-y y2\" aria-hidden=\"true\">8</span>", html);
+        Assert.Contains("role=\"img\" aria-label=\"Players\"", html);
         Assert.DoesNotContain("style=", html);
-        // The busiest day's bar reaches the top (4 spare), with its date and peak to point at
-        Assert.Contains($"<title>{System.Net.WebUtility.HtmlEncode(Format.Day(new DateOnly(2027, 1, 13)) + " · peak 6")}</title>", html);
-        Assert.Matches("Q[0-9.]+,4 ", html);
+
+        // A week is hours and a month 4 hours, marked by day and by week
+        Assert.Contains("data-marks=\"days\"", Graph.Players(samples, from, from.AddDays(7), 600, 100, "graph", "Players").ToString());
+        Assert.Contains("data-marks=\"weeks\"", Graph.Players(samples, from, from.AddDays(30), 600, 100, "graph", "Players").ToString());
     }
 
     [Fact]

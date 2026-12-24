@@ -78,7 +78,6 @@
   "Players over the last 24 hours, peak {0}": "Гравці за останні 24 години, пік {0}",
   "Players over the last 7 days, peak {0}": "Гравці за останні 7 днів, пік {0}",
   "The graph fills in as the panel samples, every 5 minutes.": "Графік заповнюється з вимірами панелі, кожні 5 хвилин.",
-  "Not enough history yet. The panel samples every 5 minutes.": "Поки мало історії. Панель вимірює кожні 5 хвилин.",
   "Not enough history yet.": "Поки мало історії.",
   "Server": "Сервер",
   "This server hasn't connected since the panel started.": "Цей сервер не підключався від запуску панелі.",
@@ -207,7 +206,6 @@
   "Recent maps": "Останні мапи",
   "Rules": "Правила",
   "Server rules": "Правила сервера",
-  "The panel notes each map change from now on.": "Панель тепер відмічає кожну зміну мапи.",
   "Leaderboards": "Таблиці лідерів",
   "Newest": "Нові",
   "Hours played on all our servers, since the panel started counting.": "Години гри на всіх наших серверах від початку підрахунку панеллю.",
@@ -1944,5 +1942,10 @@
   "{0} year": "{0} рік",
   "{0} years": "{0} років",
   "{0} years|few": "{0} роки",
-  "Too many requests. Wait a minute and try again.": "Забагато запитів. Зачекайте хвилину й спробуйте знову."
+  "Too many requests. Wait a minute and try again.": "Забагато запитів. Зачекайте хвилину й спробуйте знову.",
+  "24h": "24 год",
+  "7d": "7 дн.",
+  "30d": "30 дн.",
+  "Players over the last 30 days, peak {0}": "Гравці за останні 30 днів, пік {0}",
+  "This server is offline.": "Цей сервер не в мережі."
 }

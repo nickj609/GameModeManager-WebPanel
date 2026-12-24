@@ -78,7 +78,6 @@
   "Players over the last 24 hours, peak {0}": "Spelers in de afgelopen 24 uur, piek {0}",
   "Players over the last 7 days, peak {0}": "Spelers in de afgelopen 7 dagen, piek {0}",
   "The graph fills in as the panel samples, every 5 minutes.": "De grafiek vult zich terwijl het paneel elke 5 minuten meet.",
-  "Not enough history yet. The panel samples every 5 minutes.": "Nog te weinig geschiedenis. Het paneel meet elke 5 minuten.",
   "Not enough history yet.": "Nog te weinig geschiedenis.",
   "Server": "Server",
   "This server hasn't connected since the panel started.": "Deze server heeft geen verbinding gemaakt sinds het panel is gestart.",
@@ -206,7 +205,6 @@
   "Recent maps": "Recente maps",
   "Rules": "Regels",
   "Server rules": "Serverregels",
-  "The panel notes each map change from now on.": "Het paneel noteert vanaf nu elke mapwissel.",
   "Leaderboards": "Ranglijsten",
   "Newest": "Nieuwste",
   "Hours played on all our servers, since the panel started counting.": "Gespeelde uren op al onze servers, sinds het paneel telt.",
@@ -1873,5 +1871,10 @@
   "{0} pictures": "{0} afbeeldingen",
   "{0} year": "{0} jaar",
   "{0} years": "{0} jaar",
-  "Too many requests. Wait a minute and try again.": "Te veel verzoeken. Wacht een minuut en probeer het opnieuw."
+  "Too many requests. Wait a minute and try again.": "Te veel verzoeken. Wacht een minuut en probeer het opnieuw.",
+  "24h": "24 u",
+  "7d": "7 d",
+  "30d": "30 d",
+  "Players over the last 30 days, peak {0}": "Spelers in de afgelopen 30 dagen, piek {0}",
+  "This server is offline.": "Deze server is offline."
 }

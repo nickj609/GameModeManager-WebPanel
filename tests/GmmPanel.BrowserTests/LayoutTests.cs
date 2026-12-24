@@ -31,7 +31,7 @@ public class LayoutTests(PanelHost panel)
     }
 
     [Fact]
-    public async Task Server_page_cards_are_16px_apart()
+    public async Task Server_page_sections_are_32px_apart()
     {
         IPage page = await panel.OpenAsync(steamId: null);
         var watch = new PageWatch(page, panel.BaseUrl);
@@ -40,8 +40,8 @@ public class LayoutTests(PanelHost panel)
         string[] problems = await page.EvaluateAsync<string[]>(ServerCards);
 
         if (problems.Length > 0)
-            await PageWatch.FailAsync(page, "Server page cards", problems);
-        await watch.AssertCleanAsync("Server page cards");
+            await PageWatch.FailAsync(page, "Server page sections", problems);
+        await watch.AssertCleanAsync("Server page sections");
         await page.Context.CloseAsync();
     }
 
@@ -136,20 +136,20 @@ public class LayoutTests(PanelHost panel)
         }
         """;
 
-    // The banner (.sv), who's on with the recent maps, the two graphs and the countries: 16px under each other, the two
-    // cards of a row 16px apart, and the banner's tiles 8px apart
+    // The header (.sv), Players, the band (who's on, top players, recent maps) and the countries: 32px under each other,
+    // the band's three lists 40px apart side by side, and the header's tiles 1px apart
     private const string ServerCards = """
         () => {
           const found = [];
           const describe = el => el.tagName.toLowerCase() + [...el.classList].map(c => '.' + c).join('');
-          const blocks = ['.sv', '.sv ~ .info-lists:not(.sv-month)', '.sv ~ .info-graphs', '.sv ~ .sv-month', '.sv ~ .countries']
+          const blocks = ['.sv', '.sv ~ .sv-players', '.sv ~ .sv-band', '.sv ~ .countries']
             .map(s => document.querySelector(s)).filter(el => el && el.getBoundingClientRect().height > 0);
-          if (blocks.length < 3) found.push(`${blocks.length} of the page's blocks, not 3 to 5`);
+          if (blocks.length < 3) found.push(`${blocks.length} of the page's blocks, not 3 or 4`);
           for (let i = 1; i < blocks.length; i++) {
             const gap = blocks[i].getBoundingClientRect().top - blocks[i - 1].getBoundingClientRect().bottom;
-            if (Math.abs(gap - 16) > 0.5) found.push(`${describe(blocks[i])} is ${gap.toFixed(1)}px under ${describe(blocks[i - 1])}, not 16`);
+            if (Math.abs(gap - 32) > 0.5) found.push(`${describe(blocks[i])} is ${gap.toFixed(1)}px under ${describe(blocks[i - 1])}, not 32`);
           }
-          const rows = [['.sv ~ .info-lists:not(.sv-month)', 16], ['.sv ~ .info-graphs', 16], ['.sv ~ .sv-month', 16], ['.sv-tiles', 1]];
+          const rows = [['.sv-band', 40], ['.sv-tiles', 1]];
           for (const [selector, want] of rows) {
             const row = document.querySelector(selector);
             if (!row) continue;
@@ -158,7 +158,7 @@ public class LayoutTests(PanelHost panel)
               const a = cards[i - 1].getBoundingClientRect(), b = cards[i].getBoundingClientRect();
               if (Math.abs(b.top - a.top) > 0.5) continue;   // The next line of tiles
               const gap = b.left - a.right;
-              if (Math.abs(gap - want) > 0.5) found.push(`${gap.toFixed(1)}px between two cards in ${selector}, not ${want}`);
+              if (Math.abs(gap - want) > 0.5) found.push(`${gap.toFixed(1)}px between two of ${selector}'s items, not ${want}`);
             }
           }
           return found;

@@ -78,7 +78,6 @@
   "Players over the last 24 hours, peak {0}": "Players over the last 24 hours, peak {0}",
   "Players over the last 7 days, peak {0}": "Players over the last 7 days, peak {0}",
   "The graph fills in as the panel samples, every 5 minutes.": "The graph fills in as the panel samples, every 5 minutes.",
-  "Not enough history yet. The panel samples every 5 minutes.": "Not enough history yet. The panel samples every 5 minutes.",
   "Not enough history yet.": "Not enough history yet.",
   "Server": "Server",
   "This server hasn't connected since the panel started.": "This server hasn't connected since the panel started.",
@@ -206,7 +205,6 @@
   "Recent maps": "Recent maps",
   "Rules": "Rules",
   "Server rules": "Server rules",
-  "The panel notes each map change from now on.": "The panel notes each map change from now on.",
   "Leaderboards": "Leaderboards",
   "Newest": "Newest",
   "Hours played on all our servers, since the panel started counting.": "Hours played on all our servers, since the panel started counting.",
@@ -1873,5 +1871,10 @@
   "{0} pictures": "{0} pictures",
   "{0} year": "{0} year",
   "{0} years": "{0} years",
-  "Too many requests. Wait a minute and try again.": "Too many requests. Wait a minute and try again."
+  "Too many requests. Wait a minute and try again.": "Too many requests. Wait a minute and try again.",
+  "24h": "24h",
+  "7d": "7d",
+  "30d": "30d",
+  "Players over the last 30 days, peak {0}": "Players over the last 30 days, peak {0}",
+  "This server is offline.": "This server is offline."
 }

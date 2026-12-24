@@ -78,7 +78,6 @@
   "Players over the last 24 hours, peak {0}": "Spieler in den letzten 24 Stunden, Höchstwert {0}",
   "Players over the last 7 days, peak {0}": "Spieler in den letzten 7 Tagen, Höchstwert {0}",
   "The graph fills in as the panel samples, every 5 minutes.": "Die Grafik füllt sich, während das Panel alle 5 Minuten misst.",
-  "Not enough history yet. The panel samples every 5 minutes.": "Noch zu wenig Verlauf. Das Panel misst alle 5 Minuten.",
   "Not enough history yet.": "Noch zu wenig Verlauf.",
   "Server": "Server",
   "This server hasn't connected since the panel started.": "Dieser Server hat sich seit dem Start des Panels nicht verbunden.",
@@ -206,7 +205,6 @@
   "Recent maps": "Letzte Karten",
   "Rules": "Regeln",
   "Server rules": "Serverregeln",
-  "The panel notes each map change from now on.": "Das Panel notiert ab jetzt jeden Kartenwechsel.",
   "Leaderboards": "Bestenlisten",
   "Newest": "Neueste",
   "Hours played on all our servers, since the panel started counting.": "Gespielte Stunden auf all unseren Servern, seit das Panel zählt.",
@@ -1873,5 +1871,10 @@
   "{0} pictures": "{0} Bilder",
   "{0} year": "{0} Jahr",
   "{0} years": "{0} Jahre",
-  "Too many requests. Wait a minute and try again.": "Zu viele Anfragen. Warte eine Minute und versuche es erneut."
+  "Too many requests. Wait a minute and try again.": "Zu viele Anfragen. Warte eine Minute und versuche es erneut.",
+  "24h": "24 Std.",
+  "7d": "7 Tage",
+  "30d": "30 Tage",
+  "Players over the last 30 days, peak {0}": "Spieler in den letzten 30 Tagen, Höchstwert {0}",
+  "This server is offline.": "Dieser Server ist offline."
 }
