@@ -76,7 +76,8 @@ public partial class SiteModel
                 return Fail("That theme can't be used here: " + unreadable);
         }
 
-        PanelData data = _store.LoadForEdit();
+        using PanelStore.Editing edit = _store.Edit();
+        PanelData data = edit.Data;
         SiteLook site = data.Site;
         site.Theme = SiteLook.ThemeOf(file.Theme);
         site.Accent = file.Accent ?? "";

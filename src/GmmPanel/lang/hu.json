@@ -1563,5 +1563,6 @@
   "It failed. See the panel's log.": "Sikertelen. Lásd a panel naplóját.",
   "{0} server skipped, nobody on.": "{0} szerver kihagyva, senki sem volt fent.",
   "{0} servers skipped, nobody on.": "{0} szerver kihagyva, senki sem volt fent.",
-  "{0} failed.": "{0} sikertelen."
+  "{0} failed.": "{0} sikertelen.",
+  "Someone saved these settings since this page opened. Reload and try again.": "Valaki mentette ezeket a beállításokat, mióta megnyílt az oldal. Töltsd újra, és próbáld újra."
 }

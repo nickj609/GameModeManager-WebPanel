@@ -1588,5 +1588,6 @@
   "{0} server skipped, nobody on.": "Пропущено {0} сервер, нікого не було.",
   "{0} servers skipped, nobody on.": "Пропущено {0} серверів, нікого не було.",
   "{0} servers skipped, nobody on.|few": "Пропущено {0} сервери, нікого не було.",
-  "{0} failed.": "Збій на {0}."
+  "{0} failed.": "Збій на {0}.",
+  "Someone saved these settings since this page opened. Reload and try again.": "Хтось зберіг ці налаштування, поки сторінка була відкрита. Оновіть її та спробуйте знову."
 }

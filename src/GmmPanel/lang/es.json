@@ -1563,5 +1563,6 @@
   "It failed. See the panel's log.": "Falló. Mira el registro del panel.",
   "{0} server skipped, nobody on.": "{0} servidor omitido, no había nadie.",
   "{0} servers skipped, nobody on.": "{0} servidores omitidos, no había nadie.",
-  "{0} failed.": "{0} falló."
+  "{0} failed.": "{0} falló.",
+  "Someone saved these settings since this page opened. Reload and try again.": "Alguien guardó estos ajustes desde que se abrió la página. Recarga e inténtalo de nuevo."
 }

@@ -66,6 +66,7 @@
 <section class="pane" data-pane="look"><div class="pane-head"><span class="crumb">@T("Site")</span><h2>@T("Appearance")</h2></div>
 <p class="note">@T("Colours, fonts and logo, on every page.")</p>
 <form method="post" asp-page-handler="Site" enctype="multipart/form-data" class="site-form" id="look-form">
+    <input type="hidden" name="stamp" value="@SiteModel.Stamp(Model.Look)">
     <div class="group-title">@T("Branding") <small>@T("Your site's name and logos")</small></div>
     <div class="site-grid">
         <label>@T("Site name") <small>@T("The tab title, and the logo when there's no picture")</small><input type="text" name="name" maxlength="40" value="@look.Name" placeholder="@T("GameModeManager Panel")"></label>
@@ -430,6 +431,7 @@
 <section class="pane" data-pane="integrations"><div class="pane-head"><span class="crumb">@T("Site")</span><h2>@T("Features")</h2></div>
 <p class="note">@T("Turn off what you don't use. Its pages and buttons disappear, and its data is kept.")</p>
 <form method="post" asp-page-handler="Integrations" class="site-form">
+    <input type="hidden" name="stamp" value="@SiteModel.Stamp(Model.Store.Integrations)">
     <div class="site-grid">
         @foreach (var (id, label, what) in Features.All)
         {

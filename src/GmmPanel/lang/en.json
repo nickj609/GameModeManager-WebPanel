@@ -1563,5 +1563,6 @@
   "It failed. See the panel's log.": "It failed. See the panel's log.",
   "{0} server skipped, nobody on.": "{0} server skipped, nobody on.",
   "{0} servers skipped, nobody on.": "{0} servers skipped, nobody on.",
-  "{0} failed.": "{0} failed."
+  "{0} failed.": "{0} failed.",
+  "Someone saved these settings since this page opened. Reload and try again.": "Someone saved these settings since this page opened. Reload and try again."
 }

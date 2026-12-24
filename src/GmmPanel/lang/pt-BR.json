@@ -1563,5 +1563,6 @@
   "It failed. See the panel's log.": "Falhou. Veja o log do painel.",
   "{0} server skipped, nobody on.": "{0} servidor ignorado, ninguém on-line.",
   "{0} servers skipped, nobody on.": "{0} servidores ignorados, ninguém on-line.",
-  "{0} failed.": "{0} falhou."
+  "{0} failed.": "{0} falhou.",
+  "Someone saved these settings since this page opened. Reload and try again.": "Alguém salvou estas configurações desde que a página abriu. Recarregue e tente de novo."
 }

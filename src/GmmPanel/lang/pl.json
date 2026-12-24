@@ -1588,5 +1588,6 @@
   "{0} server skipped, nobody on.": "Pominięto {0} serwer, nikogo nie było.",
   "{0} servers skipped, nobody on.": "Pominięto {0} serwerów, nikogo nie było.",
   "{0} servers skipped, nobody on.|few": "Pominięto {0} serwery, nikogo nie było.",
-  "{0} failed.": "{0} nie powiodło się."
+  "{0} failed.": "{0} nie powiodło się.",
+  "Someone saved these settings since this page opened. Reload and try again.": "Ktoś zapisał te ustawienia, odkąd otwarto stronę. Odśwież i spróbuj ponownie."
 }

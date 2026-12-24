@@ -1588,5 +1588,6 @@
   "{0} server skipped, nobody on.": "Izlaists {0} serveris, neviena nebija.",
   "{0} servers skipped, nobody on.": "Izlaisti {0} serveri, neviena nebija.",
   "{0} servers skipped, nobody on.|zero": "Izlaisti {0} serveru, neviena nebija.",
-  "{0} failed.": "{0} neizdevās."
+  "{0} failed.": "{0} neizdevās.",
+  "Someone saved these settings since this page opened. Reload and try again.": "Kāds saglabāja šos iestatījumus, kopš lapa tika atvērta. Pārlādē un mēģini vēlreiz."
 }

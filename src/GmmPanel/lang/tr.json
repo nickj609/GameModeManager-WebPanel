@@ -1563,5 +1563,6 @@
   "It failed. See the panel's log.": "Başarısız. Panelin günlüğüne bakın.",
   "{0} server skipped, nobody on.": "{0} sunucu atlandı, kimse yoktu.",
   "{0} servers skipped, nobody on.": "{0} sunucu atlandı, kimse yoktu.",
-  "{0} failed.": "{0} başarısız oldu."
+  "{0} failed.": "{0} başarısız oldu.",
+  "Someone saved these settings since this page opened. Reload and try again.": "Bu sayfa açıldığından beri biri bu ayarları kaydetti. Yenileyip tekrar deneyin."
 }

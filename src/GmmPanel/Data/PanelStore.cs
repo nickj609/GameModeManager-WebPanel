@@ -309,17 +309,27 @@ public sealed class PanelStore
 
     public void Save(PanelData data)
     {
-        lock (_lock)
+        lock (_write)
         {
-            JsonFile.Save(_path, data, Json);
-            _checkedAt = DateTime.MinValue;
+            lock (_lock)
+            {
+                JsonFile.Save(_path, data, Json);
+                // What was saved is what Current gives now, not a reread: a file system that stamps times coarsely (a few
+                // milliseconds on Linux) could give two quick saves the same time, and the second would never be read
+                _data = JsonSerializer.Deserialize<PanelData>(JsonSerializer.Serialize(data, Json), Json)!;
+                _loadedWriteTime = File.GetLastWriteTimeUtc(_path);
+                _checkedAt = DateTime.MinValue;
+            }
+            Changed?.Invoke();
         }
-        Changed?.Invoke();
     }
 
     // After this process saved panel.json (the command line's changes are seen when Current next rereads it)
     public event Action? Changed;
 
+    // A copy of panel.json as it is on disk now, to change and Save. Two of these at once (two admins saving, the setup
+    // wizard beside Site settings) would each save over the other's change: use Change or Edit, which hold the write lock
+    // from the read to the save
     public PanelData LoadForEdit()
     {
         lock (_lock)
@@ -330,20 +340,96 @@ public sealed class PanelStore
         return JsonSerializer.Deserialize<PanelData>(JsonSerializer.Serialize(current, Json), Json)!;
     }
 
+    // One change to panel.json at a time in this process: each reads the file as it is now, changes it and saves it before
+    // the next one reads (the command line is another process: its change lands whole, between two of these)
+    private readonly object _write = new();
+
+    // Reads, changes and saves as one
+    public void Change(Action<PanelData> change)
+    {
+        using Editing edit = Edit();
+        change(edit.Data);
+        Save(edit.Data);
+    }
+
+    // The same where the change can be refused: why (nothing saved), or null once it's saved
+    public string? TryChange(Func<PanelData, string?> change)
+    {
+        using Editing edit = Edit();
+        if (change(edit.Data) is string refused)
+            return refused;
+        Save(edit.Data);
+        return null;
+    }
+
+    // For a page handler that checks, changes and saves in steps: holds the write lock until it's disposed, so what's read
+    // in Data is still what's on disk when it's saved. Nothing between may await (a lock is held)
+    public Editing Edit()
+    {
+        Monitor.Enter(_write);
+        try
+        {
+            return new Editing(this, LoadForEdit());
+        }
+        catch
+        {
+            Monitor.Exit(_write);
+            throw;
+        }
+    }
+
+    public sealed class Editing : IDisposable
+    {
+        private PanelStore? _store;
+
+        internal Editing(PanelStore store, PanelData data)
+        {
+            _store = store;
+            Data = data;
+        }
+
+        public PanelData Data { get; }
+
+        public void Dispose()
+        {
+            if (_store is { } store)
+            {
+                _store = null;
+                Monitor.Exit(store._write);
+            }
+        }
+    }
+
     public static bool IsServerName(string name) => name.Length is > 0 and <= 40 && name.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
     // Adds the server, or gives it a new token (the old one stops working). Returns the token: shown once, only its hash kept.
     public string NewServerToken(string server)
     {
         string token = NewToken();
-        PanelData data = LoadForEdit();
         // A new token for a server keeps everything else about it (its display name); only the token's hash changes
-        if (data.Servers.FirstOrDefault(entry => entry.Name.Equals(server, StringComparison.OrdinalIgnoreCase)) is { } existing)
-            existing.TokenHash = HashToken(token);
-        else
-            data.Servers.Add(new ServerEntry { Name = server, TokenHash = HashToken(token) });
-        Save(data);
+        Change(data =>
+        {
+            if (data.Servers.FirstOrDefault(entry => entry.Name.Equals(server, StringComparison.OrdinalIgnoreCase)) is { } existing)
+                existing.TokenHash = HashToken(token);
+            else
+                data.Servers.Add(new ServerEntry { Name = server, TokenHash = HashToken(token) });
+        });
         return token;
+    }
+
+    // A new server with its display name ("" or its ID: none), as one change: null when a server of that ID is there by now
+    // (adding one would replace its token and cut it off). Returns its token, shown once
+    public string? AddServer(string server, string? displayName)
+    {
+        string token = NewToken();
+        string? taken = TryChange(data =>
+        {
+            if (data.Servers.Any(entry => entry.Name.Equals(server, StringComparison.OrdinalIgnoreCase)))
+                return "taken";
+            data.Servers.Add(new ServerEntry { Name = server, DisplayName = displayName is { Length: > 0 } shown && shown != server ? shown : "", TokenHash = HashToken(token) });
+            return null;
+        });
+        return taken == null ? token : null;
     }
 
     public static string NewToken() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))

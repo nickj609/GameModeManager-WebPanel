@@ -1563,5 +1563,6 @@
   "It failed. See the panel's log.": "Échec. Voir le journal du panel.",
   "{0} server skipped, nobody on.": "{0} serveur ignoré, personne en ligne.",
   "{0} servers skipped, nobody on.": "{0} serveurs ignorés, personne en ligne.",
-  "{0} failed.": "{0} a échoué."
+  "{0} failed.": "{0} a échoué.",
+  "Someone saved these settings since this page opened. Reload and try again.": "Quelqu'un a enregistré ces réglages depuis l'ouverture de la page. Rechargez et réessayez."
 }

@@ -1563,5 +1563,6 @@
   "It failed. See the panel's log.": "Fehlgeschlagen. Siehe das Log des Panels.",
   "{0} server skipped, nobody on.": "{0} Server übersprungen, niemand online.",
   "{0} servers skipped, nobody on.": "{0} Server übersprungen, niemand online.",
-  "{0} failed.": "{0} fehlgeschlagen."
+  "{0} failed.": "{0} fehlgeschlagen.",
+  "Someone saved these settings since this page opened. Reload and try again.": "Jemand hat diese Einstellungen gespeichert, seit die Seite geöffnet wurde. Lade neu und versuche es noch einmal."
 }

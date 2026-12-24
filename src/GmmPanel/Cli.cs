@@ -71,20 +71,19 @@ public static class Cli
                 nameParts.Add(args[i]);
         }
 
-        PanelData data = store.LoadForEdit();
-        data.Admins.RemoveAll(admin => admin.SteamId == steamId);
-        data.Admins.Add(new AdminEntry { SteamId = steamId, Role = role, Name = string.Join(" ", nameParts), Servers = servers });
-        store.Save(data);
+        store.Change(data =>
+        {
+            data.Admins.RemoveAll(admin => admin.SteamId == steamId);
+            data.Admins.Add(new AdminEntry { SteamId = steamId, Role = role, Name = string.Join(" ", nameParts), Servers = servers });
+        });
         Console.WriteLine($"{steamId} is now {role}{(servers.Count > 0 ? $" for {string.Join(", ", servers)}" : " for every server")}.");
         return 0;
     }
 
     private static int RemoveAdmin(PanelStore store, string steamId)
     {
-        PanelData data = store.LoadForEdit();
-        if (data.Admins.RemoveAll(admin => admin.SteamId == steamId) == 0)
-            return Fail($"{steamId} isn't in the admin list.");
-        store.Save(data);
+        if (store.TryChange(data => data.Admins.RemoveAll(admin => admin.SteamId == steamId) == 0 ? $"{steamId} isn't in the admin list." : null) is string missing)
+            return Fail(missing);
         Console.WriteLine($"Removed {steamId}. They're signed out on their next click.");
         return 0;
     }
@@ -113,10 +112,8 @@ public static class Cli
 
     private static int RemoveServer(PanelStore store, string server)
     {
-        PanelData data = store.LoadForEdit();
-        if (data.Servers.RemoveAll(entry => entry.Name.Equals(server, StringComparison.OrdinalIgnoreCase)) == 0)
-            return Fail($"There's no server called {server}.");
-        store.Save(data);
+        if (store.TryChange(data => data.Servers.RemoveAll(entry => entry.Name.Equals(server, StringComparison.OrdinalIgnoreCase)) == 0 ? $"There's no server called {server}." : null) is string missing)
+            return Fail(missing);
         Console.WriteLine($"Removed {server}. Its token no longer works.");
         return 0;
     }
