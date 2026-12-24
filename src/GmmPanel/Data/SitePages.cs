@@ -26,8 +26,13 @@ public static class SitePages
         new("servers", "Servers", "/", "list", null), new("stats", "Stats", "/stats", "stats", null), new("skins", "Skins", "/skins", "star", "skins"),
         new("store", "Store", "/store", "store", "store"), new("vip", "VIP", "/vip", "trophy", "vip"),
         new("missions", "Missions", "/missions", "check", "ranks"),
-        new("report", "Report", "/report", "flag", "reports", false, true), new("bans", "Bans", "/bans", "gavel", null), new("rules", "Rules", "/rules", "list", "rules", false, true), new("privacy", "Privacy", "/privacy", "lock", null, false, true)
+        new("report", "Report", "/report", "flag", "reports", false, true), new("bans", "Bans", "/bans", "gavel", null), new("rules", "Rules", "/rules", "list", "rules", false, true),
+        new("staff", "Staff", "/staff", "shield", "staff", false, true), new("privacy", "Privacy", "/privacy", "lock", null, false, true)
     };
+
+    // The help links: always in the same place in the footer of every page, in this order (WCAG 3.2.6, consistent help), with
+    // Appeal and Discord between them (LayoutModel.Help). Their own Footer setting doesn't move them
+    public static readonly string[] Help = { "rules", "report", "staff" };
 
     public const int MaxSlug = 32;
 
@@ -44,7 +49,7 @@ public static class SitePages
     private static PageName? Own(string id) => ServerNames.Store?.Current.Pages.GetValueOrDefault(id);
 
     public static bool InHeader(PanelData data, Entry entry) => data.Pages.GetValueOrDefault(entry.Id)?.Header ?? entry.Header;
-    public static bool InFooter(PanelData data, Entry entry) => data.Pages.GetValueOrDefault(entry.Id)?.Footer ?? entry.Footer;
+    public static bool InFooter(PanelData data, Entry entry) => Help.Contains(entry.Id) || (data.Pages.GetValueOrDefault(entry.Id)?.Footer ?? entry.Footer);
 
     // The page an address of this site opens, by either of its names
     public static Entry? At(PanelData data, string url)

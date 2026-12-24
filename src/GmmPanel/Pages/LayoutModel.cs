@@ -64,6 +64,25 @@ public sealed class LayoutModel
     public List<(string Href, string Label, string Icon, bool On)> Community { get; } = new();
     public List<(string Href, string Label, string Icon, bool On)> Account { get; } = new();
     public List<(string Href, string Label, string Icon, bool On)> FootPages { get; private set; } = new();
+    // Help, in the footer of every page in the same place and order (WCAG 3.2.6): Rules, Report, Appeal, Staff and the
+    // community's Discord, each while it's there. External: opens in a new tab
+    public List<(string Href, string Label, bool External)> Help { get; private set; } = new();
+
+    public static List<(string Href, string Label, bool External)> Helps(PanelData data)
+    {
+        var help = new List<(string, string, bool)>();
+        if (SitePages.On(data, SitePages.Find("rules")))
+            help.Add((SitePages.Href(data, "rules"), SitePages.Label(data, "rules"), false));
+        if (Features.On(data, "reports"))
+            help.Add((SitePages.Href(data, "report"), SitePages.Label(data, "report"), false));
+        if (Features.On(data, "appeals"))
+            help.Add(("/profile#tickets", T("Appeal"), false));
+        if (SitePages.On(data, SitePages.Find("staff")))
+            help.Add((SitePages.Href(data, "staff"), SitePages.Label(data, "staff"), false));
+        if (data.Links.FirstOrDefault(l => l.Icon == "discord") is { } discord)
+            help.Add((discord.Url, "Discord", true));
+        return help;
+    }
     // The phone menu has those two elsewhere: Site settings with the Admin pages, My profile on the card at the top
     public (string Href, string Label, string Icon, bool On) SiteLink { get; private set; }
     // Site settings' categories are in the menu on every page, and on Site settings the page's title lists the open one's
@@ -89,6 +108,10 @@ public sealed class LayoutModel
     public string Description { get; private set; } = "";
     public string? Image { get; private set; }
     public string Accent { get; private set; } = "";
+    // Search engines (SearchEngines): "index, follow" on a public page (ViewData["Index"]) seen signed out while the owner lets
+    // them in, with the address it's listed under; every other page "noindex, nofollow" and no canonical address
+    public string Robots { get; private set; } = "noindex, nofollow";
+    public string? Canonical { get; private set; }
 
     private HashSet<string> _newTabs = new();
     private string _query = "";
@@ -167,7 +190,9 @@ public sealed class LayoutModel
         }
         Main.AddRange(inHeader.Where(p => p.Id != "servers").Select(PageLink));
         _newTabs = pages.Where(p => data.Pages.GetValueOrDefault(p.Id)?.NewTab == true).Select(p => SitePages.Href(data, p.Id)).ToHashSet();
-        FootPages = pages.Where(p => SitePages.InFooter(data, p)).Select(PageLink).ToList();
+        // The help links first, the same on every page and for everyone (Help); then the other pages the owner put in the footer
+        Help = Helps(data);
+        FootPages = pages.Where(p => SitePages.InFooter(data, p) && !SitePages.Help.Contains(p.Id)).Select(PageLink).ToList();
         if (me != null) Account.Add(("/profile", "My profile", "teamplayer", path.StartsWith("/profile")));
         // Players report from here; staff act on Moderate instead, so they don't get it
         if (me != null && !staff && !inHeader.Any(p => p.Id == "report") && Features.On(data, "reports")) Account.Add((SitePages.Href(data, "report"), SitePages.Label(data, "report"), "flag", path.StartsWith("/report")));
@@ -209,6 +234,9 @@ public sealed class LayoutModel
             ?? (live.Count > 0 ? N(live.Count, "{1} on {0} server right now.", "{1} on {0} servers right now.", N(live.Sum(v => v.Status!.Players), "{0} player", "{0} players")) : T("Our game servers, bans, stats and more."));
         Image = view.ViewData["Image"] as string ?? (_theme.LogoUrl is { } logo && !_theme.LogoIsSvg ? Origin + logo : null);
         Accent = SiteLook.IsColour(data.Site.Accent) ? data.Site.Accent : "#d4801a";
+        bool listed = view.ViewData["Index"] as bool? == true && context.Response.StatusCode == StatusCodes.Status200OK;
+        Robots = SearchEngines.Robots(data, listed, me != null);
+        Canonical = Robots.StartsWith("index") ? SearchEngines.Canonical(data, path, context.Request.Query["show"]) : null;
     }
 
     private async Task<List<Ranks.Mission>?> MissionsAsync(string steamId)

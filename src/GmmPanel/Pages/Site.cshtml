@@ -340,13 +340,16 @@
                 <label class="wide">@T("Description") <small>@T("Under the title and in link previews")</small><textarea name="about" rows="2" maxlength="300">@own.About</textarea></label>
                 <div class="wide checks" role="group" aria-label="@T("Show in")"><span>@T("Show in")</span>
                     <label class="check"><input type="checkbox" name="header" value="true" checked="@header"> @T("Header")</label>
-                    <label class="check"><input type="checkbox" name="footer" value="true" checked="@footer"> @T("Footer")</label>
+                    @* Rules, Report and Staff are help links: always in the footer (WCAG 3.2.6) *@
+                    @if (!SitePages.Help.Contains(entry.Id)) { <label class="check"><input type="checkbox" name="footer" value="true" checked="@footer"> @T("Footer")</label> }
                     <label class="check"><input type="checkbox" name="newTab" value="true" checked="@own.NewTab"> @T("Open in a new tab")</label>
                 </div>
                 @if (entry.Id == "rules")
                 {
                     <label class="wide">@T("Rules") <small>@Code(T("One per line. {0} starts a section. Empty hides the page"), "## ")</small>
                         <textarea name="text" id="rules-text" rows="12" maxlength="@SiteModel.MaxRules" spellcheck="true" placeholder="@T("## General\n[heart] Be respectful to other players.\n[ban] No cheats, scripts or exploits.\n## Chat\nNo spam or advertising.")">@Model.Store.Rules</textarea></label>
+                    @* Punishment presets (RuleBook): staff pick the rule when they act on a player in the panel *@
+                    <p class="note wide">@Code(T("End a rule with {0} to fill punishments from it, a step per offence. Staff pick the rule in the panel only"), "| warn, ban 1d, 1w, permanent")</p>
                 }
                 @if (entry.Id == "vip")
                 {
@@ -454,6 +457,9 @@
         <label><span class="page-name">@T("Hall of fame")</span> <small>@T("Players kept from each board every month")</small>
             <select name="seasonTop">@foreach (int n in StatsSettings.TopChoices) { <option value="@n" selected="@(n == Model.Store.Stats.Top)">@F("Top {0}", Num(n))</option> }</select></label>
     </div>
+    @* Search engines: the address the public pages are listed under (their canonical address and the sitemap's) *@
+    <label class="public-url">@T("Public address") <small>@T("For search engines. Empty keeps every page unlisted")</small>
+        <input type="url" name="publicUrl" maxlength="@GmmPanel.Data.SearchEngines.MaxUrl" value="@Model.Store.PublicUrl" placeholder="@Model.PublicUrlHint" spellcheck="false" autocapitalize="off"></label>
     <div class="buttons"><button type="submit" class="primary">@T("Save")</button></div>
 </form>
 
@@ -554,6 +560,14 @@
                 <h3 class="group-title">@T("Description")</h3>
                 <textarea name="about" form="srv-form-@server.Name" rows="3" maxlength="@SiteModel.MaxAbout" aria-label="@T("Description")" placeholder="@T("Retakes with friendly admins every evening.")">@server.About</textarea>
                 <p class="note">@T("On its page, under the header. **Bold** and [links](https://example.gg) work.")</p>
+                @* Where it is and its tags, saved with the name: the server list's region filter and chips (two or more servers) *@
+                <div class="site-grid server-place">
+                    <label>@T("Location")<select name="location" form="srv-form-@server.Name">
+                        <option value="">@T("Not set")</option>
+                        @foreach (var place in GmmPanel.Data.ServerPlaces.All) { <option value="@place.Id" selected="@(server.Location == place.Id)" data-region="@(place.Country ? place.Id : null)">@GmmPanel.Data.ServerPlaces.Label(place)</option> }
+                    </select></label>
+                    <label>@T("Tags") <small>@F("Up to {0}, split by commas", Num(GmmPanel.Data.ServerPlaces.MaxTags))</small><input type="text" name="tags" form="srv-form-@server.Name" maxlength="120" value="@string.Join(", ", server.Tags)" placeholder="@T("Competitive, 128 tick")"></label>
+                </div>
                 <h3 class="group-title">GameModeManager.json</h3>
                 <p class="note">@Code(T("Replace the {0} block in its {1}, then change the map. Its token stays the same."), "Panel", "GameModeManager.json")</p>
                 <div class="snippet"><pre id="gmm-block-@server.Name">@GmmSettings.PanelBlock(Model.AgentUrl, server.Name, GmmSettings.ConsoleOn(Model.Find(server.Name)?.Status), ServerAllow.Limited(Model.Find(server.Name)?.Connection?.Hello))</pre><button type="button" class="small" data-copy="gmm-block-@server.Name">@T("Copy")</button></div>

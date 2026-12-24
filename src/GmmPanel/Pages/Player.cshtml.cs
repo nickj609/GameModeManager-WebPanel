@@ -20,8 +20,9 @@ public class PlayerModel : PanelPage
     private readonly PlayerNotes _notes;
     private readonly SteamProfile _steam;
     private readonly AuditLog _audit;
+    private readonly Offences _offences;
 
-    public PlayerModel(PanelStore store, AgentRegistry registry, CommandService commands, History history, Tickets tickets, PlayerNotes notes, SteamProfile steam, AuditLog audit)
+    public PlayerModel(PanelStore store, AgentRegistry registry, CommandService commands, History history, Tickets tickets, PlayerNotes notes, SteamProfile steam, AuditLog audit, Offences offences)
     {
         _store = store;
         _registry = registry;
@@ -31,6 +32,7 @@ public class PlayerModel : PanelPage
         _notes = notes;
         _steam = steam;
         _audit = audit;
+        _offences = offences;
     }
 
     [BindProperty(SupportsGet = true)]
@@ -117,16 +119,33 @@ public class PlayerModel : PanelPage
                     list.Filters.Contains("all")   // Linked accounts have no filter
                         ? new() { ["source"] = "simpleadmin", ["list"] = list.Id, ["search"] = SteamId, ["filter"] = "all" }
                         : new() { ["source"] = "simpleadmin", ["list"] = list.Id, ["search"] = SteamId })));
+        RulePicks = Picks(RuleBook.Read(_store.Current.Rules), _offences.Counts(SteamId));
         return Page();
     }
 
+    // The rules with punishments (RuleBook), to pick in Act: each fills what to do, how long for this player's next offence
+    // for it (the panel's own record: Offences) and the reason. Pick: the Act choice, null when the viewer can't do it here
+    public sealed record RulePick(int Number, string Label, string? Pick, int Minutes, string Reason, string Note);
+    public List<RulePick> RulePicks { get; private set; } = new();
+
+    public List<RulePick> Picks(List<RuleBook.Rule> rules, Dictionary<string, int> counts) => rules.Where(r => r.Steps.Count > 0).Select(rule =>
+    {
+        int earlier = counts.GetValueOrDefault(rule.Key);
+        RuleBook.Step step = RuleBook.Next(rule, earlier)!;
+        string? pick = step.Action == "kick" ? (CanKick ? "kick" : null) : Acts.FirstOrDefault(a => a.Id == step.Action) is { } act ? $"{act.List}:{act.Id}" : null;
+        return new RulePick(rule.Number, RuleBook.Short(rule), pick, step.Minutes, RuleBook.Reason(rule, _store.Current.Site.Language), RuleBook.Note(step, earlier));
+    }).ToList();
+
     // Ban, mute, gag, warn ...: through CS2-SimpleAdmin on the selected server (its database is shared); "kick" and "message" go
     // to the server they're on
-    public async Task<IActionResult> OnPostActAsync(string? pick, int minutes, string? reason, string? text)
+    public async Task<IActionResult> OnPostActAsync(string? pick, int minutes, string? reason, string? text, string? rule)
     {
         if (!CommandCatalog.IsSteamId(SteamId) || await LoadAsync() == null)
             return Forbid();
         reason = (reason ?? "").Trim();
+        // A rule picked (RuleBook): its lengths are allowed too, and what's done is recorded for its next offence
+        RuleBook.Rule? broken = pick == "message" ? null : Offences.Pick(_store.Current, rule);
+        string server = Server ?? "";
         CommandResult result;
         if (pick is "kick" or "message")
         {
@@ -134,6 +153,7 @@ public class PlayerModel : PanelPage
             if (pick == "message")
                 args["text"] = (text ?? "").Trim();
             Online = _history.OnlineNow(SteamId);
+            server = Online?.Server ?? "";
             result = Online is { } on
                 ? await _commands.RunAsync(Admin, on.Server, "moderate", args)
                 : new CommandResult(false, "They aren't on a server now.");
@@ -141,12 +161,18 @@ public class PlayerModel : PanelPage
         else if (Acts.FirstOrDefault(a => $"{a.List}:{a.Id}" == pick) is { } act)
         {
             var args = new Dictionary<string, string> { ["source"] = "simpleadmin", ["list"] = act.List, ["action"] = act.Id, ["steamid"] = SteamId, ["reason"] = reason };
+            if (!act.Minutes)
+                minutes = -1;
+            else if (!Lengths.Any(l => l.Minutes == minutes) && broken?.Steps.Any(s => s.Minutes == minutes) != true)
+                minutes = 1440;
             if (act.Minutes)
-                args["minutes"] = Lengths.Any(l => l.Minutes == minutes) ? minutes.ToString() : "1440";
+                args["minutes"] = minutes.ToString();
             result = await _commands.RunAsync(Admin, Server!, "moderate", args);
         }
         else
             result = new CommandResult(false, "Choose what to do.");
+        if (result.Ok && broken != null && pick != null)
+            _offences.Add(SteamId, broken, pick == "kick" ? "kick" : pick[(pick.IndexOf(':') + 1)..], pick == "kick" ? -1 : minutes, Admin.SteamId, Admin.Name, server);
         // A message changes nothing on the page: only its box is emptied (panel.js)
         if (result.Ok && pick == "message")
             Response.Headers["HX-Trigger"] = "messageSent";

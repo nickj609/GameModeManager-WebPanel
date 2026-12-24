@@ -27,6 +27,7 @@ public sealed class PanelData
     public string VipTerms { get; set; } = "";          // One line under /vip's tiers: refunds and terms (Markdown links), "" for none
     public string VipLink { get; set; } = "";           // Where /vip's button goes: the owner's own payment page (https)
     public StatsSettings Stats { get; set; } = new();   // Site settings, Features: the K/D and HS% boards' minimum, the hall of fame's size
+    public string PublicUrl { get; set; } = "";         // Site settings, Features: the panel's public address (https://panel.example.gg), for search engines (SearchEngines)
 }
 
 // Stats' own settings (Site settings, Features): the kills a player needs before the K/D and HS% boards rank them, and how
@@ -232,6 +233,8 @@ public sealed class ServerEntry
     public string DisplayName { get; set; } = "";   // What people read (tabs, cards, titles); "" = the ID. Changed any time
     public string About { get; set; } = "";         // The owner's few lines on its public page (Markdown, a paragraph a line); "" = none
     public string TokenHash { get; set; } = "";   // SHA-256 of the server's token, hex. The token itself is never stored
+    public string Location { get; set; } = "";    // Where it is: a region or country from ServerPlaces.All, "" = not said
+    public List<string> Tags { get; set; } = new();   // The owner's own words about it (Competitive, 128 tick ...), as chips on the server list
 }
 
 // Panel admins: everyone in panel.json's list (made by the setup wizard, the Panel page or `gmmpanel admin add`). They can do
@@ -493,11 +496,13 @@ public static class Features
         ("store", "Store", "Players use their cs2-store credits and items. No custom models or gameplay items"),
         ("vip", "VIP", "VIPCore's VIPs for staff, and a VIP page for players"),
         ("ranks", "Ranks & missions", "K4-System's ranks and missions on Stats, profiles and a Missions page"),
-        ("seasons", "Hall of fame", "Each month's top players on Stats, and a badge on their profile")
+        ("seasons", "Hall of fame", "Each month's top players on Stats, and a badge on their profile"),
+        ("search", "Search engines", "Lists the public pages in search results. Needs the public address below"),
+        ("staff", "Staff page", "Admins and moderators who choose to be listed, on a public page")
     };
 
     // Off until the owner turns them on
-    private static readonly HashSet<string> OffByDefault = new() { "skins", "store", "vip", "ranks" };
+    private static readonly HashSet<string> OffByDefault = new() { "skins", "store", "vip", "ranks", "search", "staff" };
 
     // Unset, these follow another: the hall of fame is on while ranks are
     private static readonly Dictionary<string, string> Follows = new() { ["seasons"] = "ranks" };

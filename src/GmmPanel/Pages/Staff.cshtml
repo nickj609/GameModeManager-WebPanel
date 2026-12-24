@@ -1,0 +1,30 @@
+@page "/staff"
+@model StaffModel
+@{
+    ViewData["Title"] = SitePages.Title("staff", T("Staff"));
+    ViewData["Scenery"] = "pick";   // Framed, with the same background as Rules
+    bool profiles = Model.FeatureOn("profiles");
+}
+@* Who runs the servers: the staff who chose to be listed (My profile), highest role first. Unlisted by search engines *@
+<div class="page-title">
+    <h1>@SitePages.Title("staff", T("Staff"))</h1>
+    <p>@SitePages.About("staff", T("Who runs our servers."))</p>
+</div>
+@if (Model.Members.Count == 0)
+{
+    <div class="empty">@T("Nobody is listed yet.")</div>
+}
+else
+{
+    <ul class="staff-list">
+        @foreach (var member in Model.Members)
+        {
+            <li class="staff-row">
+                @if (Model.Avatar(member.SteamId) is { } face) { <img class="avatar" src="@face" alt="" width="40" height="40" loading="lazy" referrerpolicy="no-referrer"> }
+                else { <span class="avatar letter">@(member.Name.Length > 0 ? char.ToUpperInvariant(member.Name[0]) : '?')</span> }
+                @if (profiles) { <a class="staff-name" href="/u/@member.SteamId">@member.Name</a> } else { <span class="staff-name">@member.Name</span> }
+                <span class="role-tag @member.RoleClass">@T(member.Role)</span>
+            </li>
+        }
+    </ul>
+}

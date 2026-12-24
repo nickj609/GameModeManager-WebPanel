@@ -53,7 +53,23 @@ public sealed class UserPrefs
         public List<string>? HiddenParts { get; set; }   // Of a public one: what it leaves out (Parts)
         public string Background { get; set; } = "";   // Behind their public profile: a Background's Id; empty is the dust
         public string Banner { get; set; } = "";       // Across the top of their public profile: a picture's Id; empty is the site's default
+        public bool Staff { get; set; }                // Staff who chose to be listed on the public Staff page (off until they choose)
     }
+
+    // Staff page (Features: Staff page): whether they chose to be listed, and everyone who did. The page still checks each is staff
+    public bool ListsStaff(string steamId)
+    {
+        lock (_lock)
+            return _users.TryGetValue(steamId, out Prefs? prefs) && prefs.Staff;
+    }
+
+    public List<string> ListedStaff()
+    {
+        lock (_lock)
+            return _users.Where(u => u.Value.Staff).Select(u => u.Key).Order(StringComparer.Ordinal).ToList();
+    }
+
+    public void SetListsStaff(string steamId, bool listed) => Change(steamId, prefs => prefs.Staff = listed);
 
     // The background they picked, or empty. The picture may be gone since: look it up before showing it
     public string Background(string steamId)
@@ -122,7 +138,7 @@ public sealed class UserPrefs
         {
             Prefs prefs = _users.TryGetValue(steamId, out Prefs? had) ? JsonSerializer.Deserialize<Prefs>(StoreRows.ToJson(had), Json)! : new Prefs();
             change(prefs);
-            bool none = prefs.Discord.Length == 0 && !prefs.Hidden && prefs.HiddenParts == null && prefs.Background.Length == 0 && prefs.Banner.Length == 0;
+            bool none = prefs.Discord.Length == 0 && !prefs.Hidden && prefs.HiddenParts == null && prefs.Background.Length == 0 && prefs.Banner.Length == 0 && !prefs.Staff;
             _store.Db.Write((c, t) =>
             {
                 if (none)

@@ -302,6 +302,8 @@ public partial class SiteModel
         bool aboutChanged = entry.About != about;
         entry.DisplayName = label == entry.Name ? "" : label;
         entry.About = about;
+        if (Place(entry) is string badPlace)
+            return Done(badPlace, failed: true);
         _store.Save(data);
         _audit.Write(Admin.Audit, $"server {entry.Name} display name {(label.Length > 0 ? label : "cleared")}", entry.Name, true, "");
         if (aboutChanged)
@@ -323,6 +325,19 @@ public partial class SiteModel
         : about.Count(c => c == '\n') >= MaxAboutLines ? $"About can be up to {MaxAboutLines} lines."
         : about.Any(c => char.IsControl(c) && c != '\n') ? "About can't contain control characters."
         : null;
+    // Its location and tags from the same form (ServerPlaces), when the form has them (an older page's doesn't: kept as they
+    // are). Why they can't be saved, or null
+    private string? Place(ServerEntry entry)
+    {
+        if (Request.Form.ContainsKey("location"))
+            entry.Location = GmmPanel.Data.ServerPlaces.Find(Request.Form["location"].ToString())?.Id ?? "";
+        if (!Request.Form.ContainsKey("tags"))
+            return null;
+        var (tags, problem) = GmmPanel.Data.ServerPlaces.Tags(Request.Form["tags"].ToString());
+        if (problem == null)
+            entry.Tags = tags;
+        return problem;
+    }
 
     private static string? LabelProblem(string label) =>
         label.Length > GmmPanel.Data.ServerNames.MaxLabel ? $"Display names can be up to {GmmPanel.Data.ServerNames.MaxLabel} characters."

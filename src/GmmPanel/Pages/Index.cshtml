@@ -2,6 +2,7 @@
 @model IndexModel
 @{
     ViewData["Title"] = SitePages.Title("servers", "Servers");
+    ViewData["Index"] = true;   // Listed by search engines when the owner lets them in (SearchEngines)
     // The link preview: the featured server's banner (the busiest now, as the page shows it) across the card
     if (Model.Featured?.Status is { } featuredNow && Model.BannerFor(featuredNow.Map.Name) is string banner)
     {
@@ -29,15 +30,37 @@
 <form class="audit-export" method="get" action="/">
     <span class="mod-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
         <input type="search" name="q" value="@Model.Q" maxlength="64" placeholder="@T("Search servers, modes or maps")" aria-label="@T("Search servers")"></span>
-    <select name="mode" aria-label="@T("Mode")">
-        <option value="">@T("Every mode")</option>
-        @foreach (string mode in Model.Modes) { <option value="@mode" selected="@(Model.Mode == mode)">@mode</option> }
-    </select>
+    @* With the modes as tabs (6 or more servers) the tab picks the mode *@
+    @if (Model.ModeTabs) { <input type="hidden" name="mode" value="@Model.Mode"> }
+    else
+    {
+        <select name="mode" aria-label="@T("Mode")">
+            <option value="">@T("Every mode")</option>
+            @foreach (string mode in Model.Modes) { <option value="@mode" selected="@(Model.Mode == mode)">@mode</option> }
+        </select>
+    }
+    @* Servers in two or more places (Site settings, Servers): pick one *@
+    @if (Model.Regions)
+    {
+        <select name="region" aria-label="@T("Location")">
+            <option value="">@T("Every location")</option>
+            @foreach (var place in Model.Places) { <option value="@place.Id" selected="@(Model.Region == place.Id)" data-region="@(place.Country ? place.Id : null)">@GmmPanel.Data.ServerPlaces.Label(place)</option> }
+        </select>
+    }
+    @if (Model.Tag.Length > 0) { <input type="hidden" name="tag" value="@Model.Tag"> }
     <label class="check"><input type="checkbox" name="on" value="true" checked="@Model.On"> @T("With players")</label>
     @if (Model.Sort.Length > 0) { <input type="hidden" name="sort" value="@Model.Sort"> }
     <button type="submit">@T("Search")</button>
-    @if (Model.Q.Length > 0 || Model.Mode.Length > 0 || Model.On) { <a class="button small" href="/">@T("Clear")</a> }
+    @if (Model.Q.Length > 0 || Model.Mode.Length > 0 || Model.On || Model.Region.Length > 0 || Model.Tag.Length > 0) { <a class="button small" href="/">@T("Clear")</a> }
 </form>
+@* Six or more servers: their modes as tabs over the list, as a server browser's game types *@
+@if (Model.ModeTabs)
+{
+    <nav class="page-tabs mode-tabs" aria-label="@T("Mode")">
+        <a class="tab @(Model.Mode.Length == 0 ? "on" : null)" href="@Model.PageUrl(1, mode: "")" aria-current="@(Model.Mode.Length == 0 ? "page" : null)">@T("All")</a>
+        @foreach (string mode in Model.Modes) { <a class="tab @(Model.Mode == mode ? "on" : null)" href="@Model.PageUrl(1, mode: mode)" aria-current="@(Model.Mode == mode ? "page" : null)">@mode</a> }
+    </nav>
+}
 }
 
 <div id="servers" hx-get="@Model.PageUrl(Model.P)&amp;handler=List" hx-trigger="every 10s" hx-swap="innerHTML">

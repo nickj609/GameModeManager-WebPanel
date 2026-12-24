@@ -54,7 +54,16 @@ else if (!Model.Solo)
                 string? address = view.Online ? view.ConnectAddress : null;
                 @* The row opens the server's page (panel.js row-link); its links and buttons keep their own job *@
                 <tr class="row-link" data-href="/server/@Uri.EscapeDataString(view.Name)">
-                    <td class="one" title="@Label(view.Name)"><span class="ind @(view.Online ? "ok" : "bad")"><a class="server-name" id="srv-@Model.Number(view)" href="/server/@Uri.EscapeDataString(view.Name)">@Label(view.Name)</a></span>@if (s != null) {<span class="sr">, </span><small class="srv-sub meta"><span>@s.Mode.Label</span><span class="sr">, </span><span>@s.Map.Label</span></small>}</td>
+                    <td class="one" title="@Label(view.Name)"><span class="ind @(view.Online ? "ok" : "bad")"><a class="server-name" id="srv-@Model.Number(view)" href="/server/@Uri.EscapeDataString(view.Name)">@Label(view.Name)</a></span>@if (s != null) {<span class="sr">, </span><small class="srv-sub meta"><span>@s.Mode.Label</span><span class="sr">, </span><span>@s.Map.Label</span></small>}
+                        @* Where it is and the owner's tags (Site settings, Servers), as chips that filter the list *@
+                        @if (!Model.Single && Model.Entry(view) is { } entry && (GmmPanel.Data.ServerPlaces.Find(entry.Location) is not null || entry.Tags.Count > 0))
+                        {
+                            var place = GmmPanel.Data.ServerPlaces.Find(entry.Location);
+                            <span class="srv-chips">
+                                @if (place != null) { <span class="sr">, </span><a class="role-tag srv-chip srv-place" href="@(Model.Regions ? Model.PageUrl(1, region: place.Id) : null)" data-region="@(place.Country ? place.Id : null)">@GmmPanel.Data.ServerPlaces.Label(place)</a> }
+                                @foreach (string tag in entry.Tags) { <span class="sr">, </span><a class="role-tag srv-chip @(Model.Tag.Equals(tag, StringComparison.OrdinalIgnoreCase) ? "on" : null)" href="@Model.PageUrl(1, tag: tag)">@tag</a> }
+                            </span>
+                        }</td>
                     <td class="one col-key-mode" title="@(s?.Mode.Label)">@(s?.Mode.Label ?? T("No status yet"))</td>
                     <td class="map-cell col-key-map" title="@(s?.Map.Label)">@if (s != null) { <partial name="_MapPic" model="s.Map.Name" /><span>@s.Map.Label</span> }</td>
                     <td class="col-key-players"><span class="players-cell"><span class="players-track"><span class="players-fill" data-fill="@(max > 0 ? Math.Round(players * 100.0 / max) : 0)"></span></span><span class="num">@players / @max</span></span></td>

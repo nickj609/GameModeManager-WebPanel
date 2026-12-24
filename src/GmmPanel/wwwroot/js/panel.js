@@ -2277,6 +2277,93 @@
     });
     document.addEventListener("htmx:afterSettle", actLabels);
     actLabels();
+    // A rule with punishments (Data/RuleBook.cs) fills its act form: what to do, how long for the player's next offence for it,
+    // and the reason. On a player's page each rule's choice carries its step; on Moderate the rule carries its steps, and the
+    // SteamID typed asks the panel how many times it punished them for each rule (OnGetOffences)
+    function rulePicks() {
+        document.querySelectorAll("select[data-rule-pick]").forEach(function (rule) {
+            if (rule.dataset.ruleBound || !rule.form) return;
+            rule.dataset.ruleBound = "1";
+            var form = rule.form, note = form.querySelector("[data-rule-note]");
+            var counts = {}, asked = "";
+            var has = function (select, value) { return Array.prototype.some.call(select.options, function (o) { return o.value === value && !o.disabled; }); };
+            var show = function (text, away) {
+                if (!note) return;
+                note.textContent = text || "";
+                note.hidden = !text;
+                note.classList.toggle("away", !!away);
+            };
+            // The action, when the form offers it: a choice is picked (its fields follow), a single action must be it
+            var act = function (name, value) {
+                var field = form.querySelector("[name='" + name + "']");
+                if (!field || !value) return false;
+                if (field.tagName !== "SELECT") return field.value === value;
+                if (!has(field, value)) return false;
+                field.value = value;
+                field.dispatchEvent(new Event("change", { bubbles: true }));
+                return true;
+            };
+            // A length the list doesn't have (a preset's 3 days) is added to it
+            var length = function (minutes, label) {
+                var select = form.querySelector("select[name='minutes']");
+                if (!select || !(minutes >= 0)) return;
+                var value = String(minutes);
+                if (!has(select, value)) {
+                    var option = document.createElement("option");
+                    option.value = value;
+                    option.textContent = label;
+                    select.appendChild(option);
+                }
+                select.value = value;
+            };
+            var reason = function (text) {
+                var input = form.querySelector("input[name='reason']");
+                if (input && text) input.value = text;
+            };
+            var fill = function () {
+                var option = rule.options[rule.selectedIndex];
+                if (!option || !option.value) { show(""); return; }
+                if (option.dataset.steps === undefined) {   // A player's page: the step is worked out already
+                    act("pick", option.dataset.pick);
+                    length(parseInt(option.dataset.minutes, 10), option.dataset.length);
+                    reason(option.dataset.reason);
+                    show(option.dataset.note);
+                    return;
+                }
+                var steps = [];
+                try { steps = JSON.parse(option.dataset.steps || "[]"); } catch (e) { }
+                if (!steps.length) return;
+                var earlier = counts[option.dataset.key] || 0;
+                var step = steps[Math.min(earlier, steps.length - 1)];
+                var here = act("action", step.a);
+                if (here) {
+                    length(step.m, step.l);
+                    reason(option.dataset.reason);
+                }
+                var text = ((note && note.dataset.template) || "{0} · {1}").replace("{0}", (earlier + 1).toLocaleString(document.documentElement.lang || undefined)).replace("{1}", step.n);
+                show(here ? text : text + ". " + ((note && note.dataset.away) || ""), !here);
+            };
+            rule.addEventListener("change", fill);
+            // Moderate: the SteamID's count, asked once it's whole; another SteamID starts again
+            var id = rule.dataset.offences ? form.querySelector("input[name='steamid']") : null;
+            if (!id) return;
+            id.addEventListener("input", function () {
+                var value = id.value.trim();
+                if (!/^7656119\d{10}$/.test(value)) {
+                    if (asked) { asked = ""; counts = {}; fill(); }
+                    return;
+                }
+                if (value === asked) return;
+                asked = value;
+                fetch(rule.dataset.offences + "&steamid=" + value, { credentials: "same-origin", headers: { "Accept": "application/json" } })
+                    .then(function (response) { return response.ok ? response.json() : {}; })
+                    .then(function (got) { if (asked === value) { counts = got || {}; fill(); } })
+                    .catch(function () { });
+            });
+        });
+    }
+    document.addEventListener("htmx:afterSettle", rulePicks);
+    rulePicks();
     // A report or appeal's Answer pop-up: opening it tells other staff you're answering ("… is looking at it"), closing it
     // without sending lets go. Sending reloads the page, so nothing is let go then
     (function () {

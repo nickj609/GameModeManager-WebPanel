@@ -42,6 +42,16 @@ public class IndexModel : PanelPage
     [BindProperty(SupportsGet = true)] public bool On { get; set; }
     [BindProperty(SupportsGet = true)] public string Sort { get; set; } = "";   // "key" or "-key"; "" busiest first
     [BindProperty(SupportsGet = true)] public int P { get; set; } = 1;
+    [BindProperty(SupportsGet = true)] public string Region { get; set; } = "";   // A place's id (ServerPlaces), "" any
+    [BindProperty(SupportsGet = true)] public string Tag { get; set; } = "";      // One of the owner's tags, "" any
+
+    // Where the servers are (Site settings, Servers): the filter shows with servers in two or more places
+    public List<ServerPlaces.Place> Places { get; private set; } = new();
+    public bool Regions => ServerPlaces.Filters(All, Places.Count);
+    // Six or more servers: their current modes as tabs over the list
+    public bool ModeTabs => ServerPlaces.ModeTabs(All, Modes.Count);
+    // Each server's entry (its location and tags), by its ID
+    public ServerEntry? Entry(ServerView view) => _store.Current.Servers.FirstOrDefault(s => s.Name == view.Name);
 
     public List<ServerView> Rows { get; private set; } = new();
     public int Total { get; private set; }
@@ -52,8 +62,11 @@ public class IndexModel : PanelPage
     public Dictionary<string, (string Url, string Label)> StaffLinks { get; } = new(StringComparer.OrdinalIgnoreCase);
     public int Number(ServerView view) => _store.Current.Servers.FindIndex(s => s.Name == view.Name);   // For ids: a name can hold spaces
 
-    public string PageUrl(int page, string? sort = null) => $"/?q={Uri.EscapeDataString(Q)}&mode={Uri.EscapeDataString(Mode)}{(On ? "&on=true" : "")}&p={page}" +
-        ((sort ?? Sort) is { Length: > 0 } order ? $"&sort={Uri.EscapeDataString(order)}" : "");
+    public string PageUrl(int page, string? sort = null, string? mode = null, string? region = null, string? tag = null) =>
+        $"/?q={Uri.EscapeDataString(Q)}&mode={Uri.EscapeDataString(mode ?? Mode)}{(On ? "&on=true" : "")}&p={page}" +
+        ((sort ?? Sort) is { Length: > 0 } order ? $"&sort={Uri.EscapeDataString(order)}" : "") +
+        ((region ?? Region) is { Length: > 0 } place ? $"&region={Uri.EscapeDataString(place)}" : "") +
+        ((tag ?? Tag) is { Length: > 0 } chip ? $"&tag={Uri.EscapeDataString(chip)}" : "");
     public Dictionary<string, Access> Rights { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     // The lines above the cards: one for everyone, one about the person signed in, one with what staff should look at.
@@ -93,8 +106,14 @@ public class IndexModel : PanelPage
         Mode = Mode ?? "";
         Sort = Sort is { Length: <= 12 } s && System.Text.RegularExpressions.Regex.IsMatch(s, "^-?[a-z]*$") ? s : "";
         Modes = Servers.Select(v => v.Status?.Mode.Label).Where(m => !string.IsNullOrEmpty(m)).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList()!;
+        // The places and tags only filter when the list offers them (two or more places; a tag a server has)
+        var entries = _store.Current.Servers.Where(s => Servers.Any(v => v.Name == s.Name)).ToList();
+        Places = ServerPlaces.Used(entries);
+        Region = Regions && Places.Any(p => p.Id == Region) ? Region : "";
+        Tag = (Tag ?? "").Trim() is { Length: > 0 } tag && !Single && entries.Any(s => s.Tags.Contains(tag, StringComparer.OrdinalIgnoreCase)) ? tag : "";
         int Players(ServerView v) => v.Online ? v.Status?.Players ?? 0 : 0;
         var rows = Servers
+            .Where(v => ServerPlaces.In(Entry(v), Region) && (Tag.Length == 0 || Entry(v)?.Tags.Contains(Tag, StringComparer.OrdinalIgnoreCase) == true))
             .Where(v => Q.Length == 0 || ServerNames.Label(v.Name).Contains(Q, StringComparison.OrdinalIgnoreCase) || v.Name.Contains(Q, StringComparison.OrdinalIgnoreCase)
                 || (v.Status?.Mode.Label ?? "").Contains(Q, StringComparison.OrdinalIgnoreCase) || (v.Status?.Map.Name ?? "").Contains(Q, StringComparison.OrdinalIgnoreCase)
                 || (v.Status?.Map.Label ?? "").Contains(Q, StringComparison.OrdinalIgnoreCase))
@@ -124,7 +143,7 @@ public class IndexModel : PanelPage
         }
         // The banner over the list, on the plain first page while any server is up: the busiest one while someone plays
         var playing = Servers.Where(v => v.Online && v.Status is { Players: > 0 }).ToList();
-        bool plain = P == 1 && Q.Length == 0 && Mode.Length == 0 && !On;
+        bool plain = P == 1 && Q.Length == 0 && Mode.Length == 0 && !On && Region.Length == 0 && Tag.Length == 0;
         if (plain && playing.Count > 0)
             (Featured, FeaturedWhy) = (playing.OrderByDescending(v => v.Status!.Players).ThenBy(v => ServerNames.Label(v.Name), StringComparer.OrdinalIgnoreCase).First(), "busiest");
         // Everyone's away: the server played most this week instead (its player samples added up), so the top isn't bare
