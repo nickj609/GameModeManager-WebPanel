@@ -762,32 +762,7 @@ a.admin-name:hover { text-decoration: underline; }
 .act-form .rule-note { margin-top: -8px; }
 .mod-form .rule-note { grid-column: 1 / -1; margin-top: -4px; }
 
-/* Design review agents: each adds its new rules between its own two lines (removed after the merge) */
-/* == dr-server == */
-/* == end dr-server == */
-
-/* == dr-home == */
-/* == end dr-home == */
-
-/* == dr-profile == */
-/* == end dr-profile == */
-
-/* == dr-stats == */
-/* == end dr-stats == */
-
-/* == dr-fame == */
-/* == end dr-fame == */
-
-/* == dr-lists == */
-/* == end dr-lists == */
-
-/* == dr-store == */
-/* == end dr-store == */
-
-/* == dr-shell == */
-/* == end dr-shell == */
-
-/* == dr-inbox == */
+/* ---------- Appeals & reports: a ticket as a page and in Moderate's side panel ---------- */
 /* An appeal or report (Ticket.cshtml), as its own page or in Moderate's side panel: who it's about with Answer and Claim at
    the right, the facts in one line under a hairline, then the conversation beside what helps decide (a report's chat before
    it and their other reports). The header keeps the player page's look (.case-head: an 88px picture level with the name) */
@@ -916,9 +891,8 @@ button.quiet.peek-icon:is(:hover, :focus-visible) { color: var(--bad); }
 .bell-claim img, .bell-letter { flex: none; width: 16px; height: 16px; border-radius: 50%; }
 .bell-letter { display: grid; place-items: center; background: var(--row-on); font-size: 12px; line-height: 16px; }
 .bell-claimer { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* == end dr-inbox == */
 
-/* == dr-player == */
+/* ---------- Player (staff): the name and its tag, Actions' fields, Moderate's forms ---------- */
 /* A player for staff: the name, then a red tag that opens Linked accounts when they shared an IP with a banned account (a
    possible alt, as BattleMetrics flags them). On a phone the tag goes under the name */
 .player-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 2px 0 8px; }
@@ -942,9 +916,8 @@ button.quiet.peek-icon:is(:hover, :focus-visible) { color: var(--bad); }
    into one column */
 .mod-form > label:has(> select[data-rule-pick]) { grid-column: 1 / -1; width: 100%; max-width: 480px; }
 select[data-rule-pick] { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
-/* == end dr-player == */
 
-/* == dr-staffui == */
+/* ---------- Staff shell: every Admin page's title in one place ---------- */
 /* One staff shell: beside the sidebar, every Admin page's title is in the same place and the same size (26px, as .pane-head h1),
    tabs right under its header. A server's Overview, Plugins and Console too: the sidebar's card already shows its map, so
    their header is the name, its facts and what to do, as Maps or Bans have theirs */
@@ -954,9 +927,8 @@ select[data-rule-pick] { white-space: nowrap; text-overflow: ellipsis; overflow:
 	.staff #server-body > .spot-banner h1 { margin: 2px 0 0; font-size: 26px; line-height: 1.4; letter-spacing: 0; color: var(--title); }
 	.staff #server-body > .spot-banner .facts { margin-top: 4px; }
 }
-/* == end dr-staffui == */
 
-/* == dr-staffflow == */
+/* ---------- Manage, Tasks and Moderate: rows, statuses and lists ---------- */
 /* Manage: a row's field and its buttons (.ctl) in one column, the same on every row, so the fields' left edges and the
    buttons' right edges line up down the page; 12 px from a field to its first button, 8 px between buttons. Long buttons
    (Russian's "Set next") widen that row's column rather than squeeze the list, so a map or mode is never cut short */
@@ -980,12 +952,6 @@ select[data-rule-pick] { white-space: nowrap; text-overflow: ellipsis; overflow:
 	#server-body .ctl > select { flex: 1 1 100%; margin-right: 0; }
 	#server-body .ctl > select ~ :is(button, .button) { flex: 1 1 auto; }
 }
-
-/* A banner the reader acts on (sign in again, connect the server, turn the console on): the accent's tint, not an error's red */
-.banner.act, :root[data-theme="light"] .banner.act { color: var(--text); background: color-mix(in srgb, var(--accent) 12%, transparent); }
-.banner.act .ic { flex: none; color: var(--icon); }
-.banner.act > span { flex: 1 1 auto; min-width: 0; }
-.banner.act > .button { flex: none; }
 
 /* Statuses that aren't a failure: an update to install (the accent), a switch to know is on (amber) */
 .ind.accent::before { background: var(--accent); box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 50%, transparent); }
@@ -1013,9 +979,8 @@ select[data-rule-pick] { white-space: nowrap; text-overflow: ellipsis; overflow:
 	.pager:has(> .list-export) > .pager-count { margin-right: auto; }
 	.pager-count > span { white-space: nowrap; }
 }
-/* == end dr-staffflow == */
 
-/* == dr-admin == */
+/* ---------- Admin forms: level labels and fields, setting rows, Site settings' sections ---------- */
 /* Form rows (.mod-form, .site-grid): the labels' tops on one line, so the fields start level whatever their hints say (the
    hints sit under them). A button or a tick box in the row sits on the fields' line, under the labels' 13px line and its
    4px, the box 36px tall as they are */
@@ -1076,10 +1041,7 @@ select[data-rule-pick] { white-space: nowrap; text-overflow: ellipsis; overflow:
 	.manage:has(> .rail > .rail-pick) > .site-panes > .pane > .pane-head .crumb { display: block; line-height: 16px; }
 	.manage:has(> .rail > .rail-pick) > .site-panes > .pane > .pane-head + .note { margin-top: 0; }
 }
-/* == end dr-admin == */
 
-/* == dr-words == */
-/* == end dr-words == */
 } /* pages */
 
 @layer overrides {

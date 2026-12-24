@@ -3347,14 +3347,14 @@ a.stat-tile { text-decoration: none; }
 	.table-wrap.scroll:has(> .servers-status) { overflow-x: visible; }
 }
 
-/* Store and Skins: "Join <server> to ...", in the accent rather than an error's red, with Join at the end */
-.banner.join-banner { gap: 16px; color: var(--text); }
-.banner.join-banner, :root[data-theme="light"] .banner.join-banner { background: color-mix(in srgb, var(--accent) 12%, transparent); }
-/* Over the light theme's red for banners */
-.banner.join-banner .ic { flex: none; color: var(--icon); }
-.banner.join-banner > span { flex: 1 1 auto; min-width: 0; }
-.banner.join-banner small { display: block; color: var(--muted); font-size: 13px; }
-.banner.join-banner .button { flex: none; }
+/* A banner the reader acts on (connect to use the Store or Skins, sign in again, connect the server, turn the console on): the
+   accent's tint over the light theme's red for banners, its words, then the button at the end */
+.banner.act { gap: 16px; color: var(--text); }
+.banner.act, :root[data-theme="light"] .banner.act { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.banner.act .ic { flex: none; color: var(--icon); }
+.banner.act > span { flex: 1 1 auto; min-width: 0; }
+.banner.act small { display: block; color: var(--muted); font-size: 13px; }
+.banner.act .button { flex: none; }
 /* A store card's "Owned", or "Included" when their role gives it free: a quiet tag, not plain grey text */
 .own-tag { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: var(--r-row); background: rgb(var(--ink) / 0.07); color: var(--text); font-size: 13px; font-weight: 600; }
 .own-tag.included { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-text); }
@@ -3481,8 +3481,7 @@ a.rule-cite:is(:hover, :focus-visible) { color: var(--accent-text); }
 	.sv-stats .sv-tile b { font-size: 18px; }
 }
 
-/* Design review agents: each adds its new rules between its own two lines (removed after the merge) */
-/* == dr-server == */
+/* ---------- Server page: the header, its stat strip, then sections without boxes ---------- */
 /* ---------- A server's page as a server profile: its header and stat strip, then sections with no boxes, set apart by
    space and their titles (.sec): Players, a band of three lists, the countries ---------- */
 .sv ~ :is(.sec, .sv-band) { margin-top: 32px; }
@@ -3585,9 +3584,8 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .sv-map-name b { color: var(--title); font-weight: 600; }
 .sv-map-name small { color: var(--muted); font-size: 12px; }
 .sv-map-name > span > small { margin-left: 8px; font-size: 13px; }
-/* == end dr-server == */
 
-/* == dr-home == */
+/* ---------- Home: tabs that scroll, the cards, the search and the week ---------- */
 /* Tabs that run out of room (phones, a long store, many modes) scroll sideways in one row: no scrollbar, a fade on each side
    that has more (panel.js sets more-l and more-r), and the open tab scrolled into view. The line under them stays whole */
 :is(.tabs, .page-tabs) { scroll-padding-inline: 40px; overscroll-behavior-x: contain; }
@@ -3700,9 +3698,8 @@ a.home-line:hover { background: var(--row-on); }
 .account-rank .rank > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .account-rank .rank img { width: 50px; height: 20px; }
 .account-rank .rank .ic { width: 20px; height: 20px; }
-/* == end dr-home == */
 
-/* == dr-profile == */
+/* ---------- Profiles: letter pictures, the form card, top maps and where they play ---------- */
 /* Letter pictures (no Steam picture yet): a tone picked from the SteamID (Avatar.Tone), so two players don't look the same. White
    on each passes AA; each still shows on both themes' panels */
 .letter:is(.tone-0, .tone-1, .tone-2, .tone-3, .tone-4, .tone-5, .tone-6, .tone-7) { background: var(--tone); color: #fff; }
@@ -3816,9 +3813,8 @@ a:is(.pf-place, .pf-bench).medal:hover { background: color-mix(in srgb, currentC
 	.map-card-text b { font-size: 14px; }
 	.pf-body > .pf-side:only-child { grid-template-columns: minmax(0, 1fr); }
 }
-/* == end dr-profile == */
 
-/* == dr-stats == */
+/* ---------- Stats: the boards and their podium ---------- */
 /* Stats' boards. The top 3 in their medal's colour; the column a board ranks by has its heading lit and a 3px bar under each
    number, its share of the leader's (_Rows, Stats) */
 .data td.place-col.medal { color: var(--medal); font-weight: 700; }
@@ -3894,9 +3890,8 @@ a.pod-who[href]:hover .pod-name { text-decoration: underline; }
 .board-goal { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; padding: 8px 12px; border-radius: var(--r-row); background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 3px 0 0 var(--accent); color: var(--title); font-size: 14px; font-weight: 600; }
 .empty + .board-goal { margin-top: 8px; }
 .goal-bar { flex: 1 1 120px; max-width: 240px; height: 4px; margin-left: auto; border-radius: var(--r-row); }
-/* == end dr-stats == */
 
-/* == dr-fame == */
+/* ---------- Hall of fame: the month being counted and past seasons ---------- */
 /* The hall of fame's month being counted (_HallOfFame, _FameRow): the Missions banner, the month and when it ends on the
    left, each board's top 3 on the right as podium rows: a 3px stripe and a fading tint in the medal's colour (.medal sets
    it as the row's colour), the place with a trophy, the player, the value in the title face. The viewer's own row under
@@ -3965,9 +3960,8 @@ a.pod-who[href]:hover .pod-name { text-decoration: underline; }
 	/* A rank without its emblem yet (chevrons): the chevrons alone, as the boards show an emblem alone here */
 	.fame-board table.board .rank .ic + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-/* == end dr-fame == */
 
-/* == dr-lists == */
+/* ---------- Lists: bans and mutes, the rules and the staff roster ---------- */
 /* Bans and mutes: the whole row opens its Details pop-up (panel.js); the chevron at its end is the button the keyboard
    reaches, a bare glyph that takes the accent with the row's hover */
 .data tbody tr:has(> td.acts > .row-go) { cursor: pointer; }
@@ -4017,9 +4011,8 @@ a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-t
 .staff-name { color: var(--title); font-size: 16px; font-weight: 600; line-height: 20px; }
 .staff-seen { color: var(--muted); font-size: 13px; font-weight: 500; line-height: 16px; }
 .staff-seen.ind { display: flex; gap: 8px; color: var(--soft); font-size: 13px; font-weight: 500; }
-/* == end dr-lists == */
 
-/* == dr-store == */
+/* ---------- Store: the inventory ---------- */
 /* Store: an inventory. On a screen, tiles in a grid as CS2's inventory: the item on its stage (the type's icon glowing in the
    item's colour, an agent's picture), its name and type, then the price and what can be done with it. On phones a 72px row
    each: the item's tile, its name and type, the price over the button on the right */
@@ -4145,9 +4138,8 @@ a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-t
 	.mission > .mission-ring { grid-column: 3; grid-row: 1 / 3; }
 }
 .tier-tag { flex: none; align-self: flex-start; padding: 0 8px; border-radius: var(--r-row); background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 700; line-height: 20px; white-space: nowrap; }
-/* == end dr-store == */
 
-/* == dr-shell == */
+/* ---------- Shell: Sign in at every width, narrow cards and error pages ---------- */
 /* Sign in at every width. Where the menu button shows, it sits between the theme and the menu, without the divider that
    parts the account from the tools on a wide bar */
 @media (max-width: 1040px) {
@@ -4175,9 +4167,8 @@ a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-t
 .page-title .error-code { display: block; margin-bottom: 4px; font: 700 64px/1 var(--font-title); color: var(--accent-text); }
 .error-ways { display: flex; flex-wrap: wrap; gap: var(--gap-field); }
 .error-ways .ic { width: 18px; height: 18px; }
-/* == end dr-shell == */
 
-/* == dr-inbox == */
+/* ---------- Report a player ---------- */
 /* Report a player: after the page's words, the rules and My profile, a dot between */
 .title-links a + a::before { content: "·"; display: inline-block; margin: 0 8px; color: var(--muted); }
 .title-links a { white-space: nowrap; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }   /* Underlined as every link in a line of text */
@@ -4187,27 +4178,14 @@ a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-t
 @media (max-width: 480px) {
 	.report-pair { grid-template-columns: minmax(0, 1fr); }
 }
-/* == end dr-inbox == */
 
-/* == dr-player == */
-/* == end dr-player == */
-
-/* == dr-staffui == */
-/* == end dr-staffui == */
-
-/* == dr-staffflow == */
-/* == end dr-staffflow == */
-
-/* == dr-admin == */
+/* ---------- Forms: hints under their fields, and Setup's accent swatch ---------- */
 /* Every form: a field's hint under the field, 4px down, never between its label and the field (GitHub's and Discord's
    order), so the labels in a row line up and so do their fields */
 :is(.site-grid, .mod-form, .ticket-form, .setup-form, .act-form, .discord-form) label > small { order: 2; }
 /* Setup's accent: a swatch as tall as the fields, its colour filling it (a field's padding left a grey sliver) */
 .setup-form input[type="color"] { width: 56px; height: 36px; padding: 3px; cursor: pointer; }
-/* == end dr-admin == */
 
-/* == dr-words == */
-/* == end dr-words == */
 } /* pages */
 
 @layer overrides {
