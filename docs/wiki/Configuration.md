@@ -116,7 +116,7 @@ Each server's **Settings** in **Site settings → Servers** also has its **Locat
 # Staff page and help links
 Turn on **Staff page** in **Site settings → Features** for a public `/staff` page (rename it under **Pages**). It lists the panel admins and the server admins and moderators who chose to be on it: each switches **Staff page** on under Privacy on My profile (off until they do). Each shows with their Steam picture and name and their highest role on any server. Someone who's no longer staff drops off by themselves.
 
-The footer starts with the same help links on every page, in the same order: Rules (when there are rules), Report (with Player reports on), Appeal (with Ban appeals on; it opens My profile), Staff (with the Staff page on) and Discord (the first Discord link under **Social**). They're always in the footer, so **Pages** has no Footer box for Rules, Report and Staff.
+The footer starts with the same help links on every page, in the same order: Rules (when there are rules), Report (with Player reports on), Appeal (with Ban appeals on; it opens My profile), and Staff (with the Staff page on). Discord is the footer's **Social** icon beside them. They're always in the footer, so **Pages** has no Footer box for Rules, Report and Staff.
 
 # Rules
 **Site settings → Pages → Rules**: one rule per line, `## ` starts a section. Start a line with an icon, like `[ban] No cheats`, or click one under the box. Empty hides the page.

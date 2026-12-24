@@ -64,8 +64,9 @@ public sealed class LayoutModel
     public List<(string Href, string Label, string Icon, bool On)> Community { get; } = new();
     public List<(string Href, string Label, string Icon, bool On)> Account { get; } = new();
     public List<(string Href, string Label, string Icon, bool On)> FootPages { get; private set; } = new();
-    // Help, in the footer of every page in the same place and order (WCAG 3.2.6): Rules, Report, Appeal, Staff and the
-    // community's Discord, each while it's there. External: opens in a new tab
+    // Help, in the footer of every page in the same place and order (WCAG 3.2.6): Rules, Report, Appeal and Staff, each while
+    // it's there. Discord isn't one: it's already the footer's Community icon, in the same place on every page. External: opens
+    // in a new tab
     public List<(string Href, string Label, bool External)> Help { get; private set; } = new();
 
     public static List<(string Href, string Label, bool External)> Helps(PanelData data)
@@ -79,8 +80,6 @@ public sealed class LayoutModel
             help.Add(("/profile#tickets", T("Appeal"), false));
         if (SitePages.On(data, SitePages.Find("staff")))
             help.Add((SitePages.Href(data, "staff"), SitePages.Label(data, "staff"), false));
-        if (data.Links.FirstOrDefault(l => l.Icon == "discord") is { } discord)
-            help.Add((discord.Url, "Discord", true));
         return help;
     }
     // The phone menu has those two elsewhere: Site settings with the Admin pages, My profile on the card at the top

@@ -308,7 +308,7 @@ public sealed class PublicFeaturesTests : IDisposable
         var data = new PanelData();
         data.Integrations["feature:reports"] = false;
         data.Integrations["feature:appeals"] = false;
-        Assert.Empty(LayoutModel.Helps(data));   // No rules written, no reports, appeals, staff page or Discord
+        Assert.Empty(LayoutModel.Helps(data));   // No rules written, no reports, appeals or staff page
 
         data.Rules = "Be nice.";
         data.Integrations["feature:reports"] = true;
@@ -317,8 +317,8 @@ public sealed class PublicFeaturesTests : IDisposable
         data.Links.Add(new LinkEntry { Label = "Twitter", Url = "https://example.gg/x", Icon = "link" });
         data.Links.Add(new LinkEntry { Label = "Join us", Url = "https://discord.gg/example", Icon = "discord" });
         var help = LayoutModel.Helps(data);
-        Assert.Equal(new[] { "/rules", "/report", "/profile#tickets", "/staff", "https://discord.gg/example" }, help.Select(h => h.Href));
-        Assert.Equal(new[] { false, false, false, false, true }, help.Select(h => h.External));
+        Assert.Equal(new[] { "/rules", "/report", "/profile#tickets", "/staff" }, help.Select(h => h.Href));   // Discord: the Community icon
+        Assert.All(help, h => Assert.False(h.External));
         Assert.True(SitePages.InFooter(data, SitePages.Find("staff")));
         Assert.True(SitePages.InFooter(data, SitePages.Find("rules")));
     }
