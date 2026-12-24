@@ -61,7 +61,6 @@
   "Players over the last 24 hours, peak {0}": "Players over the last 24 hours, peak {0}",
   "Players over the last 7 days, peak {0}": "Players over the last 7 days, peak {0}",
   "The graph fills in as the panel samples, every 5 minutes.": "The graph fills in as the panel samples, every 5 minutes.",
-  "Not enough history yet. The panel samples every 5 minutes.": "Not enough history yet. The panel samples every 5 minutes.",
   "Not enough history yet.": "Not enough history yet.",
   "Server": "Server",
   "This server hasn't connected since the panel started.": "This server hasn't connected since the panel started.",
@@ -192,7 +191,6 @@
   "Recent maps": "Recent maps",
   "Rules": "Rules",
   "Server rules": "Server rules",
-  "The panel notes each map change from now on.": "The panel notes each map change from now on.",
   "Leaderboards": "Leaderboards",
   "Newest": "Newest",
   "Hours played on all our servers, since the panel started counting.": "Hours played on all our servers, since the panel started counting.",
@@ -1796,5 +1794,12 @@
   "Up to {0} step.": "Up to {0} step.",
   "Up to {0} steps.": "Up to {0} steps.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.",
+  "24h": "24h",
+  "7d": "7d",
+  "30d": "30d",
+  "Players over the last 30 days, peak {0}": "Players over the last 30 days, peak {0}",
+  "Top players this week": "Top players this week",
+  "No maps played yet.": "No maps played yet.",
+  "This server is offline.": "This server is offline."
 }

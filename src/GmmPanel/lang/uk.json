@@ -61,7 +61,6 @@
   "Players over the last 24 hours, peak {0}": "Гравці за останні 24 години, пік {0}",
   "Players over the last 7 days, peak {0}": "Гравці за останні 7 днів, пік {0}",
   "The graph fills in as the panel samples, every 5 minutes.": "Графік заповнюється з вимірами панелі, кожні 5 хвилин.",
-  "Not enough history yet. The panel samples every 5 minutes.": "Поки мало історії. Панель вимірює кожні 5 хвилин.",
   "Not enough history yet.": "Поки мало історії.",
   "Server": "Сервер",
   "This server hasn't connected since the panel started.": "Цей сервер не підключався від запуску панелі.",
@@ -193,7 +192,6 @@
   "Recent maps": "Останні мапи",
   "Rules": "Правила",
   "Server rules": "Правила сервера",
-  "The panel notes each map change from now on.": "Панель тепер відмічає кожну зміну мапи.",
   "Leaderboards": "Таблиці лідерів",
   "Newest": "Нові",
   "Hours played on all our servers, since the panel started counting.": "Години гри на всіх наших серверах від початку підрахунку панеллю.",
@@ -1861,5 +1859,12 @@
   "Up to {0} steps.": "Максимум {0} кроків.",
   "Up to {0} steps.|few": "Максимум {0} кроки.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Члени команди, які цього захочуть, видні всім зі своїм іменем і аватаром Steam та роллю. Піти з неї можна в профілі.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Покарання, яке команда дає в панелі за правило, зберігається разом із правилом, щоб повторне порушення отримало наступний крок."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Покарання, яке команда дає в панелі за правило, зберігається разом із правилом, щоб повторне порушення отримало наступний крок.",
+  "24h": "24 год",
+  "7d": "7 дн.",
+  "30d": "30 дн.",
+  "Players over the last 30 days, peak {0}": "Гравці за останні 30 днів, пік {0}",
+  "Top players this week": "Найкращі гравці тижня",
+  "No maps played yet.": "Карти ще не грали.",
+  "This server is offline.": "Цей сервер не в мережі."
 }

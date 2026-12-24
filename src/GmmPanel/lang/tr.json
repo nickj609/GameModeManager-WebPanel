@@ -61,7 +61,6 @@
   "Players over the last 24 hours, peak {0}": "Son 24 saatteki oyuncular, en yüksek {0}",
   "Players over the last 7 days, peak {0}": "Son 7 gündeki oyuncular, en yüksek {0}",
   "The graph fills in as the panel samples, every 5 minutes.": "Grafik, panel her 5 dakikada ölçtükçe dolar.",
-  "Not enough history yet. The panel samples every 5 minutes.": "Henüz yeterli geçmiş yok. Panel her 5 dakikada ölçer.",
   "Not enough history yet.": "Henüz yeterli geçmiş yok.",
   "Server": "Sunucu",
   "This server hasn't connected since the panel started.": "Bu sunucu panel başladığından beri bağlanmadı.",
@@ -192,7 +191,6 @@
   "Recent maps": "Son haritalar",
   "Rules": "Kurallar",
   "Server rules": "Sunucu kuralları",
-  "The panel notes each map change from now on.": "Panel bundan sonra her harita değişikliğini not eder.",
   "Leaderboards": "Liderlik tabloları",
   "Newest": "En yeniler",
   "Hours played on all our servers, since the panel started counting.": "Panel saymaya başladığından beri tüm sunucularımızda oynanan saatler.",
@@ -1796,5 +1794,12 @@
   "Up to {0} step.": "En fazla {0} adım.",
   "Up to {0} steps.": "En fazla {0} adım.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Bunu seçen ekip üyeleri Steam adı, resmi ve rolüyle herkese görünür. Profillerinden ayrılabilirler.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Ekibin panelden bir kural için verdiği ceza kuralla birlikte saklanır, böylece tekrar eden bir ihlal bir sonraki adımı alır."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Ekibin panelden bir kural için verdiği ceza kuralla birlikte saklanır, böylece tekrar eden bir ihlal bir sonraki adımı alır.",
+  "24h": "24 sa",
+  "7d": "7 gün",
+  "30d": "30 gün",
+  "Players over the last 30 days, peak {0}": "Son 30 gündeki oyuncular, en yüksek {0}",
+  "Top players this week": "Bu haftanın en iyi oyuncuları",
+  "No maps played yet.": "Henüz hiç harita oynanmadı.",
+  "This server is offline.": "Bu sunucu çevrimdışı."
 }

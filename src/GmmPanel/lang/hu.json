@@ -61,7 +61,6 @@
   "Players over the last 24 hours, peak {0}": "Játékosok az elmúlt 24 órában, csúcs {0}",
   "Players over the last 7 days, peak {0}": "Játékosok az elmúlt 7 napban, csúcs {0}",
   "The graph fills in as the panel samples, every 5 minutes.": "A grafikon 5 percenként töltődik, ahogy a panel mér.",
-  "Not enough history yet. The panel samples every 5 minutes.": "Még kevés az adat. A panel 5 percenként mér.",
   "Not enough history yet.": "Még kevés az adat.",
   "Server": "Szerver",
   "This server hasn't connected since the panel started.": "Ez a szerver a panel indulása óta nem csatlakozott.",
@@ -192,7 +191,6 @@
   "Recent maps": "Legutóbbi pályák",
   "Rules": "Szabályok",
   "Server rules": "Szerver szabályai",
-  "The panel notes each map change from now on.": "A panel mostantól feljegyez minden pályaváltást.",
   "Leaderboards": "Ranglisták",
   "Newest": "Legújabbak",
   "Hours played on all our servers, since the panel started counting.": "Játszott órák az összes szerverünkön, mióta a panel számol.",
@@ -1796,5 +1794,12 @@
   "Up to {0} step.": "Legfeljebb {0} lépés.",
   "Up to {0} steps.": "Legfeljebb {0} lépés.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "A stáb tagjai, akik ezt választják, Steam-nevükkel, képükkel és szerepükkel jelennek meg, bárki számára. A profiljukon kiléphetnek.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "A stáb által a panelen egy szabályért adott büntetést a szabállyal együtt tároljuk, hogy egy újabb szabálysértés a következő lépést kapja."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "A stáb által a panelen egy szabályért adott büntetést a szabállyal együtt tároljuk, hogy egy újabb szabálysértés a következő lépést kapja.",
+  "24h": "24 óra",
+  "7d": "7 nap",
+  "30d": "30 nap",
+  "Players over the last 30 days, peak {0}": "Játékosok az elmúlt 30 napban, csúcs {0}",
+  "Top players this week": "A hét legjobb játékosai",
+  "No maps played yet.": "Még nem volt játszott pálya.",
+  "This server is offline.": "Ez a szerver offline."
 }

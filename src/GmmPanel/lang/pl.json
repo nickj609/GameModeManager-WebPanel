@@ -61,7 +61,6 @@
   "Players over the last 24 hours, peak {0}": "Gracze w ciągu ostatnich 24 godzin, szczyt {0}",
   "Players over the last 7 days, peak {0}": "Gracze w ciągu ostatnich 7 dni, szczyt {0}",
   "The graph fills in as the panel samples, every 5 minutes.": "Wykres wypełnia się, gdy panel mierzy co 5 minut.",
-  "Not enough history yet. The panel samples every 5 minutes.": "Za mało historii. Panel mierzy co 5 minut.",
   "Not enough history yet.": "Za mało historii.",
   "Server": "Serwer",
   "This server hasn't connected since the panel started.": "Ten serwer nie połączył się od uruchomienia panelu.",
@@ -193,7 +192,6 @@
   "Recent maps": "Ostatnie mapy",
   "Rules": "Zasady",
   "Server rules": "Zasady serwera",
-  "The panel notes each map change from now on.": "Panel od teraz zapisuje każdą zmianę mapy.",
   "Leaderboards": "Rankingi",
   "Newest": "Najnowsi",
   "Hours played on all our servers, since the panel started counting.": "Godziny gry na wszystkich naszych serwerach, odkąd panel liczy.",
@@ -1861,5 +1859,12 @@
   "Up to {0} steps.": "Maksymalnie {0} kroków.",
   "Up to {0} steps.|few": "Maksymalnie {0} kroki.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Członkowie ekipy, którzy to wybiorą, są widoczni dla wszystkich z nazwą Steam, zdjęciem i rolą. Mogą z niej zrezygnować na swoim profilu.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Kara nadana przez ekipę w panelu za zasadę jest zapisywana z tą zasadą, by kolejne wykroczenie dostało następny krok."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Kara nadana przez ekipę w panelu za zasadę jest zapisywana z tą zasadą, by kolejne wykroczenie dostało następny krok.",
+  "24h": "24 godz.",
+  "7d": "7 dni",
+  "30d": "30 dni",
+  "Players over the last 30 days, peak {0}": "Gracze w ciągu ostatnich 30 dni, szczyt {0}",
+  "Top players this week": "Najlepsi gracze tygodnia",
+  "No maps played yet.": "Nie zagrano jeszcze żadnej mapy.",
+  "This server is offline.": "Ten serwer jest offline."
 }

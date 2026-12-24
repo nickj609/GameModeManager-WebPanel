@@ -61,7 +61,6 @@
   "Players over the last 24 hours, peak {0}": "Spēlētāji pēdējās 24 stundās, maksimums {0}",
   "Players over the last 7 days, peak {0}": "Spēlētāji pēdējās 7 dienās, maksimums {0}",
   "The graph fills in as the panel samples, every 5 minutes.": "Grafiks aizpildās, panelim veicot mērījumus ik pēc 5 minūtēm.",
-  "Not enough history yet. The panel samples every 5 minutes.": "Vēl par maz vēstures. Panelis mēra ik pēc 5 minūtēm.",
   "Not enough history yet.": "Vēl par maz vēstures.",
   "Server": "Serveris",
   "This server hasn't connected since the panel started.": "Šis serveris nav pieslēdzies kopš paneļa palaišanas.",
@@ -193,7 +192,6 @@
   "Recent maps": "Nesenās kartes",
   "Rules": "Noteikumi",
   "Server rules": "Servera noteikumi",
-  "The panel notes each map change from now on.": "Panelis no šī brīža pieraksta katru kartes maiņu.",
   "Leaderboards": "Līderu saraksti",
   "Newest": "Jaunākie",
   "Hours played on all our servers, since the panel started counting.": "Nospēlētās stundas visos mūsu serveros, kopš panelis skaita.",
@@ -1861,5 +1859,12 @@
   "Up to {0} steps.": "Ne vairāk kā {0} soļi.",
   "Up to {0} steps.|zero": "Ne vairāk kā {0} soļu.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Komandas biedri, kas to izvēlas, ir redzami visiem ar savu Steam vārdu, attēlu un lomu. Savā profilā viņi var to pamest.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Sods, ko komanda panelī piešķir par noteikumu, tiek glabāts kopā ar noteikumu, lai atkārtots pārkāpums saņemtu nākamo soli."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Sods, ko komanda panelī piešķir par noteikumu, tiek glabāts kopā ar noteikumu, lai atkārtots pārkāpums saņemtu nākamo soli.",
+  "24h": "24 st.",
+  "7d": "7 d.",
+  "30d": "30 d.",
+  "Players over the last 30 days, peak {0}": "Spēlētāji pēdējās 30 dienās, maksimums {0}",
+  "Top players this week": "Nedēļas labākie spēlētāji",
+  "No maps played yet.": "Vēl nav spēlēta neviena karte.",
+  "This server is offline.": "Šis serveris ir bezsaistē."
 }

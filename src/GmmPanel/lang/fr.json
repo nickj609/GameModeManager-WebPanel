@@ -61,7 +61,6 @@
   "Players over the last 24 hours, peak {0}": "Joueurs sur les dernières 24 heures, pic {0}",
   "Players over the last 7 days, peak {0}": "Joueurs sur les 7 derniers jours, pic {0}",
   "The graph fills in as the panel samples, every 5 minutes.": "Le graphique se remplit au fil des mesures du panel, toutes les 5 minutes.",
-  "Not enough history yet. The panel samples every 5 minutes.": "Pas encore assez d'historique. Le panel mesure toutes les 5 minutes.",
   "Not enough history yet.": "Pas encore assez d'historique.",
   "Server": "Serveur",
   "This server hasn't connected since the panel started.": "Ce serveur ne s'est pas connecté depuis le démarrage du panel.",
@@ -192,7 +191,6 @@
   "Recent maps": "Cartes récentes",
   "Rules": "Règles",
   "Server rules": "Règles du serveur",
-  "The panel notes each map change from now on.": "Le panel note chaque changement de carte à partir de maintenant.",
   "Leaderboards": "Classements",
   "Newest": "Nouveaux",
   "Hours played on all our servers, since the panel started counting.": "Heures jouées sur tous nos serveurs, depuis que le panel compte.",
@@ -1796,5 +1794,12 @@
   "Up to {0} step.": "Jusqu'à {0} étape.",
   "Up to {0} steps.": "Jusqu'à {0} étapes.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Les membres du staff qui le choisissent y figurent avec leur nom Steam, leur photo et leur rôle, visibles par tous. Ils peuvent la quitter depuis leur profil.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Une sanction donnée par le staff depuis le panel pour une règle est gardée avec la règle, pour qu'une récidive reçoive l'étape suivante."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Une sanction donnée par le staff depuis le panel pour une règle est gardée avec la règle, pour qu'une récidive reçoive l'étape suivante.",
+  "24h": "24 h",
+  "7d": "7 j",
+  "30d": "30 j",
+  "Players over the last 30 days, peak {0}": "Joueurs sur les 30 derniers jours, pic {0}",
+  "Top players this week": "Meilleurs joueurs de la semaine",
+  "No maps played yet.": "Aucune carte jouée pour l'instant.",
+  "This server is offline.": "Ce serveur est hors ligne."
 }

@@ -61,7 +61,6 @@
   "Players over the last 24 hours, peak {0}": "过去 24 小时的玩家，峰值 {0}",
   "Players over the last 7 days, peak {0}": "过去 7 天的玩家，峰值 {0}",
   "The graph fills in as the panel samples, every 5 minutes.": "面板每 5 分钟采样一次，图表会逐渐填满。",
-  "Not enough history yet. The panel samples every 5 minutes.": "历史数据还不够。面板每 5 分钟采样一次。",
   "Not enough history yet.": "历史数据还不够。",
   "Server": "服务器",
   "This server hasn't connected since the panel started.": "自面板启动以来，此服务器尚未连接。",
@@ -192,7 +191,6 @@
   "Recent maps": "最近地图",
   "Rules": "规则",
   "Server rules": "服务器规则",
-  "The panel notes each map change from now on.": "从现在起面板会记录每次换图。",
   "Leaderboards": "排行榜",
   "Newest": "最新",
   "Hours played on all our servers, since the panel started counting.": "自面板开始统计以来在我们所有服务器上的游戏时长。",
@@ -1796,5 +1794,12 @@
   "Up to {0} step.": "最多 {0} 步。",
   "Up to {0} steps.": "最多 {0} 步。",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "选择列出的管理团队成员会以 Steam 名称、头像和角色向所有人显示。他们可以在个人资料中退出。",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "管理团队在面板中按规则给出的处罚会与该规则一起保存，再次违规时就按下一步处理。"
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "管理团队在面板中按规则给出的处罚会与该规则一起保存，再次违规时就按下一步处理。",
+  "24h": "24 小时",
+  "7d": "7 天",
+  "30d": "30 天",
+  "Players over the last 30 days, peak {0}": "过去 30 天的玩家，峰值 {0}",
+  "Top players this week": "本周最佳玩家",
+  "No maps played yet.": "还没有玩过地图。",
+  "This server is offline.": "此服务器已离线。"
 }

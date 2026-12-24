@@ -61,7 +61,6 @@
   "Players over the last 24 hours, peak {0}": "Spelers in de afgelopen 24 uur, piek {0}",
   "Players over the last 7 days, peak {0}": "Spelers in de afgelopen 7 dagen, piek {0}",
   "The graph fills in as the panel samples, every 5 minutes.": "De grafiek vult zich terwijl het paneel elke 5 minuten meet.",
-  "Not enough history yet. The panel samples every 5 minutes.": "Nog te weinig geschiedenis. Het paneel meet elke 5 minuten.",
   "Not enough history yet.": "Nog te weinig geschiedenis.",
   "Server": "Server",
   "This server hasn't connected since the panel started.": "Deze server heeft geen verbinding gemaakt sinds het panel is gestart.",
@@ -192,7 +191,6 @@
   "Recent maps": "Recente maps",
   "Rules": "Regels",
   "Server rules": "Serverregels",
-  "The panel notes each map change from now on.": "Het paneel noteert vanaf nu elke mapwissel.",
   "Leaderboards": "Ranglijsten",
   "Newest": "Nieuwste",
   "Hours played on all our servers, since the panel started counting.": "Gespeelde uren op al onze servers, sinds het paneel telt.",
@@ -1796,5 +1794,12 @@
   "Up to {0} step.": "Maximaal {0} stap.",
   "Up to {0} steps.": "Maximaal {0} stappen.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Stafleden die ervoor kiezen staan erop met hun Steam-naam, foto en rol, voor iedereen zichtbaar. Op hun profiel kunnen ze eraf.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Een straf die de staf in het paneel voor een regel geeft, wordt met de regel bewaard, zodat een herhaalde overtreding de volgende stap krijgt."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Een straf die de staf in het paneel voor een regel geeft, wordt met de regel bewaard, zodat een herhaalde overtreding de volgende stap krijgt.",
+  "24h": "24 u",
+  "7d": "7 d",
+  "30d": "30 d",
+  "Players over the last 30 days, peak {0}": "Spelers in de afgelopen 30 dagen, piek {0}",
+  "Top players this week": "Topspelers van deze week",
+  "No maps played yet.": "Nog geen maps gespeeld.",
+  "This server is offline.": "Deze server is offline."
 }
