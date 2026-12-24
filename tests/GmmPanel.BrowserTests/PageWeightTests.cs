@@ -8,17 +8,17 @@ namespace GmmPanel.BrowserTests;
 // or a script added to every page, not a few KB. Other sites' files (Steam avatars) are listed, not counted.
 //
 // The budgets are what each page weighed plus about 15%, rounded up to 5 KB, and its requests plus 2 (Home loads Barlow
-// 700 only on some runs). Measured 2026-12-24 on Windows, the heaviest of five runs: Home 289 KB in 11 requests, Server
-// page 264 KB in 10, Public profile 269 KB in 11. To set them again after a page changes for good (new files, fonts): run
+// 700 only on some runs). Measured 2026-12-24 on Windows after the CSS layers and staff.css, the heaviest of five runs: Home 276 KB in 11
+// requests, Server page 255 KB in 10, Public profile 264 KB in 11. To set them again after a page changes for good (new files, fonts): run
 // these tests a few times, take the heaviest of each (the test prints it, and on GitHub it's in the run's summary), and
 // apply the same rule.
 [Collection(PanelCollection.Name)]
 public class PageWeightTests(PanelHost panel, ITestOutputHelper output)
 {
     [Theory]
-    [InlineData("Home", "/", 335, 13)]
-    [InlineData("Server page", "/server/Production", 305, 12)]
-    [InlineData("Public profile", "/u/" + PanelHost.Player, 310, 13)]
+    [InlineData("Home", "/", 320, 13)]
+    [InlineData("Server page", "/server/Production", 295, 12)]
+    [InlineData("Public profile", "/u/" + PanelHost.Player, 305, 13)]
     public async Task First_visit_stays_in_its_budget(string name, string path, int kilobytes, int requests)
     {
         IPage page = await panel.OpenAsync(steamId: null);
