@@ -80,6 +80,14 @@ public sealed class AuditLog
         return Entries(command);
     });
 
+    // The Features saves written as the whole list (before only the changes were written), oldest first: the audit page
+    // says what each changed from the one before it (AuditText.Describe)
+    public List<AuditEntry> WholeFeatureSaves() => _db.Read(c =>
+    {
+        using SqliteCommand command = PanelDb.Command(c, null, $"SELECT {Columns} FROM audit WHERE what LIKE 'features: %' ORDER BY at, id");
+        return Entries(command);
+    });
+
     // How many entries the search finds (the audit page's total)
     public int Count(AuditSearch search) => _db.Read(c =>
     {

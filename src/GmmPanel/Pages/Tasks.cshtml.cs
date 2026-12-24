@@ -181,7 +181,9 @@ public class TasksModel : PanelPage
                 _jobs.Remove(id);
             else
                 _jobs.SetPaused(id, act == "pause");
-            _audit.Write(Admin.Audit, $"task {id} {act}", null, true, "");
+            // Which task, in words, as its schedule line says it (AuditText words the rest); the id finds it in the jobs table
+            string what = TaskKinds.Find(job.Kind) is { } kind ? TaskKinds.Describe(kind, job.Fields) : job.Kind;
+            _audit.Write(Admin.Audit, $"task {id} {act}: {what}", null, true, "");
         }
         List = Visible();
         return Partial("_TaskList", this);
