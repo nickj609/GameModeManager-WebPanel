@@ -15,10 +15,10 @@
             <partial name="_MissionIcon" model="a.Icon" />
             <div class="mission-what">
                 <b>@a.Name</b>
-                <small class="meta"><span>@a.Goal</span><span class="mission-points">@N(a.Points, "+{0} point", "+{0} points")</span>@if (a.Unlocked is { } day) { <span class="ach-day">@Format.Day(DateOnly.FromDateTime(day.ToLocalTime().DateTime))</span> } else if (!Model.Own) { <span class="ach-day" title="@(rare != null ? count : null)">@(rare ?? count)</span> }@if (Model.Own && rare != null) { <span class="ach-rare" title="@count">@rare</span> }</small>
+                <small class="meta"><span>@a.Goal</span><span class="mission-points">@N(a.Points, "+{0} point", "+{0} points")</span>@if (a.Unlocked is { } day) { <span class="ach-day">@Format.Day(GmmPanel.Data.PanelTime.Day(day))</span> } else if (!Model.Own) { <span class="ach-day" title="@(rare != null ? count : null)">@(rare ?? count)</span> }@if (Model.Own && rare != null) { <span class="ach-rare" title="@count">@rare</span> }</small>
             </div>
             <span class="mission-when">
-                @if (a.Unlocked is { } at) { @Format.Day(DateOnly.FromDateTime(at.ToLocalTime().DateTime)) }
+                @if (a.Unlocked is { } at) { @Format.Day(GmmPanel.Data.PanelTime.Day(at)) }
                 else if (!Model.Own) { <span title="@(rare != null ? count : null)">@(rare ?? count)</span> }
             </span>
             @if (Model.Own && (a.Done || a.Progress != null))

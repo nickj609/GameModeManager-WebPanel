@@ -104,7 +104,7 @@
                 @if (time)
                 {
                     <div class="pp-tiles">
-                        <div class="pp-tile"><b>@Format.Hours(Model.Played)</b><small>@T("Played")</small>@if (r is { } first) { <span class="tile-note" title="@Format.Time(first.FirstSeen)">@F("First seen {0}", Format.Day(DateOnly.FromDateTime(first.FirstSeen.ToLocalTime().DateTime)))</span> }<partial name="_BoardPlace" model="@((Model.PlacePlayed, "played"))" /></div>
+                        <div class="pp-tile"><b>@Format.Hours(Model.Played)</b><small>@T("Played")</small>@if (r is { } first) { <span class="tile-note" title="@Format.Time(first.FirstSeen)">@F("First seen {0}", Format.Day(GmmPanel.Data.PanelTime.Day(first.FirstSeen)))</span> }<partial name="_BoardPlace" model="@((Model.PlacePlayed, "played"))" /></div>
                         <div class="pp-tile"><b>@Format.Hours(Model.PlayedThisWeek)</b><small>@T("This week")</small><span class="tile-note">@T("Since Monday")</span><partial name="_BoardPlace" model="@((Model.PlaceWeek, "week"))" /></div>
                     </div>
                     @if (Model.HiddenPart("playtime")) { <div class="pp-tiles-note">@OnlyYou(true)</div> }
@@ -193,7 +193,7 @@
                                 <li title="@a.Goal">
                                     <partial name="_MissionIcon" model="a.Icon" />
                                     <b>@a.Name</b>
-                                    <small>@Format.Day(DateOnly.FromDateTime(a.Unlocked!.Value.ToLocalTime().DateTime))</small>
+                                    <small>@Format.Day(GmmPanel.Data.PanelTime.Day(a.Unlocked!.Value))</small>
                                     @if (rarity.Text(a) is { } rare) { <small class="ach-rare" title="@N(rarity.Players(a), "{0} player", "{0} players")">@rare</small> }
                                 </li>
                             }

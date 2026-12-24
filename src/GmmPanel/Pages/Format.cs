@@ -52,7 +52,7 @@ public static class Format
             return value ?? "";
         // The panel runs in invariant-globalization mode (no culture data), so the day's order is written out per language,
         // like Lang.Date; only English gets a month name
-        bool thisYear = at.Year == DateTime.Now.Year;
+        bool thisYear = at.Year == GmmPanel.Data.PanelTime.Now.Year;
         string day = Current switch
         {
             "de" or "pl" or "ru" or "uk" or "lv" or "tr" => thisYear ? "dd.MM." : "dd.MM.yyyy",

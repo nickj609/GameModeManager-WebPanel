@@ -55,7 +55,7 @@ public static class JsonFile
     private static string MoveAside(string path)
     {
         string folder = Path.GetDirectoryName(path)!, name = Path.GetFileNameWithoutExtension(path), ext = Path.GetExtension(path);
-        string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+        string stamp = GmmPanel.Data.PanelTime.Now.ToString("yyyyMMdd-HHmmss");
         string aside = Path.Combine(folder, $"{name}{Aside}{stamp}{ext}");
         for (int n = 2; File.Exists(aside); n++)
             aside = Path.Combine(folder, $"{name}{Aside}{stamp}-{n}{ext}");

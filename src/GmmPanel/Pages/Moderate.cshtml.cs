@@ -182,7 +182,7 @@ public class ModerateModel : PanelPage
         var columns = data.Columns;
         string filters = string.Join(", ", new[] { Search.Length > 0 ? $"\"{Search}\"" : null, Filter.Length > 0 ? Filter : null, OnlyServer.Length > 0 ? OnlyServer : null, Range.Length > 0 ? Range : null }.Where(f => f != null));
         _audit.Write(Admin.Audit, $"list export {(format == "csv" ? "csv" : "json")} {List.Id} ({(filters.Length > 0 ? filters + ", " : "")}{rows.Count} rows)", Server, true, "");
-        string stamp = DateTime.Now.ToString("yyyy-MM-dd");
+        string stamp = GmmPanel.Data.PanelTime.Now.ToString("yyyy-MM-dd");
         string name = $"{List.Id}-{stamp}";
         if (format == "csv")
         {

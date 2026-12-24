@@ -88,7 +88,7 @@ public class IndexModel : PanelPage
         List<AuditEntry> entries = _audit.Find(Search());
         string filters = string.Join(", ", new[] { Q.Trim().Length > 0 ? $"\"{Q.Trim()}\"" : null, Server.Length > 0 ? Server : null, Result.Length > 0 ? Result : null, Days > 0 ? $"{Days} days" : "everything" }.Where(f => f != null));
         _audit.Write(Admin.Audit, $"audit export {(format == "csv" ? "csv" : "json")} ({filters}, {entries.Count} entries)", null, true, "");
-        string stamp = DateTime.Now.ToString("yyyy-MM-dd");
+        string stamp = GmmPanel.Data.PanelTime.Now.ToString("yyyy-MM-dd");
         // The page's own columns: Time (UTC), User, Action (as the page words it), Server, Result, Details
         var rows = entries.Select(e => new
         {

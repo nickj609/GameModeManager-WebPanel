@@ -269,7 +269,7 @@ public sealed class Backup
         string pending = Path.Combine(root, PendingName);
         if (!File.Exists(pending))
             return;
-        string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+        string stamp = GmmPanel.Data.PanelTime.Now.ToString("yyyyMMdd-HHmmss");
         // Out of the way first, so it never goes in twice; it's deleted once it's in
         string zipFile = Path.Combine(root, $"restore-failed-{stamp}.zip");
         try

@@ -38,7 +38,7 @@
         @{ TierIcon(tier); }
         <div>
             <b>@F("{0} VIP", tier?.Name ?? vip.Group)</b>
-            <small>@if (vip.Ends is { } ends) { @F("Ends {0}", Format.Day(DateOnly.FromDateTime(ends.ToLocalTime().DateTime))) <span class="dot-sep">·</span> @Format.In(ends) } else { @T("Permanent") }@if (Model.Mine.Count > 1) { <span class="dot-sep">·</span> @string.Join(", ", servers.Select(Label)) }</small>
+            <small>@if (vip.Ends is { } ends) { @F("Ends {0}", Format.Day(GmmPanel.Data.PanelTime.Day(ends))) <span class="dot-sep">·</span> @Format.In(ends) } else { @T("Permanent") }@if (Model.Mine.Count > 1) { <span class="dot-sep">·</span> @string.Join(", ", servers.Select(Label)) }</small>
         </div>
         @if (soon && tier?.Link != null) { <a class="button small primary" href="@tier.Link" target="_blank" rel="noopener noreferrer">@T("Renew")</a> }
     </div>

@@ -24,6 +24,10 @@ public static class PanelTime
     // A time as the panel's clock shows it
     public static DateTimeOffset Local(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, Zone);
 
+    // The panel's clock now ("this year", today, file names), and the day it shows for a time
+    public static DateTime Now => Local(DateTimeOffset.UtcNow).DateTime;
+    public static DateOnly Day(DateTimeOffset at) => DateOnly.FromDateTime(Local(at).DateTime);
+
     // A date and time typed in the panel's zone (a datetime-local field, a daily task's time): when it is. A time a clock
     // change skips (02:30 as clocks go forward at 02:00) is when the gap ends (03:00); one that happens twice (clocks going
     // back), the first

@@ -62,7 +62,7 @@ public partial class SiteModel
             return LocalRedirect("/signin?ReturnUrl=" + Uri.EscapeDataString("/site#backup"));
         _audit.Write(Admin.Audit, $"backup downloaded (history {history}, pictures {media}, webhook {secrets})", null, true, "");
         var disposition = new Microsoft.Net.Http.Headers.ContentDispositionHeaderValue("attachment");
-        disposition.SetHttpFileName($"gmmpanel-backup-{DateTime.Now:yyyy-MM-dd}.zip");
+        disposition.SetHttpFileName($"gmmpanel-backup-{GmmPanel.Data.PanelTime.Now:yyyy-MM-dd}.zip");
         Response.ContentType = "application/zip";
         Response.Headers.ContentDisposition = disposition.ToString();
         try

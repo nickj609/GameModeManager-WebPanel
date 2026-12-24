@@ -4,13 +4,13 @@
 @{
     DateOnly? shown = null;
     bool oneServer = ViewData["ChatOneServer"] is true;   // A ticket: its heading names the server, so no column repeating it
-    DateOnly today = DateOnly.FromDateTime(DateTime.Now);
+    DateOnly today = DateOnly.FromDateTime(GmmPanel.Data.PanelTime.Now);
     string DayName(DateOnly day) => day == today ? T("Today") : day == today.AddDays(-1) ? T("Yesterday") : Format.Day(day);
 }
 <div class="chat-list @(oneServer ? "one-server" : null)">
     @foreach (var line in Model)
     {
-        var local = line.At.ToLocalTime();
+        var local = GmmPanel.Data.PanelTime.Local(line.At);
         var day = DateOnly.FromDateTime(local.DateTime);
         if (day != shown) { shown = day; <div class="chat-day">@DayName(day)</div> }
         <div class="chat-line">
