@@ -61,12 +61,41 @@ Counts, points and sizes are written with each language's own marks, from CLDR (
 
 The spaces don't break. Units are texts like any other (`{0} KB`, `{0} ms`), so French can say `Ko`.
 
+## Words
+One word for each thing, on every page, in the fewest words of the term well-known products use. A translation keeps
+the same one throughout too.
+
+| Say | Not |
+| --- | --- |
+| Connect (to a server) | Join |
+| Last seen | Last online, Last on |
+| Online for | On for |
+| Top players this week | Regulars this week, Most played this week |
+| Linked accounts | Shared IPs |
+| Appeals & reports | Tickets |
+| Dashboard (staff, all servers) | Servers, All servers |
+| Sign in through Steam | Sign in with Steam |
+| Site name | Community name |
+| Display name | — |
+| Mute and gag (both at once) | Silence |
+| Expired (a ban or mute whose end has passed) | Ended |
+
+No colons or semicolons in the panel's texts, in any language.
+
 ## What `check` Looks For
 Besides missing keys and plural forms, `check` reads the pages for text that would stay English:
 
 - Text between tags, and `title`, `aria-label`, `placeholder`, `alt` and confirm texts, not given to `T()`.
 - Sentences left in a page's code, and words in CSS `content` (put them in the page and use `content: attr(data-...)`).
 - `F()` with a count before a plural noun (`F("{0} days", n)`): use `N(n, "{0} day", "{0} days")`.
+- A colon or semicolon in a translation whose English has none. The panel's texts use neither, in any language: say it
+  the way the language does (Hungarian `a(z) {0} szerveren`, Russian `{0} в игре`), or with a dash.
+
+It also warns, without failing, about:
+
+- A word the [glossary](#words) replaces, in the English texts (`tools/LangTool/Glossary.cs`, which lists the exceptions).
+- English that a page's C# hands to the page without `T()`: a `Label`, `Title`, `Message` or `Problem` set to a text,
+  a form's or command's answer (`Done("Saved.")`), or a label of two words or more given to a new record.
 
 Names and code stay as they are: GameModeManager, Steam, SteamID, CS2, K/D, HS%, RCON, commands like `@css/ban` and
 `mp_teamname_1`, URLs and numbers. The list is `Names` in `tools/LangTool/Razor.cs`.
