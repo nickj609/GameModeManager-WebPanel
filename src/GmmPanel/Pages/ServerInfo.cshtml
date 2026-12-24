@@ -19,6 +19,7 @@
     var day = Model.Week.Where(w => w.At >= now.AddHours(-24)).ToList();
     int peakDay = day.Count == 0 ? 0 : day.Max(d => d.Players);
     int peakWeek = Model.Week.Count == 0 ? 0 : Model.Week.Max(d => d.Players);
+    int peakMonth = Model.Month.Length == 0 ? 0 : Model.Month.Max(d => d ?? 0);
     string? address = view.Online ? view.ConnectAddress : null;
     var roster = view.Online ? s?.Roster ?? new() : new();
     string? art = s == null ? null : Model.ArtFor(s.Map.Name);
@@ -104,6 +105,8 @@
         }
         <div class="sv-tile"><b>@(view.Online ? Format.Span(now - (view.OnlineSince ?? now)) : T("Offline"))</b><small>@T(view.Online ? "Online for" : "Status")</small></div>
     </div>
+    @* The owner's few lines about it (Site settings → Servers), a paragraph each *@
+    @if (Model.About.Length > 0) { <div class="sv-about">@foreach (string line in Model.About.Split('\n')) { <p>@Markdown.Inline(line)</p> }</div> }
 </div>
 
 <div class="info-lists">
@@ -137,4 +140,46 @@
         <section>@{ await RecentMaps(); }</section>
 </div>
 <div class="info-graphs">@{ Graphs(); }</div>
+@* The month: a bar a day (its busiest moment) and how much of it the server was up, beside the week's most played here.
+   Screen readers get the bars as a table *@
+<div class="info-lists sv-month">
+    <section>
+        <h2 class="group-title">@T("Last 30 days") <small>@F("peak {0}", Num(peakMonth))@if (Model.Uptime is double up) { <span class="dot-sep" aria-hidden="true">·</span>@F("uptime {0}", Percent(Math.Floor(up * 100))) }</small></h2>
+        @if (Model.Month.Count(d => d != null) > 1)
+        {
+            @Graph.Days(Model.Month, Model.MonthFirst, 600, 100)
+            <table class="sr">
+                <caption>@T("Most players each day")</caption>
+                <thead><tr><th>@T("Day")</th><th>@T("Players")</th></tr></thead>
+                <tbody>@for (int i = 0; i < Model.Month.Length; i++) { <tr><td>@Format.Day(Model.MonthFirst.AddDays(i))</td><td>@(Model.Month[i] is int most ? Num(most) : T("Offline"))</td></tr> }</tbody>
+            </table>
+        }
+        else { <div class="empty graph-empty">@T("Not enough history yet.")</div> }
+    </section>
+    @if (Model.Top is { } top)
+    {
+        <section>
+            <h2 class="group-title">@T("Most played this week") <small>@T("Since Monday")</small></h2>
+            @if (top.Count == 0)
+            {
+                <div class="empty">@T("Nobody has played long enough this week yet.")</div>
+            }
+            else
+            {
+                <div class="live-list">
+                @foreach (var (regular, seconds) in top)
+                {
+                    string? regularPic = Model.AvatarOf(regular.SteamId);
+                    <div class="live-row">
+                        @if (regularPic != null) { <img class="avatar small" src="@regularPic" alt="" width="28" height="28" referrerpolicy="no-referrer"> }
+                        else { <span class="avatar small letter">@(regular.Name.Length > 0 ? char.ToUpperInvariant(regular.Name[0]) : '?')</span> }
+                        <span class="live-name"><a href="@(Model.Staff ? "/players/" + regular.SteamId : Model.FeatureOn("profiles") ? "/u/" + regular.SteamId : null)">@regular.Name</a></span>
+                        <span class="live-time">@Format.Hours(seconds)</span>
+                    </div>
+                }
+                </div>
+            }
+        </section>
+    }
+</div>
 @if (Model.Countries is { } countries) { <partial name="_Countries" model="countries" /> }

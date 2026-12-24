@@ -541,6 +541,9 @@
                     <input type="text" name="label" maxlength="@GmmPanel.Data.ServerNames.MaxLabel" value="@server.DisplayName" placeholder="@server.Name" aria-label="@T("Display name")">
                 </form>
                 <p class="note">@T("Shown on its tab, card and pages. Its ID, token and history stay the same.")</p>
+                <h3 class="group-title">@T("Description")</h3>
+                <textarea name="about" form="srv-form-@server.Name" rows="3" maxlength="@SiteModel.MaxAbout" aria-label="@T("Description")" placeholder="@T("Retakes with friendly admins every evening.")">@server.About</textarea>
+                <p class="note">@T("On its page, under the header. **Bold** and [links](https://example.gg) work.")</p>
                 <h3 class="group-title">GameModeManager.json</h3>
                 <p class="note">@Code(T("Replace the {0} block in its {1}, then change the map. Its token stays the same."), "Panel", "GameModeManager.json")</p>
                 <div class="snippet"><pre id="gmm-block-@server.Name">@GmmSettings.PanelBlock(Model.AgentUrl, server.Name, GmmSettings.ConsoleOn(Model.Find(server.Name)?.Status))</pre><button type="button" class="small" data-copy="gmm-block-@server.Name">@T("Copy")</button></div>

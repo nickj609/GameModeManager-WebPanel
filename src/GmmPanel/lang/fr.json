@@ -1686,5 +1686,15 @@
   "Peak {0} player": "Pic de {0} joueur",
   "Done on {1} of {0} server.": "Fait sur {1} serveur sur {0}.",
   "Done on {1} of {0} servers.": "Fait sur {1} des {0} serveurs.",
-  "Payments are final. [Terms](https://example.gg/terms)": "Les paiements sont définitifs. [Conditions](https://example.gg/terms)"
+  "Payments are final. [Terms](https://example.gg/terms)": "Les paiements sont définitifs. [Conditions](https://example.gg/terms)",
+  "Last 30 days": "30 derniers jours",
+  "uptime {0}": "disponibilité {0}",
+  "Most players each day": "Pic de joueurs par jour",
+  "Day": "Jour",
+  "Top maps": "Maps les plus jouées",
+  "Last 12 weeks": "12 dernières semaines",
+  "on {0} day": "sur {0} jour",
+  "on {0} days": "sur {0} jours",
+  "Retakes with friendly admins every evening.": "Des retakes avec des admins sympas tous les soirs.",
+  "On its page, under the header. **Bold** and [links](https://example.gg) work.": "Sur sa page, sous l'en-tête. **Gras** et [liens](https://example.gg) fonctionnent."
 }

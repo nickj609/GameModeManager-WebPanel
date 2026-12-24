@@ -235,24 +235,44 @@ public partial class SiteModel
             : $"Added. Its ID is {server}." + (shared ? $" Another server is also shown as {shown}." : ""));
     }
 
-    // A server's display name: what people read on its tab, card and pages. Its ID (token, history, links) stays the same
-    public IActionResult OnPostServerLabel(string? server, string? label)
+    // A server's display name: what people read on its tab, card and pages. Its ID (token, history, links) stays the same.
+    // With its About: the owner's few lines on its public page
+    public IActionResult OnPostServerLabel(string? server, string? label, string? about)
     {
         label = (label ?? "").Trim();
         if (label.Length > 0 && LabelProblem(label) is string bad)
             return Done(bad, failed: true);
+        about = AboutText(about);
+        if (AboutProblem(about) is string badAbout)
+            return Done(badAbout, failed: true);
         using PanelStore.Editing edit = _store.Edit();
         PanelData data = edit.Data;
         if (data.Servers.FirstOrDefault(s => s.Name.Equals(server, StringComparison.OrdinalIgnoreCase)) is not { } entry)
             return Done("That server isn't on the list.", failed: true);
+        bool aboutChanged = entry.About != about;
         entry.DisplayName = label == entry.Name ? "" : label;
+        entry.About = about;
         _store.Save(data);
         _audit.Write(Admin.Audit, $"server {entry.Name} display name {(label.Length > 0 ? label : "cleared")}", entry.Name, true, "");
+        if (aboutChanged)
+            _audit.Write(Admin.Audit, $"server {entry.Name} about {(about.Length > 0 ? "changed" : "cleared")}", entry.Name, true, "");
         string shown = label.Length > 0 ? label : entry.Name;
         // Two servers may share a name if the owner wants; say so, as visitors can't tell them apart
         bool shared = data.Servers.Count(s => (s.DisplayName.Length > 0 ? s.DisplayName : s.Name).Equals(shown, StringComparison.OrdinalIgnoreCase)) > 1;
         return Done(shared ? $"Saved. Another server is also shown as {shown}, so people can't tell them apart." : $"{entry.Name} is shown as {shown}.");
     }
+
+    // About: a few short lines, each a paragraph (Markdown links and emphasis, as the rules), no blank lines between
+    public const int MaxAbout = 400, MaxAboutLines = 4;
+
+    internal static string AboutText(string? about) =>
+        string.Join('\n', (about ?? "").Replace("\r\n", "\n").Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
+
+    internal static string? AboutProblem(string about) =>
+        about.Length > MaxAbout ? $"About can be up to {MaxAbout} characters."
+        : about.Count(c => c == '\n') >= MaxAboutLines ? $"About can be up to {MaxAboutLines} lines."
+        : about.Any(c => char.IsControl(c) && c != '\n') ? "About can't contain control characters."
+        : null;
 
     private static string? LabelProblem(string label) =>
         label.Length > GmmPanel.Data.ServerNames.MaxLabel ? $"Display names can be up to {GmmPanel.Data.ServerNames.MaxLabel} characters."

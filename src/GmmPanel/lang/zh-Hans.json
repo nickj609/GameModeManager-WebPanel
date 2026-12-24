@@ -1686,5 +1686,15 @@
   "Peak {0} player": "峰值 {0} 名玩家",
   "Done on {1} of {0} server.": "已在 {1}/{0} 台服务器上完成。",
   "Done on {1} of {0} servers.": "已在 {1}/{0} 台服务器上完成。",
-  "Payments are final. [Terms](https://example.gg/terms)": "付款后不予退款。[条款](https://example.gg/terms)"
+  "Payments are final. [Terms](https://example.gg/terms)": "付款后不予退款。[条款](https://example.gg/terms)",
+  "Last 30 days": "过去 30 天",
+  "uptime {0}": "在线率 {0}",
+  "Most players each day": "每日最多玩家数",
+  "Day": "日期",
+  "Top maps": "常玩地图",
+  "Last 12 weeks": "过去 12 周",
+  "on {0} day": "共 {0} 天",
+  "on {0} days": "共 {0} 天",
+  "Retakes with friendly admins every evening.": "每晚都有友好管理员的回防服。",
+  "On its page, under the header. **Bold** and [links](https://example.gg) work.": "显示在其页面的标题下方。支持 **粗体** 和 [链接](https://example.gg)。"
 }

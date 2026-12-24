@@ -1686,5 +1686,15 @@
   "Peak {0} player": "Csúcs: {0} játékos",
   "Done on {1} of {0} server.": "Kész {1} / {0} szerveren.",
   "Done on {1} of {0} servers.": "Kész {1} / {0} szerveren.",
-  "Payments are final. [Terms](https://example.gg/terms)": "A befizetések véglegesek. [Feltételek](https://example.gg/terms)"
+  "Payments are final. [Terms](https://example.gg/terms)": "A befizetések véglegesek. [Feltételek](https://example.gg/terms)",
+  "Last 30 days": "Elmúlt 30 nap",
+  "uptime {0}": "elérhetőség {0}",
+  "Most players each day": "Napi csúcs játékosszám",
+  "Day": "Nap",
+  "Top maps": "Legjátszottabb pályák",
+  "Last 12 weeks": "Elmúlt 12 hét",
+  "on {0} day": "{0} napon",
+  "on {0} days": "{0} napon",
+  "Retakes with friendly admins every evening.": "Retake-ek barátságos adminokkal minden este.",
+  "On its page, under the header. **Bold** and [links](https://example.gg) work.": "Az oldalán, a fejléc alatt. **Félkövér** és [linkek](https://example.gg) is működnek."
 }

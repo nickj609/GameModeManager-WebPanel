@@ -213,6 +213,7 @@ public sealed class ServerEntry
 {
     public string Name { get; set; } = "";          // The ID: its token, history, links and logs go by it, so it never changes
     public string DisplayName { get; set; } = "";   // What people read (tabs, cards, titles); "" = the ID. Changed any time
+    public string About { get; set; } = "";         // The owner's few lines on its public page (Markdown, a paragraph a line); "" = none
     public string TokenHash { get; set; } = "";   // SHA-256 of the server's token, hex. The token itself is never stored
 }
 

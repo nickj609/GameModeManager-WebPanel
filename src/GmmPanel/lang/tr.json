@@ -1686,5 +1686,15 @@
   "Peak {0} player": "En fazla {0} oyuncu",
   "Done on {1} of {0} server.": "{0} sunucunun {1} tanesinde yapıldı.",
   "Done on {1} of {0} servers.": "{0} sunucunun {1} tanesinde yapıldı.",
-  "Payments are final. [Terms](https://example.gg/terms)": "Ödemeler iade edilmez. [Koşullar](https://example.gg/terms)"
+  "Payments are final. [Terms](https://example.gg/terms)": "Ödemeler iade edilmez. [Koşullar](https://example.gg/terms)",
+  "Last 30 days": "Son 30 gün",
+  "uptime {0}": "çalışma oranı {0}",
+  "Most players each day": "Günlük en yüksek oyuncu sayısı",
+  "Day": "Gün",
+  "Top maps": "En çok oynanan haritalar",
+  "Last 12 weeks": "Son 12 hafta",
+  "on {0} day": "{0} günde",
+  "on {0} days": "{0} günde",
+  "Retakes with friendly admins every evening.": "Her akşam güler yüzlü adminlerle retake.",
+  "On its page, under the header. **Bold** and [links](https://example.gg) work.": "Sayfasında, başlığın altında. **Kalın** ve [bağlantılar](https://example.gg) çalışır."
 }

@@ -61,6 +61,13 @@ public class PublicProfileModel : PanelPage
     public List<Loadouts.Loadout> Saved { get; private set; } = new();   // The loadouts they saved on Skins
     public List<(string Server, long Seconds)> Servers { get; private set; } = new();   // Where they play, the most hours first ("Plays on": the top 3, then the rest)
 
+    // With their play time: each day's of the last 12 weeks (the panel's days), and their most played maps (as long as where
+    // they play shows too, as a map can tell the server)
+    public const int Weeks = 12;
+    public Dictionary<DateOnly, long> Days { get; private set; } = new();
+    public DateOnly LastDay { get; private set; }
+    public List<History.PlayerMap> TopMaps { get; private set; } = new();
+
     // Staff with the player history flag somewhere get a link to the full staff page
     public bool StaffLink { get; private set; }
 
@@ -102,6 +109,13 @@ public class PublicProfileModel : PanelPage
         {
             Played = _history.Seconds(Record);
             PlayedThisWeek = _history.WeekSeconds(Record);
+            if (Shows("playtime"))
+            {
+                LastDay = PanelTime.Day(DateTimeOffset.UtcNow);
+                Days = _history.DaysOf(SteamId, Graph.FirstOfWeeks(LastDay, Weeks));
+                if (Shows("servers"))
+                    TopMaps = _history.MapsOf(SteamId, 5);
+            }
             if (FeatureOn("playtime"))
             {
                 PlacePlayed = _history.Place(SteamId, false, _prefs.IsHidden);
