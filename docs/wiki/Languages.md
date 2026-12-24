@@ -41,3 +41,44 @@ A text with a count, like `{0} new players`, has a one form and a plural. Polish
 "{0} new players|few": "{0} nowi gracze",
 ```
 The plural's own text covers every other count. `check` lists the forms a language still needs. Which count takes which form follows Unicode's CLDR rules (`src/GmmPanel/Data/Plurals.cs`).
+
+Lengths of time are whole words in every form (`{0} minutes ago`, `{0} days`), not abbreviations, so each language can give the count its grammar.
+
+## Numbers
+Counts, points and sizes are written with each language's own marks, from CLDR (`Lang.Num`, `Lang.Percent` in `src/GmmPanel/Data/Lang.cs`):
+
+| | Thousands | Decimal | Percent |
+| --- | --- | --- | --- |
+| `en`, `zh-Hans` | 1,234 | 1.5 | 42% |
+| `de` | 1.234 | 1,5 | 42 % |
+| `es` | 1234, 12.345 | 1,5 | 42 % |
+| `fr` | 1 234 (narrow space) | 1,5 | 42 % |
+| `nl`, `pt-BR` | 1.234 | 1,5 | 42% |
+| `tr` | 1.234 | 1,5 | %42 |
+| `pl` | 1234, 12 345 | 1,5 | 42% |
+| `hu`, `lv`, `uk` | 1 234 | 1,5 | 42% |
+| `ru` | 1 234 | 1,5 | 42 % |
+
+The spaces don't break. Units are texts like any other (`{0} KB`, `{0} ms`), so French can say `Ko`.
+
+## What `check` Looks For
+Besides missing keys and plural forms, `check` reads the pages for text that would stay English:
+
+- Text between tags, and `title`, `aria-label`, `placeholder`, `alt` and confirm texts, not given to `T()`.
+- Sentences left in a page's code, and words in CSS `content` (put them in the page and use `content: attr(data-...)`).
+- `F()` with a count before a plural noun (`F("{0} days", n)`): use `N(n, "{0} day", "{0} days")`.
+
+Names and code stay as they are: GameModeManager, Steam, SteamID, CS2, K/D, HS%, RCON, commands like `@css/ban` and
+`mp_teamname_1`, URLs and numbers. The list is `Names` in `tools/LangTool/Razor.cs`.
+
+It also measures labels that sit in a fixed width in every language, in the panel's font, as GameModeManager's menu rows
+fit 24 characters. A longer one is cut with "..." or wraps:
+
+| Where | Room |
+| --- | --- |
+| Admin sidebar links | 164 px, 130 px with a waiting count |
+| Site settings' section rail | 164 px |
+| My profile and a player's page, section rail | 194 px, 160 px with a count |
+| Header links | 110 px |
+
+When one is too wide, `check` names the language and its width: use a shorter word for the same thing.
