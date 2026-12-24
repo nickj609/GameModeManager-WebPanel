@@ -38,7 +38,7 @@ internal static class Glossary
     };
 
     // Until the design review's renames are all in, these show as warnings; then they're problems like the rest
-    public static readonly bool Enforced = false;
+    public static readonly bool Enforced = true;
 
     public static List<string> Check(ICollection<string> english)
     {

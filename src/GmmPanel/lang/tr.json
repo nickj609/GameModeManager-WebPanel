@@ -2006,5 +2006,9 @@
   "Up to {0} link. Remove one first.": "En fazla {0} bağlantı. Önce birini kaldırın.",
   "Up to {0} links. Remove one first.": "En fazla {0} bağlantı. Önce birini kaldırın.",
   "Up to {0} menu link. Remove one first.": "En fazla {0} menü bağlantısı. Önce birini kaldırın.",
-  "Up to {0} menu links. Remove one first.": "En fazla {0} menü bağlantısı. Önce birini kaldırın."
+  "Up to {0} menu links. Remove one first.": "En fazla {0} menü bağlantısı. Önce birini kaldırın.",
+  "Say why, in 10 to {0} character.": "Nedenini 10 ile {0} karakter arasında yaz.",
+  "Say why, in 10 to {0} characters.": "Nedenini 10 ile {0} karakter arasında yaz.",
+  "Say what happened, in 10 to {0} character.": "Ne olduğunu 10 ile {0} karakter arasında anlat.",
+  "Say what happened, in 10 to {0} characters.": "Ne olduğunu 10 ile {0} karakter arasında anlat."
 }

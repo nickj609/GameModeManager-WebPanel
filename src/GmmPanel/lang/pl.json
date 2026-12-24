@@ -2081,5 +2081,11 @@
   "Up to {0} links. Remove one first.|few": "Maksymalnie {0} linki. Najpierw usuń jeden.",
   "Up to {0} menu link. Remove one first.": "Maksymalnie {0} link w menu. Najpierw usuń jeden.",
   "Up to {0} menu links. Remove one first.": "Maksymalnie {0} linków w menu. Najpierw usuń jeden.",
-  "Up to {0} menu links. Remove one first.|few": "Maksymalnie {0} linki w menu. Najpierw usuń jeden."
+  "Up to {0} menu links. Remove one first.|few": "Maksymalnie {0} linki w menu. Najpierw usuń jeden.",
+  "Say why, in 10 to {0} character.": "Napisz dlaczego, od 10 do {0} znaku.",
+  "Say why, in 10 to {0} characters.": "Napisz dlaczego, od 10 do {0} znaków.",
+  "Say why, in 10 to {0} characters.|few": "Napisz dlaczego, od 10 do {0} znaków.",
+  "Say what happened, in 10 to {0} character.": "Opisz, co się stało, od 10 do {0} znaku.",
+  "Say what happened, in 10 to {0} characters.": "Opisz, co się stało, od 10 do {0} znaków.",
+  "Say what happened, in 10 to {0} characters.|few": "Opisz, co się stało, od 10 do {0} znaków."
 }

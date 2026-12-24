@@ -2006,5 +2006,9 @@
   "Up to {0} link. Remove one first.": "Legfeljebb {0} link. Előbb távolíts el egyet.",
   "Up to {0} links. Remove one first.": "Legfeljebb {0} link. Előbb távolíts el egyet.",
   "Up to {0} menu link. Remove one first.": "Legfeljebb {0} menülink. Előbb távolíts el egyet.",
-  "Up to {0} menu links. Remove one first.": "Legfeljebb {0} menülink. Előbb távolíts el egyet."
+  "Up to {0} menu links. Remove one first.": "Legfeljebb {0} menülink. Előbb távolíts el egyet.",
+  "Say why, in 10 to {0} character.": "Írd le, miért, 10–{0} karakterben.",
+  "Say why, in 10 to {0} characters.": "Írd le, miért, 10–{0} karakterben.",
+  "Say what happened, in 10 to {0} character.": "Írd le, mi történt, 10–{0} karakterben.",
+  "Say what happened, in 10 to {0} characters.": "Írd le, mi történt, 10–{0} karakterben."
 }

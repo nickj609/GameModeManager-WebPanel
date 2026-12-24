@@ -245,7 +245,7 @@ public class ProfileModel : PanelPage
             Fail("You have no active ban to appeal.");
         else if (text.Length is < 10 or > Tickets.MaxText)
         {
-            Fail($"Say why, in 10 to {Tickets.MaxText} characters.");
+            Fail(N(Tickets.MaxText, "Say why, in 10 to {0} character.", "Say why, in 10 to {0} characters."));
             AppealWrong = true;
         }
         else if (_tickets.Add(new Tickets.Ticket { Kind = "appeal", SteamId = Admin.SteamId, Name = Admin.Name, TargetSteamId = Admin.SteamId, TargetName = Admin.Name, Text = text, Servers = Issuers() }) is string refused)
@@ -272,7 +272,7 @@ public class ProfileModel : PanelPage
         if (ticket.Status != "OPEN")
             Fail("It's been answered, so it takes no more replies.");
         else if (text.Length is < 2 or > Tickets.MaxComment)
-            Fail($"Write 2 to {Tickets.MaxComment} characters.");
+            Fail(N(Tickets.MaxComment, "A comment is 2 to {0} character.", "A comment is 2 to {0} characters."));
         else if (!_tickets.AddComment(ticket.Id, new Tickets.Comment(Admin.Name, Admin.SteamId, DateTimeOffset.UtcNow, text, true)))
             Fail("It has too many replies already.");
         else

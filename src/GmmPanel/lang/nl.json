@@ -2006,5 +2006,9 @@
   "Up to {0} link. Remove one first.": "Hoogstens {0} link. Verwijder er eerst een.",
   "Up to {0} links. Remove one first.": "Hoogstens {0} links. Verwijder er eerst een.",
   "Up to {0} menu link. Remove one first.": "Hoogstens {0} menulink. Verwijder er eerst een.",
-  "Up to {0} menu links. Remove one first.": "Hoogstens {0} menulinks. Verwijder er eerst een."
+  "Up to {0} menu links. Remove one first.": "Hoogstens {0} menulinks. Verwijder er eerst een.",
+  "Say why, in 10 to {0} character.": "Leg uit waarom, in 10 tot {0} teken.",
+  "Say why, in 10 to {0} characters.": "Leg uit waarom, in 10 tot {0} tekens.",
+  "Say what happened, in 10 to {0} character.": "Vertel wat er gebeurde, in 10 tot {0} teken.",
+  "Say what happened, in 10 to {0} characters.": "Vertel wat er gebeurde, in 10 tot {0} tekens."
 }

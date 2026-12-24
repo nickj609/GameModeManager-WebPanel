@@ -2081,5 +2081,11 @@
   "Up to {0} links. Remove one first.|few": "Не більше {0} посилань. Спершу видаліть одне.",
   "Up to {0} menu link. Remove one first.": "Не більше {0} посилання в меню. Спершу видаліть одне.",
   "Up to {0} menu links. Remove one first.": "Не більше {0} посилань у меню. Спершу видаліть одне.",
-  "Up to {0} menu links. Remove one first.|few": "Не більше {0} посилань у меню. Спершу видаліть одне."
+  "Up to {0} menu links. Remove one first.|few": "Не більше {0} посилань у меню. Спершу видаліть одне.",
+  "Say why, in 10 to {0} character.": "Поясніть причину, від 10 до {0} символу.",
+  "Say why, in 10 to {0} characters.": "Поясніть причину, від 10 до {0} символів.",
+  "Say why, in 10 to {0} characters.|few": "Поясніть причину, від 10 до {0} символів.",
+  "Say what happened, in 10 to {0} character.": "Опишіть, що сталося, від 10 до {0} символу.",
+  "Say what happened, in 10 to {0} characters.": "Опишіть, що сталося, від 10 до {0} символів.",
+  "Say what happened, in 10 to {0} characters.|few": "Опишіть, що сталося, від 10 до {0} символів."
 }

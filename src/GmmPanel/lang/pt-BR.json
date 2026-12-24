@@ -2006,5 +2006,9 @@
   "Up to {0} link. Remove one first.": "Até {0} link. Remova um primeiro.",
   "Up to {0} links. Remove one first.": "Até {0} links. Remova um primeiro.",
   "Up to {0} menu link. Remove one first.": "Até {0} link de menu. Remova um primeiro.",
-  "Up to {0} menu links. Remove one first.": "Até {0} links de menu. Remova um primeiro."
+  "Up to {0} menu links. Remove one first.": "Até {0} links de menu. Remova um primeiro.",
+  "Say why, in 10 to {0} character.": "Diga o motivo, em 10 a {0} caractere.",
+  "Say why, in 10 to {0} characters.": "Diga o motivo, em 10 a {0} caracteres.",
+  "Say what happened, in 10 to {0} character.": "Conte o que aconteceu, em 10 a {0} caractere.",
+  "Say what happened, in 10 to {0} characters.": "Conte o que aconteceu, em 10 a {0} caracteres."
 }

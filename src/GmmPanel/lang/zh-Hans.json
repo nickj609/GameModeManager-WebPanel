@@ -2006,5 +2006,9 @@
   "Up to {0} link. Remove one first.": "最多 {0} 个链接。请先移除一个。",
   "Up to {0} links. Remove one first.": "最多 {0} 个链接。请先移除一个。",
   "Up to {0} menu link. Remove one first.": "最多 {0} 个菜单链接。请先移除一个。",
-  "Up to {0} menu links. Remove one first.": "最多 {0} 个菜单链接。请先移除一个。"
+  "Up to {0} menu links. Remove one first.": "最多 {0} 个菜单链接。请先移除一个。",
+  "Say why, in 10 to {0} character.": "请说明原因，10 到 {0} 个字符。",
+  "Say why, in 10 to {0} characters.": "请说明原因，10 到 {0} 个字符。",
+  "Say what happened, in 10 to {0} character.": "请说明发生了什么，10 到 {0} 个字符。",
+  "Say what happened, in 10 to {0} characters.": "请说明发生了什么，10 到 {0} 个字符。"
 }

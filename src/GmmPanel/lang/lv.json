@@ -2081,5 +2081,11 @@
   "Up to {0} links. Remove one first.|zero": "Līdz {0} saitēm. Vispirms noņemiet vienu.",
   "Up to {0} menu link. Remove one first.": "Līdz {0} izvēlnes saitei. Vispirms noņemiet vienu.",
   "Up to {0} menu links. Remove one first.": "Līdz {0} izvēlnes saitēm. Vispirms noņemiet vienu.",
-  "Up to {0} menu links. Remove one first.|zero": "Līdz {0} izvēlnes saitēm. Vispirms noņemiet vienu."
+  "Up to {0} menu links. Remove one first.|zero": "Līdz {0} izvēlnes saitēm. Vispirms noņemiet vienu.",
+  "Say why, in 10 to {0} character.": "Paskaidro iemeslu 10 līdz {0} rakstzīmē.",
+  "Say why, in 10 to {0} characters.": "Paskaidro iemeslu 10 līdz {0} rakstzīmēs.",
+  "Say why, in 10 to {0} characters.|zero": "Paskaidro iemeslu 10 līdz {0} rakstzīmēs.",
+  "Say what happened, in 10 to {0} character.": "Apraksti, kas notika, 10 līdz {0} rakstzīmē.",
+  "Say what happened, in 10 to {0} characters.": "Apraksti, kas notika, 10 līdz {0} rakstzīmēs.",
+  "Say what happened, in 10 to {0} characters.|zero": "Apraksti, kas notika, 10 līdz {0} rakstzīmēs."
 }

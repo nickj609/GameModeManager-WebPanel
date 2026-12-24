@@ -94,7 +94,7 @@ public class ReportModel : PanelPage
         else if (!Tickets.Reasons.Contains(reason))
             Refuse("reason", "Choose a reason.");
         else if (text.Length is < 10 or > Tickets.MaxText)
-            Refuse("text", $"Say what happened, in 10 to {Tickets.MaxText} characters.");
+            Refuse("text", Lang.N(Tickets.MaxText, "Say what happened, in 10 to {0} character.", "Say what happened, in 10 to {0} characters."));
         else if (link == null)
             Refuse("evidence", "Evidence must be a link starting https:// or http://.");
         if (Problem != null)
