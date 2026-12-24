@@ -48,4 +48,22 @@ public sealed class StaffMenuTests : IDisposable
         Assert.Equal("Appeals & reports", players.Items[0].Label);
         Assert.True(players.Everywhere);
     }
+
+    // Open reports counted like appeals: only those from servers where the viewer answers reports
+    [Fact]
+    public void OpenReportsAreTheViewersServersOnly()
+    {
+        var store = new PanelStore(_dir);
+        var tickets = new Tickets(store, NullLogger<Tickets>.Instance);
+        Assert.Null(tickets.Add(new Tickets.Ticket { Kind = "report", Server = "Production", SteamId = "76561198000000010", TargetSteamId = "76561198000000011", Text = "Aimbot on Production" }));
+        Assert.Null(tickets.Add(new Tickets.Ticket { Kind = "report", Server = "Staging", SteamId = "76561198000000012", TargetSteamId = "76561198000000013", Text = "Aimbot on Staging" }));
+        PanelUser me = PanelUser.ForTask("76561198000000001", "Moderator", store);
+        var root = new Access(true, false, new HashSet<string> { Flags.Root }, new List<string>());
+
+        int Reports(Func<string, bool>? from) => StaffMenu.Groups(me, root, new ServerView("Production"), tickets, null, several: true, reportsFrom: from)
+            .SelectMany(g => g.Items).SelectMany(item => item.Parts ?? new List<StaffMenu.Item> { item }).Single(item => item.Id == "reports").Open;
+
+        Assert.Equal(1, Reports(server => server == "Production"));
+        Assert.Equal(2, Reports(null));   // Panel admins: every server
+    }
 }

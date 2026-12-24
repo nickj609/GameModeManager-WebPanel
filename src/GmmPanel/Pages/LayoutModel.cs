@@ -184,13 +184,15 @@ public sealed class LayoutModel
             // Away from the staff pages only these are asked, as the server picked was read above
             asked ??= await _rights.ForAllAsync(me, mine.Select(server => server.Name).Where(name => name != selected), quick: true);
             var theirs = mine.Where(server => server.Name == selected || asked[server.Name].IsStaff).ToList();
-            // Open appeals counted: those for servers where they answer appeals (Tickets.Visible)
+            // Open appeals and reports counted: those for servers where they answer them (Tickets.Visible)
             Dictionary<string, Access> rightsAt = asked;
             Func<string, bool>? appealsFrom = me!.IsPanelAdmin ? null
                 : server => (server == selected ? access : rightsAt.GetValueOrDefault(server))?.Has(PanelPermissions.Need("appeals")) == true;
+            Func<string, bool>? reportsFrom = me!.IsPanelAdmin ? null
+                : server => (server == selected ? access : rightsAt.GetValueOrDefault(server))?.Has(PanelPermissions.Need("reports")) == true;
             // Tasks for all servers: when they may run one on any of theirs (Tasks' own rule)
             bool runsTasks = theirs.Any(server => (server.Name == selected ? access : rightsAt.GetValueOrDefault(server.Name)) is { } at && (at.CanManage || at.CanAdminister));
-            Side = new StaffSide(new ServerChoices(theirs, selected, SwitchTo), StaffMenu.Groups(me!, access, selected == null ? null : _registry.Find(selected), _tickets, _vips.Through(me!, selected)?.Data, theirs.Count > 1, appealsFrom, runsTasks), view.ViewData["StaffItem"] as string);
+            Side = new StaffSide(new ServerChoices(theirs, selected, SwitchTo), StaffMenu.Groups(me!, access, selected == null ? null : _registry.Find(selected), _tickets, _vips.Through(me!, selected)?.Data, theirs.Count > 1, appealsFrom, runsTasks, reportsFrom), view.ViewData["StaffItem"] as string);
         }
         Avatar = await avatar;
         Links = data.Links;

@@ -132,6 +132,9 @@ public class ModerateModel : PanelPage
     // The servers where the viewer answers appeals, for the open count on the Appeals tab (null: every server)
     public Func<string, bool>? AppealsFrom { get; private set; }
 
+    // The same for reports, on the Reports tab
+    public Func<string, bool>? ReportsFrom { get; private set; }
+
     // Signed in through Steam within the hour: the admins and groups lists can be changed (StepUp)
     public bool Fresh { get; private set; }
 
@@ -140,6 +143,7 @@ public class ModerateModel : PanelPage
         await LoadAsync();
         Fresh = await StepUp.FreshAsync(HttpContext);
         AppealsFrom = await ServersWithAsync(PanelPermissions.Need("appeals"));
+        ReportsFrom = await ServersWithAsync(PanelPermissions.Need("reports"));
         Several = (await AccessForAll(PickableServers)).Count(right => right.Value.IsStaff) > 1;
         if (Server != null)
             Selection.Set(HttpContext, Server);
