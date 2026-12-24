@@ -62,19 +62,13 @@ else if (Model.Loaded)
         </div>
     }
     var tabs = new[] { ((string?)null, T("All")) }.Concat(Model.Categories.Select(c => ((string?)c, c))).Append((StoreModel.Own, T("My items"))).ToList();
-    <nav class="page-tabs pick-tabs" aria-label="@T("Store")">
+    @* On phones the row scrolls sideways, the open tab in view (panel.js) *@
+    <nav class="page-tabs" aria-label="@T("Store")">
         @foreach (var (id, label) in tabs)
         {
             <a class="tab @(id == Model.Category ? "on" : null)" href="@Model.Link(id)" aria-current="@(id == Model.Category ? "page" : null)">@label</a>
         }
     </nav>
-    @* The same on phones, where a row of tabs would run off the side *@
-    <form method="get" action="/store" class="tab-pick">
-        @if (Model.Servers.Count > 1) { <input type="hidden" name="server" value="@Model.Server"> }
-        <select name="show" aria-label="@T("Store")" autocomplete="off" data-autosubmit>
-            @foreach (var (id, label) in tabs) { <option value="@id" selected="@(id == Model.Category)">@label</option> }
-        </select>
-    </form>
     @if (Model.Shown.Count == 0) { <p class="empty">@(Model.Category == StoreModel.Own ? T("Nothing here yet.") : T("Nothing for sale right now."))</p> }
     int n = 0;
     @* Everything: a shelf for each category when they'd fill one (3 items on average). Otherwise one shelf *@

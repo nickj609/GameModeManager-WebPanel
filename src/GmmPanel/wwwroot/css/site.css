@@ -677,7 +677,6 @@ input[type="range"] { min-height: 24px; }
 	.table-wrap:not(.scroll):has(> table.data:is(.fit-cols, .board, .servers-table)) { overflow: visible; }
 }
 .seg a .ic { width: 17px; height: 17px; color: var(--icon); }
-.seg a.on .ic { color: var(--on-accent); }
 /* As tall as its field */
 /* An edit pop-up's footer: Remove or Delete on the left, Cancel and Save on the right */
 .details-links .dlg-cancel { margin-left: auto; }
@@ -1275,11 +1274,13 @@ button.quiet.toast-close:hover, button.quiet.toast-close:focus-visible { color: 
 .nav-menu-item.on { color: var(--bright); background: var(--row-on); }
 .nav-menu-item:hover { color: var(--bright); background: var(--row-on); text-decoration: none; }
 
-/* Manage | Admin on a server page */
-.seg { display: inline-flex; margin-left: auto; background: rgb(var(--ink) / 0.051); border-radius: 6px; padding: 3px; gap: 3px; }
-.seg a { display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px; border-radius: 4px; color: var(--soft); font-size: 13px; font-weight: 600; }
+/* A segment: views of one list (All time | This week), a filter. A page's sections are tabs (.page-tabs). The picked one is a
+   raised neutral chip, as GitHub's and Apple's segmented controls, so it never reads as the page's main button */
+.seg { display: inline-flex; margin-left: auto; background: rgb(var(--ink) / 0.051); border-radius: var(--r-card); padding: 4px; gap: 4px; }
+.seg a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: var(--r-row); color: var(--soft); font-size: 13px; font-weight: 600; }
 .seg a:hover { background: rgb(var(--ink) / 0.071); color: var(--bright); text-decoration: none; }
-.seg a.on { background: var(--accent); color: var(--on-accent); }
+.seg a.on { background: var(--button); color: var(--bright); box-shadow: inset 0 1px 0 rgb(var(--ink) / 0.102), 0 1px 2px rgb(0 0 0 / calc(0.4 * var(--shadow))); }
+:root[data-theme="light"] .seg a.on { background: #fff; box-shadow: 0 1px 2px rgb(16 24 40 / 0.16), inset 0 0 0 1px rgb(16 24 40 / 0.08); }
 
 /* ---------- Dashboard: a card per server ---------- */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
@@ -1701,16 +1702,8 @@ img.logo-img { max-height: 40px; max-width: 220px; object-fit: contain; display:
 .info-lists .group-title { flex: none; }
 .info-lists .live-list, .info-lists .map-log { flex: 0 1 auto; min-height: 0; max-height: none; overflow-y: auto; }
 .info-lists .live-row, .info-lists .map-log-row { flex: none; min-height: 42px; }
-/* The Servers page's week: the graph as tall as the five maps beside it; one alone takes the whole width */
-.home-week { border-top: 0; padding-top: 0; gap: 12px; }
-.home-week > section:only-child { grid-column: 1 / -1; }
-.info-graphs.home-week > section { padding: 12px 14px; }
-.home-week + .community { margin-top: 12px; }
+/* The Servers page's week: the graph as tall as the five maps beside it */
 .home-week svg.graph { height: 168px; }
-.home-week .map-log-row { grid-template-columns: 44px minmax(0, 1fr) auto auto; padding: 2px 0; background: none; }
-@media (max-width: 560px) {
-	.home-week .map-log-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
-}
 .info-lists .empty { display: flex; align-items: center; justify-content: center; flex: 1; padding: 12px; text-align: center; }
 .graph-empty { display: flex; align-items: center; justify-content: center; flex: 1; padding: 12px; text-align: center; }
 .graph-empty { min-height: 113px; }
@@ -1725,21 +1718,12 @@ img.logo-img { max-height: 40px; max-width: 220px; object-fit: contain; display:
 	.info-graphs { gap: 12px; }
 }
 .live-list { display: flex; flex-direction: column; gap: 6px; max-height: 330px; overflow: auto; }
-.live-row, .reg-row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 6px; background: var(--row); min-width: 0; }
+.live-row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 6px; background: var(--row); min-width: 0; }
 .live-name { flex: 1; min-width: 0; color: var(--title); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .live-time { color: var(--muted); font-size: 12px; white-space: nowrap; }
 img.avatar.small, .avatar.small { width: 28px; height: 28px; border-radius: 5px; flex: 0 0 auto; }
 .avatar.letter { display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--accent) 35%, #222); color: #fff; font-weight: 700; font-size: 13px; }
 
-/* Dashboard: the community strip */
-.community { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 20px 0 8px; }
-.c-card { display: block; padding: 12px 14px; border-radius: var(--radius); background: var(--row); color: inherit; text-decoration: none; }
-a.c-card:hover { background: var(--row-on); }
-.c-card .k { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
-.c-card .v { font-size: 18px; font-weight: 600; color: var(--title); }
-.c-card .c-sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
-.c-card .reg-row { margin-top: 6px; background: transparent; padding: 3px 0; }
-.faces { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 .spot-thumb.card-art { flex: 0 0 auto; width: 112px; height: 112px; aspect-ratio: 1; border-radius: calc(var(--radius) - 2px); overflow: hidden;
 	display: flex; align-items: center; justify-content: center; }
 .spot-thumb.card-art::after { display: none; }
@@ -1880,17 +1864,8 @@ body.widget-body { margin: 0; padding: 0; background: transparent; min-height: 0
 .embed-head b { color: var(--title); }
 .embed-buttons { display: inline-flex; gap: 6px; }
 
-/* ---------- Dashboard: the player's stats, the call-to-action card ---------- */
-.me-who { display: flex; align-items: center; gap: 12px; margin: 8px 0 10px; }
+/* My profile's name row */
 .me-name { font-size: 17px; font-weight: 700; color: var(--title); margin-right: 8px; }
-.me-facts { display: flex; flex-wrap: wrap; gap: 6px 22px; flex: 1; }
-.me-facts > span { display: flex; flex-direction: column; line-height: 1.2; }
-.me-facts small { font-size: 13px; color: var(--muted); font-weight: 600; }
-.me-facts b { font-size: 15px; color: var(--title); font-weight: 600; }
-
-.c-card.cta { position: relative; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, transparent), var(--row) 70%); }
-.c-card.cta:hover { border-color: var(--accent); }
-.c-card.cta > .ic { position: absolute; top: 12px; right: 14px; width: 26px; height: 26px; color: var(--icon); }
 
 /* The dashboard's numbers: plain text (no bubble), the parts split by thin bars */
 .stats-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 0; margin: 0 0 16px; color: var(--soft); font-size: 14px; }
@@ -2047,13 +2022,13 @@ img.face { border-radius: 50%; }
 .rank-points > span { display: flex; align-items: baseline; justify-content: space-between; }
 .rank-points b { font-size: 20px; }
 .rank-points > small { color: var(--muted); font-weight: 500; }
-:is(.rank-points, .mission, .profile-missions) progress { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: rgb(var(--ink) / 0.12); }
-:is(.rank-points, .mission, .profile-missions) progress::-webkit-progress-bar { background: transparent; }
-:is(.rank-points, .mission, .profile-missions) progress::-webkit-progress-value { background: var(--accent); }
-:is(.rank-points, .mission, .profile-missions) progress::-moz-progress-bar { background: var(--accent); }
+:is(.rank-points, .mission, .profile-missions, .home-me) progress { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: rgb(var(--ink) / 0.12); }
+:is(.rank-points, .mission, .profile-missions, .home-me) progress::-webkit-progress-bar { background: transparent; }
+:is(.rank-points, .mission, .profile-missions, .home-me) progress::-webkit-progress-value { background: var(--accent); }
+:is(.rank-points, .mission, .profile-missions, .home-me) progress::-moz-progress-bar { background: var(--accent); }
 /* Missions as cards (My profile, public profiles) */
 .missions-part { margin-top: 32px; }
-.tab-pick + :is(.mission-hero, .missions-part) { margin-top: 16px; }
+.page-tabs + :is(.mission-hero, .missions-part) { margin-top: 16px; }
 /* Missions page: its tabs to either tab's first block, as the title to the banner */
 .missions-part h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 12px; font-family: var(--font-title); font-size: 26px; font-weight: 700; color: var(--title); }
 .missions-part h2 small { font-family: var(--font); font-size: 14px; font-weight: 500; color: var(--muted); }
@@ -2193,9 +2168,6 @@ img.face { border-radius: 50%; }
 	.foot-lang select { max-width: 120px; }
 }
 
-/* The Discord card on the dashboard: Discord's own colour, not the accent */
-/* The Discord card is in the site's accent like the sign-in card; only its logo keeps Discord's colour */
-.c-card.cta.discord > .ic { color: var(--icon); }
 /* The link icons' colour, as everywhere: Discord's blue clashed with the card */
 /* A private profile: one quiet tag under the name */
 .role-tag.hidden-tag { gap: 5px; }
@@ -2841,17 +2813,12 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 .store-title .store-credits { flex: none; display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 4px 12px 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--coin) 14%, transparent); color: var(--title); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .store-credits b { font-weight: 700; }
 .shelf { margin: 32px 0 12px; font-size: 22px; }
-/* Categories (Store, Stats): tabs, or a list to pick from on phones */
-.tab-pick { display: none; }
+/* Phones: a list's views (All time, This week) share the width */
 @media (max-width: 640px) {
-	.pick-tabs { display: none; }
-	.tab-pick { display: block; margin: 8px 0 16px; }
-	.tab-pick + .public-tools { margin-top: -4px; }
 	.public-tools > .seg { display: flex; width: 100%; }
 	.public-tools > .seg a { flex: 1; justify-content: center; }
-	.tab-pick select { width: 100%; min-height: 44px; font-size: 16px; font-weight: 600; }
 }
-.tab-pick + .shelf { margin-top: 24px; }
+.page-tabs + .shelf { margin-top: 24px; }
 .shelf a { color: var(--title); text-decoration: none; }
 .shelf a:hover { color: var(--accent-text); }
 /* Compact cards: the type's icon on a tile in the item's colour, name and type beside it, then the price and actions */
@@ -3430,7 +3397,7 @@ a.stat-tile { text-decoration: none; }
 /* Site settings → Status: "1.3.1 is out", then its release notes */
 /* The home page's featured server: its map on the right, fading into the page on the left where the words sit, as its own page's header */
 .featured { position: relative; display: flex; align-items: center; gap: 16px; min-height: 136px; margin-bottom: 16px; padding: 20px 24px; overflow: hidden;
-	border: 1px solid var(--line); border-radius: calc(var(--radius) * 2); background: var(--banner-fill); }
+	border: 1px solid var(--card-line); border-radius: var(--r-hero); background: var(--banner-fill); }
 .featured.plain { background: var(--pattern, ) var(--banner-fill); }
 .featured > img { position: absolute; inset: 0 0 0 30%; width: 70%; height: 100%; object-fit: cover; object-position: center 45%; }
 .featured::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, var(--page-panel) 30%, color-mix(in srgb, var(--page-panel) 55%, transparent) 60%, transparent); }
@@ -3589,9 +3556,6 @@ a.stat-tile { text-decoration: none; }
 .data.fit-hid td.acts .acts-menu.single { display: inline-block; margin-left: 4px; vertical-align: middle; }
 /* One action (Unban) stays beside Details, as on Server groups */
 .data.fit-hid td.acts .acts-menu:not(.single) { display: none; }
-/* Your stats: the picture or, without one, the first letter, both 40px (the letter had no size of its own) */
-.me-who .avatar { width: 40px; height: 40px; flex: none; }
-.me-who .avatar.letter { font-size: 16px; }
 /* Small phones: Act under the icons, the full width */
 .act-dlg .act-form { display: flex; flex-direction: column; gap: 8px; }
 .act-dlg .act-form .act-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
@@ -3817,6 +3781,8 @@ main p:not(.hero-links) > a:not([class]), .profile-facts span > a:not([class]) {
    mode tabs, a reason's link to its rule, the Staff page's list. Site settings' public address and the rule picker are in staff.css */
 .server-place { margin: 12px 0 16px; }
 .servers-table .srv-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0 16px; }
+/* A long place or tag (Соединенные Штаты on a phone) on one line, cut with "..." rather than spilling out of its chip */
+.servers-table .srv-chip { display: block; max-width: 100%; overflow: hidden; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
 .servers-table a.srv-chip { text-decoration: none; }
 .servers-table a.srv-chip[href]:is(:hover, :focus-visible) { color: var(--accent-text); }
 .servers-table a.srv-chip.on { background: color-mix(in srgb, var(--accent) 24%, transparent); color: var(--accent-text); }
@@ -3862,6 +3828,118 @@ a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decora
 /* == end dr-server == */
 
 /* == dr-home == */
+/* Tabs that run out of room (phones, a long store, many modes) scroll sideways in one row: no scrollbar, a fade on each side
+   that has more (panel.js sets more-l and more-r), and the open tab scrolled into view. The line under them stays whole */
+:is(.tabs, .page-tabs) { scroll-padding-inline: 40px; overscroll-behavior-x: contain; }
+:is(.tabs, .page-tabs)::-webkit-scrollbar { display: none; }
+:is(.tabs, .page-tabs):is(.more-l, .more-r) {
+	--fade-l: 0px;
+	--fade-r: 0px;
+	-webkit-mask: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent), linear-gradient(#000 0 0) bottom / 100% 1px no-repeat;
+	mask: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent), linear-gradient(#000 0 0) bottom / 100% 1px no-repeat;
+}
+:is(.tabs, .page-tabs).more-l { --fade-l: 40px; }
+:is(.tabs, .page-tabs).more-r { --fade-r: 40px; }
+
+/* Home's cards, one spec: the featured server (a hero, 12px), your card and the slim lines (8px), each with a card's edge */
+.home-card { border: 1px solid var(--card-line); border-radius: var(--r-card); background: var(--row); }
+
+/* The top: the title and the community's numbers, your card beside them */
+.home-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--gap-card) 32px; margin: 0 0 var(--gap-card); }
+.home-intro > .page-title { margin-bottom: 12px; }
+.home-intro > .stats-line { margin: 0; }
+.home-me { display: flex; flex-direction: column; gap: 8px; width: 400px; padding: var(--card-pad); }
+.home-me-rank { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.home-me-rank .rank { gap: 12px; color: var(--title); font: 700 22px/1.1 var(--font-title); }
+.home-me-rank .rank > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-me-rank .rank img { width: 80px; height: 32px; }
+.home-me-rank .rank .ic { width: 32px; height: 32px; }
+.home-me-place { display: flex; flex: none; align-items: baseline; gap: 8px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.home-me-place b { color: var(--title); font-size: 15px; }
+.home-me-next { color: var(--muted); font-size: 13px; }
+.home-me-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.home-me-who b { overflow: hidden; color: var(--title); font: 700 22px/1.1 var(--font-title); text-overflow: ellipsis; white-space: nowrap; }
+:is(.home-me-who, .home-top, .home-faces) .avatar { flex: none; border-radius: 6px; }
+.home-me-who .avatar { width: 40px; height: 40px; }
+.home-me-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.home-fact { display: flex; flex-direction: column; gap: 2px; min-width: 0; color: inherit; text-decoration: none; }
+.home-fact small { color: var(--muted); font-size: 13px; font-weight: 600; }
+.home-fact b { display: inline-flex; align-items: center; gap: 8px; color: var(--title); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.home-fact b .ind { font-size: 15px; }
+a.home-fact:hover { text-decoration: none; }
+a.home-fact:hover b { color: var(--accent-text); }
+.home-fact .pips { margin: 0; }
+.home-fact .ic.coin { width: 16px; height: 16px; }
+.home-fact-none { color: var(--muted); font-size: 14px; }
+.home-me-link { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; margin-left: auto; color: var(--accent-text); font-size: 14px; font-weight: 600; }
+.home-me-link .ic { width: 14px; height: 14px; transform: rotate(-90deg); }
+@media (max-width: 860px) {
+	.home-head { grid-template-columns: minmax(0, 1fr); }
+	.home-me { width: auto; }
+}
+
+/* The search: the field and its button the same height, 12px apart. Phones: the field across, the rest on the next row
+   with the buttons at its end */
+.home-find { gap: 12px; }
+.home-find .mod-search input, .home-find select { height: 36px; }
+.home-find-go { display: inline-flex; gap: 8px; }
+.home-find-go > :is(a, button) { height: 36px; }
+@media (max-width: 640px) {
+	.home-find .mod-search { flex: 1 1 100%; }
+	.home-find .mod-search input { height: 40px; font-size: 16px; }   /* 16px: phones don't zoom in on it */
+	.home-find select { flex: 1 1 140px; height: 40px; }
+	.home-find .check { min-height: 40px; }
+	.home-find-go { margin-left: auto; }
+	.home-find-go > :is(a, button) { height: 40px; padding: 0 16px; }
+}
+
+/* A slim line: the visitor's sign-in under the list, the owner's Discord at the end */
+.home-line { display: flex; align-items: center; gap: 12px; min-height: 56px; margin-top: var(--gap-card); padding: 8px 8px 8px 16px; color: var(--text); }
+.home-line > .ic { flex: none; width: 24px; height: 24px; color: var(--icon); }
+.home-line > span { flex: 1; min-width: 0; }
+.home-line > .button { flex: none; }
+.home-line b { color: var(--title); }
+.home-line small { margin-left: 8px; color: var(--muted); font-size: 13px; }
+a.home-line { padding-right: 16px; text-decoration: none; }
+a.home-line:hover { background: var(--row-on); }
+.home-line .home-line-go { width: 16px; height: 16px; color: var(--muted); transform: rotate(-90deg); }
+.home-secs + .home-line { margin-top: 32px; }
+@media (max-width: 640px) {
+	.home-line { flex-wrap: wrap; padding: 12px 16px; }
+	.home-line > .button { flex: 1 0 100%; height: 40px; }
+	.home-line small { display: block; margin: 2px 0 0; }
+}
+
+/* The week: four sections without boxes, two by two (one column on phones), each keeping its place with a line */
+.home-secs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-section) 32px; margin-top: 32px; }
+.home-secs > .sec + .sec { margin-top: 0; }
+.home-secs .empty { margin: 0; padding: 0; }
+.home-secs svg.graph { margin-bottom: 4px; }
+.home-maps > .map-log-row { grid-template-columns: 44px minmax(0, 1fr) auto auto; padding: 8px 0; border-radius: 0; background: none; }
+.home-maps > .map-log-row:first-child { padding-top: 0; }
+.home-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.home-top a { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 12px 8px; border-radius: var(--r-card); color: inherit; text-align: center; text-decoration: none; }
+.home-top a[href]:hover { background: var(--row); }
+.home-top .avatar { width: 48px; height: 48px; margin-bottom: 4px; }
+.home-top .avatar.letter { font-size: 18px; }
+.home-top b { max-width: 100%; overflow: hidden; color: var(--title); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.home-top small { color: var(--muted); font-size: 13px; }
+.home-faces { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.home-faces a { display: block; border-radius: 6px; }
+.home-faces .avatar { width: 40px; height: 40px; }
+.home-faces .avatar.letter { font-size: 16px; }
+@media (max-width: 860px) {
+	.home-secs { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+	.home-maps > .map-log-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
+}
+
+/* The account button: the rank's emblem beside the picture, its name for screen readers only */
+.account-rank { display: inline-flex; align-items: center; }
+.account-rank .rank > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.account-rank .rank img { width: 50px; height: 20px; }
+.account-rank .rank .ic { width: 20px; height: 20px; }
 /* == end dr-home == */
 
 /* == dr-profile == */

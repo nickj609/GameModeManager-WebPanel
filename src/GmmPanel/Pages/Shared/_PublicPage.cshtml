@@ -1,6 +1,6 @@
 @model PublicListModel
 @* A public page: its lists as tabs (only those a server can fill), a search, and the table (refreshed by htmx when searching
-   or paging). Lists under one tab are picked beside the search *@
+   or paging). Lists under one tab are views of one board (All time, This week), picked beside the search *@
 @{
     var tabs = Model.Lists.Where(Model.Offered).GroupBy(Model.Tab).ToList();
     var under = tabs.FirstOrDefault(t => t.Key == Model.Tab(Model.Current))?.ToList() ?? new();
@@ -12,18 +12,13 @@
 @if (tabs.Count > 1)
 {
     string now = Model.Tab(Model.Current);
-    <nav class="page-tabs pick-tabs" aria-label="@T("Stats")">
+    @* On phones the row scrolls sideways, the open tab in view (panel.js) *@
+    <nav class="page-tabs" aria-label="@T(Model.Heading)">
         @foreach (var tab in tabs)
         {
             <a href="@Model.ListUrl(tab.First().Id, 1, "")" class="tab @(tab.Key == now ? "on" : null)" aria-current="@(tab.Key == now ? "page" : null)">@T(tab.Key)</a>
         }
     </nav>
-    @* The same on phones; the lists under one stay buttons, as there are three at most *@
-    <form method="get" action="@Model.Path" class="tab-pick">
-        <select name="show" aria-label="@T("Stats")" autocomplete="off" data-autosubmit>
-            @foreach (var tab in tabs) { <option value="@tab.First().Id" selected="@(tab.Key == now)">@T(tab.Key)</option> }
-        </select>
-    </form>
 }
 @if (tabs.Count == 0 && Model.NoneOffered != null)
 {

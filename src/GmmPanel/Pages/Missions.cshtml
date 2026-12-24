@@ -10,20 +10,13 @@
     <p>@SitePages.About("missions", T("Finish missions on our servers to earn rank points."))</p>
 </div>
 
-@* While K4's achievements module is on: a tab for the missions and one for the achievements; on phones a list to pick
-   from, as on Stats *@
+@* While K4's achievements module is on: a tab for the missions and one for the achievements *@
 @if (Model.HasAchievements)
 {
-    <nav class="page-tabs pick-tabs" aria-label="@T("Missions")">
+    <nav class="page-tabs" aria-label="@T("Missions")">
         <a class="tab @(Model.ShowsAchievements ? null : "on")" href="/missions" aria-current="@(Model.ShowsAchievements ? null : "page")">@T("Missions")</a>
         <a class="tab @(Model.ShowsAchievements ? "on" : null)" href="/missions?show=achievements" aria-current="@(Model.ShowsAchievements ? "page" : null)">@T("Achievements")</a>
     </nav>
-    <form method="get" action="/missions" class="tab-pick">
-        <select name="show" aria-label="@T("Missions")" autocomplete="off" data-autosubmit>
-            <option value="" selected="@(!Model.ShowsAchievements)">@T("Missions")</option>
-            <option value="achievements" selected="@Model.ShowsAchievements">@T("Achievements")</option>
-        </select>
-    </form>
 }
 
 @* K4-System's achievements: each unlocks once, for good. The viewer's own with their progress once they've played, else

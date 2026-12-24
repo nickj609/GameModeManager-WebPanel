@@ -17,8 +17,7 @@ public class BansModel : PublicListModel
         ("mutes", "simpleadmin", "mutes", "Mutes & gags")
     };
 
-    // Both under one tab, picked beside the search
-    public override string Tab((string Id, string Source, string List, string Label) list) => "Bans and mutes";
+    // Each its own tab: they're two lists, not two views of one (a segment beside the search is for those)
 
     public override string Path => "/bans";
     public override string PageId => "bans";

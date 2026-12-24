@@ -10,24 +10,77 @@
         ViewData["ImageWide"] = true;
         ViewData["ImageAlt"] = featuredNow.Map.Label;
     }
+    static int Number(string? text) => int.TryParse(text, System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture, out int number) ? number : 0;
+    string Letter(string name) => name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?";
+    string? ProfileOf(string steamId) => Model.FeatureOn("profiles") ? "/u/" + steamId : null;
 }
-@* No notices here: those are the bell's. Top to bottom: the community's numbers, every server, then your
-   stats and signs of life. A server's own page has who's on, its graphs and its map behind it. *@
-<div class="page-title">
-    <h1>@SitePages.Title("servers", T("Servers"))</h1>
-    @if (SitePages.About("servers", Model.Viewer == null ? T("Join a server from here, or sign in with Steam.") : T("Join a server from here, or open one to see who's on.")) is { Length: > 0 } about) { <p>@about</p> }
-</div>
-
-@* How busy the community is: one line for everyone *@
-<div class="stats-line"><svg class="ic" aria-hidden="true"><use href="#i-players"/></svg>
-    <span>@F("{0} playing now", Model.Online)</span>
-    @if (Model.Week > 0) { <span>@N(Model.Week, "{0} player this week", "{0} different players this week")</span> }
-    @if (Model.BusyHours != null) { <span>@F("Peak hours {0}", Model.BusyHours)</span> }
+@* No notices here: those are the bell's. Top to bottom: the community's numbers beside your own card, every server, then
+   the week across them all. A server's own page has who's on, its graphs and its map behind it. *@
+<div class="home-head">
+    <div class="home-intro">
+        <div class="page-title">
+            <h1>@SitePages.Title("servers", T("Servers"))</h1>
+            @if (SitePages.About("servers", T("Connect to a server from here, or open one to see who's on.")) is { Length: > 0 } about) { <p>@about</p> }
+        </div>
+        @* How busy the community is: one line for everyone *@
+        <div class="stats-line"><svg class="ic" aria-hidden="true"><use href="#i-players"/></svg>
+            <span>@F("{0} playing now", Model.Online)</span>
+            @if (Model.Week > 0) { <span>@N(Model.Week, "{0} player this week", "{0} different players this week")</span> }
+            @if (Model.BusyHours != null) { <span>@F("Peak hours {0}", Model.BusyHours)</span> }
+        </div>
+    </div>
+    @* Signed in: their card, as FACEIT's and Leetify's home pages lead with the player. Their rank and the way to the next,
+       today's missions and their credits, each while it's on; without a rank, their play time *@
+    @if (Model.Viewer is { } viewer)
+    {
+        <section class="home-me home-card" aria-label="@T("My profile")">
+            @if (Model.MyRank is { } rank)
+            {
+                int points = Number(rank.Points), toGo = Number(rank.ToGo);
+                <div class="home-me-rank">
+                    <partial name="_Rank" model="@((rank.Rank, rank.Number))" />
+                    <span class="home-me-place"><span>@N(points, "{0} point", "{0} points")</span><b>#@rank.Place</b></span>
+                </div>
+                @if (rank.Next != null)
+                {
+                    <progress value="@points" max="@(points + toGo)" aria-label="@F("{0} to {1}", Num(toGo), rank.Next)"></progress>
+                    <small class="home-me-next">@F("{0} to {1}", Num(toGo), rank.Next)</small>
+                }
+            }
+            else
+            {
+                <div class="home-me-who">
+                    @if (Model.MyAvatar != null) { <img class="avatar" src="@Model.MyAvatar" alt="" width="40" height="40" referrerpolicy="no-referrer"> }
+                    else { <span class="avatar letter">@Letter(viewer.Name)</span> }
+                    <b>@viewer.Name</b>
+                </div>
+            }
+            <div class="home-me-facts">
+                @if (Model.MyToday is { Count: > 0 } today)
+                {
+                    int done = today.Count(m => m.Done);
+                    <a class="home-fact" href="@(Model.Href("missions"))#yours"><small>@T("Missions")</small><b><span class="pips" aria-hidden="true">@foreach (var m in today) { <i class="@(m.Done ? "on" : null)"></i> }</span>@done / @today.Count</b></a>
+                }
+                @if (Model.MyCredits is { } credits)
+                {
+                    <a class="home-fact" href="@Model.Href("store")"><small>@T("Credits")</small><b><svg class="ic coin" aria-hidden="true"><use href="#i-coin"/></svg>@Num(credits)</b></a>
+                }
+                @if (Model.MyRank == null && Model.Me != null)
+                {
+                    <span class="home-fact"><small>@T("Played")</small><b>@Format.Hours(Model.MyPlayed)</b></span>
+                    @if (Model.MyServer != null) { <span class="home-fact"><small>@T("Playing")</small><b><span class="ind ok">@Model.MyServer</span></b></span> }
+                    else { <span class="home-fact"><small>@T("Last seen")</small><b>@Format.Ago(Model.Me.LastSeen)</b></span> }
+                }
+                else if (Model.MyRank == null) { <span class="home-fact-none">@T("You haven't played here yet.")</span> }
+                <a class="home-me-link" href="/profile">@T("My profile")<svg class="ic" aria-hidden="true"><use href="#i-caret"/></svg></a>
+            </div>
+        </section>
+    }
 </div>
 
 @* A plain GET form, like the audit log's: a search can be bookmarked or shared. Not with one server: its banner is the list *@
 @if (!Model.Solo) {
-<form class="audit-export" method="get" action="/">
+<form class="audit-export home-find" method="get" action="/">
     <span class="mod-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
         <input type="search" name="q" value="@Model.Q" maxlength="64" placeholder="@T("Search servers, modes or maps")" aria-label="@T("Search servers")"></span>
     @* With the modes as tabs (6 or more servers) the tab picks the mode *@
@@ -50,10 +103,13 @@
     @if (Model.Tag.Length > 0) { <input type="hidden" name="tag" value="@Model.Tag"> }
     <label class="check"><input type="checkbox" name="on" value="true" checked="@Model.On"> @T("With players")</label>
     @if (Model.Sort.Length > 0) { <input type="hidden" name="sort" value="@Model.Sort"> }
-    <button type="submit">@T("Search")</button>
-    @if (Model.Q.Length > 0 || Model.Mode.Length > 0 || Model.On || Model.Region.Length > 0 || Model.Tag.Length > 0) { <a class="button small" href="/">@T("Clear")</a> }
+    @* Phones: the field has its own row, and these sit at the end of the next *@
+    <span class="home-find-go">
+        @if (Model.Q.Length > 0 || Model.Mode.Length > 0 || Model.On || Model.Region.Length > 0 || Model.Tag.Length > 0) { <a class="button" href="/">@T("Clear")</a> }
+        <button type="submit">@T("Search")</button>
+    </span>
 </form>
-@* Six or more servers: their modes as tabs over the list, as a server browser's game types *@
+@* Six or more servers: their modes as tabs over the list, as a server browser's game types; on a phone they scroll sideways *@
 @if (Model.ModeTabs)
 {
     <nav class="page-tabs mode-tabs" aria-label="@T("Mode")">
@@ -67,24 +123,36 @@
     <partial name="_ServerList" model="Model" />
 </div>
 
-@* The last week on all the servers: how many were playing, and the maps they played most. Not shown while nobody has played *@
-@if (Model.Everyone.Any(e => e.Players > 0) || Model.TopMaps.Count > 0)
+@* Visitors: one slim line under the list, rather than a card that repeated the header's Sign in *@
+@if (Model.Viewer == null)
+{
+    <div class="home-line home-card">
+        <svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg>
+        <span>@T(Model.FeatureOn("ranks") ? "See your rank, missions and play time." : Model.FeatureOn("reports") ? "See your play time and report players." : "See your play time.")</span>
+        <a class="button" href="/signin?returnUrl=%2F">@T("Sign in through Steam")</a>
+    </div>
+}
+
+@* The last week on all the servers, once anyone has played: how many were playing, the maps and players with the most
+   time, and who's new. Each keeps its place with a line while it has nothing *@
+@if (Model.Everyone.Any(e => e.Players > 0) || Model.TopMaps.Count > 0 || Model.Regulars.Count > 0 || Model.NewFaces.Count > 0)
 {
     DateTimeOffset now = DateTimeOffset.UtcNow;
     int peak = Model.Everyone.Count == 0 ? 0 : Model.Everyone.Max(e => e.Players);
-    <div class="info-graphs home-week">
-        @if (Model.Everyone.Count > 1 && peak > 0)
-        {
-            <section>
-                <h2 class="group-title">@T("Players, last 7 days") <small>@F("peak {0}", peak)</small></h2>
-                @Graph.Players(Model.Everyone, now.AddDays(-7), now, 600, 100, "graph", F("Players over the last 7 days, peak {0}", peak))
-            </section>
-        }
-        @if (Model.TopMaps.Count > 0)
-        {
-            <section>
-                <h2 class="group-title">@T("Top maps this week")</h2>
-                <div class="map-log">
+    bool drawn = Model.Everyone.Count > 1 && peak > 0;   // Its peak only beside a graph: "peak 7" over "not enough history" reads wrong
+    <div class="home-secs">
+        @* home-week: the graph's height (site.css) *@
+        <section class="sec home-week">
+            <div class="sec-head"><h2>@T("Players, last 7 days")</h2>@if (drawn) { <small>@F("peak {0}", peak)</small> }</div>
+            @if (drawn) { @Graph.Players(Model.Everyone, now.AddDays(-7), now, 600, 100, "graph", F("Players over the last 7 days, peak {0}", peak)) }
+            else { <p class="empty">@T("Not enough history yet.")</p> }
+        </section>
+        <section class="sec">
+            <div class="sec-head"><h2>@T("Top maps this week")</h2></div>
+            @if (Model.TopMaps.Count == 0) { <p class="empty">@T("Not enough history yet.")</p> }
+            else
+            {
+                <div class="sec-rows home-maps">
                     @foreach (var map in Model.TopMaps)
                     {
                         <div class="map-log-row">
@@ -95,75 +163,53 @@
                         </div>
                     }
                 </div>
-            </section>
-        }
+            }
+        </section>
+        <section class="sec">
+            <div class="sec-head"><h2>@T("Top players this week")</h2></div>
+            @if (Model.Regulars.Count == 0) { <p class="empty">@T("Nobody has played long enough this week yet.")</p> }
+            else
+            {
+                <ol class="home-top">
+                    @foreach (var (p, seconds) in Model.Regulars)
+                    {
+                        var pic = Model.AvatarOf(p.SteamId);
+                        <li><a href="@ProfileOf(p.SteamId)">
+                            @if (pic != null) { <img class="avatar" src="@pic" alt="" width="48" height="48" referrerpolicy="no-referrer"> }
+                            else { <span class="avatar letter">@Letter(p.Name)</span> }
+                            <b>@p.Name</b>
+                            <small>@Format.Hours(seconds)</small>
+                        </a></li>
+                    }
+                </ol>
+            }
+        </section>
+        <section class="sec">
+            <div class="sec-head"><h2>@T("New this week")</h2>@if (Model.NewFaces.Count > 0) { <small>@N(Model.NewFaces.Count, "{0} new player", "{0} new players")</small> }</div>
+            @if (Model.NewFaces.Count == 0) { <p class="empty">@T("No new players this week.")</p> }
+            else
+            {
+                <ul class="home-faces">
+                    @foreach (var p in Model.NewFaces.Latest)
+                    {
+                        var pic = Model.AvatarOf(p.SteamId);
+                        <li><a href="@ProfileOf(p.SteamId)" title="@p.Name">
+                            @if (pic != null) { <img class="avatar" src="@pic" alt="@p.Name" width="40" height="40" referrerpolicy="no-referrer"> }
+                            else { <span class="avatar letter" role="img" aria-label="@p.Name">@Letter(p.Name)</span> }
+                        </a></li>
+                    }
+                </ul>
+            }
+        </section>
     </div>
 }
 
-@* Your stats, then signs of life across every server *@
-<div class="community">
-    @if (Model.Viewer != null)
-    {
-        <a class="c-card me-card" href="/profile">
-            <div class="k">@T("Your stats")</div>
-            <div class="me-who">
-                @if (Model.MyAvatar != null) { <img class="avatar" src="@Model.MyAvatar" alt="" width="40" height="40" referrerpolicy="no-referrer"> }
-                else { <span class="avatar letter">@(Model.Viewer!.Name.Length > 0 ? char.ToUpperInvariant(Model.Viewer.Name[0]) : '?')</span> }
-                <span class="me-name">@Model.Viewer!.Name</span>
-            </div>
-            <div class="me-facts">
-                @if (Model.Me != null)
-                {
-                    <span><small>@T("Played")</small><b>@Format.Hours(Model.MyPlayed)</b></span>
-                    <span><small>@T(Model.MyServer != null ? "Playing" : "Last on")</small><b>@(Model.MyServer ?? Format.Ago(Model.Me.LastSeen))</b></span>
-                }
-                else { <span class="c-sub">@T("You haven't played here yet.")</span> }
-            </div>
-        </a>
-    }
-    @if (Model.NewFaces.Count > 0)
-    {
-        <section class="c-card">
-            <div class="k">@T("New this week")</div>
-            <div class="v">@N(Model.NewFaces.Count, "{0} new player", "{0} new players")</div>
-            <div class="faces">@foreach (var p in Model.NewFaces.Latest) { var pic = Model.AvatarOf(p.SteamId); if (pic != null) { <a href="@(Model.FeatureOn("profiles") ? "/u/" + p.SteamId : null)"><img class="avatar small" src="@pic" alt="@p.Name" title="@p.Name" referrerpolicy="no-referrer"></a> } else { <a href="@(Model.FeatureOn("profiles") ? "/u/" + p.SteamId : null)" class="avatar small letter" title="@p.Name">@(p.Name.Length > 0 ? char.ToUpperInvariant(p.Name[0]) : '?')</a> } }</div>
-        </section>
-    }
-    @if (Model.Regulars.Count == 0 && Model.NewFaces.Count > 0)
-    {
-        @* Kept in place (with a line) once the servers have players, so the row doesn't jump about *@
-        <section class="c-card">
-            <div class="k">@T("Regulars this week")</div>
-            <div class="c-sub">@T("Nobody has played long enough this week yet.")</div>
-        </section>
-    }
-    @if (Model.Regulars.Count > 0)
-    {
-        <section class="c-card">
-            <div class="k">@T("Regulars this week")</div>
-            @foreach (var (p, seconds) in Model.Regulars)
-            {
-                var regPic = Model.AvatarOf(p.SteamId);
-                <div class="reg-row">@if (regPic != null) { <img class="avatar small" src="@regPic" alt="" width="28" height="28" referrerpolicy="no-referrer"> } else { <span class="avatar small letter">@(p.Name.Length > 0 ? char.ToUpperInvariant(p.Name[0]) : '?')</span> }<a class="live-name" href="@(Model.FeatureOn("profiles") ? "/u/" + p.SteamId : null)">@p.Name</a><span class="live-time">@Format.Hours(seconds)</span></div>
-            }
-        </section>
-    }
-    @if (Model.Viewer == null)
-    {
-        <a class="c-card cta" href="/signin">
-            <svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg>
-            <div class="k">@T("Your stats")</div>
-            <div class="v">@T("Sign in with Steam")</div>
-            <div class="c-sub">@T("See your play time and report players.")</div>
-        </a>
-    }
-    else if (Model.Discord != null)
-    {
-        <a class="c-card cta discord" href="@Model.Discord" target="_blank" rel="noopener noreferrer">
-            <svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg>
-            <div class="k">@T("Community")</div>
-            <div class="v">@T("Join our Discord")</div>
-            <div class="c-sub">@T("Chat, events, and help from staff.")</div>
-        </a>
-    }
-</div>
+@* The owner's Discord, for everyone: a slim line at the end *@
+@if (Model.Discord != null)
+{
+    <a class="home-line home-card discord" href="@Model.Discord" target="_blank" rel="noopener noreferrer">
+        <svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg>
+        <span><b>@T("Join our Discord")</b> <small>@T("Chat, events, and help from staff.")</small></span>
+        <svg class="ic home-line-go" aria-hidden="true"><use href="#i-caret"/></svg>
+    </a>
+}
