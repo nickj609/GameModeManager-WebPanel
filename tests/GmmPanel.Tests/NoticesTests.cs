@@ -179,4 +179,101 @@ public sealed class NoticesTests : IDisposable
         Assert.Equal(2, notices.For(A).Count);
         Assert.False(File.Exists(Path.Combine(_dir, "notices.json")));
     }
+
+    // ---------- How often the servers are read (the bell's load on them) ----------
+
+    private Notices Start(Tickets tickets)
+    {
+        var store = new PanelStore(_dir);
+        var registry = new AgentRegistry();
+        var history = new History(store, NullLogger<History>.Instance);
+        _histories.Add(history);
+        return new Notices(store, new PublicData(registry), tickets, new Vips(registry, store), new Ranks(registry, store), new Stores(registry, history), NullLogger<Notices>.Instance);
+    }
+
+    private Tickets NewTickets() => new(new PanelStore(_dir), NullLogger<Tickets>.Instance);
+
+    private static readonly Access Player = new(true, false, new HashSet<string>(), new List<string>());
+
+    private void Stood(Notices.Person person) =>
+        File.WriteAllText(Path.Combine(_dir, "notices.json"), JsonSerializer.Serialize(new Dictionary<string, Notices.Person> { [A] = person }, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+
+    // 2 minutes after news, then twice as long for each quiet check, up to 10
+    [Fact]
+    public void QuietChecksWaitLonger()
+    {
+        Assert.Equal(new[] { 2.0, 4, 8, 10, 10 }, Enumerable.Range(0, 5).Select(q => Notices.Gap(q).TotalMinutes));
+    }
+
+    // An answered report is the panel's own news: the bell says it at its next look, even while the servers aren't due to be
+    // read again, and only once, after a restart too
+    [Fact]
+    public async Task AnAnsweredReportIsToldAtTheNextLookOnce()
+    {
+        Tickets tickets = NewTickets();
+        Notices notices = Start(tickets);
+        PanelUser user = PanelUser.ForTask(A, "Ann", new PanelStore(_dir));
+        Assert.Null(tickets.Add(new Tickets.Ticket { Kind = "report", Server = "Production", SteamId = A, TargetSteamId = B, Text = "Wallhacks all game long." }));
+        await notices.CheckQuickAsync(user, Player);   // The first: notes where things stand
+        Assert.Empty(notices.For(A));
+
+        await Task.Delay(20);
+        string id = tickets.By(A).Single().Id;
+        Assert.True(tickets.SetStatus(id, "CLOSED", "Mod", "5", "Ban", 60));
+        await Task.Delay(20);
+        await notices.CheckQuickAsync(user, Player);   // Within the 2 minutes: the servers aren't read
+        Assert.Equal(new[] { "Your report was answered." }, notices.For(A).Select(n => n.Text));
+
+        await notices.CheckQuickAsync(user, Player);
+        Assert.Single(notices.For(A));
+        Notices again = Start(NewTickets());
+        await again.CheckQuickAsync(user, Player);
+        Assert.Single(again.For(A));
+    }
+
+    // A role is only compared with rights known on every server: not knowing one isn't "You're no longer Moderator"
+    [Fact]
+    public async Task UnknownRightsChangeNoRole()
+    {
+        PanelUser user = PanelUser.ForTask(A, "Ann", new PanelStore(_dir));
+        Stood(new Notices.Person { Checked = DateTimeOffset.UtcNow.AddMinutes(-5), Role = "Moderator" });
+        Notices notices = Start();
+        await notices.CheckQuickAsync(user, null);
+        Assert.Empty(notices.For(A));
+        Assert.Contains("\"role\":\"Moderator\"", State(A));
+        Assert.Contains("\"quiet\":1", State(A));   // Nothing new: the next read waits 4 minutes
+
+        Stood(new Notices.Person { Checked = DateTimeOffset.UtcNow.AddMinutes(-5), Role = "Moderator", Quiet = 1 });   // Due: 4 minutes
+        notices = Start();
+        await notices.CheckQuickAsync(user, Player);
+        Assert.Equal("You're no longer {0}.", Assert.Single(notices.For(A)).Text);
+        Assert.Contains("\"quiet\":0", State(A));   // News: the next read is in 2 minutes again
+    }
+
+    // A quiet person isn't read again until their gap has passed
+    [Fact]
+    public async Task AQuietPersonIsReadLessOften()
+    {
+        PanelUser user = PanelUser.ForTask(A, "Ann", new PanelStore(_dir));
+        DateTimeOffset checkedAt = DateTimeOffset.UtcNow.AddMinutes(-3);
+        Stood(new Notices.Person { Checked = checkedAt, Role = "Moderator", Quiet = 1 });   // Waits 4 minutes
+        Notices notices = Start();
+        await notices.CheckQuickAsync(user, Player);
+        Assert.Empty(notices.For(A));   // Not read: the role isn't compared yet
+        Assert.Contains("\"role\":\"Moderator\"", State(A));
+        Assert.Contains("\"quiet\":1", State(A));
+    }
+
+    // Each person's finished check is let go of, so the panel doesn't hold one for everyone who ever came
+    [Fact]
+    public async Task FinishedChecksAreLetGo()
+    {
+        Notices notices = Start();
+        var store = new PanelStore(_dir);
+        await notices.CheckQuickAsync(PanelUser.ForTask(A, "Ann", store), Player);
+        await notices.CheckQuickAsync(PanelUser.ForTask(B, "Bob", store), Player);
+        Assert.Equal(2, notices.Held);
+        notices.LetGoNow();
+        Assert.Equal(0, notices.Held);
+    }
 }

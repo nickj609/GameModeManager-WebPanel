@@ -11,15 +11,19 @@ namespace GmmPanel.Data;
 // A signed-in person's own notices, for the bell: a new ban, mute, gag or warning (from CS2-SimpleAdmin's records, however
 // it was given), one that ended or was lifted, a new role (or losing one), an appeal or report answered, and a kick
 // done through the panel (a kick in game leaves no record the panel can read). Also a new VIP, one that ends soon or ended, a
-// higher rank, missions finished, a Store item that runs out soon, and a staff comment on what they wrote. Checked when they open a page, at most every
-// 2 minutes; the first check only notes where things stand, so nobody gets a pile of old news.
+// higher rank, missions finished, a Store item that runs out soon, and a staff comment on what they wrote (the ticket page
+// adds that one as it's sent). What the servers say is read by the bell at most every 2 minutes, and less often while
+// nothing changes for them (4, 8, then every 10); their answered appeals and reports are the panel's own, so the bell looks
+// at those every time. The first check only notes where things stand, so nobody gets a pile of old news.
 // Kept in memory, and in panel.db: a notices row per person (where things stood, as JSON) and a notices_items row per notice.
 // Before panel.db it was notices.json: imported, then deleted.
 public sealed class Notices
 {
     private const int Keep = 30;   // Newest notices kept per person
     private static readonly TimeSpan Every = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan Longest = TimeSpan.FromMinutes(10);   // The gap that quiet checks grow to
     private static readonly TimeSpan PageWait = TimeSpan.FromSeconds(2);   // As Access's quick answer
+    private static readonly TimeSpan Sweep = TimeSpan.FromMinutes(10);     // How often finished checks are let go of
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     // A person's row: all but their notices, which have rows of their own
     private static readonly JsonSerializerOptions StateJson = new(JsonSerializerDefaults.Web)
@@ -39,6 +43,7 @@ public sealed class Notices
     private readonly Stores _stores;
     private readonly ILogger<Notices> _logger;
     private readonly Dictionary<string, Task> _checks = new();   // Under _lock: each person's latest check, one at a time
+    private DateTimeOffset _swept = DateTimeOffset.UtcNow;      // Under _lock: when finished ones last went from _checks
 
     public Notices(PanelStore store, PublicData data, Tickets tickets, Vips vips, Ranks ranks, Stores stores, ILogger<Notices> logger)
     {
@@ -70,7 +75,9 @@ public sealed class Notices
 
     public sealed class Person
     {
-        public DateTimeOffset? Checked { get; set; }
+        public DateTimeOffset? Checked { get; set; }               // When the servers were last read for them
+        public int Quiet { get; set; }                             // Checks in a row that found nothing new: the next waits longer
+        public DateTimeOffset? TicketsChecked { get; set; }        // When their appeals and reports were last looked at (null: at Checked)
         public string Role { get; set; } = "";
         public Dictionary<string, string> Records { get; set; } = new();   // "bans|MUTE|<created>|<reason>" -> status
         // Null until first read, which only notes where things stand
@@ -138,17 +145,20 @@ public sealed class Notices
             if (!_people.TryGetValue(steamId, out Person? p))
                 return;   // Only people who use the panel get notices
             Push(p, kind, text, value, link);
+            p.Quiet = 0;   // More often follows (a kick, then a ban): the servers are read again soon
             Save(steamId, p, state: false);
         }
     }
 
     // For the bell, a page: waits at most PageWait for the check, then shows what's known. A slow or hung server's answers
-    // still land, for the bell's next look, and one check runs per person at a time
-    public async Task CheckQuickAsync(PanelUser user, Access access)
+    // still land, for the bell's next look, and one check runs per person at a time. access: their highest role, or null
+    // while it isn't known (their role is then left as it was)
+    public async Task CheckQuickAsync(PanelUser user, Access? access)
     {
         Task check;
         lock (_lock)
         {
+            LetGo();
             if (!_checks.TryGetValue(user.SteamId, out check!) || check.IsCompleted)
                 _checks[user.SteamId] = check = Task.Run(async () =>
                 {
@@ -165,19 +175,53 @@ public sealed class Notices
         await Task.WhenAny(check, Task.Delay(PageWait));
     }
 
-    // What's new for this person since the last check (their role from their access on the selected server)
-    private async Task CheckAsync(PanelUser user, Access access)
+    // Under _lock, every few minutes (or now): the finished checks go, so people who stopped coming aren't held. A check
+    // still running stays until it's done
+    private void LetGo(bool now = false)
+    {
+        if (!now && DateTimeOffset.UtcNow - _swept < Sweep)
+            return;
+        _swept = DateTimeOffset.UtcNow;
+        foreach (string done in _checks.Where(c => c.Value.IsCompleted).Select(c => c.Key).ToList())
+            _checks.Remove(done);
+    }
+
+    // For tests: how many checks are held, and letting go of the finished ones without waiting for the clock
+    internal int Held
+    {
+        get
+        {
+            lock (_lock)
+                return _checks.Count;
+        }
+    }
+
+    internal void LetGoNow()
+    {
+        lock (_lock)
+            LetGo(now: true);
+    }
+
+    // How long after a read of the servers the next one waits: 2 minutes after news, then twice as long each time nothing
+    // came, up to 10
+    internal static TimeSpan Gap(int quiet) => TimeSpan.FromTicks(Math.Min(Longest.Ticks, Every.Ticks << Math.Clamp(quiet, 0, 3)));
+
+    // What's new for this person: their answered appeals and reports at every look, and what the servers say once it's due
+    private async Task CheckAsync(PanelUser user, Access? access)
     {
         Person p;
         lock (_lock)
         {
             if (!_people.TryGetValue(user.SteamId, out p!))
                 _people[user.SteamId] = p = new Person();
-            if (p.Checked is { } last && DateTimeOffset.UtcNow - last < Every)
+            if (p.Checked is { } last && DateTimeOffset.UtcNow - last < Gap(p.Quiet))
+            {
+                if (CheckTickets(user.SteamId, p, first: false))
+                    Save(user.SteamId, p);
                 return;
+            }
         }
         bool first = p.Checked == null;
-        DateTimeOffset since = p.Checked ?? DateTimeOffset.UtcNow;
 
         // CS2-SimpleAdmin's records about them: new ones, and ones that stopped being active
         var records = new Dictionary<string, (string List, string Type, string Status, string Length, string Reason)>();
@@ -202,6 +246,7 @@ public sealed class Notices
 
         lock (_lock)
         {
+            DateTimeOffset mark = DateTimeOffset.UtcNow;   // What's pushed from here on is this check's news
             CheckVips(p, vips);
             if (int.TryParse(rank?.Number, out int number))
             {
@@ -243,26 +288,43 @@ public sealed class Notices
             }
             p.Records = records.ToDictionary(r => r.Key, r => r.Value.Status);
 
-            // Role
-            string role = access.RoleName is "Visitor" ? "Player" : access.RoleName;
-            if (!first && p.Role.Length > 0 && role != p.Role)
-                Push(p, "role", role == "Player" ? "You're no longer {0}." : "You're now {0}.", role == "Player" ? p.Role : role, "/profile");
-            p.Role = role;
+            // Role: only from rights known on every server of theirs, so not knowing one isn't news
+            if (access != null)
+            {
+                string role = access.RoleName is "Visitor" ? "Player" : access.RoleName;
+                if (!first && p.Role.Length > 0 && role != p.Role)
+                    Push(p, "role", role == "Player" ? "You're no longer {0}." : "You're now {0}.", role == "Player" ? p.Role : role, "/profile");
+                p.Role = role;
+            }
 
-            // Their appeals and reports, answered since the last check
-            if (!first)
-                foreach (var t in _tickets.By(user.SteamId).Where(t => t.SteamId == user.SteamId && t.HandledAt > since))
-                    Push(p, "ticket", t.Kind == "appeal"
-                        ? (t.Status == "ACCEPTED" ? "Your appeal was accepted." : "Your appeal was rejected.")
-                        : "Your report was answered.", "", "/profile#tickets");
-            // A comment staff left on one for them to see, unless it came with the answer
-            if (!first)
-                foreach (var t in _tickets.By(user.SteamId).Where(t => t.SteamId == user.SteamId && !(t.HandledAt > since) && t.Comments.Any(c => c.Public && c.SteamId != user.SteamId && c.At > since)))
-                    Push(p, "ticket", t.Kind == "appeal" ? "Staff commented on your appeal." : "Staff commented on your report.", "", "/profile#tickets");
-
+            bool news = p.Items.Any(n => n.At >= mark);
+            news |= CheckTickets(user.SteamId, p, first);
+            p.Quiet = news ? 0 : Math.Min(p.Quiet + 1, 3);
             p.Checked = DateTimeOffset.UtcNow;
             Save(user.SteamId, p);
         }
+    }
+
+    // Under _lock: their appeals and reports answered since the last look (a first check only notes when that was). True when
+    // there was one, which also brings the next read of the servers closer: an accepted appeal unbans them there.
+    // Only what was answered before now counts, so one answered while this runs is told at the next look, not twice
+    private bool CheckTickets(string steamId, Person p, bool first)
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow, since = p.TicketsChecked ?? p.Checked ?? now;
+        p.TicketsChecked = now;
+        if (first)
+            return false;
+        bool any = false;
+        foreach (var t in _tickets.By(steamId).Where(t => t.SteamId == steamId && t.HandledAt > since && t.HandledAt <= now))
+        {
+            Push(p, "ticket", t.Kind == "appeal"
+                ? (t.Status == "ACCEPTED" ? "Your appeal was accepted." : "Your appeal was rejected.")
+                : "Your report was answered.", "", "/profile#tickets");
+            any = true;
+        }
+        if (any)
+            p.Quiet = 0;
+        return any;
     }
 
     // A server that's off can't say, so one that isn't reported is kept until its end has passed
