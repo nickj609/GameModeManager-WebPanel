@@ -143,6 +143,27 @@ public class SecurityTests : IDisposable
         Assert.Null(DevSignIn.Pick(DevRequest("panel.example.gg"), typed));
     }
 
+    // A signed-in page and any export are never kept by a cache; public pages and files that say how they're cached keep it
+    [Theory]
+    [InlineData(true, null, null, "no-store, private")]
+    [InlineData(false, null, null, "")]
+    [InlineData(true, "public, max-age=31536000, immutable", null, "public, max-age=31536000, immutable")]
+    [InlineData(false, "public, max-age=86400", "attachment; filename=audit.csv", "no-store, private")]
+    [InlineData(true, null, "attachment; filename=bans.json", "no-store, private")]
+    [InlineData(false, null, "inline", "")]
+    public void SignedInPagesAndExportsAreNotCached(bool signedIn, string? cacheControl, string? disposition, string expected)
+    {
+        var http = new DefaultHttpContext();
+        if (signedIn)
+            http.User = PanelUser.Principal(Owner, "Owner", Roles.Player, CookieAuthenticationDefaults.AuthenticationScheme);
+        if (cacheControl != null)
+            http.Response.Headers.CacheControl = cacheControl;
+        if (disposition != null)
+            http.Response.Headers.ContentDisposition = disposition;
+        SecurityHeaders.NoStore(http);
+        Assert.Equal(expected, http.Response.Headers.CacheControl.ToString());
+    }
+
     // Steam's profile page, counted: answers after the test lets it
     private sealed class FakeSteam : HttpMessageHandler
     {

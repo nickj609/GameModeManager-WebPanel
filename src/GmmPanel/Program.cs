@@ -41,6 +41,7 @@ builder.Services.AddSingleton<Backgrounds>();
 // so it has a size: every entry counts 1, and past the limit the oldest and least needed go first
 builder.Services.AddMemoryCache(options => options.SizeLimit = 50_000);
 builder.Services.AddSingleton<AccessService>();
+builder.Services.AddSingleton<Health>();
 builder.Services.AddSingleton<SetupState>();
 builder.Services.AddSingleton<PublicData>();
 builder.Services.AddSingleton<Skins>();
@@ -340,7 +341,7 @@ app.MapGet("/servers", (HttpContext context) => Results.LocalRedirect("/" + cont
 
 app.MapGet("/appearance", () => Results.LocalRedirect("/")).AllowAnonymous();   // Its theme and motion are in the account menu now
 
-app.MapGet("/healthz", () => Results.Text("ok")).AllowAnonymous();
+app.MapGet("/healthz", (Health health) => health.Answer()).AllowAnonymous();
 
 // Every server's public status as JSON, for a Discord bot or a website: what the public dashboard shows, nothing more.
 // Any site may read it (CORS *); rate limited like the public pages.
