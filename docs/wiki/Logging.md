@@ -13,7 +13,7 @@ The panel writes its log to the console and to `data/logs/panel-<yyyy-MM-dd>.log
 | The audit log | **Admin → Audit log** (under All servers when there are several), `/audit` (panel admins); kept in `data/panel.db` | Every sign-in, refusal and command: who, what, which server, the result. Search it, and export what you find as CSV or JSON. |
 | GameModeManager's log | `/csgo/addons/counterstrikesharp/logs/` on the game server | The agent's side: connecting, and each command the panel sent (`[Panel] ...`) |
 
-When something goes wrong, the panel shows "Something went wrong in the panel. It's been logged." Look for `erro` lines in that day's log, and include them when you [report a bug](https://github.com/nickj609/GameModeManager-WebPanel/issues/new/choose) (without tokens or IP addresses).
+When something goes wrong, the panel shows "Something went wrong" ("It's been logged. Try again in a minute."). Look for `erro` lines in that day's log, and include them when you [report a bug](https://github.com/nickj609/GameModeManager-WebPanel/issues/new/choose) (without tokens or IP addresses).
 
 # Uptime alerts
 The panel can't tell anyone it's down, and the panel's Discord posts stop with it. A monitor outside your network can: it opens `https://panel.example.com/healthz` every few minutes, which answers `ok` while the panel runs, and posts to Discord when it doesn't. That also catches the computer, the tunnel and Cloudflare.

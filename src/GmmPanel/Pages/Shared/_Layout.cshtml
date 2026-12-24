@@ -13,6 +13,9 @@
     // The staff pages' own styles and scripts (staff.css, staff.js): for a staff member or a panel admin only, so visitors
     // and players don't download them
     bool staffAssets = side != null || me?.IsPanelAdmin == true;
+    // Where Sign in comes back to: this page as it is (its list, its search), but home from an error page, whose address is gone
+    string back = path.StartsWith("/error", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/denied", StringComparison.OrdinalIgnoreCase)
+        ? "/" : path + Context.Request.QueryString;
 }
 <!doctype html>
 @{ string siteTheme = Frame.ThemeName; }
@@ -77,7 +80,7 @@
     }
 
     @* The bar, fixed to the top: the main pages while there's room, then the account (or Sign in). Below
-       1040 px only the menu button, and the menu from the right has everything. *@
+       1040 px the theme, Sign in for a visitor and the menu button, and the menu from the right has everything. *@
     <header class="site-top">
         <partial name="_Logo" />
         <nav class="top-nav bar-wide" aria-label="@T("Pages")">
@@ -156,7 +159,8 @@
         }
         else if (!path.StartsWith("/signin") && !path.StartsWith("/setup"))
         {
-            <a class="button primary small sign-in bar-wide" href="/signin?returnUrl=@Uri.EscapeDataString(path)">@T("Sign in")</a>
+            @* At every width: on a phone it's the one way in besides the menu's foot, as on other sites' phone headers *@
+            <a class="button primary small sign-in" href="/signin?returnUrl=@Uri.EscapeDataString(back)">@T("Sign in")</a>
         }
         <button type="button" class="menu-button bar-narrow" id="menu-button" aria-controls="drawer" aria-expanded="false" title="@T("Menu")">
             <svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg><span class="sr">@T("Menu")</span>
@@ -273,7 +277,7 @@
         }
         else
         {
-            <div class="drawer-foot"><a class="button primary" href="/signin?returnUrl=@Uri.EscapeDataString(path)">@T("Sign in through Steam")</a></div>
+            <div class="drawer-foot"><a class="button primary" href="/signin?returnUrl=@Uri.EscapeDataString(back)">@T("Sign in through Steam")</a></div>
         }
     </dialog>
 

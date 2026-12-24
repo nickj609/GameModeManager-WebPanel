@@ -2206,6 +2206,15 @@
 // == end dr-store ==
 
 // == dr-shell ==
+// A button that opens search (the 404 page's Search): the header's own opener, so it's the same pop-up as Ctrl K's
+(function () {
+    "use strict";
+    document.addEventListener("click", function (event) {
+        var button = event.target.closest && event.target.closest("[data-open-search]");
+        var open = document.getElementById("search-open");
+        if (button && open) open.click();
+    });
+})();
 // == end dr-shell ==
 
 // == dr-inbox ==
