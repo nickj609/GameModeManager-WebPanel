@@ -652,7 +652,7 @@
 <div class="table-wrap"><table class="data status-table"><tbody>
     <tr><th>@T("Version")</th><td>@GmmPanel.Data.PanelStatus.Version</td>
         <td>@if (latest == null) { <span class="ind off">@T("Couldn't check for updates")</span> }
-            else if (GmmPanel.Data.PanelStatus.IsNewer(latest)) { <span class="ind warn">@F("{0} is out", latest)</span> @if (latestUrl != null) { <a href="@latestUrl" target="_blank" rel="noopener noreferrer">@T("Release notes")</a> } }
+            else if (GmmPanel.Data.PanelStatus.IsNewer(latest)) { <span class="ind accent">@F("{0} is out", latest)</span> @if (latestUrl != null) { <a href="@latestUrl" target="_blank" rel="noopener noreferrer">@T("Release notes")</a> } }
             else { <span class="ind ok">@T("Up to date")</span> }</td></tr>
     <tr><th>@T("Mode")</th><td>@(PanelHealth.Development ? "Development" : "Production")</td>
         <td>@if (PanelHealth.Development) { <span class="ind bad">@T("Never behind the tunnel. Its sign-in skips Steam")</span> } else { <span class="ind ok">@T("OK")</span> }</td></tr>
@@ -698,7 +698,7 @@ else
                 <td><span class="ind @(sv.Online ? "ok" : "bad")">@T(sv.Online ? "Online" : "Offline")</span></td>
                 <td data-label="GameModeManager">@(hello?.GmmVersion is { Length: > 0 } gmm ? gmm : "—")</td>
                 <td data-label="CounterStrikeSharp">@(hello?.CssVersion is { Length: > 0 } css ? css : "—")</td>
-                <td data-label="@T("Console")">@if (sv.Status?.Console is { } con) { <span class="ind @(con.Available ? "warn" : "off")" title="@(con.Available ? T("Set Panel.Console to false where it isn't needed") : null)">@T(con.Available ? "On" : "Off")</span> } else { @("—") }</td></tr>
+                <td data-label="@T("Console")">@if (sv.Status?.Console is { } con) { <span class="ind @(con.Available ? "caution" : "off")" title="@(con.Available ? T("Set Panel.Console to false where it isn't needed") : null)">@T(con.Available ? "On" : "Off")</span> } else { @("—") }</td></tr>
         }
         </tbody>
     </table></div>
