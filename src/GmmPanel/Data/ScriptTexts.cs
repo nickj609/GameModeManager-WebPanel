@@ -1,8 +1,8 @@
 namespace GmmPanel.Data;
 
-// panel.js's words: its t("...") and tn(n, "...", "..."). The page gets their translations in its language (Lang.Script, in
-// meta name="i18n"), so a text panel.js shows must be listed here too. LangTool links this file: its check finds a t() or
-// tn() in panel.js that isn't here, and asks every language for these texts and the plurals' forms.
+// panel.js's and staff.js's words: their t("...") and tn(n, "...", "..."). The page gets their translations in its language
+// (Lang.Script, in meta name="i18n"), so a text either script shows must be listed here too. LangTool links this file: its
+// check finds a t() or tn() in either script that isn't here, and asks every language for these texts and the plurals' forms.
 public static class ScriptTexts
 {
     public static readonly string[] Texts =

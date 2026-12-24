@@ -6,7 +6,8 @@ Everything here ships inside the panel's executable and Docker image. Each licen
 | --- | --- | --- |
 | htmx 2.0.11 | `wwwroot/js/htmx-2.0.11.min.js` | BSD Zero Clause (0BSD), https://github.com/bigskysoftware/htmx |
 | three.js 0.185.0, with its OrbitControls, GLTFLoader and RoomEnvironment (imports changed to local paths) | `wwwroot/js/three/*` | MIT, `wwwroot/js/three/LICENSE.txt`, https://github.com/mrdoob/three.js |
-| Barlow and Barlow Condensed (Jeremy Tribby) | `wwwroot/fonts/*.woff2` | SIL Open Font License 1.1, `wwwroot/fonts/OFL.txt` |
+| Barlow and Barlow Condensed (Jeremy Tribby), the Latin, Latin Extended and Vietnamese subsets from Google Fonts | `wwwroot/fonts/barlow-*.woff2` | SIL Open Font License 1.1, `wwwroot/fonts/OFL.txt` |
+| Fira Sans and Fira Sans Extra Condensed (Mozilla, Telefonica), the Cyrillic subset from Google Fonts | `wwwroot/fonts/fira-sans-*.woff2` | SIL Open Font License 1.1, `wwwroot/fonts/OFL-FiraSans.txt` |
 | Phosphor Icons 2.1.1, fill weight; the outline ones (such as `i-link`, `i-copy`) the regular weight, drawn a little bolder | `Pages/Shared/_Icons.cshtml` | MIT, Copyright (c) 2023 Phosphor Icons, https://github.com/phosphor-icons/core |
 | Simple Icons 11.0.0, Steam logo (`i-steam`) | `Pages/Shared/_Icons.cshtml` | CC0 1.0, https://simpleicons.org; the Steam logo is a trademark of Valve Corporation |
 | Chicken (`i-chicken`), by Delapouite, from game-icons.net; its legs and nest left out | `Pages/Shared/_Icons.cshtml` | CC BY 3.0, https://creativecommons.org/licenses/by/3.0/, https://game-icons.net/1x1/delapouite/chicken.html |

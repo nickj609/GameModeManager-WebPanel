@@ -7,7 +7,7 @@ using GmmPanel.Data;
 // The panel's translations (src/GmmPanel/lang/<code>.json), from the repo root:
 //   dotnet run --project tools/LangTool -- missing                         English strings the code uses that en.json lacks
 //   dotnet run --project tools/LangTool -- check                           missing, plus every language has en.json's keys,
-//                                                                          placeholders and plural forms, and panel.js's texts reach the page;
+//                                                                          placeholders and plural forms, and the scripts' texts reach the page;
 //                                                                          no page shows words without T(); labels fit their place
 //   dotnet run --project tools/LangTool -- add rows.json [--after "Key"]   adds new strings to every language file
 // rows.json: { "English text": { "de": "...", "es": "...", ... every other language }, ... }. A key already there is
@@ -18,7 +18,7 @@ using GmmPanel.Data;
 // What it finds: T("..."), F("...") and N(n, "...", "...") in the app's .cshtml and .cs files, the strings inside
 // T(x ? "a" : "b") or T(x switch { ... => "a" }); lists' column, list and action labels (Col("key", "Label"),
 // Label = "...", and for the agent's lists FakeAgent's and docs/samples/status.json's); the sidebar's, the section rails'
-// and the header's labels (Places below); and panel.js's t("...") and tn(n, "...", "..."). Strings passed through a
+// and the header's labels (Places below); and panel.js's and staff.js's t("...") and tn(n, "...", "..."). Strings passed through a
 // variable (T(Model.Note)) still need adding by hand.
 //
 // What check also flags, as each would show in English or cut short:
@@ -110,21 +110,24 @@ switch (args.FirstOrDefault())
     if (File.Exists(sample))
         keys.UnionWith(SampleLabels(JsonNode.Parse(File.ReadAllText(sample)), false));
 
-    // panel.js: its t() and tn() texts reach the page only through Data/ScriptTexts.cs (meta i18n)
+    // panel.js and staff.js: their t() and tn() texts reach the page only through Data/ScriptTexts.cs (meta i18n)
     var listed = ScriptTexts.Texts.Concat(ScriptTexts.Plurals.SelectMany(p => new[] { p.One, p.Many })).ToHashSet();
     var scriptCall = new Regex(@"(?:(?<![A-Za-z0-9_$.])|(?<=GmmText\.))(t|tn)\(");
-    string script = File.ReadAllText(Path.Combine(app, "wwwroot", "js", "panel.js"));
-    foreach (Match m in scriptCall.Matches(script))
+    foreach (string name in new[] { "panel.js", "staff.js" })
     {
-        if (Args(script, m.Index + m.Length) is not { } parts)
-            continue;
-        if (m.Groups[1].Value == "t")
+        string script = File.ReadAllText(Path.Combine(app, "wwwroot", "js", name));
+        foreach (Match m in scriptCall.Matches(script))
         {
-            foreach (string s in Texts(parts[0]).Where(s => !listed.Contains(s)))
-                problems.Add($"panel.js: t(\"{s}\") isn't in Data/ScriptTexts.cs, so it shows in English");
+            if (Args(script, m.Index + m.Length) is not { } parts)
+                continue;
+            if (m.Groups[1].Value == "t")
+            {
+                foreach (string s in Texts(parts[0]).Where(s => !listed.Contains(s)))
+                    problems.Add($"{name}: t(\"{s}\") isn't in Data/ScriptTexts.cs, so it shows in English");
+            }
+            else if (parts.Count >= 3 && Only(parts[1]) is { } one && Only(parts[2]) is { } many && !ScriptTexts.Plurals.Contains((one, many)))
+                problems.Add($"{name}: tn(n, \"{one}\", \"{many}\") isn't in Data/ScriptTexts.cs's Plurals, so it shows in English");
         }
-        else if (parts.Count >= 3 && Only(parts[1]) is { } one && Only(parts[2]) is { } many && !ScriptTexts.Plurals.Contains((one, many)))
-            problems.Add($"panel.js: tn(n, \"{one}\", \"{many}\") isn't in Data/ScriptTexts.cs's Plurals, so it shows in English");
     }
     keys.UnionWith(listed);
     plurals.UnionWith(ScriptTexts.Plurals.Select(p => p.Many));
