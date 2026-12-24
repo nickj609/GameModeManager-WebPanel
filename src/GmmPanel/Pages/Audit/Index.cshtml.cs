@@ -28,10 +28,21 @@ public class IndexModel : PanelPage
     [BindProperty(SupportsGet = true)] public int Days { get; set; } = 7;          // 1, 7, 30, 90, 0 = everything
     [BindProperty(SupportsGet = true)] public int P { get; set; } = 1;
     [BindProperty(SupportsGet = true)] public string Sort { get; set; } = "";       // A header's order: "key", or "-key" descending; "" newest first
+    // By time, a page goes on from an entry (Keyset): the entries older or newer than it; P is then only the number shown
+    [BindProperty(SupportsGet = true)] public string? Older { get; set; }
+    [BindProperty(SupportsGet = true)] public string? Newer { get; set; }
 
     public List<AuditEntry> Entries { get; private set; } = new();
     public int Total { get; private set; }
     public int Pages => Math.Max(1, (Total + PageSize - 1) / PageSize);
+    // "Page 2 of 9" only while the count is exact: past the cap a search's pages go on further than the count says
+    public bool ShowPage => Pages > 1 && Total <= PanelDb.CountCap;
+
+    // The pager by time: the button back toward the list's start and the one on through it, each with its address (null: none
+    // that way). Newest first, back is Newer and on is Older; oldest first (the When header), the other way round
+    public bool ByTime { get; private set; }
+    public (bool Older, string? Url) Back { get; private set; }
+    public (bool Older, string? Url) On { get; private set; }
     public List<string> ServerNames => _store.Current.Servers.Select(s => s.Name).Order(StringComparer.OrdinalIgnoreCase).ToList();
 
     public void OnGet()
@@ -58,10 +69,16 @@ public class IndexModel : PanelPage
             Entries = all.Skip((P - 1) * PageSize).Take(PageSize).ToList();
             return;
         }
-        // By time: only this page's entries are read
+        // By time: only this page's entries are read, on from the one before it (the count stops at the cap, as before)
         Total = _audit.Count(search);
-        P = Math.Clamp(P, 1, Pages);
-        Entries = _audit.Find(search, newestFirst: Sort != "when", (P - 1) * PageSize, PageSize);
+        bool newest = Sort != "when";
+        KeysetPage<AuditEntry> page = _audit.Page(search, newest, PageSize, Keyset.Parse(Older), Keyset.Parse(Newer));
+        Entries = page.Rows;
+        P = page.First ? 1 : Math.Clamp(P, 2, ShowPage ? Pages : int.MaxValue - 1);
+        ByTime = true;
+        (bool, string?) older = (true, page.Older is { } o ? PageUrl(newest ? P + 1 : P - 1) + $"&older={o}" : null);
+        (bool, string?) newer = (false, page.Newer is { } n ? PageUrl(newest ? P - 1 : P + 1) + $"&newer={n}" : null);
+        (Back, On) = newest ? (newer, older) : (older, newer);
     }
 
     // What the search's filters keep

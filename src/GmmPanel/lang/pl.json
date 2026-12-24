@@ -1745,5 +1745,7 @@
   "Done on {1} of {0} server.": "Wykonano na {1} z {0} serwera.",
   "Done on {1} of {0} servers.": "Wykonano na {1} z {0} serwerów.",
   "Done on {1} of {0} servers.|few": "Wykonano na {1} z {0} serwerów.",
-  "Payments are final. [Terms](https://example.gg/terms)": "Płatności są ostateczne. [Warunki](https://example.gg/terms)"
+  "Payments are final. [Terms](https://example.gg/terms)": "Płatności są ostateczne. [Warunki](https://example.gg/terms)",
+  "Newer": "Nowsze",
+  "Older": "Starsze"
 }

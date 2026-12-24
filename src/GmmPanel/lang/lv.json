@@ -1745,5 +1745,7 @@
   "Done on {1} of {0} server.": "Izdarīts {1} no {0} servera.",
   "Done on {1} of {0} servers.": "Izdarīts {1} no {0} serveriem.",
   "Done on {1} of {0} servers.|zero": "Izdarīts {1} no {0} serveriem.",
-  "Payments are final. [Terms](https://example.gg/terms)": "Maksājumi ir galīgi. [Noteikumi](https://example.gg/terms)"
+  "Payments are final. [Terms](https://example.gg/terms)": "Maksājumi ir galīgi. [Noteikumi](https://example.gg/terms)",
+  "Newer": "Jaunāki",
+  "Older": "Vecāki"
 }

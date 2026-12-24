@@ -1686,5 +1686,7 @@
   "Peak {0} player": "Pic de {0} joueur",
   "Done on {1} of {0} server.": "Fait sur {1} serveur sur {0}.",
   "Done on {1} of {0} servers.": "Fait sur {1} des {0} serveurs.",
-  "Payments are final. [Terms](https://example.gg/terms)": "Les paiements sont définitifs. [Conditions](https://example.gg/terms)"
+  "Payments are final. [Terms](https://example.gg/terms)": "Les paiements sont définitifs. [Conditions](https://example.gg/terms)",
+  "Newer": "Plus récents",
+  "Older": "Plus anciens"
 }

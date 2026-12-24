@@ -526,7 +526,25 @@ public sealed class History : IDisposable
     {
         if (search.Length > 0)
             page = Math.Clamp(page, 1, PanelDb.CountCap / Math.Max(pageSize, 1) + 1);
-        // Which servers: the one asked for, those the viewer may see, or all at once (null)
+        var filters = ChatFilters(c, server, steamId, search, allow, since);
+        var rows = ChatRead(c, filters, null, true, page * pageSize).Skip((page - 1) * pageSize).Take(pageSize).Select(f => f.Line).ToList();
+        return (rows, ChatCount(c, filters, search));
+    });
+
+    // The same newest first by Keyset (Moderate's chat log): the first page, or on from a line toward older or newer ones, so a
+    // deep page reads only its own lines from each server, however far back it is. The count is as Chat's
+    public (KeysetPage<ChatLine> Page, int Total) ChatPage(string? steamId, string search, int pageSize, Func<string, bool>? allow = null, DateTimeOffset? since = null,
+        Keyset? older = null, Keyset? newer = null) => _store.Db.Read(c =>
+    {
+        var filters = ChatFilters(c, null, steamId, search, allow, since);
+        KeysetPage<ChatLine> page = KeysetPage<ChatLine>.Read((from, towardOlder, take) => ChatRead(c, filters, from, towardOlder, take)
+            .Select(f => (f.Key, f.Line)).ToList(), newestFirst: true, pageSize, older, newer);
+        return (page, ChatCount(c, filters, search));
+    });
+
+    // Each server's filter (its WHERE and values): the one asked for, those the viewer may see, or all at once (one filter)
+    private static List<(string Filter, (string, object?)[] Args)> ChatFilters(SqliteConnection c, string? server, string? steamId, string search, Func<string, bool>? allow, DateTimeOffset? since)
+    {
         List<string?> servers = server != null ? new() { server } : allow != null ? ChatServers(c).ToList<string?>() : new() { null };
         if (allow != null)
             servers.RemoveAll(s => !allow(s!));
@@ -551,26 +569,38 @@ public sealed class History : IDisposable
             parameters.Add(("@folded", PanelDb.Fold(search)));
             parameters.Add(("@like", PanelDb.Like(search)));
         }
-        var found = new List<(long Id, ChatLine Line)>();
-        int total = 0;
-        foreach (string? name in servers)
+        return servers.Select(name =>
         {
             // "+server" keeps SQLite on the SteamID's index rather than the server's
             var terms = name == null ? where : where.Append(steamId != null ? "+server = @server" : "server = @server").ToList();
             var args = name == null ? parameters : parameters.Append(("@server", name)).ToList();
-            string filter = terms.Count > 0 ? " WHERE " + string.Join(" AND ", terms) : "";
-            // A text search reads every line, so it's counted up to the cap ("Over 10,000"); the rest, through the indexes, in full
-            total = search.Length > 0 ? Math.Min(PanelDb.CountCap + 1, total + PanelDb.CountUpTo(c, "FROM history_chat" + filter, args.ToArray()))
-                : total + (int)PanelDb.Scalar<long>(c, null, "SELECT COUNT(*) FROM history_chat" + filter, args.ToArray());
-            using SqliteCommand command = PanelDb.Command(c, null, $"SELECT id, server, at, steamid, name, team, text, team_only FROM history_chat{filter} ORDER BY at DESC, id DESC LIMIT @needed",
-                args.Append(("@needed", page * pageSize)).ToArray());
+            return (terms.Count > 0 ? " WHERE " + string.Join(" AND ", terms) : "", args.ToArray());
+        }).ToList();
+    }
+
+    // A text search reads every line, so it's counted up to the cap ("Over 10,000"); the rest, through the indexes, in full
+    private static int ChatCount(SqliteConnection c, List<(string Filter, (string, object?)[] Args)> filters, string search) =>
+        filters.Aggregate(0, (total, f) => search.Length > 0
+            ? Math.Min(PanelDb.CountCap + 1, total + PanelDb.CountUpTo(c, "FROM history_chat" + f.Filter, f.Args))
+            : total + (int)PanelDb.Scalar<long>(c, null, "SELECT COUNT(*) FROM history_chat" + f.Filter, f.Args));
+
+    // Up to take lines from each server, newest first (older) or oldest first, past from when there is one; merged into one
+    // list in that order and cut to take. Each server reads through its own index, only as far as the page needs
+    private static List<(Keyset Key, ChatLine Line)> ChatRead(SqliteConnection c, List<(string Filter, (string, object?)[] Args)> filters, Keyset? from, bool older, int take)
+    {
+        var found = new List<(Keyset Key, ChatLine Line)>();
+        foreach (var (filter, args) in filters)
+        {
+            string past = from is { } key ? (filter.Length > 0 ? " AND " : " WHERE ") + key.Past(older) : "";
+            using SqliteCommand command = PanelDb.Command(c, null, $"SELECT id, server, at, steamid, name, team, text, team_only FROM history_chat{filter}{past} ORDER BY {Keyset.Order(older)} LIMIT @needed",
+                [.. args, .. from?.Args ?? [], ("@needed", take)]);
             using SqliteDataReader row = command.ExecuteReader();
             while (row.Read())
-                found.Add((row.GetInt64(0), new ChatLine(At(row.GetInt64(2)), row.GetString(3), row.GetString(4), row.GetString(5), row.GetString(6), row.GetInt64(7) != 0, row.GetString(1))));
+                found.Add((new Keyset(row.GetInt64(2), row.GetInt64(0)), new ChatLine(At(row.GetInt64(2)), row.GetString(3), row.GetString(4), row.GetString(5), row.GetString(6), row.GetInt64(7) != 0, row.GetString(1))));
         }
-        var rows = found.OrderByDescending(f => f.Line.At).ThenByDescending(f => f.Id).Skip((page - 1) * pageSize).Take(pageSize).Select(f => f.Line).ToList();
-        return (rows, total);
-    });
+        var ordered = older ? found.OrderByDescending(f => f.Key.At).ThenByDescending(f => f.Key.Id) : found.OrderBy(f => f.Key.At).ThenBy(f => f.Key.Id);
+        return ordered.Take(take).ToList();
+    }
 
     // The servers with chat: each the next name in the server index after the one before, so it isn't a read of every line
     private static List<string> ChatServers(SqliteConnection c)

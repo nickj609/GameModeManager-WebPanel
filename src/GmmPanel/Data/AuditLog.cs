@@ -100,6 +100,24 @@ public sealed class AuditLog
         return Entries(command);
     });
 
+    // A page of the search by time, newest or oldest first: the first, or on from an entry toward older or newer ones
+    // (Keyset), so a deep page reads only its own entries
+    public KeysetPage<AuditEntry> Page(AuditSearch search, bool newestFirst, int size, Keyset? older = null, Keyset? newer = null) => _db.Read(c =>
+    {
+        var (where, args) = Where(c, search);
+        return KeysetPage<AuditEntry>.Read((from, towardOlder, take) =>
+        {
+            string past = from is { } key ? " AND " + key.Past(towardOlder) : "";
+            using SqliteCommand command = PanelDb.Command(c, null, $"SELECT {Columns}, id FROM audit WHERE {where}{past} ORDER BY {Keyset.Order(towardOlder)} LIMIT @take",
+                [.. args, .. from?.Args ?? [], ("@take", take)]);
+            var rows = new List<(Keyset, AuditEntry)>();
+            using SqliteDataReader row = command.ExecuteReader();
+            while (row.Read())
+                rows.Add((new Keyset(row.GetInt64(0), row.GetInt64(6)), Entry(row)));
+            return rows;
+        }, newestFirst, size, older, newer);
+    });
+
     // The search as SQL. Its text is matched as the page always matched it (any case, any language, and the page's own
     // wording of the action) through the folded copy, by SQLite's own instr; an entry not folded yet, by LIKE. Server names
     // are letters, digits, - and _, so NOCASE is enough
@@ -132,10 +150,12 @@ public sealed class AuditLog
         var entries = new List<AuditEntry>();
         using SqliteDataReader row = command.ExecuteReader();
         while (row.Read())
-            entries.Add(new AuditEntry(DateTimeOffset.FromUnixTimeMilliseconds(row.GetInt64(0)), row.GetString(1), row.GetString(2),
-                row.IsDBNull(3) ? null : row.GetString(3), row.GetBoolean(4), row.GetString(5)));
+            entries.Add(Entry(row));
         return entries;
     }
+
+    private static AuditEntry Entry(SqliteDataReader row) => new(DateTimeOffset.FromUnixTimeMilliseconds(row.GetInt64(0)), row.GetString(1), row.GetString(2),
+        row.IsDBNull(3) ? null : row.GetString(3), row.GetBoolean(4), row.GetString(5));
 
     // One command for many rows (an import), its values set for each
     private static SqliteCommand Insert(SqliteConnection c, SqliteTransaction t) =>

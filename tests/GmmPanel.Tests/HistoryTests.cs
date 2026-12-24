@@ -333,6 +333,56 @@ public sealed class HistoryTests : IDisposable
         Assert.Equal(0, history.Chat(null, null, "", 1, 25, allow: _ => false).Total);
     }
 
+    // Moderate's chat log by Keyset: newest first over every server, lines written in the same millisecond (on one server or
+    // two) kept in order, nothing skipped or twice either way, and a search, a SteamID and the servers allowed kept
+    [Fact]
+    public void ChatPagesGoOnFromALine()
+    {
+        using History history = Start();
+        DateTimeOffset start = DateTimeOffset.UtcNow.AddHours(-1);
+        // 23 lines, three at a time in one millisecond, over two servers
+        for (int i = 0; i < 23; i++)
+            history.OnChat(i % 2 == 0 ? "main" : "retake", new ChatMessage { At = start.AddMinutes(i / 3), SteamId = i % 3 == 0 ? B : A, Name = "N", Text = $"line {i}" });
+        List<string> Walk(Func<Keyset?, KeysetPage<History.ChatLine>> page, out int pages)
+        {
+            var seen = new List<string>();
+            pages = 0;
+            Keyset? older = null;
+            do
+            {
+                KeysetPage<History.ChatLine> one = page(older);
+                Assert.Equal(older == null, one.First);
+                seen.AddRange(one.Rows.Select(l => l.Text));
+                older = one.Older;
+                pages++;
+            }
+            while (older != null);
+            return seen;
+        }
+
+        // The same lines and order as the page-numbered read, on every server and on those allowed
+        List<string> all = history.Chat(null, null, "", 1, 100).Rows.Select(l => l.Text).ToList();
+        Assert.Equal(23, all.Count);
+        Assert.Equal(all, Walk(from => history.ChatPage(null, "", 4, older: from).Page, out int pages));
+        Assert.Equal(6, pages);
+        Assert.Equal(all, Walk(from => history.ChatPage(null, "", 4, allow: _ => true, older: from).Page, out _));
+        Assert.Equal(all.Where(t => int.Parse(t[5..]) % 2 == 1), Walk(from => history.ChatPage(null, "", 5, allow: s => s == "retake", older: from).Page, out _));
+        Assert.Equal(all.Where(t => int.Parse(t[5..]) % 3 == 0), Walk(from => history.ChatPage(B, "", 2, older: from).Page, out _));
+        Assert.Equal(new[] { "line 22", "line 21", "line 20", "line 2" }, Walk(from => history.ChatPage(null, "line 2", 3, older: from).Page, out _));
+
+        // Back through Newer gives each page again, and the first page whole
+        var forward = new List<KeysetPage<History.ChatLine>> { history.ChatPage(null, "", 4, allow: _ => true).Page };
+        while (forward[^1].Older is { } older)
+            forward.Add(history.ChatPage(null, "", 4, allow: _ => true, older: older).Page);
+        for (int i = forward.Count - 1; i > 0; i--)
+        {
+            KeysetPage<History.ChatLine> back = history.ChatPage(null, "", 4, allow: _ => true, newer: forward[i].Newer).Page;
+            Assert.Equal(forward[i - 1].Rows, back.Rows);
+            Assert.Equal(i == 1, back.First);
+        }
+        Assert.Equal(23, history.ChatPage(null, "", 4, older: forward[2].Older).Total);   // The count is the whole list's
+    }
+
     // Chat and counts go by when they were written, players by when they were last seen; from memory and the database alike
     [Fact]
     public void PruneKeepsWhatTheRetentionSays()

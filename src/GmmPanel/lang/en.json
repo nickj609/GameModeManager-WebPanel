@@ -1686,5 +1686,7 @@
   "Peak {0} player": "Peak {0} player",
   "Done on {1} of {0} server.": "Done on {1} of {0} server.",
   "Done on {1} of {0} servers.": "Done on {1} of {0} servers.",
-  "Payments are final. [Terms](https://example.gg/terms)": "Payments are final. [Terms](https://example.gg/terms)"
+  "Payments are final. [Terms](https://example.gg/terms)": "Payments are final. [Terms](https://example.gg/terms)",
+  "Newer": "Newer",
+  "Older": "Older"
 }

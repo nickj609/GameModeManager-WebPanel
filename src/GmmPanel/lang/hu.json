@@ -1686,5 +1686,7 @@
   "Peak {0} player": "Csúcs: {0} játékos",
   "Done on {1} of {0} server.": "Kész {1} / {0} szerveren.",
   "Done on {1} of {0} servers.": "Kész {1} / {0} szerveren.",
-  "Payments are final. [Terms](https://example.gg/terms)": "A befizetések véglegesek. [Feltételek](https://example.gg/terms)"
+  "Payments are final. [Terms](https://example.gg/terms)": "A befizetések véglegesek. [Feltételek](https://example.gg/terms)",
+  "Newer": "Újabbak",
+  "Older": "Régebbiek"
 }
