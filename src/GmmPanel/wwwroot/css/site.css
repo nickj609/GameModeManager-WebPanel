@@ -4013,3 +4013,12 @@ svg.day-bars { display: block; flex: 1 0 180px; width: 100%; height: 180px; over
 	.list-pick { flex: 1 1 100%; }
 	.list-pick select { max-width: none; width: 100%; }
 }
+/* ---------- Accessibility (axe, WCAG 2.2 AA: tests/GmmPanel.BrowserTests/AccessibilityTests.cs): one block, kept together ---------- */
+/* A link inside a line of text is underlined: the accent alone is too close to the words around it (1.4.1, 3:1). Links that
+   stand on their own (buttons, names, tabs, menus, Missions' hero links) stay as they are */
+main p:not(.hero-links) > a:not([class]), .profile-facts span > a:not([class]) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+/* Hard in words: the red made for text (--bad is a fill, 4.4:1 on a row) */
+.level-hard { color: var(--bad-text); }
+/* A done mission: its icon, title and date fade; the level and points keep their colour, which a fade takes under 4.5:1 */
+.mission.done > .mission-what { opacity: 1; }
+.mission.done > .mission-what > b { opacity: 0.7; }

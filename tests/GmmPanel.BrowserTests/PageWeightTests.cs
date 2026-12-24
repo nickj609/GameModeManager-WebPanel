@@ -5,15 +5,20 @@ namespace GmmPanel.BrowserTests;
 
 // What a first visit costs (an empty cache): the bytes the panel sends as they go over the wire (its files compressed, the
 // pages not) and how many requests, until the page goes quiet. A budget catches a page that grows by a lot, like a picture
-// or a script added to every page, not a few KB: lower one towards what a page weighs (the test prints it, and on GitHub
-// it's in the run's summary). Other sites' files (Steam avatars) are listed, not counted.
+// or a script added to every page, not a few KB. Other sites' files (Steam avatars) are listed, not counted.
+//
+// The budgets are what each page weighed plus about 15%, rounded up to 5 KB, and its requests plus 2 (Home loads Barlow
+// 700 only on some runs). Measured 2026-12-24 on Windows, the heaviest of five runs: Home 289 KB in 11 requests, Server
+// page 264 KB in 10, Public profile 269 KB in 11. To set them again after a page changes for good (new files, fonts): run
+// these tests a few times, take the heaviest of each (the test prints it, and on GitHub it's in the run's summary), and
+// apply the same rule.
 [Collection(PanelCollection.Name)]
 public class PageWeightTests(PanelHost panel, ITestOutputHelper output)
 {
     [Theory]
-    [InlineData("Home", "/", 600, 40)]
-    [InlineData("Server page", "/server/Production", 700, 45)]
-    [InlineData("Public profile", "/u/" + PanelHost.Player, 600, 40)]
+    [InlineData("Home", "/", 335, 13)]
+    [InlineData("Server page", "/server/Production", 305, 12)]
+    [InlineData("Public profile", "/u/" + PanelHost.Player, 310, 13)]
     public async Task First_visit_stays_in_its_budget(string name, string path, int kilobytes, int requests)
     {
         IPage page = await panel.OpenAsync(steamId: null);

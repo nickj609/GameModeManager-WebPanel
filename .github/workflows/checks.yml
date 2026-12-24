@@ -1,8 +1,9 @@
 name: Checks
 
 # Every pull request: the solution builds with no warnings, the tests pass, every language has every string, the main pages
-# work in a browser (Browser smoke tests) and the Docker image builds with no known high or critical vulnerability that has
-# a fix (nothing is pushed). Release.yml's "build" job, the check main requires, runs on pull requests as well.
+# work in a browser and pass axe's accessibility checks (Browser smoke tests) and the Docker image builds with no known high
+# or critical vulnerability that has a fix (nothing is pushed). Release.yml's "build" job, the check main requires, runs on
+# pull requests as well.
 
 permissions: {}
 
@@ -51,7 +52,7 @@ jobs:
   browser:
     name: Browser smoke tests
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15   # axe runs about 150 times (each page in four looks): about 3 minutes of it
     permissions:
       contents: read
     steps:
@@ -77,13 +78,15 @@ jobs:
       - name: Chromium
         run: pwsh tests/GmmPanel.BrowserTests/bin/Release/net10.0/playwright.ps1 install --with-deps --only-shell chromium
 
-      # The panel in Development on a free port with two FakeAgents, signed in with the Development sign-in
+      # The panel in Development on a free port with two FakeAgents, signed in with the Development sign-in. Includes axe
+      # (AccessibilityTests): WCAG 2.2 A and AA on every main page, both themes, laptop and phone
       - name: Tests
         run: dotnet test tests/GmmPanel.BrowserTests -c Release --no-build
 
-      # On a failure: a screenshot of each failed page and the panel's own log
-      - name: Keep the screenshots
-        if: failure()
+      # The axe report (axe/<page>.txt: what fails, the rest, what a person should check) every run; on a failure also a
+      # screenshot of each failed page and the panel's own log
+      - name: Keep the results
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: browser-results

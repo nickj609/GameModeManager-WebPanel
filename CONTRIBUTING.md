@@ -17,14 +17,14 @@ dotnet run --project tools/LangTool -- check   # every language has every string
 Pull requests run these three and the browser tests, and build the Docker image and scan it with Trivy ([checks.yml](.github/workflows/checks.yml)); any warning fails the build there. CodeQL scans the code ([codeql.yml](.github/workflows/codeql.yml)), and Dependabot opens a pull request each week for newer actions, packages and base images.
 
 ### Browser tests
-`tests/GmmPanel.BrowserTests` opens the panel in Chromium with [Playwright](https://playwright.dev/dotnet/): Home, Manage, Moderate, Missions, Leaderboards, a public profile, a server's page, Bans, VIP, Store, Report and Site settings load with no console errors, a Manage button posts through htmx, and Manage in Polish and Russian has no label wider than its box. The layout tests check the header fits in German and Russian at 1366 and 1440 px wide with its gaps on the 4px grid, and a server page's cards are 16px apart. The page weight tests hold a first visit to Home, a server page and a profile to a budget of KB and requests (each run prints what they weigh). They start their own panel (Development, a free local port, a temporary data folder) with two FakeAgents and use the Development sign-in. Install Chromium once after a build, then run them:
+`tests/GmmPanel.BrowserTests` opens the panel in Chromium with [Playwright](https://playwright.dev/dotnet/): Home, Manage, Moderate, Missions, Leaderboards, a public profile, a server's page, Bans, VIP, Store, Report and Site settings load with no console errors, a Manage button posts through htmx, and Manage in Polish and Russian has no label wider than its box. The layout tests check the header fits in German and Russian at 1366 and 1440 px wide with its gaps on the 4px grid, and a server page's cards are 16px apart. The page weight tests hold a first visit to Home, a server page and a profile to a budget of KB and requests (each run prints what they weigh). The accessibility tests run [axe](https://github.com/dequelabs/axe-core-nuget) (WCAG 2.2 A and AA) on every main page, signed out, as a player and as the owner, in both themes on a laptop and a phone: a serious or critical violation fails, the rest is printed. They start their own panel (Development, a free local port, a temporary data folder) with two FakeAgents and use the Development sign-in. Install Chromium once after a build, then run them:
 
 ```bash
 pwsh tests/GmmPanel.BrowserTests/bin/Release/net10.0/playwright.ps1 install --only-shell chromium   # Linux: add --with-deps
 dotnet test tests/GmmPanel.BrowserTests -c Release
 ```
 
-A failure leaves a screenshot and the panel's log in `tests/GmmPanel.BrowserTests/bin/Release/net10.0/browser-results`; on a pull request they're the run's `browser-results` artifact.
+A failure leaves a screenshot and the panel's log in `tests/GmmPanel.BrowserTests/bin/Release/net10.0/browser-results`, and axe writes `axe/<page>.txt` there on every run; on a pull request they're the run's `browser-results` artifact.
 
 ## Try it in the browser
 ```bash
