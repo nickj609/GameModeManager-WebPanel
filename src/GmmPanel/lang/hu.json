@@ -1814,5 +1814,15 @@
   "Up to {0} step.": "Legfeljebb {0} lépés.",
   "Up to {0} steps.": "Legfeljebb {0} lépés.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "A stáb tagjai, akik ezt választják, Steam-nevükkel, képükkel és szerepükkel jelennek meg, bárki számára. A profiljukon kiléphetnek.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "A stáb által a panelen egy szabályért adott büntetést a szabállyal együtt tároljuk, hogy egy újabb szabálysértés a következő lépést kapja."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "A stáb által a panelen egy szabályért adott büntetést a szabállyal együtt tároljuk, hogy egy újabb szabálysértés a következő lépést kapja.",
+  "Last seen {0}": "Utoljára látva {0}",
+  "Linked to {0} ban": "{0} kitiltáshoz kötve",
+  "Linked to {0} bans": "{0} kitiltáshoz kötve",
+  "No linked accounts.": "Nincs kapcsolt fiók.",
+  "Accounts that used one of their IPs. A shared home or LAN looks the same.": "Fiókok, amelyek az egyik IP-jét használták. Egy közös otthon vagy LAN ugyanígy néz ki.",
+  "{0} d": "{0} n",
+  "{0} h": "{0} ó",
+  "{0} min": "{0} p",
+  "{0} for {1}?": "{0} · {1}?",
+  "{0} permanently?": "{0} · végleges?"
 }

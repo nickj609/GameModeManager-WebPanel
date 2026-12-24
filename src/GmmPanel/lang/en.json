@@ -1814,5 +1814,15 @@
   "Up to {0} step.": "Up to {0} step.",
   "Up to {0} steps.": "Up to {0} steps.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.",
+  "Last seen {0}": "Last seen {0}",
+  "Linked to {0} ban": "Linked to {0} ban",
+  "Linked to {0} bans": "Linked to {0} bans",
+  "No linked accounts.": "No linked accounts.",
+  "Accounts that used one of their IPs. A shared home or LAN looks the same.": "Accounts that used one of their IPs. A shared home or LAN looks the same.",
+  "{0} d": "{0} d",
+  "{0} h": "{0} h",
+  "{0} min": "{0} min",
+  "{0} for {1}?": "{0} for {1}?",
+  "{0} permanently?": "{0} permanently?"
 }

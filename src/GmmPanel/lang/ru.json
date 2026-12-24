@@ -1881,5 +1881,16 @@
   "Up to {0} steps.": "Максимум {0} шагов.",
   "Up to {0} steps.|few": "Максимум {0} шага.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Члены команды, которые этого захотят, видны всем со своим именем и аватаром Steam и ролью. Уйти с неё можно в профиле.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Наказание, которое команда выдаёт в панели за правило, хранится вместе с правилом, чтобы повторное нарушение получило следующий шаг."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Наказание, которое команда выдаёт в панели за правило, хранится вместе с правилом, чтобы повторное нарушение получило следующий шаг.",
+  "Last seen {0}": "Последний раз {0}",
+  "Linked to {0} ban": "Связан с {0} баном",
+  "Linked to {0} bans": "Связан с {0} банами",
+  "Linked to {0} bans|few": "Связан с {0} банами",
+  "No linked accounts.": "Связанных аккаунтов нет.",
+  "Accounts that used one of their IPs. A shared home or LAN looks the same.": "Аккаунты, заходившие с одного из его IP. Общий дом или LAN выглядит так же.",
+  "{0} d": "{0} д",
+  "{0} h": "{0} ч",
+  "{0} min": "{0} мин",
+  "{0} for {1}?": "{0} · {1}?",
+  "{0} permanently?": "{0} навсегда?"
 }

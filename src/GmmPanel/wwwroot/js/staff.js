@@ -4,8 +4,8 @@
 //  1. The console: history with the arrow keys, the log kept scrolled to the bottom, each command's time, Copy and Clear.
 //  2. Site settings: the Appearance preview, the colour pickers, the sliders' values, Pages' icons, a missing map's picture.
 //  3. Tasks: the dropdown that takes several servers.
-//  4. A report or appeal's Answer pop-up, and the player page's Act pop-up.
-//  5. The rule picker: a rule's punishment fills Act and Moderate's ban forms.
+//  4. A report or appeal's Answer pop-up, and the player page's Actions pop-up.
+//  5. The rule picker: a rule's punishment fills Actions and Moderate's ban forms.
 //  6. Moderate's lists: the bulk bar.
 (function () {
     "use strict";
@@ -202,21 +202,22 @@
         dialog.querySelector("form.act-form").addEventListener("htmx:beforeRequest", function () { sent = true; });
         dialog.addEventListener("close", function () { if (!sent) claim(false); });
     })();
-    // The player page's Act pop-up closes once what was picked is sent (its toast says how it went)
+    // The player page's Actions pop-up closes once what was picked is sent (its toast says how it went)
     document.body.addEventListener("htmx:afterRequest", function (event) {
         var form = event.target.closest && event.target.closest("#act-dlg form.act-form");
         if (form && event.detail.successful && form.closest("dialog").open) form.closest("dialog").close();
     });
-    // ---------- 5. The rule picker (Player's Act, Moderate's ban forms) ----------
+    // ---------- 5. The rule picker (Player's Actions, Moderate's ban forms) ----------
     // A rule with punishments (Data/RuleBook.cs) fills its act form: what to do, how long for the player's next offence for it,
     // and the reason. On a player's page each rule's choice carries its step; on Moderate the rule carries its steps, and the
-    // SteamID typed asks the panel how many times it punished them for each rule (OnGetOffences)
+    // SteamID typed asks the panel how many times it punished them for each rule (OnGetOffences). Until there's a SteamID the
+    // note shows the rule's steps ("Warn → Mute · 1 hour → 1 day"). The yes then names what was filled (dr-player, below)
     function rulePicks() {
         document.querySelectorAll("select[data-rule-pick]").forEach(function (rule) {
             if (rule.dataset.ruleBound || !rule.form) return;
             rule.dataset.ruleBound = "1";
             var form = rule.form, note = form.querySelector("[data-rule-note]");
-            var counts = {}, asked = "";
+            var counts = {}, asked = "", filled = "";
             var has = function (select, value) { return Array.prototype.some.call(select.options, function (o) { return o.value === value && !o.disabled; }); };
             var show = function (text, away) {
                 if (!note) return;
@@ -234,6 +235,10 @@
                 field.dispatchEvent(new Event("change", { bubbles: true }));
                 return true;
             };
+            var offered = function (value) {
+                var field = form.querySelector("[name='action']");
+                return !!field && (field.tagName === "SELECT" ? has(field, value) : field.value === value);
+            };
             // A length the list doesn't have (a preset's 3 days) is added to it
             var length = function (minutes, label) {
                 var select = form.querySelector("select[name='minutes']");
@@ -247,13 +252,22 @@
                 }
                 select.value = value;
             };
+            // The rule's reason, unless staff wrote their own; picking No rule takes back the one it filled
             var reason = function (text) {
                 var input = form.querySelector("input[name='reason']");
-                if (input && text) input.value = text;
+                if (!input) return;
+                var own = input.value.trim() !== "" && input.value !== filled;
+                if (text && !own) input.value = text;
+                else if (!text && !own) input.value = "";
+                filled = text && !own ? text : "";
+            };
+            // The steps in a line, the action said once while it stays the same: "Ban · 1 day → 1 week → Permanent"
+            var ladder = function (steps) {
+                return steps.map(function (step, i) { return i > 0 && steps[i - 1].a === step.a && step.l ? step.l : step.n; }).join(" → ");
             };
             var fill = function () {
                 var option = rule.options[rule.selectedIndex];
-                if (!option || !option.value) { show(""); return; }
+                if (!option || !option.value) { show(""); reason(""); return; }
                 if (option.dataset.steps === undefined) {   // A player's page: the step is worked out already
                     act("pick", option.dataset.pick);
                     length(parseInt(option.dataset.minutes, 10), option.dataset.length);
@@ -267,12 +281,13 @@
                 var earlier = counts[option.dataset.key] || 0;
                 var step = steps[Math.min(earlier, steps.length - 1)];
                 var here = act("action", step.a);
-                if (here) {
-                    length(step.m, step.l);
-                    reason(option.dataset.reason);
-                }
-                var text = ((note && note.dataset.template) || "{0} · {1}").replace("{0}", (earlier + 1).toLocaleString(document.documentElement.lang || undefined)).replace("{1}", step.n);
-                show(here ? text : text + ". " + ((note && note.dataset.away) || ""), !here);
+                if (here) length(step.m, step.l);
+                reason(here ? option.dataset.reason : "");   // Another form's step: not this rule's reason on what's done here
+                // No SteamID yet: the whole line while one of its steps is done here (a mute form's "Warn → Mute · 1 hour")
+                var whole = !asked && steps.length > 1 && (here || steps.some(function (s) { return offered(s.a); }));
+                var text = whole ? ladder(steps)
+                    : ((note && note.dataset.template) || "{0} · {1}").replace("{0}", (earlier + 1).toLocaleString(document.documentElement.lang || undefined)).replace("{1}", step.n);
+                show(here || whole ? text : text + ". " + ((note && note.dataset.away) || ""), !here && !whole);
             };
             rule.addEventListener("change", fill);
             // Moderate: the SteamID's count, asked once it's whole; another SteamID starts again
@@ -370,6 +385,64 @@
 // == end dr-inbox ==
 
 // == dr-player ==
+// Punishing (a player's Actions, Moderate's ban, mute and warn forms): the yes names what it does and for how long ("Ban for 1 day?",
+// "Ban permanently?"), worked out as it's asked so it holds whatever filled the form (the rule picker, a SteamID's count, a
+// hand-picked length). Under the title, the player, the rule and the reason as the pop-up's lines. And the red tag beside a
+// player's name opens their Linked accounts, scrolled into view on a phone
+(function () {
+    "use strict";
+    var t = window.GmmText.t;
+
+    function punishing(form) {
+        if (form.matches("#act-dlg form.act-form")) return true;
+        var source = form.elements.source, list = form.elements.list;
+        return form.classList.contains("mod-form") && !!source && source.value === "simpleadmin" && !!list && /^(bans|mutes|warns)$/.test(list.value);
+    }
+    function used(field) { return !!field && !field.closest("[hidden]") && field.value.trim() !== ""; }
+    function picked(select) { var option = select.options[select.selectedIndex]; return option ? (option.dataset.yes || option.text).trim() : ""; }
+    function label(field) { var box = field.closest("label"); return box && box.firstChild ? box.firstChild.textContent.trim() : ""; }
+
+    // Before panel.js's own htmx:confirm (which reads the button's data-confirm-*): the capture phase comes first
+    document.addEventListener("htmx:confirm", function (event) {
+        var trigger = event.detail.triggeringEvent, button = trigger && trigger.submitter, form = event.detail.elt;
+        if (!button || !form || form.tagName !== "FORM" || !punishing(form)) return;
+        var pick = form.querySelector("select[name='pick']"), option = pick && pick.options[pick.selectedIndex];
+        if (button.dataset.factsBase === undefined) button.dataset.factsBase = button.dataset.confirmFacts || "";
+        if (option && option.dataset.askFirst === "false") { delete button.dataset.confirmFacts; return; }   // A message is sent as typed
+        var action = form.querySelector("select[name='action']");
+        var verb = action ? picked(action) : option ? picked(pick) : button.textContent.trim();
+        var minutes = form.querySelector("select[name='minutes']");
+        button.dataset.confirmTitle = !minutes || minutes.closest("[hidden]") ? t("{0}?").replace("{0}", verb)
+            : minutes.value === "0" ? t("{0} permanently?").replace("{0}", verb)
+            : t("{0} for {1}?").replace("{0}", verb).replace("{1}", picked(minutes));
+        button.dataset.confirmYes = verb;
+        // The lines: the page's own (Actions: the player), else the SteamID typed; then the rule and a reason of their own
+        var facts = button.dataset.factsBase ? [button.dataset.factsBase] : [];
+        var id = form.querySelector("input[name='steamid'][type='text']");
+        if (!facts.length && used(id)) facts.push("person|" + label(id) + "|" + id.value.trim());
+        var rule = form.querySelector("select[data-rule-pick]"), ruled = rule && rule.value ? rule.options[rule.selectedIndex] : null;
+        if (ruled) facts.push("list|" + label(rule) + "|" + ruled.text.trim());
+        var why = form.querySelector("input[name='reason']");
+        if (used(why) && !(ruled && why.value.trim() === (ruled.dataset.reason || "").trim())) facts.push("edit|" + label(why) + "|" + why.value.trim().replace(/[\r\n]+/g, " "));
+        if (facts.length) button.dataset.confirmFacts = facts.join("\n");
+        else delete button.dataset.confirmFacts;
+    }, true);
+
+    // The tag opens the section as its rail item does; on a phone, where the sections start below the header, it scrolls to them
+    document.addEventListener("click", function (event) {
+        var tag = event.target.closest && event.target.closest("a[data-open-tab]");
+        if (!tag || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        var item = document.querySelector('.rail-item[data-tab="' + tag.dataset.openTab + '"]');
+        var body = item && item.closest(".tab-body");
+        if (!body) return;   // The link's own #section then
+        event.preventDefault();
+        item.click();
+        var top = body.getBoundingClientRect().top, header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--top-height")) || 0;
+        if (top > window.innerHeight - 120 || top < header) window.scrollTo(0, window.scrollY + top - header - 16);
+        var title = body.querySelector('.pane[data-pane="' + tag.dataset.openTab + '"] h2');
+        if (title) { title.tabIndex = -1; title.focus({ preventScroll: true }); }
+    });
+})();
 // == end dr-player ==
 
 // == dr-staffui ==

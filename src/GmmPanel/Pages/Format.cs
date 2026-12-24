@@ -80,6 +80,17 @@ public static class Format
         return Both(DaysOf(seconds / 86400), seconds % 86400 / 3600, HoursOf);
     }
 
+    // The same in short units, where a line is narrow (a phone's tiles): "45 min", "12 h", "9 d 23 h"; German "9 T. 23 Std.",
+    // Russian "9 д 23 ч". Units, not words, so no plural forms
+    public static string HoursShort(long seconds)
+    {
+        if (seconds < 3600) return F("{0} min", Num(Math.Max(0, seconds / 60)));
+        if (seconds < 86400 * 2) return F("{0} h", Num(seconds / 3600));
+        long hours = seconds % 86400 / 3600;
+        string days = F("{0} d", Num(seconds / 86400));
+        return hours > 0 ? days + " " + F("{0} h", Num(hours)) : days;
+    }
+
     // A count of each unit in its words ("1 day", "5 days"; Polish "2 dni", Russian "2 дня"), and two of them as one length,
     // without a part that's 0 ("3 days", not "3 days 0 hours"). Every language here writes the two side by side
     private static string Minutes(long n) => N(n, "{0} minute", "{0} minutes");

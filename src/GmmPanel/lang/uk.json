@@ -1881,5 +1881,16 @@
   "Up to {0} steps.": "Максимум {0} кроків.",
   "Up to {0} steps.|few": "Максимум {0} кроки.",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "Члени команди, які цього захочуть, видні всім зі своїм іменем і аватаром Steam та роллю. Піти з неї можна в профілі.",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Покарання, яке команда дає в панелі за правило, зберігається разом із правилом, щоб повторне порушення отримало наступний крок."
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "Покарання, яке команда дає в панелі за правило, зберігається разом із правилом, щоб повторне порушення отримало наступний крок.",
+  "Last seen {0}": "Востаннє помічено {0}",
+  "Linked to {0} ban": "Пов'язаний з {0} баном",
+  "Linked to {0} bans": "Пов'язаний з {0} банами",
+  "Linked to {0} bans|few": "Пов'язаний з {0} банами",
+  "No linked accounts.": "Пов'язаних акаунтів немає.",
+  "Accounts that used one of their IPs. A shared home or LAN looks the same.": "Акаунти, які заходили з однієї з його IP-адрес. Спільний дім чи LAN виглядає так само.",
+  "{0} d": "{0} д",
+  "{0} h": "{0} год",
+  "{0} min": "{0} хв",
+  "{0} for {1}?": "{0} · {1}?",
+  "{0} permanently?": "{0} назавжди?"
 }

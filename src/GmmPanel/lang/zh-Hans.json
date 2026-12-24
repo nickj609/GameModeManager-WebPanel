@@ -1814,5 +1814,15 @@
   "Up to {0} step.": "最多 {0} 步。",
   "Up to {0} steps.": "最多 {0} 步。",
   "Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.": "选择列出的管理团队成员会以 Steam 名称、头像和角色向所有人显示。他们可以在个人资料中退出。",
-  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "管理团队在面板中按规则给出的处罚会与该规则一起保存，再次违规时就按下一步处理。"
+  "A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.": "管理团队在面板中按规则给出的处罚会与该规则一起保存，再次违规时就按下一步处理。",
+  "Last seen {0}": "最后出现 {0}",
+  "Linked to {0} ban": "关联 {0} 个封禁",
+  "Linked to {0} bans": "关联 {0} 个封禁",
+  "No linked accounts.": "没有关联账号。",
+  "Accounts that used one of their IPs. A shared home or LAN looks the same.": "使用过其某个 IP 的账号。同一住所或局域网看起来也一样。",
+  "{0} d": "{0} 天",
+  "{0} h": "{0} 小时",
+  "{0} min": "{0} 分钟",
+  "{0} for {1}?": "{0} {1}？",
+  "{0} permanently?": "永久{0}？"
 }
