@@ -43,7 +43,7 @@ public class StatsModel : PublicListModel
 
     public override string Path => "/stats";
     public override string PageId => "stats";
-    public override string Heading => "Leaderboards";
+    public override string Heading => "Stats";   // As the header and the tab call it
 
     public override bool Offered((string Id, string Source, string List, string Label) list) => list.Source == Ranks.Source || base.Offered(list);
 
