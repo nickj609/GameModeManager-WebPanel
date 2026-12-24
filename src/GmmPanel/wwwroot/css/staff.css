@@ -416,7 +416,6 @@ label.check.feature-check small.version-warn { color: var(--warn-text); }
 }
 /* Tasks: one form, not a box per group of fields (the boxes are the settings rows' look elsewhere) */
 .task-form .site-grid { background: none; padding: 0; }
-.task-form .site-grid + .site-grid { margin-top: 16px; }
 /* Tasks: Scheduled is its own section under the form */
 /* Lists: placeholder rows until the first page arrives, and a dimmed list while the next one loads */
 .list-skeleton { display: grid; gap: 8px; padding: 8px 0; }
@@ -454,7 +453,7 @@ label.check.feature-check small.version-warn { color: var(--warn-text); }
 	.audit-table tbody td.audit-server { grid-column: 1 / -1; color: var(--muted); }
 	.audit-table tbody td.audit-server.none { display: none; }
 }
-.audit-table th.col-key-when { width: 110px; }
+.audit-table th.col-key-when { width: 144px; }   /* "23 hours ago" in German and Russian, on one line */
 .audit-table th.col-key-user { width: 160px; }
 .audit-table th.col-key-server { width: 130px; }
 .audit-table th.col-key-result { width: 100px; }
@@ -514,7 +513,6 @@ a.server-bar { margin: 0; color: var(--soft); text-decoration: none; }
 	.all-counts .stat-tile b { font: 700 13px var(--font); }
 	.all-counts .stat-tile.warn b { color: var(--warn-text); }
 }
-.tab-note { margin: 0 0 16px; color: var(--warm); }
 .spot-banner:has(+ .page-tabs) { padding-bottom: 0; border-bottom: 0; }
 .spot-banner + .page-tabs { margin-top: 12px; }
 
@@ -832,6 +830,62 @@ a.admin-name:hover { text-decoration: underline; }
 /* == end dr-staffui == */
 
 /* == dr-staffflow == */
+/* Manage: a row's field and its buttons (.ctl) in one column, the same on every row, so the fields' left edges and the
+   buttons' right edges line up down the page; 12 px from a field to its first button, 8 px between buttons. Long buttons
+   (Russian's "Set next") widen that row's column rather than squeeze the list, so a map or mode is never cut short */
+#server-body .row { gap: var(--gap-field); }
+#server-body .ctl { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#server-body .ctl > select, #server-body .ctl > input { flex: 1 1 0; min-width: 0; margin-right: 4px; }
+#server-body .ctl > :is(button, .button) { flex: none; }
+@media (min-width: 1100px) {
+	#server-body .row:has(> .ctl) { display: grid; grid-template-columns: minmax(120px, 1fr) fit-content(720px); }
+	#server-body .row > .ctl { min-width: 520px; }
+}
+/* Narrower: the label, then the field across the row with its buttons beside it; phones put the buttons under it,
+   sharing the width */
+@media (max-width: 1099px) {
+	#server-body .row:has(> .ctl) { flex-wrap: wrap; }
+	#server-body .row:has(> .ctl) > .label { flex-basis: 100%; }
+	#server-body .ctl { flex: 1 1 100%; }
+}
+@media (max-width: 640px) {
+	#server-body .ctl { flex-wrap: wrap; }
+	#server-body .ctl > select { flex: 1 1 100%; margin-right: 0; }
+	#server-body .ctl > select ~ :is(button, .button) { flex: 1 1 auto; }
+}
+
+/* A banner the reader acts on (sign in again, connect the server, turn the console on): the accent's tint, not an error's red */
+.banner.act, :root[data-theme="light"] .banner.act { color: var(--text); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.banner.act .ic { flex: none; color: var(--icon); }
+.banner.act > span { flex: 1 1 auto; min-width: 0; }
+.banner.act > .button { flex: none; }
+
+/* Statuses that aren't a failure: an update to install (the accent), a switch to know is on (amber) */
+.ind.accent::before { background: var(--accent); box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 50%, transparent); }
+.ind.caution::before { background: var(--caution); box-shadow: 0 0 8px color-mix(in srgb, var(--caution) 50%, transparent); }
+:root[data-theme="light"] :is(.ind.accent, .ind.caution)::before { box-shadow: none; }
+
+/* Tasks: a section's space between what, where and when, and the list under the form as a section of its own */
+.task-form { gap: var(--gap-section); margin-bottom: 0; }
+.task-when > label.check { align-self: end; min-height: 36px; }
+.task-sec { margin-top: var(--gap-section); }
+
+/* Moderate: the title on every staff page's line, whose server's lists these are beside it (a section's muted fact), and
+   Appeals | Reports under it. Phones hide those tabs (the section picker lists both), so the note closes up as it does
+   under any title */
+#mod-body .pane-head:has(> .crumb) { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
+@media (max-width: 860px) {
+	.staff-pick:has(.title-pick:not([hidden])) ~ * .pane > .pane-head:has(+ .pair-tabs + .note) { margin-bottom: 0; }
+	.staff-pick:has(.title-pick:not([hidden])) ~ * .pane > .pane-head:has(.crumb) + .pair-tabs + .note { margin-top: 8px; }
+}
+
+/* Moderate and the audit log, phones: the export links on a row of their own, then the count and the page buttons */
+@media (max-width: 640px) {
+	.pager:has(> .list-export) { flex-wrap: wrap; row-gap: 8px; }
+	.pager > .list-export { flex: 1 1 100%; margin-right: 0; }
+	.pager:has(> .list-export) > .pager-count { margin-right: auto; }
+	.pager-count > span { white-space: nowrap; }
+}
 /* == end dr-staffflow == */
 
 /* == dr-admin == */
