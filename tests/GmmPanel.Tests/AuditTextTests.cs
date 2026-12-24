@@ -17,7 +17,7 @@ public class AuditTextTests
     [InlineData("restore_round round=3", "Went back to round 3")]
     [InlineData("plugin action=reload plugin=GameModeManager", "Reloaded GameModeManager")]
     [InlineData("sign in", "Signed in")]
-    [InlineData("link card Discord True", "Turned on the Join card for Discord")]
+    [InlineData("link card Discord True", "Turned on the Discord card for Discord")]
     [InlineData("page store Store /store", "Updated the Store page")]
     [InlineData("something new", "Something new")]
     public void SaysWhatWasDone(string what, string title) => Assert.Equal(title, AuditText.Describe(what).Title);

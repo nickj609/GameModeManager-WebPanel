@@ -71,9 +71,9 @@ switch (args.FirstOrDefault())
     // A count before a plural noun in F(): the words don't change with the count ("{0} days", "Peak {0} players")
     var counted = new Regex(@"\{\d\}\s+(?:[a-z]+\s+)?(?:days|hours|minutes|seconds|weeks|months|years|players|servers|points|credits|maps|items|times|kills|deaths|reports|appeals|comments|replies|bans|mutes|messages|entries|rows|characters|votes|rounds)\b");
 
-    // T, F and N, or Lang.T ... in code without the page's usings. Lang.cs defines them; Site.cshtml.cs has its own F for form fields
+    // T, F and N, or Lang.T ... in code without the page's usings. Lang.cs defines them
     var call = new Regex(@"(?:(?<![A-Za-z0-9_.])|(?<=\bLang\.))(T|F|N)\(");
-    string[] skip = { Path.Combine("Data", "Lang.cs"), Path.Combine("Pages", "Site.cshtml.cs") };
+    string[] skip = { Path.Combine("Data", "Lang.cs") };
     foreach (string file in Directory.EnumerateFiles(app, "*.*", SearchOption.AllDirectories)
                  .Where(f => (f.EndsWith(".cshtml") || f.EndsWith(".cs")) && !skip.Any(s => f.EndsWith(s)))
                  .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")))
@@ -86,6 +86,9 @@ switch (args.FirstOrDefault())
             if (m.Groups[1].Value == "F" && parts.Count > 1)
                 foreach (string s in Texts(parts[0]).Where(s => counted.IsMatch(s)))
                     problems.Add($"{Path.GetRelativePath(root, file)}:{1 + text.AsSpan(0, m.Index).Count('\n')}: F(\"{s}\") has a count before a plural: use N(n, one, many)");
+            // T("Open", "state"): the word's own key for that use (Lang.T), "Open|state"
+            if (m.Groups[1].Value == "T" && parts.Count == 2 && Only(parts[1]) is { } use)
+                keys.UnionWith(Texts(parts[0]).Select(word => word + Plurals.Mark + use));
             if (m.Groups[1].Value != "N")
                 keys.UnionWith(Texts(parts[0]));
             else if (parts.Count >= 3)

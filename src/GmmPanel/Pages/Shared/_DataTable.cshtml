@@ -14,7 +14,7 @@
     // VIPCore calls them groups; the panel calls them tiers, as the VIP page does. Translated as the public tables' are (_Rows)
     string Heading(DataColumn c) => T(list?.Id == Vips.ListId && c.Key == "group" ? "Tier" : c.Label);
     // ACTIVE -> "Active", in the page's language
-    string Status(string value) => T(value[..1].ToUpperInvariant() + value[1..].ToLowerInvariant());
+    string Status(string value) => T(value[..1].ToUpperInvariant() + value[1..].ToLowerInvariant(), "state");   // "Open" as a state, not the verb
     // A list with names and SteamIDs shows the player as their Steam picture and name (the SteamID on hover), not a SteamID column
     bool fold = steamKey.Length > 0 && data!.Columns.Any(c => c.Key == "name");
     var columns = data?.Columns.Where(c => !(fold && c.Key == steamKey)).ToList() ?? new();

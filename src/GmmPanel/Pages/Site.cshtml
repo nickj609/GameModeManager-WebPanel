@@ -313,7 +313,7 @@
                     <h3 class="group-title">@T("Server list")</h3>
                     <form method="post" asp-page-handler="LinkCard" class="inline-form">
                         <input type="hidden" name="index" value="@i">
-                        <label class="check"><input type="checkbox" name="card" value="true" checked="@(!link.NoCard)"> @T("Show a Join card")</label>
+                        <label class="check"><input type="checkbox" name="card" value="true" checked="@(!link.NoCard)"> @T("Show the Discord card")</label>
                         <button type="submit" class="small primary">@T("Save")</button>
                     </form>
                     <p class="note">@T("A card beside the stats inviting signed-in players to your Discord. The footer icon stays either way.")</p>
@@ -657,9 +657,11 @@
     @foreach (var area in PanelPermissions.Areas)
     {
         string current = PanelPermissions.Need(area.Id);
+        @* Where it counts, by the sidebar's names, then what it allows there: "Maps, Modes · change, set next ..." *@
+        string where = string.Join(", ", area.Where.Select(place => T(place))) + (area.What.Length > 0 ? " · " + T(area.What) : "");
         <div class="set-row">
-            <label class="set-name" for="perm-@area.Id">@area.Label</label>
-            <small class="set-hint" id="perm-@area.Id-hint">@area.Help</small>
+            <label class="set-name" for="perm-@area.Id">@T(area.Label)</label>
+            <small class="set-hint" id="perm-@area.Id-hint">@where</small>
             <select name="flag-@area.Id" id="perm-@area.Id" aria-describedby="perm-@area.Id-hint">
                 @foreach (string flag in PanelPermissions.Choices.Append(current).Distinct())
                 {

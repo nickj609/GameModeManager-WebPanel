@@ -13,7 +13,7 @@
     string self = $"/tickets/{t.Id}";
     string titleId = $"tk-title-{t.Id}";
     string statusClass = t.Status switch { "OPEN" => "warn", "ACCEPTED" => "ok", _ => "off" };
-    string statusText = T(t.Status switch { "OPEN" => "Open", "ACCEPTED" => "Accepted", "REJECTED" => "Rejected", _ => "Closed" });
+    string statusText = t.Status switch { "OPEN" => T("Open", "state"), "ACCEPTED" => T("Accepted"), "REJECTED" => T("Rejected"), _ => T("Closed") };   // Open as a state, not the verb
     string writer = Model.Report ? T("the reporter") : T("the player");
     // Who has it: a claim from the last 2 hours (Tickets.ClaimedNow). Yours shows Unclaim; someone else's only says so
     string? claimer = t.ClaimedNow;
@@ -164,7 +164,7 @@
                             {
                                 @* The whole reason on hover (the row cuts it); past a month a short day ("Nov 13"), as fits the row, the exact time on hover *@
                                 <a class="other-report" href="/tickets/@o.Id" data-peek-id="@(pane ? o.Id : null)" title="@(o.Reason.Length > 0 ? T(Tickets.ReasonLabel(o.Reason)) + " · " : "")@o.Text">
-                                    <span class="ind @(o.Status == "OPEN" ? "warn" : "off")">@T(o.Status == "OPEN" ? "Open" : "Closed")</span>
+                                    <span class="ind @(o.Status == "OPEN" ? "warn" : "off")">@(o.Status == "OPEN" ? T("Open", "state") : T("Closed"))</span>
                                     <span class="other-text meta">@if (o.Reason.Length > 0) { <b>@T(Tickets.ReasonLabel(o.Reason))</b> }<span>@o.Text</span></span>
                                     <span class="time" title="@Format.Time(o.Created)">@(DateTimeOffset.UtcNow - o.Created < TimeSpan.FromDays(30) ? Format.Ago(o.Created) : Format.Day(GmmPanel.Data.PanelTime.Day(o.Created)))</span>
                                 </a>

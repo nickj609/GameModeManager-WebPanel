@@ -73,7 +73,7 @@
                 </div>
             </div>
             <div class="spot-actions">
-                @if (view.Online && view.ConnectAddress is { } join) { <a class="button" href="steam://connect/@join" title="@F("Opens CS2 and joins {0}", join)"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</a> }
+                @if (view.Online && view.ConnectAddress is { } join) { <a class="button" href="steam://connect/@join" title="@F("Opens CS2 and connects to {0}", join)"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</a> }
                 <a class="button" href="/server/@Uri.EscapeDataString(view.Name)"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg>@T("Server page")</a>
             </div>
         </div>
@@ -152,7 +152,7 @@
                         <div class="table-wrap scroll"><table>
                             @foreach (EventMessage item in events)
                             {
-                                <tr><td class="time">@Format.Ago(item.At)</td><td>@item.Text</td></tr>
+                                <tr><td class="time">@Format.Ago(item.At)</td><td>@(item.Map != null ? F("Map changed to {0}", item.Map) : item.Text)</td></tr>   @* GameModeManager's own lines come in English *@
                             }
                         </table></div>
                     }
