@@ -1577,5 +1577,16 @@
   "{0} items|zero": "{0} priekšmetu",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Izpildi vienu darbību tagad vai pēc grafika. Katra izpilde ir žurnālā.",
   "Only when players are on": "Tikai, ja ir spēlētāji",
-  "When empty": "Ja tukšs"
+  "When empty": "Ja tukšs",
+  "Skipped. Nobody on.": "Izlaists. Neviena nav.",
+  "{0} of {1} done": "Izdarīti {0} no {1}",
+  "{0} of {1} done.": "Izdarīti {0} no {1}.",
+  "Missed {0}. The panel wasn't running.": "Izlaists {0}. Panelis nedarbojās.",
+  "This kind of task isn't offered any more.": "Šāds uzdevuma veids vairs nav pieejams.",
+  "It didn't finish in time. See the panel's log.": "Nepaguva laikā. Skati paneļa žurnālu.",
+  "It failed. See the panel's log.": "Neizdevās. Skati paneļa žurnālu.",
+  "{0} server skipped, nobody on.": "Izlaists {0} serveris, neviena nebija.",
+  "{0} servers skipped, nobody on.": "Izlaisti {0} serveri, neviena nebija.",
+  "{0} servers skipped, nobody on.|zero": "Izlaisti {0} serveru, neviena nebija.",
+  "{0} failed.": "{0} neizdevās."
 }

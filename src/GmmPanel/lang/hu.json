@@ -1553,5 +1553,15 @@
   "{0} items": "{0} tárgy",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Végezz el egy műveletet most vagy ütemezve. Minden futás bekerül a naplóba.",
   "Only when players are on": "Csak ha vannak játékosok",
-  "When empty": "Ha üres"
+  "When empty": "Ha üres",
+  "Skipped. Nobody on.": "Kihagyva. Senki sincs fent.",
+  "{0} of {1} done": "{0}/{1} kész",
+  "{0} of {1} done.": "{0}/{1} kész.",
+  "Missed {0}. The panel wasn't running.": "Kimaradt ({0}). A panel nem futott.",
+  "This kind of task isn't offered any more.": "Ez a feladattípus már nem érhető el.",
+  "It didn't finish in time. See the panel's log.": "Nem készült el időben. Lásd a panel naplóját.",
+  "It failed. See the panel's log.": "Sikertelen. Lásd a panel naplóját.",
+  "{0} server skipped, nobody on.": "{0} szerver kihagyva, senki sem volt fent.",
+  "{0} servers skipped, nobody on.": "{0} szerver kihagyva, senki sem volt fent.",
+  "{0} failed.": "{0} sikertelen."
 }

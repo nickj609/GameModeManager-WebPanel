@@ -24,9 +24,10 @@ else
                     <td class="task-last" data-label="@T("Last time")" title="@(job.LastRun?.ToLocalTime().ToString("d MMM HH:mm"))">@(job.LastRun is { } ran ? Format.Ago(ran) : "—")</td>
                     @{
                         // Paused, waiting for its first run, or how the last run went: Done green, a part red or amber
-                        var (css, label) = job.Paused ? ("off", "Paused") : job.LastRun == null && job.LastResult.Length == 0 ? ("off", "Scheduled") : GmmPanel.Data.TaskRunner.Outcome(job.LastResult);
+                        var last = GmmPanel.Data.TaskResult.Read(job.LastResult);
+                        var (css, label) = job.Paused ? ("off", T("Paused")) : last.Status();
                     }
-                    <td class="task-status"><span class="status-text @css" title="@(job.LastResult.Length > 0 ? job.LastResult : null)">@(label.Contains(" of ") ? label : T(label))</span></td>
+                    <td class="task-status"><span class="status-text @css" title="@(job.LastResult.Length > 0 ? last.Describe() : null)">@label</span></td>
                     <td class="acts">
                         @if (Model.CanChange(job))
                         {

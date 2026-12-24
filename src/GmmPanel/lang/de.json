@@ -1553,5 +1553,15 @@
   "{0} items": "{0} Gegenstände",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Eine Sache erledigen, jetzt oder nach Zeitplan. Jeder Lauf steht im Protokoll.",
   "Only when players are on": "Nur wenn Spieler da sind",
-  "When empty": "Wenn leer"
+  "When empty": "Wenn leer",
+  "Skipped. Nobody on.": "Übersprungen. Niemand online.",
+  "{0} of {1} done": "{0} von {1} erledigt",
+  "{0} of {1} done.": "{0} von {1} erledigt.",
+  "Missed {0}. The panel wasn't running.": "Verpasst am {0}. Das Panel lief nicht.",
+  "This kind of task isn't offered any more.": "Diese Art von Aufgabe gibt es nicht mehr.",
+  "It didn't finish in time. See the panel's log.": "Nicht rechtzeitig fertig. Siehe das Log des Panels.",
+  "It failed. See the panel's log.": "Fehlgeschlagen. Siehe das Log des Panels.",
+  "{0} server skipped, nobody on.": "{0} Server übersprungen, niemand online.",
+  "{0} servers skipped, nobody on.": "{0} Server übersprungen, niemand online.",
+  "{0} failed.": "{0} fehlgeschlagen."
 }

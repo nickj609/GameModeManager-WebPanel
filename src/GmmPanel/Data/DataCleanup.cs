@@ -19,6 +19,7 @@ public sealed class DataCleanup : BackgroundService
         _logger = logger;
     }
 
+    // Nothing a cleanup throws stops the next one (a background service that throws would stop the whole panel)
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
         try
@@ -26,7 +27,16 @@ public sealed class DataCleanup : BackgroundService
             await Task.Delay(TimeSpan.FromMinutes(1), stop);
             using var timer = new PeriodicTimer(TimeSpan.FromHours(6));
             do
-                Run();
+            {
+                try
+                {
+                    Run();
+                }
+                catch (Exception error)
+                {
+                    _logger.LogWarning(error, "Cleanup failed");
+                }
+            }
             while (await timer.WaitForNextTickAsync(stop));
         }
         catch (OperationCanceledException)
@@ -36,9 +46,9 @@ public sealed class DataCleanup : BackgroundService
 
     public void Run()
     {
-        Retention keep = _store.Current.Retention;
         try
         {
+            Retention keep = _store.Current.Retention;
             if (keep.AuditDays > 0 && _audit.Prune(DateTimeOffset.UtcNow.AddDays(-keep.AuditDays)) is int dropped and > 0)
                 _logger.LogInformation("Cleanup: {Count} audit entries older than {Days} days removed", dropped, keep.AuditDays);
             _tickets.Prune();

@@ -1553,5 +1553,15 @@
   "{0} items": "{0} items",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Doe één ding, nu of volgens een planning. Elke uitvoering staat in het logboek.",
   "Only when players are on": "Alleen als er spelers zijn",
-  "When empty": "Indien leeg"
+  "When empty": "Indien leeg",
+  "Skipped. Nobody on.": "Overgeslagen. Niemand online.",
+  "{0} of {1} done": "{0} van {1} gedaan",
+  "{0} of {1} done.": "{0} van {1} gedaan.",
+  "Missed {0}. The panel wasn't running.": "Gemist op {0}. Het panel draaide niet.",
+  "This kind of task isn't offered any more.": "Dit soort taak wordt niet meer aangeboden.",
+  "It didn't finish in time. See the panel's log.": "Niet op tijd klaar. Zie het logboek van het panel.",
+  "It failed. See the panel's log.": "Mislukt. Zie het logboek van het panel.",
+  "{0} server skipped, nobody on.": "{0} server overgeslagen, niemand online.",
+  "{0} servers skipped, nobody on.": "{0} servers overgeslagen, niemand online.",
+  "{0} failed.": "{0} mislukt."
 }

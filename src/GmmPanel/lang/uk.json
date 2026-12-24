@@ -1577,5 +1577,16 @@
   "{0} items|few": "{0} предмети",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Виконуйте одну дію зараз або за розкладом. Кожен запуск є в журналі.",
   "Only when players are on": "Лише коли є гравці",
-  "When empty": "Якщо порожній"
+  "When empty": "Якщо порожній",
+  "Skipped. Nobody on.": "Пропущено. Нікого немає.",
+  "{0} of {1} done": "Виконано {0} з {1}",
+  "{0} of {1} done.": "Виконано {0} з {1}.",
+  "Missed {0}. The panel wasn't running.": "Пропущено {0}. Панель не працювала.",
+  "This kind of task isn't offered any more.": "Такий тип завдання більше не підтримується.",
+  "It didn't finish in time. See the panel's log.": "Не встигло завершитися. Дивіться журнал панелі.",
+  "It failed. See the panel's log.": "Помилка. Дивіться журнал панелі.",
+  "{0} server skipped, nobody on.": "Пропущено {0} сервер, нікого не було.",
+  "{0} servers skipped, nobody on.": "Пропущено {0} серверів, нікого не було.",
+  "{0} servers skipped, nobody on.|few": "Пропущено {0} сервери, нікого не було.",
+  "{0} failed.": "Збій на {0}."
 }

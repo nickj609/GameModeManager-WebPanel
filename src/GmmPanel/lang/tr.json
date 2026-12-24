@@ -1553,5 +1553,15 @@
   "{0} items": "{0} öğe",
   "Do one thing now or on a schedule. Every run is in the audit log.": "Bir şeyi şimdi veya bir zamanlamayla yap. Her çalıştırma kayda yazılır.",
   "Only when players are on": "Yalnızca oyuncu varken",
-  "When empty": "Boşken"
+  "When empty": "Boşken",
+  "Skipped. Nobody on.": "Atlandı. Kimse yok.",
+  "{0} of {1} done": "{1} sunucudan {0} tamam",
+  "{0} of {1} done.": "{1} sunucudan {0} tamam.",
+  "Missed {0}. The panel wasn't running.": "{0} kaçırıldı. Panel çalışmıyordu.",
+  "This kind of task isn't offered any more.": "Bu görev türü artık sunulmuyor.",
+  "It didn't finish in time. See the panel's log.": "Zamanında bitmedi. Panelin günlüğüne bakın.",
+  "It failed. See the panel's log.": "Başarısız. Panelin günlüğüne bakın.",
+  "{0} server skipped, nobody on.": "{0} sunucu atlandı, kimse yoktu.",
+  "{0} servers skipped, nobody on.": "{0} sunucu atlandı, kimse yoktu.",
+  "{0} failed.": "{0} başarısız oldu."
 }

@@ -399,45 +399,61 @@ public sealed class Discord
     private sealed record Message(object Card, string Fallback);
 
     // One at a time, two seconds apart: Discord's webhook limit is about 30 a minute. When it says to slow down (429), the
-    // post waits as long as Discord asks (its Retry-After) and is sent again, up to 3 tries, so a burst (every server
-    // coming back after a restart) arrives late instead of being lost
+    // post waits as long as Discord asks (its Retry-After, at most MaxWait) and is sent again, up to 3 tries, so a burst
+    // (every server coming back after a restart) arrives late instead of being lost. A post that fails in any way is logged
+    // and the loop goes on to the next: it only ends with the panel
+    private static readonly TimeSpan MaxWait = TimeSpan.FromMinutes(1);
+
     private async Task SendLoopAsync()
     {
         await foreach (Message message in _queue.Reader.ReadAllAsync())
         {
-            string url = Settings.Url;
-            if (url.Length == 0)
-                continue;
             try
             {
-                HttpResponseMessage? response = null;
-                for (int attempt = 1; attempt <= 3; attempt++)
-                {
-                    response?.Dispose();
-                    // A webhook the panel doesn't own sends components only with with_components
-                    using var content = new StringContent(JsonSerializer.Serialize(message.Card, Skip), System.Text.Encoding.UTF8, "application/json");
-                    response = await _http.PostAsync(url + (url.Contains('?') ? "&" : "?") + "with_components=true", content);
-                    if ((int)response.StatusCode != 429)
-                        break;
-                    TimeSpan wait = response.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(5);
-                    _logger.LogInformation("Discord asked to slow down: the post waits {Seconds} s", (int)Math.Ceiling(wait.TotalSeconds));
-                    await Task.Delay(wait + TimeSpan.FromMilliseconds(250));
-                }
-                using var _ = response;
-                if ((int)response!.StatusCode == 400)
-                {
-                    _logger.LogWarning("Discord refused a post: {Answer}", await response.Content.ReadAsStringAsync());
-                    using var plain = new StringContent(JsonSerializer.Serialize(new { content = message.Fallback, allowed_mentions = new { parse = Array.Empty<string>() } }), System.Text.Encoding.UTF8, "application/json");
-                    using HttpResponseMessage second = await _http.PostAsync(url, plain);
-                }
-                else if (!response.IsSuccessStatusCode)
-                    _logger.LogWarning("Discord answered {Status} to a post", (int)response.StatusCode);
+                await SendAsync(message);
             }
-            catch (Exception error) when (error is HttpRequestException or TaskCanceledException)
+            catch (Exception error)
             {
-                _logger.LogWarning("Discord post failed: {Error}", error.Message);
+                _logger.LogWarning(error, "Discord post failed");
             }
             await Task.Delay(2000);
+        }
+    }
+
+    private async Task SendAsync(Message message)
+    {
+        string url = Settings.Url;
+        if (url.Length == 0)
+            return;
+        try
+        {
+            HttpResponseMessage? response = null;
+            for (int attempt = 1; attempt <= 3; attempt++)
+            {
+                response?.Dispose();
+                // A webhook the panel doesn't own sends components only with with_components
+                using var content = new StringContent(JsonSerializer.Serialize(message.Card, Skip), System.Text.Encoding.UTF8, "application/json");
+                response = await _http.PostAsync(url + (url.Contains('?') ? "&" : "?") + "with_components=true", content);
+                if ((int)response.StatusCode != 429)
+                    break;
+                TimeSpan asked = response.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(5);
+                TimeSpan wait = asked > MaxWait ? MaxWait : asked < TimeSpan.Zero ? TimeSpan.Zero : asked;
+                _logger.LogInformation("Discord asked to slow down: the post waits {Seconds} s", (int)Math.Ceiling(wait.TotalSeconds));
+                await Task.Delay(wait + TimeSpan.FromMilliseconds(250));
+            }
+            using var _ = response;
+            if ((int)response!.StatusCode == 400)
+            {
+                _logger.LogWarning("Discord refused a post: {Answer}", await response.Content.ReadAsStringAsync());
+                using var plain = new StringContent(JsonSerializer.Serialize(new { content = message.Fallback, allowed_mentions = new { parse = Array.Empty<string>() } }), System.Text.Encoding.UTF8, "application/json");
+                using HttpResponseMessage second = await _http.PostAsync(url, plain);
+            }
+            else if (!response.IsSuccessStatusCode)
+                _logger.LogWarning("Discord answered {Status} to a post", (int)response.StatusCode);
+        }
+        catch (Exception error) when (error is HttpRequestException or TaskCanceledException)
+        {
+            _logger.LogWarning("Discord post failed: {Error}", error.Message);
         }
     }
 }

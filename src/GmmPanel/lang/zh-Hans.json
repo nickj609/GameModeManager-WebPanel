@@ -1553,5 +1553,15 @@
   "{0} items": "{0} 件物品",
   "Do one thing now or on a schedule. Every run is in the audit log.": "立即或按计划执行一项操作。每次运行都会记入操作日志。",
   "Only when players are on": "仅在有玩家时",
-  "When empty": "无人时"
+  "When empty": "无人时",
+  "Skipped. Nobody on.": "已跳过。没人在线。",
+  "{0} of {1} done": "已完成 {0}/{1}",
+  "{0} of {1} done.": "已完成 {0}/{1}。",
+  "Missed {0}. The panel wasn't running.": "{0} 错过。面板当时没有运行。",
+  "This kind of task isn't offered any more.": "已不再提供这类任务。",
+  "It didn't finish in time. See the panel's log.": "没有按时完成。请查看面板日志。",
+  "It failed. See the panel's log.": "失败。请查看面板日志。",
+  "{0} server skipped, nobody on.": "已跳过 {0} 台服务器，没人在线。",
+  "{0} servers skipped, nobody on.": "已跳过 {0} 台服务器，没人在线。",
+  "{0} failed.": "{0} 失败。"
 }

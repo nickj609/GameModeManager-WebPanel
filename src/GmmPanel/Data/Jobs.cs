@@ -367,7 +367,7 @@ public sealed class TaskRunner
             ServerView? view = _registry.Find(server);
             if (onlyWithPlayers && (view?.Online != true || (view.Status?.Players ?? 0) == 0))
             {
-                results.Add(new(server, true, true, "Skipped. Nobody on."));
+                results.Add(new(server, true, true, T("Skipped. Nobody on.")));
                 continue;
             }
             CommandResult result = await _commands.RunAsync(user, server, kind.Command, new Dictionary<string, string>(args), signIn);
@@ -381,38 +381,106 @@ public sealed class TaskRunner
         ? job.Servers
         : _store.Current.Servers.Where(s => user.CanUse(s.Name)).Select(s => s.Name).ToList();
 
-    // A last run as a status, as job dashboards show it: Done (every server), "1 of 2 done" (some skipped or failed),
-    // Failed (none), Missed (the panel wasn't running); Summary's full text goes on hover
-    public static (string Css, string Label) Outcome(string result)
+}
+
+// What a task's last run did (jobs.last_result): a key and its numbers as JSON, worded in the viewer's language when shown, so
+// a run at night reads in each person's own language and nothing parses English. Each server that failed keeps its name and
+// the message it gave (a server's own words, translated when the panel has them). A result an older panel stored as an
+// English sentence still reads: see Read.
+public sealed class TaskResult
+{
+    public const string Ran = "ran", Missed = "missed", Gone = "gone", Failed = "failed", TimedOut = "timedout";
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault };
+    private const int MaxFailures = 10, MaxMessage = 200;
+
+    public string Key { get; set; } = Ran;
+    public int Ok { get; set; }                                    // Ran: the servers it worked on, of All; Skipped had nobody on
+    public int All { get; set; }
+    public int Skipped { get; set; }
+    public List<Failure> Failures { get; set; } = new();
+    public DateTimeOffset? Due { get; set; }                       // Missed: when it was due
+    public string? Text { get; set; }                              // An older panel's sentence, shown as it is
+
+    public sealed record Failure(string Server, string Message);
+
+    // Missed runs keep the last time it really ran
+    [System.Text.Json.Serialization.JsonIgnore] public bool IsMissed => Key is Missed or Gone;
+
+    public static TaskResult Of(string key) => new() { Key = key };
+
+    public static TaskResult MissedAt(DateTimeOffset due) => new() { Key = Missed, Due = due };
+
+    public static TaskResult From(List<TaskRunner.ServerResult> results) => new()
     {
-        if (result.StartsWith("Missed"))
-            return ("bad", "Missed");
-        var m = System.Text.RegularExpressions.Regex.Match(result, @"^(\d+) of (\d+) done");
-        if (!m.Success)
-            return ("off", result);
-        int ok = int.Parse(m.Groups[1].Value), all = int.Parse(m.Groups[2].Value);
-        return ok == all ? ("ok", "Done") : ok == 0 ? ("bad", "Failed") : ("warn", $"{ok} of {all} done");
+        Ok = results.Count(r => r.Ok && !r.Skipped), All = results.Count, Skipped = results.Count(r => r.Skipped),
+        Failures = results.Where(r => !r.Ok).Take(MaxFailures)
+            .Select(r => new Failure(r.Server, r.Message.Length > MaxMessage ? r.Message[..(MaxMessage - 3)] + "..." : r.Message)).ToList()
+    };
+
+    public string ToStored() => JsonSerializer.Serialize(this, Json);
+
+    // A stored result: JSON, or what an older panel wrote ("2 of 3 done, ...", "Missed at ...", "It failed ..."): its counts are
+    // read once from that sentence, so its status still shows, and the sentence itself stays its hover text
+    public static TaskResult Read(string? stored)
+    {
+        if (string.IsNullOrEmpty(stored))
+            return new TaskResult { Key = "" };
+        if (stored.StartsWith('{'))
+        {
+            try
+            {
+                return JsonSerializer.Deserialize<TaskResult>(stored, Json) ?? new TaskResult { Key = "" };
+            }
+            catch (JsonException)
+            {
+            }
+        }
+        var old = System.Text.RegularExpressions.Regex.Match(stored, @"^(\d+) of (\d+) done");
+        return stored.StartsWith("Missed", StringComparison.Ordinal) ? new TaskResult { Key = Missed, Text = stored }
+            : old.Success ? new TaskResult { Ok = int.Parse(old.Groups[1].Value), All = int.Parse(old.Groups[2].Value), Text = stored }
+            : new TaskResult { Key = Failed, Text = stored };
     }
 
-    public static string Summary(List<ServerResult> results)
+    // As job dashboards show a last run: Done (every server), "1 of 2 done" (some skipped or failed), Failed (none), Missed
+    // (the panel wasn't running). Css is the status colour; Describe's full text goes on hover
+    public (string Css, string Label) Status() => Key switch
     {
-        int ok = results.Count(r => r.Ok && !r.Skipped), skipped = results.Count(r => r.Skipped);
-        var failed = results.Where(r => !r.Ok).ToList();
-        string text = $"{ok} of {results.Count} done";
-        if (skipped > 0) text += $", {skipped} skipped (nobody on)";
-        if (failed.Count > 0) text += ". " + string.Join(" ", failed.Select(f => $"{f.Server} failed. {f.Message}"));
+        "" => ("off", T("Scheduled")),
+        Missed => ("bad", T("Missed")),
+        Ran when Ok == All => ("ok", T("Done")),
+        Ran when Ok > 0 => ("warn", F("{0} of {1} done", Ok, All)),
+        _ => ("bad", T("Failed"))
+    };
+
+    public string Describe()
+    {
+        if (Text != null)
+            return Text;
+        string text = Key switch
+        {
+            Missed => F("Missed {0}. The panel wasn't running.", Due is { } due ? Date(due, seconds: false) : ""),
+            Gone => T("This kind of task isn't offered any more."),
+            TimedOut => T("It didn't finish in time. See the panel's log."),
+            Failed => T("It failed. See the panel's log."),
+            _ => F("{0} of {1} done.", Ok, All)
+                + (Skipped > 0 ? " " + N(Skipped, "{0} server skipped, nobody on.", "{0} servers skipped, nobody on.") : "")
+                + string.Concat(Failures.Select(f => " " + F("{0} failed.", ServerNames.Label(f.Server)) + " " + T(f.Message)))
+        };
         return text.Length > 400 ? text[..397] + "..." : text;
     }
 }
 
 // The schedule's clock: every 15 seconds, runs what's due as the person who made it. A run missed by more than 10 minutes
-// (the panel was off) is skipped, not run late, and says so.
+// (the panel was off) is skipped, not run late, and says so. The jobs due at once run side by side, each given Deadline: one
+// on a hung server doesn't hold up the others, and the clock goes on. Nothing a run throws (a busy database, a bug) stops it.
 public sealed class JobClock : BackgroundService
 {
+    public static readonly TimeSpan Deadline = TimeSpan.FromMinutes(3);
     private readonly Jobs _jobs;
     private readonly TaskRunner _runner;
     private readonly PanelStore _store;
     private readonly ILogger<JobClock> _logger;
+    private readonly HashSet<string> _running = new();   // Jobs past their deadline still running: not started again until they end
 
     public JobClock(Jobs jobs, TaskRunner runner, PanelStore store, ILogger<JobClock> logger)
     {
@@ -427,32 +495,76 @@ public sealed class JobClock : BackgroundService
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
         while (await timer.WaitForNextTickAsync(stop))
         {
-            DateTimeOffset now = DateTimeOffset.UtcNow;
-            foreach (Jobs.Job job in _jobs.Due(now))
+            try
             {
-                try
-                {
-                    if (job.Next < now.AddMinutes(-10))
-                    {
-                        _jobs.Ran(job.Id, now, $"Missed at {job.Next?.ToLocalTime():d MMM HH:mm}: the panel wasn't running.", missed: true);
-                        continue;
-                    }
-                    if (TaskKinds.Find(job.Kind) is not { } kind)
-                    {
-                        _jobs.Ran(job.Id, now, "This kind of task isn't offered any more.", missed: true);
-                        continue;
-                    }
-                    // Their rights as they are now: each server's flags, and for a console line still a panel admin there
-                    PanelUser user = PanelUser.ForTask(job.BySteamId, job.ByName, _store);
-                    var results = await _runner.RunAsync(user, kind, job.Fields, _runner.ServersOf(job, user), job.OnlyWithPlayers, StepUp.Proof.ForTask(user));
-                    _jobs.Ran(job.Id, now, TaskRunner.Summary(results), missed: false);
-                }
-                catch (Exception error)
-                {
-                    _logger.LogWarning(error, "Scheduled task {Id} failed", job.Id);
-                    _jobs.Ran(job.Id, now, "It failed. See the panel's log.", missed: false);
-                }
+                await TickAsync(DateTimeOffset.UtcNow, stop);
             }
+            catch (OperationCanceledException) when (stop.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception error)
+            {
+                _logger.LogWarning(error, "The task schedule couldn't be checked");
+            }
+        }
+    }
+
+    // The jobs due now, side by side; back once each has ended or had its deadline
+    internal async Task TickAsync(DateTimeOffset now, CancellationToken stop)
+    {
+        List<Jobs.Job> due;
+        lock (_running)
+            due = _jobs.Due(now).Where(job => !_running.Contains(job.Id)).ToList();
+        await Task.WhenAll(due.Select(job => RunAsync(job, now, stop)));
+    }
+
+    private async Task RunAsync(Jobs.Job job, DateTimeOffset now, CancellationToken stop)
+    {
+        lock (_running)
+            _running.Add(job.Id);
+        Task<TaskResult> run = Task.Run(() => OutcomeAsync(job, now));
+        bool ended = await Task.WhenAny(run, Task.Delay(Deadline, stop)) == run;
+        TaskResult result = ended ? await run : TaskResult.Of(TaskResult.TimedOut);
+        try
+        {
+            _jobs.Ran(job.Id, now, result.ToStored(), missed: result.IsMissed);
+        }
+        catch (Exception error)
+        {
+            _logger.LogWarning(error, "Scheduled task {Id} ran, but its result couldn't be saved", job.Id);
+        }
+        // One past its deadline is let go only once it ends, so it never runs twice at once
+        if (ended)
+            Done(job.Id);
+        else
+            _ = run.ContinueWith(_ => Done(job.Id), TaskScheduler.Default);
+    }
+
+    private void Done(string id)
+    {
+        lock (_running)
+            _running.Remove(id);
+    }
+
+    // What one run did; never throws
+    private async Task<TaskResult> OutcomeAsync(Jobs.Job job, DateTimeOffset now)
+    {
+        try
+        {
+            if (job.Next < now.AddMinutes(-10))
+                return TaskResult.MissedAt(job.Next!.Value);
+            if (TaskKinds.Find(job.Kind) is not { } kind)
+                return TaskResult.Of(TaskResult.Gone);
+            // Their rights as they are now: each server's flags, and for a console line still a panel admin there
+            PanelUser user = PanelUser.ForTask(job.BySteamId, job.ByName, _store);
+            var results = await _runner.RunAsync(user, kind, job.Fields, _runner.ServersOf(job, user), job.OnlyWithPlayers, StepUp.Proof.ForTask(user));
+            return TaskResult.From(results);
+        }
+        catch (Exception error)
+        {
+            _logger.LogWarning(error, "Scheduled task {Id} failed", job.Id);
+            return TaskResult.Of(TaskResult.Failed);
         }
     }
 }
