@@ -1525,7 +1525,7 @@ button.quiet.drawer-close:hover, button.quiet.drawer-close:focus-visible { color
 .steps li.done { color: var(--soft); }
 .steps li.done span { background: color-mix(in srgb, var(--ok) 70%, black); color: #fff; }
 .setup-form { display: flex; flex-direction: column; gap: 12px; margin: 6px 0 14px; }
-.setup-form label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--soft); font-weight: 600; }
+.setup-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--soft); font-weight: 600; }
 .setup-form label small { color: var(--muted); font-weight: 500; font-size: 13px; }
 .setup-form input { font-size: 16px; padding: 9px 11px; }
 .setup-form button { align-self: flex-start; }
@@ -1587,7 +1587,7 @@ svg.graph .area { fill: color-mix(in srgb, var(--accent) 18%, transparent); stro
 .chat-team.team-t { color: var(--team-t); }
 .chat-server { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); font-size: 13px; }
 .ticket-form { display: flex; flex-direction: column; gap: 12px; margin: 6px 0 16px; max-width: 640px; }
-.ticket-form label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--soft); font-weight: 600; }
+.ticket-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--soft); font-weight: 600; }
 /* Under a heading (Appeal your ban), the one box's label in the text colour: two grey lines stacked read as two headings */
 .group-title + .ticket-form > label:only-of-type { color: var(--text); }
 .ticket-form label small { color: var(--muted); font-weight: 500; }
@@ -1677,8 +1677,8 @@ img.avatar.huge { width: 96px; height: 96px; border-radius: 10px; box-shadow: 0 
 .uploads .upload { display: grid; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); grid-row: span 2; gap: 8px; min-width: 0; }
 /* Columns share rows: pickers on one line, pictures on the next */
 .uploads .upload > label { display: flex; flex-direction: column; }
-.uploads .upload > label > input[type="file"] { margin-top: auto; width: 100%; min-width: 0; }
-/* A longer hint pushes no picker lower than its neighbours */
+.uploads .upload > label > input[type="file"] { width: 100%; min-width: 0; }
+/* The pickers level (their hints are under them) */
 .uploads .upload .note { margin: 0; }
 .colour span { display: flex; gap: 8px; align-items: center; }
 .colour input[type="color"] { width: 40px; height: 34px; padding: 0; border: 0; background: transparent; cursor: pointer; }
@@ -3895,6 +3895,11 @@ a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decora
 /* == end dr-staffflow == */
 
 /* == dr-admin == */
+/* Every form: a field's hint under the field, 4px down, never between its label and the field (GitHub's and Discord's
+   order), so the labels in a row line up and so do their fields */
+:is(.site-grid, .mod-form, .ticket-form, .setup-form, .act-form, .discord-form) label > small { order: 2; }
+/* Setup's accent: a swatch as tall as the fields, its colour filling it (a field's padding left a grey sliver) */
+.setup-form input[type="color"] { width: 56px; height: 36px; padding: 3px; cursor: pointer; }
 /* == end dr-admin == */
 
 /* == dr-words == */

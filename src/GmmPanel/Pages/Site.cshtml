@@ -62,12 +62,22 @@
                 }
             }
         </nav>
-        <div class="panes">
-<section class="pane" data-pane="look"><div class="pane-head"><span class="crumb">@T("Site")</span><h2>@T("Appearance")</h2></div>
+        @{
+            // A pane's title, its name in the rail; over it the rail's group, which shows on phones only, where the rail is
+            // the picker of one group's sections (on wider screens the rail itself says it)
+            void PaneHead(string id)
+            {
+                var section = SiteModel.Sections.First(s => s.Id == id);
+                <div class="pane-head"><span class="crumb">@T(section.Group)</span><h2>@T(section.Label)</h2></div>
+            }
+        }
+        <div class="panes site-panes">
+<section class="pane" data-pane="look">@{ PaneHead("look"); }
 <p class="note">@T("Colours, fonts and logo, on every page.")</p>
 <form method="post" asp-page-handler="Site" enctype="multipart/form-data" class="site-form" id="look-form">
-    <input type="hidden" name="stamp" value="@SiteModel.Stamp(Model.Look)">
-    <h3 class="group-title">@T("Branding") <small>@T("Your site's name and logos")</small></h3>
+    @* Each part a section without a box: its title on a hairline, the fields under it *@
+    <div class="sec">
+    <div class="sec-head"><h3>@T("Branding")</h3></div>
     <div class="site-grid">
         <label>@T("Site name") <small>@T("The tab title, and the logo when there's no picture")</small><input type="text" name="name" maxlength="40" value="@look.Name" placeholder="@T("GameModeManager Panel")"></label>
         <label>@T("Subtitle") <small>@T("Under the logo")</small><input type="text" name="sub" maxlength="40" value="@look.Sub" placeholder="@T("GameModeManager")"></label>
@@ -101,20 +111,23 @@
             <p class="note wide-note">@Code(T("An SVG takes the theme's colours. {0} is the text colour and {1} the accent."), "currentColor", "class=\"accent\"")</p>
         </div>
     </div>
+    </div>
     @{
         // A colour: the picker and its code; empty is the panel's own (panel.js keeps the two in step)
         void Colour(string field, string label, string value, string fallback, string? hint = null)
         {
-            <label class="colour">@label @if (hint != null) { <small>@hint</small> }
+            <label class="colour">@T(label) @if (hint != null) { <small>@T(hint)</small> }
                 <span><input type="color" value="@(value.Length > 0 ? value : fallback)" data-colour-for="@field">
                 <input type="text" name="@field" value="@value" maxlength="7" placeholder="@fallback" title="@F("Empty for {0}, the panel's own", fallback)" spellcheck="false" pattern="#[0-9a-fA-F]{6}"></span></label>
         }
     }
-    <h3 class="group-title">@T("Theme") <small>@T("Colours and shape on every page")</small></h3>
+    <div class="sec">
+    <div class="sec-head"><h3>@T("Theme")</h3></div>
+    <p class="sec-note">@T("Surface, header and background colours are for the dark theme, so keep them dark. Light has its own greys, tinted by the surface. Unreadable colours aren't saved.")</p>
     <div class="site-grid look-grid">
         <label>@T("Theme") <small>@T("Each person can pick their own")</small><select name="theme">
             @foreach (var (value, text) in new[] { ("auto", "System"), ("dark", "Dark"), ("light", "Light") })
-            { <option value="@value" selected="@(SiteLook.ThemeOf(look.Theme) == value)">@text</option> }
+            { <option value="@value" selected="@(SiteLook.ThemeOf(look.Theme) == value)">@T(text)</option> }
         </select></label>
         @{ Colour("accent", "Accent", look.Accent, "#d4801a"); Colour("warn", "Notifications", look.Warn, "#ef5350"); Colour("surface", "Surface", look.SurfaceColour, "#17171a", "The page, dark theme. Light gets a faint tint of it"); }
         <label>@T("Title font")<select name="font">
@@ -130,13 +143,18 @@
             @foreach (var b in Model.OwnBackgrounds.Where(b => b.Kind == "still")) { <option value="@b.Id" selected="@(look.Banner == b.Id)">@(b.Scene ? b.Name : F("{0} (yours)", b.Name))</option> }
         </select></label>
     </div>
-    <h3 class="group-title">@T("Header and footer")</h3>
+    </div>
+    <div class="sec">
+    <div class="sec-head"><h3>@T("Header and footer")</h3></div>
     <div class="site-grid look-grid">
         @{ Colour("bars", "Dark theme", look.Bars, "#0a0a0c"); Colour("barslight", "Light theme", look.BarsLight, "#eceef3", "Must be light, as the text on it is dark"); }
         <label>@T("Logo size") <small>@T("The header logo's height")</small><span class="range-row"><input type="range" name="logoHeight" min="24" max="48" value="@look.LogoSize" data-percent="logo-out" data-unit=" px"><output id="logo-out">@look.LogoSize px</output></span></label>
         <label>@T("Opacity") <small>@T("Below 100% blurs the page behind, menus included. Solid over a background")</small><span class="range-row"><input type="range" name="barsOpacity" min="70" max="100" step="5" value="@look.BarsOpacity" data-percent="opacity-out"><output id="opacity-out">@look.BarsOpacity%</output></span></label>
     </div>
-    <h3 class="group-title">@T("Pages with a background") <small>@T("Server details, Stats, player profiles, Rules, reports and sign in")</small></h3>
+    </div>
+    <div class="sec">
+    <div class="sec-head"><h3>@T("Pages with a background")</h3></div>
+    <p class="sec-note">@T("Server details, Stats, player profiles, Rules, reports and sign in")</p>
     <div class="site-grid look-grid">
         <label>@T("Background") <small>@T("Each person can pick another")</small><select name="background">
             <option value="" selected="@(look.Background.Length == 0)">@T("Default")</option>
@@ -151,7 +169,9 @@
             <label class="check"><input type="checkbox" name="serverMaps" value="true" checked="@look.ServerMaps"> @T("Server pages show their map")</label>
         </div>
     </div>
-    <p class="note">@T("Surface, header and background colours are for the dark theme, so keep them dark. Light has its own greys, tinted by the surface. Unreadable colours aren't saved.")</p>
+    </div>
+    <div class="sec">
+    <div class="sec-head"><h3>@T("Language and time")</h3></div>
     <div class="site-grid">
         <label>@T("Default language") <small>@T("For anyone who hasn't picked one")</small><select name="language">
             <option value="" selected="@(look.Language.Length == 0)">@T("Auto")</option>
@@ -162,14 +182,19 @@
             @foreach (string zone in PanelTime.Choices()) { <option value="@zone" selected="@(look.TimeZone == zone)">@zone</option> }
         </select></label>
     </div>
+    </div>
+    <input type="hidden" name="stamp" value="@SiteModel.Stamp(Model.Look)">
 </form>
 @* The look as a file: to keep a copy before trying things, or to share it with another panel (Site.Theme.cs) *@
-<h3 class="group-title">@T("Theme file") <small>@T("Colours, font, shape and background settings. Not your name, logos or pictures")</small></h3>
+<div class="sec">
+<div class="sec-head"><h3>@T("Theme file")</h3></div>
+<p class="sec-note">@T("Colours, font, shape and background settings. Not your name, logos or pictures")</p>
 <form method="post" asp-page-handler="Theme" enctype="multipart/form-data" class="theme-file">
     <a class="button" href="?handler=Theme" download>@T("Export theme")</a>
     <input type="file" name="theme" accept=".json,application/json" required aria-label="@T("Theme file")">
     <button type="submit" data-confirm="@T("The theme file's colours, font and settings replace the ones above. Export first to keep them.")" data-confirm-title="@T("Load this theme?")" data-confirm-yes="@T("Load")">@T("Import")</button>
 </form>
+</div>
 @* Save and Reset close the section, under the theme file: they belong to the settings form above (form="look-form") *@
     <div class="buttons look-buttons">
         <button type="submit" form="look-form" name="reset" value="true" class="danger" data-confirm="@T("The theme, colours, pattern and background go back to the panel's own. Your name and logos stay.")" data-confirm-title="@T("Reset the colours?")" data-confirm-yes="@T("Reset")" data-confirm-danger="true">@T("Reset")</button>
@@ -177,7 +202,7 @@
     </div>
 
 </section>
-<section class="pane" data-pane="backgrounds"><div class="pane-head"><span class="crumb">@T("Pictures")</span><h2>@T("Backgrounds")</h2></div>
+<section class="pane" data-pane="backgrounds">@{ PaneHead("backgrounds"); }
 <p class="note">@T("Pictures or short videos (WebM, MP4), up to 25 MB. Name one after a map (de_dust2.jpg) to show it on that map. Use only pictures you may use.")</p>
 <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="mod-form">
     <input type="hidden" name="kind" value="background">
@@ -222,7 +247,7 @@
     </div>
 }
 </section>
-<section class="pane" data-pane="maps"><div class="pane-head"><span class="crumb">@T("Pictures")</span><h2>@T("Maps")</h2></div>
+<section class="pane" data-pane="maps">@{ PaneHead("maps"); }
 <p class="note">@T("Square pictures for the server cards, named after the map, up to 2 MB.")</p>
 <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="mod-form">
     <input type="hidden" name="kind" value="map">
@@ -231,9 +256,11 @@
     <button type="submit" class="primary">@T("Upload")</button>
 </form>
 @{ var missing = Model.MissingPictures; }
-<div class="map-grid-head">
-    <span class="group-sub">@T("Map pictures") <span class="role-tag page-tag">@Model.MapFiles.Count</span></span>
-    <span class="mod-search map-filter"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input type="search" placeholder="@T("Filter maps")" aria-label="@T("Filter map pictures")" data-map-filter></span>
+@* The maps: how many have a picture, and the filter at the end of the title's line *@
+<div class="sec">
+<div class="sec-head">
+    <h3>@T("Maps")</h3><small>@N(Model.MapFiles.Count, "{0} picture", "{0} pictures")</small>
+    <span class="sec-act mod-search map-filter"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input type="search" placeholder="@T("Filter maps")" aria-label="@T("Filter map pictures")" data-map-filter></span>
 </div>
 <datalist id="maps-missing">@foreach (string m in missing) { <option value="@m"></option> }</datalist>
 @* Your servers' maps with no picture yet come first, as empty tiles: one fills in the Map box and opens the file picker *@
@@ -257,9 +284,9 @@
         </figure>
     }
 </div>
-
+</div>
 </section>
-<section class="pane" data-pane="links"><div class="pane-head"><span class="crumb">@T("Site")</span><h2>@T("Social")</h2></div>
+<section class="pane" data-pane="links">@{ PaneHead("links"); }
 <p class="note">@T("Icons in the footer and at the top of the phone menu. They open in a new tab.")</p>
 @for (int i = 0; i < Model.Links.Count; i++)
 {
@@ -312,7 +339,7 @@
 
 @* The status widget and the JSON, for the community's website or a Discord bot *@
 </section>
-<section class="pane" data-pane="pages"><div class="pane-head"><span class="crumb">@T("Site")</span><h2>@T("Pages")</h2></div>
+<section class="pane" data-pane="pages">@{ PaneHead("pages"); }
 <p class="note">@T("Each page's name, address, title and text, and where it's linked. What you type shows as it is in every language. Empty keeps the panel's own words.")</p>
 @foreach (var entry in SitePages.All)
 {
@@ -390,7 +417,7 @@
     </div>
 }
 </section>
-<section class="pane" data-pane="menu"><div class="pane-head"><span class="crumb">@T("Site")</span><h2>@T("Menu")</h2></div>
+<section class="pane" data-pane="menu">@{ PaneHead("menu"); }
 <p class="note">@T("Your own links in the header. One or two show beside the pages. Three or more go in one menu. The panel's own pages are under") <b>@T("Pages")</b>.</p>
 @for (int m = 0; m < Model.Data.MenuLinks.Count; m++)
 {
@@ -429,18 +456,19 @@
         <button type="submit" class="primary">@T("Add")</button>
     </form>
 }
-<h3 class="group-title">@T("Menu name")</h3>
-<form method="post" asp-page-handler="MenuName" class="inline-form">
-    <input type="text" name="name" maxlength="20" value="@Model.Data.MenuName" placeholder="@T("Community")" aria-label="@T("Menu name")">
-    <button type="submit">@T("Save")</button>
+@* A setting row: its name and hint, the field and its Save in the control column *@
+<form method="post" asp-page-handler="MenuName" class="set-rows">
+    <div class="set-row">
+        <label class="set-name" for="menu-name">@T("Menu name")</label>
+        <small class="set-hint" id="menu-name-hint">@T("Used when there are three or more links, on narrow screens, and in the phone menu.")</small>
+        <span class="set-control"><input type="text" id="menu-name" name="name" maxlength="20" value="@Model.Data.MenuName" placeholder="@T("Community")" aria-describedby="menu-name-hint"><button type="submit">@T("Save")</button></span>
+    </div>
 </form>
-<p class="note">@T("Used when there are three or more links, on narrow screens, and in the phone menu.")</p>
 </section>
 @* Features: the panel's own pages and parts; off hides them everywhere *@
-<section class="pane" data-pane="integrations"><div class="pane-head"><span class="crumb">@T("Site")</span><h2>@T("Features")</h2></div>
+<section class="pane" data-pane="integrations">@{ PaneHead("integrations"); }
 <p class="note">@T("Turn off what you don't use. Its pages and buttons disappear, and its data is kept.")</p>
 <form method="post" asp-page-handler="Integrations" class="site-form">
-    <input type="hidden" name="stamp" value="@SiteModel.Stamp(Model.Store.Integrations)">
     <div class="site-grid">
         @foreach (var (id, label, what) in Features.All)
         {
@@ -450,21 +478,38 @@
         }
     </div>
     @* Stats: when K/D and HS% start ranking a player, and how many each month's hall of fame keeps *@
-    <h3 class="group-title">@T("Stats")</h3>
-    <div class="site-grid">
-        <label><span class="page-name">@T("K/D and HS% boards")</span> <small>@T("Kills before a player is ranked")</small>
-            <select name="minKills">@foreach (int n in StatsSettings.MinChoices) { <option value="@n" selected="@(n == Model.Store.Stats.Minimum)">@N(n, "{0} kill", "{0} kills")</option> }</select></label>
-        <label><span class="page-name">@T("Hall of fame")</span> <small>@T("Players kept from each board every month")</small>
-            <select name="seasonTop">@foreach (int n in StatsSettings.TopChoices) { <option value="@n" selected="@(n == Model.Store.Stats.Top)">@F("Top {0}", Num(n))</option> }</select></label>
+    <div class="sec">
+        <div class="sec-head"><h3>@T("Stats")</h3></div>
+        <div class="set-rows">
+            <div class="set-row">
+                <label class="set-name" for="set-min-kills">@T("K/D and HS% boards")</label>
+                <small class="set-hint" id="set-min-kills-hint">@T("Kills before a player is ranked")</small>
+                <select name="minKills" id="set-min-kills" aria-describedby="set-min-kills-hint">@foreach (int n in StatsSettings.MinChoices) { <option value="@n" selected="@(n == Model.Store.Stats.Minimum)">@N(n, "{0} kill", "{0} kills")</option> }</select>
+            </div>
+            <div class="set-row">
+                <label class="set-name" for="set-season-top">@T("Hall of fame")</label>
+                <small class="set-hint" id="set-season-top-hint">@T("Players kept from each board every month")</small>
+                <select name="seasonTop" id="set-season-top" aria-describedby="set-season-top-hint">@foreach (int n in StatsSettings.TopChoices) { <option value="@n" selected="@(n == Model.Store.Stats.Top)">@F("Top {0}", Num(n))</option> }</select>
+            </div>
+        </div>
     </div>
     @* Search engines: the address the public pages are listed under (their canonical address and the sitemap's) *@
-    <label class="public-url">@T("Public address") <small>@T("For search engines. Empty keeps every page unlisted")</small>
-        <input type="url" name="publicUrl" maxlength="@GmmPanel.Data.SearchEngines.MaxUrl" value="@Model.Store.PublicUrl" placeholder="@Model.PublicUrlHint" spellcheck="false" autocapitalize="off"></label>
+    <div class="sec">
+        <div class="sec-head"><h3>@T("Search engines")</h3></div>
+        <div class="set-rows set-wide">
+            <div class="set-row">
+                <label class="set-name" for="set-public-url">@T("Public address")</label>
+                <small class="set-hint" id="set-public-url-hint">@T("For search engines. Empty keeps every page unlisted")</small>
+                <input type="url" name="publicUrl" id="set-public-url" aria-describedby="set-public-url-hint" maxlength="@GmmPanel.Data.SearchEngines.MaxUrl" value="@Model.Store.PublicUrl" placeholder="@Model.PublicUrlHint" spellcheck="false" autocapitalize="off">
+            </div>
+        </div>
+    </div>
     <div class="buttons"><button type="submit" class="primary">@T("Save")</button></div>
+    <input type="hidden" name="stamp" value="@SiteModel.Stamp(Model.Store.Integrations)">
 </form>
 
 </section>
-<section class="pane" data-pane="admins"><div class="pane-head"><span class="crumb">@T("People")</span><h2>@T("Panel admins")</h2></div>
+<section class="pane" data-pane="admins">@{ PaneHead("admins"); }
 <p class="note">@T("Panel admins can do everything. One limited to some servers can do everything on those, but can't open Site settings or the audit log. Everyone else gets what their admin flags allow on each server.")</p>
 @{
     // Their Steam pictures, waited on for up to 1.5 s (as on Bans) so the list shows them the first time
@@ -499,7 +544,7 @@
 
 @{ int outdated = Model.Data.Servers.Count(s => AgentVersion.Problem(Model.Find(s.Name)) != null); }
 </section>
-<section class="pane" data-pane="servers"><div class="pane-head"><span class="crumb">@T("Servers")</span><h2>@T("Servers")</h2></div>
+<section class="pane" data-pane="servers">@{ PaneHead("servers"); }
 @{
     // The versions most servers run, said once; a row names its own only when it differs
     static string Ver(string v) => v.Split('+')[0];
@@ -589,29 +634,33 @@
 }
 <form method="post" asp-page-handler="Token" class="mod-form">
     <input type="hidden" name="add" value="true">
-    <label>@T("New server") <small>@T("Its display name, like Deathmatch #2")</small><input type="text" name="label" maxlength="@GmmPanel.Data.ServerNames.MaxLabel" required placeholder="@T("Deathmatch #2")"></label>
+    <label>@T("Server name") <small>@T("Shown on its tab and card, like Deathmatch #2")</small><input type="text" name="label" maxlength="@GmmPanel.Data.ServerNames.MaxLabel" required placeholder="@T("Deathmatch #2")"></label>
     <label>@T("ID") <small>@T("Optional. Can't be changed later")</small><input type="text" name="server" maxlength="40" pattern="[A-Za-z0-9_\-]+" placeholder="@T("Deathmatch-2")"></label>
-    <button type="submit" class="primary">@T("Add")</button>
+    <button type="submit" class="primary">@T("Add server")</button>
 </form>
 @* One sentence: the setup page, then (Features → Status widget) where bots read every server's status *@
 <p class="note">@T("The") <a href="/setup">@T("setup page")</a> @if (Model.FeatureOn("widget")) { @Code(T("walks through adding a server, with the GameModeManager settings to paste. Bots and scripts can read every server's status from {0}."), "/status.json") <button type="button" class="copy-id shown" data-copy-text="@Request.Scheme://@Request.Host/status.json" title="@T("Copy")" aria-label="@T("Copy")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> } else { @T("walks through adding a server, with the GameModeManager settings to paste.") }</p>
-<h3 class="group-title">@T("Agent address")</h3>
-<form method="post" asp-page-handler="AgentUrl" class="mod-form">
-    <label>@T("Where game servers connect") <small>@T("Moved domains? Change it, then paste each server's new Settings")</small>
-        <input type="text" name="url" maxlength="200" value="@Model.Data.AgentUrl" placeholder="@Model.AgentUrl"></label>
-    <button type="submit">@T("Save")</button>
+@* Where game servers connect, as a setting row: the field and its Save in a wider control column, as the address is long *@
+<form method="post" asp-page-handler="AgentUrl" class="set-rows set-wide">
+    <div class="set-row">
+        <label class="set-name" for="agent-url">@T("Agent address")</label>
+        <small class="set-hint" id="agent-url-hint">@T("Where game servers connect. After a change, paste each server's new Settings")</small>
+        <span class="set-control"><input type="text" id="agent-url" name="url" maxlength="200" value="@Model.Data.AgentUrl" placeholder="@Model.AgentUrl" spellcheck="false" autocapitalize="off" aria-describedby="agent-url-hint"><button type="submit">@T("Save")</button></span>
+    </div>
 </form>
-
 </section>
-<section class="pane" data-pane="permissions"><div class="pane-head"><span class="crumb">@T("People")</span><h2>@T("Permissions")</h2></div>
+<section class="pane" data-pane="permissions">@{ PaneHead("permissions"); }
 <p class="note">@T("The admin flag each part needs. Settings, actions and plugin lists keep their own.")</p>
-<form method="post" asp-page-handler="Permissions" class="perm-form">
+@* One setting row per part: its name and where it is, the flag's select in one column at the right (phones: under them) *@
+<form method="post" asp-page-handler="Permissions" class="site-form">
+    <div class="set-rows">
     @foreach (var area in PanelPermissions.Areas)
     {
         string current = PanelPermissions.Need(area.Id);
-        <div class="row">
-            <span class="label">@area.Label <small>@area.Help</small></span>
-            <select name="flag-@area.Id" aria-label="@area.Label" class="narrow-select">
+        <div class="set-row">
+            <label class="set-name" for="perm-@area.Id">@area.Label</label>
+            <small class="set-hint" id="perm-@area.Id-hint">@area.Help</small>
+            <select name="flag-@area.Id" id="perm-@area.Id" aria-describedby="perm-@area.Id-hint">
                 @foreach (string flag in PanelPermissions.Choices.Append(current).Distinct())
                 {
                     <option value="@flag" selected="@(flag == current)">@(flag == area.Default ? F("{0} (default)", flag) : flag)</option>
@@ -619,11 +668,12 @@
             </select>
         </div>
     }
-    <button type="submit" class="primary">@T("Save")</button>
+    </div>
+    <div class="buttons"><button type="submit" class="primary">@T("Save")</button></div>
 </form>
 
 </section>
-<section class="pane" data-pane="discord"><div class="pane-head"><span class="crumb">@T("Servers")</span><h2>@T("Discord")</h2></div>
+<section class="pane" data-pane="discord">@{ PaneHead("discord"); }
 @{ var discord = Model.DiscordSettings; }
 <p class="note">@T("Posts to a Discord channel through its webhook (channel settings, Integrations, Webhooks).") @T(discord.Url.Length > 0 ? "A webhook is set. It isn't shown again." : "No webhook yet.")</p>
 <form method="post" asp-page-handler="Discord" class="discord-form">
@@ -643,7 +693,7 @@
 
 @* Status: the panel's version against the newest release, how it runs, and each server's versions and console. Read only *@
 </section>
-<section class="pane" data-pane="status"><div class="pane-head"><span class="crumb">@T("Data")</span><h2>@T("Status")</h2></div>
+<section class="pane" data-pane="status">@{ PaneHead("status"); }
 @{
     var (latest, latestUrl) = await PanelHealth.LatestAsync();
     bool? dataOpen = PanelHealth.DataOpen();
@@ -683,7 +733,8 @@
     }
     <tr><th>@T("Panel admins")</th><td>@PanelData.Current.Admins.Count</td><td>@if (PanelData.Current.Admins.Count > 3) { <span class="ind warn">@T("Keep panel admins few")</span> }</td></tr>
 </tbody></table></div>
-<h3 class="group-title">@T("Servers")</h3>
+<div class="sec">
+<div class="sec-head"><h3>@T("Servers")</h3></div>
 @if (PanelData.Current.Servers.Count == 0) { <div class="empty">@T("No servers yet.")</div> }
 else
 {
@@ -703,31 +754,36 @@ else
         </tbody>
     </table></div>
 }
+</div>
 
 @* How long the panel keeps its own records. A cleanup runs every 6 hours; "Clean up now" runs it at once. Plugins' own
    data (bans, ranks ...) is theirs, not the panel's. The records share data/panel.db (its size is under Status), so only
    the log files show what they take now *@
 </section>
-<section class="pane" data-pane="retention"><div class="pane-head"><span class="crumb">@T("Data")</span><h2>@T("Retention")</h2></div>
+<section class="pane" data-pane="retention">@{ PaneHead("retention"); }
 @{
     var keep = Model.Retention;
-    static string Days(int d) => d == 0 ? "Keep it all" : d % 365 == 0 ? $"{d / 365} year{(d == 365 ? "" : "s")}" : $"{d} days";
+    static string Days(int d) => d == 0 ? T("Keep it all") : d % 365 == 0 ? N(d / 365, "{0} year", "{0} years") : N(d, "{0} day", "{0} days");
 }
 <p class="note">@T("How long the panel keeps its own records. Plugins' data isn't touched.")</p>
+@* A setting row per record: what it is and what it holds, how long in the column at the right (the log files with their size now) *@
 <form method="post" asp-page-handler="Retention" class="site-form">
-    <div class="site-grid">
+    <div class="set-rows">
         @foreach (var (field, label, help, value, path) in new[]
         {
-            ("audit", "Audit log", "Sign-ins, refusals and every command", keep.AuditDays, ""),
-            ("chat", "Chat log", "Game chat, for reports", keep.ChatDays, ""),
-            ("counts", "Player counts", "The graphs", keep.CountDays, ""),
-            ("players", "Player history", "Players not seen for this long are forgotten", keep.PlayerDays, ""),
-            ("tickets", "Answered appeals and reports", "Open ones are always kept", keep.TicketDays, ""),
-            ("logs", "The panel's log files", "data/logs, one file a day", keep.LogDays, "logs")
+            ("audit", T("Audit log"), T("Sign-ins, refusals and every command"), keep.AuditDays, ""),
+            ("chat", T("Chat log"), T("Game chat, for reports"), keep.ChatDays, ""),
+            ("counts", T("Player counts"), T("The graphs"), keep.CountDays, ""),
+            ("players", T("Player history"), T("Players not seen for this long are forgotten"), keep.PlayerDays, ""),
+            ("tickets", T("Answered appeals and reports"), T("Open ones are always kept"), keep.TicketDays, ""),
+            ("logs", T("The panel's log files"), T("One file a day, in data/logs"), keep.LogDays, "logs")
         })
         {
-            <label><span class="page-name">@label@if (path.Length > 0) { <span class="role-tag page-tag">@F("{0} now", Format.Bytes(Model.SizeOf(path)))</span> }</span> <small>@help</small>
-                <select name="@field">@foreach (int d in Retention.Choices) { <option value="@d" selected="@(d == value)">@Days(d)</option> }</select></label>
+            <div class="set-row">
+                <label class="set-name" for="keep-@field">@label@if (path.Length > 0) { <span class="role-tag page-tag tag-after">@F("{0} now", Format.Bytes(Model.SizeOf(path)))</span> }</label>
+                <small class="set-hint" id="keep-@field-hint">@help</small>
+                <select name="@field" id="keep-@field" aria-describedby="keep-@field-hint">@foreach (int d in Retention.Choices) { <option value="@d" selected="@(d == value)">@Days(d)</option> }</select>
+            </div>
         }
     </div>
     <div class="buttons">
@@ -738,7 +794,7 @@ else
 
 @* Backup: settings and records as one zip, and back (for a new machine, or the Pi) *@
 </section>
-<section class="pane" data-pane="backup"><div class="pane-head"><span class="crumb">@T("Data")</span><h2>@T("Backup")</h2></div>
+<section class="pane" data-pane="backup">@{ PaneHead("backup"); }
 @if (Model.RestorePending)
 {
     @* A restore goes in when the panel starts (Backup.ApplyPending); until then it can be called off *@
@@ -770,7 +826,8 @@ else
     var writable = scheduled.Writable;
     string[] backupDays = GmmPanel.Data.Jobs.DayNames;
 }
-<h3 class="group-title">@T("Scheduled backups")</h3>
+<div class="sec">
+<div class="sec-head"><h3>@T("Scheduled backups")</h3></div>
 <div class="table-wrap"><table class="data status-table backup-runs"><tbody>
     <tr><th>@T("Last backup")</th>
         @if (lastRun == null) { <td>—</td><td></td> }
@@ -808,6 +865,7 @@ else
         <button type="submit" formaction="/site?handler=BackupNow" formnovalidate disabled="@scheduled.Running">@T("Back up now")</button>
     </div>
 </form>
+</div>
 </section>
         </div>
     </div>

@@ -14,15 +14,16 @@ namespace GmmPanel.Pages;
 [GmmPanel.Auth.StepUp]   // Saving needs a Steam sign-in from the last hour
 public partial class SiteModel : PanelPage
 {
-    // The rail's sections, in order (Id = the pane and the #link)
+    // The rail's sections, in order (Id = the pane and the #link). Map pictures, not Maps: Manage has a Maps of its own.
+    // Connections holds the game servers and Discord, whatever connects to the panel
     public sealed record Section(string Id, string Label, string Icon, string Group);
     public static readonly Section[] Sections =
     {
         new("look", "Appearance", "settings", "Site"), new("pages", "Pages", "edit", "Site"), new("menu", "Menu", "list", "Site"), new("links", "Social", "link", "Site"),
         new("integrations", "Features", "plugins", "Site"),
-        new("backgrounds", "Backgrounds", "image", "Pictures"), new("maps", "Maps", "crosshair", "Pictures"),
+        new("backgrounds", "Backgrounds", "image", "Pictures"), new("maps", "Map pictures", "crosshair", "Pictures"),
         new("admins", "Panel admins", "shield", "People"), new("permissions", "Permissions", "list", "People"),
-        new("servers", "Servers", "server", "Servers"), new("discord", "Discord", "discord", "Servers"),
+        new("servers", "Servers", "server", "Connections"), new("discord", "Discord", "discord", "Connections"),
         new("status", "Status", "check", "Data"), new("retention", "Retention", "clock", "Data"), new("backup", "Backup", "refresh", "Data")
     };
 

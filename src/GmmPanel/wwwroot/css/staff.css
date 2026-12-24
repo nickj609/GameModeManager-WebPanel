@@ -207,7 +207,7 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .bulk-bar[hidden], .bulk-bar button[hidden] { display: none; }
 .pick-cell { white-space: nowrap; }
 .pick-cell > :is(.pick-row, .pick-none), th > .pick-all { display: inline-block; width: 16px; height: 16px; margin: 0 8px 0 0; vertical-align: middle; }
-.mod-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: end; padding: 12px 14px; border-radius: var(--radius); background: var(--row); margin-bottom: 14px; }
+.mod-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--gap-field); align-items: start; padding: 12px 14px; border-radius: var(--radius); background: var(--row); margin-bottom: 14px; }
 .mod-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--soft); font-weight: 600; }
 /* A field and its button on one line (a server's display name in its Settings pop-up) */
 .inline-form, .row form.inline-form { display: flex; gap: 14px; align-items: center; margin: 0 0 8px; }
@@ -222,18 +222,17 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 @media (max-width: 860px) {
 	.rail-group { display: none; }
 }
-.discord-form label:not(.check) { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--soft); font-weight: 600; }
+.discord-form label:not(.check) { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--soft); font-weight: 600; }
 
 /* Panel page */
-.perm-form > button { margin-top: 12px; }
 .discord-form { display: flex; flex-direction: column; gap: 10px; max-width: 640px; margin-bottom: 24px; }
 .discord-form .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
 .line.staff { border-left: 3px solid var(--warn); border-radius: 4px; }
 /* As the desktop search pop-up */
 /* Site settings: the Site look form */
 .site-form { display: flex; flex-direction: column; gap: 14px; margin-bottom: 10px; }
-.site-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 16px; align-items: end; padding: 12px 14px; border-radius: var(--radius); background: var(--row); }
-.site-grid label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--soft); font-weight: 600; }
+.site-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: start; }
+.site-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--soft); font-weight: 600; }
 .site-grid label small { color: var(--muted); font-weight: 500; }
 .site-grid .wide { grid-column: 1 / -1; }
 /* Site look: the header logo, footer logo and favicon in three even columns, each with what's there now under it */
@@ -261,8 +260,6 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .site-grid label.check { flex-direction: row; align-items: center; font-weight: 500; font-size: 14px; color: var(--soft); align-self: center; }
 
 /* Site settings: map pictures as thumbnails */
-.map-grid-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 8px; }
-.group-sub { font-size: 13px; color: var(--soft); font-weight: 600; }
 /* The skins' search sits in a column: 240 px there would be its height */
 .map-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; max-height: 460px; overflow: auto; padding-right: 4px; }
 .map-thumb { position: relative; margin: 0; border-radius: var(--radius); overflow: hidden; background: var(--row); }
@@ -530,13 +527,9 @@ a.server-bar { margin: 0; color: var(--soft); text-decoration: none; }
 	.stat-tiles:not(.plain) .stat-tile { padding: 8px 12px; }
 	.stat-tiles:not(.plain) .stat-tile b { font-size: 20px; }
 }
-/* Site settings, Appearance: every control at the same height, its hint under it; a section's parts on rows of their own */
-.look-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); align-items: start; gap: 16px; }
-.look-grid label > small { order: 2; }
+/* Site settings, Appearance: three columns, every control at the same height, its hint under it */
+.look-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .look-grid .colour > span, .look-grid select, .look-grid .range-row { min-height: 36px; }
-.look-grid .look-sub { grid-column: 1 / -1; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
-/* A section label: sentence case, as the others */
-.look-grid .look-sub:first-child { margin-top: 0; }
 .look-grid .look-checks { grid-column: 1 / -1; }
 
 /* Site settings: a picture's Remove button sits beside it. It only marks the picture (the hidden checkbox goes with the form),
@@ -788,9 +781,8 @@ a.admin-name:hover { text-decoration: underline; }
 /* No box of its own, so the section looks as before; a title right under the note keeps its place at the top */
 .allow-off { display: contents; }
 .pane > .note + .allow-off > .group-title:first-child, .pane > .note + .allow-off > form:first-child > .group-title:first-child { margin-top: 0; }
-/* ---------- Public features, the staff side: Site settings' public address under the Features switches, and the rule picker's
-   note in Act and Moderate (the rule a punishment comes from, and the player's offence for it) ---------- */
-.public-url { display: grid; gap: 4px; max-width: 480px; margin-top: 16px; }
+/* ---------- Public features, the staff side: the rule picker's note in Act and Moderate (the rule a punishment comes from,
+   and the player's offence for it) ---------- */
 .rule-note { display: block; color: var(--muted); font-size: 13px; }
 .rule-note[hidden] { display: none; }
 .rule-note.away { color: var(--warn); }
@@ -835,6 +827,66 @@ a.admin-name:hover { text-decoration: underline; }
 /* == end dr-staffflow == */
 
 /* == dr-admin == */
+/* Form rows (.mod-form, .site-grid): the labels' tops on one line, so the fields start level whatever their hints say (the
+   hints sit under them). A button or a tick box in the row sits on the fields' line, under the labels' 13px line and its
+   4px, the box 36px tall as they are */
+:is(.mod-form, .site-grid) { --field-top: calc(13px * 1.4 + 4px); }
+:is(.mod-form, .site-grid) > button { align-self: start; margin-top: var(--field-top); }
+.mod-form > label.check { flex-direction: row; align-items: center; gap: 8px; height: 36px; margin-top: var(--field-top); color: var(--soft); font-size: 14px; font-weight: 500; }
+/* Phones: one field a row, the button under the last at the form's gap */
+@media (max-width: 640px) {
+	.mod-form { grid-template-columns: minmax(0, 1fr); }
+	.mod-form > :is(button, label.check) { margin-top: 0; }
+}
+
+/* One setting row (GitHub's and Discord's settings): the setting's name with its hint under it on the left, the control in
+   one column on the right, so every control in a list has the same edges; hairlines between rows. The column is 280px
+   (.set-wide 440px, for an address and its button), never over half the row. Under 640px the name and hint on top and
+   the control full width under them. Site settings' Permissions, Retention, Features and Menu name, and the agent address */
+.set-rows { --set-w: 280px; min-width: 0; }
+.set-rows.set-wide { --set-w: 440px; }
+.set-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, min(var(--set-w), 50%)); grid-template-areas: "name control" "hint control"; align-items: center; gap: 4px 24px; padding: 12px 0; border-bottom: 1px solid var(--line-soft); }
+.set-row:not(.set-row ~ .set-row) { padding-top: 0; }
+.set-row:not(:has(~ .set-row)) { padding-bottom: 0; border-bottom: 0; }
+.set-row > .set-name { grid-area: name; align-self: end; min-width: 0; color: var(--title); font-size: 15px; font-weight: 600; }
+.set-row > .set-hint { grid-area: hint; align-self: start; min-width: 0; color: var(--muted); font-size: 13px; font-weight: 500; }
+/* No hint: the name in the middle of the row, level with its control */
+.set-row:not(:has(> .set-hint)) > .set-name { grid-row: 1 / span 2; align-self: center; }
+.set-row > :is(select, input, .set-control) { grid-area: control; width: 100%; min-width: 0; }
+.set-row > :is(select, input), .set-control > :is(input, button) { height: 36px; box-sizing: border-box; }
+/* A field and its button: 12px apart, the button as wide as its word */
+.set-control { display: flex; align-items: center; gap: var(--gap-field); }
+.set-control > input { flex: 1 1 auto; min-width: 0; }
+.set-control > button { flex: none; }
+@media (max-width: 640px) {
+	.set-row { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "hint" "control"; }
+	.set-row > :is(select, input, .set-control) { margin-top: 4px; }
+	.set-row:not(:has(> .set-hint)) > .set-name { grid-row: auto; }
+}
+
+/* Site settings: a pane's sections (.sec, a title on a hairline) 24px apart and from the rows or form before them; the first
+   right under the pane's note. In a form, its 16px gap and 8px more. A setting row alone (Menu name, Agent address) sits
+   as far under the list before it */
+.site-panes .sec { margin-top: var(--gap-section); }
+.site-panes .pane > .note + .sec { margin-top: 0; }
+.site-panes .site-form { gap: 16px; }
+.site-panes .site-form > .sec { margin-top: 8px; }
+.site-panes .site-form > .sec:first-child { margin-top: 0; }
+.site-panes .pane > .set-rows { margin-top: var(--gap-section); }
+.site-panes .pane > .note + .set-rows { margin-top: 12px; }
+/* A section's line under its title: what it covers, 4px above its fields' 12px */
+.sec-note { margin: -4px 0 12px; color: var(--muted); font-size: 13px; }
+/* The pane's group (the rail's own heading) only where the rail is a picker of one group's sections: under it, as Manage's
+   This server. Wider, the rail shows the group, so the title stands alone */
+@media (min-width: 861px) {
+	.site-panes .pane-head .crumb { display: none; }
+}
+@media (max-width: 860px) {
+	.manage:has(> .rail > .rail-pick) > .site-panes > .pane > .pane-head { position: static; width: auto; height: auto; overflow: visible; clip: auto; margin: -10px 0 12px; }
+	.manage:has(> .rail > .rail-pick) > .site-panes > .pane > .pane-head > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+	.manage:has(> .rail > .rail-pick) > .site-panes > .pane > .pane-head .crumb { display: block; line-height: 16px; }
+	.manage:has(> .rail > .rail-pick) > .site-panes > .pane > .pane-head + .note { margin-top: 0; }
+}
 /* == end dr-admin == */
 
 /* == dr-words == */
