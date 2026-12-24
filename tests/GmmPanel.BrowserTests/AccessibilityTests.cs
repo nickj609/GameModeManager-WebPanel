@@ -53,6 +53,7 @@ public class AccessibilityTests(PanelHost panel, ITestOutputHelper output)
     [InlineData("Overview", "/overview", PanelHost.Owner)]
     [InlineData("Manage", "/servers/Production", PanelHost.Owner)]
     [InlineData("Moderate", "/moderate", PanelHost.Owner)]
+    [InlineData("Hall of fame", "/stats?show=fame", PanelHost.Owner)]   // The live month, the owner's own row under its top 3
     [InlineData("Player", "/players/" + PanelHost.Player, PanelHost.Owner)]
     [InlineData("Tasks", "/tasks", PanelHost.Owner)]
     [InlineData("Audit", "/audit", PanelHost.Owner)]

@@ -242,9 +242,9 @@
    to the panel, darker at the top, so a profile and a server look alike; the patterns draw over the same gradient */
 :root { --pp-plain: linear-gradient(to bottom, rgb(0 0 0 / 0.32) 0%, rgb(0 0 0 / 0.24) 10%, rgb(0 0 0 / 0.15) 20%, rgb(0 0 0 / 0.07) 30%, rgb(0 0 0 / 0.02) 40%, transparent 50%), var(--banner-fill); }
 :root[data-theme="light"] { --pp-plain: var(--banner-fill); }
-/* Gold, silver and bronze: a board's top 3 (.medal), the hall of fame's. Darker on white, so "#1" is readable (4.5:1, a
-   hovered row too) */
-:root { --medal-1: #c08a00; --medal-2: #8a949e; --medal-3: #b0652b; }
+/* Gold, silver and bronze: a board's top 3 (.medal), the hall of fame's. Readable as words, 4.5:1 on a hovered row in both
+   themes (bronze was #b0652b, 3.4:1 on dark), darker on white */
+:root { --medal-1: #c08a00; --medal-2: #8a949e; --medal-3: #cc7d40; }
 :root[data-theme="light"] { --medal-1: #7f5c00; --medal-2: #5c6570; --medal-3: #9a4f1c; }
 
 } /* tokens */
@@ -3900,8 +3900,13 @@ a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decora
 	border-radius: var(--r-row); background: var(--row-on); color: var(--muted); }
 .live-row.medal { background: linear-gradient(90deg, color-mix(in srgb, currentColor 20%, transparent), transparent 65%), var(--row-on); box-shadow: inset 3px 0 0 currentColor; }
 .live-row.you:not(.medal) { background: color-mix(in srgb, var(--accent) 14%, var(--row-on)); box-shadow: inset 3px 0 0 var(--accent); }
+/* The place in the title colour over the medal's tint (readable whatever the medal), its trophy in the medal's colour */
 .live-place { display: inline-flex; align-items: center; gap: 4px; font: 700 20px/1 var(--font-title); font-variant-numeric: tabular-nums; }
+.live-row.medal .live-place { color: var(--title); }
 .live-place .ic { flex: none; width: 16px; height: 16px; }
+.live-row.gold .live-place .ic { color: var(--medal-1); }
+.live-row.silver .live-place .ic { color: var(--medal-2); }
+.live-row.bronze .live-place .ic { color: var(--medal-3); }
 .live-who { display: flex; align-items: center; min-width: 0; }
 .live-who .player { display: inline-flex; align-items: center; gap: 12px; min-width: 0; color: var(--title); font-weight: 600; text-decoration: none; }
 .live-who a.player:hover .player-name { text-decoration: underline; }
@@ -3909,10 +3914,10 @@ a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decora
 .live-who .player > :is(.avatar, .flag) { flex: none; }
 .live-who .avatar.small { width: 32px; height: 32px; border-radius: var(--r-row); }
 /* The rank's emblem alone (its name on hover and read out), so the name keeps the room */
-.live-rank { display: flex; }
+.live-rank { display: flex; justify-content: center; width: 50px; }   /* One width, so the emblems line up row to row */
 .live-rank .rank img { width: 50px; height: 20px; }
 .live-rank .rank > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.live-val { color: var(--title); font: 700 18px/1 var(--font-title); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.live-val { color: var(--title); font: 700 18px/1 var(--font-title); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; min-width: 112px; }   /* Most values: the emblems stay put */
 @media (max-width: 1100px) {
 	.fame-live { grid-template-columns: minmax(0, 1fr); }
 }
@@ -3932,7 +3937,7 @@ a.staff-name:is(:hover, :focus-visible) { color: var(--accent-text); text-decora
 	.live-who .avatar.small { width: 28px; height: 28px; }
 	.live-who .player { gap: 8px; }
 	.live-place { font-size: 18px; }
-	.live-val { font-size: 16px; }
+	.live-val { min-width: 0; font-size: 16px; }
 	/* A rank without its emblem yet (chevrons): the chevrons alone, as the boards show an emblem alone here */
 	.fame-board table.board .rank .ic + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
