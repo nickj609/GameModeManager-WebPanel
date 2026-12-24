@@ -20,8 +20,8 @@ else
     <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
         <div class="row stack">
             <span class="label">@T("Hostname") <small>@T("The name in the server browser")</small></span>
-            <input type="text" name="value" value="@s.Server.Hostname" maxlength="64" required aria-label="@T("Hostname")" @disabled>
-            <button type="submit" name="command" value="set_hostname" @disabled>@T("Set")</button>
+            <span class="ctl"><input type="text" name="value" value="@s.Server.Hostname" maxlength="64" required aria-label="@T("Hostname")" @disabled>
+                <button type="submit" name="command" value="set_hostname" @disabled>@T("Set")</button></span>
         </div>
     </form>
     @foreach (var team in new[] { (Key: "ct", Label: T("CT team name"), Value: s.Server.TeamCt), (Key: "t", Label: T("T team name"), Value: s.Server.TeamT) })
@@ -30,17 +30,18 @@ else
             <input type="hidden" name="team" value="@team.Key">
             <div class="row stack">
                 <span class="label">@team.Label <small>@F("{0}. Empty shows the default", team.Key == "ct" ? "mp_teamname_1" : "mp_teamname_2")</small></span>
-                <input type="text" name="value" value="@team.Value" maxlength="32" aria-label="@team.Label" placeholder="@T(team.Key == "ct" ? "Counter-Terrorists" : "Terrorists")" @disabled>
-                <button type="submit" name="command" value="set_teamname" @disabled>@T("Set")</button>
+                <span class="ctl"><input type="text" name="value" value="@team.Value" maxlength="32" aria-label="@team.Label" placeholder="@T(team.Key == "ct" ? "Counter-Terrorists" : "Terrorists")" @disabled>
+                    <button type="submit" name="command" value="set_teamname" @disabled>@T("Set")</button></span>
             </div>
         </form>
     }
     @ServerAllow.Close(refused)
     <div class="row">
         <span class="label">@T("Connect address") <small>@T(view.ConnectAddress == null ? "Set Panel.PublicAddress in GameModeManager.json" : s.Server.Address == null ? "Guessed. Set Panel.PublicAddress if it's wrong" : "What players type after connect")</small></span>
+        @* In the fields' column, a value to copy *@
         @if (view.ConnectAddress != null)
         {
-            <button type="button" class="addr-copy" data-copy-text="@view.ConnectAddress" title="@F("Copy {0}. Paste it after connect in the game's console", view.ConnectAddress)"><code class="addr">@view.ConnectAddress</code><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
+            <span class="ctl"><button type="button" class="addr-copy" data-copy-text="@view.ConnectAddress" title="@F("Copy {0}. Paste it after connect in the game's console", view.ConnectAddress)"><code class="addr">@view.ConnectAddress</code><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></span>
         }
     </div>
 }
