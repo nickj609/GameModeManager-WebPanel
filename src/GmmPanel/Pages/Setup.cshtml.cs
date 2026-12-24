@@ -102,32 +102,28 @@ public class SetupModel : PanelPage
         else if (GmmSettings.AgentUrlProblem(AgentUrl) is string bad)
             Problem = bad;
         else if (_store.Current.Servers.Any(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
-            Problem = $"There's already a server called {name}. Give this one its own name, like {name}-2, or make a new token for it in Site settings, Servers.";
+            Problem = Taken(name);
         if (Problem != null)
             return Page();
-        // Remembered, so Site settings, Servers shows every server's settings with the same address
-        if (AgentUrl != GmmSettings.AgentUrl(_store.Current, Request))
+        // The server with its display name, and a new agent address (remembered, so Site settings, Servers shows every
+        // server's settings with the same one), as one change; refused if another admin added that ID meanwhile, as a new
+        // token for it would cut that server off
+        string address = AgentUrl;
+        bool remember = address != GmmSettings.AgentUrl(_store.Current, Request);
+        if (_store.AddServer(name, label, remember ? data => data.AgentUrl = address : null) is not { } token)
         {
-            PanelData data = _store.LoadForEdit();
-            data.AgentUrl = AgentUrl;
-            _store.Save(data);
+            Problem = Taken(name);
+            return Page();
         }
-
-        Token = _store.NewServerToken(name);
-        if (label != name)
-        {
-            PanelData named = _store.LoadForEdit();
-            if (named.Servers.FirstOrDefault(s => s.Name == name) is { } entry)
-            {
-                entry.DisplayName = label;
-                _store.Save(named);
-            }
-        }
+        Token = token;
         Server = name;
         Step = "token";
         _audit.Write(Admin.Audit, $"add server {name}", name, true, "from the setup page");
         return Page();
     }
+
+    private static string Taken(string name) =>
+        $"There's already a server called {name}. Give this one its own name, like {name}-2, or make a new token for it in Site settings, Servers.";
 
     // Step 4, polled: has the server connected yet?
     public IActionResult OnGetWait()

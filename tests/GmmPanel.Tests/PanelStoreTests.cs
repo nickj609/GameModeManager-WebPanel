@@ -1,6 +1,10 @@
 using System.Text.Json;
+using GmmPanel.Auth;
 using GmmPanel.Data;
 using GmmPanel.Pages;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace GmmPanel.Tests;
 
@@ -38,12 +42,58 @@ public sealed class PanelStoreTests : IDisposable
             data.MenuName = "Changed";
             return "No";
         }));
-        Assert.Equal("Community", store.LoadForEdit().MenuName);
+        Assert.Equal("Community", store.Current.MenuName);
 
         Assert.NotNull(store.AddServer("Surf", "Surf EU"));
         Assert.Null(store.AddServer("surf", "Another"));   // Taken (any case): its token stays
-        ServerEntry surf = Assert.Single(store.LoadForEdit().Servers);
+        ServerEntry surf = Assert.Single(store.Current.Servers);
         Assert.Equal("Surf EU", surf.DisplayName);
+    }
+
+    // The setup wizard: one first admin however many sign-ins finish at once, and none once another process (the command
+    // line) has added one, even while this panel's copy of panel.json is still the one from before
+    [Fact]
+    public async Task SetupMakesOneFirstAdmin()
+    {
+        var store = new PanelStore(_dir);
+        var setup = new SetupState(store, NullLogger<SetupState>.Instance, new EphemeralDataProtectionProvider());
+        HttpContext Proven()
+        {
+            var proving = new DefaultHttpContext();
+            setup.Prove(proving, "Owner");
+            var http = new DefaultHttpContext();
+            http.Request.Headers.Cookie = proving.Response.Headers.SetCookie.ToString().Split(';')[0];
+            return http;
+        }
+
+        AdminEntry?[] claims = await Task.WhenAll(Enumerable.Range(0, 8).Select(i => Task.Run(() => setup.Claim(Proven(), $"7656119800000001{i}"))));
+        Assert.Single(claims, claim => claim != null);
+        Assert.Single(store.Current.Admins);
+        Assert.Null(setup.Claim(new DefaultHttpContext(), "76561198000000020"));   // No proof of the code
+
+        string other = Path.Combine(_dir, "other");
+        var fresh = new PanelStore(other);
+        var wizard = new SetupState(fresh, NullLogger<SetupState>.Instance, new EphemeralDataProtectionProvider());
+        Assert.True(wizard.Needed);   // Read now, so the next 2 seconds use this copy
+        new PanelStore(other).Change(data => data.Admins.Add(new AdminEntry { SteamId = "76561198000000030", Name = "From the CLI" }));
+        var http = new DefaultHttpContext();
+        var proof = new DefaultHttpContext();
+        wizard.Prove(proof, "Late");
+        http.Request.Headers.Cookie = proof.Response.Headers.SetCookie.ToString().Split(';')[0];
+        Assert.Null(wizard.Claim(http, "76561198000000031"));
+        Assert.Equal("From the CLI", Assert.Single(fresh.Current.Admins).Name);
+    }
+
+    // A new server and what's saved with it (the wizard's agent address) go in as one change, or not at all
+    [Fact]
+    public void AServerAndItsAgentAddressAreOneChange()
+    {
+        var store = new PanelStore(_dir);
+        Assert.NotNull(store.AddServer("Surf", "Surf EU", data => data.AgentUrl = "wss://agent.example.gg/agent"));
+        Assert.Equal("wss://agent.example.gg/agent", store.Current.AgentUrl);
+        Assert.Null(store.AddServer("SURF", "", data => data.AgentUrl = "wss://other.example.gg/agent"));
+        Assert.Equal("wss://agent.example.gg/agent", store.Current.AgentUrl);
+        Assert.Equal("Surf EU", Assert.Single(store.Current.Servers).DisplayName);
     }
 
     [Fact]

@@ -16,9 +16,7 @@ public sealed class WebManifestTests : IDisposable
     private SiteTheme Theme(Action<SiteLook> look)
     {
         var store = new PanelStore(_dir);
-        PanelData data = store.LoadForEdit();
-        look(data.Site);
-        store.Save(data);
+        store.Change(data => look(data.Site));
         return new SiteTheme(store);
     }
 
