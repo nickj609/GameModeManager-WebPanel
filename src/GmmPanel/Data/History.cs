@@ -32,6 +32,7 @@ public sealed class History : IDisposable
     private readonly Dictionary<string, Dictionary<string, DateTimeOffset>> _online = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, DateTimeOffset> _sampledAt = new(StringComparer.OrdinalIgnoreCase);
     private readonly Timer _timer;
+    private bool _stopped;   // Under _lock: Stop has run
 
     // The tables. Times are Unix milliseconds (UTC); a player's names, servers and time per server are JSON, as only the
     // panel's memory looks inside them. Server names match in any case, as their folders did
@@ -52,16 +53,21 @@ public sealed class History : IDisposable
         CREATE TABLE history_maps (id INTEGER PRIMARY KEY, server TEXT NOT NULL COLLATE NOCASE, map TEXT NOT NULL, label TEXT NOT NULL,
             mode TEXT NOT NULL, started INTEGER NOT NULL, ended INTEGER, peak INTEGER NOT NULL);
         CREATE INDEX history_maps_server ON history_maps (server);
-        """
+        """,
+        // 2: chat's folded copy for search (PanelDb.Fold). Lines from before it are folded in the background once the panel
+        // starts (DataCleanup, RefoldChat); "" until then
+        "ALTER TABLE history_chat ADD COLUMN find TEXT NOT NULL DEFAULT '';"
     };
 
     private const string PlayerColumns = "steamid, name, names, first_seen, last_seen, seconds, sessions, servers, server_seconds, week, week_seconds, country";
     private const string WritePlayerSql = $"INSERT OR REPLACE INTO history_players ({PlayerColumns}) VALUES (@steamid, @name, @names, @first, @last, @seconds, @sessions, @servers, @serverSeconds, @week, @weekSeconds, @country)";
     private const string AddCountSql = "INSERT OR REPLACE INTO history_counts (server, at, players, max_players) VALUES (@server, @at, @players, @max)";
-    private const string AddChatSql = "INSERT INTO history_chat (server, at, steamid, name, team, text, team_only) VALUES (@server, @at, @steamid, @name, @team, @text, @teamOnly)";
+    private const string AddChatSql = "INSERT INTO history_chat (server, at, steamid, name, team, text, team_only, find) VALUES (@server, @at, @steamid, @name, @team, @text, @teamOnly, @find)";
     private const string AddMapSql = "INSERT INTO history_maps (server, map, label, mode, started, ended, peak) VALUES (@server, @map, @label, @mode, @started, @ended, @peak)";
 
-    public History(PanelStore store, ILogger<History> logger)
+    // lifetime: the panel stopping (an update, a restart) ends the sessions and maps running then, as the host begins to stop,
+    // before the links close and while there's still time to write them (Docker stops a container after 10 seconds)
+    public History(PanelStore store, ILogger<History> logger, IHostApplicationLifetime? lifetime = null)
     {
         _store = store;
         _logger = logger;
@@ -69,6 +75,24 @@ public sealed class History : IDisposable
         store.Db.Import(Store, Store, Import);
         _players = Load();
         _timer = new Timer(_ => Tick(), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(2));
+        lifetime?.ApplicationStopping.Register(Stop);
+    }
+
+    // Chat from before its folded copy was kept (an upgraded panel): folded by DataCleanup, a minute after start
+    internal int RefoldChat(CancellationToken stop = default)
+    {
+        try
+        {
+            int done = _store.Db.Refold("history_chat", "text, name", row => ChatFind(row.GetString(2), row.GetString(1)), stop);
+            if (done > 0)
+                _logger.LogInformation("History: {Count} chat lines made searchable the new way", done);
+            return done;
+        }
+        catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException or ObjectDisposedException)
+        {
+            _logger.LogWarning("History: chat couldn't be made searchable yet ({Error}); it's tried again at the next start", error.Message);
+            return 0;
+        }
     }
 
     public sealed class PlayerRecord
@@ -98,6 +122,8 @@ public sealed class History : IDisposable
         MapPlay? ended;
         lock (_lock)
         {
+            if (_stopped)
+                return;   // Stopping: what Stop ended stays ended
             if (!_sampledAt.TryGetValue(server, out DateTimeOffset last) || now - last >= SampleEvery)
             {
                 _sampledAt[server] = now;
@@ -238,9 +264,13 @@ public sealed class History : IDisposable
         if (!IsSteamId(message.SteamId) || message.Text.Length == 0)
             return;
         DateTimeOffset at = message.At == default ? DateTimeOffset.UtcNow : message.At;
+        string name = Clip(message.Name, 64), text = Clip(message.Text, 256);
         Write(server, (c, t) => RunOnce(c, t, AddChatSql, server, at.ToUnixTimeMilliseconds(), message.SteamId,
-            Clip(message.Name, 64), Clip(message.Team, 12), Clip(message.Text, 256), message.TeamOnly));
+            name, Clip(message.Team, 12), text, message.TeamOnly, ChatFind(name, text)));
     }
+
+    // What a chat search looks in: the line and who wrote it, folded (PanelDb.Fold)
+    private static string ChatFind(string? name, string? text) => PanelDb.Fold(text, name);
 
     // ---------- For the pages ----------
 
@@ -392,42 +422,73 @@ public sealed class History : IDisposable
         return rows.Where(x => !leftOff(x.Player.SteamId)).OrderByDescending(x => x.Value).ToList();
     }
 
-    // Each player's place on both boards, for profiles: worked out at most once a minute (PlacesEvery), not a whole board per
-    // look. Who's left off counts as it was then, and the player asked about as they are now, so a profile hidden since has none
-    private sealed record Places(DateTimeOffset At, Func<string, bool> LeftOff, Dictionary<string, int> Total, Dictionary<string, int> Week);
+    // The boards (all time, this week, newest) and each player's place on them, for Stats and profiles: worked out at most
+    // once a minute (PlacesEvery) and shared by every look, not a whole board sorted and copied per page. Who's left off
+    // counts as it was then; the players asked about are checked as they are now, so a profile hidden since isn't shown
+    public sealed record BoardEntry(string SteamId, long Value, string[] Names, DateTimeOffset FirstSeen);
+    private sealed record Boards(DateTimeOffset At, Func<string, bool> LeftOff, BoardEntry[] Total, BoardEntry[] Week, BoardEntry[] Newest,
+        Dictionary<string, int> TotalPlaces, Dictionary<string, int> WeekPlaces);
     private readonly object _placesLock = new();
-    private Places? _places;
+    private Boards? _boards;
+
+    private Boards Ranked(Func<string, bool> leftOff)
+    {
+        lock (_placesLock)
+        {
+            // Delegates are equal when they're the same method on the same object (UserPrefs.IsHidden)
+            if (_boards is not { } known || DateTimeOffset.UtcNow - known.At >= PlacesEvery || !known.LeftOff.Equals(leftOff))
+                _boards = WorkOutBoards(leftOff);
+            return _boards;
+        }
+    }
 
     // A player's place on a board (their profiles), or null when they're not on it
     public int? Place(string steamId, bool week, Func<string, bool> leftOff)
     {
         if (leftOff(steamId))
             return null;
-        Places places;
-        lock (_placesLock)
-        {
-            // Delegates are equal when they're the same method on the same object (UserPrefs.IsHidden)
-            if (_places is not { } known || DateTimeOffset.UtcNow - known.At >= PlacesEvery || !known.LeftOff.Equals(leftOff))
-                _places = WorkOutPlaces(leftOff);
-            places = _places;
-        }
-        return (week ? places.Week : places.Total).TryGetValue(steamId, out int place) ? place : null;
+        Boards boards = Ranked(leftOff);
+        return (week ? boards.WeekPlaces : boards.TotalPlaces).TryGetValue(steamId, out int place) ? place : null;
     }
 
-    // As Board orders them (most first; a tie keeps the players' order), from a copy taken under the lock
-    private Places WorkOutPlaces(Func<string, bool> leftOff)
+    // A page of a board for Stats ("played", "week" or "newest", else null): its rows with their place on the whole board
+    // (kept when searching by name or SteamID), and how many match. Only the page's players are copied
+    public (List<(PlayerRecord Player, long Value, int Place)> Rows, int Total)? BoardPage(string board, string search, int page, int pageSize, Func<string, bool> leftOff)
+    {
+        Boards boards = Ranked(leftOff);
+        BoardEntry[]? list = board switch { "played" => boards.Total, "week" => boards.Week, "newest" => boards.Newest, _ => null };
+        if (list == null)
+            return null;
+        var matches = list.Select((entry, i) => (Entry: entry, Place: i + 1))
+            .Where(x => (search.Length == 0 || x.Entry.SteamId == search || x.Entry.Names.Any(n => n.Contains(search, StringComparison.OrdinalIgnoreCase)))
+                && !leftOff(x.Entry.SteamId))
+            .ToList();
+        var rows = new List<(PlayerRecord, long, int)>();
+        lock (_lock)
+            foreach (var (entry, place) in matches.Skip((Math.Max(page, 1) - 1) * pageSize).Take(pageSize))
+                if (_players.TryGetValue(entry.SteamId, out PlayerRecord? record))
+                    rows.Add((Copy(record), entry.Value, place));
+        return (rows, matches.Count);
+    }
+
+    // As Board orders them (most first; a tie keeps the players' order), from what's taken under the lock: each player's
+    // times, names and first sighting, no full copies
+    private Boards WorkOutBoards(Func<string, bool> leftOff)
     {
         DateTimeOffset now = DateTimeOffset.UtcNow;
-        Time[] times;
+        (Time Time, string[] Names, DateTimeOffset FirstSeen)[] players;
         lock (_lock)
         {
             var running = Running();
-            times = _players.Values.Select(p => Time.Of(p, running.GetValueOrDefault(p.SteamId))).ToArray();
+            players = _players.Values.Select(p => (Time.Of(p, running.GetValueOrDefault(p.SteamId)), p.Names.Count > 0 ? p.Names.ToArray() : new[] { p.Name }, p.FirstSeen)).ToArray();
         }
-        var shown = times.Where(t => !leftOff(t.SteamId)).ToList();
-        Dictionary<string, int> Ranked(bool week) => shown.Select(t => (t.SteamId, Value: t.Played(week, now))).Where(x => x.Value > 0)
-            .OrderByDescending(x => x.Value).Select((x, i) => (x.SteamId, Place: i + 1)).ToDictionary(x => x.SteamId, x => x.Place);
-        return new Places(now, leftOff, Ranked(false), Ranked(true));
+        var shown = players.Where(p => !leftOff(p.Time.SteamId)).ToList();
+        BoardEntry[] Board(bool week) => shown.Select(p => new BoardEntry(p.Time.SteamId, p.Time.Played(week, now), p.Names, p.FirstSeen)).Where(x => x.Value > 0)
+            .OrderByDescending(x => x.Value).ToArray();
+        static Dictionary<string, int> Places(BoardEntry[] board) => board.Select((x, i) => (x.SteamId, Place: i + 1)).ToDictionary(x => x.SteamId, x => x.Place);
+        BoardEntry[] total = Board(false), week = Board(true);
+        BoardEntry[] newest = shown.OrderByDescending(p => p.FirstSeen).Select(p => new BoardEntry(p.Time.SteamId, 0, p.Names, p.FirstSeen)).ToArray();
+        return new Boards(now, leftOff, total, week, newest, Places(total), Places(week));
     }
 
     // allow: the servers the viewer may see (null: all); a player shows when seen on one of them
@@ -459,9 +520,12 @@ public sealed class History : IDisposable
 
     // The chat log, newest first: one server or all, a SteamID or a text search (any case, in any alphabet), from a time.
     // Each server is read through its own index, newest first and only as far as the page needs, then the servers' lines are
-    // merged; a SteamID reads its own index instead, as it finds fewer lines. Nothing here takes the lock.
+    // merged; a SteamID reads its own index instead, as it finds fewer lines. Nothing here takes the lock. A text search's count
+    // stops past PanelDb.CountCap, and so do its pages, so no search reads further than that into the log
     public (List<ChatLine> Rows, int Total) Chat(string? server, string? steamId, string search, int page, int pageSize, Func<string, bool>? allow = null, DateTimeOffset? since = null) => _store.Db.Read(c =>
     {
+        if (search.Length > 0)
+            page = Math.Clamp(page, 1, PanelDb.CountCap / Math.Max(pageSize, 1) + 1);
         // Which servers: the one asked for, those the viewer may see, or all at once (null)
         List<string?> servers = server != null ? new() { server } : allow != null ? ChatServers(c).ToList<string?>() : new() { null };
         if (allow != null)
@@ -480,10 +544,12 @@ public sealed class History : IDisposable
         }
         if (search.Length > 0)
         {
-            // .NET's own comparison: SQLite's LIKE ignores case only in English letters
-            c.CreateFunction<string, string, bool>("history_has", (text, part) => text.Contains(part, StringComparison.OrdinalIgnoreCase), isDeterministic: true);
-            where.Add("(history_has(text, @search) OR history_has(name, @search) OR steamid = @search)");
+            // The folded copy, by SQLite's own instr (any case, any alphabet); a line from before it was kept, by LIKE until
+            // it's folded (RefoldChat)
+            where.Add("(instr(find, @folded) > 0 OR steamid = @search OR (find = '' AND (text LIKE @like ESCAPE '\\' OR name LIKE @like ESCAPE '\\')))");
             parameters.Add(("@search", search));
+            parameters.Add(("@folded", PanelDb.Fold(search)));
+            parameters.Add(("@like", PanelDb.Like(search)));
         }
         var found = new List<(long Id, ChatLine Line)>();
         int total = 0;
@@ -493,7 +559,9 @@ public sealed class History : IDisposable
             var terms = name == null ? where : where.Append(steamId != null ? "+server = @server" : "server = @server").ToList();
             var args = name == null ? parameters : parameters.Append(("@server", name)).ToList();
             string filter = terms.Count > 0 ? " WHERE " + string.Join(" AND ", terms) : "";
-            total += (int)PanelDb.Scalar<long>(c, null, "SELECT COUNT(*) FROM history_chat" + filter, args.ToArray());
+            // A text search reads every line, so it's counted up to the cap ("Over 10,000"); the rest, through the indexes, in full
+            total = search.Length > 0 ? Math.Min(PanelDb.CountCap + 1, total + PanelDb.CountUpTo(c, "FROM history_chat" + filter, args.ToArray()))
+                : total + (int)PanelDb.Scalar<long>(c, null, "SELECT COUNT(*) FROM history_chat" + filter, args.ToArray());
             using SqliteCommand command = PanelDb.Command(c, null, $"SELECT id, server, at, steamid, name, team, text, team_only FROM history_chat{filter} ORDER BY at DESC, id DESC LIMIT @needed",
                 args.Append(("@needed", page * pageSize)).ToArray());
             using SqliteDataReader row = command.ExecuteReader();
@@ -629,37 +697,38 @@ public sealed class History : IDisposable
     }
 
     // What the Retention settings say has had its time: chat and counts by when they were written, players by when they were
-    // last seen. 0 keeps it all.
+    // last seen. 0 keeps it all. In chunks (PanelDb.DeleteInChunks), so a first cleanup of a year of chat doesn't hold up the
+    // agents' statuses and sign-ins for its whole length
     internal void Prune()
     {
         Retention keep = _store.Current.Retention;
         DateTimeOffset now = DateTimeOffset.UtcNow;
+        if (keep.ChatDays > 0)
+            _store.Db.DeleteInChunks("history_chat", "rowid", "at < @cut", ("@cut", now.AddDays(-keep.ChatDays).ToUnixTimeMilliseconds()));
+        if (keep.CountDays > 0)
+            _store.Db.DeleteInChunks("history_counts", "server, at", "at < @cut", ("@cut", now.AddDays(-keep.CountDays).ToUnixTimeMilliseconds()));
+        if (keep.PlayerDays == 0)
+            return;
         lock (_save)
         {
-            var gone = new List<string>();
-            if (keep.PlayerDays > 0)
-                lock (_lock)
-                {
-                    DateTimeOffset cut = now.AddDays(-keep.PlayerDays);
-                    gone = _players.Values.Where(p => p.LastSeen < cut).Select(p => p.SteamId).ToList();
-                    foreach (string id in gone)
-                    {
-                        _players.Remove(id);
-                        _changed.Remove(id);
-                    }
-                }
-            if (keep.ChatDays == 0 && keep.CountDays == 0 && gone.Count == 0)
-                return;
-            _store.Db.Write((c, t) =>
+            List<string> gone;
+            lock (_lock)
             {
-                if (keep.ChatDays > 0)
-                    PanelDb.Execute(c, t, "DELETE FROM history_chat WHERE at < @cut", ("@cut", now.AddDays(-keep.ChatDays).ToUnixTimeMilliseconds()));
-                if (keep.CountDays > 0)
-                    PanelDb.Execute(c, t, "DELETE FROM history_counts WHERE at < @cut", ("@cut", now.AddDays(-keep.CountDays).ToUnixTimeMilliseconds()));
-                using SqliteCommand forget = Statement(c, t, "DELETE FROM history_players WHERE steamid = @steamid");
+                DateTimeOffset cut = now.AddDays(-keep.PlayerDays);
+                gone = _players.Values.Where(p => p.LastSeen < cut).Select(p => p.SteamId).ToList();
                 foreach (string id in gone)
-                    Run(forget, id);
-            });
+                {
+                    _players.Remove(id);
+                    _changed.Remove(id);
+                }
+            }
+            foreach (string[] chunk in gone.Chunk(PanelDb.Chunk))
+                _store.Db.Write((c, t) =>
+                {
+                    using SqliteCommand forget = Statement(c, t, "DELETE FROM history_players WHERE steamid = @steamid");
+                    foreach (string id in chunk)
+                        Run(forget, id);
+                });
         }
     }
 
@@ -730,7 +799,7 @@ public sealed class History : IDisposable
             foreach (var (server, file) in chat)
                 foreach (string text in File.ReadLines(file))
                     if (Parse<ChatLine>(text) is { } line && IsSteamId(line.SteamId ?? "") && line.At != default)
-                        Run(add, server, line.At.ToUnixTimeMilliseconds(), line.SteamId, line.Name ?? "", line.Team ?? "", line.Text ?? "", line.TeamOnly);
+                        Run(add, server, line.At.ToUnixTimeMilliseconds(), line.SteamId, line.Name ?? "", line.Team ?? "", line.Text ?? "", line.TeamOnly, ChatFind(line.Name, line.Text));
         }
         if (maps.Count > 0)
         {
@@ -813,17 +882,45 @@ public sealed class History : IDisposable
         value.Length == 17 && value.StartsWith("7656119", StringComparison.Ordinal) && value.All(char.IsAsciiDigit)
         && string.CompareOrdinal(value, "76561197960265728") >= 0;
 
-    // Stops the timer, then writes the players changed since the last save
+    // The panel stopping: everyone on is signed off and each server's map ends now, so the time played until then counts
+    // (a session or map still running when the panel stopped was lost before), then the players are saved. Once only;
+    // statuses that come after are left out. The next start begins new sessions and maps for whoever is on then
+    internal void Stop()
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        List<(string Server, MapPlay Play)> ended;
+        lock (_lock)
+        {
+            if (_stopped)
+                return;
+            _stopped = true;
+            foreach (var (server, online) in _online)
+                foreach (string steamId in online.Keys.ToList())
+                    End(server, steamId, now);
+            ended = _mapNow.Select(m => (m.Key, m.Value with { End = now })).ToList();
+            _mapNow.Clear();
+        }
+        try
+        {
+            if (ended.Count > 0)
+                _store.Db.Write((c, t) =>
+                {
+                    foreach (var (server, play) in ended)
+                        AddMap(c, t, server, play);
+                });
+            Save();
+        }
+        catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException or ObjectDisposedException)
+        {
+            _logger.LogWarning("History couldn't be saved as the panel stopped: {Error}", error.Message);
+        }
+    }
+
+    // Stops the timer, then ends what's running and writes the players changed since the last save (Stop, if the host's
+    // stopping didn't already)
     public void Dispose()
     {
         _timer.Dispose();
-        try
-        {
-            Save();
-        }
-        catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException)
-        {
-            _logger.LogWarning("History couldn't be saved: {Error}", error.Message);
-        }
+        Stop();
     }
 }

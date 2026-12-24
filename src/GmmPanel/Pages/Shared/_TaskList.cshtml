@@ -19,14 +19,15 @@ else
                     <td>@(kind == null ? job.Kind : T(kind.Label))<br><small class="muted">@F("by {0}", job.ByName)</small>@if (job.OnlyWithPlayers) { <span class="role-tag page-tag tag-after">@T("Only with players")</span> }</td>
                     <td class="task-value">@(kind == null ? "" : GmmPanel.Data.TaskKinds.Value(kind, job.Fields))</td>
                     @if (!Model.OneServer) { <td title="@string.Join(", ", job.Servers.Select(Label))">@Model.ServersText(job)</td> }
-                    <td>@GmmPanel.Data.Jobs.Schedule(job)</td>
-                    <td class="time@(job.Next == null && !job.Paused ? " done" : "")" data-label="@T("Next")" title="@(job.Next?.ToLocalTime().ToString("d MMM HH:mm"))">@(job.Paused ? T("Paused") : job.Next is { } next ? Format.In(next) : "—")</td>
-                    <td class="task-last" data-label="@T("Last time")" title="@(job.LastRun?.ToLocalTime().ToString("d MMM HH:mm"))">@(job.LastRun is { } ran ? Format.Ago(ran) : "—")</td>
+                    <td>@GmmPanel.Data.Jobs.Schedule(job)@if (job.When is "daily" or "once") { <br><small class="muted">@GmmPanel.Data.PanelTime.Name</small> }</td>
+                    <td class="time@(job.Next == null && !job.Paused ? " done" : "")" data-label="@T("Next")" title="@(job.Next is { } nextAt ? GmmPanel.Data.Lang.Date(nextAt, seconds: false) : null)">@(job.Paused ? T("Paused") : job.Next is { } next ? Format.In(next) : "—")</td>
+                    <td class="task-last" data-label="@T("Last time")" title="@(job.LastRun is { } ranAt ? GmmPanel.Data.Lang.Date(ranAt, seconds: false) : null)">@(job.LastRun is { } ran ? Format.Ago(ran) : "—")</td>
                     @{
                         // Paused, waiting for its first run, or how the last run went: Done green, a part red or amber
-                        var (css, label) = job.Paused ? ("off", "Paused") : job.LastRun == null && job.LastResult.Length == 0 ? ("off", "Scheduled") : GmmPanel.Data.TaskRunner.Outcome(job.LastResult);
+                        var last = GmmPanel.Data.TaskResult.Read(job.LastResult);
+                        var (css, label) = job.Paused ? ("off", T("Paused")) : last.Status();
                     }
-                    <td class="task-status"><span class="status-text @css" title="@(job.LastResult.Length > 0 ? job.LastResult : null)">@(label.Contains(" of ") ? label : T(label))</span></td>
+                    <td class="task-status"><span class="status-text @css" title="@(job.LastResult.Length > 0 ? last.Describe() : null)">@label</span></td>
                     <td class="acts">
                         @if (Model.CanChange(job))
                         {

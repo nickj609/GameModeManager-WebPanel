@@ -1607,5 +1607,21 @@
   "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Viena rinda zem līmeņiem, piemēram, par atmaksām un saite uz taviem noteikumiem. Tukša netiek rādīta",
   "Recent maps on {0}": "Nesenās kartes serverī {0}",
   "{0}% of players": "{0}% spēlētāju",
-  "Needs GameModeManager {0} on {1}": "Vajag GameModeManager {0} serverī {1}"
+  "Needs GameModeManager {0} on {1}": "Vajag GameModeManager {0} serverī {1}",
+  "Skipped. Nobody on.": "Izlaists. Neviena nav.",
+  "{0} of {1} done": "Izdarīti {0} no {1}",
+  "{0} of {1} done.": "Izdarīti {0} no {1}.",
+  "Missed {0}. The panel wasn't running.": "Izlaists {0}. Panelis nedarbojās.",
+  "This kind of task isn't offered any more.": "Šāds uzdevuma veids vairs nav pieejams.",
+  "It didn't finish in time. See the panel's log.": "Nepaguva laikā. Skati paneļa žurnālu.",
+  "It failed. See the panel's log.": "Neizdevās. Skati paneļa žurnālu.",
+  "{0} server skipped, nobody on.": "Izlaists {0} serveris, neviena nebija.",
+  "{0} servers skipped, nobody on.": "Izlaisti {0} serveri, neviena nebija.",
+  "{0} servers skipped, nobody on.|zero": "Izlaisti {0} serveru, neviena nebija.",
+  "{0} failed.": "{0} neizdevās.",
+  "Someone saved these settings since this page opened. Reload and try again.": "Kāds saglabāja šos iestatījumus, kopš lapa tika atvērta. Pārlādē un mēģini vēlreiz.",
+  "Time zone": "Laika josla",
+  "For tasks, dates and peak hours": "Uzdevumiem, datumiem un noslogotākajam laikam",
+  "Server default ({0})": "Servera noklusējums ({0})",
+  "Over {0}": "Vairāk nekā {0}"
 }

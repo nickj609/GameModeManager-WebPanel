@@ -1,5 +1,5 @@
 # Logging
-The panel writes its log to the console and to `data/logs/panel-<yyyy-MM-dd>.log`, one file a day, kept 14 days (**Site settings → Retention**).
+The panel writes its log to the console and to `data/logs/panel-<yyyy-MM-dd>.log`, one file a day, kept 14 days (**Site settings → Retention**). The file's day and the time on each line are UTC, whatever the panel's time zone.
 
 ```
 03:24:03 info GmmPanel.Agents.AgentHub: Agent Production disconnected

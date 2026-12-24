@@ -3,30 +3,52 @@ using System.Collections.Concurrent;
 namespace GmmPanel.Data;
 
 // Every 6 hours (and a minute after start): applies the Panel page's Retention to the audit log, answered tickets and the
-// panel's own log files. History prunes chat, counts and players itself as it saves.
+// panel's own log files. History prunes chat, counts and players itself as it saves. The first pass also folds chat and audit
+// entries from before their search copy (PanelDb.Refold), once, as everything written since has one.
 public sealed class DataCleanup : BackgroundService
 {
     private readonly PanelStore _store;
     private readonly AuditLog _audit;
+    private readonly History _history;
     private readonly Tickets _tickets;
     private readonly ILogger<DataCleanup> _logger;
 
-    public DataCleanup(PanelStore store, AuditLog audit, Tickets tickets, ILogger<DataCleanup> logger)
+    public DataCleanup(PanelStore store, AuditLog audit, History history, Tickets tickets, ILogger<DataCleanup> logger)
     {
         _store = store;
         _audit = audit;
+        _history = history;
         _tickets = tickets;
         _logger = logger;
     }
 
+    // Nothing a cleanup throws stops the next one (a background service that throws would stop the whole panel)
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
         try
         {
             await Task.Delay(TimeSpan.FromMinutes(1), stop);
+            try
+            {
+                _history.RefoldChat(stop);
+                _audit.Refold(stop);
+            }
+            catch (Exception error)
+            {
+                _logger.LogWarning(error, "Search copies couldn't be made");
+            }
             using var timer = new PeriodicTimer(TimeSpan.FromHours(6));
             do
-                Run();
+            {
+                try
+                {
+                    Run();
+                }
+                catch (Exception error)
+                {
+                    _logger.LogWarning(error, "Cleanup failed");
+                }
+            }
             while (await timer.WaitForNextTickAsync(stop));
         }
         catch (OperationCanceledException)
@@ -36,9 +58,9 @@ public sealed class DataCleanup : BackgroundService
 
     public void Run()
     {
-        Retention keep = _store.Current.Retention;
         try
         {
+            Retention keep = _store.Current.Retention;
             if (keep.AuditDays > 0 && _audit.Prune(DateTimeOffset.UtcNow.AddDays(-keep.AuditDays)) is int dropped and > 0)
                 _logger.LogInformation("Cleanup: {Count} audit entries older than {Days} days removed", dropped, keep.AuditDays);
             _tickets.Prune();
@@ -52,13 +74,16 @@ public sealed class DataCleanup : BackgroundService
     }
 }
 
-// The panel's own log: one file a day in data/logs (panel-2026-11-13.log), as well as the console. Files older than
-// Retention.LogDays go (DataCleanup). Information and up; a line per entry; exceptions with their stack.
+// The panel's own log: one file a day in data/logs (panel-2026-11-13.log), as well as the console. Days, file names and the
+// time on each line are UTC, as the panel's host may be in any zone (a Docker image is in UTC) and a file name must not
+// change with a clock change. Files older than Retention.LogDays go (DataCleanup). Information and up; a line per entry;
+// exceptions with their stack.
 public sealed class FileLog : ILoggerProvider
 {
+    private const int Batch = 500;   // Lines written before a flush, at most
     private static string? _folder;   // For Prune: the panel's log folder
     private readonly string _logs;
-    private readonly BlockingCollection<string> _lines = new(10000);
+    private readonly BlockingCollection<(DateTime At, string Line)> _lines = new(10000);
     private readonly Thread _writer;
 
     public FileLog(string dataDirectory)
@@ -83,40 +108,96 @@ public sealed class FileLog : ILoggerProvider
         _writer.Join(TimeSpan.FromSeconds(2));
     }
 
+    public static string FileName(DateTime utc) => $"panel-{utc:yyyy-MM-dd}.log";
+
     // Deletes the panel's log files older than this many days (0 keeps them)
     public static void Prune(int days)
     {
         if (days <= 0 || _folder == null || !Directory.Exists(_folder))
             return;
-        DateTime cut = DateTime.Now.Date.AddDays(-days);
+        DateTime cut = DateTime.UtcNow.Date.AddDays(-days);
         foreach (string file in Directory.GetFiles(_folder, "panel-*.log"))
-            if (DateTime.TryParse(Path.GetFileNameWithoutExtension(file)["panel-".Length..], out DateTime day) && day < cut)
+            if (DateTime.TryParseExact(Path.GetFileNameWithoutExtension(file)["panel-".Length..], "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out DateTime day) && day < cut)
                 File.Delete(file);
     }
 
     // When the disk can't keep up, lines are dropped rather than slowing the panel; once it's disposed (shutting down), too
-    private void Add(string line)
+    private void Add(DateTime at, string line)
     {
         try
         {
-            _lines.TryAdd(line);
+            _lines.TryAdd((at, line));
         }
         catch (InvalidOperationException)
         {
         }
     }
 
+    // One stream for the day's file, kept open: each line waiting is written, then it's flushed once the queue is empty (or
+    // every Batch lines), so a burst costs one flush, not one open and close a line. A new day opens the next file
     private void Write()
     {
-        foreach (string line in _lines.GetConsumingEnumerable())
+        StreamWriter? file = null;
+        string? name = null;
+        int unflushed = 0;
+        try
         {
-            try
+            while (!_lines.IsCompleted)
             {
-                File.AppendAllText(Path.Combine(_logs, $"panel-{DateTime.Now:yyyy-MM-dd}.log"), line);
+                // Waits for a line; one already waiting is taken at once
+                if (!_lines.TryTake(out var entry, unflushed > 0 ? 0 : Timeout.Infinite))
+                {
+                    Flush(file);
+                    unflushed = 0;
+                    continue;
+                }
+                try
+                {
+                    string today = FileName(entry.At);
+                    if (today != name)
+                    {
+                        file?.Dispose();
+                        file = null;
+                        name = today;
+                        file = new StreamWriter(new FileStream(Path.Combine(_logs, today), FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete));
+                    }
+                    file!.Write(entry.Line);
+                    if (++unflushed >= Batch)
+                    {
+                        Flush(file);
+                        unflushed = 0;
+                    }
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    // The disk is full or the folder went: this line is lost, and the file is opened again for the next
+                    file?.Dispose();
+                    file = null;
+                    name = null;
+                    unflushed = 0;
+                }
             }
-            catch (IOException)
-            {
-            }
+        }
+        catch (InvalidOperationException)
+        {
+            // Completed while waiting
+        }
+        finally
+        {
+            Flush(file);
+            file?.Dispose();
+        }
+    }
+
+    private static void Flush(StreamWriter? file)
+    {
+        try
+        {
+            file?.Flush();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ObjectDisposedException)
+        {
         }
     }
 
@@ -130,10 +211,11 @@ public sealed class FileLog : ILoggerProvider
         {
             if (!IsEnabled(level))
                 return;
-            string text = $"{DateTime.Now:HH:mm:ss} {level.ToString()[..4].ToLowerInvariant()} {category}: {format(state, error)}";
+            DateTime now = DateTime.UtcNow;
+            string text = $"{now:HH:mm:ss} {level.ToString()[..4].ToLowerInvariant()} {category}: {format(state, error)}";
             if (error != null)
                 text += Environment.NewLine + error;
-            log.Add(text + Environment.NewLine);
+            log.Add(now, text + Environment.NewLine);
         }
     }
 }

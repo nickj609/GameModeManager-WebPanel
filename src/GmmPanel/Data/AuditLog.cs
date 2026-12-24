@@ -27,9 +27,31 @@ public sealed class AuditLog
             CREATE TABLE audit (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, who TEXT NOT NULL, what TEXT NOT NULL, server TEXT, ok INTEGER NOT NULL, detail TEXT NOT NULL);
             CREATE INDEX audit_at ON audit (at);
             CREATE INDEX audit_server ON audit (server COLLATE NOCASE, at);
-            """);
+            """,
+            // 2: the folded copy the search reads (Folded below); entries from before it are folded by DataCleanup
+            "ALTER TABLE audit ADD COLUMN find TEXT NOT NULL DEFAULT '';");
         string file = Path.Combine(store.DataDirectory, "audit.jsonl");
         _db.Import("audit", "audit.jsonl", (c, t) => Import(c, t, file));
+    }
+
+    // What a search looks in: who, the action as written and as the page words it (AuditText, as it words it now: a new
+    // wording for old entries needs a step that sets find back to ''), and the detail, folded
+    private static string Folded(string? who, string? what, string? detail) => PanelDb.Fold(who, what, AuditText.Text(what ?? ""), detail);
+
+    internal int Refold(CancellationToken stop = default)
+    {
+        try
+        {
+            int done = _db.Refold("audit", "who, what, detail", row => Folded(row.GetString(1), row.GetString(2), row.GetString(3)), stop);
+            if (done > 0)
+                _logger.LogInformation("Audit log: {Count} older entries made searchable the new way", done);
+            return done;
+        }
+        catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException or ObjectDisposedException)
+        {
+            _logger.LogWarning("Audit log: older entries couldn't be made searchable yet ({Error}); tried again at the next start", error.Message);
+            return 0;
+        }
     }
 
     public void Write(string who, string what, string? server, bool ok, string detail)
@@ -46,13 +68,8 @@ public sealed class AuditLog
 
     private static string OneLine(string text) => text.Replace("\r", " ").Replace("\n", " ");
 
-    // Drops entries older than the cut (DataCleanup, from Retention.AuditDays). Returns how many went.
-    public int Prune(DateTimeOffset cut)
-    {
-        int dropped = 0;
-        _db.Write((c, t) => dropped = PanelDb.Execute(c, t, "DELETE FROM audit WHERE at < @cut", ("@cut", cut.ToUnixTimeMilliseconds())));
-        return dropped;
-    }
+    // Drops entries older than the cut (DataCleanup, from Retention.AuditDays), in chunks. Returns how many went.
+    public int Prune(DateTimeOffset cut) => _db.DeleteInChunks("audit", "rowid", "at < @cut", ("@cut", cut.ToUnixTimeMilliseconds()));
 
     // Everything since a time, oldest first
     public List<AuditEntry> Since(DateTimeOffset since) => Find(new AuditSearch(since));
@@ -67,7 +84,9 @@ public sealed class AuditLog
     public int Count(AuditSearch search) => _db.Read(c =>
     {
         var (where, args) = Where(c, search);
-        return (int)PanelDb.Scalar<long>(c, null, $"SELECT COUNT(*) FROM audit WHERE {where}", args);
+        // A text search reads every entry's text, so it counts up to the cap; the rest, through the indexes, in full
+        return search.Text.Trim().Length > 0 ? PanelDb.CountUpTo(c, $"FROM audit WHERE {where}", args)
+            : (int)PanelDb.Scalar<long>(c, null, $"SELECT COUNT(*) FROM audit WHERE {where}", args);
     });
 
     // The entries the search finds, oldest or newest first, from skip on and at most take of them (-1: all). Entries written in
@@ -81,8 +100,9 @@ public sealed class AuditLog
         return Entries(command);
     });
 
-    // The search as SQL. Its text is matched as the page always matched it, in C# (any case, any language, and the page's own
-    // wording of the action), by a function the query calls; server names are letters, digits, - and _, so NOCASE is enough
+    // The search as SQL. Its text is matched as the page always matched it (any case, any language, and the page's own
+    // wording of the action) through the folded copy, by SQLite's own instr; an entry not folded yet, by LIKE. Server names
+    // are letters, digits, - and _, so NOCASE is enough
     private static (string Where, (string, object?)[] Args) Where(SqliteConnection c, AuditSearch search)
     {
         var where = new List<string> { "at >= @since" };
@@ -100,10 +120,9 @@ public sealed class AuditLog
         string text = search.Text.Trim();
         if (text.Length > 0)
         {
-            c.CreateFunction<string, string, string, bool>("audit_has", (who, what, detail) =>
-                who.Contains(text, StringComparison.OrdinalIgnoreCase) || what.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                AuditText.Text(what).Contains(text, StringComparison.OrdinalIgnoreCase) || detail.Contains(text, StringComparison.OrdinalIgnoreCase));
-            where.Add("audit_has(who, what, detail)");
+            where.Add("(instr(find, @folded) > 0 OR (find = '' AND (who LIKE @like ESCAPE '\\' OR what LIKE @like ESCAPE '\\' OR detail LIKE @like ESCAPE '\\')))");
+            args.Add(("@folded", PanelDb.Fold(text)));
+            args.Add(("@like", PanelDb.Like(text)));
         }
         return (string.Join(" AND ", where), args.ToArray());
     }
@@ -120,8 +139,8 @@ public sealed class AuditLog
 
     // One command for many rows (an import), its values set for each
     private static SqliteCommand Insert(SqliteConnection c, SqliteTransaction t) =>
-        PanelDb.Command(c, t, $"INSERT INTO audit ({Columns}) VALUES (@at, @who, @what, @server, @ok, @detail)",
-            ("@at", 0L), ("@who", ""), ("@what", ""), ("@server", null), ("@ok", false), ("@detail", ""));
+        PanelDb.Command(c, t, $"INSERT INTO audit ({Columns}, find) VALUES (@at, @who, @what, @server, @ok, @detail, @find)",
+            ("@at", 0L), ("@who", ""), ("@what", ""), ("@server", null), ("@ok", false), ("@detail", ""), ("@find", ""));
 
     private static void Add(SqliteCommand insert, AuditEntry entry)
     {
@@ -131,6 +150,7 @@ public sealed class AuditLog
         insert.Parameters["@server"].Value = (object?)entry.Server ?? DBNull.Value;
         insert.Parameters["@ok"].Value = entry.Ok;
         insert.Parameters["@detail"].Value = entry.Detail ?? "";
+        insert.Parameters["@find"].Value = Folded(entry.Who, entry.What, entry.Detail);
         insert.ExecuteNonQuery();
     }
 

@@ -1582,5 +1582,20 @@
   "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Eine Zeile unter den Stufen, etwa zu Erstattungen und ein Link zu deinen Bedingungen. Leer zeigt keine",
   "Recent maps on {0}": "Letzte Karten auf {0}",
   "{0}% of players": "{0} % der Spieler",
-  "Needs GameModeManager {0} on {1}": "Braucht GameModeManager {0} auf {1}"
+  "Needs GameModeManager {0} on {1}": "Braucht GameModeManager {0} auf {1}",
+  "Skipped. Nobody on.": "Übersprungen. Niemand online.",
+  "{0} of {1} done": "{0} von {1} erledigt",
+  "{0} of {1} done.": "{0} von {1} erledigt.",
+  "Missed {0}. The panel wasn't running.": "Verpasst am {0}. Das Panel lief nicht.",
+  "This kind of task isn't offered any more.": "Diese Art von Aufgabe gibt es nicht mehr.",
+  "It didn't finish in time. See the panel's log.": "Nicht rechtzeitig fertig. Siehe das Log des Panels.",
+  "It failed. See the panel's log.": "Fehlgeschlagen. Siehe das Log des Panels.",
+  "{0} server skipped, nobody on.": "{0} Server übersprungen, niemand online.",
+  "{0} servers skipped, nobody on.": "{0} Server übersprungen, niemand online.",
+  "{0} failed.": "{0} fehlgeschlagen.",
+  "Someone saved these settings since this page opened. Reload and try again.": "Jemand hat diese Einstellungen gespeichert, seit die Seite geöffnet wurde. Lade neu und versuche es noch einmal.",
+  "Time zone": "Zeitzone",
+  "For tasks, dates and peak hours": "Für Aufgaben, Daten und Stoßzeiten",
+  "Server default ({0})": "Server-Standard ({0})",
+  "Over {0}": "Über {0}"
 }

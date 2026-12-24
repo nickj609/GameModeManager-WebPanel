@@ -92,18 +92,20 @@ public partial class SiteModel : PanelPage
 
     public async Task<IActionResult> OnPostSiteAsync(string? name, string? sub, string? footer, string? accent, string? warn, string? bars, string? barslight, string? surface, string? page,
         string? pattern, int patternStrength, int radius, IFormFile? logo, bool removeLogo, IFormFile? footerLogo, bool removeFooterLogo,
-        IFormFile? favicon, bool removeFavicon, bool reset)
+        IFormFile? favicon, bool removeFavicon, bool reset, string? stamp)
     {
         if (!Owner)
             return LocalRedirect("/denied");
-        PanelData data = _store.LoadForEdit();
+        if (Stale(_store.Current.Site, stamp))
+            return Fail(StaleForm);
         if (reset)
         {
-            // Colours, pattern and backgrounds only: the name, texts, language and pictures are the community's own, and a
+            using PanelStore.Editing editing = _store.Edit();
+            // Colours, pattern and backgrounds only: the name, texts, language, time zone and pictures are the community's own, and a
             // deleted logo can't be brought back (each picture has its own Remove it)
-            SiteLook was = data.Site;
-            data.Site = new SiteLook { Name = was.Name, Sub = was.Sub, Footer = was.Footer, Logo = was.Logo, FooterLogo = was.FooterLogo, Favicon = was.Favicon, Language = was.Language };
-            return Saved(data, "Colours and background are back to the panel's own.", audit: "site look reset");
+            SiteLook was = editing.Data.Site;
+            editing.Data.Site = new SiteLook { Name = was.Name, Sub = was.Sub, Footer = was.Footer, Logo = was.Logo, FooterLogo = was.FooterLogo, Favicon = was.Favicon, Language = was.Language, TimeZone = was.TimeZone };
+            return Saved(editing.Data, "Colours and background are back to the panel's own.", audit: "site look reset");
         }
         foreach (var (value, what, max) in new[] { (name, "The site name", 40), (sub, "The line under the logo", 40), (footer, "The footer text", 120) })
             if (CommandCatalog.TextProblem(value, max, what, allowEmpty: true) is string bad)
@@ -116,6 +118,22 @@ public partial class SiteModel : PanelPage
             if (SiteLook.ColourProblem(field, colour) is string unreadable)
                 return Fail(unreadable);
 
+        // New pictures first (an upload is awaited), then the settings read, changed and saved as one
+        var pictures = new[] { (logo, removeLogo, "logo", "The logo", false), (footerLogo, removeFooterLogo, "footer-logo", "The footer logo", false), (favicon, removeFavicon, "favicon", "The favicon", true) };
+        var uploaded = new Dictionary<string, string>();
+        foreach (var (file, remove, name_, what, icon) in pictures)
+            if (!remove && file is { Length: > 0 })
+            {
+                var (stored, problem) = await StorePictureAsync(file, name_, what, icon);
+                if (problem != null)
+                    return Fail(problem);
+                uploaded[name_] = stored!;
+            }
+
+        using PanelStore.Editing edit = _store.Edit();
+        PanelData data = edit.Data;
+        if (Stale(data.Site, stamp))
+            return Fail(StaleForm);
         SiteLook site = data.Site;
         site.Name = (name ?? "").Trim();
         site.Sub = (sub ?? "").Trim();
@@ -144,34 +162,49 @@ public partial class SiteModel : PanelPage
         site.Dim = int.TryParse(Request.Form["dim"], out int dim) ? Math.Clamp(dim, 0, 100) : 5;
         string language = Request.Form["language"].ToString();
         site.Language = Lang.Languages.Any(l => l.Code == language) ? language : "";
+        // A zone this machine has (as the list offers), else the host's own. A new one moves the daily tasks' next runs
+        string zone = Request.Form["timeZone"].ToString().Trim(), zoneBefore = site.TimeZone;
+        site.TimeZone = PanelTime.Find(zone) is { } found ? found.Id : "";
 
-        foreach (var (file, remove, name_, what, icon) in new[] { (logo, removeLogo, "logo", "The logo", false), (footerLogo, removeFooterLogo, "footer-logo", "The footer logo", false), (favicon, removeFavicon, "favicon", "The favicon", true) })
+        foreach (var (_, remove, name_, _, _) in pictures)
         {
             string current = name_ switch { "logo" => site.Logo, "footer-logo" => site.FooterLogo, _ => site.Favicon };
-            string? saved = current;
+            string saved = current;
             if (remove)
             {
                 RemoveLogo(current);
                 saved = "";
             }
-            else if (file is { Length: > 0 })
+            else if (uploaded.TryGetValue(name_, out string? stored))
             {
-                var (stored, problem) = await StorePictureAsync(file, name_, what, icon);
-                if (problem != null)
-                    return Fail(problem);
                 if (current != stored)
                     RemoveLogo(current);
                 saved = stored;
             }
             switch (name_)
             {
-                case "logo": site.Logo = saved!; break;
-                case "footer-logo": site.FooterLogo = saved!; break;
-                default: site.Favicon = saved!; break;
+                case "logo": site.Logo = saved; break;
+                case "footer-logo": site.FooterLogo = saved; break;
+                default: site.Favicon = saved; break;
             }
         }
-        return Saved(data, "Appearance saved. Everyone sees it on their next page.");
+        IActionResult done = Saved(data, "Appearance saved. Everyone sees it on their next page.");
+        if (site.TimeZone != zoneBefore)
+            HttpContext.RequestServices.GetRequiredService<Jobs>().Reschedule();
+        return done;
     }
+
+    // A form's stamp: a short hash of the settings it shows, as they were when the page was made. A form posted after
+    // someone else saved that section would put back what they changed, so it's refused (no stamp, as from an older page:
+    // allowed)
+    private static readonly System.Text.Json.JsonSerializerOptions StampJson = new(System.Text.Json.JsonSerializerDefaults.Web);
+
+    public static string Stamp(object section) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(section, section.GetType(), StampJson)))[..16];
+
+    private static bool Stale(object section, string? stamp) => !string.IsNullOrEmpty(stamp) && stamp != Stamp(section);
+
+    private static string StaleForm => Lang.T("Someone saved these settings since this page opened. Reload and try again.");
 
     // A logo, footer logo or favicon into data/branding as <name>.<type>. PNG, JPEG or WebP as they are; an SVG only as its
     // cleaned shapes and text (no scripts or links), drawn in the page in the theme's colours; an .ico for the favicon.
@@ -265,7 +298,8 @@ public partial class SiteModel : PanelPage
 
     private void SetDisplayName(string file, string? title)
     {
-        PanelData data = _store.LoadForEdit();
+        using PanelStore.Editing edit = _store.Edit();
+        PanelData data = edit.Data;
         string? key = data.BackgroundNames.Keys.FirstOrDefault(k => k.Equals(file, StringComparison.OrdinalIgnoreCase));
         if (key != null)
             data.BackgroundNames.Remove(key);
@@ -293,7 +327,8 @@ public partial class SiteModel : PanelPage
             return Fail(bad);
         if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) || uri.Scheme != "https" || url.Length > 300 || url.Contains('"'))
             return Fail("The address starts with https://, like https://discord.gg/yourcode.");
-        PanelData data = _store.LoadForEdit();
+        using PanelStore.Editing edit = _store.Edit();
+        PanelData data = edit.Data;
         if (data.Links.Count >= 8)
             return Fail("Up to 8 links. Remove one first.");
         data.Links.Add(new LinkEntry { Label = label, Url = uri.ToString(), Icon = LinkEntry.Icons.Contains(icon ?? "") ? icon! : "link" });
@@ -305,7 +340,8 @@ public partial class SiteModel : PanelPage
     {
         if (!Owner)
             return LocalRedirect("/denied");
-        PanelData data = _store.LoadForEdit();
+        using PanelStore.Editing edit = _store.Edit();
+        PanelData data = edit.Data;
         if (index < 0 || index >= data.Links.Count)
             return Fail("That link isn't there any more.");
         if (accent == null && !SiteLook.IsColour(color))
@@ -320,7 +356,8 @@ public partial class SiteModel : PanelPage
     {
         if (!Owner)
             return LocalRedirect("/denied");
-        PanelData data = _store.LoadForEdit();
+        using PanelStore.Editing edit = _store.Edit();
+        PanelData data = edit.Data;
         if (index < 0 || index >= data.Links.Count)
             return Fail("That link isn't there any more.");
         LinkEntry link = data.Links[index];
@@ -342,7 +379,8 @@ public partial class SiteModel : PanelPage
         foreach (var (value, max, what) in new[] { (label, 20, "The name"), (title, 60, "The title"), (about, 300, "The description") })
             if (value.Length > 0 && CommandCatalog.TextProblem(value, max, what, allowEmpty: false) is string bad)
                 return Fail(bad);
-        PanelData data = _store.LoadForEdit();
+        using PanelStore.Editing edit = _store.Edit();
+        PanelData data = edit.Data;
         var routes = HttpContext.RequestServices.GetRequiredService<EndpointDataSource>();
         string address = (slug ?? "").Trim().Trim('/').ToLowerInvariant();
         if (page.Path == "/" || "/" + address == page.Path)
@@ -421,7 +459,8 @@ public partial class SiteModel : PanelPage
             return Fail(bad);
         if (MenuUrl(url) is not string clean)
             return Fail("The address starts with https://, or / for a panel page, like /rules.");
-        PanelData data = _store.LoadForEdit();
+        using PanelStore.Editing edit = _store.Edit();
+        PanelData data = edit.Data;
         bool adding = index < 0;
         if (adding && data.MenuLinks.Count >= MenuLink.Max)
             return Fail($"Up to {MenuLink.Max} menu links. Remove one first.");
@@ -441,7 +480,8 @@ public partial class SiteModel : PanelPage
     {
         if (!Owner)
             return LocalRedirect("/denied");
-        PanelData data = _store.LoadForEdit();
+        using PanelStore.Editing edit = _store.Edit();
+        PanelData data = edit.Data;
         if (index < 0 || index >= data.MenuLinks.Count)
             return Fail("That link isn't there any more.");
         string label = data.MenuLinks[index].Label;
@@ -456,7 +496,8 @@ public partial class SiteModel : PanelPage
         name = (name ?? "").Trim();
         if (name.Length > 0 && CommandCatalog.TextProblem(name, 20, "The menu name", allowEmpty: false) is string bad)
             return Fail(bad);
-        PanelData data = _store.LoadForEdit();
+        using PanelStore.Editing edit = _store.Edit();
+        PanelData data = edit.Data;
         data.MenuName = name;
         return Saved(data, "Menu name saved.", $"menu name {name}", "menu");
     }
@@ -475,7 +516,8 @@ public partial class SiteModel : PanelPage
     {
         if (!Owner)
             return LocalRedirect("/denied");
-        PanelData data = _store.LoadForEdit();
+        using PanelStore.Editing edit = _store.Edit();
+        PanelData data = edit.Data;
         if (index < 0 || index >= data.Links.Count)
             return Fail("That link isn't there any more.");
         string label = data.Links[index].Label;
@@ -488,7 +530,10 @@ public partial class SiteModel : PanelPage
     {
         if (!Owner)
             return LocalRedirect("/denied");
-        PanelData data = _store.LoadForEdit();
+        using PanelStore.Editing edit = _store.Edit();
+        PanelData data = edit.Data;
+        if (Stale(data.Integrations, Request.Form["stamp"]))
+            return Fail(StaleForm);
         // Old switches for single plugins (K4, VIPCore, cs2-store) are dropped
         foreach (string old in data.Integrations.Keys.Where(k => !k.StartsWith("feature:")).ToList())
             data.Integrations.Remove(old);

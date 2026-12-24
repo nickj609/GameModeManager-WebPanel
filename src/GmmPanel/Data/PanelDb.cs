@@ -145,6 +145,79 @@ public sealed class PanelDb
         return command;
     }
 
+    // A big delete (a cleanup) in chunks of Chunk rows, each its own transaction with a short pause after, so the agents'
+    // statuses, sign-ins and pages that write in between wait milliseconds rather than the whole cleanup. key: the table's
+    // row key ("rowid", or a WITHOUT ROWID table's primary key columns, "server, at"). How many rows went
+    public const int Chunk = 2000;
+
+    public int DeleteInChunks(string table, string key, string where, params (string Name, object? Value)[] parameters)
+    {
+        int total = 0;
+        while (true)
+        {
+            int gone = 0;
+            Write((c, t) => gone = Execute(c, t, $"DELETE FROM {table} WHERE ({key}) IN (SELECT {key} FROM {table} WHERE {where} LIMIT {Chunk})", parameters));
+            total += gone;
+            if (gone < Chunk)
+                return total;
+            Thread.Sleep(20);
+        }
+    }
+
+    // Search: a table keeps a folded copy of the text it's searched by (its find column), lower case in any alphabet, and a
+    // search folds what's typed the same way, so SQLite's own instr() finds it with no .NET call per row (its LIKE ignores
+    // case in English letters only). The parts are joined with line breaks, which nobody types, so a match can't span two
+    public static string Fold(params string?[] parts) => string.Join('\n', parts.Select(p => p ?? "")).ToLowerInvariant();
+
+    // A search through a big log counts up to here and stops: the page says there are more than this many
+    public const int CountCap = 10_000;
+
+    // How many rows a query finds, up to CountCap + 1 (more than the cap)
+    public static int CountUpTo(SqliteConnection connection, string fromWhere, params (string Name, object? Value)[] parameters) =>
+        (int)Scalar<long>(connection, null, $"SELECT COUNT(*) FROM (SELECT 1 {fromWhere} LIMIT {CountCap + 1})", parameters);
+
+    // Rows from before their table kept a folded copy (find = ''): folded in chunks, in rowid order (each chunk reads on from
+    // the last, never from the top again), a pause between, so an upgraded panel searches them the new way once it's done
+    // (until then a search reads them as before, by LIKE); stopping the panel stops it, and the next start goes on. fold reads
+    // the columns asked for, in order. How many were folded
+    public int Refold(string table, string columns, Func<SqliteDataReader, string> fold, CancellationToken stop = default)
+    {
+        int done = 0;
+        long after = 0;
+        while (true)
+        {
+            List<(long Id, string Find)> rows = Read(c =>
+            {
+                using SqliteCommand command = Command(c, null, $"SELECT rowid, {columns} FROM {table} WHERE rowid > @after AND find = '' ORDER BY rowid LIMIT {Chunk}", ("@after", after));
+                using SqliteDataReader row = command.ExecuteReader();
+                var found = new List<(long, string)>();
+                while (row.Read())
+                    found.Add((row.GetInt64(0), fold(row)));
+                return found;
+            });
+            if (rows.Count == 0)
+                return done;
+            Write((c, t) =>
+            {
+                using SqliteCommand update = Command(c, t, $"UPDATE {table} SET find = @find WHERE rowid = @id AND find = ''", ("@find", ""), ("@id", 0L));
+                foreach (var (id, find) in rows)
+                {
+                    update.Parameters["@find"].Value = find;
+                    update.Parameters["@id"].Value = id;
+                    update.ExecuteNonQuery();
+                }
+            });
+            done += rows.Count;
+            after = rows[^1].Id;
+            if (rows.Count < Chunk || stop.IsCancellationRequested)
+                return done;
+            Thread.Sleep(20);
+        }
+    }
+
+    // A LIKE pattern that finds the text anywhere, its own % and _ taken as they are (with ESCAPE '\')
+    public static string Like(string text) => "%" + text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+
     public static int Execute(SqliteConnection connection, SqliteTransaction? transaction, string sql, params (string Name, object? Value)[] parameters)
     {
         using SqliteCommand command = Command(connection, transaction, sql, parameters);

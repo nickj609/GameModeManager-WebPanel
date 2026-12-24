@@ -1607,5 +1607,21 @@
   "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Одна строка под уровнями, например о возвратах и ссылка на ваши условия. Пустая не показывается",
   "Recent maps on {0}": "Последние карты на {0}",
   "{0}% of players": "{0}% игроков",
-  "Needs GameModeManager {0} on {1}": "Нужен GameModeManager {0} на {1}"
+  "Needs GameModeManager {0} on {1}": "Нужен GameModeManager {0} на {1}",
+  "Skipped. Nobody on.": "Пропущено. Никого нет.",
+  "{0} of {1} done": "Выполнено {0} из {1}",
+  "{0} of {1} done.": "Выполнено {0} из {1}.",
+  "Missed {0}. The panel wasn't running.": "Пропущено {0}. Панель не работала.",
+  "This kind of task isn't offered any more.": "Такой тип задачи больше не поддерживается.",
+  "It didn't finish in time. See the panel's log.": "Не успело завершиться. Смотрите журнал панели.",
+  "It failed. See the panel's log.": "Ошибка. Смотрите журнал панели.",
+  "{0} server skipped, nobody on.": "Пропущен {0} сервер, никого не было.",
+  "{0} servers skipped, nobody on.": "Пропущено {0} серверов, никого не было.",
+  "{0} servers skipped, nobody on.|few": "Пропущено {0} сервера, никого не было.",
+  "{0} failed.": "Сбой на {0}.",
+  "Someone saved these settings since this page opened. Reload and try again.": "Кто-то сохранил эти настройки, пока страница была открыта. Обновите её и попробуйте снова.",
+  "Time zone": "Часовой пояс",
+  "For tasks, dates and peak hours": "Для задач, дат и часов пик",
+  "Server default ({0})": "По умолчанию сервера ({0})",
+  "Over {0}": "Более {0}"
 }

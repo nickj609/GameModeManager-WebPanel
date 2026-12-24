@@ -17,6 +17,8 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
     volumes:
       - ./app:/app:ro
+      # The time zones, which the release image carries and this runtime image doesn't: the host's own, read-only
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
     # The release image's own health check (see Dockerfile), which this runtime image doesn't have
     healthcheck:
       test: ["CMD", "dotnet", "gmmpanel.dll", "health"]

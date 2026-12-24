@@ -1582,5 +1582,20 @@
   "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "One line under the tiers, such as refunds and a link to your terms. Empty shows none",
   "Recent maps on {0}": "Recent maps on {0}",
   "{0}% of players": "{0}% of players",
-  "Needs GameModeManager {0} on {1}": "Needs GameModeManager {0} on {1}"
+  "Needs GameModeManager {0} on {1}": "Needs GameModeManager {0} on {1}",
+  "Skipped. Nobody on.": "Skipped. Nobody on.",
+  "{0} of {1} done": "{0} of {1} done",
+  "{0} of {1} done.": "{0} of {1} done.",
+  "Missed {0}. The panel wasn't running.": "Missed {0}. The panel wasn't running.",
+  "This kind of task isn't offered any more.": "This kind of task isn't offered any more.",
+  "It didn't finish in time. See the panel's log.": "It didn't finish in time. See the panel's log.",
+  "It failed. See the panel's log.": "It failed. See the panel's log.",
+  "{0} server skipped, nobody on.": "{0} server skipped, nobody on.",
+  "{0} servers skipped, nobody on.": "{0} servers skipped, nobody on.",
+  "{0} failed.": "{0} failed.",
+  "Someone saved these settings since this page opened. Reload and try again.": "Someone saved these settings since this page opened. Reload and try again.",
+  "Time zone": "Time zone",
+  "For tasks, dates and peak hours": "For tasks, dates and peak hours",
+  "Server default ({0})": "Server default ({0})",
+  "Over {0}": "Over {0}"
 }

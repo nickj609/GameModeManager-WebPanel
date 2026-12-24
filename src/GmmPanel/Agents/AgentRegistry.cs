@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
+using GmmPanel.Data;
 using GmmPanel.Protocol;
 
 namespace GmmPanel.Agents;
@@ -92,6 +93,7 @@ public sealed class ServerView
         string shown = Shown(json);
         lock (_lock)
         {
+            DateTimeOffset? previous = StatusAt;
             StatusAt = DateTimeOffset.UtcNow;
             if (shown == _shown)
             {
@@ -100,10 +102,11 @@ public sealed class ServerView
             }
             _shown = shown;
             // A map change GameModeManager didn't make (changelevel from a console, the web console included) sends no
-            // event, so the new map in the status is noted here, unless GMM's own "map" event came just before
+            // event, so the new map in the status is noted here, unless GMM's own "map" event came since the status before.
+            // Both by when they reached the panel: the agent's own clock (an event's At) may be minutes off the panel's
             string before = Status?.Map.Name ?? "", after = status.Map.Name ?? "";
             if (before.Length > 0 && after.Length > 0 && !string.Equals(before, after, StringComparison.OrdinalIgnoreCase)
-                && !_events.Any(e => e.Name == "map" && e.At > StatusAt.Value.AddMinutes(-3)))
+                && !(_mapToldAt is { } told && (previous == null || told >= previous)))
             {
                 _events.AddFirst(new EventMessage { Name = "map", Text = $"Map changed to {after}", At = StatusAt.Value });
                 while (_events.Count > 30)
@@ -116,6 +119,7 @@ public sealed class ServerView
     }
 
     private string? _shown;
+    private DateTimeOffset? _mapToldAt;   // When GMM's own last "map" event reached the panel
 
     // The status without its roster, to compare
     private static string Shown(JsonElement status)
@@ -135,6 +139,8 @@ public sealed class ServerView
     {
         lock (_lock)
         {
+            if (message.Name == "map")
+                _mapToldAt = DateTimeOffset.UtcNow;
             _events.AddFirst(message);
             while (_events.Count > 30)
                 _events.RemoveLast();
@@ -145,37 +151,94 @@ public sealed class ServerView
 
 public sealed class AgentRegistry
 {
+    private static readonly TimeSpan SweepEvery = TimeSpan.FromMinutes(1);
     private readonly ConcurrentDictionary<string, ServerView> _servers = new(StringComparer.OrdinalIgnoreCase);
+    private readonly PanelStore? _store;
+    private long _sweptAt;   // Environment.TickCount64 of the last sweep
+
+    // store: panel.json's servers, so a server removed there (Site settings or the command line) doesn't stay here
+    public AgentRegistry(PanelStore? store = null)
+    {
+        _store = store;
+    }
 
     public ServerView Get(string name) => _servers.GetOrAdd(name, key => new ServerView(key));
 
     public ServerView? Find(string name) => _servers.TryGetValue(name, out var view) ? view : null;
 
-    public IEnumerable<ServerView> All() => _servers.Values;
+    public IEnumerable<ServerView> All()
+    {
+        SweepRemoved();
+        return _servers.Values;
+    }
 
-    // A server takes its place only when no live link holds it
+    // A server taken off the list: its view goes once no link holds it (a link still up closes at its next message, as its
+    // token no longer works, and goes then). True when it went
+    public bool Forget(string name)
+    {
+        if (Find(name) is not { } view)
+            return false;
+        lock (view)
+            return !view.Online && _servers.TryRemove(KeyValuePair.Create(view.Name, view));
+    }
+
+    // At most once a minute, as All is read: the views of servers panel.json no longer lists
+    private void SweepRemoved()
+    {
+        long now = Environment.TickCount64;
+        if (_store == null || now - Interlocked.Read(ref _sweptAt) < SweepEvery.TotalMilliseconds)
+            return;
+        Interlocked.Exchange(ref _sweptAt, now);
+        foreach (string name in _servers.Keys.Where(name => !Listed(name)).ToList())
+            Forget(name);
+    }
+
     // A server's new link takes over. The link it replaces, if the panel still thought one was up (the network dropped it
-    // without telling the panel), is returned to be closed. Only the server's own token gets here.
+    // without telling the panel), is returned to be closed. Only the server's own token gets here. A view a sweep took away
+    // meanwhile (the server was removed and added again) is made again
     public AgentConnection? Claim(string name, AgentConnection connection)
     {
-        ServerView view = Get(name);
-        lock (view)
+        while (true)
         {
-            AgentConnection? stale = view.Connection;
-            view.SetConnection(connection);
-            return stale;
+            ServerView view = Get(name);
+            lock (view)
+            {
+                if (Find(name) != view)
+                    continue;
+                AgentConnection? stale = view.Connection;
+                view.SetConnection(connection);
+                return stale;
+            }
         }
     }
 
-    // True when this link was still the server's: a link already replaced by a newer one leaves the server online
+    // True when this link was still the server's: a link already replaced by a newer one leaves the server online. A server
+    // no longer listed goes once its last link has
     public bool Release(string name, AgentConnection connection)
     {
         ServerView view = Get(name);
+        bool released;
         lock (view)
         {
             if (view.Connection != connection)
                 return false;
             view.SetConnection(null);
+            released = true;
+        }
+        if (!Listed(name))
+            Forget(name);
+        return released;
+    }
+
+    // Whether panel.json lists the server (true when there's no store, or panel.json can't be read just now)
+    private bool Listed(string name)
+    {
+        try
+        {
+            return _store == null || _store.Current.Servers.Any(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        }
+        catch (InvalidDataException)
+        {
             return true;
         }
     }

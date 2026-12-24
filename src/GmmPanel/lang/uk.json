@@ -1607,5 +1607,21 @@
   "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Один рядок під рівнями, наприклад про повернення коштів і посилання на ваші умови. Порожній не показується",
   "Recent maps on {0}": "Останні мапи на {0}",
   "{0}% of players": "{0}% гравців",
-  "Needs GameModeManager {0} on {1}": "Потрібен GameModeManager {0} на {1}"
+  "Needs GameModeManager {0} on {1}": "Потрібен GameModeManager {0} на {1}",
+  "Skipped. Nobody on.": "Пропущено. Нікого немає.",
+  "{0} of {1} done": "Виконано {0} з {1}",
+  "{0} of {1} done.": "Виконано {0} з {1}.",
+  "Missed {0}. The panel wasn't running.": "Пропущено {0}. Панель не працювала.",
+  "This kind of task isn't offered any more.": "Такий тип завдання більше не підтримується.",
+  "It didn't finish in time. See the panel's log.": "Не встигло завершитися. Дивіться журнал панелі.",
+  "It failed. See the panel's log.": "Помилка. Дивіться журнал панелі.",
+  "{0} server skipped, nobody on.": "Пропущено {0} сервер, нікого не було.",
+  "{0} servers skipped, nobody on.": "Пропущено {0} серверів, нікого не було.",
+  "{0} servers skipped, nobody on.|few": "Пропущено {0} сервери, нікого не було.",
+  "{0} failed.": "Збій на {0}.",
+  "Someone saved these settings since this page opened. Reload and try again.": "Хтось зберіг ці налаштування, поки сторінка була відкрита. Оновіть її та спробуйте знову.",
+  "Time zone": "Часовий пояс",
+  "For tasks, dates and peak hours": "Для завдань, дат і годин пік",
+  "Server default ({0})": "Типовий для сервера ({0})",
+  "Over {0}": "Понад {0}"
 }

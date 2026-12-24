@@ -1582,5 +1582,20 @@
   "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Egy sor a szintek alatt, például a visszatérítésekről és egy link a feltételeidhez. Üresen nem jelenik meg",
   "Recent maps on {0}": "{0} legutóbbi pályái",
   "{0}% of players": "A játékosok {0}%-a",
-  "Needs GameModeManager {0} on {1}": "{1} szerveren GameModeManager {0} kell"
+  "Needs GameModeManager {0} on {1}": "{1} szerveren GameModeManager {0} kell",
+  "Skipped. Nobody on.": "Kihagyva. Senki sincs fent.",
+  "{0} of {1} done": "{0}/{1} kész",
+  "{0} of {1} done.": "{0}/{1} kész.",
+  "Missed {0}. The panel wasn't running.": "Kimaradt ({0}). A panel nem futott.",
+  "This kind of task isn't offered any more.": "Ez a feladattípus már nem érhető el.",
+  "It didn't finish in time. See the panel's log.": "Nem készült el időben. Lásd a panel naplóját.",
+  "It failed. See the panel's log.": "Sikertelen. Lásd a panel naplóját.",
+  "{0} server skipped, nobody on.": "{0} szerver kihagyva, senki sem volt fent.",
+  "{0} servers skipped, nobody on.": "{0} szerver kihagyva, senki sem volt fent.",
+  "{0} failed.": "{0} sikertelen.",
+  "Someone saved these settings since this page opened. Reload and try again.": "Valaki mentette ezeket a beállításokat, mióta megnyílt az oldal. Töltsd újra, és próbáld újra.",
+  "Time zone": "Időzóna",
+  "For tasks, dates and peak hours": "Feladatokhoz, dátumokhoz és csúcsidőhöz",
+  "Server default ({0})": "Szerver alapértelmezése ({0})",
+  "Over {0}": "Több mint {0}"
 }

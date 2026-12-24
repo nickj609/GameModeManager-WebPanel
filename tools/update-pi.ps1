@@ -95,8 +95,9 @@ case "$mode" in
     rm -rf app.prev; [ -d app ] && mv app app.prev; mv app.new app
     chmod -R a+rX app
     lap 'Pi: unpacking'
-    # Already a test build: a restart picks up the new files; else switch over once
-    if [ "$image" = "$runtime" ]; then docker compose $both restart panel; else docker compose $both up -d panel; fi
+    # Made again from both compose files, so the new files and any change to docker-compose.local.yml (the time zones'
+    # mount) both count; the first time, this switches over from the release image
+    docker compose $both up -d --force-recreate panel
     lap 'Pi: restarting the panel'
     # The image builds of the old way, once
     docker image rm gmm-webpanel:next >/dev/null 2>&1 || true

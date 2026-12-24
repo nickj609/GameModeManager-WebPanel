@@ -7,15 +7,22 @@ namespace GmmPanel.Data;
 // gone here is turned away on its next request. So My profile can list where someone is signed in and sign out the others (a
 // lost phone, a shared PC). Kept: the person, a rough device ("Chrome on Windows"), when it began and was last used; never an
 // IP. All of them are in memory too, read when the panel starts.
-public sealed class Sessions
+// Every request asks here, so the lock only ever guards memory: each change is made there, then written once the lock is let
+// go. A write the database can't take (a long cleanup or backup holds it) is logged, never turned into an error page; a
+// sign-out that couldn't be written is tried again at the next sign-in or sweep (every 30 minutes).
+public sealed class Sessions : IDisposable
 {
     public const string Key = "sid";   // In the cookie's properties, beside StepUp's time
     private static readonly TimeSpan Idle = TimeSpan.FromHours(13);   // The cookie ends after 12 h unused; then its row goes
     private static readonly TimeSpan SaveEvery = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan SweepEvery = TimeSpan.FromMinutes(30);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly PanelStore _store;
+    private readonly ILogger<Sessions> _logger;
     private readonly object _lock = new();
     private readonly Dictionary<string, Session> _all;
+    private readonly HashSet<string> _toDelete = new();   // Ended in memory, not yet in panel.db
+    private readonly Timer _sweep;
 
     // Steps only ever get added at the end (PanelDb.Ensure)
     private static readonly string[] Schema =
@@ -35,6 +42,7 @@ public sealed class Sessions
     public Sessions(PanelStore store, ILogger<Sessions> logger)
     {
         _store = store;
+        _logger = logger;
         store.Db.Ensure("sessions", Schema);
         // sessions.json from before panel.db: it replaces what's here
         store.Db.Import("sessions", "sessions.json", (c, t) =>
@@ -50,7 +58,14 @@ public sealed class Sessions
                 SteamId = row.Text("steam_id"), Browser = row.Text("browser"), System = row.Text("system"), Started = row.Time("started"), LastSeen = row.Time("last_seen")
             })))
             .ToDictionary(s => s.Id, s => s.Session);
+        _sweep = new Timer(_ =>
+        {
+            try { Sweep(); }
+            catch (Exception error) { logger.LogWarning(error, "Sessions: the sweep failed"); }   // A timer that throws stops the panel
+        }, null, SweepEvery, SweepEvery);
     }
+
+    public void Dispose() => _sweep.Dispose();
 
     public sealed class Session
     {
@@ -65,27 +80,20 @@ public sealed class Sessions
         PanelDb.Execute(c, t, "INSERT OR REPLACE INTO sessions (id, steam_id, browser, system, started, last_seen) VALUES (@id, @steam_id, @browser, @system, @started, @last_seen)",
             ("@id", id), ("@steam_id", s.SteamId ?? ""), ("@browser", s.Browser), ("@system", s.System), ("@started", StoreRows.Ms(s.Started)), ("@last_seen", StoreRows.Ms(s.LastSeen)));
 
-    // A new sign-in: its id for the cookie
+    // A new sign-in: its id for the cookie. One the database couldn't take still works until the panel restarts
     public string Start(string steamId, string? userAgent)
     {
         string id = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
         var now = DateTimeOffset.UtcNow;
+        var (browser, system) = DeviceOf(userAgent);
+        var session = new Session { SteamId = steamId, Browser = browser, System = system, Started = now, LastSeen = now };
         lock (_lock)
-        {
-            var (browser, system) = DeviceOf(userAgent);
-            var session = new Session { SteamId = steamId, Browser = browser, System = system, Started = now, LastSeen = now };
-            // Sign-ins unused for longer than Idle go with it
-            var idle = _all.Where(s => now - s.Value.LastSeen > Idle).Select(s => s.Key).ToList();
-            _store.Db.Write((c, t) =>
-            {
-                foreach (string old in idle)
-                    PanelDb.Execute(c, t, "DELETE FROM sessions WHERE id = @id", ("@id", old));
-                Insert(c, t, id, session);
-            });
-            foreach (string old in idle)
-                _all.Remove(old);
             _all[id] = session;
-        }
+        Persist("sign-in", (c, t) => Insert(c, t, id, session));
+        lock (_lock)
+            if (!_all.ContainsKey(id))
+                _toDelete.Add(id);   // Signed out (from another device) before its row was written: the row goes again
+        Sweep();   // Sign-ins unused for longer than Idle go with it
         return id;
     }
 
@@ -99,12 +107,61 @@ public sealed class Sessions
         {
             if (!_all.TryGetValue(id, out Session? session) || session.SteamId != steamId || now - session.LastSeen > Idle)
                 return false;
-            if (now - session.LastSeen > SaveEvery)
+            if (now - session.LastSeen <= SaveEvery)
+                return true;
+            session.LastSeen = now;
+        }
+        // An UPDATE: a sign-in ended meanwhile isn't brought back
+        Persist("last use", (c, t) => PanelDb.Execute(c, t, "UPDATE sessions SET last_seen = @last_seen WHERE id = @id", ("@id", id), ("@last_seen", StoreRows.Ms(now))));
+        return true;
+    }
+
+    // Sign-ins unused for longer than Idle, and sign-outs that couldn't be written before, go from panel.db (every 30
+    // minutes, and at each sign-in)
+    internal void Sweep()
+    {
+        var now = DateTimeOffset.UtcNow;
+        lock (_lock)
+            foreach (string old in _all.Where(s => now - s.Value.LastSeen > Idle).Select(s => s.Key).ToList())
             {
-                _store.Db.Write((c, t) => PanelDb.Execute(c, t, "UPDATE sessions SET last_seen = @last_seen WHERE id = @id", ("@id", id), ("@last_seen", StoreRows.Ms(now))));
-                session.LastSeen = now;
+                _all.Remove(old);
+                _toDelete.Add(old);
             }
+        Delete();
+    }
+
+    // What's waiting in _toDelete, in one transaction; kept for the next try when it can't be written
+    private void Delete()
+    {
+        List<string> ids;
+        lock (_lock)
+        {
+            if (_toDelete.Count == 0)
+                return;
+            ids = _toDelete.ToList();
+        }
+        if (!Persist("sign-out", (c, t) =>
+            {
+                foreach (string id in ids)
+                    PanelDb.Execute(c, t, "DELETE FROM sessions WHERE id = @id", ("@id", id));
+            }))
+            return;
+        lock (_lock)
+            _toDelete.ExceptWith(ids);
+    }
+
+    // A change to panel.db once memory has it: false (and a line in the log) when the database couldn't take it
+    private bool Persist(string what, Action<SqliteConnection, SqliteTransaction> work)
+    {
+        try
+        {
+            _store.Db.Write(work);
             return true;
+        }
+        catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            _logger.LogWarning("Sessions: a {What} couldn't be saved: {Error}", what, error.Message);
+            return false;
         }
     }
 
@@ -115,22 +172,21 @@ public sealed class Sessions
                 .OrderByDescending(s => s.Value.LastSeen).Select(s => (s.Key, s.Value)).ToList();
     }
 
-    // Sign out one (only their own) or all but one; how many ended
+    // Sign out one (only their own) or all but one; how many ended. They end at once; panel.db follows (Delete)
     public int End(string steamId, string? only = null, string? keep = null)
     {
+        List<string> ids;
         lock (_lock)
         {
-            var ids = _all.Where(s => s.Value.SteamId == steamId && (only == null || s.Key == only) && s.Key != keep).Select(s => s.Key).ToList();
-            if (ids.Count > 0)
-                _store.Db.Write((c, t) =>
-                {
-                    foreach (string id in ids)
-                        PanelDb.Execute(c, t, "DELETE FROM sessions WHERE id = @id", ("@id", id));
-                });
+            ids = _all.Where(s => s.Value.SteamId == steamId && (only == null || s.Key == only) && s.Key != keep).Select(s => s.Key).ToList();
             foreach (string id in ids)
+            {
                 _all.Remove(id);
-            return ids.Count;
+                _toDelete.Add(id);
+            }
         }
+        Delete();
+        return ids.Count;
     }
 
     // The browser and system only ("Firefox", "Android"); either may be empty

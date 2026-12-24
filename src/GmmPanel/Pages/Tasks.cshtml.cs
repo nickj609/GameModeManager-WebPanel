@@ -118,10 +118,12 @@ public class TasksModel : PanelPage
         switch (job.When)
         {
             case "once":
-                if (!DateTime.TryParse(Request.Form["at"], out DateTime at) || at <= DateTime.Now)
+                // Typed in the panel's time zone, as the form says beside it
+                if (!DateTime.TryParse(Request.Form["at"], System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out DateTime at)
+                    || PanelTime.FromLocal(at) <= DateTimeOffset.UtcNow)
                     Problem = T("Pick a date and time in the future.");
                 else
-                    job.At = new DateTimeOffset(at, TimeZoneInfo.Local.GetUtcOffset(at));
+                    job.At = PanelTime.FromLocal(at);
                 break;
             case "daily":
                 job.Time = Request.Form["time"].ToString();

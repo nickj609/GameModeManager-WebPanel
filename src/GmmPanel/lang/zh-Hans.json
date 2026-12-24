@@ -1582,5 +1582,20 @@
   "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "等级下方的一行文字，例如退款说明和条款链接。留空则不显示",
   "Recent maps on {0}": "{0} 最近的地图",
   "{0}% of players": "{0}% 的玩家",
-  "Needs GameModeManager {0} on {1}": "{1} 需要 GameModeManager {0}"
+  "Needs GameModeManager {0} on {1}": "{1} 需要 GameModeManager {0}",
+  "Skipped. Nobody on.": "已跳过。没人在线。",
+  "{0} of {1} done": "已完成 {0}/{1}",
+  "{0} of {1} done.": "已完成 {0}/{1}。",
+  "Missed {0}. The panel wasn't running.": "{0} 错过。面板当时没有运行。",
+  "This kind of task isn't offered any more.": "已不再提供这类任务。",
+  "It didn't finish in time. See the panel's log.": "没有按时完成。请查看面板日志。",
+  "It failed. See the panel's log.": "失败。请查看面板日志。",
+  "{0} server skipped, nobody on.": "已跳过 {0} 台服务器，没人在线。",
+  "{0} servers skipped, nobody on.": "已跳过 {0} 台服务器，没人在线。",
+  "{0} failed.": "{0} 失败。",
+  "Someone saved these settings since this page opened. Reload and try again.": "此页面打开后有人保存了这些设置。请刷新后重试。",
+  "Time zone": "时区",
+  "For tasks, dates and peak hours": "用于任务、日期和高峰时段",
+  "Server default ({0})": "服务器默认（{0}）",
+  "Over {0}": "超过 {0} 个"
 }

@@ -1582,5 +1582,20 @@
   "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Seviyelerin altında bir satır, örneğin iadeler ve koşullarına bir bağlantı. Boşsa gösterilmez",
   "Recent maps on {0}": "{0} sunucusunda son haritalar",
   "{0}% of players": "Oyuncuların %{0}",
-  "Needs GameModeManager {0} on {1}": "{1} sunucusunda GameModeManager {0} gerekli"
+  "Needs GameModeManager {0} on {1}": "{1} sunucusunda GameModeManager {0} gerekli",
+  "Skipped. Nobody on.": "Atlandı. Kimse yok.",
+  "{0} of {1} done": "{1} sunucudan {0} tamam",
+  "{0} of {1} done.": "{1} sunucudan {0} tamam.",
+  "Missed {0}. The panel wasn't running.": "{0} kaçırıldı. Panel çalışmıyordu.",
+  "This kind of task isn't offered any more.": "Bu görev türü artık sunulmuyor.",
+  "It didn't finish in time. See the panel's log.": "Zamanında bitmedi. Panelin günlüğüne bakın.",
+  "It failed. See the panel's log.": "Başarısız. Panelin günlüğüne bakın.",
+  "{0} server skipped, nobody on.": "{0} sunucu atlandı, kimse yoktu.",
+  "{0} servers skipped, nobody on.": "{0} sunucu atlandı, kimse yoktu.",
+  "{0} failed.": "{0} başarısız oldu.",
+  "Someone saved these settings since this page opened. Reload and try again.": "Bu sayfa açıldığından beri biri bu ayarları kaydetti. Yenileyip tekrar deneyin.",
+  "Time zone": "Saat dilimi",
+  "For tasks, dates and peak hours": "Görevler, tarihler ve yoğun saatler için",
+  "Server default ({0})": "Sunucu varsayılanı ({0})",
+  "Over {0}": "{0} üzeri"
 }

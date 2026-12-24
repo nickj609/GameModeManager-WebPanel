@@ -1582,5 +1582,20 @@
   "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Eén regel onder de niveaus, zoals terugbetalingen en een link naar je voorwaarden. Leeg toont niets",
   "Recent maps on {0}": "Recente maps op {0}",
   "{0}% of players": "{0}% van de spelers",
-  "Needs GameModeManager {0} on {1}": "Heeft GameModeManager {0} nodig op {1}"
+  "Needs GameModeManager {0} on {1}": "Heeft GameModeManager {0} nodig op {1}",
+  "Skipped. Nobody on.": "Overgeslagen. Niemand online.",
+  "{0} of {1} done": "{0} van {1} gedaan",
+  "{0} of {1} done.": "{0} van {1} gedaan.",
+  "Missed {0}. The panel wasn't running.": "Gemist op {0}. Het panel draaide niet.",
+  "This kind of task isn't offered any more.": "Dit soort taak wordt niet meer aangeboden.",
+  "It didn't finish in time. See the panel's log.": "Niet op tijd klaar. Zie het logboek van het panel.",
+  "It failed. See the panel's log.": "Mislukt. Zie het logboek van het panel.",
+  "{0} server skipped, nobody on.": "{0} server overgeslagen, niemand online.",
+  "{0} servers skipped, nobody on.": "{0} servers overgeslagen, niemand online.",
+  "{0} failed.": "{0} mislukt.",
+  "Someone saved these settings since this page opened. Reload and try again.": "Iemand heeft deze instellingen opgeslagen sinds deze pagina openging. Herlaad en probeer het opnieuw.",
+  "Time zone": "Tijdzone",
+  "For tasks, dates and peak hours": "Voor taken, datums en spitsuren",
+  "Server default ({0})": "Standaard van de server ({0})",
+  "Over {0}": "Meer dan {0}"
 }

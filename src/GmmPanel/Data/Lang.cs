@@ -86,7 +86,7 @@ public static class Lang
     }
 
     // A date and time in the request's language's own order (the build is culture-invariant, so the patterns are here):
-    // 2026-11-13 21:05 in English, 13.11.2026 21:05 in German ...
+    // 2026-11-13 21:05 in English, 13.11.2026 21:05 in German ..., in the panel's time zone (PanelTime) unless utc
     public static string Date(DateTimeOffset at, bool seconds, bool utc = false)
     {
         string time = seconds ? "HH:mm:ss" : "HH:mm";
@@ -99,7 +99,7 @@ public static class Lang
             "zh-Hans" => "yyyy/MM/dd",
             _ => "yyyy-MM-dd"
         };
-        return (utc ? at.ToUniversalTime() : at.ToLocalTime()).ToString($"{pattern} {time}", System.Globalization.CultureInfo.InvariantCulture);
+        return (utc ? at.ToUniversalTime() : PanelTime.Local(at)).ToString($"{pattern} {time}", System.Globalization.CultureInfo.InvariantCulture);
     }
 
     // A count with its words: N(1, "{0} new player", "{0} new players"). Each language takes the form its grammar needs for the

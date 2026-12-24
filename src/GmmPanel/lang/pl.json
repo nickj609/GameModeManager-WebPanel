@@ -1607,5 +1607,21 @@
   "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Jedna linia pod poziomami, np. o zwrotach i link do twoich warunków. Pusta nic nie pokazuje",
   "Recent maps on {0}": "Ostatnie mapy na {0}",
   "{0}% of players": "{0}% graczy",
-  "Needs GameModeManager {0} on {1}": "Wymaga GameModeManager {0} na {1}"
+  "Needs GameModeManager {0} on {1}": "Wymaga GameModeManager {0} na {1}",
+  "Skipped. Nobody on.": "Pominięto. Nikogo nie ma.",
+  "{0} of {1} done": "Wykonano {0} z {1}",
+  "{0} of {1} done.": "Wykonano {0} z {1}.",
+  "Missed {0}. The panel wasn't running.": "Pominięto {0}. Panel nie działał.",
+  "This kind of task isn't offered any more.": "Ten rodzaj zadania nie jest już dostępny.",
+  "It didn't finish in time. See the panel's log.": "Nie skończyło się na czas. Zobacz log panelu.",
+  "It failed. See the panel's log.": "Niepowodzenie. Zobacz log panelu.",
+  "{0} server skipped, nobody on.": "Pominięto {0} serwer, nikogo nie było.",
+  "{0} servers skipped, nobody on.": "Pominięto {0} serwerów, nikogo nie było.",
+  "{0} servers skipped, nobody on.|few": "Pominięto {0} serwery, nikogo nie było.",
+  "{0} failed.": "{0} nie powiodło się.",
+  "Someone saved these settings since this page opened. Reload and try again.": "Ktoś zapisał te ustawienia, odkąd otwarto stronę. Odśwież i spróbuj ponownie.",
+  "Time zone": "Strefa czasowa",
+  "For tasks, dates and peak hours": "Dla zadań, dat i godzin szczytu",
+  "Server default ({0})": "Domyślna serwera ({0})",
+  "Over {0}": "Ponad {0}"
 }

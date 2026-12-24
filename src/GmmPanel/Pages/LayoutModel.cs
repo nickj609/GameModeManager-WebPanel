@@ -124,7 +124,8 @@ public sealed class LayoutModel
         // A staff page draws the sidebar, so it asks (every server of theirs at once); other pages read what's already known
         bool staffPage = StaffPage = view.ViewData["Staff"] as bool? == true && me != null;
         Dictionary<string, Access>? asked = staffPage ? await _rights.ForAllAsync(me, mine.Select(server => server.Name), quick: true) : null;
-        Access Known(string? server) => asked != null && server != null ? asked[server] : _rights.Cached(me, server);
+        // A server that wasn't asked (one picked before it was removed, or not theirs) reads what's cached
+        Access Known(string? server) => asked != null && server != null && asked.TryGetValue(server, out var found) ? found : _rights.Cached(me, server);
         Access access = Known(selected);
         // Not staff on the server they last opened, but on another of these: that one, so a moderator of one server keeps their pages
         if (me != null && !access.IsStaff)

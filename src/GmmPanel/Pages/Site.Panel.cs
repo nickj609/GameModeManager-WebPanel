@@ -28,7 +28,8 @@ public partial class SiteModel
     // Permissions: one select per area; the default is stored as "no override"
     public IActionResult OnPostPermissions()
     {
-        PanelData data = _store.LoadForEdit();
+        using PanelStore.Editing edit = _store.Edit();
+        PanelData data = edit.Data;
         var changed = new List<string>();
         foreach (var area in PanelPermissions.Areas)
         {
@@ -123,18 +124,20 @@ public partial class SiteModel
 
     public IActionResult OnPostRetention(int audit, int chat, int counts, int players, int tickets, int logs, string? clean)
     {
-        PanelData data = _store.LoadForEdit();
-        Retention keep = data.Retention;
-        keep.AuditDays = Retention.Clamp(audit, keep.AuditDays);
-        keep.ChatDays = Retention.Clamp(chat, keep.ChatDays);
-        keep.CountDays = Retention.Clamp(counts, keep.CountDays);
-        keep.PlayerDays = Retention.Clamp(players, keep.PlayerDays);
-        keep.TicketDays = Retention.Clamp(tickets, keep.TicketDays);
-        keep.LogDays = Retention.Clamp(logs, keep.LogDays);
-        _store.Save(data);
+        Retention keep = null!;
+        _store.Change(data =>
+        {
+            keep = data.Retention;
+            keep.AuditDays = Retention.Clamp(audit, keep.AuditDays);
+            keep.ChatDays = Retention.Clamp(chat, keep.ChatDays);
+            keep.CountDays = Retention.Clamp(counts, keep.CountDays);
+            keep.PlayerDays = Retention.Clamp(players, keep.PlayerDays);
+            keep.TicketDays = Retention.Clamp(tickets, keep.TicketDays);
+            keep.LogDays = Retention.Clamp(logs, keep.LogDays);
+        });
         _audit.Write(Admin.Audit, "retention", null, true, $"audit {keep.AuditDays}, chat {keep.ChatDays}, counts {keep.CountDays}, players {keep.PlayerDays}, tickets {keep.TicketDays}, logs {keep.LogDays} (days, 0 = all)");
         if (clean == "1")
-            _cleanup.Run();
+            _cleanup.Run();   // Once the change is saved and its lock let go: a cleanup can take a while
         return Done(clean == "1" ? "Saved and cleaned up. Older records are gone." : "Saved. The cleanup applies it within 6 hours (chat, counts and players within minutes).");
     }
 
@@ -175,7 +178,8 @@ public partial class SiteModel
         if (limited.Any(s => !Data.Servers.Any(e => e.Name.Equals(s, StringComparison.OrdinalIgnoreCase))))
             return Done("Only servers on this page can be listed.", failed: true);
 
-        PanelData data = _store.LoadForEdit();
+        using PanelStore.Editing edit = _store.Edit();
+        PanelData data = edit.Data;
         if (limited.Count > 0 && steamId == Admin.SteamId)
             return Done("You can't limit yourself. Another panel admin can.", failed: true);
         data.Admins.RemoveAll(a => a.SteamId == steamId);
@@ -188,7 +192,8 @@ public partial class SiteModel
 
     public IActionResult OnPostRemoveAdmin(string? steamId)
     {
-        PanelData data = _store.LoadForEdit();
+        using PanelStore.Editing edit = _store.Edit();
+        PanelData data = edit.Data;
         if (steamId == Admin.SteamId)
             return Done("You can't remove yourself. Another panel admin can.", failed: true);
         AdminEntry? entry = data.Admins.FirstOrDefault(a => a.SteamId == steamId);
@@ -217,17 +222,12 @@ public partial class SiteModel
         // Adding a name that's taken would replace that server's token and cut it off: each server needs its own name
         if (add && existed)
             return Done($"{server} is taken. Try {server}-2 or {server}-EU.", failed: true);
-        NewToken = _store.NewServerToken(server);
+        // Added with its display name in one change, refused if another admin added that ID meanwhile
+        string? token = add ? _store.AddServer(server, label) : _store.NewServerToken(server);
+        if (token == null)
+            return Done($"{server} is taken. Try {server}-2 or {server}-EU.", failed: true);
+        NewToken = token;
         NewTokenServer = server;
-        if (add && label.Length > 0 && label != server)
-        {
-            PanelData named = _store.LoadForEdit();
-            if (named.Servers.FirstOrDefault(s => s.Name.Equals(server, StringComparison.OrdinalIgnoreCase)) is { } entry)
-            {
-                entry.DisplayName = label;
-                _store.Save(named);
-            }
-        }
         _audit.Write(Admin.Audit, existed ? $"new token for {server}" : $"add server {server}", server, true, "from the Panel page");
         string shown = GmmPanel.Data.ServerNames.Label(server);
         bool shared = add && _store.Current.Servers.Count(s => GmmPanel.Data.ServerNames.Label(s.Name).Equals(shown, StringComparison.OrdinalIgnoreCase)) > 1;
@@ -241,7 +241,8 @@ public partial class SiteModel
         label = (label ?? "").Trim();
         if (label.Length > 0 && LabelProblem(label) is string bad)
             return Done(bad, failed: true);
-        PanelData data = _store.LoadForEdit();
+        using PanelStore.Editing edit = _store.Edit();
+        PanelData data = edit.Data;
         if (data.Servers.FirstOrDefault(s => s.Name.Equals(server, StringComparison.OrdinalIgnoreCase)) is not { } entry)
             return Done("That server isn't on the list.", failed: true);
         entry.DisplayName = label == entry.Name ? "" : label;
@@ -263,7 +264,8 @@ public partial class SiteModel
         url = (url ?? "").Trim();
         if (url.Length > 0 && GmmSettings.AgentUrlProblem(url) is string problem)
             return Done(problem, failed: true);
-        PanelData data = _store.LoadForEdit();
+        using PanelStore.Editing edit = _store.Edit();
+        PanelData data = edit.Data;
         data.AgentUrl = url;
         _store.Save(data);
         _audit.Write(Admin.Audit, $"agent address {(url.Length > 0 ? url : "the panel's own")}", null, true, "");
@@ -276,10 +278,12 @@ public partial class SiteModel
 
     public IActionResult OnPostRemoveServer(string? server)
     {
-        PanelData data = _store.LoadForEdit();
+        using PanelStore.Editing edit = _store.Edit();
+        PanelData data = edit.Data;
         if (data.Servers.RemoveAll(s => s.Name.Equals(server, StringComparison.OrdinalIgnoreCase)) == 0)
             return Done("That server isn't on the list.", failed: true);
         _store.Save(data);
+        _registry.Forget(server!);   // Now if its link is down; else once it closes, as its token no longer works
         _audit.Write(Admin.Audit, $"remove server {server}", server, true, "");
         return Done($"{server} is removed. Its token no longer works.");
     }
