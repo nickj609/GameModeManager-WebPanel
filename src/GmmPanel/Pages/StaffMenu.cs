@@ -38,8 +38,9 @@ public static class StaffMenu
     };
 
     // The groups with something in them: the chosen server's, then those that cover every server. A server that never reported has its
-    // Overview (which says how to connect it) but no Game or Server sections to open
-    public static List<Group> Groups(PanelUser me, Access a, ServerView? view, Tickets tickets, DataSource? vips, bool several = false, Func<string, bool>? appealsFrom = null)
+    // Overview (which says how to connect it) but no Game or Server sections to open. runsTasks: they may run tasks on one of
+    // their servers (null: as on this one)
+    public static List<Group> Groups(PanelUser me, Access a, ServerView? view, Tickets tickets, DataSource? vips, bool several = false, Func<string, bool>? appealsFrom = null, bool? runsTasks = null)
     {
         var groups = new List<Group>();
         StatusSnapshot? s = view?.Status;
@@ -65,14 +66,22 @@ public static class StaffMenu
             groups.Add(new("Game", game));
         // The panel's own lists and VIPs cover every server; the rest are read from the chosen one
         var lists = (view != null && a.IsStaff ? ModerateModel.ShownTo(a, ModerateModel.SourcesOf(view, vips)) : Enumerable.Empty<ModerateModel.Tab>()).ToLookup(tab => tab.Everywhere);
+        // Appeals and reports are with the players who send them, first: the inbox, the one link with a count of what's waiting
         List<Group> Grouped(bool everywhere) => lists[everywhere]
-            .OrderBy(tab => everywhere && tab.Group == "Moderation")   // Appeals and reports are with the players who send them, last
+            .OrderBy(tab => !(everywhere && tab.Group == "Moderation"))
             .GroupBy(tab => everywhere && tab.Group == "Moderation" ? "Players" : tab.Group == "Admins" ? "Moderation" : tab.Group)
             .Select(g => new Group(g.Key, Paired(g.ToList(), tickets, appealsFrom), everywhere)).ToList();
         groups.AddRange(Grouped(false));
-        // The same for all of them, with the tasks and the audit log as tabs on it (_AllServersTabs)
+        // The same for all of them: their list (named apart from this server's Overview), the tasks and the audit log, each a link
         if (several)
-            groups.Add(new("", new() { new("all", "Overview", "server", "/overview", Also: "tasks audit") }, true));
+        {
+            var all = new List<Item> { new("all", "Servers", "server", "/overview") };
+            if (runsTasks ?? (a.CanManage || a.CanAdminister))
+                all.Add(new("tasks", "Tasks", "timer", "/tasks"));
+            if (me.IsPanelAdmin)
+                all.Add(new("audit", "Audit log", "feather", "/audit"));
+            groups.Add(new("", all, true));
+        }
         groups.AddRange(Grouped(true));
         return groups.Where(g => g.Items.Count > 0).ToList();
     }

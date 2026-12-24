@@ -188,7 +188,9 @@ public sealed class LayoutModel
             Dictionary<string, Access> rightsAt = asked;
             Func<string, bool>? appealsFrom = me!.IsPanelAdmin ? null
                 : server => (server == selected ? access : rightsAt.GetValueOrDefault(server))?.Has(PanelPermissions.Need("appeals")) == true;
-            Side = new StaffSide(new ServerChoices(theirs, selected, SwitchTo), StaffMenu.Groups(me!, access, selected == null ? null : _registry.Find(selected), _tickets, _vips.Through(me!, selected)?.Data, theirs.Count > 1, appealsFrom), view.ViewData["StaffItem"] as string);
+            // Tasks for all servers: when they may run one on any of theirs (Tasks' own rule)
+            bool runsTasks = theirs.Any(server => (server.Name == selected ? access : rightsAt.GetValueOrDefault(server.Name)) is { } at && (at.CanManage || at.CanAdminister));
+            Side = new StaffSide(new ServerChoices(theirs, selected, SwitchTo), StaffMenu.Groups(me!, access, selected == null ? null : _registry.Find(selected), _tickets, _vips.Through(me!, selected)?.Data, theirs.Count > 1, appealsFrom, runsTasks), view.ViewData["StaffItem"] as string);
         }
         Avatar = await avatar;
         Links = data.Links;

@@ -3863,3 +3863,10 @@ a.admin-name:hover { text-decoration: underline; }
 .vip-bar.soon { border-color: color-mix(in srgb, var(--caution) 45%, transparent); background: color-mix(in srgb, var(--caution) 10%, var(--row)); }
 .vip-bar.soon small { color: var(--caution); }
 .dot-sep { margin: 0 6px; opacity: 0.6; }
+
+/* ---------- Review fixes (pictures, staff menu, profiles, public pages): one block, kept together ---------- */
+/* The phone menu's Site settings: folded under its heading, a press target of its own, the caret as the sidebar's groups */
+.drawer-fold > summary { display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin: 4px 6px 0; cursor: pointer; list-style: none; }
+.drawer-fold > summary::-webkit-details-marker { display: none; }
+.drawer-fold > summary .caret { width: 12px; height: 12px; color: var(--muted); transform: rotate(-90deg); }
+.drawer-fold[open] > summary .caret { transform: none; }
