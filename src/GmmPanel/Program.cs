@@ -211,7 +211,7 @@ builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(o
 
 builder.Services.AddRazorPages(options =>
 {
-    foreach (string page in new[] { "/SignIn", "/Denied", "/Error", "/Setup", "/Index", "/Bans", "/Stats", "/ServerInfo", "/Search", "/Privacy", "/Widget", "/Rules", "/Vip", "/Missions", "/PublicProfile", "/PublicLoadout" })
+    foreach (string page in new[] { "/SignIn", "/Denied", "/Error", "/Setup", "/Index", "/Bans", "/Stats", "/ServerInfo", "/Search", "/Privacy", "/Widget", "/Rules", "/Vip", "/Missions", "/PublicProfile", "/PublicLoadout", "/Staff" })
         options.Conventions.AllowAnonymousToPage(page);
     options.Conventions.AuthorizeFolder("/Audit", "paneladmin");
     options.Conventions.AuthorizePage("/Site", "paneladmin");
@@ -434,6 +434,15 @@ app.MapGet("/media/{name}", (string name, Backgrounds backgrounds, HttpContext c
     context.Response.Headers.CacheControl = "public, max-age=86400";
     return Results.File(file.Value.Path, file.Value.Type, enableRangeProcessing: true);
 }).AllowAnonymous().RequireRateLimiting("files");
+
+// Search engines (Site settings, Features, with the public address): robots.txt keeps crawlers away while it's off, and
+// names the sitemap of the public pages while it's on (SearchEngines)
+app.MapGet("/robots.txt", (PanelStore panelStore) => Results.Text(SearchEngines.Robots(panelStore.Current), "text/plain; charset=utf-8"))
+    .AllowAnonymous().RequireRateLimiting("public");
+app.MapGet("/sitemap.xml", (PanelStore panelStore, Ranks ranks) =>
+    SearchEngines.Sitemap(panelStore.Current, (panelStore.Current.Servers.Count > 0 && Features.On(panelStore.Current, "playtime")) || ranks.Ready) is { } sitemap
+        ? Results.Text(sitemap, "application/xml; charset=utf-8") : Results.NotFound())
+    .AllowAnonymous().RequireRateLimiting("public");
 
 // /.well-known/security.txt (RFC 9116): where to report a security problem, when the owner sets Panel:SecurityContact
 // (a mailto: or https: address). Not set: the address isn't served

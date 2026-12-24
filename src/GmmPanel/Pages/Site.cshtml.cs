@@ -401,6 +401,8 @@ public partial class SiteModel : PanelPage
         }
         if (Write(page.Id, data, text, link, terms) is { } wrong)
             return Fail(wrong);
+        if (SitePages.Help.Contains(page.Id))
+            footer = page.Footer;   // A help link: always in the footer, so there's no box for it
         var own = new PageName { Label = label, Slug = address, Title = title, About = about, Header = header == page.Header ? null : header, Footer = footer == page.Footer ? null : footer, NewTab = newTab };
         if (label.Length + address.Length + title.Length + about.Length == 0 && own.Header == null && own.Footer == null && !newTab)
             data.Pages.Remove(page.Id);
@@ -539,9 +541,23 @@ public partial class SiteModel : PanelPage
             data.Integrations.Remove(old);
         foreach (var (id, _, _) in Features.All)
             data.Integrations["feature:" + id] = Request.Form[$"feature-{id}"] == "true";
+        // The public address search engines list the pages under: an https origin, or empty (the form of an older page: kept)
+        if (Request.Form.ContainsKey("publicUrl"))
+        {
+            string typed = Request.Form["publicUrl"].ToString().Trim();
+            string? origin = typed.Length > 0 ? SearchEngines.Origin(typed) : "";
+            if (origin == null)
+                return Fail(Lang.T("The public address is the panel's https address alone, like https://panel.example.gg."));
+            data.PublicUrl = origin;
+        }
         string list = string.Join(", ", data.Integrations.Select(i => $"{i.Key} {(i.Value ? "on" : "off")}"));
-        return Saved(data, "Features saved. Pages and links follow on everyone's next page.", $"features: {list}", "integrations");
+        bool unlisted = Features.On(data, SearchEngines.Feature) && SearchEngines.PublicUrl(data) == null;
+        return Saved(data, unlisted ? Lang.T("Features saved. Search engines need the public address.") : Lang.T("Features saved. Pages and links follow on everyone's next page."),
+            $"features: {list}{(data.PublicUrl.Length > 0 ? $", public address {data.PublicUrl}" : "")}", "integrations");
     }
+
+    // The address the panel learnt from panel admins' visits (Discord's), as a hint for the public address
+    public string PublicUrlHint => _discord.Settings.PanelUrl is { Length: > 0 } learnt ? learnt : "https://panel.example.gg";
 
     private IActionResult Saved(PanelData data, string message, string? audit = null, string section = "look")
     {

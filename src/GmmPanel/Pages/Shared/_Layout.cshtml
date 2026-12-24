@@ -37,7 +37,9 @@
     <meta name="request-token" content="@Frame.Token">
     @if (Lang.Current != "en") { <meta name="i18n" content="@JsonSerializer.Serialize(Lang.Script())"> }
     <meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"selfRequestsOnly":true,"historyCacheSize":0}'>
-    <meta name="robots" content="noindex, nofollow">
+    @* noindex unless the owner lets search engines in and this is a public page seen signed out (SearchEngines) *@
+    <meta name="robots" content="@Frame.Robots">
+    @if (Frame.Canonical != null) { <link rel="canonical" href="@Frame.Canonical"> }
     <title>@T(Frame.Title) · @Theme.Name</title>
     @if (Theme.FaviconUrl is { } favicon) { <link rel="icon" href="@favicon" type="@GmmPanel.Data.SiteTheme.ContentType(Theme.Look.Favicon)"> }
     else { <link rel="icon" href="/img/favicon.svg?v=@StaticAssets.Version" type="image/svg+xml"> }
@@ -321,9 +323,11 @@
                 }
             </nav>
         }
-        @if (Frame.FootPages.Count > 0)
+        @* The help links first, in the same place and order on every page (LayoutModel.Help), then the owner's footer pages *@
+        @if (Frame.Help.Count > 0 || Frame.FootPages.Count > 0)
         {
             <nav class="foot-pages" aria-label="@T("Pages")">
+                @foreach (var help in Frame.Help) { <a class="foot-link" href="@help.Href" target="@(help.External ? "_blank" : Frame.Target(help.Href))" rel="@(help.External ? "noopener noreferrer" : null)">@help.Label</a> }
                 @foreach (var link in Frame.FootPages) { <a class="foot-link" href="@link.Href" target="@Frame.Target(link.Href)">@T(link.Label)</a> }
             </nav>
         }

@@ -2,6 +2,7 @@
 @model MissionsModel
 @{
     ViewData["Title"] = SitePages.Title("missions", T("Missions"));
+    ViewData["Index"] = true;   // Listed by search engines when the owner lets them in (SearchEngines)
     string Level(string level) => level switch { "easy" => T("Easy"), "medium" => T("Medium"), "hard" => T("Hard"), _ => T("Weekly") };
 }
 <div class="page-title">

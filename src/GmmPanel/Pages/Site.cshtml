@@ -340,7 +340,8 @@
                 <label class="wide">@T("Description") <small>@T("Under the title and in link previews")</small><textarea name="about" rows="2" maxlength="300">@own.About</textarea></label>
                 <div class="wide checks" role="group" aria-label="@T("Show in")"><span>@T("Show in")</span>
                     <label class="check"><input type="checkbox" name="header" value="true" checked="@header"> @T("Header")</label>
-                    <label class="check"><input type="checkbox" name="footer" value="true" checked="@footer"> @T("Footer")</label>
+                    @* Rules, Report and Staff are help links: always in the footer (WCAG 3.2.6) *@
+                    @if (!SitePages.Help.Contains(entry.Id)) { <label class="check"><input type="checkbox" name="footer" value="true" checked="@footer"> @T("Footer")</label> }
                     <label class="check"><input type="checkbox" name="newTab" value="true" checked="@own.NewTab"> @T("Open in a new tab")</label>
                 </div>
                 @if (entry.Id == "rules")
@@ -446,6 +447,9 @@
             <label class="check feature-check"><input type="checkbox" name="feature-@id" value="true" checked="@Features.On(Model.Store, id)"><span><b>@label</b><small>@what</small>@if (tooOld.Count > 0) { <small class="version-warn">@F("Needs GameModeManager {0} on {1}", AgentVersion.For(id), string.Join(", ", tooOld.Select(GmmPanel.Data.ServerNames.Label)))</small> }</span></label>
         }
     </div>
+    @* Search engines: the address the public pages are listed under (their canonical address and the sitemap's) *@
+    <label class="public-url">@T("Public address") <small>@T("For search engines. Empty keeps every page unlisted")</small>
+        <input type="url" name="publicUrl" maxlength="@GmmPanel.Data.SearchEngines.MaxUrl" value="@Model.Store.PublicUrl" placeholder="@Model.PublicUrlHint" spellcheck="false" autocapitalize="off"></label>
     <div class="buttons"><button type="submit" class="primary">@T("Save")</button></div>
 </form>
 

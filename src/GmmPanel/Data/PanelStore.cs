@@ -25,6 +25,7 @@ public sealed class PanelData
     public string VipPerks { get; set; } = "";          // Site settings: what VIP gives, written as the rules are; /vip shows it
     public string VipTerms { get; set; } = "";          // One line under /vip's tiers: refunds and terms (Markdown links), "" for none
     public string VipLink { get; set; } = "";           // Where /vip's button goes: the owner's own payment page (https)
+    public string PublicUrl { get; set; } = "";         // Site settings, Features: the panel's public address (https://panel.example.gg), for search engines (SearchEngines)
 }
 
 public sealed class AdminEntry
@@ -473,11 +474,13 @@ public static class Features
         ("skins", "Skins", "Players pick their own WeaponPaints skins. Valve can ban servers for it"),
         ("store", "Store", "Players use their cs2-store credits and items. No custom models or gameplay items"),
         ("vip", "VIP", "VIPCore's VIPs for staff, and a VIP page for players"),
-        ("ranks", "Ranks & missions", "K4-System's ranks and missions on Stats, profiles and a Missions page")
+        ("ranks", "Ranks & missions", "K4-System's ranks and missions on Stats, profiles and a Missions page"),
+        ("search", "Search engines", "Lists the public pages in search results. Needs the public address below"),
+        ("staff", "Staff page", "Admins and moderators who choose to be listed, on a public page")
     };
 
     // Off until the owner turns them on
-    private static readonly HashSet<string> OffByDefault = new() { "skins", "store", "vip", "ranks" };
+    private static readonly HashSet<string> OffByDefault = new() { "skins", "store", "vip", "ranks", "search", "staff" };
 
     public static bool On(PanelData data, string id) => !data.Integrations.TryGetValue("feature:" + id, out bool on) ? !OffByDefault.Contains(id) : on;
 }

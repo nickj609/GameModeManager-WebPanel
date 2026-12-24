@@ -2,6 +2,7 @@
 @model VipModel
 @{
     ViewData["Title"] = SitePages.Title("vip", T("VIP perks"));   // Solid, without a background picture
+    ViewData["Index"] = true;   // Listed by search engines when the owner lets them in (SearchEngines)
     bool buys = Model.Tiers.Any(t => t.Link != null);
 
     // A tier's icon: the owner's, else a chevron more for each tier, like a rank (the 4th and up have four)

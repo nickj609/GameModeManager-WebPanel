@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = SitePages.Title("rules", T("Rules"));
     ViewData["Scenery"] = "pick";   // Framed, with the same background as Stats
+    ViewData["Index"] = true;   // Listed by search engines when the owner lets them in (SearchEngines)
     int number = 0;
     string here = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}{HttpContext.Request.PathBase}{HttpContext.Request.Path}";
 }

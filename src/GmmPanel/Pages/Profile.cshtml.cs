@@ -129,6 +129,17 @@ public class ProfileModel : PanelPage
         return RedirectToPage();
     }
 
+    // Staff page (Features): staff choose whether they're listed there; nobody is until they do
+    public bool IsStaff => Admin.IsPanelAdmin || Servers.Any(s => s.Access.IsStaff);
+    public bool ListedAsStaff => _prefs.ListsStaff(Admin.SteamId);
+
+    public IActionResult OnPostStaffList(bool listed)
+    {
+        _prefs.SetListsStaff(Admin.SteamId, listed);
+        TempData["Sent"] = listed ? T("You're on the Staff page.") : T("You're off the Staff page.");
+        return RedirectToPage();
+    }
+
     // What their public profile shows: each part they can leave out, unless the panel doesn't have it at all
     public List<(string Id, string Label, bool On)> ProfileParts => UserPrefs.Parts
         .Where(p => p.Id switch { "country" => FeatureOn("countries"), "ranks" => FeatureOn("ranks"), "loadouts" => FeatureOn("skins"), "discord" => DiscordName != null, _ => true })

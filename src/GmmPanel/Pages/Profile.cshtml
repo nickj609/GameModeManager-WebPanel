@@ -243,6 +243,19 @@
                         </span>
                     </form>
                     }
+                    @* Staff: listed on the public Staff page, or not (off until they choose) *@
+                    @if (Model.FeatureOn("staff") && Model.IsStaff)
+                    {
+                    <form method="post" asp-page-handler="StaffList" class="public-toggle" id="staff-list">
+                        <span class="public-label">@T("Staff page")</span>
+                        <span class="public-row">
+                            <input type="hidden" name="listed" value="@(Model.ListedAsStaff ? "false" : "true")">
+                            <button type="submit" class="switch @(Model.ListedAsStaff ? "on" : "")" role="switch" aria-checked="@(Model.ListedAsStaff ? "true" : "false")" aria-label="@T("Staff page")" title="@T(Model.ListedAsStaff ? "Leave it" : "Be listed")"></button>
+                            <span>@T(Model.ListedAsStaff ? "Listed" : "Not listed")</span>
+                            <a class="button small" href="@SitePages.Href(PanelData.Current, "staff")">@T("View")</a>
+                        </span>
+                    </form>
+                    }
                     @if (Model.FeatureOn("profiles") && !Model.ProfileHidden)
                     {
                         var parts = Model.ProfileParts;

@@ -6,6 +6,7 @@
     ViewData["Title"] = Label(view.Name);
     // The site's background behind it, as other pages; the map shows in the banner instead (Site settings: Server pages show their map)
     ViewData["Scenery"] = "pick";
+    ViewData["Index"] = true;   // Listed by search engines when the owner lets them in (SearchEngines)
     bool mapBanner = Store?.Current.Site.ServerMaps != false;
     // The link preview: what it's playing and who's on, with the map's wide picture across the card, as the banner has it
     if (s != null) ViewData["Description"] = $"{s.Mode.Label} · {s.Map.Label} · {s.Players}/{s.MaxPlayers}";

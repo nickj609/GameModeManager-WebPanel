@@ -2,6 +2,7 @@
 @model IndexModel
 @{
     ViewData["Title"] = SitePages.Title("servers", "Servers");
+    ViewData["Index"] = true;   // Listed by search engines when the owner lets them in (SearchEngines)
     // The link preview: the featured server's banner (the busiest now, as the page shows it) across the card
     if (Model.Featured?.Status is { } featuredNow && Model.BannerFor(featuredNow.Map.Name) is string banner)
     {

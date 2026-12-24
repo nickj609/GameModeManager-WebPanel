@@ -55,7 +55,7 @@ public class SearchModel : PanelPage
         if (Viewer != null && FeatureOn("skins")) pages.Add(new("/skins", SitePages.Label(_store.Current, "skins"), "Page", "star"));
         if (Viewer != null && FeatureOn("store")) pages.Add(new("/store", SitePages.Label(_store.Current, "store"), "Page", "store"));
         if (VipModel.Offered(_store.Current)) pages.Add(new("/vip", SitePages.Label(_store.Current, "vip"), "Page", "trophy"));
-        foreach (string id in new[] { "report", "rules", "privacy" })
+        foreach (string id in new[] { "report", "rules", "staff", "privacy" })
             if (SitePages.Find(id) is { } page && (id != "report" || Viewer != null) && SitePages.On(_store.Current, page))
                 pages.Add(new(page.Path, SitePages.Label(_store.Current, id), "Page", page.Icon));
         if (Viewer != null) pages.Add(new("/profile", "My profile", "Appeals, reports, Discord", "teamplayer"));
