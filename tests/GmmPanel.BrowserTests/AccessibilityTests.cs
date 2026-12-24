@@ -108,6 +108,8 @@ public class AccessibilityTests(PanelHost panel, ITestOutputHelper output)
 
         var mine = new Findings("Ticket (player)", "/profile#tickets");
         var staff = new Findings("Ticket (owner)", "/tickets/" + dialog["tdlg-".Length..]);
+        // The same in Moderate's side panel, beside the reports list (wide windows only)
+        var side = new Findings("Ticket (side panel)", "/moderate#reports");
         foreach (var look in Looks)
         {
             page = await OpenAsync(PanelHost.Player, mine.Path, look);
@@ -119,8 +121,16 @@ public class AccessibilityTests(PanelHost panel, ITestOutputHelper output)
             page = await OpenAsync(PanelHost.Owner, staff.Path, look);
             await ScanAsync(page, look, staff);
             await page.Context.CloseAsync();
+            if (look.Size.Width >= 1200)
+            {
+                page = await OpenAsync(PanelHost.Owner, side.Path, look);
+                await page.Locator("#mod-body tr.row-link[data-href^='/tickets/'] td.ticket-cell").First.ClickAsync();
+                await page.Locator("#ticket-peek .tk").WaitForAsync();
+                await ScanAsync(page, look, side);
+                await page.Context.CloseAsync();
+            }
         }
-        await FinishAsync(mine, staff);
+        await FinishAsync(mine, staff, side);
     }
 
     // A tab in that look, on the page as itself (no redirect to sign-in, Denied or Error) in that theme

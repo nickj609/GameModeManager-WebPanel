@@ -1052,7 +1052,7 @@
     // A list's appeal or report row opens its ticket; a link, button or field inside it keeps its own job
     document.addEventListener("click", function (event) {
         var row = event.target.closest && event.target.closest("tr.row-link[data-href]");
-        if (!row || event.target.closest("a, button, summary, input, select, label")) return;
+        if (!row || event.defaultPrevented || event.target.closest("a, button, summary, input, select, label")) return;   // Prevented: staff.js opened it beside the list
         if (window.getSelection && String(window.getSelection()).length > 0) return;   // Selecting text to copy it
         window.location.href = row.getAttribute("data-href");
     });

@@ -145,10 +145,13 @@ public sealed class Tickets
         public List<Comment> Comments { get; set; } = new();   // Staff's comments; Public ones the writer sees on their profile
         public string Reason { get; set; } = "";            // Reports: cheating, griefing, abuse or other ("" before reasons existed)
         public bool? TargetWasOn { get; set; }              // Reports: whether they were on that server when it was sent (null: not known)
-        public string ClaimedBy { get; set; } = "";         // "Looking at it": who, so two staff don't answer the same one
+        public string ClaimedBy { get; set; } = "";         // Claimed by: who, so two staff don't answer the same one
         public string ClaimedBySteamId { get; set; } = "";
         public DateTimeOffset? ClaimedAt { get; set; }
         public string Evidence { get; set; } = "";          // Reports: a link the writer gave (a clip, demo or screenshot; EvidenceLink), "" for none
+
+        // Who has it now: an open one claimed in the last 2 hours (an older claim lapses, as Claim treats it), else null
+        public string? ClaimedNow => Status == "OPEN" && ClaimedBySteamId.Length > 0 && ClaimedAt > DateTimeOffset.UtcNow - ClaimFor ? ClaimedBy : null;
 
         public Ticket Clone()
         {
@@ -227,7 +230,10 @@ public sealed class Tickets
     public static string EvidenceHost(string link) =>
         Uri.TryCreate(link, UriKind.Absolute, out Uri? uri) ? (uri.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? uri.Host[4..] : uri.Host) : "";
 
-    // "Looking at it": claim it, or let it go (only whoever claimed it, unless it's over 2 hours old)
+    // How long a claim holds: after that, anyone may claim it
+    public static readonly TimeSpan ClaimFor = TimeSpan.FromHours(2);
+
+    // Claim it (other staff see who has it), or let it go (only whoever claimed it, unless it's over 2 hours old)
     public bool Claim(string id, string name, string steamId, bool claim)
     {
         lock (_lock)
@@ -235,7 +241,7 @@ public sealed class Tickets
             Ticket? ticket = _tickets.FirstOrDefault(t => t.Id == id);
             if (ticket == null || ticket.Status != "OPEN")
                 return false;
-            bool stale = ticket.ClaimedAt is { } at && at < DateTimeOffset.UtcNow.AddHours(-2);
+            bool stale = ticket.ClaimedAt is { } at && at < DateTimeOffset.UtcNow - ClaimFor;
             if (ticket.ClaimedBySteamId.Length > 0 && ticket.ClaimedBySteamId != steamId && !stale)
                 return false;
             Ticket changed = ticket.Clone();

@@ -114,9 +114,11 @@ public sealed class PanelLists
         };
         if (by != null)
             rows = (desc ? rows.OrderByDescending(by) : rows.OrderBy(by)).ToList();
+        // The open ones: who has claimed each (the inbox's question); all of them: who answered, or who has an open one
+        string byLabel = filter == "all" ? "Answered by" : "Claimed by";
         var columns = appeals
-            ? new List<DataColumn> { Col("name", "Player", sortable: true), Col("steamid", "SteamID", "steamid"), Col("text", "Details"), Col("created", "When", "time", true), Col("status", "Status", "status", true), Col("by", "Answered by") }
-            : new List<DataColumn> { Col("name", "Reported", sortable: true), Col("steamid", "SteamID", "steamid"), Col("server", "Server", sortable: true), Col("reason", "Reason", sortable: true), Col("text", "Details"), Col("from", "From", sortable: true), Col("created", "When", "time", true), Col("status", "Status", "status", true), Col("by", "Answered by") };
+            ? new List<DataColumn> { Col("name", "Player", sortable: true), Col("steamid", "SteamID", "steamid"), Col("text", "Details"), Col("created", "When", "time", true), Col("status", "Status", "status", true), Col("by", byLabel) }
+            : new List<DataColumn> { Col("name", "Reported", sortable: true), Col("steamid", "SteamID", "steamid"), Col("server", "Server", sortable: true), Col("reason", "Reason", sortable: true), Col("text", "Details"), Col("from", "From", sortable: true), Col("created", "When", "time", true), Col("status", "Status", "status", true), Col("by", byLabel) };
         return new DataPage
         {
             Columns = columns,
@@ -132,11 +134,11 @@ public sealed class PanelLists
                 ["created"] = Format.Time(t.Created),
                 ["created.at"] = t.Created.ToUnixTimeSeconds().ToString(),   // The moment, for "ago" (_DataTable)
                 ["status"] = t.Status,
-                // Open and claimed: who's looking at it, in the answered-by column
-                ["by"] = t.Status == "OPEN" && t.ClaimedBy.Length > 0 ? t.ClaimedBy : t.HandledBy,
-                ["by.looking"] = t.Status == "OPEN" && t.ClaimedBy.Length > 0 ? "yes" : null,
+                // Open and claimed (in the last 2 hours): who has it, in the same column
+                ["by"] = t.Status == "OPEN" ? t.ClaimedNow : t.HandledBy,
+                ["by.looking"] = t.ClaimedNow != null ? "yes" : null,
                 // Answers before the SteamID was kept: the one their comment on it was written with, else a panel admin's
-                ["by.steam"] = t.Status == "OPEN" ? (t.ClaimedBy.Length > 0 ? t.ClaimedBySteamId : null)
+                ["by.steam"] = t.Status == "OPEN" ? (t.ClaimedNow != null ? t.ClaimedBySteamId : null)
                     : t.HandledBySteamId.Length > 0 ? t.HandledBySteamId
                     : t.Comments.LastOrDefault(c => c.Name == t.HandledBy && c.SteamId.Length > 0)?.SteamId
                       ?? _store.Current.Admins.FirstOrDefault(a => a.Name == t.HandledBy)?.SteamId,   // Else the panel admin of that name

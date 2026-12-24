@@ -561,7 +561,6 @@ input[type="range"] { min-height: 24px; }
 .bell-menu > summary::-webkit-details-marker { display: none; }
 /* 20px from the bell to the divider */
 .site-top details.account::before { content: ""; position: absolute; left: 0; top: 50%; height: 26px; transform: translateY(-50%); border-left: 1px solid rgb(var(--ink) / 0.122); }
-.thread > .group-title { margin: 0; }
 :root[data-theme="light"] .drawer::backdrop { background: rgb(16 24 40 / 0.35); }
 
 @media (max-width: 640px) {
@@ -1994,14 +1993,6 @@ img.face { border-radius: 50%; }
 .compose-foot small { color: var(--muted); font-size: 13px; }
 .compose-foot .check { margin: 0; font-size: 14px; }
 .compose-foot button { margin-left: auto; }
-/* Staff's view of one: the conversation, and what helps decide beside it */
-.case { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); align-items: start; gap: 32px; margin-top: 24px; }
-.case-side { display: flex; flex-direction: column; gap: 24px; }
-.case-side .group-title { margin-top: 0; }
-.case-side .empty { padding: 0; text-align: left; }
-@media (max-width: 1100px) {
-	.case { grid-template-columns: minmax(0, 1fr); }
-}
 :is(.tabs, .staff) .tab .count.plain { background: var(--row-on); color: var(--soft); }
 .ticket-section .group-title { margin: 14px 0 8px; }
 .ticket-section .group-title small { margin-left: 6px; }
@@ -2382,16 +2373,6 @@ input[type="file"]:focus-visible { outline: 2px solid var(--focus); outline-offs
 #jobs > .group-title:first-child { margin-top: 24px; }
 @keyframes skel { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 [data-list].list-busy { opacity: 0.55; transition: opacity 0.15s; pointer-events: none; }
-/* A report's page: who's looking at it, their chat before it was sent, their other reports */
-.claim-row { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; }
-.chat-before { max-height: 320px; overflow-y: auto; overflow-x: hidden; padding: 0 8px; margin: 0 -8px; }
-/* Room for the lines' hover overhang inside the scroll box, with the words still level with the heading: no sideways scrollbar */
-.other-reports { display: grid; gap: 6px; }
-.other-report { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 4px; background: var(--row); color: var(--text); text-decoration: none; }
-.other-report:hover { background: rgb(var(--ink) / 0.08); }
-.other-report .ind { font-size: 13px; font-weight: 500; }
-.other-report .other-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
-.other-report .time { color: var(--muted); font-size: 12px; }
 
 /* Lists of people and records: each column is as wide as its content needs and they share the spare room, so nothing
    scrolls until it really can't fit. Long text (a reason, a message, flags) counts up to a limit, then ends in "..."
@@ -2826,13 +2807,6 @@ button.extra.on { box-shadow: inset 0 0 0 2px var(--accent) !important; }
 	.skin-bar { padding: 8px 12px; }
 	.skin-bar b { font-size: 16px; }
 }
-/* The picture level with the top of the text, as on a player's page */
-.case-head .profile-who { flex: 1; min-width: 0; }
-.case-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
-.case-head .facts { margin-top: 4px; }
-@media (max-width: 900px) {
-	.case-head .profile-who { flex-basis: calc(100% - 80px); }
-}
 
 /* Store: the player's cs2-store */
 .store-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -3184,21 +3158,6 @@ a.stat-tile { text-decoration: none; }
 .ticket-dlg[open] { display: flex; flex-direction: column; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); }
 .ticket-dlg[open] > .details-links { flex: none; }
 .ticket-dlg[open] > :not(.dlg-head):not(.details-links) { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
-.case-head .facts:not(:has(*)) { display: none; }
-.case-head .case-name + .facts, .case-head .case-name + .profile-facts { margin: 0 0 4px; }
-.case-head .profile-links { margin-bottom: -5px; }
-/* Its own 24px would win over the header's 16 */
-/* An appeal or report: the answer on the right, as Act on a player's page; "Looking at it" on its label's line */
-.case-answer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.case-answer-head .claim-row { margin: 0; }
-.case-answer .act-form { width: 100%; }
-.case-answer .act-form textarea { resize: vertical; }
-.case-answer .note { margin: 0; }
-/* Answered: label and value in two columns, the labels muted, as a ticket's details panel */
-.case-outcome { display: grid; grid-template-columns: max-content 1fr; gap: 8px 24px; margin: 0; font-size: 14px; line-height: 20px; }
-.case-outcome dt { color: var(--muted); }
-.case-outcome dd { margin: 0; }
-.case-outcome .muted { margin-left: 8px; font-size: 13px; }
 /* Every profile header (My profile, public, a player for staff): the details always beside the picture, wrapping their own lines
    (Online, Playing on …) rather than dropping under it; a player's header keeps its width when Act sits beside it */
 .me-head > .profile-head { flex-wrap: nowrap; }
@@ -3601,14 +3560,6 @@ a.stat-tile { text-decoration: none; }
 .act-dlg .act-form label.check { display: flex; align-items: center; gap: 8px; width: auto; }
 .act-dlg .act-go { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 /* Cancel, then the act itself, at the bottom right as every pop-up */
-/* A report or appeal: Answer under its details, the claim beside it; small phones, the full width as a player's Act */
-.case-go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-/* The block's own 16px gap above, as the 16px under it */
-.case-go .act-open { display: inline-flex; align-items: center; gap: 8px; }
-.case-go .act-open .ic { width: 16px; height: 16px; }
-@media (max-width: 480px) {
-	.case-go .act-open { flex: 1 1 100%; justify-content: center; }
-}
 .act-dlg .act-form textarea { width: 100%; resize: vertical; }
 /* Banner fades on an eased curve, not a straight ramp: a straight one stops with a visible line where it ends (the dark shade
    at the top, the picture fading into the panel, the dots coming in under it). Light: a lighter top shade, only behind the crumbs */
@@ -3627,12 +3578,6 @@ a.stat-tile { text-decoration: none; }
    which a card's edge doesn't look like). The panel stays as tall as its content, as an in-game menu */
 @media (min-width: 641px) {
 	.frame:not(.narrow) > .frame-body { padding-bottom: 48px; }
-}
-/* An open case: Answer at the top right of the header, level with Status, as Act on a player's page (the details beside it,
-   ending about where who they are does); who else is answering under it. Small phones: under the details, the full width */
-@media (min-width: 481px) {
-	.case-answer:has(> .case-go) { flex-direction: row; align-items: flex-start; }
-	.case-answer > .case-outcome { flex: 1 1 auto; min-width: 0; }
 }
 .crumb-back { display: inline-flex; align-items: center; gap: 4px; padding: 3.5px 8px 4.5px 6px; border-radius: var(--radius); color: var(--muted); font-weight: 600; text-decoration: none; transition: color .15s, background-color .15s; }
 /* 6px on the left: the chevron has 4px of its own space, less the 2px it moves on hover, so the hovered box is even all round; half a pixel higher, as the font's capitals sit 1px low in their line */
@@ -3966,9 +3911,6 @@ button.look-card { box-shadow: none; }
 :is(.sv-host, .info-host) { display: flex; align-items: center; gap: 12px; min-width: 0; }
 /* One menu or two, the full width */
 .act-dlg .ticket-section { padding-top: 16px; padding-bottom: 20px; }
-@media (min-width: 481px) {
-	.case-answer > .case-go { flex: none; flex-direction: column; align-items: flex-end; margin-left: auto; }
-}
 /* Inside the picture, so it stays the size of the others */
 /* Back links (a player, a report, a server): one link to where you came from, as GitHub's and Discord's, not a path of
    arrows. Grey, lit on hover, the chevron in the accent and nudging back */
