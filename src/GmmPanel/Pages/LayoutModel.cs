@@ -101,6 +101,8 @@ public sealed class LayoutModel
     public List<Ranks.Mission>? Missions { get; private set; }
     // Their K4 rank, for the account button's badge (as FACEIT shows level in its header): null while ranks are off or they have none
     public Ranks.Standing? Standing { get; private set; }
+    // The badge itself, while the owner has Rank badge on (Site settings, Features; off by default)
+    public bool RankBadge { get; private set; }
 
     // For link previews (Discord, Steam chat, socials): the page's title and a line about it, a picture, and the accent as the
     // embed's colour. A page can set ViewData Description and Image (an https address); otherwise the line is who's playing
@@ -124,6 +126,7 @@ public sealed class LayoutModel
     {
         HttpContext context = view.HttpContext;
         PanelData data = Data = _store.Current;
+        RankBadge = Features.On(data, "rankbadge");
         PanelUser? me = Me = context.User.Identity?.IsAuthenticated == true ? PanelUser.From(context.User, _store) : null;
         Token = _antiforgery.GetAndStoreTokens(context).RequestToken ?? "";
         string path = Path = context.Request.Path.Value ?? "/";
