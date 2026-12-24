@@ -1,0 +1,10 @@
+@model (long Kills, int Needed)
+@* Stats' K/D and HS% boards, signed in, not on them yet: how many kills they have of the ones the board needs, where their
+   own row would be pinned (the same tint and bar), with a bar to the goal *@
+@{
+    double share = Model.Needed > 0 ? Math.Clamp((double)Model.Kills / Model.Needed, 0, 1) : 0;
+}
+<p class="board-goal">
+    <span>@N(Model.Needed, "You have {1} of {0} kill.", "You have {1} of {0} kills.", Num(Model.Kills))</span>
+    <svg class="goal-bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="track" width="100" height="4"/><rect width="@((share * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))" height="4"/></svg>
+</p>

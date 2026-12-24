@@ -138,8 +138,9 @@ public sealed class Ranks
 
     public bool HasStats => On && Offers("stats");
 
-    // The kills board with K/D and headshot share worked out, each marked good or bad for its colour ("kd.tone"), in place of
-    // deaths, assists and headshots. Other boards are left as they are
+    // The kills board with K/D and headshot share worked out, in place of deaths, assists and headshots; a K/D past clear
+    // bounds is marked good or bad for its colour ("kd.tone"). A headshot share stays plain: a high one isn't "good" as a
+    // high K/D is. Other boards are left as they are
     public static CommandResult WithRates(CommandResult result)
     {
         if (result.Data is not { } data || !data.Columns.Any(c => c.Key == "deaths"))
@@ -156,7 +157,7 @@ public sealed class Ranks
                 ["kills"] = Data.Lang.Num(Count("kills")),
                 ["mvp"] = Data.Lang.Num(Count("mvp")),
                 ["kd"] = stats.Kd?.ToString("0.00", Data.Lang.Numbers), ["kd.tone"] = Stats.KdClass(stats.Kd),
-                ["hs"] = stats.Hs is { } hs ? Data.Lang.Percent(hs) : null, ["hs.tone"] = Stats.HsClass(stats.Hs)
+                ["hs"] = stats.Hs is { } hs ? Data.Lang.Percent(hs) : null
             };
             return copy;
         }).ToList();

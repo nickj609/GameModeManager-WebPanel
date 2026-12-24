@@ -104,17 +104,107 @@ public class StatsModel : PublicListModel
         _ => Lists.Any(Offered) ? null : NotFound()
     };
 
-    protected override async Task<CommandResult?> OwnListAsync(string search, int page) =>
-        ShowsRanks ? Ranks.WithRates(WithoutHidden(await _ranks.BoardAsync(Current.List, search, page, Pick), _prefs))
-        : Current.Id == "fame" ? new CommandResult(true, "")   // Its own view (LoadPageAsync)
-        : null;
+    protected override async Task<CommandResult?> OwnListAsync(string search, int page)
+    {
+        if (!ShowsRanks)
+            return Current.Id == "fame" ? new CommandResult(true, "") : null;   // The hall of fame: its own view (LoadPageAsync)
+        CommandResult board = await _ranks.BoardAsync(Current.List, search, page, Pick);
+        // The bars measure against the leader: page 1's best, read again only for a later page or a search (kept a minute)
+        CommandResult top = page == 1 && search.Length == 0 ? board : await _ranks.BoardAsync(Current.List, "", 1, Pick);
+        _lead = top.Data?.Rows.Select(r => Raw(Current.Id, r)).DefaultIfEmpty(0).Max() ?? 0;
+        return Shown(WithoutHidden(board, _prefs));
+    }
 
-    // Their own row: on the ranks and the play-time boards (Newest and Maps rank no one), unless they hide their profile
-    protected override async Task<Dictionary<string, string?>?> MineAsync(string steamId) =>
-        _prefs.IsHidden(steamId) ? null
-        : ShowsRanks ? RowOf(Ranks.WithRates(await _ranks.BoardAsync(Current.List, steamId, 1, Pick)).Data, steamId)
-        : Current.List is "played" or "week" ? RowOf(PanelList(Current.List, steamId, 1), steamId)
-        : null;
+    // Their own row: on the ranks and the play-time boards (Newest and Maps rank no one), unless they hide their profile. Not
+    // on the K/D or HS% board yet: how many kills they have of the ones it needs, from the Kills board of the same servers
+    protected override async Task<Dictionary<string, string?>?> MineAsync(string steamId)
+    {
+        if (_prefs.IsHidden(steamId))
+            return null;
+        if (!ShowsRanks)
+            return Current.List is "played" or "week" ? RowOf(PanelList(Current.List, steamId, 1), steamId) : null;
+        var own = RowOf(Shown(await _ranks.BoardAsync(Current.List, steamId, 1, Pick)).Data, steamId);
+        if (own == null && Current.Id is "kd" or "hs" && RowOf((await _ranks.BoardAsync("statboard", steamId, 1, Pick)).Data, steamId) is { } kills
+            && Count(kills, "kills") is var count && count < _ranks.Minimum)
+            Goal = (count, _ranks.Minimum);
+        return own;
+    }
+
+    // A K4 board as the table shows it: K/D and HS% worked out (Ranks.WithRates), the numbers in the reader's language, and
+    // the ranked column's bar. The rows are copies: the board is kept for everyone (Ranks' cache)
+    private CommandResult Shown(CommandResult result)
+    {
+        if (result.Data is not { } data || Sorted is not { } sorted)
+            return Ranks.WithRates(result);
+        var rows = data.Rows.Select(row =>
+        {
+            var copy = new Dictionary<string, string?>(row) { [sorted + ".bar"] = Bar(Raw(Current.Id, row)) };
+            foreach (string key in new[] { "points", "completed", "streak" })
+                if (row.ContainsKey(key))
+                    copy[key] = Lang.Num(Count(row, key));
+            return copy;
+        }).ToList();
+        CommandResult rated = Ranks.WithRates(result with { Data = new DataPage { Columns = data.Columns, Rows = rows, Page = data.Page, PageSize = data.PageSize, Total = data.Total } });
+        // The K/D board's own column has its bar, so no colour as well
+        if (sorted == "kd")
+            rated.Data?.Rows.ForEach(r => r.Remove("kd.tone"));
+        return rated;
+    }
+
+    // The leader's value on the board shown, and each row's share of it for its bar ("0.62"; none when nobody has any)
+    private double _lead;
+    private string? Bar(double value) => _lead > 0 ? Math.Clamp(value / _lead, 0, 1).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) : null;
+
+    // A K4 row's value on its board, from the numbers as the server sent them (1234 or 1,234)
+    private static double Raw(string board, Dictionary<string, string?> row) => board switch
+    {
+        "ranks" => Count(row, "points"),
+        "kills" => Count(row, "kills"),
+        "kd" => (double)Count(row, "kills") / Math.Max(1, Count(row, "deaths")),
+        "hs" => Count(row, "kills") is > 0 and var kills ? (double)Count(row, "headshots") / kills : 0,
+        "missions" => Count(row, "completed"),
+        _ => 0
+    };
+
+    private static long Count(Dictionary<string, string?> row, string key) =>
+        long.TryParse(row.GetValueOrDefault(key), System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture, out long n) ? n : 0;
+
+    // The column each board ranks by: its numbers get a bar and page 1 opens with its top 3 (Newest ranks no one)
+    public string? Sorted => Current.Id switch
+    {
+        "ranks" => "points", "kills" => "kills", "kd" => "kd", "hs" => "hs", "missions" => "completed",
+        "played" or "week" or "maps" => "hours",
+        _ => null
+    };
+
+    // A second number on the top 3's cards, for what the first leaves out: a kill count beside a rate, and so on (Ranks show the rank)
+    public string? Second => Current.Id switch
+    {
+        "kills" => "kd", "kd" or "hs" => "kills", "missions" => "streak", "played" => "visits", "week" => "total", "maps" => "peak",
+        _ => null
+    };
+
+    // Page 1's top 3, unless searching: the places 1 to 3 as listed (a tie shares a place; someone hidden leaves theirs empty)
+    public List<Dictionary<string, string?>> Podium => _podium ??= Sorted == null || (Search ?? "").Trim().Length > 0 || Result?.Data is not { Page: 1 } data ? new()
+        : data.Rows.Where(r => Format.Medal(r.GetValueOrDefault("place")) != null).Take(3).ToList();
+    private List<Dictionary<string, string?>>? _podium;
+
+    // The signed-in player's way onto the K/D or HS% board: their kills, and the ones it needs
+    public (long Kills, int Needed)? Goal { get; private set; }
+
+    // Each board's own line when it's empty (translated here when a count goes in)
+    public override string Empty => Current.Id switch
+    {
+        "ranks" => "Nobody's ranked yet.",
+        "kills" => "No kills yet.",
+        "kd" or "hs" => Lang.N(_ranks.Minimum, "Nobody has {0} kill yet.", "Nobody has {0} kills yet."),
+        "missions" => "No missions completed in the last 2 weeks.",
+        "played" => "Nobody has played yet.",
+        "week" => "Nobody has played this week.",
+        "newest" => "No players yet.",
+        "maps" => "No maps played yet.",
+        _ => base.Empty
+    };
 
     // The play-time boards switched off (Site settings, Features)
     protected override bool PanelListsOn => FeatureOn("playtime");
@@ -146,6 +236,9 @@ public class StatsModel : PublicListModel
         var (found, total) = board;
         var rows = found.Select(x => (p: x.Player, x.Value, x.Place)).ToList();
         bool hours = list != "newest";
+        // The bars measure against the board's leader, whatever page or search is shown
+        _lead = !hours ? 0 : page == 1 && search.Length == 0 ? rows.Select(x => (double)x.Value).DefaultIfEmpty(0).Max()
+            : _history.BoardPage(list, "", 1, 1, _prefs.IsHidden)?.Rows.Select(x => (double)x.Value).DefaultIfEmpty(0).Max() ?? 0;
         // Every board has the same five columns after the player, in the same order where they share one
         List<DataColumn> columns = list switch
         {
@@ -162,6 +255,7 @@ public class StatsModel : PublicListModel
                 ["name"] = x.p.Name,
                 ["steamid"] = x.p.SteamId,
                 ["hours"] = Format.Hours(hours ? x.Value : _history.Seconds(x.p)),
+                ["hours.bar"] = hours ? Bar(x.Value) : null,
                 ["total"] = Format.Hours(_history.Seconds(x.p)),
                 ["visits"] = Lang.Num(x.p.Sessions),
                 ["lastseen"] = Format.Ago(x.p.LastSeen),
@@ -173,22 +267,24 @@ public class StatsModel : PublicListModel
         };
     }
 
-    // The Maps board: time played, how many times, the busiest moment and when each last ran
+    // The Maps board: time played, how many times, the busiest moment and when each last ran. A map found by a search keeps
+    // its place on the whole board, as a player does
     private DataPage Maps(string search, int page)
     {
-        var rows = _history.MapTotals()
-            .Where(m => search.Length == 0 || m.Map.Contains(search, StringComparison.OrdinalIgnoreCase) || m.Label.Contains(search, StringComparison.OrdinalIgnoreCase))
-            .OrderByDescending(m => m.Seconds).ToList();
+        var all = _history.MapTotals().OrderByDescending(m => m.Seconds).Select((m, i) => (Map: m, Place: i + 1)).ToList();
+        var rows = all.Where(x => search.Length == 0 || x.Map.Map.Contains(search, StringComparison.OrdinalIgnoreCase) || x.Map.Label.Contains(search, StringComparison.OrdinalIgnoreCase)).ToList();
+        _lead = all.Count > 0 ? all[0].Map.Seconds : 0;
         return new DataPage
         {
             Columns = new() { Col("place", "#", "number"), Col("map", "Map", "map"), Col("hours", "Played", "number"), Col("plays", "Times", "number"), Col("peak", "Peak", "number"), Col("last", "Last played", "time") },
-            Rows = rows.Skip((page - 1) * PageSize).Take(PageSize).Select((m, i) => (Map: m, Place: i, Picture: _maps.RowPicture(m.Map))).Select(x => new Dictionary<string, string?>
+            Rows = rows.Skip((page - 1) * PageSize).Take(PageSize).Select(x => (x.Map, x.Place, Picture: _maps.RowPicture(x.Map.Map))).Select(x => new Dictionary<string, string?>
             {
-                ["place"] = Lang.Num((page - 1) * PageSize + x.Place + 1),
+                ["place"] = Lang.Num(x.Place),
                 ["map"] = x.Map.Label.Length > 0 ? x.Map.Label : x.Map.Map,
                 ["map.pic"] = x.Picture?.Src,          // Its picture beside the name (the crosshair when there's none), small where there's a small copy
                 ["map.srcset"] = x.Picture?.SrcSet,
                 ["hours"] = x.Map.Seconds < 60 ? Lang.T("under a minute") : Format.Hours(x.Map.Seconds),
+                ["hours.bar"] = Bar(x.Map.Seconds),
                 ["plays"] = Lang.Num(x.Map.Plays),
                 ["peak"] = Lang.Num(x.Map.Peak),
                 ["last"] = Format.Ago(x.Map.Last)
