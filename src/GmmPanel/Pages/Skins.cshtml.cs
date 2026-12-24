@@ -40,9 +40,9 @@ public class SkinsModel : PanelPage
     public sealed record Finish(int Paint, string Name, string Image, string Team);
 
     public bool Offered { get; private set; }
-    public bool OneServer => _store.Current.Servers.Count == 1;   // "Join the server" rather than "a server"
+    public bool OneServer => _store.Current.Servers.Count == 1;   // "Connect to the server" rather than "a server"
 
-    // The one server's address, for the Join button when they aren't on it (with several, the button opens the server list)
+    // The one server's address, for the Connect button when they aren't on it (with several, the button opens the server list)
     public string? Address => OneServer && _registry.Find(_store.Current.Servers[0].Name) is { Online: true } view ? view.ConnectAddress : null;
     public const string Loadout = "loadout";
     public sealed record Category(string Id, string Title, List<Weapon> Weapons);
