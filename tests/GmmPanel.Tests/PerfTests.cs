@@ -10,13 +10,16 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace GmmPanel.Tests;
 
-// The panel's speed-ups: a page may get its answer sooner, never a different one, and never more rights
+// The panel's speed-ups: a page may get its answer sooner, never a different one, and never more rights.
+// A page's wait is measured on FakeTime, moved by hand, so no test depends on how busy the machine is; the few waits on
+// real time (an answer handled on the thread pool) only have an upper bound. On their own (Alone), beside no other class.
+[Collection(AloneCollection.Name)]
 public sealed class PerfTests : IDisposable
 {
     private const string Player = "76561198000000003";
-    private static readonly TimeSpan Wait = TimeSpan.FromMilliseconds(200);
-    // Far below a hung server's 15 s, far above the 200 ms a page waits, for a slow test machine
-    private static readonly TimeSpan Quick = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(2);
+    // Only for what the thread pool does: far longer than it takes, so a slow machine still passes
+    private static readonly TimeSpan Ample = TimeSpan.FromSeconds(10);
 
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "gmmpanel-tests-" + Guid.NewGuid().ToString("N"));
     private readonly PanelStore _store;
@@ -24,11 +27,12 @@ public sealed class PerfTests : IDisposable
     private readonly AccessService _rights;
     private readonly PanelUser _player;
     private readonly List<FakeSocket> _sockets = new();
+    private readonly FakeTime _time = new();
 
     public PerfTests()
     {
         _store = new PanelStore(_folder);
-        _rights = new AccessService(_registry, new MemoryCache(new MemoryCacheOptions()), new Vips(_registry, _store)) { PageWait = Wait };
+        _rights = new AccessService(_registry, new MemoryCache(new MemoryCacheOptions()), new Vips(_registry, _store)) { PageWait = Wait, Time = _time };
         _player = PanelUser.ForTask(Player, "Player", _store);
     }
 
@@ -91,30 +95,47 @@ public sealed class PerfTests : IDisposable
     {
         Online("Hung", answers: false);
 
-        var clock = Stopwatch.StartNew();
-        Access access = await _rights.ForAsync(_player, "Hung", quick: true);
+        Task<Access> asked = _rights.ForAsync(_player, "Hung", quick: true);
+        _time.Advance(Wait - TimeSpan.FromMilliseconds(1));
+        Assert.False(asked.IsCompleted);
+        _time.Advance(TimeSpan.FromMilliseconds(1));
+        Access access = await asked.WaitAsync(Ample);
 
-        Assert.True(clock.Elapsed < Quick, $"took {clock.Elapsed}");
         Assert.False(access.IsStaff);
         Assert.Empty(access.Flags);
         // Nothing kept from a question that wasn't answered
         Assert.Empty(_rights.Cached(_player, "Hung").Flags);
     }
 
+    // One wait for all: had the servers been asked one after another, the second hung one would still be waiting
     [Fact]
     public async Task ManyServersAreAskedAtOnce()
     {
         Online("One", answers: true);
         Online("Hung", answers: false);
         Online("Two", answers: true);
+        Online("Also hung", answers: false);
 
-        var clock = Stopwatch.StartNew();
-        var all = await _rights.ForAllAsync(_player, new[] { "One", "Hung", "Two" }, quick: true);
+        var asked = _rights.ForAllAsync(_player, new[] { "One", "Hung", "Two", "Also hung" }, quick: true);
+        _time.Advance(Wait);
+        var all = await asked.WaitAsync(Ample);
 
-        Assert.True(clock.Elapsed < Quick, $"took {clock.Elapsed}");
         Assert.True(all["One"].Has(Flags.Generic));
         Assert.True(all["two"].Has(Flags.Generic));
         Assert.False(all["Hung"].IsStaff);
+        Assert.False(all["Also hung"].IsStaff);
+    }
+
+    // A server that answers at once keeps no page waiting, whatever the clock does
+    [Fact]
+    public async Task AQuickAnswerNeedsNoWait()
+    {
+        Online("Quick", answers: true);
+
+        Access access = await _rights.ForAsync(_player, "Quick", quick: true).WaitAsync(Ample);
+
+        Assert.True(access.Has(Flags.Generic));
+        Assert.Equal(0, _time.Waiting);
     }
 
     [Fact]
@@ -123,18 +144,35 @@ public sealed class PerfTests : IDisposable
         FakeSocket socket = Online("Slow", answers: false);
         Task<Access> asked = _rights.ForAsync(_player, "Slow");
 
-        await Task.Delay(Wait * 2);
+        _time.Advance(Wait * 10);
         Assert.False(asked.IsCompleted);
         socket.AnswerAll(ok: true);
 
-        Assert.True((await asked).Has(Flags.Generic));
+        Assert.True((await asked.WaitAsync(Ample)).Has(Flags.Generic));
+    }
+
+    // A page asking while an earlier question is still out waits only what's left of that question's wait
+    [Fact]
+    public async Task ALaterPageWaitsOnlyWhatsLeft()
+    {
+        Online("Hung", answers: false);
+        Task<Access> first = _rights.ForAsync(_player, "Hung", quick: true);
+        _time.Advance(Wait / 2);
+        Task<Access> second = _rights.ForAsync(_player, "Hung", quick: true);
+
+        _time.Advance(Wait / 2);
+
+        Assert.False((await first.WaitAsync(Ample)).IsStaff);
+        Assert.False((await second.WaitAsync(Ample)).IsStaff);
     }
 
     [Fact]
     public async Task AnAnswerAfterThePageGaveUpIsKept()
     {
         FakeSocket socket = Online("Slow", answers: false);
-        Assert.False((await _rights.ForAsync(_player, "Slow", quick: true)).IsStaff);
+        Task<Access> page = _rights.ForAsync(_player, "Slow", quick: true);
+        _time.Advance(Wait);
+        Assert.False((await page.WaitAsync(Ample)).IsStaff);
 
         socket.AnswerAll(ok: true);
 
@@ -230,12 +268,13 @@ public sealed class PerfTests : IDisposable
         return socket;
     }
 
+    // For what's handed to the thread pool (an answer kept after the page gave up): checked until it holds, or Ample
     private static async Task<bool> Eventually(Func<bool> check)
     {
         var clock = Stopwatch.StartNew();
         while (!check())
         {
-            if (clock.Elapsed > Quick)
+            if (clock.Elapsed > Ample)
                 return false;
             await Task.Delay(10);
         }
@@ -268,8 +307,9 @@ public sealed class PerfTests : IDisposable
         {
             CommandMessage command = JsonSerializer.Deserialize<CommandMessage>(buffer.AsSpan(), AgentProtocol.Json)!;
             _sent.Enqueue(command);
+            // At once, before SendAsync returns: the command already waits for its answer, so nothing races
             if (Answers)
-                _ = Task.Run(() => Connection.Complete(Answer(command, ok: true)));
+                Connection.Complete(Answer(command, ok: true));
             else
                 _waiting.Enqueue(command);
             return Task.CompletedTask;

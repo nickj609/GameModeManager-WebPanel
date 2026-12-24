@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Diagnostics;
 using GmmPanel.Agents;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -139,6 +138,9 @@ public sealed class AccessService
     // next frame, so this is plenty unless the server is hung
     internal TimeSpan PageWait { get; init; } = TimeSpan.FromSeconds(2);
 
+    // The clock that wait is measured on: the tests move their own by hand
+    internal TimeProvider Time { get; init; } = TimeProvider.System;
+
     // What this person may do on this server. Asks that server at most every 2 minutes; while it's offline, the last answer
     // stands (or none: a player). Panel admins never need asking.
     // quick: for showing a page, which waits at most PageWait. A slow or hung server leaves it with the last answer (or a
@@ -158,9 +160,9 @@ public sealed class AccessService
         Question question = Ask(user, server, key);
         if (!quick)
             return await question.Answer;
-        TimeSpan left = PageWait - Stopwatch.GetElapsedTime(question.Since);
+        TimeSpan left = PageWait - Time.GetElapsedTime(question.Since);
         if (!question.Answer.IsCompleted && left > TimeSpan.Zero)
-            await Task.WhenAny(question.Answer, Task.Delay(left));
+            await Task.WhenAny(question.Answer, Task.Delay(left, Time));
         return question.Answer.IsCompleted ? await question.Answer : Stale(user, server) ?? Player;
     }
 
@@ -179,7 +181,7 @@ public sealed class AccessService
     private Question Ask(PanelUser user, string server, string key)
     {
         var answer = new TaskCompletionSource<Access>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var mine = new Question(answer.Task, Stopwatch.GetTimestamp());
+        var mine = new Question(answer.Task, Time.GetTimestamp());
         Question question = _asking.GetOrAdd(key, mine);
         if (question == mine)
             _ = AnswerAsync(user, server, key, mine, answer);

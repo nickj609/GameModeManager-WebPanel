@@ -238,7 +238,6 @@ public sealed class PanelStore
 
     public PanelStore(string dataDirectory)
     {
-        ServerNames.Store = this;
         Directory.CreateDirectory(dataDirectory);
         DataDirectory = dataDirectory;
         _path = Path.Combine(dataDirectory, "panel.json");
