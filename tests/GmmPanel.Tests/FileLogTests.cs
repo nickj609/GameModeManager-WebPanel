@@ -44,4 +44,29 @@ public sealed class FileLogTests : IDisposable
         logger.LogInformation("Too late");
         Assert.DoesNotContain("Too late", Logs());
     }
+
+    // Lines kept in order through one stream, in the UTC day's file; old days pruned by that name
+    [Fact]
+    public void LinesGoToTodaysUtcFileAndOldDaysGo()
+    {
+        var log = new FileLog(_data);
+        string logs = Path.Combine(_data, "logs");
+        string old = Path.Combine(logs, FileLog.FileName(DateTime.UtcNow.AddDays(-30))), kept = Path.Combine(logs, FileLog.FileName(DateTime.UtcNow.AddDays(-2)));
+        File.WriteAllText(old, "old\n");
+        File.WriteAllText(kept, "kept\n");
+        ILogger logger = log.CreateLogger("Test");
+        for (int i = 0; i < 1200; i++)
+            logger.LogInformation("line {I}", i);
+        logger.LogDebug("not kept");
+        log.Dispose();
+
+        string[] lines = File.ReadAllLines(Path.Combine(logs, FileLog.FileName(DateTime.UtcNow)));
+        Assert.Equal(1200, lines.Length);
+        Assert.EndsWith("info Test: line 0", lines[0]);
+        Assert.EndsWith("info Test: line 1199", lines[^1]);
+
+        FileLog.Prune(14);
+        Assert.False(File.Exists(old));
+        Assert.True(File.Exists(kept));
+    }
 }
