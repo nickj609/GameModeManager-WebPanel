@@ -17,7 +17,7 @@
         </div>
         @* As its own page's header: Connect, then copy the address and the staff link as icons *@
         <div class="sv-acts">
-            @if (fsAddress != null) { <a class="button primary" href="steam://connect/@fsAddress" title="@F("Opens CS2 and joins {0}", fsAddress)"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</a> }
+            @if (fsAddress != null) { <a class="button primary" href="steam://connect/@fsAddress" title="@F("Opens CS2 and connects to {0}", fsAddress)"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</a> }
             else { <span class="button primary disabled" title="@T(featured.Online ? "The server didn't report its public address" : "The server is offline")"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</span> }
             @if (fsAddress != null) { <button type="button" class="button sv-icon" data-copy-text="@fsAddress" title="@F("Copy {0}. Paste it after connect in the game's console", fsAddress)" aria-label="@F("Copy {0}. Paste it after connect in the game's console", fsAddress)"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }
             @if (Model.StaffLinks.TryGetValue(featured.Name, out var fsStaff)) { <a class="button sv-icon" href="@fsStaff.Url" title="@T(fsStaff.Label)" aria-label="@T(fsStaff.Label)"><svg class="ic" aria-hidden="true"><use href="@(fsStaff.Label == "Manage" ? "#i-settings" : "#i-shield")"/></svg></a> }
@@ -73,7 +73,7 @@ else if (!Model.Solo)
                         @if (Model.StaffLinks.TryGetValue(view.Name, out var staff)) { <a class="button small" id="srv-staff-@Model.Number(view)" href="@staff.Url">@T(staff.Label)</a> }
                         @if (address != null)
                         {
-                            <a class="button small primary" id="srv-go-@Model.Number(view)" href="steam://connect/@address" title="@F("Opens CS2 and joins {0}", address)">@T("Connect")</a>
+                            <a class="button small primary" id="srv-go-@Model.Number(view)" href="steam://connect/@address" title="@F("Opens CS2 and connects to {0}", address)">@T("Connect")</a>
                         }
                         else
                         {

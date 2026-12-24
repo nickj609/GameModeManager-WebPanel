@@ -66,6 +66,9 @@ public sealed class EventMessage
     public string Name { get; set; } = "";
     public string Text { get; set; } = "";
     public DateTimeOffset At { get; set; }
+
+    // The panel's own line, not the agent's: a map change it saw in the status, so the page says it in the viewer's language
+    [JsonIgnore] public string? Map { get; set; }
 }
 
 public sealed class RosterEntry

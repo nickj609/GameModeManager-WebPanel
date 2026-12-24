@@ -108,7 +108,7 @@ public sealed class ServerView
             if (before.Length > 0 && after.Length > 0 && !string.Equals(before, after, StringComparison.OrdinalIgnoreCase)
                 && !(_mapToldAt is { } told && (previous == null || told >= previous)))
             {
-                _events.AddFirst(new EventMessage { Name = "map", Text = $"Map changed to {after}", At = StatusAt.Value });
+                _events.AddFirst(new EventMessage { Name = "map", Text = $"Map changed to {after}", Map = after, At = StatusAt.Value });
                 while (_events.Count > 30)
                     _events.RemoveLast();
             }

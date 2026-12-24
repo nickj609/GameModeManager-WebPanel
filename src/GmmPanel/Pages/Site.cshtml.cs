@@ -107,18 +107,18 @@ public partial class SiteModel : PanelPage
             // deleted logo can't be brought back (each picture has its own Remove it)
             SiteLook was = editing.Data.Site;
             editing.Data.Site = new SiteLook { Name = was.Name, Sub = was.Sub, Footer = was.Footer, Logo = was.Logo, FooterLogo = was.FooterLogo, Favicon = was.Favicon, Language = was.Language, TimeZone = was.TimeZone };
-            return Saved(editing.Data, "Colours and background are back to the panel's own.", audit: "site look reset");
+            return Saved(editing.Data, Lang.T("Colours and background are back to the panel's own."), audit: "site look reset");
         }
         foreach (var (value, what, max) in new[] { (name, "The site name", 40), (sub, "The line under the logo", 40), (footer, "The footer text", 120) })
             if (CommandCatalog.TextProblem(value, max, what, allowEmpty: true) is string bad)
                 return Fail(bad);
         foreach (string? colour in new[] { accent, warn, bars, barslight, surface, page })
             if (!string.IsNullOrEmpty(colour) && !SiteLook.IsColour(colour))
-                return Fail("Colours look like #d83a30.");
+                return Fail(Lang.T("Colours look like #d83a30."));
         // Colours the light text wouldn't show on are refused, so the site can't be made unreadable
         foreach (var (field, colour) in new[] { ("accent", accent), ("warn", warn), ("bars", bars), ("barslight", barslight), ("surface", surface), ("page", page) })
             if (SiteLook.ColourProblem(field, colour) is string unreadable)
-                return Fail(unreadable);
+                return Fail(Lang.T(unreadable));
 
         // New pictures first (an upload is awaited), then the settings read, changed and saved as one
         var pictures = new[] { (logo, removeLogo, "logo", "The logo", false), (footerLogo, removeFooterLogo, "footer-logo", "The footer logo", false), (favicon, removeFavicon, "favicon", "The favicon", true) };
@@ -190,7 +190,7 @@ public partial class SiteModel : PanelPage
                 default: site.Favicon = saved; break;
             }
         }
-        IActionResult done = Saved(data, "Appearance saved. Everyone sees it on their next page.");
+        IActionResult done = Saved(data, Lang.T("Appearance saved. Everyone sees it on their next page."));
         if (site.TimeZone != zoneBefore)
             HttpContext.RequestServices.GetRequiredService<Jobs>().Reschedule();
         return done;
@@ -213,14 +213,14 @@ public partial class SiteModel : PanelPage
     private async Task<(string? File, string? Problem)> StorePictureAsync(IFormFile upload, string name, string what, bool icon)
     {
         if (upload.Length > SiteTheme.MaxLogoBytes)
-            return (null, $"{what} can be up to 512 KB.");
+            return (null, Lang.F("{0} can be up to 512 KB.", Lang.T(what)));
         using var memory = new MemoryStream();
         await upload.CopyToAsync(memory);
         byte[] bytes = memory.ToArray();
         string? ext = SiteTheme.PictureType(bytes) ?? (icon && SiteTheme.IsIcon(bytes) ? ".ico" : null);
         string? svg = ext == null ? SvgLogo.Clean(bytes) : null;
         if (ext == null && svg == null)
-            return (null, icon ? $"{what} has to be a PNG, ICO or SVG picture." : $"{what} has to be a PNG, JPEG, WebP or SVG picture.");
+            return (null, Lang.F(icon ? "{0} has to be a PNG, ICO or SVG picture." : "{0} has to be a PNG, JPEG, WebP or SVG picture.", Lang.T(what)));
         string file = name + (ext ?? ".svg");
         if (svg != null)
             await System.IO.File.WriteAllTextAsync(Path.Combine(_theme.Folder, file), svg);
@@ -237,20 +237,20 @@ public partial class SiteModel : PanelPage
         if (CommandCatalog.TextProblem(title, 40, "The display name", allowEmpty: true) is string badTitle)
             return Fail(badTitle);
         if (file == null || file.Length == 0)
-            return Fail("Choose a file first.");
+            return Fail(Lang.T("Choose a file first."));
         bool mapPicture = kind == "map";
         long limit = mapPicture ? 2 * 1024 * 1024 : MaxUpload;
         if (file.Length > limit)
-            return Fail(mapPicture ? "Map pictures can be up to 2 MB." : "Backgrounds can be up to 25 MB (keep videos short and loop-friendly).");
+            return Fail(Lang.T(mapPicture ? "Map pictures can be up to 2 MB." : "Backgrounds can be up to 25 MB (keep videos short and loop-friendly)."));
         using var memory = new MemoryStream();
         await file.CopyToAsync(memory);
         byte[] bytes = memory.ToArray();
         string? ext = SiteTheme.PictureType(bytes) ?? (mapPicture ? null : VideoType(bytes));
         if (ext == null)
-            return Fail(mapPicture ? "A map picture is a PNG, JPEG or WebP." : "A background is a PNG, JPEG or WebP picture, or a WebM or MP4 video.");
+            return Fail(Lang.T(mapPicture ? "A map picture is a PNG, JPEG or WebP." : "A background is a PNG, JPEG or WebP picture, or a WebM or MP4 video."));
         string name = Clean(mapPicture ? map ?? "" : Path.GetFileNameWithoutExtension(file.FileName));
         if (name.Length == 0)
-            return Fail(mapPicture ? "Type the map's name, like de_dust2." : "Give the file a name with letters or digits.");
+            return Fail(Lang.T(mapPicture ? "Type the map's name, like de_dust2." : "Give the file a name with letters or digits."));
         string folder = mapPicture ? _maps.Folder : _backgrounds.Folder;
         foreach (string old in Directory.EnumerateFiles(folder, name + ".*"))
             System.IO.File.Delete(old);
@@ -258,7 +258,7 @@ public partial class SiteModel : PanelPage
         if (!mapPicture)
             SetDisplayName(name + ext, title);
         _audit.Write(Admin.Audit, mapPicture ? $"map picture {name}" : $"background {name}{ext}", null, true, "");
-        TempData["Saved"] = mapPicture ? $"Picture for {name} saved. Its cards show it." : $"{name}{ext} is in the background picker. Named after a map, Auto plays it on that map.";
+        TempData["Saved"] = mapPicture ? Lang.F("Picture for {0} saved. Its cards show it.", name) : Lang.F("{0} is in the background picker. Named after a map, Auto plays it on that map.", name + ext);
         return RedirectToPage(null, null, null, mapPicture ? "maps" : "backgrounds");
     }
 
@@ -270,7 +270,7 @@ public partial class SiteModel : PanelPage
         name = Path.GetFileName(name ?? "");
         string path = Path.Combine(folder, name);
         if (name.Length == 0 || name == "README.txt" || !System.IO.File.Exists(path))
-            return Fail("That file isn't there any more.");
+            return Fail(Lang.T("That file isn't there any more."));
         System.IO.File.Delete(path);
         if (kind == "map")
             foreach (string ext in new[] { ".webp", ".jpg" })
@@ -278,7 +278,7 @@ public partial class SiteModel : PanelPage
         else
             SetDisplayName(name, null);
         _audit.Write(Admin.Audit, $"delete {(kind == "map" ? "map picture" : "background")} {name}", null, true, "");
-        TempData["Saved"] = $"{name} deleted.";
+        TempData["Saved"] = Lang.F("{0} deleted.", name);
         return RedirectToPage(null, null, null, kind == "map" ? "maps" : "backgrounds");
     }
 
@@ -289,12 +289,12 @@ public partial class SiteModel : PanelPage
             return LocalRedirect("/denied");
         name = Path.GetFileName(name ?? "");
         if (name.Length == 0 || _backgrounds.Find(name) == null)
-            return Fail("That background isn't there any more.");
+            return Fail(Lang.T("That background isn't there any more."));
         if (CommandCatalog.TextProblem(title, 40, "The display name", allowEmpty: true) is string bad)
             return Fail(bad);
         SetDisplayName(name, title);
         _audit.Write(Admin.Audit, $"background name {name}", null, true, (title ?? "").Trim());
-        TempData["Saved"] = (title ?? "").Trim().Length > 0 ? $"{name} shows as {title!.Trim()}." : $"{name} shows under its own name again.";
+        TempData["Saved"] = (title ?? "").Trim().Length > 0 ? Lang.F("{0} shows as {1}.", name, title!.Trim()) : Lang.F("{0} shows under its own name again.", name);
         return RedirectToPage(null, null, null, "backgrounds");
     }
 
@@ -328,13 +328,13 @@ public partial class SiteModel : PanelPage
         if (CommandCatalog.TextProblem(label, 24, "The label", allowEmpty: false) is string bad)
             return Fail(bad);
         if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) || uri.Scheme != "https" || url.Length > 300 || url.Contains('"'))
-            return Fail("The address starts with https://, like https://discord.gg/yourcode.");
+            return Fail(Lang.T("The address starts with https://, like https://discord.gg/yourcode."));
         using PanelStore.Editing edit = _store.Edit();
         PanelData data = edit.Data;
         if (data.Links.Count >= 8)
-            return Fail("Up to 8 links. Remove one first.");
+            return Fail(Lang.N(8, "Up to {0} link. Remove one first.", "Up to {0} links. Remove one first."));
         data.Links.Add(new LinkEntry { Label = label, Url = uri.ToString(), Icon = LinkEntry.Icons.Contains(icon ?? "") ? icon! : "link" });
-        return Saved(data, $"{label} is in the footer.", $"link add {label}", "links");
+        return Saved(data, Lang.F("{0} is in the footer.", label), $"link add {label}", "links");
     }
 
     // A link icon's colour in the footer: one of the owner's own, or back to the site's accent
@@ -345,15 +345,15 @@ public partial class SiteModel : PanelPage
         using PanelStore.Editing edit = _store.Edit();
         PanelData data = edit.Data;
         if (index < 0 || index >= data.Links.Count)
-            return Fail("That link isn't there any more.");
+            return Fail(Lang.T("That link isn't there any more."));
         if (accent == null && !SiteLook.IsColour(color))
-            return Fail("Pick a colour.");
+            return Fail(Lang.T("Pick a colour."));
         LinkEntry link = data.Links[index];
         link.Color = accent != null ? "" : color!.ToLowerInvariant();
-        return Saved(data, $"{link.Label} is saved.", $"link edit {link.Label}", "links");
+        return Saved(data, Lang.F("{0} is saved.", link.Label), $"link edit {link.Label}", "links");
     }
 
-    // A Discord link's "Join our Discord" card on the server list, on or off (the link and its icon stay either way)
+    // A Discord link's card ("Join our Discord") on the server list, on or off (the link and its icon stay either way)
     public IActionResult OnPostLinkCard(int index, bool card)
     {
         if (!Owner)
@@ -361,10 +361,10 @@ public partial class SiteModel : PanelPage
         using PanelStore.Editing edit = _store.Edit();
         PanelData data = edit.Data;
         if (index < 0 || index >= data.Links.Count)
-            return Fail("That link isn't there any more.");
+            return Fail(Lang.T("That link isn't there any more."));
         LinkEntry link = data.Links[index];
         link.NoCard = !card;
-        return Saved(data, card ? "The Join card shows on the server list." : "The Join card is off.", $"link card {link.Label} {card}", "links");
+        return Saved(data, Lang.T(card ? "The Discord card shows on the server list." : "The Discord card is off."), $"link card {link.Label} {card}", "links");
     }
 
     // Pages: a page's own name, address, heading and description, where it's linked, and for some what's on it. An empty
@@ -374,7 +374,7 @@ public partial class SiteModel : PanelPage
         if (!Owner)
             return LocalRedirect("/denied");
         if (SitePages.All.FirstOrDefault(p => p.Id == id) is not { } page)
-            return Fail("That page isn't there any more.");
+            return Fail(Lang.T("That page isn't there any more."));
         label = (label ?? "").Trim();
         title = (title ?? "").Trim();
         about = string.Join(' ', (about ?? "").Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
@@ -390,9 +390,9 @@ public partial class SiteModel : PanelPage
         else if (address.Length > 0)
         {
             if (!SitePages.IsSlug(address))
-                return Fail($"The address takes letters a to z, digits and dashes, up to {SitePages.MaxSlug}.");
+                return Fail(Lang.F("The address takes letters a to z, digits and dashes, up to {0}.", SitePages.MaxSlug));
             if (SitePages.Taken(data, page.Id, address, routes))
-                return Fail($"/{address} is already a page here. Pick another address.");
+                return Fail(Lang.F("/{0} is already a page here. Pick another address.", address));
         }
         else
         {
@@ -410,8 +410,8 @@ public partial class SiteModel : PanelPage
             data.Pages.Remove(page.Id);
         else
             data.Pages[page.Id] = own;
-        string hidden = page.Feature != null && !Features.On(data, page.Feature) ? " It shows once it's on in Features." : !SitePages.On(data, page) ? " It's empty, so it's hidden." : "";
-        return Saved(data, $"{(label.Length > 0 ? label : page.Label)} is saved at {SitePages.Href(data, page.Id)}.{hidden}", $"page {page.Id} {label} {SitePages.Href(data, page.Id)}", "pages");
+        string hidden = page.Feature != null && !Features.On(data, page.Feature) ? " " + Lang.T("It shows once it's on in Features.") : !SitePages.On(data, page) ? " " + Lang.T("It's empty, so it's hidden.") : "";
+        return Saved(data, Lang.F("{0} is saved at {1}.", label.Length > 0 ? label : Lang.T(page.Label), SitePages.Href(data, page.Id)) + hidden, $"page {page.Id} {label} {SitePages.Href(data, page.Id)}", "pages");
     }
 
     public const int MaxRules = 8000;
@@ -425,9 +425,9 @@ public partial class SiteModel : PanelPage
             return null;
         string clean = (text ?? "").Replace("\r\n", "\n").Trim();
         if (clean.Length > MaxRules)
-            return $"The text is up to {MaxRules:N0} characters.";
+            return Lang.N(MaxRules, "{1} can be up to {0} character.", "{1} can be up to {0} characters.", Lang.T("The text"));
         if (clean.Any(c => char.IsControl(c) && c != '\n'))
-            return "The text can't contain control characters.";
+            return Lang.F("{0} can't contain control characters.", Lang.T("The text"));
         if (page == "rules")
         {
             // A rule's punishments after "|" (RuleBook) must read as steps, or staff would be offered the wrong ones
@@ -440,11 +440,11 @@ public partial class SiteModel : PanelPage
         else
         {
             if (clean.Split('\n').Select(line => line.Trim()).FirstOrDefault(line => VipModel.IsLinkLine(line) && VipModel.LinkOf(line) == null) is { } wrong)
-                return $"A tier's payment link starts with https://, like https://example.com/pay. This one doesn't work: {(wrong.Length > 80 ? wrong[..80] + "..." : wrong)}";
+                return Lang.F("{0} isn't a payment link. They start with https://, like https://example.com/pay.", wrong.Length > 80 ? wrong[..80] + "..." : wrong);
             link = (link ?? "").Trim();
             Uri? uri = VipModel.LinkOf(link);
             if (link.Length > 0 && uri == null)
-                return "The payment link starts with https://, like https://example.com/pay.";
+                return Lang.T("The payment link starts with https://, like https://example.com/pay.");
             // The terms line: one line (Markdown, as the tiers), up to 300 characters
             terms = string.Join(' ', (terms ?? "").Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
             if (terms.Length > 0 && CommandCatalog.TextProblem(terms, MaxVipTerms, "Terms", allowEmpty: false) is string badTerms)
@@ -467,14 +467,14 @@ public partial class SiteModel : PanelPage
         if (CommandCatalog.TextProblem(label, 20, "The label", allowEmpty: false) is string bad)
             return Fail(bad);
         if (MenuUrl(url) is not string clean)
-            return Fail("The address starts with https://, or / for a panel page, like /rules.");
+            return Fail(Lang.T("The address starts with https://, or / for a panel page, like /rules."));
         using PanelStore.Editing edit = _store.Edit();
         PanelData data = edit.Data;
         bool adding = index < 0;
         if (adding && data.MenuLinks.Count >= MenuLink.Max)
-            return Fail($"Up to {MenuLink.Max} menu links. Remove one first.");
+            return Fail(Lang.N(MenuLink.Max, "Up to {0} menu link. Remove one first.", "Up to {0} menu links. Remove one first."));
         if (!adding && index >= data.MenuLinks.Count)
-            return Fail("That link isn't there any more.");
+            return Fail(Lang.T("That link isn't there any more."));
         MenuLink link = adding ? new MenuLink() : data.MenuLinks[index];
         link.Label = label;
         link.Url = clean;
@@ -482,7 +482,7 @@ public partial class SiteModel : PanelPage
         link.Icon = MenuLink.Icons.Contains(icon ?? "") ? icon! : "link";
         if (adding)
             data.MenuLinks.Add(link);
-        return Saved(data, adding ? $"{label} is in the menu." : $"{label} is saved.", $"menu link {(adding ? "add" : "edit")} {label}", "menu");
+        return Saved(data, Lang.F(adding ? "{0} is in the menu." : "{0} is saved.", label), $"menu link {(adding ? "add" : "edit")} {label}", "menu");
     }
 
     public IActionResult OnPostRemoveMenuLink(int index)
@@ -492,10 +492,10 @@ public partial class SiteModel : PanelPage
         using PanelStore.Editing edit = _store.Edit();
         PanelData data = edit.Data;
         if (index < 0 || index >= data.MenuLinks.Count)
-            return Fail("That link isn't there any more.");
+            return Fail(Lang.T("That link isn't there any more."));
         string label = data.MenuLinks[index].Label;
         data.MenuLinks.RemoveAt(index);
-        return Saved(data, $"{label} is removed.", $"menu link remove {label}", "menu");
+        return Saved(data, Lang.F("{0} is removed.", label), $"menu link remove {label}", "menu");
     }
 
     public IActionResult OnPostMenuName(string? name)
@@ -508,7 +508,7 @@ public partial class SiteModel : PanelPage
         using PanelStore.Editing edit = _store.Edit();
         PanelData data = edit.Data;
         data.MenuName = name;
-        return Saved(data, "Menu name saved.", $"menu name {name}", "menu");
+        return Saved(data, Lang.T("Menu name saved."), $"menu name {name}", "menu");
     }
 
     // https://... or a panel path (/rules); null for anything else
@@ -528,10 +528,10 @@ public partial class SiteModel : PanelPage
         using PanelStore.Editing edit = _store.Edit();
         PanelData data = edit.Data;
         if (index < 0 || index >= data.Links.Count)
-            return Fail("That link isn't there any more.");
+            return Fail(Lang.T("That link isn't there any more."));
         string label = data.Links[index].Label;
         data.Links.RemoveAt(index);
-        return Saved(data, $"{label} is gone from the footer.", $"link remove {label}", "links");
+        return Saved(data, Lang.F("{0} is gone from the footer.", label), $"link remove {label}", "links");
     }
 
     // Features: the panel's own pages and parts the owner can switch off (off hides them everywhere)

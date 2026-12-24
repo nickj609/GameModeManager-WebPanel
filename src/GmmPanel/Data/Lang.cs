@@ -62,6 +62,11 @@ public static class Lang
     public static string T(string english) =>
         Current != "en" && Texts.TryGetValue(Current, out var texts) && texts.TryGetValue(english, out string? text) && text.Length > 0 ? text : english;
 
+    // An English word with two uses that other languages say differently: T("Open", "state") is a ticket's state (German
+    // "Offen"), T("Open") the verb ("Öffnen"). Its key is "Open|state"; without one it's translated as the word alone
+    public static string T(string english, string use) =>
+        Current != "en" && Texts.TryGetValue(Current, out var texts) && texts.TryGetValue(english + Plurals.Mark + use, out string? text) && text.Length > 0 ? text : T(english);
+
     // A translated sentence with code in it: Code(T("Replace its {0} block."), "Panel") puts each value in <code>, the rest encoded
     public static Microsoft.AspNetCore.Html.HtmlString Code(string translated, params string[] code)
     {

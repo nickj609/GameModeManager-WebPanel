@@ -38,7 +38,7 @@ public partial class SiteModel
             if (value.Length == 0)
                 continue;
             if (!PanelPermissions.IsFlag(value))
-                return Done($"{area.Label}: that isn't an admin flag (like @css/kick).", failed: true);
+                return Done(F("{0} needs an admin flag, like @css/kick.", T(area.Label)), failed: true);
             string old = PanelPermissions.Need(area.Id);
             if (value == area.Default)
                 data.Permissions.Remove(area.Id);
@@ -50,7 +50,7 @@ public partial class SiteModel
         _store.Save(data);
         if (changed.Count > 0)
             _audit.Write(Admin.Audit, "permissions", null, true, string.Join(", ", changed));
-        return Done(changed.Count == 0 ? "Nothing changed." : "Permissions saved. They count on everyone's next click.");
+        return Done(T(changed.Count == 0 ? "Nothing changed." : "Permissions saved. They count on everyone's next click."));
     }
 
     // Backup: settings and records as a zip (history, pictures and the Discord webhook only when ticked), sent as it's made,
@@ -188,7 +188,7 @@ public partial class SiteModel
         _audit.Write(Admin.Audit, "retention", null, true, $"audit {keep.AuditDays}, chat {keep.ChatDays}, counts {keep.CountDays}, players {keep.PlayerDays}, tickets {keep.TicketDays}, logs {keep.LogDays} (days, 0 = all)");
         if (clean == "1")
             _cleanup.Run();   // Once the change is saved and its lock let go: a cleanup can take a while
-        return Done(clean == "1" ? "Saved and cleaned up. Older records are gone." : "Saved. The cleanup applies it within 6 hours (chat, counts and players within minutes).");
+        return Done(T(clean == "1" ? "Saved and cleaned up. Older records are gone." : "Saved. The cleanup applies it within 6 hours (chat, counts and players within minutes)."));
     }
 
     // Discord: the webhook is kept only if a new one is typed; empty keeps the old, "off" removes it
@@ -201,7 +201,7 @@ public partial class SiteModel
         else if (url.Length > 0)
         {
             if (!Discord.IsWebhook(url))
-                return Done("That isn't a Discord webhook address (https://discord.com/api/webhooks/...).", failed: true);
+                return Done(T("That isn't a Discord webhook address (https://discord.com/api/webhooks/...)."), failed: true);
             settings.Url = url;
         }
         settings.Servers = servers;
@@ -212,7 +212,7 @@ public partial class SiteModel
         _audit.Write(Admin.Audit, "discord settings", null, true, settings.Url.Length == 0 ? "off" : $"servers={servers} tickets={tickets} actions={actions}");
         if (test != null && settings.Url.Length > 0)
             _discord.Test();
-        return Done(remove != null ? "Discord posts are off." : test != null ? "Saved, and a test post is on its way." : "Discord settings saved.");
+        return Done(T(remove != null ? "Discord posts are off." : test != null ? "Saved, and a test post is on its way." : "Discord settings saved."));
     }
 
 
@@ -221,23 +221,23 @@ public partial class SiteModel
         steamId = (steamId ?? "").Trim();
         name = (name ?? "").Trim();
         if (!CommandCatalog.IsSteamId(steamId))
-            return Done("Enter a SteamID64 (17 digits, starting 7656119).", failed: true);
+            return Done(T("Enter a SteamID64 (17 digits, starting 7656119)."), failed: true);
         if (CommandCatalog.TextProblem(name, 40, "The name", allowEmpty: false) is string bad)
             return Done(bad, failed: true);
         List<string> limited = (servers ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList();
         if (limited.Any(s => !Data.Servers.Any(e => e.Name.Equals(s, StringComparison.OrdinalIgnoreCase))))
-            return Done("Only servers on this page can be listed.", failed: true);
+            return Done(T("Only servers on this page can be listed."), failed: true);
 
         using PanelStore.Editing edit = _store.Edit();
         PanelData data = edit.Data;
         if (limited.Count > 0 && steamId == Admin.SteamId)
-            return Done("You can't limit yourself. Another panel admin can.", failed: true);
+            return Done(T("You can't limit yourself. Another panel admin can."), failed: true);
         data.Admins.RemoveAll(a => a.SteamId == steamId);
         data.Admins.Add(new AdminEntry { SteamId = steamId, Name = name, Role = Roles.Admin, Servers = limited });
         _store.Save(data);
         _access.Forget(steamId);
         _audit.Write(Admin.Audit, $"panel admin add {name} ({steamId})", null, true, limited.Count == 0 ? "every server" : string.Join(", ", limited));
-        return Done(limited.Count == 0 ? $"{name} is a panel admin." : $"{name} is an admin on {string.Join(", ", limited)}.");
+        return Done(limited.Count == 0 ? F("{0} is a panel admin.", name) : F("{0} is an admin on {1}.", name, string.Join(", ", limited)));
     }
 
     public IActionResult OnPostRemoveAdmin(string? steamId)
@@ -245,15 +245,15 @@ public partial class SiteModel
         using PanelStore.Editing edit = _store.Edit();
         PanelData data = edit.Data;
         if (steamId == Admin.SteamId)
-            return Done("You can't remove yourself. Another panel admin can.", failed: true);
+            return Done(T("You can't remove yourself. Another panel admin can."), failed: true);
         AdminEntry? entry = data.Admins.FirstOrDefault(a => a.SteamId == steamId);
         if (entry == null)
-            return Done("That panel admin isn't on the list.", failed: true);
+            return Done(T("That panel admin isn't on the list."), failed: true);
         data.Admins.Remove(entry);
         _store.Save(data);
         _access.Forget(entry.SteamId);
         _audit.Write(Admin.Audit, $"panel admin remove {entry.Name} ({entry.SteamId})", null, true, "");
-        return Done($"{entry.Name} is no longer a panel admin. Their servers' admin flags still count.");
+        return Done(F("{0} is no longer a panel admin. Their servers' admin flags still count.", entry.Name));
     }
 
     // A new server (add), or a new token for one already on the list (the old token stops working and its link closes)
@@ -267,22 +267,22 @@ public partial class SiteModel
         if (add && server.Length == 0)
             server = GmmPanel.Data.ServerNames.NewId(label, Data.Servers.Select(s => s.Name));
         if (!PanelStore.IsServerName(server))
-            return Done("Server names use letters, digits, - and _ (up to 40), like Production or Deathmatch-2.", failed: true);
+            return Done(T("Server names use letters, digits, - and _ (up to 40), like Production or Deathmatch-2."), failed: true);
         bool existed = Data.Servers.Any(s => s.Name.Equals(server, StringComparison.OrdinalIgnoreCase));
         // Adding a name that's taken would replace that server's token and cut it off: each server needs its own name
         if (add && existed)
-            return Done($"{server} is taken. Try {server}-2 or {server}-EU.", failed: true);
+            return Done(F("{0} is taken. Try {0}-2 or {0}-EU.", server), failed: true);
         // Added with its display name in one change, refused if another admin added that ID meanwhile
         string? token = add ? _store.AddServer(server, label) : _store.NewServerToken(server);
         if (token == null)
-            return Done($"{server} is taken. Try {server}-2 or {server}-EU.", failed: true);
+            return Done(F("{0} is taken. Try {0}-2 or {0}-EU.", server), failed: true);
         NewToken = token;
         NewTokenServer = server;
         _audit.Write(Admin.Audit, existed ? $"new token for {server}" : $"add server {server}", server, true, "from the Panel page");
         string shown = GmmPanel.Data.ServerNames.Label(server);
         bool shared = add && _store.Current.Servers.Count(s => GmmPanel.Data.ServerNames.Label(s.Name).Equals(shown, StringComparison.OrdinalIgnoreCase)) > 1;
-        return Done(existed ? "New token. The old one stops working."
-            : $"Added. Its ID is {server}." + (shared ? $" Another server is also shown as {shown}." : ""));
+        return Done(existed ? T("New token. The old one stops working.")
+            : F("Added. Its ID is {0}.", server) + (shared ? " " + F("Another server is also shown as {0}.", shown) : ""));
     }
 
     // A server's display name: what people read on its tab, card and pages. Its ID (token, history, links) stays the same.
@@ -298,7 +298,7 @@ public partial class SiteModel
         using PanelStore.Editing edit = _store.Edit();
         PanelData data = edit.Data;
         if (data.Servers.FirstOrDefault(s => s.Name.Equals(server, StringComparison.OrdinalIgnoreCase)) is not { } entry)
-            return Done("That server isn't on the list.", failed: true);
+            return Done(T("That server isn't on the list."), failed: true);
         bool aboutChanged = entry.About != about;
         entry.DisplayName = label == entry.Name ? "" : label;
         entry.About = about;
@@ -311,7 +311,7 @@ public partial class SiteModel
         string shown = label.Length > 0 ? label : entry.Name;
         // Two servers may share a name if the owner wants; say so, as visitors can't tell them apart
         bool shared = data.Servers.Count(s => (s.DisplayName.Length > 0 ? s.DisplayName : s.Name).Equals(shown, StringComparison.OrdinalIgnoreCase)) > 1;
-        return Done(shared ? $"Saved. Another server is also shown as {shown}, so people can't tell them apart." : $"{entry.Name} is shown as {shown}.");
+        return Done(shared ? F("Saved. Another server is also shown as {0}, so people can't tell them apart.", shown) : F("{0} is shown as {1}.", entry.Name, shown));
     }
 
     // About: a few short lines, each a paragraph (Markdown links and emphasis, as the rules), no blank lines between
@@ -321,9 +321,9 @@ public partial class SiteModel
         string.Join('\n', (about ?? "").Replace("\r\n", "\n").Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
 
     internal static string? AboutProblem(string about) =>
-        about.Length > MaxAbout ? $"About can be up to {MaxAbout} characters."
-        : about.Count(c => c == '\n') >= MaxAboutLines ? $"About can be up to {MaxAboutLines} lines."
-        : about.Any(c => char.IsControl(c) && c != '\n') ? "About can't contain control characters."
+        about.Length > MaxAbout ? N(MaxAbout, "{1} can be up to {0} character.", "{1} can be up to {0} characters.", T("The description"))
+        : about.Count(c => c == '\n') >= MaxAboutLines ? N(MaxAboutLines, "{1} can be up to {0} line.", "{1} can be up to {0} lines.", T("The description"))
+        : about.Any(c => char.IsControl(c) && c != '\n') ? F("{0} can't contain control characters.", T("The description"))
         : null;
     // Its location and tags from the same form (ServerPlaces), when the form has them (an older page's doesn't: kept as they
     // are). Why they can't be saved, or null
@@ -340,8 +340,7 @@ public partial class SiteModel
     }
 
     private static string? LabelProblem(string label) =>
-        label.Length > GmmPanel.Data.ServerNames.MaxLabel ? $"Display names can be up to {GmmPanel.Data.ServerNames.MaxLabel} characters."
-        : CommandCatalog.TextProblem(label, GmmPanel.Data.ServerNames.MaxLabel, "The display name", allowEmpty: false);
+        CommandCatalog.TextProblem(label, GmmPanel.Data.ServerNames.MaxLabel, "The display name", allowEmpty: false);
 
     // Where game servers connect: only GameModeManager.json changes when it does (their tokens stay the same)
     public IActionResult OnPostAgentUrl(string? url)
@@ -354,9 +353,9 @@ public partial class SiteModel
         data.AgentUrl = url;
         _store.Save(data);
         _audit.Write(Admin.Audit, $"agent address {(url.Length > 0 ? url : "the panel's own")}", null, true, "");
-        return Done(url.Length > 0
+        return Done(T(url.Length > 0
             ? "Saved. Paste each server's new Settings into its GameModeManager.json."
-            : "Saved. Servers connect to the panel's own address.");
+            : "Saved. Servers connect to the panel's own address."));
     }
 
     public string AgentUrl => GmmSettings.AgentUrl(Data, Request);
@@ -366,11 +365,11 @@ public partial class SiteModel
         using PanelStore.Editing edit = _store.Edit();
         PanelData data = edit.Data;
         if (data.Servers.RemoveAll(s => s.Name.Equals(server, StringComparison.OrdinalIgnoreCase)) == 0)
-            return Done("That server isn't on the list.", failed: true);
+            return Done(T("That server isn't on the list."), failed: true);
         _store.Save(data);
         _registry.Forget(server!);   // Now if its link is down; else once it closes, as its token no longer works
         _audit.Write(Admin.Audit, $"remove server {server}", server, true, "");
-        return Done($"{server} is removed. Its token no longer works.");
+        return Done(F("{0} is removed. Its token no longer works.", server));
     }
 
     private IActionResult Done(string message, bool failed = false)

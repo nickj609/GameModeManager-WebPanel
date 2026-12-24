@@ -156,7 +156,7 @@ public class PlayerModel : PanelPage
             server = Online?.Server ?? "";
             result = Online is { } on
                 ? await _commands.RunAsync(Admin, on.Server, "moderate", args)
-                : new CommandResult(false, "They aren't on a server now.");
+                : new CommandResult(false, Lang.T("They aren't on a server now."));
         }
         else if (Acts.FirstOrDefault(a => $"{a.List}:{a.Id}" == pick) is { } act)
         {
@@ -170,7 +170,7 @@ public class PlayerModel : PanelPage
             result = await _commands.RunAsync(Admin, Server!, "moderate", args);
         }
         else
-            result = new CommandResult(false, "Choose what to do.");
+            result = new CommandResult(false, Lang.T("Choose what to do."));
         if (result.Ok && broken != null && pick != null)
             _offences.Add(SteamId, broken, pick == "kick" ? "kick" : pick[(pick.IndexOf(':') + 1)..], pick == "kick" ? -1 : minutes, Admin.SteamId, Admin.Name, server);
         // A message changes nothing on the page: only its box is emptied (panel.js)
@@ -187,11 +187,11 @@ public class PlayerModel : PanelPage
             return Forbid();
         text = (text ?? "").Trim();
         if (text.Length is < 2 or > PlayerNotes.MaxText)
-            return Partial("_Toast", new CommandResult(false, $"A note is 2 to {PlayerNotes.MaxText} characters."));
+            return Partial("_Toast", new CommandResult(false, Lang.N(PlayerNotes.MaxText, "A note is 2 to {0} character.", "A note is 2 to {0} characters.")));
         _notes.Add(SteamId, Admin.SteamId, Admin.Name, text, Server ?? "");   // Kept with the server picked in the header: its staff read it
         _audit.Write(Admin.Audit, $"note added on {SteamId}", null, true, "");
         Response.Headers["HX-Refresh"] = "true";
-        return Partial("_Toast", new CommandResult(true, "Note saved."));
+        return Partial("_Toast", new CommandResult(true, Lang.T("Note saved.")));
     }
 
     public async Task<IActionResult> OnPostDeleteNoteAsync(string? id)
@@ -204,7 +204,7 @@ public class PlayerModel : PanelPage
             _audit.Write(Admin.Audit, $"note deleted on {SteamId}", null, true, "");
             Response.Headers["HX-Refresh"] = "true";
         }
-        return Partial("_Toast", new CommandResult(problem == null, problem ?? "Note deleted."));
+        return Partial("_Toast", new CommandResult(problem == null, Lang.T(problem ?? "Note deleted.")));
     }
 
     // The viewer's rights here (player history's flag), and what CS2-SimpleAdmin offers them; null when they may not look

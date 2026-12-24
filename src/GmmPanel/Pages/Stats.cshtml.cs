@@ -229,7 +229,7 @@ public class StatsModel : PublicListModel
         "played" => "Hours played on all our servers, since the panel started counting.",
         "week" => "Hours played this week (from Monday).",
         "maps" => "The maps played lately on all our servers, by time played.",
-        _ => "The latest players to join our servers."
+        _ => "New players on our servers, newest first."
     };
 
     protected override DataPage? PanelList(string list, string search, int page)

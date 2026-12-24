@@ -173,7 +173,7 @@ public sealed class PanelLists
             rows = (desc ? rows.OrderByDescending(by) : rows.OrderBy(by)).ToList();
         return new DataPage
         {
-            Columns = new() { Col("name", "Player", sortable: true), Col("steamid", "SteamID", "steamid"), Col("where", "Server", sortable: true), Col("team", "Team", sortable: true), Col("for", "On for", "number", true) },
+            Columns = new() { Col("name", "Player", sortable: true), Col("steamid", "SteamID", "steamid"), Col("where", "Server", sortable: true), Col("team", "Team", sortable: true), Col("for", "Online for", "number", true) },
             Rows = rows.Skip((page - 1) * PageSize).Take(PageSize).Select(x => new Dictionary<string, string?>
             {
                 ["name"] = x.Player.Name,
