@@ -1573,5 +1573,13 @@
   "That group's immunity is higher than yours.": "That group's immunity is higher than yours.",
   "The server couldn't say what its groups give. Try again.": "The server couldn't say what its groups give. Try again.",
   "Changing admins needs a sign-in from the last hour.": "Changing admins needs a sign-in from the last hour.",
-  "Adding a server needs a sign-in from the last hour.": "Adding a server needs a sign-in from the last hour."
+  "Adding a server needs a sign-in from the last hour.": "Adding a server needs a sign-in from the last hour.",
+  "Copy link": "Copy link",
+  "Bans and mutes on all our servers.": "Bans and mutes on all our servers.",
+  "Appeal a ban": "Appeal a ban",
+  "Pick a tier, pay and include your SteamID, or send it to staff.": "Pick a tier, pay and include your SteamID, or send it to staff.",
+  "Terms": "Terms",
+  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "One line under the tiers, such as refunds and a link to your terms. Empty shows none",
+  "Recent maps on {0}": "Recent maps on {0}",
+  "{0}% of players": "{0}% of players"
 }

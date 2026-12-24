@@ -1573,5 +1573,13 @@
   "That group's immunity is higher than yours.": "De immuniteit van die groep is hoger dan de jouwe.",
   "The server couldn't say what its groups give. Try again.": "De server kon niet zeggen wat zijn groepen geven. Probeer het opnieuw.",
   "Changing admins needs a sign-in from the last hour.": "Admins wijzigen vraagt een aanmelding van het afgelopen uur.",
-  "Adding a server needs a sign-in from the last hour.": "Een server toevoegen vraagt een aanmelding van het afgelopen uur."
+  "Adding a server needs a sign-in from the last hour.": "Een server toevoegen vraagt een aanmelding van het afgelopen uur.",
+  "Copy link": "Link kopiëren",
+  "Bans and mutes on all our servers.": "Bans en mutes op al onze servers.",
+  "Appeal a ban": "Bezwaar tegen een ban",
+  "Pick a tier, pay and include your SteamID, or send it to staff.": "Kies een niveau, betaal en vermeld je SteamID, of stuur die naar het team.",
+  "Terms": "Voorwaarden",
+  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Eén regel onder de niveaus, zoals terugbetalingen en een link naar je voorwaarden. Leeg toont niets",
+  "Recent maps on {0}": "Recente maps op {0}",
+  "{0}% of players": "{0}% van de spelers"
 }

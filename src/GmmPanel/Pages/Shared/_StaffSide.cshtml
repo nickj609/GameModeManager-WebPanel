@@ -21,7 +21,7 @@
                 <span class="side-server"><span class="ind @(view?.Online == true ? "ok" : "bad")"><span class="switcher-name">@Label(picked)</span></span><small><span>@info</span>@if (full.Length > 0) { <span class="side-count">@full</span> }</small></span>
                 <svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg>
             </summary>
-            <div class="switcher-menu scroll" role="menu"><partial name="_ServerChoices" model="Model.Servers" /></div>
+            <div class="switcher-menu scroll"><partial name="_ServerChoices" model="Model.Servers" /></div>
         </details>
         <div class="side-counts">
             <span class="@(offline.Count > 0 ? "off" : "on")" title="@(offline.Count > 0 ? $"{T("Offline")}: {string.Join(", ", offline.Select(Label))}" : null)">@on[0]<b>@(Model.Servers.Servers.Count - offline.Count)/@Model.Servers.Servers.Count</b>@on[^1]</span>

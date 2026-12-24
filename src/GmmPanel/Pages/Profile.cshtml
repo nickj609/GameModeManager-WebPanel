@@ -24,9 +24,9 @@
 @if (Model.FeatureOn("profiles"))
 {
     <div class="pp-banner me-banner @(Model.BannerPattern != null ? "pattern-" + Model.BannerPattern : null)">
-        @if (Model.ShownBanner is { } shownBanner) { <img src="@shownBanner.Url" alt=""> }
-        else if (Model.BannerMap is { } pickedMap) { <img class="map-banner" src="@pickedMap" alt=""> }   @* A map they picked *@
-        else if (Model.BannerUnset && MapPics.MainMapFor(PlayHistory, Model.Admin.SteamId) is { } mainMap) { <img class="map-banner" src="@mainMap" alt=""> }   @* None picked: the map they play most *@
+        @if (Model.ShownBanner is { } shownBanner) { <img src="@shownBanner.Url" alt="" fetchpriority="high"> }
+        else if (Model.BannerMap is { } pickedMap) { <img class="map-banner" src="@pickedMap" alt="" fetchpriority="high"> }   @* A map they picked *@
+        else if (Model.BannerUnset && MapPics.MainMapFor(PlayHistory, Model.Admin.SteamId) is { } mainMap) { <img class="map-banner" src="@mainMap" alt="" fetchpriority="high"> }   @* None picked: the map they play most *@
         <button type="button" class="banner-edit" data-dlg="banner-dlg" aria-haspopup="dialog" title="@T("Profile banner")" aria-label="@T("Profile banner")"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
     </div>
 }

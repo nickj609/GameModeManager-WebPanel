@@ -1598,5 +1598,13 @@
   "That group's immunity is higher than yours.": "Імунітет цієї групи вищий за ваш.",
   "The server couldn't say what its groups give. Try again.": "Сервер не зміг сказати, що дають його групи. Спробуйте ще раз.",
   "Changing admins needs a sign-in from the last hour.": "Для зміни адмінів потрібен вхід за останню годину.",
-  "Adding a server needs a sign-in from the last hour.": "Для додавання сервера потрібен вхід за останню годину."
+  "Adding a server needs a sign-in from the last hour.": "Для додавання сервера потрібен вхід за останню годину.",
+  "Copy link": "Копіювати посилання",
+  "Bans and mutes on all our servers.": "Бани та мути на всіх наших серверах.",
+  "Appeal a ban": "Оскаржити бан",
+  "Pick a tier, pay and include your SteamID, or send it to staff.": "Виберіть рівень, оплатіть і вкажіть свій SteamID або надішліть його персоналу.",
+  "Terms": "Умови",
+  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Один рядок під рівнями, наприклад про повернення коштів і посилання на ваші умови. Порожній не показується",
+  "Recent maps on {0}": "Останні мапи на {0}",
+  "{0}% of players": "{0}% гравців"
 }

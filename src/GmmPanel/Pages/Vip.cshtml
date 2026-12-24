@@ -73,6 +73,8 @@
         </section>
     }
 </div>
+@* The owner's refunds and terms line (Site settings → Pages → VIP), under what it's about *@
+@if (Model.Terms.Length > 0) { <p class="note vip-terms">@Markdown.Inline(Model.Terms)</p> }
 @* Tabs swap in place, so the page doesn't jump back up; without JavaScript they're plain links *@
 <section id="tips">
     <nav class="page-tabs" aria-label="@T("VIP")">
@@ -95,7 +97,8 @@
         <ol class="vip-steps @(buys ? "numbered" : null)">
             @if (buys)
             {
-                <li><span>@(Model.Viewer != null ? T("Pick a tier, pay and include your SteamID, or send it to staff. It's in your account menu.") : T("Sign in to see your SteamID. Staff need it to add your VIP."))</span></li>
+                @* Their SteamID right here, to copy into the payment's note, as the step asks for it *@
+                <li><span>@if (Model.Viewer is { } viewer) { @T("Pick a tier, pay and include your SteamID, or send it to staff.") <span class="vip-id" translate="no">@viewer.SteamId<button type="button" class="copy-id shown" data-copy-text="@viewer.SteamId" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></span> } else { @T("Sign in to see your SteamID. Staff need it to add your VIP.") }</span></li>
                 <li><span>@(Model.HasVip ? T("Staff check the payment and change your VIP.") : T("Staff check the payment and add your VIP."))</span></li>
             }
             <li><span>@T("Your perks work on every server with VIP until it ends.")</span></li>

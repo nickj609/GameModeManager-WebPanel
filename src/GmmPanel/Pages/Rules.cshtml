@@ -4,6 +4,7 @@
     ViewData["Title"] = SitePages.Title("rules", T("Rules"));
     ViewData["Scenery"] = "pick";   // Framed, with the same background as Stats
     int number = 0;
+    string here = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}{HttpContext.Request.PathBase}{HttpContext.Request.Path}";
 }
 @* The server rules, numbered right through, in the owner's sections *@
 <div class="page-title">
@@ -23,7 +24,8 @@
             {
                 number++;
                 var (icon, text) = VipModel.IconOf(rule);
-                <li>@if (icon != null) { <svg class="ic" aria-hidden="true"><use href="#i-@icon"/></svg> }@Markdown.Inline(text)</li>
+                @* Each rule has its own address (staff paste "rule 4" into a ban reason or Discord); the link icon copies it *@
+                <li id="rule-@number">@if (icon != null) { <svg class="ic" aria-hidden="true"><use href="#i-@icon"/></svg> }@Markdown.Inline(text)<a class="rule-link" href="#rule-@number" data-copy-text="@($"{here}#rule-{number}")" title="@T("Copy link")" aria-label="@T("Copy link")"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></a></li>
             }
         </ol>
     }

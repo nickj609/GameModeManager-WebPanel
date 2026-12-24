@@ -2,6 +2,13 @@
 @model IndexModel
 @{
     ViewData["Title"] = SitePages.Title("servers", "Servers");
+    // The link preview: the featured server's banner (the busiest now, as the page shows it) across the card
+    if (Model.Featured?.Status is { } featuredNow && Model.BannerFor(featuredNow.Map.Name) is string banner)
+    {
+        ViewData["Image"] = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}{banner}";
+        ViewData["ImageWide"] = true;
+        ViewData["ImageAlt"] = featuredNow.Map.Label;
+    }
 }
 @* No notices here: those are the bell's. Top to bottom: the community's numbers, every server, then your
    stats and signs of life. A server's own page has who's on, its graphs and its map behind it. *@
@@ -57,9 +64,8 @@
                 <div class="map-log">
                     @foreach (var map in Model.TopMaps)
                     {
-                        string? pic = Model.ArtFor(map.Map);
                         <div class="map-log-row">
-                            @if (pic != null) { <img class="map-log-pic" src="@pic" alt="" loading="lazy"> } else { <span class="map-log-pic none"><svg class="ic" aria-hidden="true"><use href="#i-logo-cross"/></svg></span> }
+                            <partial name="_MapPic" model="map.Map" />
                             <span class="map-log-name"><b>@map.Label</b></span>
                             <span class="map-log-when" title="@T("Played")">@Format.Hours(map.Seconds)</span>
                             <span class="map-log-peak" title="@T("Most players at once")">@F("peak {0}", map.Peak)</span>

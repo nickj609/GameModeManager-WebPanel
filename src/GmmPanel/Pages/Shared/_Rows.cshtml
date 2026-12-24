@@ -22,6 +22,7 @@
     // Bans and mutes: when each ends, from Issued and Length, as its own column after the others (the pop-up has it too)
     bool ends = details && Model.Columns.Any(c => c.Key == "length") && Model.Columns.Any(c => c.Key == "created");
     bool board = ViewData["Board"] as bool? == true;   // Leaderboards: fixed, even columns
+    string? appealFor = ViewData["AppealFor"] as string;   // Bans: the viewer, whose own active ban leads to their appeal
     // The pop-up's title names the player as the table does (_Player): the row's name, else the name our servers saw, else Steam's
     string Title(string? name, string? id) => !string.IsNullOrWhiteSpace(name) ? name
         : id == null || !CommandCatalog.IsSteamId(id) ? id ?? ""
@@ -104,7 +105,7 @@
                             break;
                         case "map":
                             @* Stats' Maps board: the map's picture beside its name, as in Recent maps *@
-                            <td class="map-cell" title="@value">@if (row.GetValueOrDefault(column.Key + ".pic") is { Length: > 0 } pic) {<img class="map-log-pic" src="@pic" alt="" loading="lazy">} else {<span class="map-log-pic none"><svg class="ic" aria-hidden="true"><use href="#i-logo-cross"/></svg></span>}<b>@value</b></td>
+                            <td class="map-cell" title="@value">@if (row.GetValueOrDefault(column.Key + ".pic") is { Length: > 0 } pic) { string? srcset = row.GetValueOrDefault(column.Key + ".srcset"); <img class="map-log-pic" src="@pic" srcset="@srcset" sizes="@(srcset != null ? "44px" : null)" width="44" height="30" alt="" loading="lazy" decoding="async">} else {<span class="map-log-pic none"><svg class="ic" aria-hidden="true"><use href="#i-logo-cross"/></svg></span>}<b>@value</b></td>
                             break;
                         case "text" when column.Key == "rank":
                             <td class="one" title="@value"><partial name="_Rank" model="@((value, row.GetValueOrDefault("rank.no")))" /></td>
@@ -118,7 +119,11 @@
                     }
                 }
                 @if (ends) { <td class="time">@Format.Ends(row.GetValueOrDefault("created"), row.GetValueOrDefault("length"), row.GetValueOrDefault("status"))</td> }
-                @if (details) { <td class="acts"><button type="button" class="small" data-details="@Record(row)">@T("Details")</button></td> }
+                @if (details)
+                {
+                    bool appeal = appealFor != null && row.GetValueOrDefault(steamKey) == appealFor && StatusClass(row.GetValueOrDefault("status")) == "bad";
+                    <td class="acts">@if (appeal) { <a class="button small" href="/profile#tickets">@T("Appeal")</a> }<button type="button" class="small" data-details="@Record(row)">@T("Details")</button></td>
+                }
             </tr>
         }
         </tbody>

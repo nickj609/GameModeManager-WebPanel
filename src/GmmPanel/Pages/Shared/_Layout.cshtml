@@ -29,7 +29,9 @@
     <meta property="og:description" content="@Frame.Description">
     <meta property="og:type" content="website">
     <meta property="og:url" content="@(Frame.Origin + Context.Request.Path)">
-    @if (Frame.Image != null) { <meta property="og:image" content="@Frame.Image"> <meta name="twitter:card" content="summary"> }
+    @* A page's wide picture (ImageWide: a map's) shows across the card; a logo or Steam picture beside the text *@
+    @if (Frame.Image != null) { <meta property="og:image" content="@Frame.Image"> <meta name="twitter:card" content="@(ViewData["ImageWide"] is true ? "summary_large_image" : "summary")"> }
+    @if (Frame.Image != null && ViewData["ImageAlt"] is string imageAlt) { <meta property="og:image:alt" content="@imageAlt"> }
     <meta name="description" content="@Frame.Description">
     <meta name="theme-color" content="@Frame.Accent">   @* Discord colours the link card with it; phones tint the address bar *@
     <meta name="request-token" content="@Frame.Token">
@@ -40,6 +42,7 @@
     @if (Theme.FaviconUrl is { } favicon) { <link rel="icon" href="@favicon" type="@GmmPanel.Data.SiteTheme.ContentType(Theme.Look.Favicon)"> }
     else { <link rel="icon" href="/img/favicon.svg?v=@StaticAssets.Version" type="image/svg+xml"> }
     <link rel="manifest" href="/manifest.webmanifest">
+    @if (WebManifest.TouchIcon(Theme) is { } touchIcon) { <link rel="apple-touch-icon" href="@touchIcon"> }
     <link rel="preload" href="/fonts/barlow-500.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/site.css?v=@StaticAssets.Version">
@@ -192,6 +195,14 @@
                        hx-get="/search" hx-trigger="input changed delay:250ms, focus" hx-target="#drawer-search-results" hx-swap="innerHTML">
                 <div class="search-results" id="drawer-search-results"></div>
             </div>
+            @* The public pages first, as other sites' menus have them, then Admin and Site settings *@
+            <div class="drawer-group">@T("Pages")</div>
+            @foreach (var link in Frame.Main)
+            {
+                <a class="drawer-link @(link.On ? "on" : "") @(side != null && link.Label == "Admin" ? "in-cats" : "")" href="@link.Href" target="@Frame.Target(link.Href)"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg>@T(link.Label)</a>
+                @* Away from the staff pages, Site settings follows the Admin link *@
+                @if (side == null && link.Label == "Admin" && Frame.SiteLink.Href != null && Frame.SiteCats == null) { <a class="drawer-link @(Frame.SiteLink.On ? "on" : "")" href="/site"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>@T("Site settings")</a> }
+            }
             @* Where the sidebar doesn't fit: the categories. The server and their sections are on the page (_StaffPick) *@
             @if (side != null)
             {
@@ -205,22 +216,18 @@
                     @if (Frame.SiteLink.Href != null && Frame.SiteCats == null) { <a class="drawer-link @(Frame.SiteLink.On ? "on" : "")" href="/site"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>@T("Site settings")</span></a> }
                 </nav>
             }
+            @* Site settings' categories: folded, so the menu stays short, except on Site settings, where they're its sections *@
             @if (Frame.SiteCats != null)
             {
                 <nav class="staff-cats site-cats" aria-label="@T("Site settings")">
-                    <div class="drawer-group">@T("Site settings")</div>
-                    @foreach (var cat in Frame.SiteCats)
-                    {
-                        <a class="drawer-link" href="/site#@cat.First().Id" data-sections="@string.Join(' ', cat.Select(section => section.Id))"><svg class="ic" aria-hidden="true"><use href="#i-@cat.First().Icon"/></svg><span>@cat.Key</span></a>
-                    }
+                    <details class="drawer-fold" open="@Frame.SiteLink.On">
+                        <summary class="drawer-group">@T("Site settings")<svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg></summary>
+                        @foreach (var cat in Frame.SiteCats)
+                        {
+                            <a class="drawer-link" href="/site#@cat.First().Id" data-sections="@string.Join(' ', cat.Select(section => section.Id))"><svg class="ic" aria-hidden="true"><use href="#i-@cat.First().Icon"/></svg><span>@cat.Key</span></a>
+                        }
+                    </details>
                 </nav>
-            }
-            <div class="drawer-group">@T("Pages")</div>
-            @foreach (var link in Frame.Main)
-            {
-                <a class="drawer-link @(link.On ? "on" : "") @(side != null && link.Label == "Admin" ? "in-cats" : "")" href="@link.Href" target="@Frame.Target(link.Href)"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg>@T(link.Label)</a>
-                @* Away from the staff pages, Site settings follows the Admin link *@
-                @if (side == null && link.Label == "Admin" && Frame.SiteLink.Href != null && Frame.SiteCats == null) { <a class="drawer-link @(Frame.SiteLink.On ? "on" : "")" href="/site"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>@T("Site settings")</a> }
             }
             @if (Frame.Community.Count > 0)
             {

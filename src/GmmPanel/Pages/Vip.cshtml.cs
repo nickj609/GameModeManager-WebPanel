@@ -25,6 +25,7 @@ public class VipModel : PanelPage
 
     public List<string> Intro { get; private set; } = new();
     public List<Tier> Tiers { get; private set; } = new();
+    public string Terms { get; private set; } = "";   // The owner's line under the tiers: refunds and terms
     public List<(Vips.Vip Vip, List<string> Servers)> Mine { get; private set; } = new();
     public Auth.Access? Staff { get; private set; }   // Their highest role, when it ranks above VIP: nothing to buy
     public bool HasVip { get; private set; }          // From VIPCore, or only by @css/vip, which says no tier
@@ -122,6 +123,7 @@ public class VipModel : PanelPage
         if (!Offered(data))
             return NotFound();
         (Intro, Tiers) = Parse(data.VipPerks, LinkOf(data.VipLink));
+        Terms = data.VipTerms;
         if (Viewer != null)
         {
             Mine = await _vips.OfAsync(Viewer);

@@ -1573,5 +1573,13 @@
   "That group's immunity is higher than yours.": "该组的免疫等级比你高。",
   "The server couldn't say what its groups give. Try again.": "服务器无法确认其各组给予的权限，请重试。",
   "Changing admins needs a sign-in from the last hour.": "更改管理员需要一小时内的登录。",
-  "Adding a server needs a sign-in from the last hour.": "添加服务器需要一小时内的登录。"
+  "Adding a server needs a sign-in from the last hour.": "添加服务器需要一小时内的登录。",
+  "Copy link": "复制链接",
+  "Bans and mutes on all our servers.": "我们所有服务器上的封禁和禁言。",
+  "Appeal a ban": "申诉封禁",
+  "Pick a tier, pay and include your SteamID, or send it to staff.": "选择一个等级，付款并附上你的 SteamID，或将其发给管理人员。",
+  "Terms": "条款",
+  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "等级下方的一行文字，例如退款说明和条款链接。留空则不显示",
+  "Recent maps on {0}": "{0} 最近的地图",
+  "{0}% of players": "{0}% 的玩家"
 }

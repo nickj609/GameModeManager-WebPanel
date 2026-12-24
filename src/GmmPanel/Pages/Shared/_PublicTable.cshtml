@@ -6,6 +6,7 @@
     ViewData["Details"] = Model.ShowsBans;   // Bans and mutes: a Details pop-up per row
     ViewData["Board"] = !Model.ShowsBans;     // Leaderboards: even columns
     ViewData["Mine"] = Model.Mine;            // The signed-in player's own row, pinned first
+    ViewData["AppealFor"] = Model.AppealFor;  // Bans: their own active ban gets an Appeal button
 }
 @if (result == null || !result.Ok || data == null)
 {

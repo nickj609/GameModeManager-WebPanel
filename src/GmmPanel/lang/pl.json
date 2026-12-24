@@ -1598,5 +1598,13 @@
   "That group's immunity is higher than yours.": "Immunitet tej grupy jest wyższy niż twój.",
   "The server couldn't say what its groups give. Try again.": "Serwer nie mógł ustalić, co dają jego grupy. Spróbuj ponownie.",
   "Changing admins needs a sign-in from the last hour.": "Zmiana adminów wymaga logowania z ostatniej godziny.",
-  "Adding a server needs a sign-in from the last hour.": "Dodanie serwera wymaga logowania z ostatniej godziny."
+  "Adding a server needs a sign-in from the last hour.": "Dodanie serwera wymaga logowania z ostatniej godziny.",
+  "Copy link": "Kopiuj link",
+  "Bans and mutes on all our servers.": "Bany i wyciszenia na wszystkich naszych serwerach.",
+  "Appeal a ban": "Odwołaj się od bana",
+  "Pick a tier, pay and include your SteamID, or send it to staff.": "Wybierz poziom, zapłać i podaj swoje SteamID albo wyślij je ekipie.",
+  "Terms": "Warunki",
+  "One line under the tiers, such as refunds and a link to your terms. Empty shows none": "Jedna linia pod poziomami, np. o zwrotach i link do twoich warunków. Pusta nic nie pokazuje",
+  "Recent maps on {0}": "Ostatnie mapy na {0}",
+  "{0}% of players": "{0}% graczy"
 }

@@ -43,7 +43,7 @@ public class StatsModel : PublicListModel
 
     public override string Path => "/stats";
     public override string PageId => "stats";
-    public override string Heading => "Leaderboards";
+    public override string Heading => "Stats";   // As the header and the tab call it
 
     public override bool Offered((string Id, string Source, string List, string Label) list) => list.Source == Ranks.Source || base.Offered(list);
 
@@ -132,15 +132,16 @@ public class StatsModel : PublicListModel
         return new DataPage
         {
             Columns = new() { Col("place", "#", "number"), Col("map", "Map", "map"), Col("hours", "Played", "number"), Col("plays", "Times", "number"), Col("peak", "Peak", "number"), Col("last", "Last played", "time") },
-            Rows = rows.Skip((page - 1) * PageSize).Take(PageSize).Select((m, i) => new Dictionary<string, string?>
+            Rows = rows.Skip((page - 1) * PageSize).Take(PageSize).Select((m, i) => (Map: m, Place: i, Picture: _maps.RowPicture(m.Map))).Select(x => new Dictionary<string, string?>
             {
-                ["place"] = ((page - 1) * PageSize + i + 1).ToString(),
-                ["map"] = m.Label.Length > 0 ? m.Label : m.Map,
-                ["map.pic"] = _maps.UrlFor(m.Map),   // Its picture beside the name (the crosshair when there's none)
-                ["hours"] = m.Seconds < 60 ? "<1 min" : Format.Hours(m.Seconds),
-                ["plays"] = m.Plays.ToString("N0"),
-                ["peak"] = m.Peak.ToString(),
-                ["last"] = Format.Ago(m.Last)
+                ["place"] = ((page - 1) * PageSize + x.Place + 1).ToString(),
+                ["map"] = x.Map.Label.Length > 0 ? x.Map.Label : x.Map.Map,
+                ["map.pic"] = x.Picture?.Src,          // Its picture beside the name (the crosshair when there's none), small where there's a small copy
+                ["map.srcset"] = x.Picture?.SrcSet,
+                ["hours"] = x.Map.Seconds < 60 ? "<1 min" : Format.Hours(x.Map.Seconds),
+                ["plays"] = x.Map.Plays.ToString("N0"),
+                ["peak"] = x.Map.Peak.ToString(),
+                ["last"] = Format.Ago(x.Map.Last)
             }).ToList(),
             Page = page,
             PageSize = PageSize,

@@ -12,7 +12,7 @@ public class PageTests(PanelHost panel)
     [InlineData("Manage", "/servers/Production", PanelHost.Owner)]
     [InlineData("Moderate", "/moderate", PanelHost.Owner)]
     [InlineData("Missions", "/missions", PanelHost.Owner)]
-    [InlineData("Leaderboards", "/stats", PanelHost.Owner)]
+    [InlineData("Stats", "/stats", PanelHost.Owner)]
     [InlineData("Public profile", "/u/" + PanelHost.Player, null)]
     public async Task Page_loads_without_errors(string name, string path, string? signedInAs)
     {
