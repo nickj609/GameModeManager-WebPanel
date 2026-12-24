@@ -2188,6 +2188,40 @@
 // == end dr-server ==
 
 // == dr-home ==
+// Tabs that run out of room scroll sideways (site.css): the open one in view when the page opens, and a fade on each side that
+// has more, kept up as they scroll and resize. Tabs htmx swaps in (VIP's, a server's) get the same
+(function () {
+    var rows = ".tabs, .page-tabs";
+    function edges(row) {
+        var max = row.scrollWidth - row.clientWidth;
+        row.classList.toggle("more-l", max > 1 && row.scrollLeft > 1);
+        row.classList.toggle("more-r", max > 1 && row.scrollLeft < max - 1);
+    }
+    function inView(row) {
+        var on = row.querySelector(".tab.on, .tab[aria-current='page']");
+        if (!on || row.scrollWidth <= row.clientWidth) return;
+        var box = row.getBoundingClientRect(), tab = on.getBoundingClientRect();
+        row.scrollLeft += tab.left + tab.width / 2 - (box.left + box.width / 2);
+    }
+    var sized = window.ResizeObserver ? new ResizeObserver(function (seen) { seen.forEach(function (s) { edges(s.target); }); }) : null;
+    function setUp(root) {
+        if (!root || !root.querySelectorAll) return;
+        var found = Array.prototype.slice.call(root.querySelectorAll(rows));
+        if (root.matches && root.matches(rows)) found.push(root);
+        found.forEach(function (row) {
+            if (row.dataset.edges) { edges(row); return; }
+            row.dataset.edges = "on";
+            inView(row);
+            edges(row);
+            row.addEventListener("scroll", function () { edges(row); }, { passive: true });
+            if (sized) sized.observe(row);
+        });
+    }
+    setUp(document);
+    // The fonts change how wide the tabs are
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { document.querySelectorAll(rows).forEach(function (row) { inView(row); edges(row); }); });
+    document.addEventListener("htmx:afterSettle", function (event) { setUp(event.target); });
+})();
 // == end dr-home ==
 
 // == dr-profile ==
