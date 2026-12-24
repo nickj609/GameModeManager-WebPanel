@@ -39,6 +39,10 @@ The panel checks each message's shape before it uses it: an object with a string
 `result`'s `id` a string and `ok` true or false. A message that fails, or that the panel can't use, is logged and the link
 closes with 1007 (invalid data); the agent reconnects as usual.
 
+The agent is as strict the other way. It ignores a frame without a string `id`, answers a command with a missing or
+wrong field with `ok: false`, never sends a frame over 1 MB, and closes with 1000 when GameModeManager unloads, which
+the panel answers with its own close.
+
 | Direction | `type` | Fields |
 | --- | --- | --- |
 | agent → panel | `hello` | `protocol` (1), `server` (display only; the token decides which server it is), `gmmVersion`, `cssVersion` |
@@ -107,6 +111,28 @@ the panel sends (a list id picks a query, a search is a parameter).
 
 Everything GameModeManager's in-game admin menus do. The panel only sends these, and only with values from the last
 status; the agent checks them again.
+
+The server owner can also limit the panel on top of each admin's flags. GameModeManager's `Panel.Allow` (2.7.0+) lists
+the groups of commands the server takes, `["all"]` by default. While it's limited, a command outside them gets
+`ok: false` with the reason, and so does one in no group, so a command added later can't get past it. `whois` and the
+status always go.
+
+| Group | Commands |
+| --- | --- |
+| `maps` | `change_mode`, `set_next_mode`, `random_mode`, `change_map`, `set_next_map`, `random_map`, `start_vote` |
+| `settings` | `set_setting`, `set_value` |
+| `actions` | `run_action` |
+| `warmup` | `start_warmup`, `schedule_warmup`, `end_warmup` |
+| `rounds` | `pause`, `cancel_pause`, `unpause`, `timeout`, `replay_round`, `replay_last`, `restore_round`, `freeze`, `end_round`, `restart_match` |
+| `rotation` | `set_rotation` |
+| `matchzy` | `matchzy` |
+| `server` | `set_hostname`, `set_teamname` |
+| `plugins` | `plugin` |
+| `moderation` | `moderate` |
+| `console` | `console` |
+| `lists` | `query` |
+| `skins` | `skins`, `skin_set` |
+| `store` | `store`, `store_do` |
 
 | `name` | `args` | GameModeManager does |
 | --- | --- | --- |

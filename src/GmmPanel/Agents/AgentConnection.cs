@@ -97,8 +97,11 @@ public sealed class AgentConnection
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
-            if (_socket.State == WebSocketState.Open)
-                await _socket.CloseAsync(status, reason, timeout.Token);
+            // Open: ours goes first. CloseReceived: the agent closed (1000 when GameModeManager unloads), so its own status is
+            // sent back and its close completes instead of waiting out its timeout
+            WebSocketState state = _socket.State;
+            if (state is WebSocketState.Open or WebSocketState.CloseReceived)
+                await _socket.CloseAsync(state == WebSocketState.CloseReceived ? _socket.CloseStatus ?? status : status, reason, timeout.Token);
         }
         catch (Exception exception) when (exception is WebSocketException or OperationCanceledException)
         {
