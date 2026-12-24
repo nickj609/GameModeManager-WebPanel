@@ -64,6 +64,30 @@ public class LayoutTests(PanelHost panel)
         await page.Context.CloseAsync();
     }
 
+    // On a 320px phone a ban's player keeps their whole name ("Dev Player"), even on the banned player's own row, whose
+    // Appeal button is in the Details pop-up there; German's "Stumm aufgehoben" takes two lines rather than the name's room
+    [Theory]
+    [InlineData("/bans?show=bans", "en")]
+    [InlineData("/bans?show=mutes", "de")]
+    public async Task Ban_lists_keep_the_names_on_phones(string path, string language)
+    {
+        IPage page = await panel.OpenAsync(PanelHost.Player, language, new() { Width = 320, Height = 800 });
+        await page.GotoAsync(path, new() { WaitUntil = WaitUntilState.NetworkIdle });
+
+        string[] cut = await page.EvaluateAsync<string[]>("() => [...document.querySelectorAll('.data tbody .player-name')].filter(n => n.scrollWidth > n.clientWidth + 1).map(n => n.textContent + ' ' + n.clientWidth + '/' + n.scrollWidth + 'px')");
+
+        if (cut.Length > 0)
+            await PageWatch.FailAsync(page, "Ban list on a phone " + path, cut.Select(c => "cut: " + c).ToArray());
+        if (path.EndsWith("bans"))
+        {
+            // Their own active ban: no Appeal in the row, one in its pop-up
+            Assert.False(await page.Locator(".data td.acts > a.button").First.IsVisibleAsync());
+            await page.Locator(".data tbody tr").First.Locator("td:has(.ind)").ClickAsync();
+            await page.Locator("#details-dlg[open] #details-acts a.button").WaitForAsync();
+        }
+        await page.Context.CloseAsync();
+    }
+
     // The header's own items (logo, pages, search, theme, bell, account), left to right: each inside the bar and clear of
     // the next, no page name or account line cut off, the logo and the last item 28px in from the edges, and every gap
     // between two items a multiple of 4px (more than 48px is the free space in the middle). fitHeader (panel.js) may have

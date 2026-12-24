@@ -3857,6 +3857,18 @@ a.rule-cite:is(:hover, :focus-visible) { color: var(--accent-text); }
 .data td.acts button.row-go { width: 32px; height: 32px; margin: -6px -6px -6px 0; padding: 0; border-radius: var(--r-row); color: var(--muted); vertical-align: middle; }
 .data td.acts button.row-go .ic { width: 16px; height: 16px; transform: scaleX(-1); }
 .data tbody tr:hover button.row-go, .data td.acts button.row-go:focus-visible { color: var(--accent-text); }
+/* Phones: the player keeps their name. 6px between the cells (the row's edges keep 12), a two-word status may take two
+   lines ("Stumm aufgehoben"), and the Appeal button moves to the Details pop-up (panel.js), with "Appeal a ban" above the
+   list; below 360px the flag goes too, as on the boards */
+@media (max-width: 640px) {
+	.data.with-acts :is(th, td):not(:first-child) { padding-left: 6px; }
+	.data.with-acts :is(th, td):not(:last-child) { padding-right: 6px; }
+	.data.with-acts td > .ind { white-space: normal; }
+	.data.with-acts td.acts > a.button { display: none; }
+}
+@media (max-width: 360px) {
+	.data.with-acts .player > :is(.flag, img.flag) { display: none; }
+}
 
 /* Rules: each section a title and a hairline (.sec), its rules hairline rows with the number in the accent's condensed
    type. A rule's link sits at its end, shown on hover or focus (always on touch screens); the rule linked to gets the

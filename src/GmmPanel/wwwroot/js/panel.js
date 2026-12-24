@@ -2211,6 +2211,18 @@
         if (window.getSelection && String(window.getSelection()).length > 0) return;   // Selecting text to copy it
         go.click();
     });
+    // A ban's Appeal button is in its Details pop-up too, after what section 2e put there (a phone hides it in the row)
+    document.addEventListener("click", function (event) {
+        var go = event.target.closest && event.target.closest("td.acts > .row-go[data-details]");
+        var appeal = go && go.parentNode.querySelector("a.button");
+        var acts = document.getElementById("details-acts");
+        if (!appeal || !acts) return;
+        var copy = appeal.cloneNode(true);
+        copy.classList.remove("small");
+        copy.classList.add("primary");
+        acts.appendChild(copy);
+        acts.hidden = false;
+    });
 })();
 // == end dr-lists ==
 
