@@ -1,5 +1,6 @@
 using System.Net.WebSockets;
 using System.Text.Json;
+using GmmPanel.Auth;
 using GmmPanel.Data;
 using GmmPanel.Protocol;
 
@@ -58,7 +59,7 @@ public sealed class AgentHub
             // Anyone who gets past Cloudflare Access can knock: each one is logged, but the audit log hears from an address
             // at most every 10 minutes
             _logger.LogWarning("Agent connect from {From} refused: unknown or missing server token", from);
-            if (_refused.First(from))
+            if (_refused.First(LimitKey.Of(context.Connection.RemoteIpAddress)))
                 _audit.Write($"agent from {from}", "connect", null, false, "unknown or missing server token");
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return;
@@ -217,6 +218,12 @@ public sealed class AgentHub
             // Also seen here (a status comes every 30 s): a token replaced or a server removed from the command line
             if (!StillValid(connection))
                 return;
+            if (!connection.Messages.Take())
+            {
+                _logger.LogWarning("Agent {Server} sent over {Count} messages in a minute; the link is closed", server, AgentConnection.MessagesPerMinute);
+                await connection.CloseAsync(WebSocketCloseStatus.PolicyViolation, "too many messages");
+                return;
+            }
 
             // A message of the wrong shape, or one that trips the panel up: logged, and the link closes as invalid data (1007);
             // the agent connects again, and the panel's other links carry on
@@ -232,7 +239,10 @@ public sealed class AgentHub
                         view.AddEvent(message);
                         break;
                     case ChatMessage chat:
-                        _history.OnChat(server, chat);
+                        if (connection.Chat.Take(out bool first))
+                            _history.OnChat(server, chat);
+                        else if (first)
+                            _logger.LogWarning("Agent {Server} sent over {Count} chat lines in a minute; the rest of them aren't kept", server, AgentConnection.ChatPerMinute);
                         break;
                     case ResultMessage result:
                         connection.Complete(result);

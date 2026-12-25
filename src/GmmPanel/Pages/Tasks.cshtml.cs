@@ -142,7 +142,11 @@ public class TasksModel : PanelPage
         }
         if (Problem != null)
             return Partial("_TaskResults", this);
-        _jobs.Add(job);
+        if (!_jobs.Add(job))
+        {
+            Problem = T("You have the most tasks one person can have. Delete one first.");
+            return Partial("_TaskResults", this);
+        }
         _audit.Write(Admin.Audit, $"task scheduled: {TaskKinds.Describe(kind, fields)} ({English(() => Jobs.Schedule(job))})", null, true, "");
         Response.Headers["HX-Trigger"] = "refreshJobs";
         Problem = null;

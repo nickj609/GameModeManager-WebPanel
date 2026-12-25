@@ -192,7 +192,7 @@ public static class CommandCatalog
                     "amount" => int.TryParse(value, out int amount) && amount is > -1000000 and < 1000000 && amount != 0 ? null : T("Enter an amount other than 0."),
                     "name" => TextProblem(value, 64, "The name", allowEmpty: false),
                     "flags" => value.Trim().Length is > 0 and <= 256 && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '@' or '#' or '/' or '_' or ',' or ' ' or '-')
-                        ? null : T("Flags look like @css/ban @css/kick, or a #group. Letters, digits, @ # / _ and spaces only."),
+                        ? null : T("Flags look like @css/ban,@css/kick, or a #group. Letters, digits, @ # / _ and commas only."),
                     "immunity" => int.TryParse(value, out int immunity) && immunity is >= 0 and <= 100000 ? null : T("Enter an immunity from 0 to 100000."),
                     _ => null
                 };
@@ -490,6 +490,11 @@ public sealed class CommandService
             return refused;
         if (name == "moderate" && !access.PanelAdmin && await TargetProblemAsync(connection, user, access, args) is { } protectedTarget)
             return Refused(protectedTarget);
+
+        // CS2-SimpleAdmin splits flags on commas only: with spaces between them it saves one flag that gives nothing, and
+        // a GameModeManager before 2.7.0 passes them on as typed
+        if (name == "moderate" && args.TryGetValue("flags", out string? flags))
+            args["flags"] = string.Join(",", FlagList(flags));
 
         // GameModeManager answers in English, as do the link's own messages (asked in English here): kept so in the log, and
         // shown in the person's language where the panel has the line

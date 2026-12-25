@@ -41,7 +41,7 @@ Console commands, on the Console tab or in Tasks, also need a Steam sign-in from
 | Chat log | `@css/chat` | Admin: Chat log |
 | Player history | `@css/generic` | Admin: Player history, and each player's page, with the staff notes written on that server (and those from before 2.7.0) |
 | Ban appeals | `@css/unban` | Admin: Appeals & reports, to read, accept (unban) and reject appeals about bans from that server (GameModeManager 2.7.0 or newer; older appeals, and those about bans from servers not on the panel, go to all staff with this flag) |
-| Player reports | `@css/kick` | Admin: Appeals & reports, to read, claim and close reports, and kick the reported player |
+| Player reports | `@css/kick` | Admin: Appeals & reports, to read, claim and close reports, with the player's last chat lines before each one, and kick the reported player |
 | Server admins | `@css/generic` | Admin: Server admins, CounterStrikeSharp's admins and groups, read only |
 
 # Set by the Server

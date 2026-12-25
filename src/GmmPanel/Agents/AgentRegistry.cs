@@ -7,7 +7,7 @@ using GmmPanel.Protocol;
 namespace GmmPanel.Agents;
 
 // What the panel knows about one server. Kept after a disconnect, so a page can say "offline since ...".
-public sealed class ServerView
+public sealed partial class ServerView
 {
     private readonly object _lock = new();
     private readonly LinkedList<EventMessage> _events = new();
@@ -38,7 +38,7 @@ public sealed class ServerView
     {
         get
         {
-            if (Status?.Server?.Address is { Length: > 0 } reported)
+            if (Status?.Server?.Address is { } reported && IsAddress(reported))
                 return reported;
             System.Net.IPAddress? ip = Connection?.RemoteAddress;
             int port = Status?.Server?.Port ?? 0;
@@ -52,6 +52,13 @@ public sealed class ServerView
             return isPrivate ? null : $"{ip}:{port}";
         }
     }
+
+    // A name or IP address, with or without a port. It goes into steam://connect links, where anything more could start the
+    // game with other options
+    internal static bool IsAddress(string text) => text.Length <= 255 && AddressPattern().IsMatch(text);
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^([A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?|\[[0-9A-Fa-f:.]+\])(:[0-9]{1,5})?\z")]
+    private static partial System.Text.RegularExpressions.Regex AddressPattern();
 
     public List<EventMessage> Events
     {

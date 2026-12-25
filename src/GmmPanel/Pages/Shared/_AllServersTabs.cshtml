@@ -31,6 +31,6 @@ else
     }
     @if (several && Model == "all")
     {
-        <div class="stat-tiles all-counts" hx-get="/overview?handler=Counts" hx-trigger="every 10s" hx-swap="innerHTML"><partial name="_AllServersCounts" model="all" /></div>
+        <div class="stat-tiles all-counts" hx-get="/overview?handler=Counts" hx-trigger="every 10s" hx-swap="innerHTML" hx-include="find [name=rev]"><partial name="_AllServersCounts" model="all" /><input type="hidden" name="rev" value=""></div>
     }
 }

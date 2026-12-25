@@ -26,6 +26,7 @@ internal sealed class FakeServer : WebSocket
     private readonly ConcurrentQueue<CommandMessage> _waiting = new();
     public AgentConnection Connection { get; }
     public bool Hung { get; set; }
+    public Exception? Broken { get; set; }   // What sending throws: a socket that closed a moment ago
     public Func<CommandMessage, ResultMessage> Answers { get; set; }
 
     // players: "SteamID=name" for each one on
@@ -45,6 +46,8 @@ internal sealed class FakeServer : WebSocket
 
     public int Asked(string name) => _sent.Count(c => c.Name == name);
 
+    public CommandMessage Last(string name) => _sent.Last(c => c.Name == name);
+
     public void Disconnect() => _registry.Release(_name, Connection);
 
     // What it was asked and didn't answer is answered now, so a test doesn't wait for the timeout
@@ -56,6 +59,8 @@ internal sealed class FakeServer : WebSocket
 
     public override Task SendAsync(ArraySegment<byte> buffer, WebSocketMessageType messageType, bool endOfMessage, CancellationToken cancellationToken)
     {
+        if (Broken != null)
+            throw Broken;
         CommandMessage command = JsonSerializer.Deserialize<CommandMessage>(buffer.AsSpan(), AgentProtocol.Json)!;
         _sent.Enqueue(command);
         if (Hung)

@@ -203,8 +203,11 @@ builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy("signin", context => PerAddress(context, 10));
-    options.AddPolicy("agent", context => PerAddress(context, 12));
-    options.AddPolicy("public", context => PerAddress(context, 90));
+    // A host's servers often share one address, and all connect at once when the panel comes back
+    options.AddPolicy("agent", context => PerAddress(context, 60));
+    // A home, a school or a phone network shares one address: the server list's own refresh (6 a minute for each open tab)
+    // is counted apart, so tabs left open don't use up what opening pages gets
+    options.AddPolicy("public", context => context.Request.Path == "/" && context.Request.Query["handler"] == "List" ? PerAddress(context, 600, "refresh ") : PerAddress(context, 90));
     // Pictures and videos: one page asks for many, and a video asks again as it plays
     options.AddPolicy("files", context => PerAddress(context, 600));
 });
@@ -308,6 +311,8 @@ app.Use((context, next) =>
 // The footer's picker: remembers the language for a year, then back to the page
 app.MapPost("/lang", (HttpContext context) =>
 {
+    if (!context.Request.HasFormContentType)
+        return Results.BadRequest();
     string code = context.Request.Form["code"].ToString();
     if (GmmPanel.Data.Lang.Languages.Any(l => l.Code == code))
         context.Response.Cookies.Append(GmmPanel.Data.Lang.Cookie, code, new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = context.Request.IsHttps, MaxAge = TimeSpan.FromDays(365), IsEssential = true });
@@ -339,6 +344,11 @@ app.Use((context, next) =>
         && PanelUser.From(context.User, store)?.IsPanelAdmin == true)
         context.RequestServices.GetRequiredService<Discord>().Learn(context.Request.Host.Value ?? "");
     return next();
+});
+app.Use(async (context, next) =>
+{
+    await next();
+    StaffSignIn.Note(context, store);
 });
 app.UseWebSockets();
 
@@ -471,8 +481,8 @@ app.Services.GetRequiredService<SetupState>().LogCode();
 app.Run();
 return 0;
 
-static RateLimitPartition<string> PerAddress(HttpContext context, int perMinute) =>
-    RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+static RateLimitPartition<string> PerAddress(HttpContext context, int perMinute, string what = "") =>
+    RateLimitPartition.GetFixedWindowLimiter(what + LimitKey.Of(context.Connection.RemoteIpAddress),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = perMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 });
 
 // The web app manifest (installing the panel on a phone's home screen) isn't in ASP.NET's default list

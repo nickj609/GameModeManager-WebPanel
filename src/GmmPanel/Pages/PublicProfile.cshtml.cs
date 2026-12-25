@@ -37,7 +37,7 @@ public class PublicProfileModel : PanelPage
     public string SteamId { get; set; } = "";
 
     public History.PlayerRecord? Record { get; private set; }
-    public string Name { get; private set; } = "";
+    public string Name { get; private set; } = "";   // "" when this visitor mustn't have it (Hidden, below): nothing on the page can say it then
     public string? Avatar { get; private set; }
     public bool Hidden { get; private set; }
     public bool Shows(string part) => !Hidden && (Own || _prefs.PartOn(SteamId, part));   // Their own page has everything
@@ -84,7 +84,7 @@ public class PublicProfileModel : PanelPage
         Record = _history.Player(SteamId);
         Hidden = _prefs.IsHidden(SteamId) && !Own;
         // Everything a server or Steam says is asked for at once, and what's late is left out (My profile does the same). A
-        // hidden profile shows neither the name nor the picture
+        // hidden profile shows neither the name (staff who read their history see it, as there) nor the picture
         Task limit = Task.Delay(Waiting.Page);
         var avatar = Hidden ? Task.FromResult<string?>(null) : _steam.AvatarAsync(SteamId);
         bool ranks = !Hidden && Shows("ranks");
@@ -96,7 +96,8 @@ public class PublicProfileModel : PanelPage
         Rank = await rank.Within(limit);
         Avatar = await avatar.Within(limit);
         // The name our servers saw, else the one K4-System saw (it may have been there first, as on the boards), else Steam's
-        Name = Record?.Name is { Length: > 0 } seen ? seen : Rank?.Name is { Length: > 0 } ranked ? ranked : _steam.KnownName(SteamId) ?? SteamId;
+        if (!Hidden || PlayerModel.SeenOn(Record, await ServersWithAsync(PanelPermissions.Need("history"))))
+            Name = Record?.Name is { Length: > 0 } seen ? seen : Rank?.Name is { Length: > 0 } ranked ? ranked : _steam.KnownName(SteamId) ?? SteamId;
         if (Viewer != null)
             StaffLink = (await AccessAsync(Selection.Get(HttpContext, Viewer, HttpContext.RequestServices.GetRequiredService<PanelStore>())))
                 .Has(PanelPermissions.Need("history"));

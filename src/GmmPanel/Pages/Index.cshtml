@@ -120,8 +120,9 @@
 }
 }
 
-<div id="servers" hx-get="@Model.PageUrl(Model.P)&amp;handler=List" hx-trigger="every 10s" hx-swap="innerHTML">
+<div id="servers" hx-get="@Model.PageUrl(Model.P)&amp;handler=List" hx-trigger="every 10s" hx-swap="innerHTML" hx-include="find [name=rev]">
     <partial name="_ServerList" model="Model" />
+    <input type="hidden" name="rev" value="">
 </div>
 
 @* Visitors: one slim line under the list, rather than a card that repeated the header's Sign in *@

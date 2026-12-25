@@ -28,9 +28,9 @@ public class OverviewModel : PanelPage
     public async Task<IActionResult> OnGetAsync() => !await LoadAsync() ? Redirect("/denied")
         : All.Servers.Count == 1 ? LocalRedirect(All.Servers[0].Href) : Page();
 
-    // The cards alone, and the numbers above every tab, each every 10 s
-    public async Task<IActionResult> OnGetLiveAsync() => await LoadAsync() ? Partial("_Overview", All) : Forbid();
-    public async Task<IActionResult> OnGetCountsAsync() => await LoadAsync() ? Partial("_AllServersCounts", All) : Forbid();
+    // The cards alone, and the numbers above every tab, each every 10 s: 204 while they're the same
+    public async Task<IActionResult> OnGetLiveAsync() => await LoadAsync() ? new ChangedPartial(Partial("_Overview", All)) : Forbid();
+    public async Task<IActionResult> OnGetCountsAsync() => await LoadAsync() ? new ChangedPartial(Partial("_AllServersCounts", All)) : Forbid();
 
     private async Task<bool> LoadAsync()
     {

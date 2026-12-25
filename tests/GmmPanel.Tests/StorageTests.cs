@@ -316,6 +316,29 @@ public sealed class StorageTests : IDisposable
         Assert.Equal("phone", Assert.Single(NewSessions().Of(Player)).Id);
     }
 
+    // Used every few hours, a sign-in still ends 30 days after it began (what the Privacy page says)
+    [Fact]
+    public void ASignInEndsAfterThirtyDaysHoweverMuchItsUsed()
+    {
+        var time = new FakeTime();
+        using var sessions = new Sessions(new PanelStore(_dir), NullLogger<Sessions>.Instance) { Time = time };
+        string id = sessions.Start(Player, null);
+        for (int hours = 0; hours < 30 * 24 - 6; hours += 6)
+        {
+            time.Advance(TimeSpan.FromHours(6));
+            Assert.True(sessions.Touch(id, Player));
+        }
+        time.Advance(TimeSpan.FromHours(6) + TimeSpan.FromMinutes(1));
+        Assert.Empty(sessions.Of(Player));
+        Assert.False(sessions.Touch(id, Player));
+        sessions.Sweep();
+        Assert.Equal(0L, Count("sessions"));
+
+        id = sessions.Start(Player, null);   // Unused, it ends sooner
+        time.Advance(TimeSpan.FromHours(13) + TimeSpan.FromMinutes(1));
+        Assert.False(sessions.Touch(id, Player));
+    }
+
     [Fact]
     public void JobsImportTheirFileAndReadBackAfterARestart()
     {

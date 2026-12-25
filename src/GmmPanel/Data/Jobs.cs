@@ -253,15 +253,22 @@ public sealed class Jobs
             return _jobs.FirstOrDefault(j => j.Id == id)?.Clone();
     }
 
-    public void Add(Job job)
+    // The most tasks one person keeps, those that ran once included: the panel looks at every one of them each few
+    // seconds, and a repeating one runs for ever. False: they have that many
+    internal const int MostPerPerson = 100;
+
+    public bool Add(Job job)
     {
         lock (_lock)
         {
+            if (_jobs.Count(j => j.BySteamId == job.BySteamId) >= MostPerPerson)
+                return false;
             job.Id = Convert.ToHexString(RandomNumberGenerator.GetBytes(5)).ToLowerInvariant();
             job.Created = DateTimeOffset.UtcNow;
             job.Next = NextRun(job, DateTimeOffset.UtcNow);
             _store.Db.Write((c, t) => Write(c, t, job));
             _jobs.Add(job);
+            return true;
         }
     }
 

@@ -40,7 +40,7 @@
             <div class="profile-facts">
                 @if (Model.Online is { } on) { <span class="ind ok">@T("Online")</span><span>@T("Playing on") <a href="/server/@Uri.EscapeDataString(on.Server)">@GmmPanel.Data.ServerNames.Label(on.Server)</a></span> }
                 else if (r != null) { <span class="ind off">@F("Last seen {0}", Format.Ago(r.LastSeen))</span> }
-                else { <span class="ind off" title="@T("The panel hasn't seen this SteamID on a server since it started keeping history.")">@T("Not seen yet")</span> }   @* Where Online would be, so the header always says where they are *@
+                else { <span class="ind off" title="@T(Model.OnlyMine ? "Not seen on your servers yet." : "The panel hasn't seen this SteamID on a server since it started keeping history.")">@T("Not seen yet")</span> }   @* Where Online would be, so the header always says where they are *@
             </div>
             @* Copy the SteamID (shown on hover), then outside profiles, as icons as in the player pop-up *@
             <div class="profile-links">

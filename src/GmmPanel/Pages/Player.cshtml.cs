@@ -41,6 +41,7 @@ public class PlayerModel : PanelPage
     public string? Server { get; private set; }
     public History.PlayerRecord? Record { get; private set; }
     public (string Server, DateTimeOffset Since)? Online { get; private set; }
+    public bool OnlyMine { get; private set; }     // The viewer is staff on some servers: the page keeps to those
     public string? Discord { get; private set; }   // The Discord username they set on My profile, to find them there
     public string? SteamName { get; private set; }   // Their Steam name when no server has seen them yet
     public long Played { get; private set; }
@@ -75,17 +76,19 @@ public class PlayerModel : PanelPage
         if (access == null)
             return LocalRedirect("/denied");
 
-        Record = _history.Player(SteamId);
-        Online = _history.OnlineNow(SteamId);
+        // What the panel has kept about them (names, play time, country, Discord name) is for staff of a server they've been
+        // on, and where they are now for that server's. Of anyone else: their SteamID, and what CS2-SimpleAdmin says
+        Func<string, bool>? historyFrom = await ServersWithAsync(PanelPermissions.Need("history"));
+        Record = _history.Player(SteamId) is { } seen && SeenOn(seen, historyFrom) ? seen : null;
+        Online = OnlineOn(historyFrom);
+        OnlyMine = historyFrom != null;
         Played = Record == null ? 0 : _history.Seconds(Record);
         PlayedThisWeek = Record == null ? 0 : _history.WeekSeconds(Record);
         Avatar = await _steam.AvatarAsync(SteamId);
         SteamName = _steam.KnownName(SteamId);
-        Discord = HttpContext.RequestServices.GetRequiredService<UserPrefs>().Discord(SteamId);
-        // Notes written on servers where the viewer reads player history (and those from before notes kept a server), but not
-        // the ones about themselves
-        Func<string, bool>? notesFrom = await ServersWithAsync(PanelPermissions.Need("history"));
-        Notes = SteamId == Admin.Self ? new() : _notes.For(SteamId).Where(n => notesFrom == null || n.Server.Length == 0 || notesFrom(n.Server)).ToList();
+        Discord = Record == null && OnlyMine ? null : HttpContext.RequestServices.GetRequiredService<UserPrefs>().Discord(SteamId);
+        // Notes written on those servers (and those from before notes kept a server), but not the ones about themselves
+        Notes = SteamId == Admin.Self ? new() : _notes.For(SteamId).Where(n => historyFrom == null || n.Server.Length == 0 || historyFrom(n.Server)).ToList();
         // Their appeals (to the servers that issued the ban), reports and chat, only from servers where the viewer has that flag
         if (access.Has(PanelPermissions.Need("appeals")) || access.Has(PanelPermissions.Need("reports")))
         {
@@ -158,7 +161,7 @@ public class PlayerModel : PanelPage
             var args = new Dictionary<string, string> { ["source"] = "server", ["list"] = "players", ["action"] = pick, ["steamid"] = SteamId };
             if (pick == "message")
                 args["text"] = (text ?? "").Trim();
-            Online = _history.OnlineNow(SteamId);
+            Online = OnlineOn(await ServersWithAsync(PanelPermissions.Need("history")));
             server = Online?.Server ?? "";
             result = Online is { } on
                 ? await _commands.RunAsync(Admin, on.Server, "moderate", args)
@@ -212,6 +215,13 @@ public class PlayerModel : PanelPage
         }
         return Partial("_Toast", new CommandResult(problem == null, Lang.T(problem ?? "Note deleted.")));
     }
+
+    // Whether the player was ever on one of the servers whose history the viewer reads (null: every server). Of anyone else
+    // the panel says nothing it has kept
+    public static bool SeenOn(History.PlayerRecord? record, Func<string, bool>? servers) => record != null && (servers == null || record.Servers.Any(servers));
+
+    private (string Server, DateTimeOffset Since)? OnlineOn(Func<string, bool>? servers) =>
+        _history.OnlineNow(SteamId) is { } on && (servers == null || servers(on.Server)) ? on : null;
 
     // The viewer's rights here (player history's flag), and what CS2-SimpleAdmin offers them; null when they may not look
     private async Task<Access?> LoadAsync()

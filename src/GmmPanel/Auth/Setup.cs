@@ -44,7 +44,7 @@ public sealed class SetupState
 
     public bool MayTry(HttpContext context)
     {
-        using var lease = _tries.AttemptAcquire(context.Connection.RemoteIpAddress?.ToString() ?? "unknown");
+        using var lease = _tries.AttemptAcquire(LimitKey.Of(context.Connection.RemoteIpAddress));
         return lease.IsAcquired;
     }
 

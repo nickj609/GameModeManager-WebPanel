@@ -6,7 +6,8 @@ namespace GmmPanel.Data;
 // Each sign-in on a device (data/panel.db, table sessions): its id rides in the sign-in cookie, and a cookie whose sign-in is
 // gone here is turned away on its next request. So My profile can list where someone is signed in and sign out the others (a
 // lost phone, a shared PC). Kept: the person, a rough device ("Chrome on Windows"), when it began and was last used; never an
-// IP. All of them are in memory too, read when the panel starts.
+// IP. All of them are in memory too, read when the panel starts. One also ends 30 days after it began, however much it's
+// used: a stolen cookie, or a tab left open somewhere, doesn't work for ever.
 // Every request asks here, so the lock only ever guards memory: each change is made there, then written once the lock is let
 // go. A write the database can't take (a long cleanup or backup holds it) is logged, never turned into an error page; a
 // sign-out that couldn't be written is tried again at the next sign-in or sweep (every 30 minutes).
@@ -14,6 +15,7 @@ public sealed class Sessions : IDisposable
 {
     public const string Key = "sid";   // In the cookie's properties, beside StepUp's time
     private static readonly TimeSpan Idle = TimeSpan.FromHours(13);   // The cookie ends after 12 h unused; then its row goes
+    internal static readonly TimeSpan MaxAge = TimeSpan.FromDays(30);   // From its start; the Privacy page and SECURITY.md say so
     private static readonly TimeSpan SaveEvery = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan SweepEvery = TimeSpan.FromMinutes(30);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -23,6 +25,7 @@ public sealed class Sessions : IDisposable
     private readonly Dictionary<string, Session> _all;
     private readonly HashSet<string> _toDelete = new();   // Ended in memory, not yet in panel.db
     private readonly Timer _sweep;
+    internal TimeProvider Time { get; init; } = TimeProvider.System;
 
     // Steps only ever get added at the end (PanelDb.Ensure)
     private static readonly string[] Schema =
@@ -36,7 +39,9 @@ public sealed class Sessions : IDisposable
             started INTEGER NOT NULL,      -- Unix milliseconds, UTC
             last_seen INTEGER NOT NULL
         );
-        """
+        """,
+        // 2: whether the audit log has this sign-in (Note). Those from before it count as written
+        "ALTER TABLE sessions ADD COLUMN noted INTEGER NOT NULL DEFAULT 1;"
     };
 
     public Sessions(PanelStore store, ILogger<Sessions> logger)
@@ -55,7 +60,8 @@ public sealed class Sessions : IDisposable
         });
         _all = store.Db.Read(c => StoreRows.Query(c, "SELECT * FROM sessions", row => (Id: row.Text("id"), Session: new Session
             {
-                SteamId = row.Text("steam_id"), Browser = row.Text("browser"), System = row.Text("system"), Started = row.Time("started"), LastSeen = row.Time("last_seen")
+                SteamId = row.Text("steam_id"), Browser = row.Text("browser"), System = row.Text("system"), Started = row.Time("started"), LastSeen = row.Time("last_seen"),
+                Noted = row.Flag("noted")
             })))
             .ToDictionary(s => s.Id, s => s.Session);
         _sweep = new Timer(_ =>
@@ -74,17 +80,20 @@ public sealed class Sessions : IDisposable
         public string System { get; set; } = "";
         public DateTimeOffset Started { get; set; }
         public DateTimeOffset LastSeen { get; set; }
+        public bool Noted { get; set; }   // A staff member's, and in the audit log (StaffSignIn)
     }
 
     private static void Insert(SqliteConnection c, SqliteTransaction t, string id, Session s) =>
-        PanelDb.Execute(c, t, "INSERT OR REPLACE INTO sessions (id, steam_id, browser, system, started, last_seen) VALUES (@id, @steam_id, @browser, @system, @started, @last_seen)",
-            ("@id", id), ("@steam_id", s.SteamId ?? ""), ("@browser", s.Browser), ("@system", s.System), ("@started", StoreRows.Ms(s.Started)), ("@last_seen", StoreRows.Ms(s.LastSeen)));
+        PanelDb.Execute(c, t, "INSERT OR REPLACE INTO sessions (id, steam_id, browser, system, started, last_seen, noted) VALUES (@id, @steam_id, @browser, @system, @started, @last_seen, @noted)",
+            ("@id", id), ("@steam_id", s.SteamId ?? ""), ("@browser", s.Browser), ("@system", s.System), ("@started", StoreRows.Ms(s.Started)), ("@last_seen", StoreRows.Ms(s.LastSeen)), ("@noted", s.Noted ? 1 : 0));
+
+    private static bool Over(Session session, DateTimeOffset now) => now - session.LastSeen > Idle || now - session.Started > MaxAge;
 
     // A new sign-in: its id for the cookie. One the database couldn't take still works until the panel restarts
     public string Start(string steamId, string? userAgent)
     {
         string id = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
-        var now = DateTimeOffset.UtcNow;
+        var now = Time.GetUtcNow();
         var (browser, system) = DeviceOf(userAgent);
         var session = new Session { SteamId = steamId, Browser = browser, System = system, Started = now, LastSeen = now };
         lock (_lock)
@@ -93,7 +102,7 @@ public sealed class Sessions : IDisposable
         lock (_lock)
             if (!_all.ContainsKey(id))
                 _toDelete.Add(id);   // Signed out (from another device) before its row was written: the row goes again
-        Sweep();   // Sign-ins unused for longer than Idle go with it
+        Sweep();   // Those that are over go with it
         return id;
     }
 
@@ -102,10 +111,10 @@ public sealed class Sessions : IDisposable
     {
         if (string.IsNullOrEmpty(id))
             return false;
-        var now = DateTimeOffset.UtcNow;
+        var now = Time.GetUtcNow();
         lock (_lock)
         {
-            if (!_all.TryGetValue(id, out Session? session) || session.SteamId != steamId || now - session.LastSeen > Idle)
+            if (!_all.TryGetValue(id, out Session? session) || session.SteamId != steamId || Over(session, now))
                 return false;
             if (now - session.LastSeen <= SaveEvery)
                 return true;
@@ -116,13 +125,32 @@ public sealed class Sessions : IDisposable
         return true;
     }
 
-    // Sign-ins unused for longer than Idle, and sign-outs that couldn't be written before, go from panel.db (every 30
-    // minutes, and at each sign-in)
+    // Whether the audit log has this sign-in, and that it does from now on: true for the one caller who's to write it
+    public bool Noted(string id)
+    {
+        lock (_lock)
+            return !_all.TryGetValue(id, out Session? session) || session.Noted;
+    }
+
+    public bool Note(string id)
+    {
+        lock (_lock)
+        {
+            if (!_all.TryGetValue(id, out Session? session) || session.Noted)
+                return false;
+            session.Noted = true;
+        }
+        Persist("audit note", (c, t) => PanelDb.Execute(c, t, "UPDATE sessions SET noted = 1 WHERE id = @id", ("@id", id)));
+        return true;
+    }
+
+    // Sign-ins that are over (unused for longer than Idle, or older than MaxAge), and sign-outs that couldn't be written
+    // before, go from panel.db (every 30 minutes, and at each sign-in)
     internal void Sweep()
     {
-        var now = DateTimeOffset.UtcNow;
+        var now = Time.GetUtcNow();
         lock (_lock)
-            foreach (string old in _all.Where(s => now - s.Value.LastSeen > Idle).Select(s => s.Key).ToList())
+            foreach (string old in _all.Where(s => Over(s.Value, now)).Select(s => s.Key).ToList())
             {
                 _all.Remove(old);
                 _toDelete.Add(old);
@@ -168,7 +196,7 @@ public sealed class Sessions : IDisposable
     public List<(string Id, Session Session)> Of(string steamId)
     {
         lock (_lock)
-            return _all.Where(s => s.Value.SteamId == steamId && DateTimeOffset.UtcNow - s.Value.LastSeen <= Idle)
+            return _all.Where(s => s.Value.SteamId == steamId && !Over(s.Value, Time.GetUtcNow()))
                 .OrderByDescending(s => s.Value.LastSeen).Select(s => (s.Key, s.Value)).ToList();
     }
 

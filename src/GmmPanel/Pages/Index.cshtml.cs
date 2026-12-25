@@ -134,12 +134,12 @@ public class IndexModel : PanelPage
         return credits;
     }
 
-    // The list alone, every 10 s
+    // The list alone, every 10 s: 204 while it's the same
     public async Task<IActionResult> OnGetListAsync()
     {
         await LoadAsync();
         List();
-        return Partial("_ServerList", this);
+        return new ChangedPartial(Partial("_ServerList", this));
     }
 
     private void List()

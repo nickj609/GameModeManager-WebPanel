@@ -59,6 +59,19 @@ public sealed class AgentConnection
     private long _quietUntil;   // Environment.TickCount64
     public bool Quiet => Environment.TickCount64 < Interlocked.Read(ref _quietUntil);
 
+    // Searches, pages and players that visitors ask for (PublicData, Ranks): they choose the words, so what's kept for a
+    // minute doesn't hold them back. All of them together get this many a minute from one server, more than a busy site
+    // needs and little for the server. Past it the page says to wait
+    internal const int VisitorsPerMinute = 300;
+    public PerMinute Visitors { get; } = new(VisitorsPerMinute);
+    public const string TooMany = "Too many requests. Wait a moment.";
+
+    // What the server may send: far more than a full one does. Chat lines past theirs aren't kept (each is written to
+    // panel.db), and a link past Messages is closed
+    internal const int ChatPerMinute = 600, MessagesPerMinute = 3000;
+    public PerMinute Chat { get; } = new(ChatPerMinute);
+    public PerMinute Messages { get; } = new(MessagesPerMinute);
+
     // Send a command and wait for GameModeManager's answer. It runs on the next game frame, so this is quick unless
     // the server is hung or the link dropped.
     public async Task<CommandResult> RunAsync(string name, Dictionary<string, string> args, string adminSteamId, string adminName)
@@ -88,7 +101,8 @@ public sealed class AgentConnection
         {
             return Late();
         }
-        catch (Exception error) when (error is WebSocketException or ObjectDisposedException)
+        // InvalidOperationException: a socket that closed between the page taking the link and this command's turn to be sent
+        catch (Exception error) when (error is WebSocketException or ObjectDisposedException or InvalidOperationException)
         {
             return new CommandResult(false, Lang.T("The link to the server dropped before the command was sent."));
         }
