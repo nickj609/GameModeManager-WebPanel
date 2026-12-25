@@ -34,13 +34,13 @@ public class ModerateModel : PanelPage
         // Accounts with no ban that used a banned account's IP since the ban (GameModeManager compares the IPs; none are sent)
         new("alts", "Linked accounts", "warning", "Moderation", new[] { ("simpleadmin", "evaders") },
             "Linked accounts need GameModeManager 2.6.0 or newer, and CS2-SimpleAdmin with CheckMultiAccountsByIp on."),
-        new("appeals", "Appeals", "appeal", "Moderation", new[] { (PanelLists.Id, "appeals") }, ""),
-        new("reports", "Reports", "flag", "Moderation", new[] { (PanelLists.Id, "reports") }, ""),
         new("live", "Who's on", "players", "Players", new[] { (PanelLists.Id, "online") }, ""),
         new("chat", "Chat log", "chat", "Players", new[] { (PanelLists.Id, "chat") }, ""),
         new("seen", "Player history", "clock", "Players", new[] { (PanelLists.Id, "seen") }, ""),
         // VIPCore's VIPs, for every server with it (Site settings, Features: VIP)
         new(Vips.ListId, "VIPs", "star", "Players", new[] { (Vips.Source, Vips.ListId) }, ""),
+        new("appeals", "Appeals", "appeal", "Players", new[] { (PanelLists.Id, "appeals") }, ""),
+        new("reports", "Reports", "flag", "Players", new[] { (PanelLists.Id, "reports") }, ""),
         // CounterStrikeSharp's own lists (admins.json, admin_groups.json and CS2-SimpleAdmin's, which it loads into them), with
         // SimpleAdmin's add and remove when it's installed: one place for every admin
         new("admins", "Server admins", "shield", "Admins", new[] { ("server", "admins") }, ""),

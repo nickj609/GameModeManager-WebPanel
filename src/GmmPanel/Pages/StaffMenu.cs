@@ -11,7 +11,7 @@ public static class StaffMenu
 {
     // Id is the section's name on its page (its pane); Href ends in it, so a section has its own address
     public sealed record Item(string Id, string Label, string Icon, string Href, int Open = 0, string Also = "", List<Item>? Parts = null);   // Also: other sections this link stands for (tabs on its page). Parts: a pair's own two links, for the narrow-window picker
-    public sealed record Group(string Label, List<Item> Items, bool Everywhere = false, bool Inbox = false);   // No label: its links stand on their own. Everywhere: covers all the servers, not the chosen one. Inbox: appeals and reports, above the rest
+    public sealed record Group(string Label, List<Item> Items, bool Everywhere = false);   // No label: its links stand on their own. Everywhere: covers all the servers, not the chosen one.
 
     private static readonly (string Id, string Label, string Icon)[] Game =
     {
@@ -37,7 +37,7 @@ public static class StaffMenu
         _ => true
     };
 
-    // The groups with something in them: the inbox, then the chosen server's, then those that cover every server. A server that never
+    // The groups with something in them: the chosen server's, then those that cover every server. A server that never
     // reported has its Overview (which says how to connect it) but no Game or Server sections to open. runsTasks: they may run tasks
     // on one of their servers (null: as on this one)
     public static List<Group> Groups(PanelUser me, Access a, ServerView? view, Tickets tickets, DataSource? vips, bool several = false, Func<string, bool>? appealsFrom = null, bool? runsTasks = null, Func<string, bool>? reportsFrom = null)
@@ -46,13 +46,12 @@ public static class StaffMenu
         StatusSnapshot? s = view?.Status;
         // The panel's own lists and VIPs cover every server; the rest are read from the chosen one
         var lists = (view != null && a.IsStaff ? ModerateModel.ShownTo(a, ModerateModel.SourcesOf(view, vips)) : Enumerable.Empty<ModerateModel.Tab>()).ToLookup(tab => tab.Everywhere);
-        // First, on its own: appeals and reports, the one link with a count of what's waiting (the panel's own lists, for every server)
-        var inbox = lists[true].Where(tab => Inboxed(tab.Id)).ToList();
-        if (inbox.Count > 0)
-            groups.Add(new("", Paired(inbox, tickets, appealsFrom, reportsFrom), Everywhere: true, Inbox: true));
         // On its own at the top, without a heading: the overview, with the server's own sections as tabs on it
-        if (view != null && Tabs(a, view) is { Count: > 0 } tabs)
+        bool auditTab = !several && me.IsPanelAdmin;
+        if (view != null && Tabs(a, view, auditTab) is { Count: > 0 } tabs)
             groups.Add(new("", new() { tabs[0] with { Also = string.Join(' ', tabs.Skip(1).Select(tab => tab.Id)) } }));
+        else if (auditTab)   // No server yet
+            groups.Add(new("", new() { Audit }));
         List<Item>? game = null;
         if (view != null && a.CanManage && s != null)
         {
@@ -60,8 +59,8 @@ public static class StaffMenu
             game = Game.Where(x => Allowed(x.Id, a, s) && (x.Id != "matchzy" || s.MatchZy != null))
                 .Select(x => new Item(x.Id, x.Label, x.Icon, $"{manage}#{x.Id}")).ToList();
         }
-        // With one server there is no overview of them all to hold the tasks and the audit log as tabs: the tasks are the last
-        // of the game's sections (a link under the overview when those aren't shown), and the audit log is the sidebar's last link
+        // With one server there is no overview of them all to hold the tasks: they're the last of
+        // the game's sections (a link under the overview when those aren't shown)
         if (!several && game != null)
             game.Add(new("tasks", "Tasks", "timer", "/tasks"));
         else if (!several && (a.CanManage || a.CanAdminister))
@@ -69,30 +68,26 @@ public static class StaffMenu
         if (game != null)
             groups.Add(new("Game", game));
         // The server's admin lists are with its moderation
-        List<Group> Grouped(bool everywhere) => lists[everywhere].Where(tab => !Inboxed(tab.Id))
-            .GroupBy(tab => tab.Group == "Admins" ? "Moderation" : tab.Group)
+        List<Group> Grouped(bool everywhere) => lists[everywhere].GroupBy(tab => tab.Group == "Admins" ? "Moderation" : tab.Group)
             .Select(g => new Group(g.Key, Paired(g.ToList(), tickets, appealsFrom, reportsFrom), everywhere)).ToList();
         groups.AddRange(Grouped(false));
-        // The same for all of them: the dashboard (all their servers at a glance), the tasks and the audit log, each a link
+        // The same for all of them: the dashboard (all their servers at a glance, with the tasks and the audit log as tabs,
+        // _AllServersTabs), then the players, with appeals and reports last, the one link with a count of what's waiting
         if (several)
         {
-            var all = new List<Item> { new("all", "Dashboard", "server", "/overview") };
+            var tabbed = new List<string>();
             if (runsTasks ?? (a.CanManage || a.CanAdminister))
-                all.Add(new("tasks", "Tasks", "timer", "/tasks"));
+                tabbed.Add("tasks");
             if (me.IsPanelAdmin)
-                all.Add(new("audit", "Audit log", "feather", "/audit"));
-            groups.Add(new("", all, true));
+                tabbed.Add(Audit.Id);
+            groups.Add(new("", new() { new("all", "Dashboard", "server", "/overview", Also: string.Join(' ', tabbed)) }, true));
         }
         groups.AddRange(Grouped(true));
-        if (!several && me.IsPanelAdmin)
-            groups.Add(new("", new() { new("audit", "Audit log", "feather", "/audit") }));
         return groups.Where(g => g.Items.Count > 0).ToList();
     }
 
     // Two lists that share one link, with tabs on their page (Moderate)
     private static readonly (string First, string Second, string Label)[] Pairs = { ("appeals", "reports", "Appeals & reports"), ("admins", "groups", "Server admins") };
-
-    private static bool Inboxed(string tab) => tab is "appeals" or "reports";
 
     // The tabs above a list that shares its link, for those shown; none when it's on its own
     public static List<Item> PairOf(string id, IEnumerable<ModerateModel.Tab> shown, Tickets tickets, Func<string, bool>? appealsFrom = null, Func<string, bool>? reportsFrom = null)
@@ -122,18 +117,23 @@ public static class StaffMenu
         return items;
     }
 
+    // Panel admins read the audit log as a tab: of the server's overview with one server, else of the dashboard (_AllServersTabs)
+    private static readonly Item Audit = new("audit", "Audit log", "feather", "/audit");
+    public static bool AuditIsTab(PanelUser? me) => me?.IsPanelAdmin == true && ServerNames.Store?.Current.Servers.Count == 1;
+
     // The tabs across the top of the overview and the server's own sections: what's on with the hostname and team names,
-    // then plugins and the console, which are a page of their own. Without an overview, the hostname has a tab instead
-    public static List<Item> Tabs(Access a, ServerView view)
+    // then plugins and the console, which are a page of their own. Without an overview, the hostname has a tab instead. Last, with
+    // one server, the audit log
+    public static List<Item> Tabs(Access a, ServerView view, bool audit = false)
     {
         string page = $"/servers/{Uri.EscapeDataString(view.Name)}";
         var tabs = new List<Item>();
         if (a.CanManage)
             tabs.Add(new("overview", "Overview", "list", $"{page}#overview"));
-        if (view.Status == null)   // Never reported: only the overview, which says how to connect it
-            return tabs;
-        if (a.CanAdminister)
+        if (view.Status != null && a.CanAdminister)   // Never reported: only the overview, which says how to connect it
             tabs.AddRange(Server.Where(x => Allowed(x.Id, a, view.Status) && (x.Id != "server" || !a.CanManage)).Select(x => new Item(x.Id, x.Label, x.Icon, $"{page}/admin#{x.Id}")));
+        if (audit)
+            tabs.Add(Audit);
         return tabs;
     }
 

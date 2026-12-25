@@ -1,0 +1,51 @@
+@model ServerHead
+@inject Tickets TicketList
+@inject MapPictures MapArt
+@{
+    ServerView view = Model.View;
+    StatusSnapshot? s = view.Status;
+    Access a = Model.Access;
+}
+@* The server, as on its own page: the map in a square, its name and what it's playing. Above the tabs, so it stays put from
+   one to the next. Only there: Maps, Modes and the rest have the one line below (site.css) *@
+@if (s != null)
+{
+    <div class="spot-banner info-banner">
+        <partial name="_MapSquare" model="@((MapArt.UrlFor(s.Map.Name), s.Map.Label))" />
+        <div class="spot-title">
+            @* The name, then whether it's up and its in-game name, unless that only repeats the name, as on the server page *@
+            @{ string? host = s.Server?.Hostname is { Length: > 0 } inGame && !inGame.Contains(Label(view.Name), StringComparison.OrdinalIgnoreCase) ? inGame : null; }
+            <h1 title="@s.Server?.Hostname">@Label(view.Name)</h1>
+            @* Offline: for how long, in the status line, not a banner (there's nothing to do but wait). What the page shows
+               then is what the server last reported, its controls off until it's back *@
+            <div class="info-host">@if (view.Online) { <span class="ind ok">@T("Online")</span> }
+                else { <span class="ind bad" title="@T("Showing what it last reported. The controls come back when it reconnects.")">@(view.OfflineSince is { } since ? F("Offline {0}", Format.Span(DateTimeOffset.UtcNow - since)) : T("Offline"))</span> }
+                @if (host != null) { <span class="host-name">@host</span> }</div>
+            <div class="facts">
+                @* The mode only when the server isn't named after it *@
+                @if (s.Mode.Label != Label(view.Name)) { <span class="map-now" title="@T("Mode")"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>@s.Mode.Label</span> }
+                <partial name="_MapNow" model="s" />
+                <span class="server-count" role="img" aria-label="@N(s.MaxPlayers, "{1} / {0} player", "{1} / {0} players", view.Online ? s.Players : 0)"><svg class="ic" aria-hidden="true"><use href="#i-teamplayer"/></svg><b>@(view.Online ? s.Players : 0)</b>/@s.MaxPlayers</span>
+                @if (s.Rounds.Pause == "Paused") { <span class="ind bad">@T("Paused")</span> }
+                else if (s.Rounds.Pause == "Pending") { <span class="ind warn">@T("Pauses next round")</span> }
+                @if (s.Warmup.Running && s.Players > 0) { <span class="map-now" title="@T("Warmup")"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg>@T("Warmup")</span> }
+                @if (s.VoteInProgress) { <span class="ind warn">@T("Vote running")</span> }
+                @* Open reports and appeals, only when there are any and only to staff who can read them *@
+                @{ var openLists = ModerateModel.ShownTo(a, ModerateModel.SourcesOf(view, vips: null)).Select(tab => tab.Id).ToHashSet(); int openReports = openLists.Contains("reports") ? TicketList.Open("report", server => server.Equals(view.Name, StringComparison.OrdinalIgnoreCase)) : 0, openAppeals = openLists.Contains("appeals") ? TicketList.Open("appeal", server => server.Equals(view.Name, StringComparison.OrdinalIgnoreCase)) : 0; }   @* Reports and appeals: those for this server (Tickets.Visible) *@
+                @if (openReports > 0) { <a class="fact-link" href="/moderate#reports"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>@N(openReports, "{0} open report", "{0} open reports")</a> }
+                @if (openAppeals > 0) { <a class="fact-link" href="/moderate#appeals"><svg class="ic" aria-hidden="true"><use href="#i-appeal"/></svg>@N(openAppeals, "{0} open appeal", "{0} open appeals")</a> }
+            </div>
+        </div>
+        <div class="spot-actions">
+            @if (view.Online && view.ConnectAddress is { } join) { <a class="button" href="steam://connect/@join" title="@F("Opens CS2 and connects to {0}", join)"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</a> }
+            <a class="button" href="/server/@Uri.EscapeDataString(view.Name)"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg>@T("Server page")</a>
+        </div>
+    </div>
+}
+@* Overview and the server's own sections; not on Maps, Modes and the rest (site.css) *@
+@if (StaffMenu.Tabs(a, view, Model.Audit) is { Count: > 1 } tabs)
+{
+    <nav class="page-tabs" aria-label="@T("Server")">
+        @foreach (var tab in tabs) { <a class="tab@(tab.Id == Model.Lit ? " on" : "")" href="@tab.Href" data-section="@tab.Id" aria-current="@(tab.Id == Model.Lit ? "page" : null)">@T(tab.Label)</a> }
+    </nav>
+}

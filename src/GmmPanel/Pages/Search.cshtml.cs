@@ -93,6 +93,9 @@ public class SearchModel : PanelPage
                             Add(tab.Href, tab.Label, T(tab.Label), where, tab.Icon);
                         continue;
                     }
+                    // The dashboard's tabs: the tasks (the audit log is below, with the panel admins' own pages)
+                    if (item.Also.Split(' ').Contains("tasks"))
+                        Add("/tasks", "Tasks", T("Tasks"), where, "timer");
                     var parts = item.Parts ?? new();
                     string href = parts.Where(part => Match(T(part.Label)) || Match(part.Label)).ToList() is { Count: 1 } asked ? asked[0].Href : item.Href;
                     Add(href, item.Label, T(item.Label), where, item.Icon, parts.SelectMany(part => new[] { part.Label, T(part.Label) }).ToArray());

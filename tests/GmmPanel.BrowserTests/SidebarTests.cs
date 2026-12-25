@@ -2,7 +2,7 @@ using Microsoft.Playwright;
 
 namespace GmmPanel.BrowserTests;
 
-// The Admin sidebar on a laptop: Appeals & reports first, everything inside it without a scroll bar (fitFolds, panel.js,
+// The Admin sidebar on a laptop: the overview first, everything inside it without a scroll bar (fitFolds, panel.js,
 // folds the groups that don't fit), the open page's link lit and in view; and every staff page's title in the same place
 // and size, a server's Overview as Maps or Bans (staff.css, "One staff shell").
 [Collection(PanelCollection.Name)]
@@ -37,7 +37,7 @@ public class SidebarTests(PanelHost panel)
         await page.Context.CloseAsync();
     }
 
-    // No scroll bar, the inbox first, one link lit and wholly inside the sidebar
+    // No scroll bar, the overview first, one link lit and wholly inside the sidebar
     private const string Sidebar = """
         () => {
           const found = [];
@@ -45,7 +45,7 @@ public class SidebarTests(PanelHost panel)
           if (!side || !side.clientHeight) return ['no sidebar'];
           if (side.scrollHeight > side.clientHeight + 1) found.push(`the sidebar scrolls (${side.scrollHeight}px in ${side.clientHeight}px)`);
           const first = side.querySelector('.staff-links .side-link');
-          if (!first || !first.classList.contains('inbox')) found.push('Appeals & reports is not the first link');
+          if (!first || first.dataset.section !== 'overview') found.push('Overview is not the first link');
           const lit = [...side.querySelectorAll('.side-link.on')].filter(link => link.getBoundingClientRect().height > 0);
           if (lit.length !== 1) found.push(`${lit.length} links lit, not 1`);
           else {

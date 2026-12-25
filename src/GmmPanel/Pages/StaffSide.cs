@@ -15,9 +15,9 @@ public sealed record StaffSide(ServerChoices Servers, List<StaffMenu.Group> Grou
     public bool ForAll => Lit != null && AllServers.Split(' ').Contains(Lit);
 
     // The same sections in as few groups as a phone's menu needs: one per name, the lists for every server with the rest of
-    // theirs. A link without a group is one by itself: the inbox, the server's overview, and all servers
+    // theirs. A link without a group is one by itself: the server's overview, and all servers
     public List<StaffMenu.Group> Categories => Groups
-        .GroupBy(group => group.Label.Length > 0 ? group.Label : group.Everywhere && !group.Inbox ? "All servers" : group.Items[0].Label)
+        .GroupBy(group => group.Label.Length > 0 ? group.Label : group.Everywhere ? "All servers" : group.Items[0].Label)
         .Select(g => new StaffMenu.Group(g.Key, g.SelectMany(group => group.Items).ToList())).ToList();
 
     public static string Icon(StaffMenu.Group group) => group.Label switch

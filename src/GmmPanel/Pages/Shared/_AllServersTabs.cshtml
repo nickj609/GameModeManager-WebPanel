@@ -3,19 +3,34 @@
 @inject Tickets TicketList
 @inject AccessService AccessRights
 @model string
-@* The top of the pages that cover every server: the title, and on the dashboard how they're doing. The model is the open
-   page: the dashboard (all), the tasks or the audit log. Each has its own link in the sidebar's All servers, so there are no
-   tabs; with one server its own overview is the dashboard, and the sidebar has a link for each of the others *@
-@if (Model == "all")
+@* The top of the pages that cover every server; the model is the open one: the dashboard (all), the tasks or the audit log. The
+   last two are tabs of the dashboard, for those who may open them. With one server there is no dashboard: the tasks are a page
+   of their own, and the audit log is a tab of that server's overview *@
+@{
+    PanelUser me = PanelUser.From(User, Store)!;
+}
+@if (Model == "audit" && StaffMenu.AuditIsTab(me))
 {
-    var all = await AllServers.LoadAsync(PanelUser.From(User, Store)!, Store, Registry, TicketList, AccessRights);
-    <div class="page-title"><h1>@T("Dashboard")</h1></div>
-    @if (all.Servers.Count > 1)
-    {
-        <div class="stat-tiles all-counts" hx-get="/overview?handler=Counts" hx-trigger="every 10s" hx-swap="innerHTML"><partial name="_AllServersCounts" model="all" /></div>
-    }
+    ServerView view = Registry.Get(Store.Current.Servers[0].Name);
+    <partial name="_ServerHead" model="@(new ServerHead(view, await AccessRights.ForAsync(me, view.Name, quick: true), Audit: true, Lit: Model))" />
+    @if (view.Status == null) { <div class="pane-head"><h1>@Label(view.Name)</h1></div> }
 }
 else
 {
-    <div class="page-title"><h1>@T(Model == "tasks" ? "Tasks" : "Audit log")</h1></div>
+    var all = await AllServers.LoadAsync(me, Store, Registry, TicketList, AccessRights);
+    bool several = all.Servers.Count > 1;
+    var tabs = new List<(string Id, string Label, string Href)> { ("all", "Overview", "/overview") };
+    if (all.RunsTasks) { tabs.Add(("tasks", "Tasks", "/tasks")); }
+    if (all.ReadsAudit) { tabs.Add(("audit", "Audit log", "/audit")); }
+    <div class="page-title"><h1>@T(several || Model == "all" ? "Dashboard" : Model == "tasks" ? "Tasks" : "Audit log")</h1></div>
+    @if (several && tabs.Count > 1)
+    {
+        <nav class="page-tabs" aria-label="@T("Dashboard")">
+            @foreach (var (id, label, href) in tabs) { <a class="tab@(id == Model ? " on" : "")" href="@href" aria-current="@(id == Model ? "page" : null)">@T(label)</a> }
+        </nav>
+    }
+    @if (several && Model == "all")
+    {
+        <div class="stat-tiles all-counts" hx-get="/overview?handler=Counts" hx-trigger="every 10s" hx-swap="innerHTML"><partial name="_AllServersCounts" model="all" /></div>
+    }
 }

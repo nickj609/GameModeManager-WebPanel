@@ -31,46 +31,57 @@ public sealed class StaffMenuTests : IDisposable
         var groups = Groups(runsTasks: true);
 
         Assert.Single(groups.SelectMany(g => g.Items), item => item.Label == "Overview");
-        var all = groups.Single(g => g.Everywhere && g.Label.Length == 0 && !g.Inbox);
-        Assert.Equal(new[] { ("all", "Dashboard"), ("tasks", "Tasks") }, all.Items.Select(item => (item.Id, item.Label)));
-        Assert.All(all.Items, item => Assert.Equal("", item.Also));   // No tabs on their pages any more
+        var all = Assert.Single(groups.Single(g => g.Everywhere && g.Label.Length == 0).Items);
+        Assert.Equal(("all", "Dashboard"), (all.Id, all.Label));
+        Assert.DoesNotContain(groups.SelectMany(g => g.Items), item => item.Id == "tasks");   // A tab of the dashboard
     }
 
     [Fact]
-    public void TasksShowOnlyForThoseWhoMayRunThem() =>
-        Assert.Equal(new[] { "all" }, Groups(runsTasks: false).Single(g => g.Everywhere && g.Label.Length == 0 && !g.Inbox).Items.Select(item => item.Id));
-
-    // The one link with a count of what's waiting leads the sidebar, on its own, for every server; the players' lists follow the server's
-    [Fact]
-    public void AppealsAndReportsLeadTheSidebar()
+    public void TasksShowOnlyForThoseWhoMayRunThem()
     {
-        var groups = Groups(runsTasks: true);
-
-        var inbox = groups[0];
-        Assert.True(inbox.Inbox);
-        Assert.True(inbox.Everywhere);
-        var link = Assert.Single(inbox.Items);
-        Assert.Equal("Appeals & reports", link.Label);
-        Assert.Equal(new[] { "appeals", "reports" }, link.Parts!.Select(part => part.Id));
-        Assert.DoesNotContain(groups.Skip(1).SelectMany(g => g.Items), item => item.Id is "appeals" or "reports");
-        Assert.True(groups.Single(g => g.Label == "Players").Everywhere);
+        string Also(bool runsTasks) => Groups(runsTasks).SelectMany(g => g.Items).Single(item => item.Id == "all").Also;
+        Assert.Equal("tasks", Also(runsTasks: true));
+        Assert.Equal("", Also(runsTasks: false));
     }
 
-    // With one server there is no all-servers group: a panel admin's audit log is the sidebar's last link, after the server's
-    // sections (the server's overview leads that sidebar, then appeals and reports)
-    [Fact]
-    public void WithOneServerTheAuditLogComesLast()
+    // The one link with a count of what's waiting ends Players, which covers every server
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AppealsAndReportsEndPlayers(bool several)
+    {
+        var groups = AdminGroups("76561198000000001", several);
+
+        var players = groups.Single(g => g.Label == "Players");
+        Assert.True(players.Everywhere);
+        Assert.Equal("Appeals & reports", players.Items[^1].Label);
+        Assert.Equal(new[] { "appeals", "reports" }, players.Items[^1].Parts!.Select(part => part.Id));
+        Assert.DoesNotContain(groups.Where(g => g != players).SelectMany(g => g.Items), item => item.Id is "appeals" or "reports");
+        Assert.Equal("overview", Assert.Single(groups[0].Items).Id);   // The sidebar's first link
+    }
+
+    // A tab of the dashboard with several servers, of the server's overview with one: no link of its own, but the link of the page
+    // it's on is lit for it. Panel admins only
+    [Theory]
+    [InlineData(true, "all")]
+    [InlineData(false, "overview")]
+    public void TheAuditLogIsATabForPanelAdmins(bool several, string on)
+    {
+        var items = AdminGroups(Owner, several).SelectMany(g => g.Items).ToList();
+        Assert.DoesNotContain(items, item => item.Id == "audit");
+        Assert.Equal(on, Assert.Single(items, item => item.Also.Split(' ').Contains("audit")).Id);
+
+        Assert.DoesNotContain(AdminGroups("76561198000000001", several).SelectMany(g => g.Items), item => item.Also.Split(' ').Contains("audit"));
+    }
+
+    private const string Owner = "76561198000000000";   // The only panel admin
+
+    private List<StaffMenu.Group> AdminGroups(string steamId, bool several)
     {
         var store = new PanelStore(_dir);
-        store.Change(data => data.Admins.Add(new AdminEntry { SteamId = "76561198000000000", Name = "Owner" }));
-        var tickets = new Tickets(store, NullLogger<Tickets>.Instance);
-        PanelUser me = PanelUser.ForTask("76561198000000000", "Owner", store);
+        store.Change(data => { if (data.Admins.Count == 0) data.Admins.Add(new AdminEntry { SteamId = Owner, Name = "Owner" }); });
         var root = new Access(true, false, new HashSet<string> { Flags.Root }, new List<string>());
-
-        var groups = StaffMenu.Groups(me, root, new ServerView("Production"), tickets, null, several: false);
-
-        Assert.Equal("audit", Assert.Single(groups[^1].Items).Id);
-        Assert.Single(groups.SelectMany(g => g.Items), item => item.Id == "audit");
+        return StaffMenu.Groups(PanelUser.ForTask(steamId, "Staff", store), root, new ServerView("Production"), new Tickets(store, NullLogger<Tickets>.Instance), null, several);
     }
 
     // Open reports counted like appeals: only those from servers where the viewer answers reports

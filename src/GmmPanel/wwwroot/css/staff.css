@@ -72,7 +72,7 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .side-fold > summary.side-scope > span { display: flex; align-items: center; gap: 8px; }
 .side-fold > summary.side-scope > span::after { content: ""; flex: 1; height: 1px; background: var(--line-soft); }
 .staff-links > .scope:first-child > summary.side-scope { margin-top: 8px; }
-/* A line under the server card and the counts, then the inbox */
+/* A line under the server card and the counts */
 .side-counts + .staff-links { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
 .now-on b { margin-left: 2px; color: var(--accent-text); font-weight: 600; }
 @media (max-width: 860px) {
@@ -930,10 +930,10 @@ select[data-rule-pick] { white-space: nowrap; text-overflow: ellipsis; overflow:
    tabs right under its header. A server's Overview, Plugins and Console too: the sidebar's card already shows its map, so
    their header is the name, its facts and what to do, as Maps or Bans have theirs */
 @media (min-width: 1000px) {
-	.staff #server-body > .spot-banner { align-items: flex-start; }
-	.staff #server-body > .spot-banner > .spot-thumb { display: none; }
-	.staff #server-body > .spot-banner h1 { margin: 2px 0 0; font-size: 26px; line-height: 1.4; letter-spacing: 0; color: var(--title); }
-	.staff #server-body > .spot-banner .facts { margin-top: 4px; }
+	.staff :is(#server-body, .frame-body) > .spot-banner { align-items: flex-start; }
+	.staff :is(#server-body, .frame-body) > .spot-banner > .spot-thumb { display: none; }
+	.staff :is(#server-body, .frame-body) > .spot-banner h1 { margin: 2px 0 0; font-size: 26px; line-height: 1.4; letter-spacing: 0; color: var(--title); }
+	.staff :is(#server-body, .frame-body) > .spot-banner .facts { margin-top: 4px; }
 }
 
 /* ---------- Manage, Tasks and Moderate: rows, statuses and lists ---------- */
