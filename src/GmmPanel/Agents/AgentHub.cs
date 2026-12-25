@@ -109,7 +109,7 @@ public sealed class AgentHub
         ServerView view = _registry.Get(server.Name);
         try
         {
-            // Back after a short drop (a map change, a restart) says nothing; back after an "offline" post says so
+            // Back after a short drop (a restart, the network) says nothing; back after an "offline" post says so
             if (_reportedOffline.TryRemove(server.Name, out _))
                 _discord.Server(server.Name, true);
             await connection.SendAsync(new WelcomeMessage { Server = server.Name, Protocol = hello.Protocol }, stopping);
@@ -204,7 +204,7 @@ public sealed class AgentHub
 
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _reportedOffline = new(StringComparer.OrdinalIgnoreCase);
 
-    // Discord hears about a server only when it stays away 2 minutes: restarts and map changes drop the link briefly
+    // Discord hears about a server only when it stays away 2 minutes: a restart drops the link briefly
     private async Task ReportIfStillOfflineAsync(string server)
     {
         await Task.Delay(TimeSpan.FromMinutes(2));

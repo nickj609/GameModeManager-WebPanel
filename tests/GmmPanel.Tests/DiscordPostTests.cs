@@ -74,6 +74,20 @@ public sealed class DiscordPostTests : IDisposable
         Assert.Contains("second", _answers.Posts[1]);
     }
 
+    // The panel stops: what's still waiting goes at once, not a post every 2 seconds
+    [Fact]
+    public async Task WhatWaitsIsSentWhenThePanelStops()
+    {
+        foreach (string text in new[] { "first", "second", "third" })
+            Report(text);
+        await UntilAsync(() => _answers.Count == 1 && _time.Waiting == 1);
+        await _discord.DisposeAsync();
+        Assert.Equal(3, _answers.Count);
+        Assert.Contains("third", _answers.Posts[2]);
+        Report("after");   // Nothing breaks, and nothing goes
+        Assert.Equal(3, _answers.Count);
+    }
+
     // 429: the same post again once the time Discord asked for has passed; after 3 tries it's given up, and the next one goes
     [Fact]
     public async Task ItWaitsWhenDiscordSaysSo()

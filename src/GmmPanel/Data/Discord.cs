@@ -10,7 +10,7 @@ namespace GmmPanel.Data;
 // what staff do through the panel. The webhook address is a secret (anyone with it can post), so it's kept in
 // data/discord.json, apart from panel.json, and the Panel page never shows it again. CS2-SimpleAdmin posts its own bans
 // and mutes with its own webhook settings.
-public sealed class Discord
+public sealed class Discord : IAsyncDisposable, IDisposable
 {
     // Posts leave out what isn't there (no picture, no link): Discord refuses a null thumbnail
     private static readonly JsonSerializerOptions Skip = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
@@ -34,8 +34,26 @@ public sealed class Discord
         _http = http;
         _logger = logger;
         _settings = JsonFile.Load<DiscordSettings>(_path, Json, logger);
-        _ = Task.Run(SendLoopAsync);
+        _sending = Task.Run(SendLoopAsync);
     }
+
+    // The panel stops: what's waiting is sent first, without the pauses between, for as long as this. Docker gives the whole
+    // panel 10 seconds to stop
+    private static readonly TimeSpan AtStop = TimeSpan.FromSeconds(3);
+    private readonly CancellationTokenSource _stopping = new();
+    private readonly Task _sending;
+
+    public async ValueTask DisposeAsync()
+    {
+        _queue.Writer.TryComplete();
+        await _stopping.CancelAsync();
+        await Task.WhenAny(_sending, Task.Delay(AtStop));
+    }
+
+    public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
+
+    // Cut short when the panel stops
+    private async Task PauseAsync(TimeSpan time) => await Task.Delay(time, _time, _stopping.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
     public sealed class DiscordSettings
     {
@@ -422,7 +440,7 @@ public sealed class Discord
             {
                 _logger.LogWarning(error, "Discord post failed");
             }
-            await Task.Delay(TimeSpan.FromSeconds(2), _time);
+            await PauseAsync(TimeSpan.FromSeconds(2));
         }
     }
 
@@ -445,7 +463,7 @@ public sealed class Discord
                 TimeSpan asked = response.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(5);
                 TimeSpan wait = asked > MaxWait ? MaxWait : asked < TimeSpan.Zero ? TimeSpan.Zero : asked;
                 _logger.LogInformation("Discord asked to slow down: the post waits {Seconds} s", (int)Math.Ceiling(wait.TotalSeconds));
-                await Task.Delay(wait + TimeSpan.FromMilliseconds(250), _time);
+                await PauseAsync(wait + TimeSpan.FromMilliseconds(250));
             }
             using var _ = response;
             if ((int)response!.StatusCode == 400)

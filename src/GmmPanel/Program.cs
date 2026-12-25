@@ -430,11 +430,11 @@ app.MapGet("/manifest.webmanifest", (SiteTheme theme, HttpContext context) =>
     return Results.Text(WebManifest.Json(theme), "application/manifest+json");
 }).AllowAnonymous().RequireRateLimiting("files");
 
-// Map pictures (data/maps), for everyone: Workshop previews, public anyway
 // Connect from a link (Discord's Connect button can't open steam:// itself): straight to the game
 app.MapGet("/connect/{name}", (string name, GmmPanel.Agents.AgentRegistry registry) =>
     registry.Find(name)?.ConnectAddress is { } address ? Results.Redirect($"steam://connect/{address}") : Results.Redirect($"/server/{Uri.EscapeDataString(name)}")).AllowAnonymous();
 
+// Map pictures (data/maps), for everyone: Workshop previews, public anyway
 app.MapGet("/maps/{name}", (string name, MapPictures maps, HttpContext context) =>
 {
     var file = maps.Find(name);

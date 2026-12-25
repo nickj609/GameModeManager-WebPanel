@@ -75,7 +75,7 @@ public sealed partial class SteamProfile
         return answer.Asked ? Keep(steamId, answer.Xml).Avatar : null;
     }
 
-    // Without asking Steam: what's known already (the header uses this so a page never waits on Steam)
+    // Without asking Steam: what's known already, for lists of many people
     public string? KnownAvatar(string steamId) => _cache.TryGetValue("avatar:" + steamId, out string? url) ? url : null;
     public string? KnownName(string steamId) => _cache.TryGetValue("name:" + steamId, out string? name) ? name : null;
 

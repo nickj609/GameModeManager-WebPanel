@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -28,8 +29,25 @@ public sealed class SiteTheme
     // Changes whenever the look does, or the panel is updated (the stylesheet's code may have changed), so browsers fetch
     // the new stylesheet and logo
     private static readonly string Build = typeof(SiteTheme).Assembly.ManifestModule.ModuleVersionId.ToString("N");
-    public string Version => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-        System.Text.Json.JsonSerializer.Serialize(Look) + string.Join(",", _store.Current.Links.Select(l => l.Color)) + LogoStamp() + Build)))[..10].ToLowerInvariant();
+    public string Version
+    {
+        get
+        {
+            // Asked for several times a page. Settings that are saved or reread are another object (PanelStore); a picture
+            // replaced by hand in data/branding shows within Recheck
+            PanelData now = _store.Current;
+            if (_known is { } known && ReferenceEquals(known.Of, now) && Stopwatch.GetElapsedTime(known.At) < Recheck)
+                return known.Version;
+            string version = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+                System.Text.Json.JsonSerializer.Serialize(now.Site) + string.Join(",", now.Links.Select(l => l.Color)) + LogoStamp() + Build)))[..10].ToLowerInvariant();
+            _known = new Known(now, Stopwatch.GetTimestamp(), version);
+            return version;
+        }
+    }
+
+    private static readonly TimeSpan Recheck = TimeSpan.FromSeconds(10);
+    private sealed record Known(PanelData Of, long At, string Version);
+    private volatile Known? _known;
 
     // A site name that reads as a domain ("Example.gg") splits into the name and its ending, which the logo and footer show in
     // the accent colour, like the built-in logo's ".io"; any other name has no ending

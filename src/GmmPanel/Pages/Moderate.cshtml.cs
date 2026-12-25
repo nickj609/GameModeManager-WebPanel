@@ -130,7 +130,7 @@ public class ModerateModel : PanelPage
     public Dictionary<string, string> VipTierPrices => VipModel.Parse(_store.Current.VipPerks, null).Tiers
         .GroupBy(t => t.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().Price, StringComparer.OrdinalIgnoreCase);
     // The servers the viewer may pick for those
-    public List<string> PickableServers => _store.Current.Servers.Where(s => Admin.CanUse(s.Name)).Select(s => s.Name).Order(StringComparer.OrdinalIgnoreCase).ToList();      // A sortable header's order: "key", or "-key" for descending
+    public List<string> PickableServers => _store.Current.Servers.Where(s => Admin.CanUse(s.Name)).Select(s => s.Name).Order(StringComparer.OrdinalIgnoreCase).ToList();
 
     // Staff on more than one server: the lists then say which they cover, and the panel's own may pick one
     public bool Several { get; private set; }

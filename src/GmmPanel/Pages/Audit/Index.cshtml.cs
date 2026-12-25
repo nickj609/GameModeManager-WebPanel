@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace GmmPanel.Pages.Audit;
 
 // The audit log (panel admins): searchable by who, what and detail, a server, the result and how far back, newest first,
-// 100 a page; and the whole log or a recent part of it as a JSON or CSV file
+// 25 a page; and the whole log or a recent part of it as a JSON or CSV file
 public class IndexModel : PanelPage
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
