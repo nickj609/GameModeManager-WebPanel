@@ -42,8 +42,10 @@
                 </div>
                 @if (rank.Next != null)
                 {
-                    <progress value="@points" max="@(points + toGo)" aria-label="@F("{0} to {1}", Num(toGo), rank.Next)"></progress>
-                    <small class="home-me-next">@F("{0} to {1}", Num(toGo), rank.Next)</small>
+                    <div class="home-me-bar">
+                        <progress value="@points" max="@(points + toGo)" aria-label="@F("{0} to {1}", Num(toGo), rank.Next)"></progress>
+                        <small class="home-me-next">@F("{0} to {1}", Num(toGo), rank.Next)</small>
+                    </div>
                 }
             }
             else
