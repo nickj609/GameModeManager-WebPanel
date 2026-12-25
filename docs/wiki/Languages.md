@@ -26,10 +26,17 @@ The texts are in `src/GmmPanel/lang/<code>.json`: each key is the English text, 
    ```bash
    dotnet run --project tools/LangTool -- check
    ```
+   It also warns about a second word for something the language already has a word for, the wrong form of address (*du* and
+   *Sie*) and straight quotes. The words each language uses are in `tools/LangTool/Words.cs`.
 3. `missing` lists texts in the pages that no file has yet, and `add rows.json` adds new texts to every file at once
    (`--after "Key"` puts them after that key, next to related texts):
    ```json
    { "Send reply": { "de": "Antwort senden", "es": "Enviar respuesta", "fr": "Envoyer la réponse" } }
+   ```
+
+4. `unused` lists texts nothing shows any more. The panel also translates what the plugin sends, so give it the plugin's source:
+   ```bash
+   dotnet run --project tools/LangTool -- unused ../GameModeManager/src
    ```
 
 Please send a pull request with your translation. See [Contributing](https://github.com/nickj609/GameModeManager-WebPanel/blob/main/CONTRIBUTING.md).

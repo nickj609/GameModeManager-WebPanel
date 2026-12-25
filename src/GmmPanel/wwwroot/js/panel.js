@@ -883,7 +883,7 @@
     function taskFacts(form) {
         var fields = form.elements, text = function (field) { return field.options ? field.options[field.selectedIndex].text.trim() : field.value.trim(); };
         var task = text(fields.kind), every = fields.kind.value === "sayall";
-        var picked = Array.prototype.map.call(form.querySelectorAll("#task-fields select, #task-fields input[type='text']"), text).filter(Boolean).join(": ");
+        var picked = Array.prototype.map.call(form.querySelectorAll("#task-fields select, #task-fields input[type='text']"), text).filter(Boolean).join(" · ");
         var boxes = form.querySelectorAll("input[name='servers']"), on = form.querySelectorAll("input[name='servers']:checked");
         if (!every && boxes.length && !on.length) return null;
         var icons = { mode: "trophy", nextmode: "trophy", map: "random", setting: "check", rotation: "refresh", action: "fast", say: "chat", sayall: "chat", console: "terminal" };
@@ -1651,7 +1651,7 @@
                     var extra = have[button.dataset.slot];
                     var label = button.dataset.slot === "charm" ? box.dataset.charm : box.dataset.sticker + " " + (+button.dataset.slot + 1);
                     button.textContent = extra ? "" : "+";
-                    button.title = extra ? label + ": " + extra.name : label;
+                    button.title = extra ? label + " · " + extra.name : label;
                     button.setAttribute("aria-label", button.title);
                     if (extra) {
                         var picture = document.createElement("img");

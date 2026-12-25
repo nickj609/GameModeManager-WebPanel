@@ -520,6 +520,7 @@
   "Unmute": "Unmuten",
   "Ungag": "Chatblokkade opheffen",
   "Unsilence": "Mute en chatblokkade opheffen",
+  "Lift": "Opheffen",
   "Add VIP": "VIP toevoegen",
   "Add admin": "Admin toevoegen",
   "Add group": "Groep toevoegen",
@@ -2053,5 +2054,5 @@
   "Its ServerName is {0}. Check that it has its own token.": "Zijn ServerName is {0}. Controleer of hij zijn eigen token heeft.",
   "Last heard from {0}. An empty server may be asleep.": "Laatste signaal {0}. Een lege server slaapt misschien.",
   "Last heard from {0}. The server may be frozen. Check its log.": "Laatste signaal {0}. De server hangt misschien. Bekijk zijn log.",
-  "The server didn't answer within 15 seconds. The command may still run, so check before trying again.": "De server antwoordde niet binnen 15 seconden. De opdracht kan nog worden uitgevoerd. Controleer het voordat je het opnieuw probeert."
+  "The server didn't answer within 15 seconds. The command may still run, so check before trying again.": "De server antwoordde niet binnen 15 seconden. Het commando kan nog worden uitgevoerd. Controleer het voordat je het opnieuw probeert."
 }

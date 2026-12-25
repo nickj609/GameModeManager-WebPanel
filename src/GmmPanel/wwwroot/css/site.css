@@ -557,6 +557,8 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 .site-top details.account::before { content: ""; position: absolute; left: 0; top: 50%; height: 26px; transform: translateY(-50%); border-left: 1px solid rgb(var(--ink) / 0.122); }
 :root[data-theme="light"] .drawer::backdrop { background: rgb(16 24 40 / 0.35); }
 
+/* On a tablet the pages in the longest languages leave no room for the year (an owner's own text stays) */
+@media (max-width: 900px) { .foot-year { display: none; } }
 @media (max-width: 640px) {
 	.foot-brand { flex: 0 1 auto; max-width: 100%; }
 	.foot-icon { flex: none; width: 32px; height: 32px; }

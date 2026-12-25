@@ -285,7 +285,8 @@ else
                                             "kick" => (F("Kick {0}?", who), F("{0} is removed from the server and can join again.", who)),
                                             _ => (F("{0} {1}?", label, who), F("{0} for {1}.", label, who))
                                         };
-                                        <button type="submit" class="small @(action.Risky ? "danger" : "")" data-confirm="@askText" data-confirm-title="@askTitle" data-confirm-yes="@label" data-confirm-danger="@(action.Risky ? "true" : "false")">@label</button>
+                                        <button type="submit" class="small @(action.Risky ? "danger" : "")" data-confirm="@askText" data-confirm-title="@askTitle" data-confirm-yes="@label" data-confirm-danger="@(action.Risky ? "true" : "false")"
+                                                title="@(action.Id == "unsilence" ? label : null)">@(action.Id == "unsilence" ? T("Lift") : label)</button>   @* One word: the whole of it leaves no room for the player's name *@
                                     }
                                 </form>
                             }

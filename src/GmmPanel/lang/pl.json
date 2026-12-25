@@ -529,6 +529,7 @@
   "Unmute": "Cofnij wyciszenie",
   "Ungag": "Cofnij blokadę czatu",
   "Unsilence": "Cofnij wyciszenie i blokadę czatu",
+  "Lift": "Cofnij",
   "Add VIP": "Dodaj VIP-a",
   "Add admin": "Dodaj admina",
   "Add group": "Dodaj grupę",
@@ -2131,5 +2132,5 @@
   "Its ServerName is {0}. Check that it has its own token.": "Jego ServerName to {0}. Sprawdź, czy ma własny token.",
   "Last heard from {0}. An empty server may be asleep.": "Ostatni sygnał {0}. Pusty serwer może być uśpiony.",
   "Last heard from {0}. The server may be frozen. Check its log.": "Ostatni sygnał {0}. Serwer mógł się zawiesić. Sprawdź jego dziennik.",
-  "The server didn't answer within 15 seconds. The command may still run, so check before trying again.": "Serwer nie odpowiedział w ciągu 15 sekund. Polecenie może się jeszcze wykonać, więc sprawdź to przed kolejną próbą."
+  "The server didn't answer within 15 seconds. The command may still run, so check before trying again.": "Serwer nie odpowiedział w ciągu 15 sekund. Komenda może się jeszcze wykonać, więc sprawdź to przed kolejną próbą."
 }
