@@ -252,7 +252,7 @@
 
 @layer base {
 
-html { background: var(--bg-top); scroll-padding-top: calc(var(--top-height) + 16px); }
+html { background: var(--bg-top); scroll-padding-top: calc(var(--top-height) + 16px); scrollbar-gutter: stable; }   /* The scrollbar's room kept on short pages too, so the page doesn't move 7px between them */
 /* A link to #part (#yours, #reports), Tab and find-in-page stop clear of the fixed header */
 body {
 	margin: 0;
