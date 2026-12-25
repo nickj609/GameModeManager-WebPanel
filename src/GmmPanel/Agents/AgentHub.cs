@@ -218,6 +218,12 @@ public sealed class AgentHub
             // Also seen here (a status comes every 30 s): a token replaced or a server removed from the command line
             if (!StillValid(connection))
                 return;
+            if (!connection.Messages.Take())
+            {
+                _logger.LogWarning("Agent {Server} sent over {Count} messages in a minute; the link is closed", server, AgentConnection.MessagesPerMinute);
+                await connection.CloseAsync(WebSocketCloseStatus.PolicyViolation, "too many messages");
+                return;
+            }
 
             // A message of the wrong shape, or one that trips the panel up: logged, and the link closes as invalid data (1007);
             // the agent connects again, and the panel's other links carry on
@@ -233,7 +239,10 @@ public sealed class AgentHub
                         view.AddEvent(message);
                         break;
                     case ChatMessage chat:
-                        _history.OnChat(server, chat);
+                        if (connection.Chat.Take(out bool first))
+                            _history.OnChat(server, chat);
+                        else if (first)
+                            _logger.LogWarning("Agent {Server} sent over {Count} chat lines in a minute; the rest of them aren't kept", server, AgentConnection.ChatPerMinute);
                         break;
                     case ResultMessage result:
                         connection.Complete(result);

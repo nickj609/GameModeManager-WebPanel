@@ -75,7 +75,7 @@ public sealed class PublicData
 
         // The first page without a search is the same for everyone, so it always goes. A refusal isn't kept
         bool counted = own == null && (search.Length > 0 || page > 1);
-        return await _asking.Ask(key, () => counted && !view.Connection.MayAskForVisitors() ? Task.FromResult(new CommandResult(false, AgentConnection.TooMany))
+        return await _asking.Ask(key, () => counted && !view.Connection.Visitors.Take() ? Task.FromResult(new CommandResult(false, AgentConnection.TooMany))
             : AskAsync(key, view.Connection, args, columns, own));
     }
 

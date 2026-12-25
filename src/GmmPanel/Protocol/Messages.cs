@@ -131,9 +131,11 @@ public sealed class DataPage
 {
     public List<DataColumn> Columns { get; set; } = new();
     public List<Dictionary<string, string?>> Rows { get; set; } = new();
-    public int Page { get; set; } = 1;
-    public int PageSize { get; set; } = 25;
-    public int Total { get; set; }
+    // Never less than makes sense, whatever the server says: the pages divide by them
+    public int Page { get => _page; set => _page = Math.Max(1, value); }
+    public int PageSize { get => _pageSize; set => _pageSize = Math.Max(1, value); }
+    public int Total { get => _total; set => _total = Math.Max(0, value); }
+    private int _page = 1, _pageSize = 25, _total;
 
     // The panel's own lists read by time (the chat log, GmmPanel.Data.Keyset): where the older and newer pages start, null at
     // either end. Panel-side only: never read from an agent nor sent

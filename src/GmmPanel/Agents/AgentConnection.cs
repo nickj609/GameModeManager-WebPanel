@@ -61,25 +61,16 @@ public sealed class AgentConnection
 
     // Searches, pages and players that visitors ask for (PublicData, Ranks): they choose the words, so what's kept for a
     // minute doesn't hold them back. All of them together get this many a minute from one server, more than a busy site
-    // needs and little for the server. Past it, false: the page says to wait
+    // needs and little for the server. Past it the page says to wait
     internal const int VisitorsPerMinute = 300;
-    private readonly object _visitorsLock = new();
-    private long _visitorsMinute;
-    private int _visitorsAsked;
-    internal TimeProvider Time { get; set; } = TimeProvider.System;
-
-    public bool MayAskForVisitors()
-    {
-        long minute = Time.GetUtcNow().ToUnixTimeSeconds() / 60;
-        lock (_visitorsLock)
-        {
-            if (minute != _visitorsMinute)
-                (_visitorsMinute, _visitorsAsked) = (minute, 0);
-            return ++_visitorsAsked <= VisitorsPerMinute;
-        }
-    }
-
+    public PerMinute Visitors { get; } = new(VisitorsPerMinute);
     public const string TooMany = "Too many requests. Wait a moment.";
+
+    // What the server may send: far more than a full one does. Chat lines past theirs aren't kept (each is written to
+    // panel.db), and a link past Messages is closed
+    internal const int ChatPerMinute = 600, MessagesPerMinute = 3000;
+    public PerMinute Chat { get; } = new(ChatPerMinute);
+    public PerMinute Messages { get; } = new(MessagesPerMinute);
 
     // Send a command and wait for GameModeManager's answer. It runs on the next game frame, so this is quick unless
     // the server is hung or the link dropped.
