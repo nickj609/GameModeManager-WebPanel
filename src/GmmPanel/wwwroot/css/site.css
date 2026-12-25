@@ -1223,7 +1223,9 @@ button.quiet.toast-close:hover, button.quiet.toast-close:focus-visible { color: 
 	scrollbar-color: rgb(var(--ink) / 0.251) transparent;
 }
 @media (min-width: 1241px), (max-width: 640px) {
-	.table-wrap:not(.scroll) > table.data:is(.fit-cols, .board, .servers-table) > thead { position: sticky; top: var(--top-height); z-index: 2; background: var(--page-panel); }
+	.table-wrap:not(.scroll) > table.data:is(.fit-cols, .board, .servers-table) > thead { position: sticky; top: var(--top-height); z-index: 2; }
+	/* Clear in its place, so the panel's pattern runs on behind it; filled only while rows pass under it (panel.js) */
+	.table-wrap:not(.scroll) > table.data:is(.fit-cols, .board, .servers-table) > thead.stuck { background: var(--sticky); }
 }
 .switcher summary {
 	list-style: none;

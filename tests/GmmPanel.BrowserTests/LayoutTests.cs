@@ -64,6 +64,29 @@ public class LayoutTests(PanelHost panel)
         await page.Context.CloseAsync();
     }
 
+    // A long list's header row: clear in its place, so the panel's pattern runs on behind it, and filled while it's pinned
+    // under the site's header with rows passing behind it
+    [Theory]
+    [InlineData(1440)]
+    [InlineData(390)]
+    public async Task List_headers_fill_only_while_pinned(int width)
+    {
+        IPage page = await panel.OpenAsync(steamId: null, size: new() { Width = width, Height = 420 });
+        await page.GotoAsync("/bans?show=bans", new() { WaitUntil = WaitUntilState.NetworkIdle });
+        const string filled = "() => getComputedStyle(document.querySelector('.data > thead')).backgroundColor !== 'rgba(0, 0, 0, 0)'";
+
+        Assert.False(await page.EvaluateAsync<bool>(filled));
+
+        await page.EvaluateAsync("() => scrollBy(0, document.querySelector('.data > tbody').getBoundingClientRect().top - 40)");
+        await page.WaitForFunctionAsync(filled);
+        // Under the site's header, not scrolled away with the rows
+        Assert.True(await page.EvaluateAsync<bool>("() => Math.abs(document.querySelector('.data > thead').getBoundingClientRect().top - document.querySelector('.site-top').getBoundingClientRect().bottom) < 1.5"));
+
+        await page.EvaluateAsync("() => scrollTo(0, 0)");
+        await page.WaitForFunctionAsync("() => !(" + filled + ")()");
+        await page.Context.CloseAsync();
+    }
+
     // On a 320px phone a ban's player keeps their whole name ("Dev Player"), even on the banned player's own row, whose
     // Appeal button is in the Details pop-up there; German's "Stumm aufgehoben" takes two lines rather than the name's room
     [Theory]

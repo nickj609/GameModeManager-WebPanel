@@ -1923,6 +1923,21 @@
     document.addEventListener("htmx:afterSettle", fitTables);
     if (phoneWidth.addEventListener) phoneWidth.addEventListener("change", fitTables);
 
+    // A long table's header row stays under the site's header: .stuck fills it while rows pass behind it (site.css)
+    var stickWaits = false;
+    function stickHeads() {
+        stickWaits = false;
+        var heads = document.querySelectorAll(".table-wrap:not(.scroll) > table.data > thead");
+        if (!heads.length) return;
+        var line = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--top-height")) || 0;
+        heads.forEach(function (head) { head.classList.toggle("stuck", head.parentElement.getBoundingClientRect().top < line - 0.5); });
+    }
+    function stickSoon() { if (!stickWaits) { stickWaits = true; requestAnimationFrame(stickHeads); } }
+    stickHeads();
+    window.addEventListener("scroll", stickSoon, { passive: true });
+    window.addEventListener("resize", stickSoon);
+    document.addEventListener("htmx:afterSwap", stickHeads);   // Before the new rows are drawn, so a refresh doesn't flash
+
     // List rows' Actions menus: open (just the buttons) when wide, folded when narrow, matching the 900px rule in site.css
     var narrow = window.matchMedia("(max-width: 900px)");
     function foldActions() {
