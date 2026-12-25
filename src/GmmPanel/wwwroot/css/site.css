@@ -593,7 +593,7 @@ input[type="range"] { min-height: 24px; }
 }
 .site-top.nav-drawer .theme-button { margin-left: auto; }
 .side-fold > summary::-webkit-details-marker { display: none; }
-/* With one server, a line under its card, then the inbox (as with several, under their counts) */
+/* With one server, a line under its card (as with several, under their counts) */
 .side-switcher + .staff-links { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
 .credits-menu[open] > summary .caret { transform: rotate(180deg); }
 /* Public profile: Missions closer to the header */
@@ -3006,7 +3006,7 @@ a.stat-tile { text-decoration: none; }
 }
 /* Public profiles (/u/id), as game profiles are: a banner with the picture over its lower edge, then cards. Phones: one column;
    wide screens: rank, numbers, where they play and loadouts in a column beside the missions */
-.pp { --pp-edge: 30px; --pp-top: 24px; }
+.pp { --pp-edge: 32px; --pp-top: 24px; }   /* The panel's padding (.frame-body), so the banner reaches its edges; the server page's and My profile's too */
 .pp-banner { position: relative; height: 260px; margin: 0 calc(var(--pp-edge) * -1); overflow: hidden;
 	background: var(--pp-plain); }
 .pp:first-child > .pp-banner { margin-top: calc(var(--pp-top) * -1); }
@@ -3104,7 +3104,7 @@ a.stat-tile { text-decoration: none; }
 .scene-pic.banner-default { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 55%, var(--page-panel)), var(--page-panel)); }
 /* A server's public page (/server/x), as game server pages lead: the map's picture across the top with the server over its
    lower edge and Connect beside it (under it on phones), what it's playing as tiles, then every part in a card */
-.sv { --sv-edge: 30px; --sv-top: 24px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
+.sv { --sv-edge: 32px; --sv-top: 24px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
 /* The banner and the header share the first row, so the banner grows to fit a taller header (an online server's map row,
    a phone's buttons) and its line is always under the last row */
 .sv > .sv-banner, .sv > .sv-hero { grid-area: 1 / 1; }
@@ -3193,7 +3193,7 @@ a.stat-tile { text-decoration: none; }
 .small-pic > img:not(.banner-blur) { position: relative; object-fit: contain; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
 /* My profile: the public profile's banner across the top (the one others see), the picture over its bottom edge, as on the
    public page, so changing it shows at once */
-.me-banner { --pp-edge: 30px; height: 260px; margin-top: -24px; }
+.me-banner { --pp-edge: 32px; height: 260px; margin-top: -24px; }
 /* A message under it: the same gap above as below */
 .me-banner + .me-head .avatar.huge { position: relative; z-index: 2; width: 96px; height: 96px; margin-top: -52px; border: 4px solid var(--page-panel); border-radius: var(--r-hero); box-sizing: content-box; }
 @media (max-width: 640px) {
@@ -3333,7 +3333,7 @@ a.stat-tile { text-decoration: none; }
 
 /* Every banner (a picture or the plain gradient) ends in an accent line that fades out to the right, like the one over the footer. Dark keeps its fade, the line
    where it ends; light has a clean edge (a fade into white read as fog, and banded). Last here so it wins over the rules above */
-:is(.pp-banner, .sv-banner)::before { content: ""; position: absolute; inset: auto 0 0; z-index: 1;   /* Over the shade, under the frame's side bars (1, drawn after) */ height: 3px; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 35%, var(--line-end, var(--page-panel))) 45%, var(--line-end, var(--page-panel)) 85%); pointer-events: none; }
+:is(.pp-banner, .sv-banner)::before { content: ""; position: absolute; inset: auto 0 0; z-index: 1;   /* Over the shade */ height: 3px; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 35%, var(--line-end, var(--page-panel))) 45%, var(--line-end, var(--page-panel)) 85%); pointer-events: none; }
 /* Fades into the colour the banner ends in, not to see-through, so the picture doesn't show in it */
 /* Wide screens fade the dark banner out with a mask, which would hide the line too: a second mask layer keeps its 3px */
 @media (min-width: 641px) {
@@ -3365,7 +3365,8 @@ a.stat-tile { text-decoration: none; }
 .banner.act small { display: block; color: var(--muted); font-size: 13px; }
 .banner.act .button { flex: none; }
 /* Quiet (Skins, Store): a plain row, so the page's accent is on its cards, the icon and the button that connects */
-.banner.act.quiet, :root[data-theme="light"] .banner.act.quiet { background: var(--row); }
+.banner.act.quiet { background: var(--row); }
+:root[data-theme="light"] .banner.act.quiet { background: var(--tier-card); }   /* The cards' own cool grey: a row's is more neutral, and looks warm beside them */
 /* A store card's "Owned", or "Included" when their role gives it free: a quiet tag, not plain grey text */
 .own-tag { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: var(--r-row); background: rgb(var(--ink) / 0.07); color: var(--text); font-size: 13px; font-weight: 600; }
 .own-tag.included { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-text); }
