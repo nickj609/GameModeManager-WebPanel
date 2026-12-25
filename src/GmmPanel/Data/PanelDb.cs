@@ -21,10 +21,14 @@ public sealed class PanelDb
     private readonly string _connection;
     private readonly object _setup = new();
     private bool _ready;
+    private readonly Func<ILogger?> _logger;
+    private bool _copied;   // Under _setup: this start's copy from before an update is made (or was tried)
 
-    public PanelDb(string dataDirectory)
+    // logger: asked when there's something to say, as the store is made before the panel has one
+    public PanelDb(string dataDirectory, Func<ILogger?>? logger = null)
     {
-        DataDirectory = dataDirectory;
+        _logger = logger ?? (() => null);
+        DataDirectory = CopiesIn = dataDirectory;
         Path = System.IO.Path.Combine(dataDirectory, FileName);
         _connection = Pooled(Path);
     }
@@ -40,8 +44,10 @@ public sealed class PanelDb
         connection.Open();
         if (!_ready)
             Setup(connection);
+        // These belong to the connection, not the file, so each one sets them. NORMAL is safe with WAL: a power cut can lose the
+        // last commits but never damages the file, and a commit doesn't wait for an SD card to write it out (FULL, the default)
         using var pragmas = connection.CreateCommand();
-        pragmas.CommandText = "PRAGMA busy_timeout = 10000; PRAGMA foreign_keys = ON;";
+        pragmas.CommandText = "PRAGMA busy_timeout = 10000; PRAGMA foreign_keys = ON; PRAGMA synchronous = NORMAL;";
         pragmas.ExecuteNonQuery();
         return connection;
     }
@@ -58,7 +64,6 @@ public sealed class PanelDb
             command.CommandText = """
                 PRAGMA auto_vacuum = INCREMENTAL;
                 PRAGMA journal_mode = WAL;
-                PRAGMA synchronous = NORMAL;
                 CREATE TABLE IF NOT EXISTS schema (store TEXT PRIMARY KEY, version INTEGER NOT NULL, imported TEXT);
                 """;
             command.ExecuteNonQuery();
@@ -66,10 +71,13 @@ public sealed class PanelDb
         }
     }
 
-    // A store's tables: runs the steps it hasn't run yet (steps[0] takes it to version 1, and so on), each with its version
+    // A store's tables: runs the steps it hasn't run yet (steps[0] takes it to version 1, and so on), each with its version.
+    // Before a step changes a table that's in use, the database is copied (KeepCopy), as an older panel can't read it after
     public void Ensure(string store, params string[] steps)
     {
         using SqliteConnection connection = Open();
+        if (Scalar<long?>(connection, null, "SELECT version FROM schema WHERE store = @store", ("@store", store)) is long before && before > 0 && before < steps.Length)
+            KeepCopy(connection);
         using SqliteTransaction transaction = connection.BeginTransaction();
         int version = Scalar<long?>(connection, transaction, "SELECT version FROM schema WHERE store = @store", ("@store", store)) is long v ? (int)v : 0;
         if (version > steps.Length)
@@ -80,6 +88,69 @@ public sealed class PanelDb
             Execute(connection, transaction, "INSERT INTO schema (store, version) VALUES (@store, @version) ON CONFLICT (store) DO UPDATE SET version = @version",
                 ("@store", store), ("@version", steps.Length));
         transaction.Commit();
+    }
+
+    // The database as it was before this start's update, for going back a version (Installation, "Going back a version"): once a
+    // start, whichever store changes first, as before-update-<time>.db. VACUUM INTO writes it whole and compact while others
+    // read; it gets its name only once it's on the disk.
+    // One that can't be made (a full disk) is said in the log and the update goes on: the steps only add, and run in one
+    // transaction that leaves everything as it was if one fails, while a panel that refused to start would have Docker
+    // start it over and over with no page to say why
+    private const string CopyName = "before-update-";
+    private const int KeepCopies = 2;
+    private static readonly TimeSpan KeepCopiesFor = TimeSpan.FromDays(30);
+    internal string CopiesIn { get; init; }   // The data folder, but for a test
+
+    private void KeepCopy(SqliteConnection connection)
+    {
+        lock (_setup)
+        {
+            if (_copied)
+                return;
+            _copied = true;
+            string stamp = PanelTime.Now.ToString("yyyyMMdd-HHmmss"), file = System.IO.Path.Combine(CopiesIn, $"{CopyName}{stamp}.db");
+            for (int n = 2; File.Exists(file); n++)
+                file = System.IO.Path.Combine(CopiesIn, $"{CopyName}{stamp}-{n}.db");
+            string temp = file + ".tmp";
+            try
+            {
+                File.Delete(temp);
+                Execute(connection, null, "VACUUM INTO @file", ("@file", temp));
+                using (var written = new FileStream(temp, FileMode.Open, FileAccess.ReadWrite))
+                    written.Flush(flushToDisk: true);
+                File.Move(temp, file);
+                _logger()?.LogInformation("panel.db is copied to {File} before this version updates it, for going back to the one before", System.IO.Path.GetFileName(file));
+                PruneCopies();
+            }
+            catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException)
+            {
+                _logger()?.LogWarning("panel.db couldn't be copied before this version updates it ({Error}). The update goes on, but going back to the version before needs a backup", error.Message);
+                Quietly(() => File.Delete(temp));
+            }
+        }
+    }
+
+    // The newest two copies stay, for a month: they hold chat and players that the panel itself has forgotten since. And what a
+    // copy cut short by a kill left (DataCleanup asks every 6 hours)
+    internal void PruneCopies()
+    {
+        if (!Directory.Exists(CopiesIn))
+            return;
+        var copies = Directory.GetFiles(CopiesIn, CopyName + "*.db").Select(f => new FileInfo(f)).OrderByDescending(f => f.LastWriteTimeUtc).ToList();
+        var left = Directory.GetFiles(CopiesIn, CopyName + "*.db.tmp").Select(f => new FileInfo(f)).Where(f => f.LastWriteTimeUtc < DateTime.UtcNow.AddHours(-1));
+        foreach (FileInfo old in copies.Skip(KeepCopies).Concat(copies.Take(KeepCopies).Where(f => f.LastWriteTimeUtc < DateTime.UtcNow - KeepCopiesFor)).Concat(left).ToList())
+            Quietly(old.Delete);
+    }
+
+    private static void Quietly(Action delete)
+    {
+        try
+        {
+            delete();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+        }
     }
 
     // A store's JSON file (or folder) in the data folder: the old format, from before panel.db or from an old backup restored.

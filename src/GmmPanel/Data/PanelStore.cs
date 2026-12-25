@@ -282,7 +282,7 @@ public sealed class PanelStore
     public string DataDirectory { get; }
 
     // The records (tickets, notes, history ...): data/panel.db, opened on first use
-    public PanelDb Db => _db ??= new PanelDb(DataDirectory);
+    public PanelDb Db => _db ??= new PanelDb(DataDirectory, () => Logger);
     private PanelDb? _db;
 
     // Reread the file when it changed, checked at most every 2 seconds. It's edited by hand too: once a good one was read, one

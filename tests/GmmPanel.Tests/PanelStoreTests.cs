@@ -9,6 +9,15 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace GmmPanel.Tests;
 
+// A log a test can read
+public sealed class Lines : ILogger
+{
+    public List<string> All { get; } = new();
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+    public bool IsEnabled(LogLevel level) => true;
+    public void Log<TState>(LogLevel level, EventId id, TState state, Exception? error, Func<TState, Exception?, string> text) { lock (All) All.Add(text(state, error)); }
+}
+
 // panel.json's changes: each reads what's on disk, changes it and saves it before the next reads, so none is lost; a
 // change can be refused; a form's stamp tells when someone saved its section since the page opened
 public sealed class PanelStoreTests : IDisposable
@@ -49,14 +58,6 @@ public sealed class PanelStoreTests : IDisposable
         Assert.Null(store.AddServer("surf", "Another"));   // Taken (any case): its token stays
         ServerEntry surf = Assert.Single(store.Current.Servers);
         Assert.Equal("Surf EU", surf.DisplayName);
-    }
-
-    private sealed class Lines : ILogger
-    {
-        public List<string> All { get; } = new();
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-        public bool IsEnabled(LogLevel level) => true;
-        public void Log<TState>(LogLevel level, EventId id, TState state, Exception? error, Func<TState, Exception?, string> text) => All.Add(text(state, error));
     }
 
     private string PanelJson => Path.Combine(_dir, "panel.json");
