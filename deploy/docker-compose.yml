@@ -1,10 +1,12 @@
 # The panel and cloudflared side by side, for the Raspberry Pi (or any Docker host). Nothing is published on the host:
 # cloudflared dials out to Cloudflare and reaches the panel on the private network below.
 #
-#   1. Copy this file and .env.example (as .env) to a folder on the Pi, and put the tunnel token in .env.
+#   1. Copy this file and .env.example (as .env) to a folder on the Pi, and put the tunnel token and your address in .env.
 #   2. docker compose up -d
-#   3. docker compose run --rm panel admin add <SteamID64> owner <name>
-#   4. docker compose run --rm panel token new Production
+#   3. docker compose logs panel | grep "setup code", and open /setup on your address
+#
+# Its commands, like: docker compose run --rm panel token new Production
+# With Caddy or nginx instead of cloudflared, use docker-compose.proxy.yml.
 #
 # Updates (a new panel release or a .NET patch): docker compose pull && docker compose up -d
 

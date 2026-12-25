@@ -10,7 +10,17 @@ Work from the game server towards the panel:
 4. **cloudflared** is running next to the panel, and the tunnel's public hostname points at the panel.
 5. **The token** is still the server's: making a new one under **Site settings → Servers** replaces the old one.
 
-GameModeManager reads its config on a map change, so change map or restart the server after editing it.
+GameModeManager reads both files only as it loads, so after editing one, restart the server or run `css_plugins reload GameModeManager` in its console. A map change isn't enough.
+
+If it shows Online but does nothing while it's empty, see the next question.
+
+</details>
+
+<details>
+<summary>Why doesn't an empty server do what I ask in the panel?</summary>
+<br>
+
+CS2 puts an empty server to sleep, and GameModeManager 2.6.0 and older can't answer the panel until someone joins. Put `sv_hibernate_when_empty 0` in the server's `server.cfg`, or update GameModeManager.
 
 </details>
 
@@ -40,7 +50,11 @@ filter, sorting and a Connect button. A server's name opens its own page: who's 
 <summary>I moved the panel to a new domain. Do my servers need new tokens?</summary>
 <br>
 
-No. A token doesn't depend on the address. Set the new address under **Site settings → Servers → Agent address**, then open each server's **GameModeManager settings**, paste that `Panel` block into its `GameModeManager.json`, and change the map. Its `panel-secrets.json` stays as it is.
+No. A token doesn't depend on the address. Set the new address under **Site settings → Servers → Agent address**, so the panel shows the right one for servers you add later. Then change only the `Url` line in each server's `GameModeManager.json`, and restart the server or run `css_plugins reload GameModeManager` in its console. Its `panel-secrets.json` stays as it is.
+
+Don't paste the whole `Panel` block over one that works: it would put settings like `PublicAddress`, `PluginData`, `Countries` and `DatabaseTls` back to their defaults.
+
+Put the new address in the panel's `AllowedHosts` too (`PANEL_HOSTNAME` in Docker's `.env`), and restart the panel. Until then it refuses the new name.
 
 </details>
 
@@ -50,7 +64,7 @@ No. A token doesn't depend on the address. Set the new address under **Site sett
 
 On purpose. Outside Development the panel only answers through its https address, so sign-in cookies are never sent without encryption. Open `https://panel.<your domain>` instead. Only `/healthz` answers on 127.0.0.1, for health checks.
 
-If you get it through your https address too, the panel doesn't trust the proxy in front of it: add the proxy's address to `Panel:TrustedProxies`. See [Other ways to host](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Installation#other-ways-to-host).
+If you get it through your https address too, either `AllowedHosts` has another name in it, or the panel doesn't trust the proxy in front of it: add the proxy to `Panel:TrustedProxies`, as a range like `10.0.0.5/32`. See [Other ways to host](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Installation#other-ways-to-host).
 
 </details>
 
@@ -158,7 +172,7 @@ Their role ranks above VIP, so there's nothing for them to buy. VIPCore gives it
 <summary>Why do ranks show chevrons instead of CS2's emblems?</summary>
 <br>
 
-The panel ships none of the game's art. Run `tools/GameArt` once to copy the emblems from an installed CS2 into your data folder. See [CS2's map screenshots](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#cs2s-map-screenshots).
+CS2's emblems don't come with the panel. Run `tools/GameArt` once to copy the emblems from an installed CS2 into your data folder. See [CS2's map screenshots](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#cs2s-map-screenshots).
 
 </details>
 
@@ -166,7 +180,7 @@ The panel ships none of the game's art. Run `tools/GameArt` once to copy the emb
 <summary>Where do the backgrounds and map pictures come from?</summary>
 <br>
 
-The panel ships none of Counter-Strike 2's art. `tools/GameArt` takes CS2's menu scenery and map screenshots from an installed game into your data folder, and with `--workshop` your Workshop maps' pictures from Steam (sharper banners with a Steam Web API key). See [Workshop maps](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#workshop-maps). You can also upload your own pictures and short videos under **Site settings → Backgrounds** and **Maps**. See [Backgrounds](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#backgrounds).
+CS2's backgrounds and map pictures don't come with the panel. `tools/GameArt` takes CS2's menu scenery and map screenshots from an installed game into your data folder, and with `--workshop` your Workshop maps' pictures from Steam (sharper banners with a Steam Web API key). See [Workshop maps](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#workshop-maps). You can also upload your own pictures and short videos under **Site settings → Backgrounds** and **Maps**. See [Backgrounds](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#backgrounds).
 
 </details>
 
@@ -182,7 +196,9 @@ GameModeManager looks each player's country up on the game server when they join
 <summary>How do I move the panel to another computer?</summary>
 <br>
 
-Download a backup under **Site settings → Backup**, set up the panel on the new computer, restore it there and restart the panel. Point cloudflared's tunnel at the new computer. Game servers don't need any change, because their address and tokens stay the same.
+Download a backup under **Site settings → Backup**, set up the panel on the new computer, restore it there and restart the panel. Then run cloudflared on the new computer with the same tunnel token, and stop it on the old one. Game servers don't need any change, because their address and tokens stay the same.
+
+Cloudflare's Free plan takes uploads of up to 100 MB. For a bigger backup, stop the new panel, empty its `data` folder, unzip the backup into it, and start the panel. On Linux the files have to be the panel's own user's: `sudo chown -R gmmpanel: /opt/gmmpanel/data`, or UID 1654 in Docker.
 
 </details>
 

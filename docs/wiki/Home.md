@@ -10,8 +10,8 @@ To get started, make sure all of the following prerequisites are met:
 
 ## Installation
 1. In Cloudflare, create a tunnel and give the panel an address on your domain, like `panel.example.com`. People open it in their browser, and your game servers connect to it too.
-2. Download the panel from [Releases](https://github.com/nickj609/GameModeManager-WebPanel/releases), run it, and open the setup page with the code it prints.
-3. Sign in through Steam, add your first server, and paste the settings it gives you into `GameModeManager.json`.
+2. Run the panel: as a task on Windows, with Docker, or as a service on Linux. Open its setup page with the code in its log.
+3. Sign in through Steam, add your first server, paste the settings it gives you into `GameModeManager.json`, and restart the server.
 
 For more information, see [Installation](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Installation), [Configuration](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration), [Permissions](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Permissions) and [Languages](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Languages).
 

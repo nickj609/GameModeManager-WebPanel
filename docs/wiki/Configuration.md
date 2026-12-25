@@ -159,7 +159,7 @@ The site background is the one set in **Appearance**: dust unless you choose a p
 **Default**: dust drifts through a room lit in the accent colour, grey in the light theme. A map with no picture shows the site background. Name a file after a map (`de_dust2.webm`) to show it while the server is on that map. Everyone sees the backgrounds, visitors included. Keep videos short and loop-friendly: every viewer's browser downloads them through the tunnel.
 
 ## CS2's map screenshots
-The panel ships none of the game's art. `tools/GameArt` takes it from an installed CS2 (your PC, or the game server's own install) and writes it into the data folder:
+CS2's backgrounds, map pictures, emblems and icons don't come with the panel. `tools/GameArt` takes them from an installed CS2 (your PC, or the game server's own install) and writes it into the data folder:
 
 - CS2's menu scenery (Ancient, Dust II, Mirage ...) as backgrounds, from each scene's full-HD map screenshot (`backgrounds/<map>.jpg`).
 - Every official map's screenshot as its map picture: cropped square for the server cards (`maps/<map>.jpg`), and up to 1280×720 for the banners on server pages and profiles (`maps/<map>.wide.jpg`).

@@ -23,7 +23,7 @@
 @switch (Model.Step)
 {
     case "code":
-        <p class="note">@Code(T("The panel printed a setup code in its console when it started. On Docker, run {0}."), "docker logs gmmpanel")</p>
+        <p class="note">@Code(T("The panel printed a setup code in its console when it started. On Docker, run {0}."), "docker compose logs panel")</p>
         <form method="post" asp-page-handler="Code" class="setup-form">
             <label>@T("Setup code")<input type="text" name="code" required autocomplete="off" spellcheck="false" maxlength="20" placeholder="@T("XXXXX-XXXXX")" autofocus></label>
             <label>@T("Your name") <small>@T("Shown in the panel and its audit log")</small><input type="text" name="name" required maxlength="40"></label>

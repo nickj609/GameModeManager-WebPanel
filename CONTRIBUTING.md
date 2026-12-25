@@ -12,9 +12,10 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), a
 dotnet build GmmPanel.slnx -c Release          # the panel, its tests and the tools, with no warnings
 dotnet test tests/GmmPanel.Tests -c Release    # the unit tests
 dotnet run --project tools/LangTool -- check   # every language has every string: 0 problems
+.github/scripts/check-docs.ps1                 # in PowerShell: the docs' links, pictures and tables work
 ```
 
-Pull requests run these three and the browser tests, and build the Docker image and scan it with Trivy ([checks.yml](.github/workflows/checks.yml)); any warning fails the build there. CodeQL scans the code ([codeql.yml](.github/workflows/codeql.yml)), and Dependabot opens a pull request each week for newer actions, packages and base images.
+Pull requests run these four and the browser tests, and build the Docker image, start it and scan it with Trivy ([checks.yml](.github/workflows/checks.yml)); any warning fails the build there. CodeQL scans the code ([codeql.yml](.github/workflows/codeql.yml)), and Dependabot opens a pull request each week for newer actions, packages and base images.
 
 ### Browser tests
 `tests/GmmPanel.BrowserTests` opens the panel in Chromium with [Playwright](https://playwright.dev/dotnet/): Home, Manage, Moderate, Missions, Leaderboards, a public profile, a server's page, Bans, VIP, Store, Report and Site settings load with no console errors, a Manage button posts through htmx, and Manage in Polish and Russian has no label wider than its box. The layout tests check the header fits in German and Russian at 1366 and 1440 px wide with its gaps on the 4px grid, and a server page's cards are 16px apart. The page weight tests hold a first visit to Home, a server page and a profile to a budget of KB and requests (each run prints what they weigh). The accessibility tests run [axe](https://github.com/dequelabs/axe-core-nuget) (WCAG 2.2 A and AA) on every main page, signed out, as a player and as the owner, in both themes on a laptop and a phone: a serious or critical violation fails, the rest is printed. They start their own panel (Development, a free local port, a temporary data folder) with two FakeAgents and use the Development sign-in. Install Chromium once after a build, then run them:
@@ -41,6 +42,7 @@ Changes to GameModeManager's agent need a real game server too.
 
 ## Code
 * **Pages are Razor Pages with htmx.** No Node, no build step for the browser side; scripts go in `wwwroot/js/panel.js`.
+* **Comment freely in CSS and JavaScript.** A Release build leaves the comments and the indentation out of what it serves (`src/GmmPanel/Build/StripAssets.cs`). It leaves a file as it is when it can't tell a division from a regular expression, and a test fails then: put the expression in a variable.
 * **The Content Security Policy is strict:** no inline `<script>`, `<style>` or `style=` attributes. Colours are CSS variables in `wwwroot/css/site.css`.
 * **Every word people see is translated.** Add new strings to all 13 `lang/*.json` files with LangTool: `missing` lists them, `add rows.json` adds them.
 * **Keep labels short and plain**, and match the wording of GameModeManager's in-game menus.
@@ -53,7 +55,7 @@ Changes to GameModeManager's agent need a real game server too.
 Branch from `main` (`feature/...` or `fix/...`) and open the pull request against `main` with the template: what changed (Features, Bug Fixes, Misc) and what you checked. `main` only takes pull requests, once their checks pass. When what people see or do changes, update [the wiki pages](docs/wiki) in the same pull request: they're published when it's merged. When updating to it needs something done (a newer GameModeManager first, a setting to change), say so under Upgrade notes.
 
 ## Releases
-Versions follow [semantic versioning](https://semver.org): a patch only fixes, a minor adds features, and a major may need something done when updating. Release ([release.yml](.github/workflows/release.yml)) is run by hand with the version. Its notes come from the merged pull requests' sections, or from `docs/release-notes-<version>.md` for a big release (start from [the template](docs/release-notes-template.md)), with "Works with" from `AgentVersion.cs`. A new version also gets a row in the table under [Versions](docs/wiki/Installation.md#versions).
+Versions follow [semantic versioning](https://semver.org): a patch only fixes, a minor adds features, and a major may need something done when updating. Release ([release.yml](.github/workflows/release.yml)) is run by hand with the version, and publishes nothing unless the tests pass and the image starts. Its notes come from the merged pull requests' sections, or from `docs/release-notes-<version>.md` for a big release (start from [the template](docs/release-notes-template.md)), with "Works with" from `AgentVersion.cs`. A new version also gets a row in the table under [Versions](docs/wiki/Installation.md#versions).
 
 ## Security reviews
 A change to sign-in, sessions, permissions, the agent's connection, uploads or anything that stores what players send is checked against [OWASP ASVS 5.0](https://owasp.org/www-project-application-security-verification-standard/) level 2, the chapters that apply to it (V6 Authentication, V7 Session Management, V8 Authorization, V5 File Handling, V1 Encoding and Sanitization ...). Say in the pull request which you went through. Vulnerabilities go in a private report: see [SECURITY.md](SECURITY.md).
