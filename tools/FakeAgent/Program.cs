@@ -64,14 +64,20 @@ if (fakeMax > 0) { status["maxPlayers"] = fakeMax; }
 string[] fakeNames = { "Alex", "Sam", "Jordan", "Riley", "Casey", "Morgan", "Taylor", "Jamie", "Avery", "Quinn", "Drew", "Rowan", "Dev Player" };
 string[] fakeLines = { "gg", "nice shot", "anyone up for another map?", "rtv", "lag?", "wp all", "who has the bomb", "!rank", "ez", "glhf" };
 var rng = new Random();
-var roster = new List<(string SteamId, string Name, string Team, int Score)> { ("76561198000000003", "Dev Player", "CT", 12) };
+// Alex stays, so a player always has someone to report (the browser tests' ticket); the rest come and go
+string stays = "76561198000100000";
+var roster = new List<(string SteamId, string Name, string Team, int Score)> { ("76561198000000003", "Dev Player", "CT", 12), (stays, fakeNames[0], "T", 9) };
 bool empty = Environment.GetEnvironmentVariable("EMPTY") == "1";   // EMPTY=1 tools/demo.sh: nobody on, to see the quiet-hours page
 void Churn()
 {
     if (empty)
         roster.Clear();
     if (roster.Count > 0 && rng.Next(3) == 0)
-        roster.RemoveAt(rng.Next(roster.Count));
+    {
+        int leaves = rng.Next(roster.Count);
+        if (roster[leaves].SteamId != stays)
+            roster.RemoveAt(leaves);
+    }
     if (!empty && roster.Count < 10 && rng.Next(2) == 0)
     {
         int i = rng.Next(fakeNames.Length);
