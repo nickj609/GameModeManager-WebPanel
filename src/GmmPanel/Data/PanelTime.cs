@@ -28,6 +28,16 @@ public static class PanelTime
     public static DateTime Now => Local(DateTimeOffset.UtcNow).DateTime;
     public static DateOnly Day(DateTimeOffset at) => DateOnly.FromDateTime(Local(at).DateTime);
 
+    // "This week" is from Monday, the same everywhere: the Monday of a day's week, when the panel's clock shows it begin, and the
+    // week's name (ISO, "2026-W46": the year is the one most of its days are in)
+    public static DateOnly Monday(DateOnly day) => day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
+    public static DateTimeOffset StartOfWeek(DateTimeOffset at) => FromLocal(Monday(Day(at)).ToDateTime(TimeOnly.MinValue));
+    public static string WeekOf(DateOnly day)
+    {
+        DateTime date = day.ToDateTime(TimeOnly.MinValue);
+        return $"{System.Globalization.ISOWeek.GetYear(date)}-W{System.Globalization.ISOWeek.GetWeekOfYear(date):D2}";
+    }
+
     // A date and time typed in the panel's zone (a datetime-local field, a daily task's time): when it is. A time a clock
     // change skips (02:30 as clocks go forward at 02:00) is when the gap ends (03:00); one that happens twice (clocks going
     // back), the first

@@ -13,6 +13,7 @@ public sealed class HistoryTests : IDisposable
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "gmmpanel-tests", Guid.NewGuid().ToString("N"));
     private readonly PanelStore _store;
+    private readonly FakeTime _time = new();
 
     public HistoryTests()
     {
@@ -22,7 +23,7 @@ public sealed class HistoryTests : IDisposable
 
     public void Dispose() => TestFolder.Delete(_dir);
 
-    private History Start() => new(_store, NullLogger<History>.Instance);
+    private History Start() => new(_store, NullLogger<History>.Instance, null, _time, () => TimeZoneInfo.Utc);
 
     private string Old => Path.Combine(_dir, "history");
 
@@ -35,21 +36,21 @@ public sealed class HistoryTests : IDisposable
     }
 
     // Lines as the old files had them
-    private static string Chat(string steamId, string text, TimeSpan ago) =>
-        JsonSerializer.Serialize(new History.ChatLine(DateTimeOffset.UtcNow - ago, steamId, "N" + steamId[^2..], "CT", text, false), Json) + "\n";
+    private string Chat(string steamId, string text, TimeSpan ago) =>
+        JsonSerializer.Serialize(new History.ChatLine(_time.GetUtcNow() - ago, steamId, "N" + steamId[^2..], "CT", text, false), Json) + "\n";
 
-    private static string Map(string map, TimeSpan started, TimeSpan ended, int peak) =>
-        JsonSerializer.Serialize(new History.MapPlay(map, map, "Casual", DateTimeOffset.UtcNow - started, DateTimeOffset.UtcNow - ended, peak), Json) + "\n";
+    private string Map(string map, TimeSpan started, TimeSpan ended, int peak) =>
+        JsonSerializer.Serialize(new History.MapPlay(map, map, "Casual", _time.GetUtcNow() - started, _time.GetUtcNow() - ended, peak), Json) + "\n";
 
-    private static string Count(TimeSpan ago, int players) => $"{(DateTimeOffset.UtcNow - ago).ToUnixTimeSeconds()},{players},10\n";
+    private string Count(TimeSpan ago, int players) => $"{(_time.GetUtcNow() - ago).ToUnixTimeSeconds()},{players},10\n";
 
-    private static string Today => DateTimeOffset.UtcNow.ToString("yyyy-MM-dd");
-    private static string Month => DateTimeOffset.UtcNow.ToString("yyyy-MM");
+    private string Today => _time.GetUtcNow().ToString("yyyy-MM-dd");
+    private string Month => _time.GetUtcNow().ToString("yyyy-MM");
 
     // Players as players.json had them: all-time seconds, and this week's (C's are from another week, so they don't count)
     private void Players()
     {
-        string week = History.WeekOf(DateTimeOffset.UtcNow);
+        string week = PanelTime.WeekOf(DateOnly.FromDateTime(_time.GetUtcNow().UtcDateTime));
         var players = new[]
         {
             new History.PlayerRecord { SteamId = A, Name = "A", Seconds = 300, Week = week, WeekSeconds = 100 },
@@ -143,7 +144,7 @@ public sealed class HistoryTests : IDisposable
         Assert.Equal("main", Assert.Single(a.Servers));
         Assert.Equal(1, again.Player(B)?.Sessions);
         Assert.Equal(2, again.All().Count);
-        Assert.Equal(1, Assert.Single(again.Counts("main", DateTimeOffset.UtcNow.AddHours(-1))).Players);   // One sample in 5 minutes
+        Assert.Equal(1, Assert.Single(again.Counts("main", _time.GetUtcNow().AddHours(-1))).Players);   // One sample in 5 minutes
         History.ChatLine line = Assert.Single(again.Chat("main", null, "", 1, 25).Rows);
         Assert.Equal(("gg", A, true, "main"), (line.Text, line.SteamId, line.TeamOnly, line.Server));
         Assert.Equal(new[] { "de_mirage", "de_dust2" }, again.RecentMaps("main", 10).Select(m => m.Map));   // mirage ended as the panel stopped
@@ -178,8 +179,8 @@ public sealed class HistoryTests : IDisposable
 
         Assert.Equal(new[] { "A", "B", "C", "Hidden" }, history.All().Select(p => p.Name).Order());
         Assert.Equal(300, history.Player(A)?.Seconds);
-        Assert.Equal(new[] { 3, 4 }, history.Counts("main", DateTimeOffset.UtcNow.AddHours(-1)).Select(x => x.Players));
-        Assert.Equal(1, Assert.Single(history.Counts("_", DateTimeOffset.UtcNow.AddHours(-1))).Players);
+        Assert.Equal(new[] { 3, 4 }, history.Counts("main", _time.GetUtcNow().AddHours(-1)).Select(x => x.Players));
+        Assert.Equal(1, Assert.Single(history.Counts("_", _time.GetUtcNow().AddHours(-1))).Players);
         var (rows, total) = history.Chat(null, null, "", 1, 25);
         Assert.Equal(3, total);
         Assert.Equal(new[] { ("привет", "retake"), ("Hi there", "main"), ("hello", "main") }, rows.Select(l => (l.Text, l.Server)));
@@ -233,8 +234,8 @@ public sealed class HistoryTests : IDisposable
         Assert.Null(again.Player(A));
         Assert.Equal("Restored", again.Player(B)?.Name);
         Assert.Equal("restored", Assert.Single(again.Chat(null, null, "", 1, 25).Rows).Text);
-        Assert.Empty(again.Counts("main", DateTimeOffset.UtcNow.AddDays(-1)));
-        Assert.Equal(7, Assert.Single(again.Counts("retake", DateTimeOffset.UtcNow.AddDays(-1))).Players);
+        Assert.Empty(again.Counts("main", _time.GetUtcNow().AddDays(-1)));
+        Assert.Equal(7, Assert.Single(again.Counts("retake", _time.GetUtcNow().AddDays(-1))).Players);
         Assert.Equal(new[] { "de_mirage", "de_dust2" }, again.RecentMaps("main", 10).Select(m => m.Map));   // mirage ended as the panel stopped
         Assert.False(Directory.Exists(Old));
     }
@@ -264,7 +265,7 @@ public sealed class HistoryTests : IDisposable
         {
             Assert.Empty(history.All());
             Assert.Equal(1, history.Chat(null, null, "", 1, 25).Total);
-            Assert.Single(history.Counts("main", DateTimeOffset.UtcNow.AddHours(-1)));
+            Assert.Single(history.Counts("main", _time.GetUtcNow().AddHours(-1)));
         }
         var (file, kept) = Assert.Single(JsonFile.Unreadable(Old));
         Assert.Equal("players.json", file);
@@ -300,7 +301,7 @@ public sealed class HistoryTests : IDisposable
     public void ChatPagesFiltersAndSearches()
     {
         using History history = Start();
-        DateTimeOffset start = DateTimeOffset.UtcNow.AddHours(-1);
+        DateTimeOffset start = _time.GetUtcNow().AddHours(-1);
         // 30 lines a minute apart over two servers (even lines on main), every third from B, one in Cyrillic
         string Text(int i) => i == 25 ? "ПРИВЕТ всем" : $"line {i}";
         for (int i = 0; i < 30; i++)
@@ -339,7 +340,7 @@ public sealed class HistoryTests : IDisposable
     public void ChatPagesGoOnFromALine()
     {
         using History history = Start();
-        DateTimeOffset start = DateTimeOffset.UtcNow.AddHours(-1);
+        DateTimeOffset start = _time.GetUtcNow().AddHours(-1);
         // 23 lines, three at a time in one millisecond, over two servers
         for (int i = 0; i < 23; i++)
             history.OnChat(i % 2 == 0 ? "main" : "retake", new ChatMessage { At = start.AddMinutes(i / 3), SteamId = i % 3 == 0 ? B : A, Name = "N", Text = $"line {i}" });
@@ -388,7 +389,7 @@ public sealed class HistoryTests : IDisposable
     public void PruneKeepsWhatTheRetentionSays()
     {
         File.WriteAllText(Path.Combine(_dir, "panel.json"), """{"retention":{"chatDays":7,"countDays":30,"playerDays":60}}""");
-        DateTimeOffset now = DateTimeOffset.UtcNow;
+        DateTimeOffset now = _time.GetUtcNow();
         Put("players.json", JsonSerializer.Serialize(new[]
         {
             new History.PlayerRecord { SteamId = A, Name = "Recent", LastSeen = now.AddDays(-59) },
@@ -434,7 +435,7 @@ public sealed class HistoryTests : IDisposable
                 history.Chat(null, null, "", 1, 25);
                 history.Chat("main", A, "line", 1, 25);
                 history.Chat(null, null, "", 1, 25, allow: _ => true);
-                history.Counts("main", DateTimeOffset.UtcNow.AddDays(-1));
+                history.Counts("main", _time.GetUtcNow().AddDays(-1));
                 history.RecentMaps("main", 10);
                 history.MapTotals();
                 history.Board(false, _ => false);
@@ -454,6 +455,7 @@ public sealed class HistoryStopTests : IDisposable
     private const string A = "76561197960265728", B = "76561197960265729";
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "gmmpanel-tests", Guid.NewGuid().ToString("N"));
     private readonly PanelStore _store;
+    private readonly FakeTime _time = new();
 
     public HistoryStopTests()
     {
@@ -473,9 +475,9 @@ public sealed class HistoryStopTests : IDisposable
     public void StoppingEndsTheSessionsAndTheMapRunningThen()
     {
         var lifetime = new Microsoft.Extensions.Hosting.Internal.ApplicationLifetime(NullLogger<Microsoft.Extensions.Hosting.Internal.ApplicationLifetime>.Instance);
-        var history = new History(_store, NullLogger<History>.Instance, lifetime);
+        var history = new History(_store, NullLogger<History>.Instance, lifetime, _time);
         history.OnStatus("Surf", Status("de_dust2", A, B));
-        Thread.Sleep(1100);
+        _time.Advance(TimeSpan.FromMilliseconds(1100));
 
         lifetime.StopApplication();   // As the host begins to stop: before the links close
         Assert.Empty(history.OnlineOn("Surf"));
@@ -483,7 +485,7 @@ public sealed class HistoryStopTests : IDisposable
         Assert.Empty(history.OnlineOn("Surf"));
         history.Dispose();   // Once only
 
-        using var again = new History(_store, NullLogger<History>.Instance);
+        using var again = new History(_store, NullLogger<History>.Instance, null, _time);
         History.PlayerRecord a = again.Player(A)!;
         Assert.True(a.Seconds >= 1);
         Assert.Equal(1, a.Sessions);
@@ -497,12 +499,12 @@ public sealed class HistoryStopTests : IDisposable
     [Fact]
     public void DisposingEndsThemToo()
     {
-        var history = new History(_store, NullLogger<History>.Instance);
+        var history = new History(_store, NullLogger<History>.Instance, null, _time);
         history.OnStatus("Surf", Status("de_mirage", A));
-        Thread.Sleep(1100);
+        _time.Advance(TimeSpan.FromMilliseconds(1100));
         history.Dispose();
 
-        using var again = new History(_store, NullLogger<History>.Instance);
+        using var again = new History(_store, NullLogger<History>.Instance, null, _time);
         Assert.True(again.Player(A)!.Seconds >= 1);
         Assert.NotNull(Assert.Single(again.RecentMaps("Surf", 10)).End);
     }

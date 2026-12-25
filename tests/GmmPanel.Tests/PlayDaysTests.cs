@@ -16,6 +16,7 @@ public sealed class PlayDaysTests : IDisposable
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "gmmpanel-tests", Guid.NewGuid().ToString("N"));
     private readonly PanelStore _store;
+    private readonly FakeTime _time = new();
 
     // GMT, and BST (+1) from the last Sunday in March 01:00 to the last Sunday in October 02:00 (local), as TimeZoneTests
     private static readonly TimeZoneInfo Uk = TimeZoneInfo.CreateCustomTimeZone("Test/UK-days", TimeSpan.Zero, "Test UK", "GMT", "BST", new[]
@@ -33,7 +34,9 @@ public sealed class PlayDaysTests : IDisposable
 
     public void Dispose() => TestFolder.Delete(_dir);
 
-    private History Start() => new(_store, NullLogger<History>.Instance);
+    private History Start() => new(_store, NullLogger<History>.Instance, null, _time, () => TimeZoneInfo.Utc);
+
+    private DateOnly Today => DateOnly.FromDateTime(_time.GetUtcNow().UtcDateTime);
 
     private static StatusSnapshot Status(string map, params string[] players) => new()
     {
@@ -46,7 +49,7 @@ public sealed class PlayDaysTests : IDisposable
     {
         Directory.CreateDirectory(Path.Combine(_dir, "history"));
         File.WriteAllText(Path.Combine(_dir, "history", "players.json"),
-            JsonSerializer.Serialize(ids.Select(id => new History.PlayerRecord { SteamId = id, Name = "P" + id[^2..], LastSeen = DateTimeOffset.UtcNow }), Json));
+            JsonSerializer.Serialize(ids.Select(id => new History.PlayerRecord { SteamId = id, Name = "P" + id[^2..], LastSeen = _time.GetUtcNow() }), Json));
     }
 
     private void Day(string steamId, DateOnly day, string server, long seconds) => _store.Db.Write((c, t) =>
@@ -82,50 +85,53 @@ public sealed class PlayDaysTests : IDisposable
         Assert.Equal(20271224, History.DayKey(new DateOnly(2027, 12, 24)));
     }
 
-    // ---------- Written as sessions end, read with the running one ----------
+    // ---------- Counted as it's played, read with what isn't written yet ----------
 
     [Fact]
-    public void ASessionEndingWritesItsDayAndItsMaps()
+    public void ASessionEndingCountsItsDayAndItsMaps()
     {
-        DateOnly today = PanelTime.Day(DateTimeOffset.UtcNow);
+        DateOnly today = Today;
         using (History history = Start())
         {
             history.OnStatus("Main", Status("de_dust2", A, B));
-            Thread.Sleep(1100);
+            _time.Advance(TimeSpan.FromMilliseconds(1100));
             history.OnStatus("Main", Status("de_mirage", A, B));   // dust2 ended: both played it
-            Thread.Sleep(1100);
-            history.OnStatus("Main", Status("de_mirage", B));      // A left: their mirage time and day are written
+            _time.Advance(TimeSpan.FromMilliseconds(1100));
+            history.OnStatus("Main", Status("de_mirage", B));      // A left
 
             long a = history.DaysOf(A, today).GetValueOrDefault(today);
-            Assert.InRange(a, 2, 3);
+            Assert.Equal(2, a);
             Assert.Equal(new[] { "de_dust2", "de_mirage" }, history.MapsOf(A, 5).Select(m => m.Map).Order());
             Assert.Equal("de_dust2 label", history.MapsOf(A, 5).Single(m => m.Map == "de_dust2").Label);
             // B is still on: their running session counts too
-            Assert.InRange(history.DaysOf(B, today).GetValueOrDefault(today), 2, 3);
+            Assert.Equal(2, history.DaysOf(B, today).GetValueOrDefault(today));
             Assert.Equal(2, history.MapsOf(B, 5).Count);
             Assert.Equal(new[] { A, B }, history.TopOn("main", today, 5, _ => false).Select(t => t.Player.SteamId).Order());
             Assert.Empty(history.TopOn("Other", today, 5, _ => false));
         }
         // The panel stopping ended B's session; all of it is there after a restart, and nothing counted twice
         using History again = Start();
-        Assert.InRange(again.DaysOf(A, today).GetValueOrDefault(today), 2, 3);
-        Assert.InRange(again.DaysOf(B, today).GetValueOrDefault(today), 2, 3);
-        Assert.InRange(again.MapsOf(B, 5).Sum(m => m.Seconds), 2, 3);
-        long recorded = again.Player(B)!.Seconds;
-        Assert.InRange(again.DaysOf(B, today).GetValueOrDefault(today), recorded - 1, recorded);
+        foreach (string id in new[] { A, B })
+        {
+            Assert.Equal(2, again.DaysOf(id, today).GetValueOrDefault(today));
+            Assert.Equal(2, again.MapsOf(id, 5).Sum(m => m.Seconds));
+            Assert.Equal(2, again.Player(id)!.Seconds);
+        }
     }
 
     [Fact]
     public void AServerGoingOfflineEndsItsSessionsDays()
     {
-        DateOnly today = PanelTime.Day(DateTimeOffset.UtcNow);
+        DateOnly today = Today;
         using History history = Start();
         history.OnStatus("Main", Status("de_dust2", A));
-        Thread.Sleep(1100);
+        _time.Advance(TimeSpan.FromMilliseconds(1100));
         history.OnOffline("Main");
+        history.Save();
         long seconds = _store.Db.Read(c => PanelDb.Scalar<long>(c, null, "SELECT SUM(seconds) FROM history_days WHERE steamid = @s", ("@s", A)));
-        Assert.True(seconds >= 1);
-        Assert.Equal(seconds, history.DaysOf(A, today).GetValueOrDefault(today));   // Not running any more: nothing added
+        Assert.Equal(1, seconds);
+        _time.Advance(TimeSpan.FromMinutes(1));
+        Assert.Equal(1, history.DaysOf(A, today).GetValueOrDefault(today));   // Not running any more: nothing added
     }
 
     // The week's most played on one server: its days only, from the day asked, most first, without those left off, and
@@ -135,7 +141,7 @@ public sealed class PlayDaysTests : IDisposable
     {
         Players(A, B, C);
         using History history = Start();
-        DateOnly today = PanelTime.Day(DateTimeOffset.UtcNow), from = today.AddDays(-6);
+        DateOnly today = Today, from = today.AddDays(-6);
         Day(A, today, "main", 100);
         Day(A, today.AddDays(-1), "main", 150);
         Day(A, today.AddDays(-10), "main", 9000);   // Before the week asked
@@ -159,32 +165,33 @@ public sealed class PlayDaysTests : IDisposable
     public void PruneKeepsDaysAsLongAsPlayers()
     {
         File.WriteAllText(Path.Combine(_dir, "panel.json"), """{"retention":{"playerDays":60}}""");
-        DateOnly today = PanelTime.Day(DateTimeOffset.UtcNow);
+        DateOnly today = Today;
         using History history = Start();
         Day(A, today.AddDays(-59), "main", 10);
         Day(A, today.AddDays(-62), "main", 20);
         _store.Db.Write((c, t) =>
         {
-            PanelDb.Execute(c, t, "INSERT INTO history_player_maps (steamid, map, label, seconds, last) VALUES (@s, 'de_old', '', 5, @at)", ("@s", A), ("@at", DateTimeOffset.UtcNow.AddDays(-61).ToUnixTimeMilliseconds()));
-            PanelDb.Execute(c, t, "INSERT INTO history_player_maps (steamid, map, label, seconds, last) VALUES (@s, 'de_new', '', 5, @at)", ("@s", A), ("@at", DateTimeOffset.UtcNow.AddDays(-1).ToUnixTimeMilliseconds()));
+            PanelDb.Execute(c, t, "INSERT INTO history_player_maps (steamid, map, label, seconds, last) VALUES (@s, 'de_old', '', 5, @at)", ("@s", A), ("@at", _time.GetUtcNow().AddDays(-61).ToUnixTimeMilliseconds()));
+            PanelDb.Execute(c, t, "INSERT INTO history_player_maps (steamid, map, label, seconds, last) VALUES (@s, 'de_new', '', 5, @at)", ("@s", A), ("@at", _time.GetUtcNow().AddDays(-1).ToUnixTimeMilliseconds()));
         });
         history.Prune();
         Assert.Equal(10, history.DaysOf(A, today.AddDays(-100)).Values.Sum());
         Assert.Equal("de_new", Assert.Single(history.MapsOf(A, 5)).Map);
     }
 
-    // panel.db from before (history at version 2): the new tables are made and everything else stays
+    // panel.db from before (history at version 2): the new tables and columns are made and everything else stays
     [Fact]
     public void AnOlderDatabaseGetsTheTablesAndKeepsItsHistory()
     {
         using (History history = Start())
             history.OnStatus("main", Status("de_dust2", A));
-        _store.Db.Write((c, t) => PanelDb.Execute(c, t, "DROP TABLE history_days; DROP TABLE history_player_maps; UPDATE schema SET version = 2 WHERE store = 'history'"));
+        _store.Db.Write((c, t) => PanelDb.Execute(c, t, "DROP TABLE history_days; DROP TABLE history_player_maps; "
+            + "ALTER TABLE history_players DROP COLUMN last_server; ALTER TABLE history_players DROP COLUMN visit_start; UPDATE schema SET version = 2 WHERE store = 'history'"));
 
         using History again = Start();
         Assert.NotNull(again.Player(A));
         Assert.Single(again.RecentMaps("main", 5));
-        Assert.Equal(3L, _store.Db.Read(c => PanelDb.Scalar<long>(c, null, "SELECT version FROM schema WHERE store = 'history'")));
+        Assert.Equal(4L, _store.Db.Read(c => PanelDb.Scalar<long>(c, null, "SELECT version FROM schema WHERE store = 'history'")));
         Assert.Equal(2L, _store.Db.Read(c => PanelDb.Scalar<long>(c, null, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('history_days', 'history_player_maps')")));
     }
 

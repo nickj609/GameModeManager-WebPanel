@@ -2,11 +2,11 @@ namespace GmmPanel.Tests;
 
 // A clock that only moves when a test moves it: Task.Delay(..., time) and the timers made from it fire in Advance, in the
 // order they're due, so a test about a wait never depends on how busy the machine is
-public sealed class FakeTime : TimeProvider
+public sealed class FakeTime(DateTimeOffset? start = null) : TimeProvider
 {
     private readonly object _lock = new();
     private readonly List<Timer> _timers = new();
-    private readonly DateTimeOffset _start = new(2026, 1, 5, 12, 0, 0, TimeSpan.Zero);
+    private DateTimeOffset _start = start ?? new(2026, 1, 5, 12, 0, 0, TimeSpan.Zero);
     private long _now;   // Ticks since _start
 
     public override long TimestampFrequency => TimeSpan.TicksPerSecond;
@@ -46,6 +46,9 @@ public sealed class FakeTime : TimeProvider
             next.Fire();
         }
     }
+
+    // The clock on the wall put forward or back, with no time passing: timers and timestamps don't notice, as on a real machine
+    public void SetClock(DateTimeOffset now) { lock (_lock) _start = now.AddTicks(-_now); }
 
     // Timers waiting now: a test can see that something is waiting before it moves the clock
     public int Waiting { get { lock (_lock) return _timers.Count; } }

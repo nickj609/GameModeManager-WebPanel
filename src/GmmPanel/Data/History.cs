@@ -10,9 +10,12 @@ namespace GmmPanel.Data;
 // agent sends it) and the maps each server played. How long chat, counts and players are kept is the Panel page's Retention
 // (panel.json); Prune applies it.
 // Players are also held in memory, as the boards, places and play time read them all the time: a change marks the player,
-// and only the players marked are written, every 2 minutes and when the panel stops. Chat, counts and maps are written as
-// they come and read with SQL. The lock guards only what's in memory; the database is read and written once it's let go,
-// so a page reading a month of chat never holds up an agent's status, nor the other way round.
+// and only the players marked are written, with their days and maps, every 2 minutes and when the panel stops (Save). Chat,
+// counts and maps are written as they come and read with SQL. Who's on, and how their time is counted: History.Visits.cs.
+// _lock guards only what's in memory; the database is read and written once it's let go, so a page reading a month of chat
+// never holds up an agent's status, nor the other way round. _save (always taken before _lock) keeps what's half in memory
+// and half in the tables (players, days, maps) from being written twice at once, or read while it's on its way from one to
+// the other.
 // Before panel.db the history was files in data/history; that folder, when there is one (an older panel's, or an old backup
 // restored), goes into these tables when the panel starts and is then deleted (Import).
 public sealed partial class History : IDisposable
@@ -25,13 +28,15 @@ public sealed partial class History : IDisposable
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private readonly ILogger<History> _logger;
+    private readonly TimeProvider _time;
+    private readonly long _began;             // The running clock's zero (Moment)
+    private readonly Func<TimeZoneInfo> _zone;
     private readonly object _lock = new();    // Players, who's on, samples, the maps playing now
-    private readonly object _save = new();    // Players written (or forgotten) one batch at a time, so an older copy never lands after a newer one
+    private readonly ReaderWriterLockSlim _save = new();
     private readonly Dictionary<string, PlayerRecord> _players;
     private readonly HashSet<string> _changed = new();   // Players changed since they were last written
-    private readonly Dictionary<string, Dictionary<string, DateTimeOffset>> _online = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, DateTimeOffset> _sampledAt = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Timer _timer;
+    private readonly Dictionary<string, TimeSpan> _sampledAt = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ITimer _timer;
     private bool _stopped;   // Under _lock: Stop has run
 
     // The tables. Times are Unix milliseconds (UTC); a player's names, servers and time per server are JSON, as only the
@@ -58,25 +63,35 @@ public sealed partial class History : IDisposable
         // starts (DataCleanup, RefoldChat); "" until then
         "ALTER TABLE history_chat ADD COLUMN find TEXT NOT NULL DEFAULT '';",
         // 3: play time by day and by map (History.Days.cs). Filled from here on: no session from before was kept to fill them from
-        DaysSchema
+        DaysSchema,
+        // 4: where a player was last and since when, so a visit goes on over a restart of the panel
+        """
+        ALTER TABLE history_players ADD COLUMN last_server TEXT NOT NULL DEFAULT '';
+        ALTER TABLE history_players ADD COLUMN visit_start INTEGER NOT NULL DEFAULT 0;
+        """
     };
 
-    private const string PlayerColumns = "steamid, name, names, first_seen, last_seen, seconds, sessions, servers, server_seconds, week, week_seconds, country";
-    private const string WritePlayerSql = $"INSERT OR REPLACE INTO history_players ({PlayerColumns}) VALUES (@steamid, @name, @names, @first, @last, @seconds, @sessions, @servers, @serverSeconds, @week, @weekSeconds, @country)";
+    private const string PlayerColumns = "steamid, name, names, first_seen, last_seen, seconds, sessions, servers, server_seconds, week, week_seconds, country, last_server, visit_start";
+    private const string WritePlayerSql = $"INSERT OR REPLACE INTO history_players ({PlayerColumns}) VALUES (@steamid, @name, @names, @first, @last, @seconds, @sessions, @servers, @serverSeconds, @week, @weekSeconds, @country, @lastServer, @visitStart)";
     private const string AddCountSql = "INSERT OR REPLACE INTO history_counts (server, at, players, max_players) VALUES (@server, @at, @players, @max)";
     private const string AddChatSql = "INSERT INTO history_chat (server, at, steamid, name, team, text, team_only, find) VALUES (@server, @at, @steamid, @name, @team, @text, @teamOnly, @find)";
     private const string AddMapSql = "INSERT INTO history_maps (server, map, label, mode, started, ended, peak) VALUES (@server, @map, @label, @mode, @started, @ended, @peak)";
 
     // lifetime: the panel stopping (an update, a restart) ends the sessions and maps running then, as the host begins to stop,
-    // before the links close and while there's still time to write them (Docker stops a container after 10 seconds)
-    public History(PanelStore store, ILogger<History> logger, IHostApplicationLifetime? lifetime = null)
+    // before the links close and while there's still time to write them (Docker stops a container after 10 seconds). time and
+    // zone: the clock, and the zone days and weeks are in (the panel's), unless a test brings its own
+    public History(PanelStore store, ILogger<History> logger, IHostApplicationLifetime? lifetime = null, TimeProvider? time = null, Func<TimeZoneInfo>? zone = null)
     {
         _store = store;
         _logger = logger;
+        _time = time ?? TimeProvider.System;
+        _began = _time.GetTimestamp();
+        _zone = zone ?? (() => PanelTime.Zone);
         store.Db.Ensure(Store, Schema);
         store.Db.Import(Store, Store, Import);
         _players = Load();
-        _timer = new Timer(_ => Tick(), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(2));
+        GoOnFromBefore();
+        _timer = _time.CreateTimer(_ => Tick(), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(2));
         lifetime?.ApplicationStopping.Register(Stop);
     }
 
@@ -104,13 +119,15 @@ public sealed partial class History : IDisposable
         public List<string> Names { get; set; } = new();         // Up to 10, newest first
         public DateTimeOffset FirstSeen { get; set; }
         public DateTimeOffset LastSeen { get; set; }
-        public long Seconds { get; set; }                       // Finished sessions only; add the running one with Online
-        public int Sessions { get; set; }
+        public long Seconds { get; set; }                       // As far as it's counted (Count); History.Seconds adds what's played since
+        public int Sessions { get; set; }                       // Visits: back on the same server within Away is the same one
         public List<string> Servers { get; set; } = new();
-        public Dictionary<string, long> ServerSeconds { get; set; } = new();   // Finished sessions per server (counted since the panel began keeping them), for "Plays on"
-        public string Week { get; set; } = "";              // The ISO week WeekSeconds counts (2026-W46)
-        public long WeekSeconds { get; set; }               // Finished sessions this week
+        public Dictionary<string, long> ServerSeconds { get; set; } = new();   // Per server (counted since the panel began keeping them), for "Plays on"
+        public string Week { get; set; } = "";              // The ISO week WeekSeconds counts (2026-W46), in the panel's time zone
+        public long WeekSeconds { get; set; }               // As far as it's counted; History.WeekSeconds adds what's played since
         public string Country { get; set; } = "";           // The last country the agent looked up (ISO alpha-2), for "Player countries"
+        public string LastServer { get; set; } = "";        // Where they're on, or were last, and since when
+        public DateTimeOffset VisitStart { get; set; }
     }
 
     public sealed record ChatLine(DateTimeOffset At, string SteamId, string Name, string Team, string Text, bool TeamOnly, string Server = "");
@@ -119,21 +136,22 @@ public sealed partial class History : IDisposable
 
     public void OnStatus(string server, StatusSnapshot status)
     {
-        DateTimeOffset now = DateTimeOffset.UtcNow;
-        bool sample = false;
-        MapPlay? ended;
+        Moment now = Now();
+        bool sample = false, maps;
         lock (_lock)
         {
             if (_stopped)
                 return;   // Stopping: what Stop ended stays ended
-            if (!_sampledAt.TryGetValue(server, out DateTimeOffset last) || now - last >= SampleEvery)
+            if (!_sampledAt.TryGetValue(server, out TimeSpan last) || now.Clock - last >= SampleEvery)
             {
-                _sampledAt[server] = now;
+                _sampledAt[server] = now.Clock;
                 sample = true;
             }
-            MapPlay? before = _mapNow.GetValueOrDefault(server);
-            ended = TrackMap(server, status, now);
-            MapStarted(server, before, now);
+            // Its link stayed, but it said nothing for too long (it hung): as if it had gone and come back
+            if (_heard.TryGetValue(server, out TimeSpan heard) && now.Clock - heard > Away)
+                Gone(server, heard, now);
+            maps = TrackMap(server, status, now) || _ended.Count > 0;
+            _heard[server] = now.Clock;
             if (status.Roster != null)
             {
                 if (!_online.TryGetValue(server, out var online))
@@ -141,13 +159,10 @@ public sealed partial class History : IDisposable
                 var here = status.Roster.Where(p => IsSteamId(p.SteamId)).GroupBy(p => p.SteamId).ToDictionary(g => g.Key, g => g.First());
                 foreach (var (steamId, entry) in here)
                 {
-                    PlayerRecord record = Record(steamId, now);
+                    PlayerRecord record = Record(steamId, now.Utc);
                     if (!online.ContainsKey(steamId))
-                    {
-                        online[steamId] = now;
-                        record.Sessions++;
-                    }
-                    record.LastSeen = now;
+                        Arrive(server, online, record, now);
+                    record.LastSeen = now.Utc;
                     Rename(record, entry.Name);
                     if (entry.Country is { Length: 2 } country && country.All(char.IsAsciiLetter))
                         record.Country = country.ToUpperInvariant();
@@ -156,64 +171,44 @@ public sealed partial class History : IDisposable
                     _changed.Add(steamId);
                 }
                 foreach (string gone in online.Keys.Where(id => !here.ContainsKey(id)).ToList())
-                    End(server, gone, now);
+                    Leave(server, gone, now.Clock, now);
             }
         }
-        // The database once the lock is free: the sample and the map that ended, together
-        if (sample || ended != null)
-            Write(server, (c, t) =>
-            {
-                if (sample)
-                    RunOnce(c, t, AddCountSql, server, now.ToUnixTimeMilliseconds(), status.Players, status.MaxPlayers);
-                if (ended != null)
-                    AddMap(c, t, server, ended);
-            });
-        WriteDays();
+        // The database once the lock is free
+        if (sample)
+            Write(server, (c, t) => RunOnce(c, t, AddCountSql, server, now.Utc.ToUnixTimeMilliseconds(), status.Players, status.MaxPlayers));
+        if (maps)
+            SaveMaps(server);
     }
 
     // ---------- Recent maps: each map a server played, how long and its busiest moment ----------
 
-    public sealed record MapPlay(string Map, string Label, string Mode, DateTimeOffset Start, DateTimeOffset? End, int Peak);
-    private readonly Dictionary<string, MapPlay> _mapNow = new(StringComparer.OrdinalIgnoreCase);
-    private const int KeepMaps = 400;   // Each server's newest plays; older ones go as new ones come
-
-    // Called under _lock: the map changed (the one before is returned, to be written down once the lock is free), or the
-    // current one's peak rose
-    private MapPlay? TrackMap(string server, StatusSnapshot status, DateTimeOffset now)
-    {
-        string map = status.Map.Name;
-        if (string.IsNullOrEmpty(map))
-            return null;
-        if (_mapNow.TryGetValue(server, out MapPlay? current) && current.Map.Equals(map, StringComparison.OrdinalIgnoreCase))
-        {
-            if (status.Players > current.Peak)
-                _mapNow[server] = current with { Peak = status.Players };
-            return null;
-        }
-        _mapNow[server] = new MapPlay(map, status.Map.Label, status.Mode.Label, now, null, status.Players);
-        return current == null ? null : current with { End = now };
-    }
-
-    // A play into the map log, which is kept short: the server's newest KeepMaps
-    private static void AddMap(SqliteConnection c, SqliteTransaction t, string server, MapPlay play)
-    {
-        RunOnce(c, t, AddMapSql, server, play.Map, play.Label, play.Mode, play.Start.ToUnixTimeMilliseconds(), play.End?.ToUnixTimeMilliseconds(), play.Peak);
-        TrimMaps(c, t, server);
-    }
-
     private static void TrimMaps(SqliteConnection c, SqliteTransaction t, string server) => PanelDb.Execute(c, t,
         "DELETE FROM history_maps WHERE server = @server AND id < (SELECT MIN(id) FROM (SELECT id FROM history_maps WHERE server = @server ORDER BY id DESC LIMIT @keep))",
-        ("@server", server), ("@keep", KeepMaps));
+        ("@server", server), ("@keep", KeepMaps + 1));
 
     // The newest first: the one playing now (no End), then the last ones played
-    public List<MapPlay> RecentMaps(string server, int count)
+    public List<MapPlay> RecentMaps(string server, int count) => AllMaps("WHERE server = @server ORDER BY id DESC LIMIT @count", ("@server", server), ("@count", count + 1))
+        .Where(m => m.Server.Equals(server, StringComparison.OrdinalIgnoreCase)).Select(m => m.Play).Take(count).ToList();
+
+    // The plays on now on every server, then the ones asked for from the map log without those
+    private List<(string Server, MapPlay Play)> AllMaps(string rest, params (string Name, object? Value)[] parameters)
     {
-        var list = new List<MapPlay>();
-        lock (_lock)
-            if (_mapNow.TryGetValue(server, out MapPlay? now))
-                list.Add(now);
-        list.AddRange(_store.Db.Read(c => Maps(c, "WHERE server = @server ORDER BY id DESC LIMIT @count", ("@server", server), ("@count", count))));
-        return list.Take(count).ToList();
+        Moment now = Now();
+        _save.EnterReadLock();
+        try
+        {
+            var log = _store.Db.Read(c => Maps(c, rest, parameters));
+            lock (_lock)
+            {
+                var rows = _mapNow.Values.Select(p => p.Row).ToHashSet();
+                return _mapNow.Select(m => (m.Key, m.Value.As(now, null))).Concat(log.Where(m => !rows.Contains(m.Id)).Select(m => (m.Server, m.Play))).ToList();
+            }
+        }
+        finally
+        {
+            _save.ExitReadLock();
+        }
     }
 
     // Stats' Maps board: every map in the servers' map logs (the newest KeepMaps plays each, and the ones playing now), with
@@ -222,11 +217,8 @@ public sealed partial class History : IDisposable
 
     public List<MapTotal> MapTotals()
     {
-        List<MapPlay> plays;
-        lock (_lock)
-            plays = _mapNow.Values.ToList();
-        plays.AddRange(_store.Db.Read(c => Maps(c, "ORDER BY id DESC")));
-        DateTimeOffset now = DateTimeOffset.UtcNow;
+        List<MapPlay> plays = AllMaps("ORDER BY id DESC").Select(m => m.Play).ToList();
+        DateTimeOffset now = _time.GetUtcNow();
         return plays.GroupBy(p => p.Map, StringComparer.OrdinalIgnoreCase)
             .Select(g => new MapTotal(g.Key, g.First().Label, (long)g.Sum(p => ((p.End ?? now) - p.Start).TotalSeconds), g.Count(), g.Max(p => p.Peak), g.Max(p => p.End ?? now)))
             .ToList();
@@ -236,7 +228,7 @@ public sealed partial class History : IDisposable
     // server's map doesn't win by standing still
     public List<MapTotal> TopMaps(IEnumerable<string> servers, DateTimeOffset since, int count)
     {
-        DateTimeOffset now = DateTimeOffset.UtcNow;
+        DateTimeOffset now = _time.GetUtcNow();
         return servers.SelectMany(server => RecentMaps(server, KeepMaps))
             .Where(p => p.Peak > 0 && (p.End ?? now) > since)
             .GroupBy(p => p.Map, StringComparer.OrdinalIgnoreCase)
@@ -244,32 +236,36 @@ public sealed partial class History : IDisposable
             .OrderByDescending(m => m.Seconds).ThenBy(m => m.Map, StringComparer.OrdinalIgnoreCase).Take(count).ToList();
     }
 
-    private static List<MapPlay> Maps(SqliteConnection c, string rest, params (string Name, object? Value)[] parameters)
+    private static List<(long Id, string Server, MapPlay Play)> Maps(SqliteConnection c, string rest, params (string Name, object? Value)[] parameters)
     {
-        using SqliteCommand command = PanelDb.Command(c, null, "SELECT map, label, mode, started, ended, peak FROM history_maps " + rest, parameters);
+        using SqliteCommand command = PanelDb.Command(c, null, "SELECT map, label, mode, started, ended, peak, id, server FROM history_maps " + rest, parameters);
         using SqliteDataReader row = command.ExecuteReader();
-        var plays = new List<MapPlay>();
+        var plays = new List<(long, string, MapPlay)>();
         while (row.Read())
-            plays.Add(new MapPlay(row.GetString(0), row.GetString(1), row.GetString(2), At(row.GetInt64(3)), row.IsDBNull(4) ? null : At(row.GetInt64(4)), row.GetInt32(5)));
+            plays.Add((row.GetInt64(6), row.GetString(7),
+                new MapPlay(row.GetString(0), row.GetString(1), row.GetString(2), At(row.GetInt64(3)), row.IsDBNull(4) ? null : At(row.GetInt64(4)), row.GetInt32(5))));
         return plays;
     }
 
+    // A server's link ended (or the server was removed): everyone on leaves now, and its map ends with the last status, as
+    // nobody knows what it played after
     public void OnOffline(string server)
     {
+        Moment now = Now();
         lock (_lock)
         {
-            if (_online.TryGetValue(server, out var online))
-                foreach (string steamId in online.Keys.ToList())
-                    End(server, steamId, DateTimeOffset.UtcNow);
+            if (_stopped)
+                return;
+            Gone(server, _heard.GetValueOrDefault(server, now.Clock), now);
         }
-        WriteDays();
+        SaveMaps(server);
     }
 
     public void OnChat(string server, ChatMessage message)
     {
         if (!IsSteamId(message.SteamId) || message.Text.Length == 0)
             return;
-        DateTimeOffset at = message.At == default ? DateTimeOffset.UtcNow : message.At;
+        DateTimeOffset at = message.At == default ? _time.GetUtcNow() : message.At;
         string name = Clip(message.Name, 64), text = Clip(message.Text, 256);
         Write(server, (c, t) => RunOnce(c, t, AddChatSql, server, at.ToUnixTimeMilliseconds(), message.SteamId,
             name, Clip(message.Team, 12), text, message.TeamOnly, ChatFind(name, text)));
@@ -298,70 +294,60 @@ public sealed partial class History : IDisposable
             return _players.TryGetValue(steamId, out PlayerRecord? record) ? Copy(record) : null;
     }
 
-    // When this player's current session started, on any server (null: not on now)
+    // Where a player is now and since when (null: not on)
     public (string Server, DateTimeOffset Since)? OnlineNow(string steamId)
     {
+        Moment now = Now();
         lock (_lock)
-        {
-            foreach (var (server, online) in _online)
-                if (online.TryGetValue(steamId, out DateTimeOffset since))
-                    return (server, since);
-            return null;
-        }
+            return On(steamId) is { } on ? (on.Server, now.At(on.Visit.Started)) : null;
     }
 
     public Dictionary<string, DateTimeOffset> OnlineOn(string server)
     {
+        Moment now = Now();
         lock (_lock)
-            return _online.TryGetValue(server, out var online) ? new(online) : new();
+            return _online.TryGetValue(server, out var online) ? online.ToDictionary(v => v.Key, v => now.At(v.Value.Started)) : new();
     }
 
-    public static string WeekOf(DateTimeOffset at) => $"{System.Globalization.ISOWeek.GetYear(at.UtcDateTime)}-W{System.Globalization.ISOWeek.GetWeekOfYear(at.UtcDateTime):D2}";
-
-    private static DateTimeOffset StartOfWeek(DateTimeOffset at)
+    // This week, from Monday in the panel's time zone: its name in the records, and when it began
+    private readonly record struct Week(string Name, DateTimeOffset Start)
     {
-        DateTime day = at.UtcDateTime.Date;
-        int back = ((int)day.DayOfWeek + 6) % 7;   // Monday
-        return new DateTimeOffset(day.AddDays(-back), TimeSpan.Zero);
-    }
-
-    // What play time needs of a player: their finished sessions and when the running one began (null: not on)
-    private readonly record struct Time(string SteamId, long Seconds, string Week, long WeekSeconds, DateTimeOffset? Since)
-    {
-        public static Time Of(PlayerRecord record, DateTimeOffset? since) => new(record.SteamId, record.Seconds, record.Week, record.WeekSeconds, since);
-
-        // All time, or this week (from Monday), the running session included
-        public long Played(bool week, DateTimeOffset now)
+        public static Week Of(Moment now)
         {
-            if (!week)
-                return Seconds + (Since is { } on ? (long)(now - on).TotalSeconds : 0);
-            DateTimeOffset monday = StartOfWeek(now);
-            return (Week == WeekOf(now) ? WeekSeconds : 0) + (Since is { } start ? (long)(now - (start > monday ? start : monday)).TotalSeconds : 0);
+            DateOnly today = now.Day(now.Utc);
+            return new(PanelTime.WeekOf(today), PanelTime.FromLocal(PanelTime.Monday(today).ToDateTime(TimeOnly.MinValue), now.Zone));
         }
     }
 
-    // Called under _lock: when each player who's on began (the first server they're on, as OnlineNow)
-    private Dictionary<string, DateTimeOffset?> Running()
+    // What play time needs of a player: what's in their record, and what they've played since (null: not on)
+    private readonly record struct Time(string SteamId, long Seconds, string Week, long WeekSeconds, Rest? Rest)
     {
-        var running = new Dictionary<string, DateTimeOffset?>();
-        foreach (var online in _online.Values)
-            foreach (var (steamId, since) in online)
-                running.TryAdd(steamId, since);
-        return running;
+        public static Time Of(PlayerRecord record, Rest? rest) => new(record.SteamId, record.Seconds, record.Week, record.WeekSeconds, rest);
+
+        public long Total => Seconds + (Rest?.Seconds ?? 0);
+        public long In(Week week) => (Week == week.Name ? WeekSeconds : 0) + (Rest?.Since(week.Start) ?? 0);
+        public long Played(Week? week) => week is { } one ? In(one) : Total;
     }
 
-    // Play time this week, the running session included
-    public long WeekSeconds(PlayerRecord record) => Time.Of(record, OnlineNow(record.SteamId)?.Since).Played(true, DateTimeOffset.UtcNow);
+    // A player as they stand now: of a copy a page has held a while, the record it was copied from
+    private Time TimeOf(PlayerRecord record, Moment now)
+    {
+        lock (_lock)
+            return Time.Of(_players.GetValueOrDefault(record.SteamId) ?? record, RestOf(record.SteamId, now));
+    }
+
+    // Total play time, and this week's
+    public long Seconds(PlayerRecord record) => TimeOf(record, Now()).Total;
+
+    public long WeekSeconds(PlayerRecord record)
+    {
+        Moment now = Now();
+        return TimeOf(record, now).In(Week.Of(now));
+    }
 
     // The week's most played, and the people seen for the first time since a time (newest first)
     // hidden: people whose profile is hidden; they're counted but never named
-    public List<(PlayerRecord Player, long Seconds)> TopThisWeek(int count, Func<string, bool> hidden)
-    {
-        List<PlayerRecord> all;
-        lock (_lock)
-            all = _players.Values.Where(p => p.LastSeen >= StartOfWeek(DateTimeOffset.UtcNow) && !hidden(p.SteamId)).Select(Copy).ToList();
-        return all.Select(p => (p, WeekSeconds(p))).Where(x => x.Item2 > 0).OrderByDescending(x => x.Item2).Take(count).ToList();
-    }
+    public List<(PlayerRecord Player, long Seconds)> TopThisWeek(int count, Func<string, bool> hidden) => Board(true, hidden).Take(count).ToList();
 
     public (int Count, List<PlayerRecord> Latest) NewSince(DateTimeOffset since, int count, Func<string, bool> hidden)
     {
@@ -394,17 +380,18 @@ public sealed partial class History : IDisposable
             return _players.Values.Count(p => p.LastSeen >= since);
     }
 
-    // Where a player plays most (their public profile): every server they've been on, the most hours first, the running session included
+    // Where a player plays most (their public profile): every server they've been on, the most hours first
     public List<(string Server, long Seconds)> ServersByTime(PlayerRecord record)
     {
-        var now = OnlineNow(record.SteamId);
-        return record.Servers.Select(s => (s, record.ServerSeconds.GetValueOrDefault(s)
-                + (now is { } on && on.Server.Equals(s, StringComparison.OrdinalIgnoreCase) ? (long)(DateTimeOffset.UtcNow - on.Since).TotalSeconds : 0)))
-            .OrderByDescending(x => x.Item2).ToList();
+        Moment now = Now();
+        lock (_lock)
+        {
+            record = _players.GetValueOrDefault(record.SteamId) ?? record;
+            Rest? rest = RestOf(record.SteamId, now);
+            return record.Servers.Select(s => (s, record.ServerSeconds.GetValueOrDefault(s) + (s.Equals(rest?.Server, StringComparison.OrdinalIgnoreCase) ? rest!.Value.Seconds : 0)))
+                .OrderByDescending(x => x.Item2).ToList();
+        }
     }
-
-    // Total play time, the running session included
-    public long Seconds(PlayerRecord record) => Time.Of(record, OnlineNow(record.SteamId)?.Since).Played(false, DateTimeOffset.UtcNow);
 
     // Everyone seen, for the Stats page's leaderboards (copies; the caller sorts and pages)
     public List<PlayerRecord> All()
@@ -417,12 +404,13 @@ public sealed partial class History : IDisposable
     // One pass under the lock; only players with time are copied, and who's left off is asked after
     public List<(PlayerRecord Player, long Value)> Board(bool week, Func<string, bool> leftOff)
     {
-        DateTimeOffset now = DateTimeOffset.UtcNow;
+        Moment now = Now();
+        Week? from = week ? Week.Of(now) : null;
         List<(PlayerRecord Player, long Value)> rows;
         lock (_lock)
         {
-            var running = Running();
-            rows = _players.Values.Select(p => (Player: p, Value: Time.Of(p, running.GetValueOrDefault(p.SteamId)).Played(week, now)))
+            var rests = Rests(now);
+            rows = _players.Values.Select(p => (Player: p, Value: Time.Of(p, rests.GetValueOrDefault(p.SteamId)).Played(from)))
                 .Where(x => x.Value > 0).Select(x => (Player: Copy(x.Player), x.Value)).ToList();
         }
         return rows.Where(x => !leftOff(x.Player.SteamId)).OrderByDescending(x => x.Value).ToList();
@@ -432,7 +420,7 @@ public sealed partial class History : IDisposable
     // once a minute (PlacesEvery) and shared by every look, not a whole board sorted and copied per page. Who's left off
     // counts as it was then; the players asked about are checked as they are now, so a profile hidden since isn't shown
     public sealed record BoardEntry(string SteamId, long Value, string[] Names, DateTimeOffset FirstSeen);
-    private sealed record Boards(DateTimeOffset At, Func<string, bool> LeftOff, BoardEntry[] Total, BoardEntry[] Week, BoardEntry[] Newest,
+    private sealed record Boards(TimeSpan At, Func<string, bool> LeftOff, BoardEntry[] Total, BoardEntry[] Week, BoardEntry[] Newest,
         Dictionary<string, int> TotalPlaces, Dictionary<string, int> WeekPlaces);
     private readonly object _placesLock = new();
     private Boards? _boards;
@@ -442,7 +430,7 @@ public sealed partial class History : IDisposable
         lock (_placesLock)
         {
             // Delegates are equal when they're the same method on the same object (UserPrefs.IsHidden)
-            if (_boards is not { } known || DateTimeOffset.UtcNow - known.At >= PlacesEvery || !known.LeftOff.Equals(leftOff))
+            if (_boards is not { } known || _time.GetElapsedTime(_began) - known.At >= PlacesEvery || !known.LeftOff.Equals(leftOff))
                 _boards = WorkOutBoards(leftOff);
             return _boards;
         }
@@ -481,27 +469,30 @@ public sealed partial class History : IDisposable
     // times, names and first sighting, no full copies
     private Boards WorkOutBoards(Func<string, bool> leftOff)
     {
-        DateTimeOffset now = DateTimeOffset.UtcNow;
+        Moment now = Now();
+        Week thisWeek = Week.Of(now);
         (Time Time, string[] Names, DateTimeOffset FirstSeen)[] players;
         lock (_lock)
         {
-            var running = Running();
-            players = _players.Values.Select(p => (Time.Of(p, running.GetValueOrDefault(p.SteamId)), p.Names.Count > 0 ? p.Names.ToArray() : new[] { p.Name }, p.FirstSeen)).ToArray();
+            var rests = Rests(now);
+            players = _players.Values.Select(p => (Time.Of(p, rests.GetValueOrDefault(p.SteamId)), p.Names.Count > 0 ? p.Names.ToArray() : new[] { p.Name }, p.FirstSeen)).ToArray();
         }
         var shown = players.Where(p => !leftOff(p.Time.SteamId)).ToList();
-        BoardEntry[] Board(bool week) => shown.Select(p => new BoardEntry(p.Time.SteamId, p.Time.Played(week, now), p.Names, p.FirstSeen)).Where(x => x.Value > 0)
+        BoardEntry[] Board(bool week) => shown.Select(p => new BoardEntry(p.Time.SteamId, p.Time.Played(week ? thisWeek : null), p.Names, p.FirstSeen)).Where(x => x.Value > 0)
             .OrderByDescending(x => x.Value).ToArray();
         static Dictionary<string, int> Places(BoardEntry[] board) => board.Select((x, i) => (x.SteamId, Place: i + 1)).ToDictionary(x => x.SteamId, x => x.Place);
         BoardEntry[] total = Board(false), week = Board(true);
         BoardEntry[] newest = shown.OrderByDescending(p => p.FirstSeen).Select(p => new BoardEntry(p.Time.SteamId, 0, p.Names, p.FirstSeen)).ToArray();
-        return new Boards(now, leftOff, total, week, newest, Places(total), Places(week));
+        return new Boards(now.Clock, leftOff, total, week, newest, Places(total), Places(week));
     }
 
     // allow: the servers the viewer may see (null: all); a player shows when seen on one of them
     public (List<PlayerRecord> Rows, int Total) Players(string search, int page, int pageSize, Func<string, bool>? allow = null, string sort = "", string onlyServer = "")
     {
+        Moment now = Now();
         lock (_lock)
         {
+            long Total(PlayerRecord p) => Time.Of(p, RestOf(p.SteamId, now)).Total;
             IEnumerable<PlayerRecord> rows = _players.Values;
             if (allow != null)
                 rows = rows.Where(p => p.Servers.Any(allow));
@@ -516,7 +507,7 @@ public sealed partial class History : IDisposable
             {
                 "name" => (desc ? rows.OrderByDescending(p => p.Name, StringComparer.OrdinalIgnoreCase) : rows.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase)).ToList(),
                 "first" => (desc ? rows.OrderByDescending(p => p.FirstSeen) : rows.OrderBy(p => p.FirstSeen)).ToList(),
-                "played" => (desc ? rows.OrderByDescending(p => Seconds(p)) : rows.OrderBy(p => Seconds(p))).ToList(),
+                "played" => (desc ? rows.OrderByDescending(Total) : rows.OrderBy(Total)).ToList(),
                 "last" when !desc => rows.OrderBy(p => p.LastSeen).ToList(),
                 _ => rows.OrderByDescending(p => p.LastSeen).ToList()
             };
@@ -646,37 +637,19 @@ public sealed partial class History : IDisposable
             record.Names.RemoveRange(10, record.Names.Count - 10);
     }
 
-    private void End(string server, string steamId, DateTimeOffset now)
-    {
-        if (!_online.TryGetValue(server, out var online) || !online.Remove(steamId, out DateTimeOffset since))
-            return;
-        Played(server, steamId, since, now);
-        if (_players.TryGetValue(steamId, out PlayerRecord? record))
-        {
-            record.Seconds += (long)Math.Max(0, (now - since).TotalSeconds);
-            record.ServerSeconds[server] = record.ServerSeconds.GetValueOrDefault(server) + (long)Math.Max(0, (now - since).TotalSeconds);
-            string week = WeekOf(now);
-            if (record.Week != week)
-            {
-                record.Week = week;
-                record.WeekSeconds = 0;
-            }
-            record.WeekSeconds += (long)Math.Max(0, (now - (since > StartOfWeek(now) ? since : StartOfWeek(now))).TotalSeconds);
-            record.LastSeen = now;
-            _changed.Add(steamId);
-        }
-    }
-
-    // An agent's status or chat, written as it comes. A database that can't take it is logged, never thrown at the agent's link
-    private void Write(string server, Action<SqliteConnection, SqliteTransaction> work)
+    // An agent's status or chat, written as it comes. A database that can't take it is logged, never thrown at the agent's
+    // link; false then
+    private bool Write(string server, Action<SqliteConnection, SqliteTransaction> work)
     {
         try
         {
             _store.Db.Write(work);
+            return true;
         }
         catch (SqliteException error)
         {
             _logger.LogWarning("History couldn't be written for {Server}: {Error}", server, error.Message);
+            return false;
         }
     }
 
@@ -700,37 +673,60 @@ public sealed partial class History : IDisposable
         }
     }
 
-    // The players changed since the last save, copied under the lock and written once it's let go, in one transaction (and
-    // marked again, to be tried next time, if they can't be)
+    // Everyone's time up to now, then what's changed since the last save: players, their days and maps, and the map log, taken
+    // under the lock and written once it's let go. In one transaction, so whatever moment the power goes they agree with each
+    // other. What can't be written now is kept and tried again next time
     internal void Save()
     {
-        WriteDays();   // Time by day and map that couldn't be written as it came
-        lock (_save)
+        Moment now = Now();
+        _save.EnterWriteLock();
+        try
         {
             List<PlayerRecord> changed;
+            Waiting played;
+            List<(string Server, Playing Play, MapPlay As)> maps;
             lock (_lock)
             {
-                if (_changed.Count == 0)
-                    return;
+                foreach (string server in _online.Keys)
+                    CountAll(server, now);
+                foreach (var gone in _left.Where(l => now.Clock - l.Value.At > Away).ToList())
+                    _left.Remove(gone.Key);
                 changed = _changed.Where(_players.ContainsKey).Select(id => Copy(_players[id])).ToList();
                 _changed.Clear();
+                played = _played;
+                _played = new();
+                maps = TakeMaps(null, now);
             }
+            if (changed.Count == 0 && maps.Count == 0 && played.Empty)
+                return;
             try
             {
+                List<(Playing, long)> rows = new();
                 _store.Db.Write((c, t) =>
                 {
-                    using SqliteCommand write = Statement(c, t, WritePlayerSql);
-                    foreach (PlayerRecord player in changed)
-                        WritePlayer(write, player);
+                    using (SqliteCommand write = Statement(c, t, WritePlayerSql))
+                        foreach (PlayerRecord player in changed)
+                            WritePlayer(write, player);
+                    WritePlayed(c, t, played);
+                    rows = WriteMaps(c, t, maps);
                 });
+                SetRows(rows);
             }
             catch
             {
                 lock (_lock)
+                {
                     foreach (PlayerRecord player in changed)
                         _changed.Add(player.SteamId);
+                    _played.Add(played);
+                    PutBack(maps);
+                }
                 throw;
             }
+        }
+        finally
+        {
+            _save.ExitWriteLock();
         }
     }
 
@@ -740,7 +736,7 @@ public sealed partial class History : IDisposable
     internal void Prune()
     {
         Retention keep = _store.Current.Retention;
-        DateTimeOffset now = DateTimeOffset.UtcNow;
+        DateTimeOffset now = _time.GetUtcNow();
         if (keep.ChatDays > 0)
             _store.Db.DeleteInChunks("history_chat", "rowid", "at < @cut", ("@cut", now.AddDays(-keep.ChatDays).ToUnixTimeMilliseconds()));
         if (keep.CountDays > 0)
@@ -748,26 +744,36 @@ public sealed partial class History : IDisposable
         if (keep.PlayerDays == 0)
             return;
         PruneDays(now.AddDays(-keep.PlayerDays));
-        lock (_save)
+        List<string> gone;
+        lock (_lock)
         {
-            List<string> gone;
-            lock (_lock)
+            DateTimeOffset cut = now.AddDays(-keep.PlayerDays);
+            gone = _players.Values.Where(p => p.LastSeen < cut).Select(p => p.SteamId).ToList();
+            foreach (string id in gone)
             {
-                DateTimeOffset cut = now.AddDays(-keep.PlayerDays);
-                gone = _players.Values.Where(p => p.LastSeen < cut).Select(p => p.SteamId).ToList();
-                foreach (string id in gone)
-                {
-                    _players.Remove(id);
-                    _changed.Remove(id);
-                }
+                _players.Remove(id);
+                _changed.Remove(id);
             }
-            foreach (string[] chunk in gone.Chunk(PanelDb.Chunk))
+        }
+        foreach (string[] chunk in gone.Chunk(PanelDb.Chunk))
+        {
+            _save.EnterWriteLock();
+            try
+            {
+                string[] still;
+                lock (_lock)
+                    still = chunk.Where(id => !_players.ContainsKey(id)).ToArray();   // Not one who came back meanwhile
                 _store.Db.Write((c, t) =>
                 {
                     using SqliteCommand forget = Statement(c, t, "DELETE FROM history_players WHERE steamid = @steamid");
-                    foreach (string id in chunk)
+                    foreach (string id in still)
                         Run(forget, id);
                 });
+            }
+            finally
+            {
+                _save.ExitWriteLock();
+            }
         }
     }
 
@@ -782,14 +788,16 @@ public sealed partial class History : IDisposable
             {
                 SteamId = row.GetString(0), Name = row.GetString(1), Names = FromJson<List<string>>(row.GetString(2)), FirstSeen = At(row.GetInt64(3)),
                 LastSeen = At(row.GetInt64(4)), Seconds = row.GetInt64(5), Sessions = row.GetInt32(6), Servers = FromJson<List<string>>(row.GetString(7)),
-                ServerSeconds = FromJson<Dictionary<string, long>>(row.GetString(8)), Week = row.GetString(9), WeekSeconds = row.GetInt64(10), Country = row.GetString(11)
+                ServerSeconds = FromJson<Dictionary<string, long>>(row.GetString(8)), Week = row.GetString(9), WeekSeconds = row.GetInt64(10), Country = row.GetString(11),
+                LastServer = row.GetString(12), VisitStart = At(row.GetInt64(13))
             };
         return players;
     });
 
     private static void WritePlayer(SqliteCommand write, PlayerRecord p) =>
         Run(write, p.SteamId, p.Name ?? "", JsonSerializer.Serialize(p.Names ?? new(), Json), p.FirstSeen.ToUnixTimeMilliseconds(), p.LastSeen.ToUnixTimeMilliseconds(),
-            p.Seconds, p.Sessions, JsonSerializer.Serialize(p.Servers ?? new(), Json), JsonSerializer.Serialize(p.ServerSeconds ?? new(), Json), p.Week ?? "", p.WeekSeconds, p.Country ?? "");
+            p.Seconds, p.Sessions, JsonSerializer.Serialize(p.Servers ?? new(), Json), JsonSerializer.Serialize(p.ServerSeconds ?? new(), Json), p.Week ?? "", p.WeekSeconds, p.Country ?? "",
+            p.LastServer ?? "", Math.Max(0, p.VisitStart.ToUnixTimeMilliseconds()));
 
     // data/history, from before panel.db (or an old backup's, restored). Every file the old panel wrote there: players.json,
     // and a folder per server ("_" for a name that couldn't be a folder's) with its counts-<yyyy-MM>.csv, chat/<yyyy-MM-dd>.jsonl
@@ -907,7 +915,8 @@ public sealed partial class History : IDisposable
     private static PlayerRecord Copy(PlayerRecord r) => new()
     {
         SteamId = r.SteamId, Name = r.Name, Names = r.Names.ToList(), FirstSeen = r.FirstSeen, LastSeen = r.LastSeen,
-        Seconds = r.Seconds, Sessions = r.Sessions, Servers = r.Servers.ToList(), ServerSeconds = new(r.ServerSeconds), Week = r.Week, WeekSeconds = r.WeekSeconds, Country = r.Country
+        Seconds = r.Seconds, Sessions = r.Sessions, Servers = r.Servers.ToList(), ServerSeconds = new(r.ServerSeconds), Week = r.Week, WeekSeconds = r.WeekSeconds, Country = r.Country,
+        LastServer = r.LastServer, VisitStart = r.VisitStart
     };
 
     private static string Clip(string? text, int max)
@@ -921,32 +930,22 @@ public sealed partial class History : IDisposable
         value.Length == 17 && value.StartsWith("7656119", StringComparison.Ordinal) && value.All(char.IsAsciiDigit)
         && string.CompareOrdinal(value, "76561197960265728") >= 0;
 
-    // The panel stopping: everyone on is signed off and each server's map ends now, so the time played until then counts
-    // (a session or map still running when the panel stopped was lost before), then the players are saved. Once only;
-    // statuses that come after are left out. The next start begins new sessions and maps for whoever is on then
+    // The panel stopping: everyone on is signed off and each server's map ends now, so the time played until then counts, and
+    // it's all saved. Once only; statuses that come after are left out. Back within Away, the visits and maps go on with the
+    // next start (GoOnFromBefore)
     internal void Stop()
     {
-        DateTimeOffset now = DateTimeOffset.UtcNow;
-        List<(string Server, MapPlay Play)> ended;
+        Moment now = Now();
         lock (_lock)
         {
             if (_stopped)
                 return;
             _stopped = true;
-            foreach (var (server, online) in _online)
-                foreach (string steamId in online.Keys.ToList())
-                    End(server, steamId, now);
-            ended = _mapNow.Select(m => (m.Key, m.Value with { End = now })).ToList();
-            _mapNow.Clear();
+            foreach (string server in _online.Keys.Concat(_mapNow.Keys).Distinct(StringComparer.OrdinalIgnoreCase).ToList())
+                Gone(server, Until(server, now), now);
         }
         try
         {
-            if (ended.Count > 0)
-                _store.Db.Write((c, t) =>
-                {
-                    foreach (var (server, play) in ended)
-                        AddMap(c, t, server, play);
-                });
             Save();
         }
         catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException or ObjectDisposedException)
