@@ -35,7 +35,7 @@ else
             foreach (var (id, label, to) in new[] { ("list-prev", T("Previous"), data.Page - 1), ("list-next", T("Next"), data.Page + 1) })
             {
                 if (to >= 1 && to <= pages) { <a class="button small" id="@id" href="@Model.ListUrl(page: to)" hx-get="@Model.ListUrl(page: to)&amp;handler=List" hx-target="#public-list" hx-swap="innerHTML">@label</a> }
-                else { <span class="button small disabled">@label</span> }
+                else { <a class="button small disabled" role="link" aria-disabled="true">@label</a> }
             }
         }
     </div>
