@@ -102,6 +102,10 @@ public sealed class AgentHub
 
         _logger.LogInformation("Agent {Server} connected from {From}: GameModeManager {Gmm}, CounterStrikeSharp {Css}",
             server.Name, from, hello.GmmVersion, hello.CssVersion);
+        if (ServerNote.Another(server.Name, hello, _store.Current.Servers) is { } other)
+            _logger.LogWarning("Agent {Server}: Panel.ServerName on that server is {Other}, which is another server here. Check that each has its own token", server.Name, other);
+        if (AgentVersion.Parse(hello.GmmVersion) > AgentVersion.Expected)
+            _logger.LogInformation("Agent {Server}: its GameModeManager is newer than the one this panel was made for ({Expected}). If a page misses something, update the panel", server.Name, AgentVersion.Expected);
         ServerView view = _registry.Get(server.Name);
         try
         {
@@ -239,6 +243,7 @@ public sealed class AgentHub
                         view.AddEvent(message);
                         break;
                     case ChatMessage chat:
+                        chat.At = DateTimeOffset.UtcNow;   // The game server's clock may be off, and lines go by time in the log
                         if (connection.Chat.Take(out bool first))
                             _history.OnChat(server, chat);
                         else if (first)
