@@ -67,11 +67,9 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 }
 .side-fold > summary.side-group { margin: 16px 0 4px; padding: 0 12px; }
 /* What the links under it cover, for someone with several servers: the chosen server, or all of them. Each folds as a group
-   does; a hairline after the name marks it as the section the groups are in */
-.side-fold > summary.side-scope { margin: 20px 0 4px; padding: 0 12px; color: var(--muted); font-size: 12px; font-weight: 600; }
-.side-fold > summary.side-scope > span { display: flex; align-items: center; gap: 8px; }
-.side-fold > summary.side-scope > span::after { content: ""; flex: 1; height: 1px; background: var(--line-soft); }
-.staff-links > .scope:first-child > summary.side-scope { margin-top: 8px; }
+   does, under a line across the sidebar (the first has the server card's) */
+.side-fold > summary.side-scope { margin: 8px 0 4px; padding: 0 12px; color: var(--soft); font-size: 14px; font-weight: 700; }   /* A step over the groups' own names, quieter than the links */
+.staff-links > .scope + .scope { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
 /* A line under the server card and the counts */
 .side-counts + .staff-links { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
 .now-on b { margin-left: 2px; color: var(--accent-text); font-weight: 600; }
@@ -514,9 +512,9 @@ a.server-bar { margin: 0; color: var(--soft); text-decoration: none; }
 .all-counts { margin: 0 0 8px; }
 @media (max-width: 640px) {
 	.all-counts { display: flex; flex-wrap: wrap; gap: 0 12px; }
-	.all-counts .stat-tile { flex-direction: row; align-items: center; gap: 4px; min-height: 24px; padding: 0; border: 0; background: none; }
+	.stat-tiles.all-counts .stat-tile:not(.rank-bar) { flex-direction: row; align-items: baseline; gap: 4px; min-height: 24px; padding: 0; border: 0; background: none; }
 	.all-counts .stat-tile small { color: var(--muted); font-weight: 500; }
-	.all-counts .stat-tile b { font: 700 13px var(--font); }
+	.stat-tiles.all-counts .stat-tile:not(.rank-bar) b { font: 700 14px var(--font); }   /* As strong as every tile's own size and gap, further down */
 	.all-counts .stat-tile.warn b { color: var(--warn-text); }
 }
 .spot-banner:has(+ .page-tabs) { padding-bottom: 0; border-bottom: 0; }
@@ -887,8 +885,8 @@ button.quiet.peek-icon:is(:hover, :focus-visible) { color: var(--bad); }
 
 /* The bell, for staff: under each count the newest few, indented to its words: who and when, then why and where (an appeal:
    its first words) and who has claimed it */
-.bell-tickets { display: grid; margin: -2px 0 8px; }
-.bell-ticket { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; padding: 8px 12px 8px 40px; border-radius: var(--r-row); color: var(--text); font-size: 13px; text-decoration: none; }
+.bell-tickets { display: grid; margin: 0 0 4px; }   /* As far from the notice over it as from the one under it */
+.bell-ticket { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; padding: 8px 12px 8px 40px; border-left: 3px solid transparent; border-radius: var(--r-row); color: var(--text); font-size: 13px; text-decoration: none; }
 .bell-ticket:hover { background: var(--row); text-decoration: none; }
 .bell-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--title); font-weight: 600; }
 .bell-who .ticket-repeat { margin: 0 0 0 8px; }

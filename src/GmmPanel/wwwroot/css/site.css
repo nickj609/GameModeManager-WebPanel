@@ -2784,6 +2784,7 @@ button.extra:hover { background: var(--row-on); }
 	   name shortened ("…"); 6px each side, so a place, a name and three numbers fit in 390px */
 	.data.board { table-layout: auto; }
 	.data.board :is(th, td) { padding-left: 4px; padding-right: 4px; }
+	.data.board :is(th, td):first-child { padding-left: 12px; }   /* As on wide screens: clear of the stripe on your own row */
 	.data.board :is(th.col-number, td.number):not(.place-col), .data.board th.col-key-rank { width: 1%; white-space: nowrap; }
 	.data.board tr > :nth-child(2) { width: 100%; max-width: 0; }
 	.data.board td { overflow: hidden; }
@@ -3982,7 +3983,7 @@ a.pod-who[href]:hover .pod-name { text-decoration: underline; }
 .fame-board .data.board th.col-key-hours.col-number { width: 128px; }   /* Its only number: "2 days 12 hours" whole */
 .fame-board .data td.place-col.medal { color: var(--medal); font-weight: 700; }
 @media (max-width: 640px) {
-	.live-row { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; padding: 8px 12px 8px 8px; }
+	.live-row { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 8px; padding: 8px 12px; }
 	.live-rank { display: none; }
 	.live-who .avatar.small { width: 28px; height: 28px; }
 	.live-who .player { gap: 8px; }
