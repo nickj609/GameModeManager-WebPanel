@@ -31,6 +31,10 @@
     // This script's ?v=<build>, for the ones it loads itself, so an update never runs with an old copy
     var build = ((document.currentScript || {}).src || "").split("?")[1] || "";
 
+    // An icon's address, for a <use>: they're one file, whose address the page has (IconFile.cs)
+    var icons = document.documentElement.dataset.icons || "";
+    function iconUrl(name) { return icons + "#i-" + name; }
+
     // Browser storage can be missing or throw (private windows, blocked site data); the page works without it
     function load(key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } }
     function save(key, value) { try { window.localStorage.setItem(key, value); } catch (e) { } }
@@ -56,7 +60,8 @@
         var close = document.createElement("button");
         close.type = "button";
         close.className = "quiet toast-close";
-        close.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-no"/></svg>';
+        close.innerHTML = '<svg class="ic" aria-hidden="true"><use/></svg>';
+        close.querySelector("use").setAttribute("href", iconUrl("no"));
         var words = document.createElement("span");
         words.className = "sr";
         words.textContent = t("Close");
@@ -264,7 +269,7 @@
             if (!open) return;
             open.selected = true;
             list.parentElement.querySelector("span").textContent = open.dataset.name;
-            list.parentElement.querySelector("use").setAttribute("href", "#i-" + open.dataset.icon);
+            list.parentElement.querySelector("use").setAttribute("href", iconUrl(open.dataset.icon));
         });
         // The server card above (phones): not over a section that covers every server
         document.querySelectorAll(".staff-server[data-all]").forEach(function (card) { card.hidden = card.dataset.all.split(" ").indexOf(name) >= 0; });
@@ -484,7 +489,7 @@
         caret.setAttribute("class", "ic caret");
         caret.setAttribute("aria-hidden", "true");
         var use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-        use.setAttribute("href", "#i-caret");
+        use.setAttribute("href", iconUrl("caret"));
         caret.appendChild(use);
         pick.insertBefore(caret, select);
         // The list: the sections under the same group name in the rail as the open one (all of them in a rail with no groups)
@@ -608,7 +613,7 @@
         (facts || []).forEach(function (fact) {
             var row = document.createElement("div"), what = document.createElement("dt"), value = document.createElement("dd");
             what.innerHTML = '<svg class="ic" aria-hidden="true"><use/></svg>';
-            what.querySelector("use").setAttribute("href", "#i-" + fact[0]);
+            what.querySelector("use").setAttribute("href", iconUrl(fact[0]));
             what.append(fact[1]);
             value.textContent = fact[2];
             row.append(what, value);
@@ -619,7 +624,10 @@
             from.dataset.receipt.split("\n").forEach(function (line, i, lines) {
                 var parts = line.split("|"), row = document.createElement("div"), what = document.createElement("dt"), amount = document.createElement("dd");
                 what.textContent = parts[0];
-                if (i === lines.length - 1) amount.innerHTML = '<svg class="ic coin" aria-hidden="true"><use href="#i-coin"/></svg>';
+                if (i === lines.length - 1) {
+                    amount.innerHTML = '<svg class="ic coin" aria-hidden="true"><use/></svg>';
+                    amount.querySelector("use").setAttribute("href", iconUrl("coin"));
+                }
                 amount.appendChild(document.createTextNode(parts[1]));
                 row.className = parts[1].charAt(0) === "+" ? "plus" : parts[1].charAt(0) === "−" ? "minus" : "";
                 row.appendChild(what);

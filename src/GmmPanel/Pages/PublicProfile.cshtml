@@ -35,7 +35,7 @@
 @functions {
     // "Only you see this", beside what others can't see on their own profile
     Microsoft.AspNetCore.Html.IHtmlContent? OnlyYou(bool hidden) => hidden
-        ? new Microsoft.AspNetCore.Html.HtmlString($"<span class=\"only-you\"><svg class=\"ic\" aria-hidden=\"true\"><use href=\"#i-lock\"/></svg>{System.Net.WebUtility.HtmlEncode(T("Only you see this"))}</span>")
+        ? new Microsoft.AspNetCore.Html.HtmlString($"<span class=\"only-you\"><svg class=\"ic\" aria-hidden=\"true\"><use href=\"{Icons}#i-lock\"/></svg>{System.Net.WebUtility.HtmlEncode(T("Only you see this"))}</span>")
         : null;
     static int Number(string? text) => int.TryParse(text, System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture, out int number) ? number : 0;
 }
@@ -59,7 +59,7 @@
             <h1 class="@(Model.Name == Model.SteamId ? "pp-id" : null)">@Format.NameWithFlag(Model.Name.Length == 0 ? T("Private profile") : Model.Name, Model.FeatureOn("countries") && Model.Shows("country") ? Model.Record?.Country : null)</h1>
             @if (Model.Hidden && Model.Name.Length > 0)
             {
-                <span class="role-tag hidden-tag"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>@T("Hidden")</span>
+                <span class="role-tag hidden-tag"><svg class="ic" aria-hidden="true"><use href="@Icons#i-lock"/></svg>@T("Hidden")</span>
             }
             else if (shown && Model.Shows("servers"))
             {
@@ -74,20 +74,20 @@
                     @foreach (var (month, place, boards) in Model.Fame)
                     {
                         string what = string.Join(", ", boards.Select(b => $"#{Num(b.Place)} {T(b.Board == GmmPanel.Data.Seasons.RankBoard ? "Rank" : "Play time")}"));
-                        <a class="fame-badge @Format.Medal(place)" href="@stats?show=fame#season-@month" title="@what"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg><b>#@Num(place)</b><span>@GmmPanel.Data.Seasons.Title(month)</span></a>
+                        <a class="fame-badge @Format.Medal(place)" href="@stats?show=fame#season-@month" title="@what"><svg class="ic" aria-hidden="true"><use href="@Icons#i-trophy"/></svg><b>#@Num(place)</b><span>@GmmPanel.Data.Seasons.Title(month)</span></a>
                     }
                 </div>
             }
         </div>
         @* Steam, Leetify, Discord, then Edit profile / Report / Admin view, as bare icons; Discord has no link for a username, so it copies it for Add Friend *@
         <div class="pp-links">
-            <a class="copy-id shown" href="https://steamcommunity.com/profiles/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="Steam" aria-label="Steam"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg></a>
-            <a class="copy-id shown" href="https://leetify.com/app/profile/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="Leetify" aria-label="Leetify"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg></a>
-            <a class="copy-id shown" href="https://csstats.gg/player/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="csstats.gg" aria-label="csstats.gg"><svg class="ic" aria-hidden="true"><use href="#i-ranking"/></svg></a>
-            @if (Model.Discord != null) { <button type="button" class="copy-id shown" data-copy-text="@Model.Discord" title="@Model.Discord" aria-label="@T("Copy Discord username")@(Model.HiddenPart("discord") ? ", " + T("Only you see this") : null)"><svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg>@if (Model.HiddenPart("discord")) { <svg class="ic only-you-lock" aria-label="@T("Only you see this")"><use href="#i-lock"/></svg> }</button> }
-            @if (Model.Own) { <a class="copy-id shown" href="/profile" title="@T("Edit profile")" aria-label="@T("Edit profile")"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></a> }
-            @if (Model.Viewer != null && !Model.Own && Model.FeatureOn("reports")) { <a class="copy-id shown" href="/report?steamId=@Model.SteamId" title="@T("Report")" aria-label="@T("Report")"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg></a> }
-            @if (Model.StaffLink) { <a class="copy-id shown" href="/players/@Model.SteamId" title="@T("Admin view")" aria-label="@T("Admin view")"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></a> }
+            <a class="copy-id shown" href="https://steamcommunity.com/profiles/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="Steam" aria-label="Steam"><svg class="ic" aria-hidden="true"><use href="@Icons#i-steam"/></svg></a>
+            <a class="copy-id shown" href="https://leetify.com/app/profile/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="Leetify" aria-label="Leetify"><svg class="ic" aria-hidden="true"><use href="@Icons#i-stats"/></svg></a>
+            <a class="copy-id shown" href="https://csstats.gg/player/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="csstats.gg" aria-label="csstats.gg"><svg class="ic" aria-hidden="true"><use href="@Icons#i-ranking"/></svg></a>
+            @if (Model.Discord != null) { <button type="button" class="copy-id shown" data-copy-text="@Model.Discord" title="@Model.Discord" aria-label="@T("Copy Discord username")@(Model.HiddenPart("discord") ? ", " + T("Only you see this") : null)"><svg class="ic" aria-hidden="true"><use href="@Icons#i-discord"/></svg>@if (Model.HiddenPart("discord")) { <svg class="ic only-you-lock" aria-label="@T("Only you see this")"><use href="@Icons#i-lock"/></svg> }</button> }
+            @if (Model.Own) { <a class="copy-id shown" href="/profile" title="@T("Edit profile")" aria-label="@T("Edit profile")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-edit"/></svg></a> }
+            @if (Model.Viewer != null && !Model.Own && Model.FeatureOn("reports")) { <a class="copy-id shown" href="/report?steamId=@Model.SteamId" title="@T("Report")" aria-label="@T("Report")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-flag"/></svg></a> }
+            @if (Model.StaffLink) { <a class="copy-id shown" href="/players/@Model.SteamId" title="@T("Admin view")" aria-label="@T("Admin view")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-shield"/></svg></a> }
         </div>
     </div>
 
@@ -108,7 +108,7 @@
                 <div class="pf-rank">
                     <div class="pf-rank-top">
                         <partial name="_Rank" model="@((rank.Rank, rank.Number))" />
-                        <a class="pf-place @Format.Medal(rank.Place)" href="@stats?show=ranks&amp;q=@Model.SteamId" title="@bench?.Title">@if (Format.Medal(rank.Place) != null) { <svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg> }#@rank.Place</a>
+                        <a class="pf-place @Format.Medal(rank.Place)" href="@stats?show=ranks&amp;q=@Model.SteamId" title="@bench?.Title">@if (Format.Medal(rank.Place) != null) { <svg class="ic" aria-hidden="true"><use href="@Icons#i-trophy"/></svg> }#@rank.Place</a>
                     </div>
                     <div class="pf-points"><b>@Num(points)</b><small>@T("Points")@OnlyYou(Model.HiddenPart("ranks"))</small></div>
                     @if (rank.Next != null) { <progress class="pf-bar" value="@points" max="@(points + toGo)" aria-label="@F("{0} to {1}", Num(toGo), rank.Next)"></progress> }
@@ -135,7 +135,7 @@
                         string? picture = MapPics.WideFor(top.Map) ?? MapPics.UrlFor(top.Map);
                         <div class="map-card @(picture == null ? "no-pic" : null)">
                             @if (picture != null) { <img src="@picture" alt="" loading="lazy" decoding="async"> }
-                            else { <span class="map-card-none" aria-hidden="true"><svg class="ic"><use href="#i-logo-cross"/></svg></span> }
+                            else { <span class="map-card-none" aria-hidden="true"><svg class="ic"><use href="@Icons#i-logo-cross"/></svg></span> }
                             <span class="map-card-text"><b title="@top.Map">@(top.Label.Length > 0 ? top.Label : top.Map)</b><small>@Format.Hours(top.Seconds)</small></span>
                             <progress value="@top.Seconds" max="@mostMap" aria-hidden="true"></progress>
                         </div>

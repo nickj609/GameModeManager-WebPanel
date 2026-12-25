@@ -13,10 +13,10 @@
     {
         string per = earn.Every == 60 ? T("per minute") : F("every {0} s", earn.Every);
         <details class="credits-menu" id="credits-menu">
-            <summary class="store-credits" title="@T("Earn credits")"><svg class="ic coin" aria-hidden="true"><use href="#i-coin"/></svg><b>@Amount(Model.Credits)</b><span class="sr">@T("credits")</span><svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg></summary>
+            <summary class="store-credits" title="@T("Earn credits")"><svg class="ic coin" aria-hidden="true"><use href="@Icons#i-coin"/></svg><b>@Amount(Model.Credits)</b><span class="sr">@T("credits")</span><svg class="ic caret" aria-hidden="true"><use href="@Icons#i-caret"/></svg></summary>
             <div class="credits-card">
                 @* The balance again, large with its coin, then how to earn more in the coin's gold *@
-                <div class="credits-balance"><svg class="ic coin" aria-hidden="true"><use href="#i-coin"/></svg><b>@Amount(Model.Credits)</b><span>@T("credits")</span></div>
+                <div class="credits-balance"><svg class="ic coin" aria-hidden="true"><use href="@Icons#i-coin"/></svg><b>@Amount(Model.Credits)</b><span>@T("credits")</span></div>
                 <div class="credits-head">@T("Earn more")</div>
                 @if (earn.Active > 0) { <div class="credits-way"><b>+@Amount(earn.Active)</b><span>@per</span></div> }
                 @if (earn.Kill > 0) { <div class="credits-way"><b>+@Amount(earn.Kill)</b><span>@T("per kill")</span></div> }
@@ -30,11 +30,11 @@
             </div>
         </details>
     }
-    else if (Model.Loaded) { <p class="store-credits" title="@Amount(Model.Credits) @T("credits")"><svg class="ic coin" aria-hidden="true"><use href="#i-coin"/></svg><b>@Amount(Model.Credits)</b><span class="sr">@T("credits")</span></p> }
+    else if (Model.Loaded) { <p class="store-credits" title="@Amount(Model.Credits) @T("credits")"><svg class="ic coin" aria-hidden="true"><use href="@Icons#i-coin"/></svg><b>@Amount(Model.Credits)</b><span class="sr">@T("credits")</span></p> }
 </div>
 @if (SitePages.About("store", T("Spend the credits you earn playing on trails, tracers, tags and more.")) is { Length: > 0 } intro) { <p class="page-about">@intro</p> }
 @if (Model.Sent != null) { ViewData["Toast"] = T(Model.Sent); }
-@if (Model.Problem != null) { <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T(Model.Problem)</span></div> }
+@if (Model.Problem != null) { <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="@Icons#i-warning"/></svg><span>@T(Model.Problem)</span></div> }
 @if (Model.Servers.Count > 1)
 {
     @* Servers with a store of their own *@
@@ -54,7 +54,7 @@ else if (Model.Loaded)
     @* Buying, equipping and selling go through cs2-store in the game, so say so plainly, with the way in *@
     @if (!Model.Here)
     {
-        <div class="banner act quiet store-join"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>
+        <div class="banner act quiet store-join"><svg class="ic" aria-hidden="true"><use href="@Icons#i-play"/></svg>
             @* One store server: connect to it from here. Several: pick one from the server list. Quiet, as on Skins: the items carry the accent *@
             <span>@T(Model.Servers.Count == 1 ? "Connect to the server to buy, equip or sell." : "Connect to a server to buy, equip or sell.") <small>@T("What you equip stays on between visits.")</small></span>
             @if (Model.Servers.Count == 1 && Model.Address != null) { <a class="button small primary" href="steam://connect/@Model.Address" title="@F("Opens CS2 and connects to {0}", Model.Address)">@T("Connect")</a> }
@@ -104,7 +104,7 @@ else if (Model.Loaded)
                     <div class="good-foot">
                         <span class="good-price">
                             @if (has) { <span class="own-tag @(item.Owned == "free" ? "included" : null)" title="@(item.Owned == "free" ? T("Your role includes it") : null)">@(item.Owned == "free" ? T("Included") : T("Owned"))</span> }
-                            else if (item.Price > 0) { <svg class="ic coin" role="img" aria-label="@T("credits")"><use href="#i-coin"/></svg><strong>@Amount(item.Price)</strong> }
+                            else if (item.Price > 0) { <svg class="ic coin" role="img" aria-label="@T("credits")"><use href="@Icons#i-coin"/></svg><strong>@Amount(item.Price)</strong> }
                             else { <strong>@T("Free")</strong> }
                         </span>
                         <form method="post" action="/store" asp-antiforgery="true">

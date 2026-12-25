@@ -604,8 +604,6 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 
 @layer components {
 
-/* A grey chip, as Rules and the audit log */
-.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .ic { width: 20px; height: 20px; fill: currentColor; flex: none; }
 
 /* ---------- Statuses: a coloured dot and plain text, no boxes ---------- */

@@ -3,11 +3,11 @@
 @if (Model.Problem != null && Model.NeedsSignIn)
 {
     @* StepUp: a console line needs a Steam sign-in from the last hour, as on the Console tab *@
-    <div class="banner act"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span>@Model.Problem</span><a class="button small" href="/signin?ReturnUrl=%2Ftasks">@T("Sign in again")</a></div>
+    <div class="banner act"><svg class="ic" aria-hidden="true"><use href="@Icons#i-lock"/></svg><span>@Model.Problem</span><a class="button small" href="/signin?ReturnUrl=%2Ftasks">@T("Sign in again")</a></div>
 }
 else if (Model.Problem != null)
 {
-    <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@Model.Problem</span></div>
+    <div class="banner"><svg class="ic" aria-hidden="true"><use href="@Icons#i-warning"/></svg><span>@Model.Problem</span></div>
 }
 else if (Model.Scheduled != null)
 {

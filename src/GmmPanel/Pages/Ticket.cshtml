@@ -25,15 +25,15 @@
    helps decide. The page, or Moderate's side panel (Pane: no layout, its own bar with Open page and Close; staff.js) *@
 @if (!pane)
 {
-    <nav class="crumbs" aria-label="@T("Back")"><a class="crumb-back" href="/moderate#@(Model.Report ? "reports" : "appeals")"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span>@(Model.Report ? T("Reports") : T("Appeals"))</span></a></nav>
+    <nav class="crumbs" aria-label="@T("Back")"><a class="crumb-back" href="/moderate#@(Model.Report ? "reports" : "appeals")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-back"/></svg><span>@(Model.Report ? T("Reports") : T("Appeals"))</span></a></nav>
 }
 <article class="tk @(pane ? "tk-pane" : "tk-page")" data-ticket="@t.Id" aria-labelledby="@titleId">
     @if (pane)
     {
         <div class="peek-bar">
             <span class="peek-kind">@(Model.Report ? T("Player report") : T("Ban appeal"))</span>
-            <a class="peek-icon" href="@self" title="@T("Open page")" aria-label="@T("Open page")"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg></a>
-            <button type="button" class="quiet peek-icon" data-peek-close title="@T("Close")" aria-label="@T("Close")"><svg class="ic" aria-hidden="true"><use href="#i-no"/></svg></button>
+            <a class="peek-icon" href="@self" title="@T("Open page")" aria-label="@T("Open page")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-open"/></svg></a>
+            <button type="button" class="quiet peek-icon" data-peek-close title="@T("Close")" aria-label="@T("Close")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-no"/></svg></button>
         </div>
     }
     <header class="tk-head">
@@ -48,10 +48,10 @@
                 else if (Model.TargetLastSeen != null) { <div class="profile-facts"><span class="ind off">@F("Last seen {0}", Format.Ago(Model.TargetLastSeen))</span></div> }
                 @* Copy the SteamID (shown on hover), then where else to look at them, as on their player page *@
                 <div class="profile-links">
-                    <button type="button" class="copy-id shown" data-copy-text="@t.TargetSteamId" title="@T("Copy SteamID") · @t.TargetSteamId" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
-                    <a class="copy-id shown" href="https://steamcommunity.com/profiles/@t.TargetSteamId" target="_blank" rel="noopener noreferrer" title="@T("Steam")" aria-label="@T("Steam")"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg></a>
-                    <a class="copy-id shown" href="https://leetify.com/app/profile/@t.TargetSteamId" target="_blank" rel="noopener noreferrer" title="@T("Leetify")" aria-label="@T("Leetify")"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg></a>
-                    <a class="copy-id shown" href="/players/@t.TargetSteamId" title="@T("Admin view")" aria-label="@T("Admin view")"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></a>
+                    <button type="button" class="copy-id shown" data-copy-text="@t.TargetSteamId" title="@T("Copy SteamID") · @t.TargetSteamId" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-copy"/></svg></button>
+                    <a class="copy-id shown" href="https://steamcommunity.com/profiles/@t.TargetSteamId" target="_blank" rel="noopener noreferrer" title="@T("Steam")" aria-label="@T("Steam")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-steam"/></svg></a>
+                    <a class="copy-id shown" href="https://leetify.com/app/profile/@t.TargetSteamId" target="_blank" rel="noopener noreferrer" title="@T("Leetify")" aria-label="@T("Leetify")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-stats"/></svg></a>
+                    <a class="copy-id shown" href="/players/@t.TargetSteamId" title="@T("Admin view")" aria-label="@T("Admin view")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-shield"/></svg></a>
                 </div>
             </div>
         </div>

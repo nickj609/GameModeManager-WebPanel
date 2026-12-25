@@ -23,22 +23,22 @@
                 @if (host != null) { <span class="host-name">@host</span> }</div>
             <div class="facts">
                 @* The mode only when the server isn't named after it *@
-                @if (s.Mode.Label != Label(view.Name)) { <span class="map-now" title="@T("Mode")"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>@s.Mode.Label</span> }
+                @if (s.Mode.Label != Label(view.Name)) { <span class="map-now" title="@T("Mode")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-trophy"/></svg>@s.Mode.Label</span> }
                 <partial name="_MapNow" model="s" />
-                <span class="server-count" role="img" aria-label="@N(s.MaxPlayers, "{1} / {0} player", "{1} / {0} players", view.Online ? s.Players : 0)"><svg class="ic" aria-hidden="true"><use href="#i-teamplayer"/></svg><b>@(view.Online ? s.Players : 0)</b>/@s.MaxPlayers</span>
+                <span class="server-count" role="img" aria-label="@N(s.MaxPlayers, "{1} / {0} player", "{1} / {0} players", view.Online ? s.Players : 0)"><svg class="ic" aria-hidden="true"><use href="@Icons#i-teamplayer"/></svg><b>@(view.Online ? s.Players : 0)</b>/@s.MaxPlayers</span>
                 @if (s.Rounds.Pause == "Paused") { <span class="ind bad">@T("Paused")</span> }
                 else if (s.Rounds.Pause == "Pending") { <span class="ind warn">@T("Pauses next round")</span> }
-                @if (s.Warmup.Running && s.Players > 0) { <span class="map-now" title="@T("Warmup")"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg>@T("Warmup")</span> }
+                @if (s.Warmup.Running && s.Players > 0) { <span class="map-now" title="@T("Warmup")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-timer"/></svg>@T("Warmup")</span> }
                 @if (s.VoteInProgress) { <span class="ind warn">@T("Vote running")</span> }
                 @* Open reports and appeals, only when there are any and only to staff who can read them *@
                 @{ var openLists = ModerateModel.ShownTo(a, ModerateModel.SourcesOf(view, vips: null)).Select(tab => tab.Id).ToHashSet(); int openReports = openLists.Contains("reports") ? TicketList.Open("report", server => server.Equals(view.Name, StringComparison.OrdinalIgnoreCase), Model.Viewer?.Self) : 0, openAppeals = openLists.Contains("appeals") ? TicketList.Open("appeal", server => server.Equals(view.Name, StringComparison.OrdinalIgnoreCase), Model.Viewer?.Self) : 0; }   @* Reports and appeals: those for this server (Tickets.Visible) *@
-                @if (openReports > 0) { <a class="fact-link" href="/moderate#reports"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg>@N(openReports, "{0} open report", "{0} open reports")</a> }
-                @if (openAppeals > 0) { <a class="fact-link" href="/moderate#appeals"><svg class="ic" aria-hidden="true"><use href="#i-appeal"/></svg>@N(openAppeals, "{0} open appeal", "{0} open appeals")</a> }
+                @if (openReports > 0) { <a class="fact-link" href="/moderate#reports"><svg class="ic" aria-hidden="true"><use href="@Icons#i-flag"/></svg>@N(openReports, "{0} open report", "{0} open reports")</a> }
+                @if (openAppeals > 0) { <a class="fact-link" href="/moderate#appeals"><svg class="ic" aria-hidden="true"><use href="@Icons#i-appeal"/></svg>@N(openAppeals, "{0} open appeal", "{0} open appeals")</a> }
             </div>
         </div>
         <div class="spot-actions">
-            @if (view.Online && view.ConnectAddress is { } join) { <a class="button" href="steam://connect/@join" title="@F("Opens CS2 and connects to {0}", join)"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</a> }
-            <a class="button" href="/server/@Uri.EscapeDataString(view.Name)"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg>@T("Server page")</a>
+            @if (view.Online && view.ConnectAddress is { } join) { <a class="button" href="steam://connect/@join" title="@F("Opens CS2 and connects to {0}", join)"><svg class="ic" aria-hidden="true"><use href="@Icons#i-play"/></svg>@T("Connect")</a> }
+            <a class="button" href="/server/@Uri.EscapeDataString(view.Name)"><svg class="ic" aria-hidden="true"><use href="@Icons#i-open"/></svg>@T("Server page")</a>
         </div>
     </div>
 }

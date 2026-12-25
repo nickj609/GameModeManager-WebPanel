@@ -1,4 +1,3 @@
-@using System.Text.Json
 @inject LayoutModel Frame
 @inject SiteTheme Theme
 @{
@@ -20,7 +19,7 @@
 <!doctype html>
 @{ string siteTheme = Frame.ThemeName; }
 @* appearance.js settles data-theme before the first paint: the viewer's pick (_LookPicks), else the site's (auto = the device) *@
-<html lang="@Lang.Current" translate="no" data-site-theme="@siteTheme" data-theme="@(siteTheme == "light" ? "light" : "dark")" data-scenery="@Frame.Scenery" class="@(side != null && Frame.StaffPage ? "staff" : null)">
+<html lang="@Lang.Current" translate="no" data-icons="@Icons" data-site-theme="@siteTheme" data-theme="@(siteTheme == "light" ? "light" : "dark")" data-scenery="@Frame.Scenery" class="@(side != null && Frame.StaffPage ? "staff" : null)">
 <head>
     <meta charset="utf-8">
     @* The panel has its own languages; short labels and map names made browsers guess French and offer to translate *@
@@ -41,7 +40,7 @@
     <meta name="description" content="@Frame.Description">
     <meta name="theme-color" content="@Frame.Accent">   @* Discord colours the link card with it; phones tint the address bar *@
     <meta name="request-token" content="@Frame.Token">
-    @if (Lang.Current != "en") { <meta name="i18n" content="@JsonSerializer.Serialize(Lang.Script())"> }
+    @if (Lang.Current != "en") { <meta name="i18n" content="@Lang.ScriptJson()"> }
     <meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"selfRequestsOnly":true,"historyCacheSize":0,"refreshOnHistoryMiss":true}'>   @* Back loads the page: a body put back by htmx has none of panel.js's handlers *@
     @* noindex unless the owner lets search engines in and this is a public page seen signed out (SearchEngines) *@
     <meta name="robots" content="@Frame.Robots">
@@ -68,7 +67,6 @@
 <body>
     @* For keyboard and screen-reader users: the first Tab jumps past the header *@
     <a class="skip-link" href="#main">@T("Skip to content")</a>
-    <partial name="_Icons" />
 
     @* The main-menu backdrop: a slowly turning panorama (or the owner's video), dust in the light, and a dark grade *@
     @if (Frame.Scenery != null)
@@ -104,7 +102,7 @@
         @if (Frame.MenuLinks.Count > 0)
         {
             <details class="nav-menu bar-wide @(Frame.MenuLinks.Count <= 2 ? "fold-only" : "") @(Frame.MenuLinks.Any(l => Frame.OnLink(l) != null) ? "on" : null)" id="nav-menu">
-                <summary>@Frame.MenuName<svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg></summary>
+                <summary>@Frame.MenuName<svg class="ic caret" aria-hidden="true"><use href="@Icons#i-caret"/></svg></summary>
                 <div class="nav-menu-list">
                     @foreach (var item in Frame.MenuLinks)
                     {
@@ -116,10 +114,10 @@
         @* At the right: search (an icon that opens into a box; Ctrl+K), the bell, a faint divider, then the account. The
            community's links are in the footer *@
         <div class="head-tools bar-wide">
-        <button type="button" class="head-link search-open" id="search-open" title="@T("Search") (Ctrl K)" aria-label="@T("Search")"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></button>
+        <button type="button" class="head-link search-open" id="search-open" title="@T("Search") (Ctrl K)" aria-label="@T("Search")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-search"/></svg></button>
         </div>
         @* The theme: one press for the other one. Until then it's the site's, which follows their system unless the owner picked one *@
-        <button type="button" class="head-link theme-button" role="switch" data-look-theme aria-checked="true" title="@T("Theme")" aria-label="@T("Dark")"><svg class="ic moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="ic sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
+        <button type="button" class="head-link theme-button" role="switch" data-look-theme aria-checked="true" title="@T("Theme")" aria-label="@T("Dark")"><svg class="ic moon" aria-hidden="true"><use href="@Icons#i-moon"/></svg><svg class="ic sun" aria-hidden="true"><use href="@Icons#i-sun"/></svg></button>
         @* The bell (Bell.cshtml): beside it, before the divider and the account *@
         @if (me != null) { <div class="bell-slot" hx-get="/bell" hx-trigger="load, every 60s" hx-swap="innerHTML"></div> }
         @if (me != null)
@@ -131,7 +129,7 @@
                     @* Their rank's emblem while ranks and Rank badge are on, as FACEIT shows level beside the picture; its name for screen readers *@
                     @if (Frame.RankBadge && Frame.Standing is { } rank) { <span class="account-rank" title="@Format.Rank(rank.Rank)"><partial name="_Rank" model="@((rank.Rank, rank.Number))" /></span> }
                     @if (Frame.Avatar != null) { <img class="avatar" src="@Frame.Avatar" alt="" width="34" height="34" referrerpolicy="no-referrer"> }
-                    <svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg>
+                    <svg class="ic caret" aria-hidden="true"><use href="@Icons#i-caret"/></svg>
                 </summary>
                 <div class="account-menu">
                     <div class="profile-card">
@@ -153,11 +151,11 @@
                     </div>
                     @foreach (var link in Frame.Community.Concat(Frame.Account))
                     {
-                        <a class="drawer-link @(link.On ? "on" : "")" href="@link.Href"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg>@T(link.Label)</a>
+                        <a class="drawer-link @(link.On ? "on" : "")" href="@link.Href"><svg class="ic" aria-hidden="true"><use href="@Icons#i-@link.Icon"/></svg>@T(link.Label)</a>
                     }
                     <form method="post" asp-page="/SignIn" asp-page-handler="SignOut">
                         @* A plain item in red at the end, as GitHub and Discord show it: not the orange of a page's main action *@
-                        <button type="submit" class="drawer-link menu-signout"><svg class="ic" aria-hidden="true"><use href="#i-signout"/></svg>@T("Sign out")</button>
+                        <button type="submit" class="drawer-link menu-signout"><svg class="ic" aria-hidden="true"><use href="@Icons#i-signout"/></svg>@T("Sign out")</button>
                     </form>
                 </div>
             </details>
@@ -168,7 +166,7 @@
             <a class="button primary small sign-in" href="/signin?returnUrl=@Uri.EscapeDataString(back)">@T("Sign in")</a>
         }
         <button type="button" class="menu-button bar-narrow" id="menu-button" aria-controls="drawer" aria-expanded="false" title="@T("Menu")">
-            <svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg><span class="sr">@T("Menu")</span>
+            <svg class="ic" aria-hidden="true"><use href="@Icons#i-menu"/></svg><span class="sr">@T("Menu")</span>
         </button>
     </header>
 
@@ -187,7 +185,7 @@
             {
                 <div class="drawer-who"><b>@T("Not signed in")</b><small>@T(access.RoleName)</small></div>
             }
-            <button type="button" class="quiet drawer-close" id="drawer-close" title="@T("Close")"><svg class="ic" aria-hidden="true"><use href="#i-no"/></svg><span class="sr">@T("Close")</span></button>
+            <button type="button" class="quiet drawer-close" id="drawer-close" title="@T("Close")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-no"/></svg><span class="sr">@T("Close")</span></button>
             @* Today's missions, as in the bar's account menu: under who you are, above the divider *@
             @if (me != null)
             {
@@ -206,7 +204,7 @@
         <div class="drawer-body scroll">
             @* Search, as in the bar (which hides it below 1040 px) *@
             <div class="search drawer-search">
-                <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+                <svg class="ic" aria-hidden="true"><use href="@Icons#i-search"/></svg>
                 <input type="search" name="q" placeholder="@T("Search pages, servers, players")" autocomplete="off" spellcheck="false" maxlength="64" aria-label="@T("Search")"
                        hx-get="/search" hx-trigger="input changed delay:250ms, focus" hx-target="#drawer-search-results" hx-swap="innerHTML">
                 <div class="search-results" id="drawer-search-results"></div>
@@ -215,9 +213,9 @@
             <div class="drawer-group">@T("Pages")</div>
             @foreach (var link in Frame.Main)
             {
-                <a class="drawer-link @(link.On ? "on" : "") @(side != null && link.Label == "Admin" ? "in-cats" : "")" href="@link.Href" target="@Frame.Target(link.Href)"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg>@T(link.Label)</a>
+                <a class="drawer-link @(link.On ? "on" : "") @(side != null && link.Label == "Admin" ? "in-cats" : "")" href="@link.Href" target="@Frame.Target(link.Href)"><svg class="ic" aria-hidden="true"><use href="@Icons#i-@link.Icon"/></svg>@T(link.Label)</a>
                 @* Away from the staff pages, Site settings follows the Admin link *@
-                @if (side == null && link.Label == "Admin" && Frame.SiteLink.Href != null && Frame.SiteCats == null) { <a class="drawer-link @(Frame.SiteLink.On ? "on" : "")" href="/site"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>@T("Site settings")</a> }
+                @if (side == null && link.Label == "Admin" && Frame.SiteLink.Href != null && Frame.SiteCats == null) { <a class="drawer-link @(Frame.SiteLink.On ? "on" : "")" href="/site"><svg class="ic" aria-hidden="true"><use href="@Icons#i-settings"/></svg>@T("Site settings")</a> }
             }
             @* Where the sidebar doesn't fit: the categories. The server and their sections are on the page (_StaffPick) *@
             @if (side != null)
@@ -227,9 +225,9 @@
                     @foreach (var group in side.Categories)
                     {
                         int open = group.Items.Sum(item => item.Open);
-                        <a class="drawer-link @(group.Items.Any(side.IsLit) ? "on" : "")" href="@group.Items[0].Href" data-sections="@string.Join(' ', group.Items.Select(item => $"{item.Id} {item.Also}".Trim()))"><svg class="ic" aria-hidden="true"><use href="#i-@StaffSide.Icon(group)"/></svg><span>@T(group.Label)</span>@if (open > 0) { <b class="count" title="@F("{0} open", open)">@open</b> }</a>
+                        <a class="drawer-link @(group.Items.Any(side.IsLit) ? "on" : "")" href="@group.Items[0].Href" data-sections="@string.Join(' ', group.Items.Select(item => $"{item.Id} {item.Also}".Trim()))"><svg class="ic" aria-hidden="true"><use href="@Icons#i-@StaffSide.Icon(group)"/></svg><span>@T(group.Label)</span>@if (open > 0) { <b class="count" title="@F("{0} open", open)">@open</b> }</a>
                     }
-                    @if (Frame.SiteLink.Href != null && Frame.SiteCats == null) { <a class="drawer-link @(Frame.SiteLink.On ? "on" : "")" href="/site"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span>@T("Site settings")</span></a> }
+                    @if (Frame.SiteLink.Href != null && Frame.SiteCats == null) { <a class="drawer-link @(Frame.SiteLink.On ? "on" : "")" href="/site"><svg class="ic" aria-hidden="true"><use href="@Icons#i-settings"/></svg><span>@T("Site settings")</span></a> }
                 </nav>
             }
             @* Site settings' categories: folded, so the menu stays short, except on Site settings, where they're its sections *@
@@ -237,10 +235,10 @@
             {
                 <nav class="staff-cats site-cats" aria-label="@T("Site settings")">
                     <details class="drawer-fold" open="@Frame.SiteLink.On">
-                        <summary class="drawer-group">@T("Site settings")<svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg></summary>
+                        <summary class="drawer-group">@T("Site settings")<svg class="ic caret" aria-hidden="true"><use href="@Icons#i-caret"/></svg></summary>
                         @foreach (var cat in Frame.SiteCats)
                         {
-                            <a class="drawer-link" href="/site#@cat.First().Id" data-sections="@string.Join(' ', cat.Select(section => section.Id))"><svg class="ic" aria-hidden="true"><use href="#i-@cat.First().Icon"/></svg><span>@cat.Key</span></a>
+                            <a class="drawer-link" href="/site#@cat.First().Id" data-sections="@string.Join(' ', cat.Select(section => section.Id))"><svg class="ic" aria-hidden="true"><use href="@Icons#i-@cat.First().Icon"/></svg><span>@cat.Key</span></a>
                         }
                     </details>
                 </nav>
@@ -250,7 +248,7 @@
                 <div class="drawer-group">@T("Community")</div>
                 @foreach (var link in Frame.Community)
                 {
-                    <a class="drawer-link @(link.On ? "on" : "")" href="@link.Href"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg>@T(link.Label)</a>
+                    <a class="drawer-link @(link.On ? "on" : "")" href="@link.Href"><svg class="ic" aria-hidden="true"><use href="@Icons#i-@link.Icon"/></svg>@T(link.Label)</a>
                 }
             }
             @if (Frame.MenuLinks.Count > 0)
@@ -259,25 +257,25 @@
                 @if (!(Frame.Community.Count > 0 && Frame.MenuName == T("Community"))) { <div class="drawer-group">@Frame.MenuName</div> }
                 @foreach (var item in Frame.MenuLinks)
                 {
-                    <a class="drawer-link @Frame.OnLink(item)" href="@item.Url" target="@(item.NewTab ? "_blank" : null)" rel="@(item.NewTab ? "noopener noreferrer" : null)"><svg class="ic" aria-hidden="true"><use href="#i-@item.Icon"/></svg>@item.Label</a>
+                    <a class="drawer-link @Frame.OnLink(item)" href="@item.Url" target="@(item.NewTab ? "_blank" : null)" rel="@(item.NewTab ? "noopener noreferrer" : null)"><svg class="ic" aria-hidden="true"><use href="@Icons#i-@item.Icon"/></svg>@item.Label</a>
                 }
             }
             @* A heading only over links: a visitor has none here (Sign in is at the bottom) *@
             @if (Frame.DrawerAccount.Count > 0) { <div class="drawer-group">@T(me == null ? "Panel" : "You")</div> }
             @foreach (var link in Frame.DrawerAccount)
             {
-                <a class="drawer-link @(link.On ? "on" : "")" href="@link.Href"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg>@T(link.Label)</a>
+                <a class="drawer-link @(link.On ? "on" : "")" href="@link.Href"><svg class="ic" aria-hidden="true"><use href="@Icons#i-@link.Icon"/></svg>@T(link.Label)</a>
             }
             @* The community's links (Panel page), as buttons, last: the pages come first, as in other sites' menus *@
             @if (Frame.Links.Count > 0)
             {
-                <div class="drawer-links">@for (int i = 0; i < Frame.Links.Count; i++) { var link = Frame.Links[i]; <a class="head-link link-@i" href="@link.Url" target="_blank" rel="noopener noreferrer" title="@link.Label"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg><span class="sr">@T(link.Label)</span></a> }</div>
+                <div class="drawer-links">@for (int i = 0; i < Frame.Links.Count; i++) { var link = Frame.Links[i]; <a class="head-link link-@i" href="@link.Url" target="_blank" rel="noopener noreferrer" title="@link.Label"><svg class="ic" aria-hidden="true"><use href="@Icons#i-@link.Icon"/></svg><span class="sr">@T(link.Label)</span></a> }</div>
             }
         </div>
         @if (me != null)
         {
             <form class="drawer-foot" method="post" asp-page="/SignIn" asp-page-handler="SignOut">
-                <button type="submit" class="signout"><svg class="ic" aria-hidden="true"><use href="#i-signout"/></svg>@T("Sign out")</button>
+                <button type="submit" class="signout"><svg class="ic" aria-hidden="true"><use href="@Icons#i-signout"/></svg>@T("Sign out")</button>
             </form>
         }
         else
@@ -315,7 +313,7 @@
             <partial name="_LookPicks" />
         </div>
         <button type="button" class="bg-button" id="bg-button" aria-expanded="false" aria-controls="bg-menu" title="@T("Background")">
-            <svg class="ic" aria-hidden="true"><use href="#i-image"/></svg>
+            <svg class="ic" aria-hidden="true"><use href="@Icons#i-image"/></svg>
             <span>@T("Background")</span>
         </button>
     </div>
@@ -326,14 +324,14 @@
        site's pages, then the language *@
     <footer class="site-foot">
         @* The mark follows the header's logo: the owner's picture, else the built-in crosshair (a site name alone has no mark) *@
-        <span class="foot-text foot-brand">@if ((Theme.FooterLogoSvg("foot") ?? (Theme.FooterLogoUrl == null ? Theme.LogoSvg("foot") : null)) is { } footSvg) { <span class="logo-svg foot-logo-svg" aria-label="@Theme.Brand">@footSvg</span> } else if ((Theme.FooterLogoUrl ?? Theme.LogoUrl) is { } footLogo) { <img class="foot-logo" src="@footLogo" alt="@Theme.Name"> } else { @if (Theme.Look.Name.Length == 0) { <svg class="ic" aria-hidden="true"><use href="#i-logo-cross"/></svg> }var (footName, footEnding) = GmmPanel.Data.SiteTheme.Domain(Theme.Brand); if (footEnding != null) { <b>@footName<span class="logo-io">@footEnding</span></b> } else { <b>@footName</b> } }@if (Theme.Look.Footer.Length > 0) { <small>@Theme.Look.Footer</small> } else { <small>© @GmmPanel.Data.PanelTime.Now.Year</small> }</span>
+        <span class="foot-text foot-brand">@if ((Theme.FooterLogoSvg("foot") ?? (Theme.FooterLogoUrl == null ? Theme.LogoSvg("foot") : null)) is { } footSvg) { <span class="logo-svg foot-logo-svg" aria-label="@Theme.Brand">@footSvg</span> } else if ((Theme.FooterLogoUrl ?? Theme.LogoUrl) is { } footLogo) { <img class="foot-logo" src="@footLogo" alt="@Theme.Name"> } else { @if (Theme.Look.Name.Length == 0) { <svg class="ic" aria-hidden="true"><use href="@Icons#i-logo-cross"/></svg> }var (footName, footEnding) = GmmPanel.Data.SiteTheme.Domain(Theme.Brand); if (footEnding != null) { <b>@footName<span class="logo-io">@footEnding</span></b> } else { <b>@footName</b> } }@if (Theme.Look.Footer.Length > 0) { <small>@Theme.Look.Footer</small> } else { <small>© @GmmPanel.Data.PanelTime.Now.Year</small> }</span>
         @if (Frame.Links.Count > 0)
         {
             <nav class="foot-icons" aria-label="@T("Community")">
                 @for (int i = 0; i < Frame.Links.Count; i++)
                 {
                     var link = Frame.Links[i];
-                    <a class="foot-icon link-@i" href="@link.Url" target="_blank" rel="noopener noreferrer" title="@link.Label"><svg class="ic" aria-hidden="true"><use href="#i-@link.Icon"/></svg><span class="sr">@T(link.Label)</span></a>
+                    <a class="foot-icon link-@i" href="@link.Url" target="_blank" rel="noopener noreferrer" title="@link.Label"><svg class="ic" aria-hidden="true"><use href="@Icons#i-@link.Icon"/></svg><span class="sr">@T(link.Label)</span></a>
                 }
             </nav>
         }
@@ -348,7 +346,7 @@
         @* The language: the browser's own until someone picks one here (a cookie, /lang in Program.cs) *@
         <form class="foot-lang" method="post" action="/lang">
             <input type="hidden" name="back" value="@(Context.Request.Path + Context.Request.QueryString)">
-            <svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg>
+            <svg class="ic" aria-hidden="true"><use href="@Icons#i-globe"/></svg>
             <select name="code" aria-label="@T("Language")" data-autosubmit>
                 @foreach (var (code, name) in Lang.Languages) { <option value="@code" selected="@(code == Lang.Current)">@name</option> }
             </select>
@@ -359,7 +357,7 @@
     @* Search, in the middle of the screen over the blurred page (the header's icon, Ctrl+K or /), as GitHub and Discord do *@
     <dialog class="search-dlg" id="search-dlg" aria-label="@T("Search")">
         <div class="palette-box">
-            <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+            <svg class="ic" aria-hidden="true"><use href="@Icons#i-search"/></svg>
             <input type="search" name="q" id="palette-input" placeholder="@T("Search pages, servers, players")" autocomplete="off" spellcheck="false" maxlength="64" aria-label="@T("Search pages, servers and players")"
                    role="combobox" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false"
                    hx-get="/search" hx-trigger="input changed delay:250ms, focus" hx-target="#search-results" hx-swap="innerHTML">
@@ -389,7 +387,7 @@
     <div id="toasts" aria-live="polite">@if (ViewData["Toast"] is string toastText && toastText.Length > 0)
     {
         bool toastStay = ViewData["ToastStay"] as bool? == true;
-        <div class="toast @(toastStay ? "err stay" : "ok")" role="@(toastStay ? "alert" : "status")"><span class="toast-ic" aria-hidden="true"></span><span>@toastText</span><button type="button" class="quiet toast-close"><svg class="ic" aria-hidden="true"><use href="#i-no"/></svg><span class="sr">@T("Close")</span></button></div>
+        <div class="toast @(toastStay ? "err stay" : "ok")" role="@(toastStay ? "alert" : "status")"><span class="toast-ic" aria-hidden="true"></span><span>@toastText</span><button type="button" class="quiet toast-close"><svg class="ic" aria-hidden="true"><use href="@Icons#i-no"/></svg><span class="sr">@T("Close")</span></button></div>
     }</div>
 </body>
 </html>

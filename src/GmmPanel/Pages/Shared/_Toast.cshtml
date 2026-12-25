@@ -2,5 +2,5 @@
 <div class="toast @(Model.Ok ? "ok" : "err")" role="@(Model.Ok ? "status" : "alert")">
     <span class="toast-ic" aria-hidden="true"></span>
     <span>@(string.IsNullOrWhiteSpace(Model.Message) ? T(Model.Ok ? "Done." : "Refused.") : Model.Message)</span>
-    <button type="button" class="quiet toast-close"><svg class="ic" aria-hidden="true"><use href="#i-no"/></svg><span class="sr">@T("Close")</span></button>
+    <button type="button" class="quiet toast-close"><svg class="ic" aria-hidden="true"><use href="@Icons#i-no"/></svg><span class="sr">@T("Close")</span></button>
 </div>

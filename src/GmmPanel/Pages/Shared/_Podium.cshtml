@@ -25,12 +25,12 @@
         bool mine = id != null && id == Model.Viewer?.SteamId;
         string value = row.GetValueOrDefault(sorted) ?? "";   // A length of time ("3 days 4 hours") goes in smaller type than a number
         <li class="pod pod-@(i + 1) @Format.Medal(row.GetValueOrDefault("place"))@(mine ? " you" : "")">
-            <span class="pod-place"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>@row.GetValueOrDefault("place")</span>
+            <span class="pod-place"><svg class="ic" aria-hidden="true"><use href="@Icons#i-trophy"/></svg>@row.GetValueOrDefault("place")</span>
             @if (map != null)
             {
                 <span class="pod-who">
                     @if (row.GetValueOrDefault("map.pic") is { Length: > 0 } pic) { string? srcset = row.GetValueOrDefault("map.srcset"); <img class="pod-map" src="@pic" srcset="@srcset" sizes="@(srcset != null ? "160px" : null)" width="160" height="90" alt="" decoding="async"> }
-                    else { <span class="pod-map none"><svg class="ic" aria-hidden="true"><use href="#i-logo-cross"/></svg></span> }
+                    else { <span class="pod-map none"><svg class="ic" aria-hidden="true"><use href="@Icons#i-logo-cross"/></svg></span> }
                     <b class="pod-name" title="@name">@name</b>
                 </span>
             }
@@ -52,7 +52,7 @@
     @for (int i = Model.Podium.Count; i < 3; i++)
     {
         <li class="pod pod-@(i + 1) @Format.Medal(i + 1) open" aria-hidden="true">
-            <span class="pod-place"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>@Num(i + 1)</span>
+            <span class="pod-place"><svg class="ic" aria-hidden="true"><use href="@Icons#i-trophy"/></svg>@Num(i + 1)</span>
             <span class="pod-face"></span>
             <span class="pod-value"><b>–</b></span>
         </li>

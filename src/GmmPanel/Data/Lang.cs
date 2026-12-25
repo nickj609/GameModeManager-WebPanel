@@ -118,6 +118,10 @@ public static class Lang
 
     // panel.js's text (ScriptTexts.cs), for the page's meta name="i18n": only what this language translates, and the plurals'
     // own forms ("minutes|few"), which panel.js's tn() picks as N does
+    // As they are, not as \u0416 (six letters for one, in every page). Razor encodes it for the attribute it goes in
+    private static readonly System.Text.Json.JsonSerializerOptions AsItIs = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Create(System.Text.Unicode.UnicodeRanges.All) };
+    public static string ScriptJson() => System.Text.Json.JsonSerializer.Serialize(Script(), AsItIs);
+
     public static Dictionary<string, string> Script()
     {
         var script = new Dictionary<string, string>();

@@ -10,7 +10,7 @@
     {
         int rank = tier == null ? 1 : Math.Min(Model.Tiers.IndexOf(tier) + 1, 4);
         <span class="tier-icon">
-            @if (tier?.Icon != null) { <svg class="ic" aria-hidden="true"><use href="#i-@tier.Icon"/></svg> }
+            @if (tier?.Icon != null) { <svg class="ic" aria-hidden="true"><use href="@Icons#i-@tier.Icon"/></svg> }
             else { <svg class="ic tier-rank" viewBox="0 0 24 24" aria-hidden="true">@for (int i = 0; i < rank; i++) { <path d="M5 @(14.5 + (rank - 1) * 2.5 - i * 5)l7-5 7 5"/> }</svg> }
         </span>
     }
@@ -27,7 +27,7 @@
 @if (Model.Staff != null)
 {
     <div class="vip-bar">
-        <span class="tier-icon"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></span>
+        <span class="tier-icon"><svg class="ic" aria-hidden="true"><use href="@Icons#i-shield"/></svg></span>
         <div><b>@T(Model.Staff.RoleName)</b><small>@T("Your role ranks above VIP.")</small></div>
     </div>
 }
@@ -61,7 +61,7 @@
             <ul>
                 @foreach (var perk in tier.Perks)
                 {
-                    <li><svg class="ic" aria-hidden="true"><use href="#i-@perk.Icon"/></svg><div>@Markdown.Inline(perk.Name)@if (perk.About.Length > 0) { <small>@Markdown.Inline(perk.About)</small> }</div></li>
+                    <li><svg class="ic" aria-hidden="true"><use href="@Icons#i-@perk.Icon"/></svg><div>@Markdown.Inline(perk.Name)@if (perk.About.Length > 0) { <small>@Markdown.Inline(perk.About)</small> }</div></li>
                 }
             </ul>
             @* Grey buttons that name their tier; the page's one orange is the tier they came back for, else the most picked. Signed
@@ -104,7 +104,7 @@
             @if (buys)
             {
                 @* Their SteamID right here, to copy into the payment's note, as the step asks for it *@
-                <li><span>@if (Model.Viewer is { } viewer) { @T("Pick a tier, pay and include your SteamID, or send it to staff.") <span class="vip-id" translate="no">@viewer.SteamId<button type="button" class="copy-id shown" data-copy-text="@viewer.SteamId" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></span> } else { @T("Sign in to see your SteamID. Staff need it to add your VIP.") }</span></li>
+                <li><span>@if (Model.Viewer is { } viewer) { @T("Pick a tier, pay and include your SteamID, or send it to staff.") <span class="vip-id" translate="no">@viewer.SteamId<button type="button" class="copy-id shown" data-copy-text="@viewer.SteamId" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-copy"/></svg></button></span> } else { @T("Sign in to see your SteamID. Staff need it to add your VIP.") }</span></li>
                 <li><span>@(Model.HasVip ? T("Staff check the payment and change your VIP.") : T("Staff check the payment and add your VIP."))</span></li>
             }
             <li><span>@T("Your perks work on every server with VIP until it ends.")</span></li>

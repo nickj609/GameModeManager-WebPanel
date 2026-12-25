@@ -43,7 +43,7 @@ else
 <form class="mod-tools" hx-get="@Model.Path?handler=List" hx-target="#public-list" hx-swap="innerHTML" hx-trigger="input delay:450ms, submit">
     <input type="hidden" name="show" value="@Model.Current.Id">
     @if (Model.Srv is { Length: > 0 }) { <input type="hidden" name="srv" value="@Model.Srv"> }
-    <span class="mod-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+    <span class="mod-search"><svg class="ic" aria-hidden="true"><use href="@Icons#i-search"/></svg>
         <input type="search" name="q" value="@Model.Search" maxlength="64" placeholder="@(Model.Current.Id == "maps" ? T("Map name") : T("Name or SteamID64"))" aria-label="@T("Search")"></span>
 </form>
 @* Stats: the servers with K4 data of their own, each set once; picking one loads the page again, so every link keeps it *@

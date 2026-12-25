@@ -79,7 +79,7 @@
 }
 @if (result == null || !result.Ok || data == null)
 {
-    <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@(result?.Message ?? T("Couldn't read the list."))</span></div>
+    <div class="banner"><svg class="ic" aria-hidden="true"><use href="@Icons#i-warning"/></svg><span>@(result?.Message ?? T("Couldn't read the list."))</span></div>
 }
 else if (data.Rows.Count == 0)
 {
@@ -135,7 +135,7 @@ else
                         bool now = Model.Sort.TrimStart('-') == column.Key;
                         bool desc = now && Model.Sort.StartsWith('-');
                         string next = now ? (desc ? column.Key : "-" + column.Key) : (column.Kind is "time" or "number" ? "-" + column.Key : column.Key);
-                        <th class="col-@column.Kind col-key-@column.Key" aria-sort="@(now ? (desc ? "descending" : "ascending") : null)"><button type="button" class="th-sort @(now ? "on" : "")" hx-get="@PageUrl(1, next)" hx-target="closest [data-list]" hx-swap="innerHTML">@Heading(column)<svg class="ic" aria-hidden="true"><use href="#i-caret"/></svg></button></th>
+                        <th class="col-@column.Kind col-key-@column.Key" aria-sort="@(now ? (desc ? "descending" : "ascending") : null)"><button type="button" class="th-sort @(now ? "on" : "")" hx-get="@PageUrl(1, next)" hx-target="closest [data-list]" hx-swap="innerHTML">@Heading(column)<svg class="ic" aria-hidden="true"><use href="@Icons#i-caret"/></svg></button></th>
                     }
                     else if (bulkActions.Count > 0 && column.Key == "name")
                     {
@@ -157,7 +157,7 @@ else
                     @foreach (DataColumn column in columns)
                     {
                         string? value = row.GetValueOrDefault(column.Key);
-                        if (tickets && column.Key == "text") { long.TryParse(row.GetValueOrDefault("comments"), out long comments); long.TryParse(row.GetValueOrDefault("repeat"), out long repeat); <td class="ticket-cell one col-long" title="@value">@if (repeat > 0) {<span class="ticket-repeat" title="@N(repeat, "{0} open report on them", "{0} open reports on them")">×@repeat</span>}@if (comments > 0) {<span class="ticket-count" title="@N(comments, "{0} comment", "{0} comments")"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>@comments</span>}<a href="/tickets/@row.GetValueOrDefault("id")">@value</a></td> continue; }
+                        if (tickets && column.Key == "text") { long.TryParse(row.GetValueOrDefault("comments"), out long comments); long.TryParse(row.GetValueOrDefault("repeat"), out long repeat); <td class="ticket-cell one col-long" title="@value">@if (repeat > 0) {<span class="ticket-repeat" title="@N(repeat, "{0} open report on them", "{0} open reports on them")">×@repeat</span>}@if (comments > 0) {<span class="ticket-count" title="@N(comments, "{0} comment", "{0} comments")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-chat"/></svg>@comments</span>}<a href="/tickets/@row.GetValueOrDefault("id")">@value</a></td> continue; }
                         if (list?.Id == "chat" && column.Key == "text") { string side = (row.GetValueOrDefault("team") ?? "").ToUpperInvariant() switch { "CT" => "ct", "T" => "t", _ => "spec" }; <td class="one col-long col-wide">@if (row.GetValueOrDefault("teamonly") == "yes") { <span class="chat-team team-@side">(@(side switch { "ct" => T("Counter-Terrorist"), "t" => T("Terrorist"), _ => T("Spectator") }))</span> }@value</td> continue; }
                         @* Reports and appeals: who sent it and who answered (or has claimed it), as their picture; the name beside it where
                            the window has room (site.css), on hover always *@
@@ -174,7 +174,7 @@ else
                         switch (column.Kind)
                         {
                             case "steamid":
-                                <td class="steamid">@if (value != null && CommandCatalog.IsSteamId(value)) {<a href="/players/@value" title="@T("Player history")">@value</a>} else {@value}@if (value != null && CommandCatalog.IsSteamId(value)) {<button type="button" class="copy-id" data-copy-text="@value" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>}</td>
+                                <td class="steamid">@if (value != null && CommandCatalog.IsSteamId(value)) {<a href="/players/@value" title="@T("Player history")">@value</a>} else {@value}@if (value != null && CommandCatalog.IsSteamId(value)) {<button type="button" class="copy-id" data-copy-text="@value" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-copy"/></svg></button>}</td>
                                 break;
                             case "status":
                                 @* No status, no dot (Player history's "Now" for someone not on) *@
@@ -211,7 +211,7 @@ else
                              Actions menu, so none are cut off *@
                           <button type="button" class="small acts-details" data-details="@Record(row, steamId, rowWho)">@T("Details")</button>
                           <details class="acts-menu @(rowActions.Count > 1 ? "" : "single")" open>
-                            <summary class="acts-trigger">@T("Actions")<svg class="ic" aria-hidden="true"><use href="#i-caret"/></svg></summary>
+                            <summary class="acts-trigger">@T("Actions")<svg class="ic" aria-hidden="true"><use href="@Icons#i-caret"/></svg></summary>
                             <div class="acts-list">
                             @foreach (DataAction action in rowActions.Where(a => a.When.All(w => string.Equals(row.GetValueOrDefault(w.Key), w.Value, StringComparison.OrdinalIgnoreCase))))
                             {

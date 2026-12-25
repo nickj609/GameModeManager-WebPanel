@@ -17,7 +17,7 @@
 
 @if (Model.Problem != null)
 {
-    <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@Model.Problem</span></div>
+    <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="@Icons#i-warning"/></svg><span>@Model.Problem</span></div>
 }
 
 @switch (Model.Step)
@@ -50,7 +50,7 @@
         @if (!await GmmPanel.Auth.StepUp.FreshAsync(HttpContext))
         {
             @* StepUp: New token first goes through Steam and back, so say so before anything is typed *@
-            <div class="banner warn"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T("Adding a server needs a sign-in from the last hour.")</span><a class="button small" href="/signin?ReturnUrl=%2Fsetup">@T("Sign in again")</a></div>
+            <div class="banner warn"><svg class="ic" aria-hidden="true"><use href="@Icons#i-warning"/></svg><span>@T("Adding a server needs a sign-in from the last hour.")</span><a class="button small" href="/signin?ReturnUrl=%2Fsetup">@T("Sign in again")</a></div>
         }
         <p class="note">@T("Each server gets its own token and connects out to the panel, so no ports need opening.")</p>
         <form method="post" asp-page-handler="Server" class="setup-form">

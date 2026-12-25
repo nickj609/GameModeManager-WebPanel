@@ -22,7 +22,7 @@
 }
 @* Everything about one player for staff, laid out like My profile: who they are with what to do beside it (Act), the
    numbers, then one tab at a time: staff notes, their CS2-SimpleAdmin record, appeals and reports, recent chat *@
-<nav class="crumbs" aria-label="@T("Back")"><a class="crumb-back" href="/moderate#seen"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span>@T("Player history")</span></a></nav>
+<nav class="crumbs" aria-label="@T("Back")"><a class="crumb-back" href="/moderate#seen"><svg class="ic" aria-hidden="true"><use href="@Icons#i-back"/></svg><span>@T("Player history")</span></a></nav>
 <div class="me-head player-head">
     <div class="profile-head">
         @if (Model.Avatar != null) { <img class="avatar huge" src="@SteamProfile.Full(Model.Avatar)" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
@@ -32,7 +32,7 @@
                alts. Maybe ban evasion, maybe a household or a LAN: the tag's tooltip and the section say so *@
             <div class="player-title">
                 <h1>@Format.NameWithFlag(r?.Name ?? Model.SteamName ?? T("Not seen yet"), Model.FeatureOn("countries") ? r?.Country : null)</h1>
-                @if (alts > 0) { <a class="role-tag alt-tag" href="#linked-accounts" data-open-tab="linked-accounts" title="@(alts == 1 ? T("Shared an IP with a banned account.") : F("Shared an IP with {0} banned accounts.", alts)) @T("It may be ban evasion, or a shared home or LAN.")"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg>@N(alts, "Linked to {0} ban", "Linked to {0} bans")</a> }
+                @if (alts > 0) { <a class="role-tag alt-tag" href="#linked-accounts" data-open-tab="linked-accounts" title="@(alts == 1 ? T("Shared an IP with a banned account.") : F("Shared an IP with {0} banned accounts.", alts)) @T("It may be ban evasion, or a shared home or LAN.")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-link"/></svg>@N(alts, "Linked to {0} ban", "Linked to {0} bans")</a> }
             </div>
             @* Other names they've used, under the name as Steam shows them *@
             @if (r is { Names.Count: > 1 }) { <div class="player-also">@F("Also known as {0}", string.Join(", ", r.Names.Skip(1)))</div> }
@@ -44,11 +44,11 @@
             </div>
             @* Copy the SteamID (shown on hover), then outside profiles, as icons as in the player pop-up *@
             <div class="profile-links">
-                <button type="button" class="copy-id shown" data-copy-text="@Model.SteamId" title="@T("Copy SteamID") · @Model.SteamId" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
-                <a class="copy-id shown" href="https://steamcommunity.com/profiles/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="@T("Steam")" aria-label="@T("Steam")"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg></a>
-                <a class="copy-id shown" href="https://leetify.com/app/profile/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="@T("Leetify")" aria-label="@T("Leetify")"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg></a>
-                @if (Model.Discord != null) { <button type="button" class="copy-id shown" data-copy-text="@Model.Discord" title="@Model.Discord" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg></button> }
-                @if (Model.FeatureOn("profiles")) { <a class="copy-id shown" href="/u/@Model.SteamId" title="@T("Public profile")" aria-label="@T("Public profile")"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></a> }
+                <button type="button" class="copy-id shown" data-copy-text="@Model.SteamId" title="@T("Copy SteamID") · @Model.SteamId" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-copy"/></svg></button>
+                <a class="copy-id shown" href="https://steamcommunity.com/profiles/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="@T("Steam")" aria-label="@T("Steam")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-steam"/></svg></a>
+                <a class="copy-id shown" href="https://leetify.com/app/profile/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="@T("Leetify")" aria-label="@T("Leetify")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-stats"/></svg></a>
+                @if (Model.Discord != null) { <button type="button" class="copy-id shown" data-copy-text="@Model.Discord" title="@Model.Discord" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-discord"/></svg></button> }
+                @if (Model.FeatureOn("profiles")) { <a class="copy-id shown" href="/u/@Model.SteamId" title="@T("Public profile")" aria-label="@T("Public profile")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-globe"/></svg></a> }
             </div>
         </div>
     </div>
@@ -73,7 +73,7 @@
     @if (Model.Acts.Count > 0 || Model.CanKick || Model.CanMessage)
     {
         string who = r?.Name ?? Model.SteamName ?? Model.SteamId;
-        <button type="button" class="act-open" data-dlg="act-dlg"><svg class="ic" aria-hidden="true"><use href="#i-gavel"/></svg>@T("Actions")</button>
+        <button type="button" class="act-open" data-dlg="act-dlg"><svg class="ic" aria-hidden="true"><use href="@Icons#i-gavel"/></svg>@T("Actions")</button>
         <dialog class="dlg details-dlg ticket-dlg act-dlg" id="act-dlg" aria-labelledby="act-dlg-title">
             <div class="dlg-head details-head"><span id="act-dlg-title">@T("Actions")</span><small>@who</small></div>
             <div class="ticket-section">
@@ -109,11 +109,11 @@
     }
     else if (Model.ActRefused != null)
     {
-        <button type="button" class="act-open" disabled title="@Model.ActRefused"><svg class="ic" aria-hidden="true"><use href="#i-gavel"/></svg>@T("Actions")</button>
+        <button type="button" class="act-open" disabled title="@Model.ActRefused"><svg class="ic" aria-hidden="true"><use href="@Icons#i-gavel"/></svg>@T("Actions")</button>
     }
     else if (!Model.ServerOnline)
     {
-        <button type="button" class="act-open" disabled title="@(Model.Server == null ? T("Actions need a connected server.") : F("Actions return when {0} is online.", Model.Server))"><svg class="ic" aria-hidden="true"><use href="#i-gavel"/></svg>@T("Actions")</button>
+        <button type="button" class="act-open" disabled title="@(Model.Server == null ? T("Actions need a connected server.") : F("Actions return when {0} is online.", Model.Server))"><svg class="ic" aria-hidden="true"><use href="@Icons#i-gavel"/></svg>@T("Actions")</button>
     }
 </div>
 
@@ -125,7 +125,7 @@
         {
             string icon = id switch { "notes" => "edit", "bans" => "ban", "mutes-gags" => "mute", "warnings" => "gavel", "linked-accounts" => "players", "tickets" => "appeal", _ => "chat" };
             bool sanction = id is "bans" or "mutes-gags";   // In force: red. Everything else is a plain count
-            <button type="button" class="rail-item" data-tab="@id"><svg class="ic"><use href="#i-@icon"/></svg><span>@T(label)</span>@if (count > 0) { <span class="count @(sanction ? "bad" : "plain")">@count</span> }</button>
+            <button type="button" class="rail-item" data-tab="@id"><svg class="ic"><use href="@Icons#i-@icon"/></svg><span>@T(label)</span>@if (count > 0) { <span class="count @(sanction ? "bad" : "plain")">@count</span> }</button>
         }
     </nav>
     <div class="panes">
@@ -176,7 +176,7 @@
                     @foreach (var t in Model.About)
                     {
                         <div class="row">
-                            <span class="label"><a href="/tickets/@t.Id">@(t.Kind == "appeal" ? T("Appeal") : t.SteamId == Model.SteamId ? F("Reported {0}", t.TargetName) : F("Reported by {0}", t.Name))</a>@if (t.Comments.Count > 0) { <span class="ticket-count after" title="@N(t.Comments.Count, "{0} comment", "{0} comments")"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>@t.Comments.Count</span> }
+                            <span class="label"><a href="/tickets/@t.Id">@(t.Kind == "appeal" ? T("Appeal") : t.SteamId == Model.SteamId ? F("Reported {0}", t.TargetName) : F("Reported by {0}", t.Name))</a>@if (t.Comments.Count > 0) { <span class="ticket-count after" title="@N(t.Comments.Count, "{0} comment", "{0} comments")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-chat"/></svg>@t.Comments.Count</span> }
                                 <small class="meta"><span>@Format.Time(t.Created)</span>@if (t.Server.Length > 0) { <span>@t.Server</span> }<span>@t.Text</span></small></span>
                             <span class="ind @(t.Status switch { "OPEN" => "warn", "ACCEPTED" => "ok", _ => "off" })">@T(t.Status[..1] + t.Status[1..].ToLowerInvariant(), "state")</span>
                         </div>

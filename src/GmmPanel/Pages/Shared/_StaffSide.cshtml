@@ -19,7 +19,7 @@
             <summary title="@T("Switch server")">
                 @if (view?.Status is { } m) { <partial name="_MapSquare" model="@((MapArt.UrlFor(m.Map.Name), m.Map.Label))" /> }
                 <span class="side-server"><span class="ind @(view?.Online == true ? "ok" : "bad")"><span class="switcher-name">@Label(picked)</span></span><small><span>@info</span>@if (full.Length > 0) { <span class="side-count">@full</span> }</small></span>
-                <svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg>
+                <svg class="ic caret" aria-hidden="true"><use href="@Icons#i-caret"/></svg>
             </summary>
             <div class="switcher-menu scroll"><partial name="_ServerChoices" model="Model.Servers" /></div>
         </details>
@@ -38,13 +38,13 @@
     // them. A group someone folds or opens stays that way
     void Link(StaffMenu.Item item)
     {
-        <a class="side-link @(Model.IsLit(item) ? "on" : "")" href="@item.Href" data-section="@item.Id" data-also="@(item.Also.Length > 0 ? item.Also : null)" aria-current="@(Model.IsLit(item) ? "page" : null)"><svg class="ic" aria-hidden="true"><use href="#i-@item.Icon"/></svg><span>@T(item.Label)</span>@if (item.Open > 0) { <b class="count" title="@F("{0} open", item.Open)">@item.Open</b> }</a>
+        <a class="side-link @(Model.IsLit(item) ? "on" : "")" href="@item.Href" data-section="@item.Id" data-also="@(item.Also.Length > 0 ? item.Also : null)" aria-current="@(Model.IsLit(item) ? "page" : null)"><svg class="ic" aria-hidden="true"><use href="@Icons#i-@item.Icon"/></svg><span>@T(item.Label)</span>@if (item.Open > 0) { <b class="count" title="@F("{0} open", item.Open)">@item.Open</b> }</a>
     }
     void Fold(string name, string kind, List<StaffMenu.Group> inside)
     {
         int open = inside.Sum(group => group.Items.Sum(item => item.Open));
         <details class="side-fold @kind" data-fold="@name" open>
-            <summary class="@(kind == "scope" ? "side-scope" : "side-group")"><span>@T(name)</span>@if (open > 0) { <b class="count" title="@F("{0} open", open)">@open</b> }<svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg></summary>
+            <summary class="@(kind == "scope" ? "side-scope" : "side-group")"><span>@T(name)</span>@if (open > 0) { <b class="count" title="@F("{0} open", open)">@open</b> }<svg class="ic caret" aria-hidden="true"><use href="@Icons#i-caret"/></svg></summary>
             @foreach (var group in inside) { Group(group); }
         </details>
     }
