@@ -112,9 +112,107 @@ public sealed class RestoreTests : IDisposable
     private void NothingLeftBehind()
     {
         Assert.Empty(Directory.GetFiles(_dir, "*.restoring*", SearchOption.AllDirectories));
-        Assert.Empty(Directory.GetFiles(_dir, "*.old", SearchOption.AllDirectories));
+        Assert.Empty(Directory.GetFiles(_dir, "*.replaced", SearchOption.AllDirectories));
         Assert.Empty(Directory.GetFiles(_dir, "panel.db.backup-*"));
         Assert.Empty(Directory.GetFiles(_dir, "restore-check-*"));
+        Assert.Empty(Directory.GetFiles(_dir, "restore-underway.json*"));
+    }
+
+    // The panel stopped (a power cut, a killed container) after each thing a restore does, and started again on the folder as
+    // it was then: everything the backup held is in, or nothing of it, and the owner is told which
+    [Fact]
+    public async Task StoppedAnywhereItIsAllRestoredOrAsItWas()
+    {
+        Put("panel.json", OldPanel);
+        Put("branding/logo.png", "old logo");
+        Rows("things", "things", "backed-up");
+        byte[] database = File.ReadAllBytes(Unzip(Download(), "panel.db"));
+        Rows("things", "things", "later");
+        PanelDb.Release(_dir);
+        await _backup.StageAsync(ZipBytes(("panel.json", Encoding.UTF8.GetBytes(NewPanel)), ("panel.db", database),
+            ("branding/logo.png", Encoding.UTF8.GetBytes("new logo")), ("maps/de_dust2.webp", Encoding.UTF8.GetBytes("new map"))));
+
+        string cuts = Path.Combine(Path.GetTempPath(), "gmmpanel-tests", Guid.NewGuid().ToString("N"));
+        try
+        {
+            var stopped = new List<string>();
+            new Backup(_store)
+            {
+                Did = () =>
+                {
+                    string cut = Path.Combine(cuts, stopped.Count.ToString("00"));
+                    stopped.Add(cut);
+                    foreach (string file in Directory.EnumerateFiles(_dir, "*", SearchOption.AllDirectories).Where(f => !f.Contains("unzipped")))
+                    {
+                        string copy = Path.Combine(cut, Path.GetRelativePath(_dir, file));
+                        Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+                        File.Copy(file, copy);
+                    }
+                }
+            }.ApplyPending(NullLogger.Instance);
+            Assert.True(stopped.Count > 15, $"only {stopped.Count} steps");
+
+            int undone = 0, done = 0;
+            foreach (string cut in stopped)
+            {
+                bool waiting = File.Exists(Path.Combine(cut, "restore-pending.zip"));
+                var store = new PanelStore(cut);
+                new Backup(store).ApplyPending(NullLogger.Instance);
+                string At(string name) => File.Exists(Path.Combine(cut, name)) ? File.ReadAllText(Path.Combine(cut, name)) : "";
+                string things = store.Db.Read(c => PanelDb.Scalar<string>(c, null, "SELECT group_concat(id) FROM things"))!;
+                bool restored = Backup.LastRestore?.Problem == null;
+                Assert.Equal(restored ? (NewPanel, "new logo", "new map", "backed-up") : (OldPanel, "old logo", "", "later"),
+                    (At("panel.json"), At("branding/logo.png"), At("maps/de_dust2.webp"), things));
+                if (restored)
+                    done++;
+                else
+                {
+                    undone++;
+                    Assert.False(waiting);
+                    Assert.Equal("The panel stopped while it went in.", Backup.LastRestore!.Problem);
+                    Assert.Equal(Backup.LastRestore.Kept, Path.GetFileName(Assert.Single(Directory.GetFiles(cut, "restore-failed-*.zip"))));
+                }
+                foreach (string left in new[] { "*.restoring*", "*.replaced", "restore-underway.json*", "restore-pending*" })
+                    Assert.Empty(Directory.GetFiles(cut, left, SearchOption.AllDirectories));
+            }
+            Assert.True(undone > 8 && done > 4, $"{undone} undone, {done} done");
+        }
+        finally
+        {
+            TestFolder.Delete(cuts);
+        }
+    }
+
+    // Half-made copies a killed panel left go at the next start. Files that only look alike stay, a "panel.json.old" someone
+    // made by hand too
+    [Fact]
+    public void LeftoversOfAKilledPanelGoAtTheNextStart()
+    {
+        string id = Guid.NewGuid().ToString("N");
+        string[] left = { $"panel.db.backup-{id}", $"panel.db.backup-{id}-journal", $"restore-check-{id}.db", $"restore-check-{id}.db-wal", "restore-pending.zip.tmp",
+            "panel.db.restoring", "branding/logo.png.restoring", "backgrounds/night.mp4.uploading" };
+        string[] kept = { "panel.json", "panel.json.old", "panel.db.backup-before-the-update", "before-restore-20260101-120000.zip", "restore-failed-20260101-120000.zip",
+            "branding/logo.png", "backgrounds/night.mp4" };
+        foreach (string file in left.Concat(kept))
+            Put(file, "{}");
+        Start();
+
+        Assert.Equal(kept.Order(), Directory.EnumerateFiles(_dir, "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(_dir, f).Replace('\\', '/')).Order());
+    }
+
+    // The sign-ins' tables are dropped from the copy, and what they held is gone from the file's bytes, not only from its tables
+    [Fact]
+    public void WhatIsLeftOutIsNotInTheFilesBytes()
+    {
+        Put("panel.json", "{}");
+        string secret = string.Concat(Enumerable.Repeat(Guid.NewGuid().ToString("N"), 8));
+        Rows("things", "things", "a");
+        Rows("sessions", "sessions", Enumerable.Range(0, 200).Select(i => secret + i).ToArray());
+
+        byte[] copy = File.ReadAllBytes(Unzip(Download(), "panel.db"));
+        Assert.Equal(-1, copy.AsSpan().IndexOf(Encoding.UTF8.GetBytes(secret)));
+        Assert.True(copy.Length < 40_000, $"{copy.Length} bytes: the space they took is still there");
+        Assert.Equal(200L, _store.Db.Read(c => PanelDb.Scalar<long>(c, null, "SELECT COUNT(*) FROM sessions")));   // The panel's own still has them
     }
 
     [Fact]

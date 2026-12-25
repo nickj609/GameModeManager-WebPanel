@@ -726,7 +726,7 @@
     {
         <tr><th>@T("Restore")</th>
             @if (restore.Problem == null) { <td>@Format.Ago(restore.At)</td><td><span class="ind ok">@T("Restored")</span></td> }
-            else { <td>@restore.Problem</td><td><span class="ind bad">@T("Failed, nothing changed")</span></td> }
+            else { <td>@T(restore.Problem)</td><td><span class="ind bad">@T("Failed, nothing changed")</span></td> }
         </tr>
     }
     @if (PanelHealth.DatabaseBytes is long databaseBytes)

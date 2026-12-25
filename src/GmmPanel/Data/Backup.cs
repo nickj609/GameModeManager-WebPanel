@@ -18,7 +18,8 @@ namespace GmmPanel.Data;
 // audit.jsonl, history/ ...) still restore: their files go back in the data folder, and at the next start each store
 // imports its own in place of its rows, then deletes it (PanelDb.Import).
 // A restore is checked when it's uploaded and kept as restore-pending.zip; it goes in when the panel next starts, before
-// anything reads the data folder (ApplyPending). Done while the panel runs, the stores would write over it.
+// anything reads the data folder (ApplyPending). Done while the panel runs, the stores would write over it. A panel stopped
+// halfway through one (a power cut, a killed container) undoes it at the next start (Resume), and says so.
 public sealed class Backup
 {
     private const long MaxUnpackedBytes = 4L * 1024 * 1024 * 1024;   // Unpacked: far above a real backup with its pictures and videos
@@ -44,6 +45,10 @@ public sealed class Backup
     {
         _store = store;
     }
+
+    // Called after each thing a restore does to the data folder, any of which can be the last before a power cut (RestoreTests
+    // starts a panel from every one of them)
+    internal Action? Did { get; init; }
 
     // What the last start did with a waiting restore (null: there was none): when, how many files, or why it failed and
     // where the zip was kept. Site settings → Status shows it
@@ -182,8 +187,10 @@ public sealed class Backup
     // Files that are compressed already (an SVG is text, so it's packed)
     private static readonly HashSet<string> Packed = new(StringComparer.OrdinalIgnoreCase) { ".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif", ".ico", ".mp4", ".webm", ".m4v", ".mov" };
 
-    // panel.db as SQLite's online copy (the file itself may be mid-write, its last changes still in panel.db-wal), without
-    // the stores a backup doesn't hold, as one file beside it: added to the zip, then deleted (DeleteCopy)
+    // panel.db as a copy SQLite makes (the file itself may be mid-write, its last changes still in panel.db-wal), without
+    // the stores a backup doesn't hold, as one file beside it: added to the zip, then deleted (DeleteCopy). It's written once:
+    // the dropped tables' rows are overwritten where they were (secure_delete) and their space cut off the end, not by a
+    // VACUUM, which would write it all again into the temp folder (in Docker that's memory)
     private static string CopyDatabase(PanelDb db, bool history)
     {
         string copy = $"{db.Path}.backup-{Guid.NewGuid():N}";
@@ -191,12 +198,12 @@ public sealed class Backup
         {
             db.CopyTo(copy);
             using SqliteConnection connection = OpenFile(copy);
-            Execute(connection, "PRAGMA journal_mode = DELETE");   // No -wal beside it, in the zip or once unpacked
+            Execute(connection, "PRAGMA journal_mode = DELETE; PRAGMA secure_delete = ON;");   // No -wal beside it, in the zip or once unpacked
             bool dropped = false;
             foreach (string store in history ? LocalStores : LocalStores.Append(HistoryStore))
                 dropped |= Drop(connection, store);
             if (dropped)
-                Execute(connection, "VACUUM");   // What they took goes from the file, not only from the tables
+                Execute(connection, "PRAGMA incremental_vacuum");
             return copy;
         }
         catch
@@ -270,23 +277,30 @@ public sealed class Backup
     {
         string root = Path.GetFullPath(_store.DataDirectory);
         string pending = Path.Combine(root, PendingName);
+        Resume(root, logger);
+        SweepLeftovers(root);
         if (!File.Exists(pending))
             return;
         string stamp = GmmPanel.Data.PanelTime.Now.ToString("yyyyMMdd-HHmmss");
         // Out of the way first, so it never goes in twice; it's deleted once it's in
         string zipFile = Path.Combine(root, $"restore-failed-{stamp}.zip");
+        var underway = new Underway(Path.GetFileName(zipFile), $"before-restore-{stamp}.zip");
         try
         {
+            Mark(root, underway);
+            Did?.Invoke();
             File.Move(pending, zipFile, overwrite: true);
+            Did?.Invoke();
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
+            TryDelete(Path.Combine(root, UnderwayName));
             logger.LogError("The backup waiting in {Pending} couldn't be opened, so it's left for the next start: {Error}", PendingName, error.Message);
             return;
         }
 
         var unpacked = new List<string>();
-        string before = Path.Combine(root, $"before-restore-{stamp}.zip");
+        string before = Path.Combine(root, underway.Before);
         string database = Path.Combine(root, Database);
         bool saved = false;
         try
@@ -303,6 +317,7 @@ public sealed class Backup
                 using (FileStream copy = File.Create(before))
                     Write(copy, new PanelDb(root), history: true, media: true, secrets: take.Any(t => t.Entry.FullName == Secret));   // The webhook only if it's about to be replaced
                 saved = true;
+                Did?.Invoke();
 
                 foreach (var (entry, full) in take)
                 {
@@ -322,12 +337,17 @@ public sealed class Backup
                         }
                         File.WriteAllText(full + Unpacked, clean);
                     }
+                    Did?.Invoke();
                 }
             }
             // Nothing may hold panel.db open while it's replaced (Windows wouldn't let it go, and a pooled connection
             // would keep writing to the old one)
             PanelDb.Release();
-            SwapIn(unpacked, unpacked.Contains(database) ? Companions.Select(c => database + c).ToList() : new List<string>());
+            // On the disk before any takes its place: a rename can outlive a power cut that its file's contents didn't
+            foreach (string file in unpacked.Select(f => f + Unpacked).Append(before))
+                using (var write = new FileStream(file, FileMode.Open, FileAccess.ReadWrite))
+                    write.Flush(flushToDisk: true);
+            SwapIn(root, underway, unpacked, unpacked.Contains(database) ? Companions.Select(c => database + c).ToList() : new List<string>());
         }
         catch (Exception error)
         {
@@ -338,16 +358,97 @@ public sealed class Backup
                 TryDelete(database + Unpacked + companion);
             if (!saved)
                 TryDelete(before);
+            TryDelete(Path.Combine(root, UnderwayName));
             LastRestore = new Outcome(DateTimeOffset.UtcNow, 0, error.Message, Path.GetFileName(zipFile));
             logger.LogError("The backup couldn't be restored, so the data is as it was: {Error} The backup is kept as {Kept}", error.Message, Path.GetFileName(zipFile));
             KeepNewest(root);
             return;
         }
         TryDelete(zipFile);
+        Did?.Invoke();
+        TryDelete(Path.Combine(root, UnderwayName));
         LastRestore = new Outcome(DateTimeOffset.UtcNow, unpacked.Count, null, null);
         logger.LogInformation("Backup restored: {Count} files. What was there before is in {Before}", unpacked.Count, Path.GetFileName(before));
         KeepNewest(root);
     }
+
+    // restore-underway.json, there only while a restore goes in: its zip, the copy of what was there before, and, once
+    // everything is unpacked, each file to be swapped (its path in the data folder, whether one was there, whether another
+    // takes its place). In: all of them are in their places
+    private const string UnderwayName = "restore-underway.json";
+    internal sealed record Underway(string Zip, string Before, List<Swap>? Files = null, bool In = false);
+    internal sealed record Swap(string File, bool Had, bool New);
+
+    private static void Mark(string root, Underway underway)
+    {
+        string file = Path.Combine(root, UnderwayName), temp = file + ".tmp";
+        using (FileStream write = File.Create(temp))
+        {
+            JsonSerializer.Serialize(write, underway, PanelJson);
+            write.Flush(flushToDisk: true);
+        }
+        File.Move(temp, file, overwrite: true);
+    }
+
+    // The last start was stopped while a restore went in. With every file in its place it's done but for the tidying up;
+    // before that it's undone, so the data is as it was and not half of each. The backup is kept, to be tried again: not by
+    // itself, as whatever stopped the panel may do so again. One that can't be undone stops this start, rather than let the
+    // panel begin on half of it (a missing panel.db would be made new, and empty)
+    private static void Resume(string root, ILogger logger)
+    {
+        string marker = Path.Combine(root, UnderwayName);
+        if (!File.Exists(marker))
+            return;
+        Underway? underway = null;
+        try
+        {
+            using FileStream read = File.OpenRead(marker);
+            underway = JsonSerializer.Deserialize<Underway>(read, PanelJson);
+        }
+        catch (JsonException)
+        {
+            // Written whole or not at all (Mark), so this isn't ours: nothing to go by
+        }
+        // Stopped before the zip was even taken: it still waits, and goes in now
+        if (underway == null || !File.Exists(Path.Combine(root, underway.Zip)))
+        {
+            TryDelete(marker);
+            return;
+        }
+        if (underway is { In: true, Files: { } done })
+        {
+            foreach (Swap file in done)
+                TryDelete(Path.Combine(root, file.File) + Replaced);
+            TryDelete(Path.Combine(root, underway.Zip));
+            LastRestore = new Outcome(DateTimeOffset.UtcNow, done.Count(f => f.New), null, null);
+            logger.LogInformation("Backup restored: {Count} files. What was there before is in {Before}", done.Count(f => f.New), underway.Before);
+        }
+        else
+        {
+            if (underway.Files is { } files)
+                Undo(root, files);
+            else
+                TryDelete(Path.Combine(root, underway.Before));   // Nothing was swapped yet, and this copy may be cut short
+            LastRestore = new Outcome(DateTimeOffset.UtcNow, 0, T("The panel stopped while it went in."), underway.Zip);
+            logger.LogError("The panel stopped while a backup was being restored, so the data was put back as it was. The backup is kept as {Kept}", underway.Zip);
+        }
+        TryDelete(marker);
+    }
+
+    // Copies and half-made files of a panel that was stopped before it could delete them, each as big as the whole database
+    // or backup. Only at start, when nothing is using them
+    private static void SweepLeftovers(string root)
+    {
+        IEnumerable<string> left = Directory.EnumerateFiles(root).Where(f => Leftover.IsMatch(Path.GetFileName(f)));
+        foreach (string folder in Media.Append(OldHistory).Select(f => Path.Combine(root, f.TrimEnd('/'))).Where(Directory.Exists))
+            left = left.Concat(Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
+                .Where(f => f.EndsWith(Unpacked, StringComparison.Ordinal) || f.EndsWith(PictureFile.Unfinished, StringComparison.Ordinal)));
+        foreach (string file in left.ToList())
+            TryDelete(file);
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex Leftover = new(
+        @"^(panel\.db\.backup-[0-9a-f]{32}(-journal)?|restore-check-[0-9a-f]{32}\.db(-wal|-shm|-journal)?|restore-(pending\.zip|underway\.json)\.tmp|.+\.restoring(-wal|-shm|-journal)?)\z");
 
     // Each before-restore-<time>.zip and restore-failed-<time>.zip is a whole backup, so only the newest 3 of each stay (by
     // the time in the name). The one just made is always among them
@@ -495,50 +596,77 @@ public sealed class Backup
 
     private static string Quote(string name) => "\"" + name.Replace("\"", "\"\"") + "\"";
 
-    // Each unpacked file takes its place. The one it replaces waits as .old until all are in, and so do the files that go
+    private const string Replaced = ".replaced";
+
+    // Each unpacked file takes its place. The one it replaces waits as .replaced until all are in, and so do the files that go
     // with no replacement (panel.db's -wal and -shm); if one can't go in, those already swapped go back, so the data is
-    // either all restored or as it was
-    private static void SwapIn(List<string> files, List<string> drop)
+    // either all restored or as it was. What's to be swapped is written down first, for a start after a power cut (Resume)
+    private void SwapIn(string root, Underway underway, List<string> files, List<string> drop)
     {
-        var done = new List<(string File, bool Had)>();
+        List<Swap> swaps = drop.Where(File.Exists).Select(f => new Swap(Path.GetRelativePath(root, f), Had: true, New: false))
+            .Concat(files.Select(f => new Swap(Path.GetRelativePath(root, f), File.Exists(f), New: true))).ToList();
+        foreach (Swap swap in swaps)
+            File.Delete(Path.Combine(root, swap.File) + Replaced);   // One there is an older restore's, never what's replaced now
+        Mark(root, underway with { Files = swaps });
+        Did?.Invoke();
         try
         {
-            foreach (string file in drop)
-                if (File.Exists(file))
-                {
-                    File.Move(file, file + ".old", overwrite: true);
-                    done.Add((file, true));
-                }
-            foreach (string file in files)
-            {
-                bool had = File.Exists(file);
-                if (had)
-                    File.Move(file, file + ".old", overwrite: true);
-                done.Add((file, had));
-                File.Move(file + Unpacked, file);
-            }
+            foreach (Swap swap in swaps)
+                Step(Path.Combine(root, swap.File), swap);
         }
         catch
         {
-            foreach (var (file, had) in Enumerable.Reverse(done))
+            try
             {
-                try
-                {
-                    if (File.Exists(file))
-                        File.Delete(file);
-                    if (had)
-                        File.Move(file + ".old", file);
-                }
-                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-                {
-                    // Left as it is: before-restore-<time>.zip still has it
-                }
+                Undo(root, swaps);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // Left as it is: before-restore-<time>.zip still has it
             }
             throw;
         }
-        foreach (var (file, had) in done)
-            if (had)
-                TryDelete(file + ".old");
+        Mark(root, underway with { Files = swaps, In = true });
+        Did?.Invoke();
+        foreach (Swap swap in swaps)
+        {
+            TryDelete(Path.Combine(root, swap.File) + Replaced);
+            Did?.Invoke();
+        }
+    }
+
+    private void Step(string file, Swap swap)
+    {
+        if (swap.Had)
+            File.Move(file, file + Replaced);
+        Did?.Invoke();
+        if (swap.New)
+            File.Move(file + Unpacked, file);
+        Did?.Invoke();
+    }
+
+    // Back to how it was, from wherever the swap got to: what was replaced goes back over what came in, and what came in
+    // where nothing was goes (it's in only once its .restoring is gone). All are tried, then the first that failed is thrown
+    private static void Undo(string root, List<Swap> swaps)
+    {
+        Exception? failed = null;
+        foreach (Swap swap in Enumerable.Reverse(swaps))
+        {
+            string file = Path.Combine(root, swap.File);
+            try
+            {
+                if (swap.Had && File.Exists(file + Replaced))
+                    File.Move(file + Replaced, file, overwrite: true);
+                else if (!swap.Had && !File.Exists(file + Unpacked))
+                    File.Delete(file);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                failed ??= error;
+            }
+        }
+        if (failed != null)
+            throw new IOException($"A restore the panel was stopped in couldn't be undone: {failed.Message}", failed);
     }
 
     private static void TryDelete(string file)

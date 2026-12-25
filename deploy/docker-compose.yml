@@ -26,9 +26,9 @@ services:
     networks:
       - panel
     read_only: true
-    # Limits, so a runaway panel can't take the Pi down with it. /tmp holds a backup while it downloads and a restore while
-    # it uploads (up to 300 MB), and counts toward the memory: with a backup of pictures and videos bigger than 512 MB,
-    # raise PANEL_TMP_SIZE and PANEL_MEMORY in .env together. A kernel without memory limits (Docker warns) skips them
+    # Limits, so a runaway panel can't take the Pi down with it. /tmp holds a backup while it's uploaded to be restored (up
+    # to 300 MB) and counts toward the memory; one you download never waits there. PANEL_TMP_SIZE and PANEL_MEMORY in .env
+    # change them. A kernel without memory limits (Docker warns) skips them
     tmpfs: ["/tmp:size=${PANEL_TMP_SIZE:-512m}"]
     mem_limit: ${PANEL_MEMORY:-1g}
     pids_limit: 512

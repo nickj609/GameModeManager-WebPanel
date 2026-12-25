@@ -32,10 +32,7 @@ public static class MapThumb
             canvas.DrawImage(image, new SKRect(left, top, left + width, top + height), new SKRect(0, 0, Width, Height), new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
         }
         using SKData data = small.Encode(SKEncodedImageFormat.Webp, 82);
-        string temp = target + ".tmp";
-        using (FileStream written = File.Create(temp))
-            data.SaveTo(written);
-        File.Move(temp, target, overwrite: true);
+        PictureFile.Write(target, data.ToArray());
         return true;
     }
 

@@ -234,13 +234,12 @@ public sealed class PanelDb
         return (T)Convert.ChangeType(value, type, System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    // A copy of the whole database, consistent while the panel keeps writing (SQLite's online backup), for Backup
+    // A copy of the whole database in a file that isn't there yet, consistent while the panel keeps writing, for Backup.
+    // VACUUM INTO writes it once, without the space deletes left behind, and needs no temp folder
     public void CopyTo(string file)
     {
         using SqliteConnection source = Open();
-        using var target = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = file, Mode = SqliteOpenMode.ReadWriteCreate, Pooling = false }.ToString());
-        target.Open();
-        source.BackupDatabase(target);
+        Execute(source, null, "VACUUM INTO @file", ("@file", file));
     }
 
     // After a cleanup: gives back the space its deletes freed (otherwise kept for what's written next), so the size Status

@@ -222,10 +222,7 @@ public partial class SiteModel : PanelPage
         if (ext == null && svg == null)
             return (null, Lang.F(icon ? "{0} has to be a PNG, ICO or SVG picture." : "{0} has to be a PNG, JPEG, WebP or SVG picture.", Lang.T(what)));
         string file = name + (ext ?? ".svg");
-        if (svg != null)
-            await System.IO.File.WriteAllTextAsync(Path.Combine(_theme.Folder, file), svg);
-        else
-            await System.IO.File.WriteAllBytesAsync(Path.Combine(_theme.Folder, file), bytes);
+        await PictureFile.WriteAsync(Path.Combine(_theme.Folder, file), svg != null ? System.Text.Encoding.UTF8.GetBytes(svg) : bytes);
         return (file, null);
     }
 
@@ -252,9 +249,10 @@ public partial class SiteModel : PanelPage
         if (name.Length == 0)
             return Fail(Lang.T(mapPicture ? "Type the map's name, like de_dust2." : "Give the file a name with letters or digits."));
         string folder = mapPicture ? _maps.Folder : _backgrounds.Folder;
-        foreach (string old in Directory.EnumerateFiles(folder, name + ".*"))
+        // The new one first, then the others of its name go: another type, and a map picture's small copy
+        await PictureFile.WriteAsync(Path.Combine(folder, name + ext), bytes);
+        foreach (string old in Directory.GetFiles(folder, name + ".*").Where(f => !Path.GetFileName(f).Equals(name + ext, StringComparison.OrdinalIgnoreCase)))
             System.IO.File.Delete(old);
-        await System.IO.File.WriteAllBytesAsync(Path.Combine(folder, name + ext), bytes);
         if (!mapPicture)
             SetDisplayName(name + ext, title);
         _audit.Write(Admin.Audit, mapPicture ? $"map picture {name}" : $"background {name}{ext}", null, true, "");
