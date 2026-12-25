@@ -558,8 +558,11 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 :root[data-theme="light"] .drawer::backdrop { background: rgb(16 24 40 / 0.35); }
 
 /* On a tablet the pages in the longest languages leave no room for the year (an owner's own text stays) */
-@media (max-width: 900px) { .foot-year { display: none; } }
-@media (max-width: 640px) {
+@media (max-width: 900px) {
+	.foot-year { display: none; }
+	.foot-pages { gap: 16px; }
+}
+@media (max-width: 760px) {
 	.foot-brand { flex: 0 1 auto; max-width: 100%; }
 	.foot-icon { flex: none; width: 32px; height: 32px; }
 	.site-foot::after { content: ""; order: 1; flex-basis: 100%; height: 0; }
@@ -2024,9 +2027,9 @@ img.face { border-radius: 50%; }
 :root[data-theme="light"] .account-role.player { color: #235f9c; }
 :root[data-theme="light"] .account-role.vip { color: #7247d1; }
 
-/* Phones: two centred rows, the name and the community's links, then the pages and the language. The links scroll
+/* Phones and small tablets: two centred rows, the name and the community's links, then the pages and the language. The links scroll
    sideways when there are more than fit */
-@media (max-width: 640px) {
+@media (max-width: 760px) {
 	.site-foot { height: auto; flex-wrap: wrap; justify-content: center; align-content: center; row-gap: 0; column-gap: 16px; padding: 16px 16px 12px; }
 	/* Grows a row when the pages or the language need one: rows of 32px pages with no gap between them, each page 40px to
 	   tap (below), so a long word ("Конфиденциальность") wraps to the next line rather than a row 40px down */
@@ -2230,6 +2233,8 @@ input[type="file"]:focus-visible { outline: 2px solid var(--focus); outline-offs
 .data.fit-cols td.one { max-width: 200px; }
 .data.fit-cols td.one.col-long { max-width: clamp(120px, 16vw, 320px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .data.fit-cols td.one.col-wide { max-width: clamp(120px, 22vw, 420px); }
+/* "Mute and gag" is long in most languages: two lines rather than cut */
+.data.fit-cols td.one.col-type { white-space: normal; text-wrap: balance; }
 /* A message or flags: few columns beside it */
 .fit-cols th.col-acts { width: 1%; }
 /* Wide windows: every column gets the same share of the spare room, so the gaps are even (a plain table gives the widest

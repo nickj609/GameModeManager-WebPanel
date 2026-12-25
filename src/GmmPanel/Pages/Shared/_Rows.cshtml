@@ -137,7 +137,7 @@
                             <td class="one col-long" title="@value">@(value![..cited.Start])<a class="rule-cite" href="@(rulesHref)#rule-@cited.Number">@(value.Substring(cited.Start, cited.Length))</a>@(value[(cited.Start + cited.Length)..])</td>
                             break;
                         default:
-                            <td class="one @(column.Key switch { "reason" => "col-long", "text" or "flags" => "col-long col-wide", _ => "" })" title="@value">@(column.Key == "type" ? Format.Sanction(value) : column.Key == "length" ? Format.Length(value) : value)</td>
+                            <td class="one @(column.Key switch { "reason" => "col-long", "text" or "flags" => "col-long col-wide", _ => "" })" title="@Shown(column, value)">@Shown(column, value)</td>
                             break;
                     }
                 }
