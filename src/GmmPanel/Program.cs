@@ -14,7 +14,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.FileProviders;
 
-// gmmpanel admin ... / gmmpanel token ... / gmmpanel server ...: change panel.json and exit
+// gmmpanel admin ... / gmmpanel token ... / gmmpanel server ... / gmmpanel player ...: change what's kept and exit
 if (args.Length > 0 && Cli.Handles(args[0]))
     return Cli.Run(args);
 
@@ -238,6 +238,10 @@ builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Le
 
 var app = builder.Build();
 store.Logger = app.Logger;
+// Until the panel ends. The wait is for a command that's just finishing
+using IDisposable? running = store.Hold(TimeSpan.FromSeconds(2));
+if (running == null)
+    app.Logger.LogWarning("Another panel is running on {Data}. Two at once overwrite each other's records: stop one", store.DataDirectory);
 
 // A backup restore waiting from Site settings goes in now, before any store reads the data folder
 new Backup(store).ApplyPending(app.Logger);

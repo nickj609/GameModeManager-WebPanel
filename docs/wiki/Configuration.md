@@ -236,6 +236,7 @@ Everything is in the `data` folder next to the program. Keep it private (`chmod 
 | `logs/` | The panel's own log, one file a day | 14 days |
 | `backgrounds/`, `maps/`, `branding/`, `ranks/` | Your backgrounds, map pictures, logo and rank pictures | Always |
 | `backups/` | Scheduled backups, when no other folder is set. Never in a backup itself. | The newest 7, or as set |
+| `before-update-<time>.db` | `panel.db` as it was before an update changed it, for [going back a version](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Installation#going-back-a-version) | The newest 2, for 30 days |
 
 | In `panel.db` | What's in it | Kept (Retention) |
 | --- | --- | --- |
@@ -245,15 +246,38 @@ Everything is in the `data` folder next to the program. Keep it private (`chmod 
 | Players | Everyone seen: names, country, first and last seen, play time (also by day, server and map) | Forever, or forgotten after a set time |
 | Appeals and reports | Ban appeals and player reports, with staff's comments | 365 days after they're answered |
 | People's settings | Their Discord username, a hidden profile, a profile background, whether they're on the Staff page | Always |
-| Rule offences | Punishments given from the panel for a rule: who, which rule, what and how long, by whom, on which server, when | Always |
+| Rule offences | Punishments given from the panel for a rule: who, which rule, what and how long, by whom, on which server, when | As long as players |
 | Loadouts | The loadouts players saved on Skins | Until they delete them |
-| Staff notes, tasks, the bell, sign-ins | Notes on players, scheduled tasks, each person's notices, each device signed in | Until removed or ended |
+| Staff notes, tasks, the bell, sign-ins | Notes on players, scheduled tasks, each person's notices, each device signed in | Until removed or ended; notices until a year without using the panel |
 
-Each change to the records is one SQLite transaction and `panel.json` is saved whole, so a crash or power cut mid-save never leaves half of either. Don't copy `panel.db` while the panel runs (its newest changes may still be in `panel.db-wal`): download a backup, or stop the panel first. If `panel.json` can't be read, the panel doesn't start until it's fixed, as starting without it would drop every admin and server.
+Each change to the records is one SQLite transaction and `panel.json` is saved whole, so a crash or power cut mid-save never leaves half of either. Play time is saved every 2 minutes, so a power cut loses 2 minutes of it at most. Don't copy `panel.db` while the panel runs (its newest changes may still be in `panel.db-wal`): download a backup, or stop the panel first. If `panel.json` can't be read, the panel doesn't start until it's fixed, as starting without it would drop every admin and server. A mistake made in it while the panel runs changes nothing: the panel keeps the settings it had, says which line to fix under **Site settings → Status** and in its log, and reads the file again once it's saved.
 
 Panels before `panel.db` kept the records as files (`audit.jsonl`, `tickets.json`, `history/` ...). The first start reads each one into `panel.db` and deletes it; so does the start after restoring an old backup. A file it can't read isn't imported: it's kept as `<name>.corrupt-<time>.json` (in `history/` for the history), and **Site settings → Status** shows it.
 
 Visitors see only the graphs, who's on now and each server's most played this week (names, no SteamIDs; never a player who hides their profile, play time or servers). The **Privacy** page, linked in the footer, tells players what's kept about them, using your Retention settings.
+
+## Delete a player's data
+When a player asks for their data to be removed, stop the panel, run `player forget` with their SteamID64, and start it again. In Docker:
+
+```bash
+docker compose stop panel
+docker compose run --rm panel player forget 76561198000000000
+docker compose up -d
+```
+
+Without Docker, stop the panel and run `gmmpanel player forget 76561198000000000`. It shows what the panel keeps about them and asks before it deletes anything (`--yes` doesn't ask). It refuses while the panel runs, as a running panel has players in memory and would write them back. A minute without the panel ends nobody's visit: play time goes on once the servers connect again.
+
+| | What happens |
+| --- | --- |
+| Player history, chat, play time, hall of fame, notices, settings, Discord name, loadouts, sign-ins, staff notes on them, rule offences, their appeals | Deleted |
+| Reports about them | The writer still sees how it was answered. Who it was about, the text and the comments are gone, and an open one is closed. |
+| Reports they wrote | Stay for the player they're about, without who wrote them and their evidence link. Answer open ones first if you need the link. |
+| What they did as staff: answers, comments, staff notes on others, punishments | Stays, without their name |
+| Audit log | Stays as long as Retention says, with "deleted player" in place of their name and SteamID |
+
+A panel admin has to be removed first (`gmmpanel admin remove`), and so do scheduled tasks they made. The audit log notes that a player's data was deleted, not whose.
+
+Not changed: backups and other copies of `panel.db`, the log files (14 days), what other players wrote about them in chat, and bans, ranks and skins, which belong to the servers' plugins. Restoring an older backup brings their data back. If they play again, the panel starts a new record of them. To forget everyone not seen for a while instead, set **Player history** under **Site settings → Retention**.
 
 ## Scheduled backups
 **Site settings → Backup → Scheduled backups** makes the **Download backup** zip by itself, every day or on one day a week, at a time in the panel's [time zone](#time-zone). Pick what goes in with the same three ticks; the Discord webhook stays out unless you tick it.

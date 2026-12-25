@@ -41,17 +41,21 @@
             else { <span class="avatar huge letter @Avatar.Tone(t.TargetSteamId)">@Avatar.Letter(target)</span> }
             <div class="profile-who">
                 @if (!pane) { <div class="eyebrow">@(Model.Report ? T("Player report") : T("Ban appeal"))</div> }
-                <div class="case-name">@if (pane) { <h2 id="@titleId"><a href="/players/@t.TargetSteamId">@target</a></h2> } else { <h1 id="@titleId">@target</h1> }</div>
+                <div class="case-name">@if (pane && t.TargetSteamId.Length > 0) { <h2 id="@titleId"><a href="/players/@t.TargetSteamId">@target</a></h2> } else if (pane) { <h2 id="@titleId">@target</h2> } else { <h1 id="@titleId">@target</h1> }</div>
                 @* Where they are now, under the name as on every player card *@
                 @if (Model.TargetOnline is { } now) { <div class="profile-facts"><span class="ind ok">@T("Online")</span><span>@T("Playing on") <a href="/server/@Uri.EscapeDataString(now.Server)">@Label(now.Server)</a></span></div> }
                 else if (Model.TargetLastSeen != null) { <div class="profile-facts"><span class="ind off">@F("Last seen {0}", Format.Ago(Model.TargetLastSeen))</span></div> }
-                @* Copy the SteamID (shown on hover), then where else to look at them, as on their player page *@
+                @* Copy the SteamID (shown on hover), then where else to look at them, as on their player page. None for a player
+                   whose data was deleted *@
+                @if (t.TargetSteamId.Length > 0)
+                {
                 <div class="profile-links">
                     <button type="button" class="copy-id shown" data-copy-text="@t.TargetSteamId" title="@T("Copy SteamID") · @t.TargetSteamId" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
                     <a class="copy-id shown" href="https://steamcommunity.com/profiles/@t.TargetSteamId" target="_blank" rel="noopener noreferrer" title="@T("Steam")" aria-label="@T("Steam")"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg></a>
                     <a class="copy-id shown" href="https://leetify.com/app/profile/@t.TargetSteamId" target="_blank" rel="noopener noreferrer" title="@T("Leetify")" aria-label="@T("Leetify")"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg></a>
                     <a class="copy-id shown" href="/players/@t.TargetSteamId" title="@T("Admin view")" aria-label="@T("Admin view")"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></a>
                 </div>
+                }
             </div>
         </div>
         @* Open: Answer, the one orange button; Claim beside it, so other staff see who has it (the lists and the bell say so).

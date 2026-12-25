@@ -285,6 +285,27 @@ public sealed class PanelStore
     public PanelDb Db => _db ??= new PanelDb(DataDirectory, () => Logger);
     private PanelDb? _db;
 
+    // Held for as long as the panel runs on this data folder, so a command that can't work beside it knows (gmmpanel player
+    // forget; two containers on one folder see it too). The system lets go of it however the panel ends. Null: something else
+    // holds it, still after wait
+    public IDisposable? Hold(TimeSpan wait = default)
+    {
+        long began = _time.GetTimestamp();
+        while (true)
+        {
+            try
+            {
+                return new FileStream(Path.Combine(DataDirectory, "panel.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            }
+            catch (IOException)
+            {
+                if (_time.GetElapsedTime(began) >= wait)
+                    return null;
+                Thread.Sleep(50);
+            }
+        }
+    }
+
     // Reread the file when it changed, checked at most every 2 seconds. It's edited by hand too: once a good one was read, one
     // that can't be (a comma missing, half saved, gone) changes nothing. The panel goes on with the settings it has, says so
     // once in its log and under Status, and reads the file again when it changes
