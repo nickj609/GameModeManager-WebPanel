@@ -36,6 +36,29 @@ public sealed class PrivacyTests(PanelApp app) : IClassFixture<PanelApp>
         Assert.Contains($">{Name}</h1>", await app.As(Penny).ReadAsync(address));
     }
 
+    // The Privacy page names what the panel stores in the browser: a cookie that isn't one of these belongs in its text (and
+    // in its translations) first
+    [Fact]
+    public async Task ThePrivacyPageNamesEveryCookie()
+    {
+        var cookies = new SortedSet<string>(StringComparer.Ordinal);
+        async Task Collect(Task<HttpResponseMessage> request)
+        {
+            if ((await request).Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? set))
+                cookies.UnionWith(set.Select(c => c.Split('=')[0]));
+        }
+        PanelApp.Person someone = await app.SignInAsync(PanelApp.ModAlpha);
+        await Collect(someone.PostAsync("/signin?handler=Dev", $"steamId={PanelApp.ModAlpha}"));
+        foreach (string page in new[] { "/", "/privacy", "/stats", "/profile", "/servers/Alpha", "/moderate?server=Alpha", "/tasks" })
+            await Collect(someone.GetAsync(page));
+        await Collect(app.Stranger().GetAsync("/"));
+        await Collect(someone.PostAsync("/lang", "code=de&back=/"));
+        await Collect(someone.PostAsync("/profile?handler=StaffList", "listed=false"));
+        Assert.Equal(new[] { ".AspNetCore.Mvc.CookieTempDataProvider", "gmm.lang", "gmm.server", "gmmpanel", "gmmpanel.af" }, cookies);
+        Assert.Contains("Its cookies are your sign-in, the picked server, the language, one that protects forms and, for a moment, one that carries a message to the next page.",
+            await app.Visitor.ReadAsync("/privacy"));
+    }
+
     [Fact]
     public async Task AHiddenProfilesLoadoutsArentThere()
     {

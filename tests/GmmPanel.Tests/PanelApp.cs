@@ -84,10 +84,13 @@ public sealed partial class PanelApp : IAsyncLifetime
 
     public Person As(string? steamId) => steamId == null ? Visitor : _people[steamId];
 
+    // Someone whose browser was never here
+    public Person Stranger(string? steamId = null) => new(this, steamId, _factory.Client(Interlocked.Increment(ref _address)));
+
     // A new sign-in, in a browser of its own
     public async Task<Person> SignInAsync(string steamId)
     {
-        var person = new Person(this, steamId, _factory.Client(Interlocked.Increment(ref _address)));
+        Person person = Stranger(steamId);
         HttpResponseMessage done = await person.PostAsync("/signin?handler=Dev", $"steamId={steamId}");
         Assert.Equal("/", done.Headers.Location?.OriginalString);
         return person;
