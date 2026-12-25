@@ -222,7 +222,6 @@
   "Reject": "Elutasítás",
   "How long": "Mennyi ideig",
   "bans, mutes and gags": "kitiltások, némítások, gagok",
-  "Empty for the report's text": "Üresen a jelentés szövegét használja",
   "Comment": "Megjegyzés",
   "Someone already answered it.": "Valaki már válaszolt rá.",
   "A comment is up to {0} characters.": "A megjegyzés legfeljebb {0} karakter lehet.",
@@ -304,7 +303,6 @@
   "Site settings": "Oldal beállításai",
   "Too many requests. Wait a moment.": "Túl sok kérés. Várj egy kicsit.",
   "You're signed out. Reload the page.": "Kijelentkeztél. Töltsd újra az oldalt.",
-  "The panel couldn't do that ({0}).": "A panel ezt nem tudta megtenni ({0}).",
   "Copied": "Másolva",
   "Are you sure?": "Biztos vagy benne?",
   "Cancel": "Mégse",
@@ -2045,5 +2043,9 @@
   "CounterStrikeSharp unloads {0} and loads it again. Its players' state may reset.": "A CounterStrikeSharp eltávolítja és újra betölti ezt a plugint ({0}). A játékosok állapota benne visszaállhat.",
   "{0} stops until it's loaded again or the server restarts.": "{0} leáll, amíg újra be nem töltöd, vagy a szerver újra nem indul.",
   "GameModeManager uses it.": "A GameModeManager használja.",
-  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} a plugins/disabled mappából fut a szerver újraindításáig. Ha minden induláskor be szeretnéd tölteni, vidd ki a mappáját a disabled mappából."
+  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} a plugins/disabled mappából fut a szerver újraindításáig. Ha minden induláskor be szeretnéd tölteni, vidd ki a mappáját a disabled mappából.",
+  "The server isn't answering. Try again in a moment.": "A szerver nem válaszol. Próbáld újra egy kicsit később.",
+  "You don't have access to that anymore. Reload the page.": "Ehhez már nincs hozzáférésed. Töltsd újra az oldalt.",
+  "That didn't work ({0}). Reload the page and try again.": "Ez nem sikerült ({0}). Töltsd újra az oldalt, és próbáld meg ismét.",
+  "Lift mute and gag": "Némítás és chattiltás feloldása"
 }

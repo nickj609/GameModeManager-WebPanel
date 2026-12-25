@@ -234,7 +234,6 @@
   "Reject": "Noraidīt",
   "How long": "Cik ilgi",
   "bans, mutes and gags": "bloķēšanai, apklusināšanai",
-  "Empty for the report's text": "Ja tukšs, ziņojuma teksts",
   "Comment": "Komentārs",
   "Someone already answered it.": "Kāds jau ir atbildējis.",
   "A comment is up to {0} characters.": "Komentārā var būt līdz {0} rakstzīmēm.",
@@ -318,7 +317,6 @@
   "Site settings": "Vietnes iestatījumi",
   "Too many requests. Wait a moment.": "Pārāk daudz pieprasījumu. Uzgaidi brīdi.",
   "You're signed out. Reload the page.": "Tu esi izrakstījies. Pārlādē lapu.",
-  "The panel couldn't do that ({0}).": "Panelis to nevarēja izdarīt ({0}).",
   "Copied": "Nokopēts",
   "Are you sure?": "Vai esi pārliecināts?",
   "Cancel": "Atcelt",
@@ -2122,5 +2120,9 @@
   "CounterStrikeSharp unloads {0} and loads it again. Its players' state may reset.": "CounterStrikeSharp izlādē {0} un ielādē to no jauna. Spēlētāju stāvoklis tajā var tikt atiestatīts.",
   "{0} stops until it's loaded again or the server restarts.": "{0} nedarbosies, līdz to atkal ielādēs vai serveris restartēsies.",
   "GameModeManager uses it.": "GameModeManager to izmanto.",
-  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} darbojas no plugins/disabled līdz servera restartam. Lai to ielādētu katrā startā, pārvieto tā mapi ārā no disabled."
+  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} darbojas no plugins/disabled līdz servera restartam. Lai to ielādētu katrā startā, pārvieto tā mapi ārā no disabled.",
+  "The server isn't answering. Try again in a moment.": "Serveris neatbild. Pamēģini vēlreiz pēc brīža.",
+  "You don't have access to that anymore. Reload the page.": "Tev tam vairs nav piekļuves. Pārlādē lapu.",
+  "That didn't work ({0}). Reload the page and try again.": "Tas neizdevās ({0}). Pārlādē lapu un pamēģini vēlreiz.",
+  "Lift mute and gag": "Atcelt apklusināšanu un čata liegumu"
 }

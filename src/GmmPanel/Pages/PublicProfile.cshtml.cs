@@ -1,3 +1,4 @@
+using GmmPanel.Agents;
 using GmmPanel.Auth;
 using GmmPanel.Commands;
 using GmmPanel.Data;
@@ -82,9 +83,18 @@ public class PublicProfileModel : PanelPage
             return NotFound();
         Record = _history.Player(SteamId);
         Hidden = _prefs.IsHidden(SteamId) && !Own;
-        var avatar = _steam.AvatarAsync(SteamId);
-        Rank = Hidden ? null : await _ranks.OfAsync(SteamId);   // Boards leave a hidden profile off, so its K4 name stays off too
-        Avatar = await avatar;
+        // Everything a server or Steam says is asked for at once, and what's late is left out (My profile does the same). A
+        // hidden profile shows neither the name nor the picture
+        Task limit = Task.Delay(Waiting.Page);
+        var avatar = Hidden ? Task.FromResult<string?>(null) : _steam.AvatarAsync(SteamId);
+        bool ranks = !Hidden && Shows("ranks");
+        var rank = Hidden ? Task.FromResult<Ranks.Standing?>(null) : _ranks.OfAsync(SteamId);   // Boards leave a hidden profile off, so its K4 name stays off too
+        var completed = ranks ? _ranks.CompletedAsync(SteamId) : Task.FromResult(new List<Ranks.Mission>());
+        var missions = ranks && Own ? _ranks.MissionsAsync(SteamId) : Task.FromResult(new List<Ranks.Mission>());
+        var stats = ranks ? _ranks.StatsAsync(SteamId) : Task.FromResult<Ranks.Stats?>(null);
+        var earned = ranks ? _ranks.AchievementsAsync(SteamId) : Task.FromResult(new List<Ranks.Achievement>());
+        Rank = await rank.Within(limit);
+        Avatar = await avatar.Within(limit);
         // The name our servers saw, else the one K4-System saw (it may have been there first, as on the boards), else Steam's
         Name = Record?.Name is { Length: > 0 } seen ? seen : Rank?.Name is { Length: > 0 } ranked ? ranked : _steam.KnownName(SteamId) ?? SteamId;
         if (Viewer != null)
@@ -124,14 +134,14 @@ public class PublicProfileModel : PanelPage
         }
         if (Rank is { HasMissions: true } && Shows("ranks"))
         {
-            Completed = await _ranks.CompletedAsync(SteamId);
+            Completed = await completed.Within(limit) ?? new();
             if (Own)
-                Today = await _ranks.MissionsAsync(SteamId);
+                Today = await missions.Within(limit) ?? new();
         }
         if (Shows("ranks"))
         {
-            Stats = await _ranks.StatsAsync(SteamId);
-            var achievements = await _ranks.AchievementsAsync(SteamId);
+            Stats = await stats.Within(limit);
+            var achievements = await earned.Within(limit) ?? new();
             AchievementCount = achievements.Count;
             Earned = achievements.Where(a => a.Done).OrderByDescending(a => a.Unlocked).ToList();
         }
@@ -145,7 +155,7 @@ public class PublicProfileModel : PanelPage
             Response.StatusCode = 404;
         else
             Numbers = await ProfileNumbers.LoadAsync(HttpContext.RequestServices, SteamId, Stats, Shows("ranks") ? Rank : null,
-                Shows("playtime") ? (Played, PlayedThisWeek) : null, (HiddenPart("ranks"), HiddenPart("playtime")));
+                Shows("playtime") ? (Played, PlayedThisWeek) : null, limit, (HiddenPart("ranks"), HiddenPart("playtime")));
         return Page();
     }
 

@@ -167,22 +167,6 @@ public static partial class RuleBook
             .Select(t => Regex.Escape(t).Replace(@"\{0}", @"#?(?<n>\d{1,3})"))) + @")(?![\p{L}\p{N}])",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200)));
 
-    // Text in a language ("" or null: the request's own), as Lang.English does for English
-    private static string In(string? code, Func<string> text)
-    {
-        if (string.IsNullOrEmpty(code) || !Languages.Any(l => l.Code == code))
-            return text();
-        string before = Current;
-        Current = code;
-        try
-        {
-            return text();
-        }
-        finally
-        {
-            Current = before;
-        }
-    }
 
     [GeneratedRegex(@"^(\d{1,7})(m|h|d|w)$")]
     private static partial Regex LengthWords();

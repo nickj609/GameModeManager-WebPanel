@@ -69,7 +69,7 @@ public static class StaffMenu
             groups.Add(new("Game", game));
         // The server's admin lists are with its moderation
         List<Group> Grouped(bool everywhere) => lists[everywhere].GroupBy(tab => tab.Group == "Admins" ? "Moderation" : tab.Group)
-            .Select(g => new Group(g.Key, Paired(g.ToList(), tickets, appealsFrom, reportsFrom), everywhere)).ToList();
+            .Select(g => new Group(g.Key, Paired(g.ToList(), tickets, me.Self, appealsFrom, reportsFrom), everywhere)).ToList();
         groups.AddRange(Grouped(false));
         // The same for all of them: the dashboard (all their servers at a glance, with the tasks and the audit log as tabs,
         // _AllServersTabs), then the players, with appeals and reports last, the one link with a count of what's waiting
@@ -90,24 +90,24 @@ public static class StaffMenu
     private static readonly (string First, string Second, string Label)[] Pairs = { ("appeals", "reports", "Appeals & reports"), ("admins", "groups", "Server admins") };
 
     // The tabs above a list that shares its link, for those shown; none when it's on its own
-    public static List<Item> PairOf(string id, IEnumerable<ModerateModel.Tab> shown, Tickets tickets, Func<string, bool>? appealsFrom = null, Func<string, bool>? reportsFrom = null)
+    public static List<Item> PairOf(string id, IEnumerable<ModerateModel.Tab> shown, Tickets tickets, string? self, Func<string, bool>? appealsFrom = null, Func<string, bool>? reportsFrom = null)
     {
         var pair = Pairs.FirstOrDefault(p => p.First == id || p.Second == id);
-        var tabs = shown.Where(tab => tab.Id == pair.First || tab.Id == pair.Second).Select(tab => Link(tab, tickets, appealsFrom, reportsFrom)).ToList();
+        var tabs = shown.Where(tab => tab.Id == pair.First || tab.Id == pair.Second).Select(tab => Link(tab, tickets, self, appealsFrom, reportsFrom)).ToList();
         return tabs.Count > 1 ? tabs : new List<Item>();
     }
 
-    private static Item Link(ModerateModel.Tab tab, Tickets tickets, Func<string, bool>? appealsFrom, Func<string, bool>? reportsFrom) => new(tab.Id, tab.Label, tab.Icon, $"/moderate#{tab.Id}", OpenCount(tickets, tab.Id, appealsFrom, reportsFrom));
+    private static Item Link(ModerateModel.Tab tab, Tickets tickets, string? self, Func<string, bool>? appealsFrom, Func<string, bool>? reportsFrom) => new(tab.Id, tab.Label, tab.Icon, $"/moderate#{tab.Id}", OpenCount(tickets, tab.Id, self, appealsFrom, reportsFrom));
 
     // The lists' links, a pair as one: it opens the list with something waiting, else the first
-    private static List<Item> Paired(List<ModerateModel.Tab> tabs, Tickets tickets, Func<string, bool>? appealsFrom, Func<string, bool>? reportsFrom)
+    private static List<Item> Paired(List<ModerateModel.Tab> tabs, Tickets tickets, string? self, Func<string, bool>? appealsFrom, Func<string, bool>? reportsFrom)
     {
         var items = new List<Item>();
         foreach (ModerateModel.Tab tab in tabs)
         {
-            var pair = PairOf(tab.Id, tabs, tickets, appealsFrom, reportsFrom);
+            var pair = PairOf(tab.Id, tabs, tickets, self, appealsFrom, reportsFrom);
             if (pair.Count == 0)
-                items.Add(Link(tab, tickets, appealsFrom, reportsFrom));
+                items.Add(Link(tab, tickets, self, appealsFrom, reportsFrom));
             else if (pair[0].Id == tab.Id)
             {
                 Item opens = pair[0].Open == 0 && pair[1].Open > 0 ? pair[1] : pair[0];
@@ -139,7 +139,7 @@ public static class StaffMenu
 
     // Open appeals and reports, beside their names
     // Open appeals and reports: those the viewer may answer (appealsFrom, reportsFrom: the servers where they have that flag; null, every server)
-    private static int OpenCount(Tickets tickets, string tab, Func<string, bool>? appealsFrom, Func<string, bool>? reportsFrom) => tab switch { "appeals" => tickets.Open("appeal", appealsFrom), "reports" => tickets.Open("report", reportsFrom), _ => 0 };
+    private static int OpenCount(Tickets tickets, string tab, string? self, Func<string, bool>? appealsFrom, Func<string, bool>? reportsFrom) => tab switch { "appeals" => tickets.Open("appeal", appealsFrom, self), "reports" => tickets.Open("report", reportsFrom, self), _ => 0 };
 
     // Where the header's Admin link goes: the overview, else the first page they may open
     public static string Home(Access a, string server) => a.CanManage ? $"/servers/{Uri.EscapeDataString(server)}#overview"

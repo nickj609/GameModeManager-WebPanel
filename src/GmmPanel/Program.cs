@@ -273,6 +273,7 @@ app.UseExceptionHandler("/Error");
 app.UseStatusCodePagesWithReExecute("/Error", "?code={0}");
 app.Use(GmmPanel.Data.SitePages.Route);
 app.Use(SecurityHeaders.Add);
+app.Use(PartDenied.Answer);
 
 // The page files are inside the executable, so one file is the whole panel
 // In Development, straight from the source folder when it's there (dotnet run / dotnet watch from the repo), uncached, so a

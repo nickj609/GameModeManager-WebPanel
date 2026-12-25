@@ -101,7 +101,7 @@ public class StatsModel : PublicListModel
         string? me = Viewer != null && !_prefs.IsHidden(Viewer.SteamId) ? Viewer.SteamId : null;
         if (PageNumber <= 1 && (Live = await _seasons.LiveAsync(DateTimeOffset.UtcNow, me)) != null && me != null && FeatureOn("ranks") && _ranks.Ready
             && !Live.Ranks.Any(w => w.SteamId == me))
-            MyRank = await _ranks.OfAsync(me);
+            MyRank = await _ranks.OfAsync(me).Within(Task.Delay(Waiting.Extras));
     }
 
     // Old links: the bans boards moved to their own page. Nothing to show (no ranks, play time off): no page

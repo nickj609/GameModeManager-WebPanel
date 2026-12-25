@@ -492,7 +492,9 @@
         var rule = form.querySelector("select[data-rule-pick]"), ruled = rule && rule.value ? rule.options[rule.selectedIndex] : null;
         if (ruled) facts.push("list|" + label(rule) + "|" + ruled.text.trim());
         var why = form.querySelector("input[name='reason']");
-        if (used(why) && !(ruled && why.value.trim() === (ruled.dataset.reason || "").trim())) facts.push("edit|" + label(why) + "|" + why.value.trim().replace(/[\r\n]+/g, " "));
+        // Left empty, a report's answer says what it was reported for (data-default)
+        var said = why && !why.closest("[hidden]") ? why.value.trim() || why.dataset.default || "" : "";
+        if (said && !(ruled && said === (ruled.dataset.reason || "").trim())) facts.push("edit|" + label(why) + "|" + said.replace(/[\r\n]+/g, " "));
         if (facts.length) button.dataset.confirmFacts = facts.join("\n");
         else delete button.dataset.confirmFacts;
     }, true);

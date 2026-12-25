@@ -139,21 +139,8 @@ public class IndexModel : PanelPage
             details = e.Detail ?? ""
         }).ToList();
         if (format == "csv")
-        {
-            var csv = new StringBuilder("Time (UTC),User,Action,Server,Result,Details\r\n");
-            foreach (var r in rows)
-                csv.Append(string.Join(",", Cell(r.time), Cell(r.user), Cell(r.action), Cell(r.server), r.result, Cell(r.details))).Append("\r\n");
-            // A byte-order mark, so Excel reads it as UTF-8
-            return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray(), "text/csv; charset=utf-8", $"audit-{stamp}.csv");
-        }
+            return File(Csv.File(new[] { "Time (UTC)", "User", "Action", "Server", "Result", "Details" },
+                rows.Select(r => new[] { r.time, r.user, r.action, r.server, r.result, r.details })), Csv.Type, $"audit-{stamp}.csv");
         return File(JsonSerializer.SerializeToUtf8Bytes(rows, Json), "application/json", $"audit-{stamp}.json");
-    }
-
-    // A CSV cell: quoted, quotes doubled, and a leading = + - @ made harmless so a spreadsheet doesn't run it as a formula
-    private static string Cell(string value)
-    {
-        if (value.Length > 0 && value[0] is '=' or '+' or '-' or '@' or '\t' or '\r')
-            value = "'" + value;
-        return "\"" + value.Replace("\"", "\"\"") + "\"";
     }
 }

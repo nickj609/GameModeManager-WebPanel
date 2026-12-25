@@ -164,9 +164,11 @@ public sealed class Tickets
 
     // Whether staff who have the list's flag on the servers allow lets through see this one (allow null: every server, panel
     // admins). A report is about the server it was sent from; an appeal about the servers whose bans it asks to lift, and
-    // one that names none (sent before 2.7.0, or about a ban from a server not on this panel) is for all staff.
-    public static bool Visible(Ticket ticket, Func<string, bool>? allow) =>
-        allow == null || (ticket.Kind == "appeal" ? ticket.Servers.Count == 0 || ticket.Servers.Any(allow) : allow(ticket.Server));
+    // one that names none (sent before 2.7.0, or about a ban from a server not on this panel) is for all staff. One about the
+    // reader themselves never shows (self: PanelUser.Self): whoever reported a moderator isn't named to them. Every list,
+    // count, export and page asks this, so none can show more than another.
+    public static bool Visible(Ticket ticket, Func<string, bool>? allow, string? self) =>
+        ticket.TargetSteamId != self && (allow == null || (ticket.Kind == "appeal" ? ticket.Servers.Count == 0 || ticket.Servers.Any(allow) : allow(ticket.Server)));
 
     // The panel's servers that issued these active bans: each ban's origin (sa_servers' "ip:port", GameModeManager 2.7.0+)
     // matched with the server whose CS2-SimpleAdmin names itself that (its ServerKey)
@@ -283,10 +285,29 @@ public sealed class Tickets
     }
 
     // Open ones the viewer may read (Visible): allow null for every server
-    public int Open(string kind, Func<string, bool>? allow = null)
+    public int Open(string kind, Func<string, bool>? allow, string? self)
     {
         lock (_lock)
-            return _tickets.Count(t => t.Kind == kind && t.Status == "OPEN" && Visible(t, allow));
+            return _tickets.Count(t => t.Kind == kind && t.Status == "OPEN" && Visible(t, allow, self));
+    }
+
+    // One staff member answers at a time: the punishment goes out before the ticket is marked, so two answers sent at once
+    // would both punish. Null while someone else's is on its way; dispose it when done
+    public IDisposable? Answering(string id)
+    {
+        lock (_lock)
+            return _answering.Add(id) ? new Hold(this, id) : null;
+    }
+
+    private readonly HashSet<string> _answering = new();   // Under _lock
+
+    private sealed class Hold(Tickets tickets, string id) : IDisposable
+    {
+        public void Dispose()
+        {
+            lock (tickets._lock)
+                tickets._answering.Remove(id);
+        }
     }
 
     // Null when added; otherwise why not

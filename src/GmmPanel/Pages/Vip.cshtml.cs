@@ -155,7 +155,7 @@ public class VipModel : PanelPage
         Featured = Tiers.Count > 1 ? MostPicked(Tiers, await _vips.CountsAsync()) : null;
         if (Viewer != null)
         {
-            Mine = await _vips.OfAsync(Viewer);
+            Mine = await _vips.OfAsync(Viewer).Within(Task.Delay(Waiting.Page)) ?? new();
             Now = Tiers.FindLastIndex(IsMine);
             Auth.Access best = await BellModel.HighestAsync(this, _store);
             HasVip = Mine.Count > 0 || best.IsVip;

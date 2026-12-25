@@ -10,7 +10,8 @@ namespace GmmPanel.Pages;
 
 // What the layout (_Layout.cshtml) shows around every page, gathered once as it's drawn: who's looking and what they may do on
 // the server their staff pages show, the pages in the bar, the menus and the footer, the staff sidebar, their Steam picture
-// and today's missions. The servers are asked at once, and a page waits at most 2 s for one that's slow to answer.
+// and today's missions. The servers are asked at once, and a page waits at most 2 s for one that's slow to answer (1.5 s for
+// the picture and missions, which it can be drawn without).
 // A new one for every page drawn (transient), so an error page drawn after a failed one doesn't show the failed one's
 public sealed class LayoutModel
 {
@@ -141,9 +142,10 @@ public sealed class LayoutModel
             _ => Backgrounds.Drawn(n => T(n)).Concat(_backgrounds.Own()).ToList()
         };
         BackgroundJson = JsonSerializer.Serialize(backgrounds, WebJson);
-        // Their picture and missions are asked for meanwhile: they don't wait for the servers' answers
+        // Their picture and missions are asked for meanwhile: they don't wait for the servers' answers, and no page waits long for them
+        Task extras = Task.Delay(Waiting.Extras);
         Task<string?> avatar = me == null ? Task.FromResult<string?>(null) : _steam.AvatarAsync(me.SteamId);
-        Task<List<Ranks.Mission>?> missions = me == null ? Task.FromResult<List<Ranks.Mission>?>(null) : MissionsAsync(me.SteamId);
+        Task<(Ranks.Standing? Standing, List<Ranks.Mission>? Missions)> missions = me == null || !_ranks.Ready ? Task.FromResult<(Ranks.Standing?, List<Ranks.Mission>?)>((null, null)) : MissionsAsync(me.SteamId);
 
         var mine = me == null ? new List<ServerEntry>() : data.Servers.Where(server => me.CanUse(server.Name)).ToList();
         // The server their staff pages show and what the viewer may do there, as the page found it
@@ -224,12 +226,12 @@ public sealed class LayoutModel
             bool runsTasks = theirs.Any(server => (server.Name == selected ? access : rightsAt.GetValueOrDefault(server.Name)) is { } at && (at.CanManage || at.CanAdminister));
             Side = new StaffSide(new ServerChoices(theirs, selected, SwitchTo), StaffMenu.Groups(me!, access, selected == null ? null : _registry.Find(selected), _tickets, _vips.Through(me!, selected)?.Data, theirs.Count > 1, appealsFrom, runsTasks, reportsFrom), view.ViewData["StaffItem"] as string);
         }
-        Avatar = await avatar;
+        Avatar = await avatar.Within(extras);
         Links = data.Links;
         MenuLinks = data.MenuLinks.Where(l => SitePages.Offered(data, l.Url) && !SitePages.Doubled(data, l.Url)).ToList();
         _query = context.Request.QueryString.Value ?? "";
         MenuName = data.MenuName.Length > 0 ? data.MenuName : T("Community");
-        Missions = await missions;
+        (Standing, Missions) = await missions.Within(extras);
 
         ThemeName = SiteLook.ThemeOf(data.Site.Theme);
         Origin = $"{context.Request.Scheme}://{context.Request.Host}";
@@ -243,9 +245,9 @@ public sealed class LayoutModel
         Canonical = Robots.StartsWith("index") ? SearchEngines.Canonical(data, path, context.Request.Query["show"]) : null;
     }
 
-    private async Task<List<Ranks.Mission>?> MissionsAsync(string steamId)
+    private async Task<(Ranks.Standing? Standing, List<Ranks.Mission>? Missions)> MissionsAsync(string steamId)
     {
-        var standing = Standing = _ranks.Ready ? await _ranks.OfAsync(steamId) : null;
-        return standing is { HasMissions: true } ? await _ranks.MissionsAsync(steamId) : null;
+        var standing = await _ranks.OfAsync(steamId);
+        return (standing, standing is { HasMissions: true } ? await _ranks.MissionsAsync(steamId) : null);
     }
 }

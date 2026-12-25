@@ -385,12 +385,14 @@ public sealed class CommandService
         _access = access;
     }
 
-    // signIn: StepUp's proof of a fresh Steam sign-in, which the console, plugins and the admin lists need (SignInProblem)
-    public async Task<CommandResult> RunAsync(PanelUser user, string server, string name, Dictionary<string, string> args, StepUp.Proof? signIn = null)
+    // signIn: StepUp's proof of a fresh Steam sign-in, which the console, plugins and the admin lists need (SignInProblem).
+    // counted false: part of something already counted against their 30 a minute, as an export's next pages, a page's other
+    // lists or the rest of the rows ticked for one bulk action
+    public async Task<CommandResult> RunAsync(PanelUser user, string server, string name, Dictionary<string, string> args, StepUp.Proof? signIn = null, bool counted = true)
     {
         string what = $"{name} {string.Join(" ", args.Where(arg => arg.Key != "confirm").Select(arg => $"{arg.Key}={arg.Value}"))}".Trim();
         bool vip = name == "moderate" && args.GetValueOrDefault("source") == Vips.Source;
-        Outcome outcome = vip ? await EveryVipServerAsync(user, server, args) : await TryRunAsync(user, server, name, args, signIn);
+        Outcome outcome = vip ? await EveryVipServerAsync(user, server, args) : await TryRunAsync(user, server, name, args, signIn, counted);
         CommandResult result = outcome.Result;
         // Reading a list isn't logged (every page and search would be); a refused read is, as a refused command is
         if (name != "query" || !result.Ok)

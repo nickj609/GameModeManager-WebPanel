@@ -25,6 +25,9 @@ public sealed class PanelUser
     public bool IsPanelAdmin => Entry is { Servers.Count: 0 };
     public bool IsServerAdmin(string server) => Entry?.CanUse(server) == true;
     public string Role => IsPanelAdmin ? Roles.Admin : Roles.Player;
+    // Whose reports, appeals and staff notes are kept from this person: their own, which are for other staff to handle
+    // (Tickets.Visible). Null for a panel admin, who has nobody above them
+    public string? Self => IsPanelAdmin ? null : SteamId;
     public string Audit => $"{Name}{_suffix} ({SteamId})";
 
     // Which servers this person may open at all: a panel admin's list (empty = all), everyone else every server, where their

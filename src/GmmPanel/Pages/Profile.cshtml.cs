@@ -239,7 +239,7 @@ public class ProfileModel : PanelPage
     {
         if (!FeatureOn("appeals"))
             return NotFound();
-        await LoadAsync();
+        await LoadAsync(AgentConnection.AnswerWait);   // Whether they're banned, and where: worth the whole wait
         AppealText = text = (text ?? "").Trim();
         if (!Banned)
             Fail("You have no active ban to appeal.");
@@ -300,22 +300,35 @@ public class ProfileModel : PanelPage
     private void Fail(string message) { Message = message; MessageOk = false; }
     private void Done(string message) { Message = message; MessageOk = true; }
 
-    private async Task LoadAsync()
+    // Everything is asked for at once, and the page waits for it that long in all: what a server is late with is left out,
+    // and their records say that it didn't answer
+    private async Task LoadAsync(TimeSpan? wait = null)
     {
-        foreach (var (source, list, label) in Lists.Where(l => _data.Offers(l.Source, l.List)))
-            Sections.Add((label, await _data.OwnAsync(source, list, Admin.SteamId)));
-        Banned = Sections.Any(s => s.Label == "Bans" && s.Result.Data?.Rows.Any(InForce) == true);
+        Task limit = Task.Delay(wait ?? Waiting.Page);
+        var records = Lists.Where(l => _data.Offers(l.Source, l.List)).Select(l => (l.Label, Result: _data.OwnAsync(l.Source, l.List, Admin.SteamId))).ToList();
         var names = _store.Current.Servers.Where(s => Admin.CanUse(s.Name)).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).Select(s => s.Name).ToList();
-        var rights = await AccessForAll(names);
+        var asked = AccessForAll(names);
+        var vips = _vips.OfAsync(Admin);
+        var rank = _ranks.OfAsync(Admin.SteamId);
+        var completed = _ranks.CompletedAsync(Admin.SteamId);
+        var missions = _ranks.MissionsAsync(Admin.SteamId);
+        var stats = _ranks.StatsAsync(Admin.SteamId);
+        var achievements = _ranks.AchievementsAsync(Admin.SteamId);
+        var avatar = HttpContext.RequestServices.GetRequiredService<SteamProfile>().AvatarAsync(Admin.SteamId);
+        foreach (var (label, result) in records)
+            Sections.Add((label, await result.Within(limit) ?? new CommandResult(false, T("The server isn't answering. Try again in a moment."))));
+        Banned = Sections.Any(s => s.Label == "Bans" && s.Result.Data?.Rows.Any(InForce) == true);
+        var rights = await asked;   // It has a wait of its own (Access)
         Servers.AddRange(names.Select(name => (name, rights[name])));
-        MyVips = await _vips.OfAsync(Admin);
-        MyRank = await _ranks.OfAsync(Admin.SteamId);
-        if (MyRank != null) Completed = await _ranks.CompletedAsync(Admin.SteamId);
+        MyVips = await vips.Within(limit) ?? new();
+        MyRank = await rank.Within(limit);
+        if (MyRank != null)
+            Completed = await completed.Within(limit) ?? new();
         if (MyRank is { HasMissions: true })
-            MyMissions = await _ranks.MissionsAsync(Admin.SteamId);
-        MyStats = await _ranks.StatsAsync(Admin.SteamId);
-        MyAchievements = await _ranks.AchievementsAsync(Admin.SteamId);
-        Avatar = await HttpContext.RequestServices.GetRequiredService<SteamProfile>().AvatarAsync(Admin.SteamId);
+            MyMissions = await missions.Within(limit) ?? new();
+        MyStats = await stats.Within(limit);
+        MyAchievements = await achievements.Within(limit) ?? new();
+        Avatar = await avatar.Within(limit);
         Mine = _tickets.By(Admin.SteamId).Where(t => t.SteamId == Admin.SteamId).ToList();
         if (_history.Player(Admin.SteamId) is { } me)
         {
@@ -323,7 +336,7 @@ public class ProfileModel : PanelPage
             PlayedThisWeek = _history.WeekSeconds(me);
             Country = me.Country;
         }
-        Numbers = await ProfileNumbers.LoadAsync(HttpContext.RequestServices, Admin.SteamId, MyStats, null, (Played, PlayedThisWeek));   // The rank has its own bar, under Missions
+        Numbers = await ProfileNumbers.LoadAsync(HttpContext.RequestServices, Admin.SteamId, MyStats, null, (Played, PlayedThisWeek), limit);   // The rank has its own bar, under Missions
     }
 
     // The headline numbers, as on their public profile, each with its place on this site's board

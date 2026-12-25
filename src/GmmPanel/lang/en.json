@@ -232,7 +232,6 @@
   "Reject": "Reject",
   "How long": "How long",
   "bans, mutes and gags": "bans, mutes and gags",
-  "Empty for the report's text": "Empty for the report's text",
   "Comment": "Comment",
   "Someone already answered it.": "Someone already answered it.",
   "A comment is up to {0} characters.": "A comment is up to {0} characters.",
@@ -314,7 +313,6 @@
   "Site settings": "Site settings",
   "Too many requests. Wait a moment.": "Too many requests. Wait a moment.",
   "You're signed out. Reload the page.": "You're signed out. Reload the page.",
-  "The panel couldn't do that ({0}).": "The panel couldn't do that ({0}).",
   "Copied": "Copied",
   "Are you sure?": "Are you sure?",
   "Cancel": "Cancel",
@@ -2045,5 +2043,9 @@
   "CounterStrikeSharp unloads {0} and loads it again. Its players' state may reset.": "CounterStrikeSharp unloads {0} and loads it again. Its players' state may reset.",
   "{0} stops until it's loaded again or the server restarts.": "{0} stops until it's loaded again or the server restarts.",
   "GameModeManager uses it.": "GameModeManager uses it.",
-  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled."
+  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.",
+  "The server isn't answering. Try again in a moment.": "The server isn't answering. Try again in a moment.",
+  "You don't have access to that anymore. Reload the page.": "You don't have access to that anymore. Reload the page.",
+  "That didn't work ({0}). Reload the page and try again.": "That didn't work ({0}). Reload the page and try again.",
+  "Lift mute and gag": "Lift mute and gag"
 }

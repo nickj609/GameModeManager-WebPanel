@@ -43,7 +43,24 @@ public static class Lang
         }
     }
 
-    // The same for work that's awaited, as a server's answer kept for every visitor (PublicData): the page translates it
+    // Text in a language ("" or null, or one the panel doesn't have: the request's own), as what the whole site reads
+    public static string In(string? code, Func<string> text)
+    {
+        if (string.IsNullOrEmpty(code) || !Languages.Any(l => l.Code == code))
+            return text();
+        string? before = CurrentCode.Value;
+        CurrentCode.Value = code;
+        try
+        {
+            return text();
+        }
+        finally
+        {
+            CurrentCode.Value = before;
+        }
+    }
+
+    // English for work that's awaited, as a server's answer kept for every visitor (PublicData): the page translates it
     public static async Task<T> English<T>(Func<Task<T>> work)
     {
         string? code = CurrentCode.Value;

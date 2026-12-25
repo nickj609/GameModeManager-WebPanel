@@ -1,6 +1,6 @@
-using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 using System.Threading.RateLimiting;
+using GmmPanel.Agents;
 using GmmPanel.Data;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -24,7 +24,7 @@ public sealed partial class SteamProfile
     internal sealed class Questions
     {
         public const int UnknownPerMinute = 30;
-        public ConcurrentDictionary<string, Task<Answer>> Asking { get; } = new();
+        public Asking<Answer> Asking { get; } = new();
         public FixedWindowRateLimiter Unknown { get; } = new(new FixedWindowRateLimiterOptions { PermitLimit = UnknownPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 });
     }
 
@@ -101,26 +101,7 @@ public sealed partial class SteamProfile
     {
         if (steamId.Length != 17 || !steamId.All(char.IsAsciiDigit))
             return Task.FromResult(new Answer(null, Asked: true));
-        var answer = new TaskCompletionSource<Answer>(TaskCreationOptions.RunContinuationsAsynchronously);
-        Task<Answer> asking = _questions.Asking.GetOrAdd(steamId, answer.Task);
-        if (asking == answer.Task)
-            _ = AnswerAsync(steamId, signIn, answer);
-        return asking;
-    }
-
-    private async Task AnswerAsync(string steamId, bool signIn, TaskCompletionSource<Answer> answer)
-    {
-        try
-        {
-            Answer found = await FetchAsync(steamId, signIn);
-            _questions.Asking.TryRemove(new KeyValuePair<string, Task<Answer>>(steamId, answer.Task));
-            answer.SetResult(found);
-        }
-        catch (Exception error)
-        {
-            _questions.Asking.TryRemove(new KeyValuePair<string, Task<Answer>>(steamId, answer.Task));
-            answer.SetException(error);
-        }
+        return _questions.Asking.Ask(steamId, () => FetchAsync(steamId, signIn));
     }
 
     private async Task<Answer> FetchAsync(string steamId, bool signIn)

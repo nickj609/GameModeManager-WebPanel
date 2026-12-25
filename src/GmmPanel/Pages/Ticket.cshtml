@@ -213,8 +213,7 @@
                     @if (Model.Report && Model.Acts.Count > 0)
                     {
                         <label class="answer-field" data-field="reason">@T("Reason")
-                            <input type="text" name="reason" maxlength="120" placeholder="@(t.Text.Length > 60 ? t.Text[..57] + "..." : t.Text)">
-                            <small>@T("Empty for the report's text")</small>
+                            <input type="text" name="reason" maxlength="120" placeholder="@Model.DefaultReason" data-default="@Model.DefaultReason">
                         </label>
                     }
                     <label class="answer-field" data-field="comment">@T("Comment")

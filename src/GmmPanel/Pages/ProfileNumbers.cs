@@ -31,9 +31,10 @@ public sealed class ProfileNumbers
     public bool WeekShown { get; private set; }   // This week is a cell (without K4-System's numbers; beside them, the activity says it)
 
     // stats: K4's numbers, if they show; standing: their rank; time: their seconds all time and this week, if those show.
+    // limit: how long the page waits for the boards in all (Waiting), a late one's place is left out.
     // hidden: which of those only the player sees (their own page), each marked
     public static async Task<ProfileNumbers> LoadAsync(IServiceProvider services, string steamId, Ranks.Stats? stats, Ranks.Standing? standing,
-        (long Played, long Week)? time, (bool Ranks, bool Time) hidden = default)
+        (long Played, long Week)? time, Task limit, (bool Ranks, bool Time) hidden = default)
     {
         var ranks = services.GetRequiredService<Ranks>();
         var history = services.GetRequiredService<History>();
@@ -48,8 +49,8 @@ public sealed class ProfileNumbers
         {
             var mine = ranks.BoardAsync(list, steamId, 1);
             var all = ranks.BoardAsync(list, "", 1);
-            var row = (await mine).Data?.Rows.FirstOrDefault(r => r.GetValueOrDefault("steamid") == steamId);
-            int total = (await all).Data?.Total ?? 0;
+            var row = (await mine.Within(limit))?.Data?.Rows.FirstOrDefault(r => r.GetValueOrDefault("steamid") == steamId);
+            int total = (await all.Within(limit))?.Data?.Total ?? 0;
             return row != null && int.TryParse(row.GetValueOrDefault("place"), NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out int place) && place > 0 && place <= total
                 ? new Bench(place, total, Link(show)) : null;
         }
@@ -61,7 +62,7 @@ public sealed class ProfileNumbers
         var rank = ranked && standing != null && ranks.Ready ? RankAsync() : Nothing();
         async Task<Bench?> RankAsync()
         {
-            int total = (await ranks.BoardAsync("ranks", "", 1)).Data?.Total ?? 0;
+            int total = (await ranks.BoardAsync("ranks", "", 1).Within(limit))?.Data?.Total ?? 0;
             return int.TryParse(standing!.Place, NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out int place) && place > 0 && place <= total
                 ? new Bench(place, total, Link("ranks")) : null;
         }

@@ -60,9 +60,10 @@ public sealed class PanelLists
     // allow: the servers whose rows the viewer may see (they have the list's permission there); null for all. An appeal
     // goes to the servers whose bans it's about, or to all staff when it names none (Tickets.Visible).
     // onlyServer: Moderate's server picker (chat, player history, reports); range: the chat log's time range (hour, day, week).
-    // older and newer: the chat log goes on from a line (Keyset) instead of by page number; page is then only the number shown
+    // older and newer: the chat log goes on from a line (Keyset) instead of by page number; page is then only the number shown.
+    // self: PanelUser.Self, whose own reports and appeals aren't shown
     public CommandResult Page(string list, string filter, string search, int page, Func<string, bool>? allow = null, string sort = "", string onlyServer = "", string range = "",
-        string? older = null, string? newer = null)
+        string? older = null, string? newer = null, string? self = null)
     {
         page = Math.Clamp(page, 1, 10000);
         search = search.Trim();
@@ -77,8 +78,8 @@ public sealed class PanelLists
         DateTimeOffset? since = range switch { "hour" => DateTimeOffset.UtcNow.AddHours(-1), "day" => DateTimeOffset.UtcNow.AddDays(-1), "week" => DateTimeOffset.UtcNow.AddDays(-7), _ => null };
         DataPage data = list switch
         {
-            "appeals" => Tickets("appeals", filter, search, page, allow, sort),
-            "reports" => Tickets("reports", filter, search, page, allow, sort),
+            "appeals" => Tickets("appeals", filter, search, page, allow, sort, self),
+            "reports" => Tickets("reports", filter, search, page, allow, sort, self),
             "online" => Online(search, page, allow, sort),
             "chat" => Chat(search, page, allow, since, Keyset.Parse(older), Keyset.Parse(newer)),
             "seen" => Seen(search, page, allow, sort, onlyServer),
@@ -87,12 +88,11 @@ public sealed class PanelLists
         return list is "appeals" or "reports" or "online" or "chat" or "seen" ? new CommandResult(true, "", Data: data) : new CommandResult(false, "That list isn't offered.");
     }
 
-    private DataPage Tickets(string list, string filter, string search, int page, Func<string, bool>? allow, string sort)
+    private DataPage Tickets(string list, string filter, string search, int page, Func<string, bool>? allow, string sort, string? self)
     {
         bool appeals = list == "appeals";
         var rows = _tickets.List(appeals ? "appeal" : "report", filter == "all" ? "all" : "open", search);
-        if (allow != null)
-            rows = rows.Where(t => GmmPanel.Data.Tickets.Visible(t, allow)).ToList();
+        rows = rows.Where(t => GmmPanel.Data.Tickets.Visible(t, allow, self)).ToList();
         // Open reports: one row per reported player (the newest, with how many), as a moderation queue groups them; the
         // report's page lists the others and can close them with it
         var repeats = new Dictionary<string, int>();

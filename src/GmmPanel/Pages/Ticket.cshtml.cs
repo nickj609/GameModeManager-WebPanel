@@ -97,6 +97,10 @@ public class TicketModel : PanelPage
         }
     }
 
+    // The punishment's reason when staff leave it empty: what it was reported for, in the site's language. Never the
+    // report's text: a reason is public, and what a player wrote to the staff isn't
+    public string DefaultReason => Lang.In(_store.Current.Site.Language, () => T(Tickets.ReasonLabel(Ticket.Reason) is { Length: > 0 } label ? label : "Other"));
+
     public async Task<IActionResult> OnPostAnswerAsync(string? pick, int minutes, string? reason, string? comment, bool show, bool others, bool pane)
     {
         if (!await LoadAsync())
@@ -111,6 +115,9 @@ public class TicketModel : PanelPage
         string done;
         string outcome = "", outcomeServer = "";
         int? outcomeMinutes = null;
+        using IDisposable? hold = _tickets.Answering(Ticket.Id);
+        if (hold == null)
+            return Toast(false, T("Someone already answered it."));
 
         if (Report && pick == "kick")
         {
@@ -131,7 +138,7 @@ public class TicketModel : PanelPage
                 return Toast(false, T("Choose what to do."));
             reason = (reason ?? "").Trim();
             if (reason.Length == 0)
-                reason = Ticket.Text;
+                reason = DefaultReason;
             if (reason.Length > 120)
                 reason = reason[..117] + "...";
             var args = new Dictionary<string, string> { ["source"] = "simpleadmin", ["list"] = act.List, ["action"] = act.Id, ["steamid"] = Ticket.TargetSteamId, ["reason"] = reason };
@@ -244,6 +251,9 @@ public class TicketModel : PanelPage
         bool ownServer = Report && _store.Current.Servers.Any(s => s.Name.Equals(ticket.Server, StringComparison.OrdinalIgnoreCase));
         Server = ownServer ? ticket.Server : Selection.Get(HttpContext, Admin, _store);
         if (ownServer && !Admin.CanUse(ticket.Server))
+            return false;
+        // About a server that's no longer on the panel: no list shows it to staff, so its address doesn't either
+        if (Report && !ownServer && !Admin.IsPanelAdmin)
             return false;
         if (!Report && ticket.Servers.Count > 0)
         {

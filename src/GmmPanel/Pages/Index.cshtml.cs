@@ -108,16 +108,15 @@ public class IndexModel : PanelPage
     {
         if (Viewer is not { } me)
             return;
+        Task limit = Task.Delay(Waiting.Extras);   // The card goes without what a server is late with
         Task<long?> credits = FeatureOn("store") ? CreditsAsync(me) : Task.FromResult<long?>(null);
-        if (_ranks.Ready && await _ranks.OfAsync(me.SteamId) is { } rank)
+        if (_ranks.Ready && await _ranks.OfAsync(me.SteamId).Within(limit) is { } rank)
         {
             MyRank = rank;
             if (rank.HasMissions)
-                MyToday = (await _ranks.MissionsAsync(me.SteamId)).Where(m => !m.Weekly).ToList();
+                MyToday = (await _ranks.MissionsAsync(me.SteamId).Within(limit))?.Where(m => !m.Weekly).ToList();
         }
-        // A server's answer: the card waits at most 1.5 s for it, and goes without credits when it's late
-        if (await Task.WhenAny(credits, Task.Delay(1500)) == credits)
-            MyCredits = await credits;
+        MyCredits = await credits.Within(limit);
     }
 
     // Their credits in the store of the server they're on, else the first (as the Store page opens), kept half a minute

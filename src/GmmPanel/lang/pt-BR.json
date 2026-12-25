@@ -232,7 +232,6 @@
   "Reject": "Rejeitar",
   "How long": "Por quanto tempo",
   "bans, mutes and gags": "banimentos, mutes e gags",
-  "Empty for the report's text": "Vazio para o texto da denúncia",
   "Comment": "Comentário",
   "Someone already answered it.": "Alguém já respondeu.",
   "A comment is up to {0} characters.": "Um comentário tem até {0} caracteres.",
@@ -314,7 +313,6 @@
   "Site settings": "Configurações do site",
   "Too many requests. Wait a moment.": "Muitas solicitações. Aguarde um momento.",
   "You're signed out. Reload the page.": "Você saiu. Recarregue a página.",
-  "The panel couldn't do that ({0}).": "O painel não conseguiu fazer isso ({0}).",
   "Copied": "Copiado",
   "Are you sure?": "Tem certeza?",
   "Cancel": "Cancelar",
@@ -2045,5 +2043,9 @@
   "CounterStrikeSharp unloads {0} and loads it again. Its players' state may reset.": "O CounterStrikeSharp descarrega {0} e o carrega de novo. O estado dos jogadores nele pode ser redefinido.",
   "{0} stops until it's loaded again or the server restarts.": "{0} para até ser carregado de novo ou o servidor reiniciar.",
   "GameModeManager uses it.": "O GameModeManager o usa.",
-  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} roda a partir de plugins/disabled até o servidor reiniciar. Para carregá-lo a cada início, tire a pasta dele de disabled."
+  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} roda a partir de plugins/disabled até o servidor reiniciar. Para carregá-lo a cada início, tire a pasta dele de disabled.",
+  "The server isn't answering. Try again in a moment.": "O servidor não está respondendo. Tente de novo em instantes.",
+  "You don't have access to that anymore. Reload the page.": "Você não tem mais acesso a isso. Recarregue a página.",
+  "That didn't work ({0}). Reload the page and try again.": "Isso não funcionou ({0}). Recarregue a página e tente de novo.",
+  "Lift mute and gag": "Remover silenciamento e bloqueio de chat"
 }

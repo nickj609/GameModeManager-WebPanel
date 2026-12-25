@@ -12,7 +12,7 @@
 @if (Model == "audit" && StaffMenu.AuditIsTab(me))
 {
     ServerView view = Registry.Get(Store.Current.Servers[0].Name);
-    <partial name="_ServerHead" model="@(new ServerHead(view, await AccessRights.ForAsync(me, view.Name, quick: true), Audit: true, Lit: Model))" />
+    <partial name="_ServerHead" model="@(new ServerHead(view, await AccessRights.ForAsync(me, view.Name, quick: true), me, Audit: true, Lit: Model))" />
     @if (view.Status == null) { <div class="pane-head"><h1>@Label(view.Name)</h1></div> }
 }
 else

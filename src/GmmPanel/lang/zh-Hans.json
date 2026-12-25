@@ -232,7 +232,6 @@
   "Reject": "拒绝",
   "How long": "时长",
   "bans, mutes and gags": "封禁、禁麦和禁言",
-  "Empty for the report's text": "留空则使用举报内容",
   "Comment": "备注",
   "Someone already answered it.": "已有人处理。",
   "A comment is up to {0} characters.": "备注最多 {0} 个字符。",
@@ -314,7 +313,6 @@
   "Site settings": "站点设置",
   "Too many requests. Wait a moment.": "请求过多。请稍候。",
   "You're signed out. Reload the page.": "你已退出登录。请刷新页面。",
-  "The panel couldn't do that ({0}).": "面板无法执行此操作（{0}）。",
   "Copied": "已复制",
   "Are you sure?": "确定吗？",
   "Cancel": "取消",
@@ -2045,5 +2043,9 @@
   "CounterStrikeSharp unloads {0} and loads it again. Its players' state may reset.": "CounterStrikeSharp 会卸载 {0} 并重新加载。其中的玩家状态可能会重置。",
   "{0} stops until it's loaded again or the server restarts.": "{0} 将停止运行，直到重新加载或服务器重启。",
   "GameModeManager uses it.": "GameModeManager 正在使用它。",
-  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} 会从 plugins/disabled 运行，直到服务器重启。若要每次启动都加载，请将其文件夹移出 disabled。"
+  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} 会从 plugins/disabled 运行，直到服务器重启。若要每次启动都加载，请将其文件夹移出 disabled。",
+  "The server isn't answering. Try again in a moment.": "服务器没有响应。请稍后再试。",
+  "You don't have access to that anymore. Reload the page.": "你已无权访问此内容。请刷新页面。",
+  "That didn't work ({0}). Reload the page and try again.": "操作失败（{0}）。请刷新页面后重试。",
+  "Lift mute and gag": "解除禁言和禁止聊天"
 }

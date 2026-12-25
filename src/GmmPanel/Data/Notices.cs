@@ -43,10 +43,13 @@ public sealed class Notices
     private readonly Stores _stores;
     private readonly ILogger<Notices> _logger;
     private readonly Dictionary<string, Task> _checks = new();   // Under _lock: each person's latest check, one at a time
-    private DateTimeOffset _swept = DateTimeOffset.UtcNow;      // Under _lock: when finished ones last went from _checks
+    private readonly TimeProvider _time;
+    private DateTimeOffset _swept;      // Under _lock: when finished ones last went from _checks
 
-    public Notices(PanelStore store, PublicData data, Tickets tickets, Vips vips, Ranks ranks, Stores stores, ILogger<Notices> logger)
+    public Notices(PanelStore store, PublicData data, Tickets tickets, Vips vips, Ranks ranks, Stores stores, ILogger<Notices> logger, TimeProvider? time = null)
     {
+        _time = time ?? TimeProvider.System;
+        _swept = _time.GetUtcNow();
         _logger = logger;
         _store = store;
         _vips = vips;
@@ -80,6 +83,9 @@ public sealed class Notices
         public DateTimeOffset? TicketsChecked { get; set; }        // When their appeals and reports were last looked at (null: at Checked)
         public string Role { get; set; } = "";
         public Dictionary<string, string> Records { get; set; } = new();   // "bans|MUTE|<created>|<reason>" -> status
+        // The lists of records read at least once: a list's first read only notes what's in it. Null for someone from before
+        // this was kept (2.7.0), whose next read notes too
+        public HashSet<string>? Lists { get; set; }
         // Null until first read, which only notes where things stand
         public Dictionary<string, KnownVip>? Vips { get; set; }   // By group
         public int? Rank { get; set; }                             // Its number on the ladder, higher is better
@@ -179,9 +185,9 @@ public sealed class Notices
     // still running stays until it's done
     private void LetGo(bool now = false)
     {
-        if (!now && DateTimeOffset.UtcNow - _swept < Sweep)
+        if (!now && _time.GetUtcNow() - _swept < Sweep)
             return;
-        _swept = DateTimeOffset.UtcNow;
+        _swept = _time.GetUtcNow();
         foreach (string done in _checks.Where(c => c.Value.IsCompleted).Select(c => c.Key).ToList())
             _checks.Remove(done);
     }
@@ -214,7 +220,7 @@ public sealed class Notices
         {
             if (!_people.TryGetValue(user.SteamId, out p!))
                 _people[user.SteamId] = p = new Person();
-            if (p.Checked is { } last && DateTimeOffset.UtcNow - last < Gap(p.Quiet))
+            if (p.Checked is { } last && _time.GetUtcNow() - last < Gap(p.Quiet))
             {
                 if (CheckTickets(user.SteamId, p, first: false))
                     Save(user.SteamId, p);
@@ -223,14 +229,19 @@ public sealed class Notices
         }
         bool first = p.Checked == null;
 
-        // CS2-SimpleAdmin's records about them: new ones, and ones that stopped being active
+        // CS2-SimpleAdmin's records about them: new ones, and ones that stopped being active. Only a list that was really
+        // read says anything: with no server connected (the panel just started) or no answer, what was known stays
+        var read = new HashSet<string>();
         var records = new Dictionary<string, (string List, string Type, string Status, string Length, string Reason)>();
         foreach (string list in new[] { "bans", "mutes", "warns" })
         {
             if (!_data.Offers("simpleadmin", list))
                 continue;
             CommandResult result = await _data.OwnAsync("simpleadmin", list, user.SteamId);
-            foreach (var row in result.Data?.Rows ?? new())
+            if (!result.Ok || result.Data == null)
+                continue;
+            read.Add(list);
+            foreach (var row in result.Data.Rows)
             {
                 string type = row.GetValueOrDefault("type") ?? "";
                 string key = $"{list}|{type}|{row.GetValueOrDefault("created")}|{row.GetValueOrDefault("reason")}";
@@ -239,15 +250,15 @@ public sealed class Notices
         }
 
         // These read nothing while their feature is off
-        var vips = await _vips.OfAsync(user);
+        var (vips, vipsKnown) = await _vips.KnownAsync(user);
         Ranks.Standing? rank = await _ranks.OfAsync(user.SteamId);
         var missions = rank is { HasMissions: true } ? (await _ranks.MissionsAsync(user.SteamId)).Where(m => m.Done).ToList() : null;
         var expiring = await ExpiringAsync(user, p);
 
         lock (_lock)
         {
-            DateTimeOffset mark = DateTimeOffset.UtcNow;   // What's pushed from here on is this check's news
-            CheckVips(p, vips);
+            DateTimeOffset mark = _time.GetUtcNow();   // What's pushed from here on is this check's news
+            CheckVips(p, vips, vipsKnown);
             if (int.TryParse(rank?.Number, out int number))
             {
                 if (p.Rank is { } had && number > had)
@@ -267,26 +278,28 @@ public sealed class Notices
                 if (p.Expiring.Add(key))
                     Push(p, "store", "{0} from the store runs out soon.", name, "/store?show=mine");
 
-            if (!first)
+            HashSet<string> seen = p.Lists ??= new();
+            foreach (var (key, r) in records.Where(r => seen.Contains(r.Value.List)))
             {
-                foreach (var (key, r) in records)
-                {
-                    string what = r.List switch { "bans" => "ban", "warns" => "warn", _ => r.Type is "GAG" ? "gag" : r.Type is "SILENCE" ? "silence" : "mute" };
-                    string reason = r.Reason.Length > 0 ? r.Reason : "-";
-                    if (!p.Records.TryGetValue(key, out string? before))
-                        Push(p, r.List == "bans" ? "ban" : r.List == "warns" ? "warn" : "mute", what switch
-                        {
-                            "ban" => "You were banned ({0}).",
-                            "gag" => "You were gagged ({0}).",
-                            "silence" => "You were silenced ({0}).",
-                            "warn" => "You were warned ({0}).",
-                            _ => "You were muted ({0})."
-                        }, $"{r.Length}: {reason}".Trim(' ', ':'), "/profile");
-                    else if (before == "ACTIVE" && r.Status != "ACTIVE")
-                        Push(p, "ended", what == "ban" ? "Your ban is over." : "Your mute or gag is over.", "", "/profile");
-                }
+                string what = r.List switch { "bans" => "ban", "warns" => "warn", _ => r.Type is "GAG" ? "gag" : r.Type is "SILENCE" ? "silence" : "mute" };
+                string reason = r.Reason.Length > 0 ? r.Reason : "-";
+                if (!p.Records.TryGetValue(key, out string? before))
+                    Push(p, r.List == "bans" ? "ban" : r.List == "warns" ? "warn" : "mute", what switch
+                    {
+                        "ban" => "You were banned ({0}).",
+                        "gag" => "You were gagged ({0}).",
+                        "silence" => "You were silenced ({0}).",
+                        "warn" => "You were warned ({0}).",
+                        _ => "You were muted ({0})."
+                    }, $"{r.Length}: {reason}".Trim(' ', ':'), "/profile");
+                else if (before == "ACTIVE" && r.Status != "ACTIVE")
+                    Push(p, "ended", what == "ban" ? "Your ban is over." : "Your mute or gag is over.", "", "/profile");
             }
-            p.Records = records.ToDictionary(r => r.Key, r => r.Value.Status);
+            foreach (string gone in p.Records.Keys.Where(key => read.Contains(key[..Math.Max(0, key.IndexOf('|'))]) && !records.ContainsKey(key)).ToList())
+                p.Records.Remove(gone);
+            foreach (var (key, r) in records)
+                p.Records[key] = r.Status;
+            seen.UnionWith(read);
 
             // Role: only from rights known on every server of theirs, so not knowing one isn't news
             if (access != null)
@@ -300,7 +313,7 @@ public sealed class Notices
             bool news = p.Items.Any(n => n.At >= mark);
             news |= CheckTickets(user.SteamId, p, first);
             p.Quiet = news ? 0 : Math.Min(p.Quiet + 1, 3);
-            p.Checked = DateTimeOffset.UtcNow;
+            p.Checked = _time.GetUtcNow();
             Save(user.SteamId, p);
         }
     }
@@ -310,7 +323,7 @@ public sealed class Notices
     // Only what was answered before now counts, so one answered while this runs is told at the next look, not twice
     private bool CheckTickets(string steamId, Person p, bool first)
     {
-        DateTimeOffset now = DateTimeOffset.UtcNow, since = p.TicketsChecked ?? p.Checked ?? now;
+        DateTimeOffset now = _time.GetUtcNow(), since = p.TicketsChecked ?? p.Checked ?? now;
         p.TicketsChecked = now;
         if (first)
             return false;
@@ -327,10 +340,13 @@ public sealed class Notices
         return any;
     }
 
-    // A server that's off can't say, so one that isn't reported is kept until its end has passed
-    private static void CheckVips(Person p, List<(Vips.Vip Vip, List<string> Servers)> now)
+    // A server that's off can't say, so one that isn't reported is kept until its end has passed. answered: every connected
+    // server did; the first look waits for that, or a VIP of long ago would be news once its server is back
+    private void CheckVips(Person p, List<(Vips.Vip Vip, List<string> Servers)> now, bool answered)
     {
         bool first = p.Vips == null;
+        if (first && !answered)
+            return;
         var known = p.Vips ??= new();
         foreach (var group in now.GroupBy(v => v.Vip.Group, StringComparer.OrdinalIgnoreCase))
         {
@@ -348,13 +364,13 @@ public sealed class Notices
                     Push(p, "vip", "Your {0} VIP was extended.", group.Key, "/profile");
                 known[group.Key] = had = new KnownVip { Ends = ends };
             }
-            if (!had.Told && ends is { } end && end - DateTimeOffset.UtcNow < TimeSpan.FromDays(3))
+            if (!had.Told && ends is { } end && end - _time.GetUtcNow() < TimeSpan.FromDays(3))
             {
                 had.Told = true;
                 Push(p, "vipend", "Your {0} VIP ends soon.", group.Key, "/profile");
             }
         }
-        foreach (string gone in known.Where(v => v.Value.Ends <= DateTimeOffset.UtcNow).Select(v => v.Key).ToList())
+        foreach (string gone in known.Where(v => v.Value.Ends <= _time.GetUtcNow()).Select(v => v.Key).ToList())
         {
             known.Remove(gone);
             Push(p, "vipend", "Your {0} VIP has ended.", gone, "/profile");
@@ -364,21 +380,22 @@ public sealed class Notices
     // Their Store items with under a day left, read at most once an hour
     private async Task<List<(string Key, string Name)>> ExpiringAsync(PanelUser user, Person p)
     {
-        if (!Features.On(_store.Current, "store") || DateTimeOffset.UtcNow - p.StoreChecked < TimeSpan.FromHours(1))
+        if (!Features.On(_store.Current, "store") || _time.GetUtcNow() - p.StoreChecked < TimeSpan.FromHours(1))
             return new();
-        p.StoreChecked = DateTimeOffset.UtcNow;
+        p.StoreChecked = _time.GetUtcNow();
         var found = new List<(string, string)>();
-        long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        foreach (string server in _stores.Servers(user))
-            foreach (var row in (await _stores.ReadAsync(user, server)).Data?.Rows.Skip(1) ?? Enumerable.Empty<Dictionary<string, string?>>())
+        long now = _time.GetUtcNow().ToUnixTimeSeconds();
+        var asked = _stores.Servers(user).Select(server => _stores.ReadAsync(user, server)).ToList();
+        foreach (CommandResult store in await Task.WhenAll(asked))
+            foreach (var row in store.Data?.Rows.Skip(1) ?? Enumerable.Empty<Dictionary<string, string?>>())
                 if (row.GetValueOrDefault("owned") is { Length: > 0 } && long.TryParse(row.GetValueOrDefault("until"), out long until) && until > now && until - now < 86400)
                     found.Add(($"{row.GetValueOrDefault("id")}|{until}", row.GetValueOrDefault("name") ?? ""));
         return found;
     }
 
-    private static void Push(Person p, string kind, string text, string value, string link)
+    private void Push(Person p, string kind, string text, string value, string link)
     {
-        p.Items.Add(new Notice(Convert.ToHexString(RandomNumberGenerator.GetBytes(5)).ToLowerInvariant(), DateTimeOffset.UtcNow, kind, text, value, link, false));
+        p.Items.Add(new Notice(Convert.ToHexString(RandomNumberGenerator.GetBytes(5)).ToLowerInvariant(), _time.GetUtcNow(), kind, text, value, link, false));
         if (p.Items.Count > Keep)
             p.Items = p.Items.OrderByDescending(n => n.At).Take(Keep).ToList();
     }

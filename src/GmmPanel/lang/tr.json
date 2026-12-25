@@ -232,7 +232,6 @@
   "Reject": "Reddet",
   "How long": "Ne kadar",
   "bans, mutes and gags": "yasaklar, susturmalar",
-  "Empty for the report's text": "Boşsa şikâyet metni",
   "Comment": "Yorum",
   "Someone already answered it.": "Biri zaten yanıtladı.",
   "A comment is up to {0} characters.": "Bir yorum en fazla {0} karakter olabilir.",
@@ -314,7 +313,6 @@
   "Site settings": "Site ayarları",
   "Too many requests. Wait a moment.": "Çok fazla istek. Biraz bekle.",
   "You're signed out. Reload the page.": "Oturumun kapandı. Sayfayı yenile.",
-  "The panel couldn't do that ({0}).": "Panel bunu yapamadı ({0}).",
   "Copied": "Kopyalandı",
   "Are you sure?": "Emin misin?",
   "Cancel": "İptal",
@@ -2045,5 +2043,9 @@
   "CounterStrikeSharp unloads {0} and loads it again. Its players' state may reset.": "CounterStrikeSharp {0} eklentisini kaldırıp yeniden yükler. Eklentideki oyuncu durumu sıfırlanabilir.",
   "{0} stops until it's loaded again or the server restarts.": "{0}, yeniden yüklenene veya sunucu yeniden başlayana kadar durur.",
   "GameModeManager uses it.": "GameModeManager bunu kullanıyor.",
-  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0}, sunucu yeniden başlayana kadar plugins/disabled içinden çalışır. Her başlangıçta yüklemek için klasörünü disabled dışına taşı."
+  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0}, sunucu yeniden başlayana kadar plugins/disabled içinden çalışır. Her başlangıçta yüklemek için klasörünü disabled dışına taşı.",
+  "The server isn't answering. Try again in a moment.": "Sunucu yanıt vermiyor. Birazdan tekrar dene.",
+  "You don't have access to that anymore. Reload the page.": "Buna artık erişimin yok. Sayfayı yenile.",
+  "That didn't work ({0}). Reload the page and try again.": "Bu işe yaramadı ({0}). Sayfayı yenileyip tekrar dene.",
+  "Lift mute and gag": "Susturma ve sohbet engelini kaldır"
 }

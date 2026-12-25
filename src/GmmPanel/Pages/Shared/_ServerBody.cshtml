@@ -42,7 +42,7 @@
      hx-trigger="every 5s, refresh from:body delay:700ms"
      hx-swap="outerHTML">
 
-    <partial name="_ServerHead" model="@(new ServerHead(view, a, StaffMenu.AuditIsTab(Model.Viewer)))" />
+    <partial name="_ServerHead" model="@(new ServerHead(view, a, Model.Viewer, StaffMenu.AuditIsTab(Model.Viewer)))" />
 
     @if (s == null)
     {

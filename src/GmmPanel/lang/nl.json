@@ -232,7 +232,6 @@
   "Reject": "Afwijzen",
   "How long": "Hoelang",
   "bans, mutes and gags": "bans, mutes en gags",
-  "Empty for the report's text": "Leeg voor de tekst van de melding",
   "Comment": "Opmerking",
   "Someone already answered it.": "Iemand heeft al gereageerd.",
   "A comment is up to {0} characters.": "Een opmerking is hoogstens {0} tekens.",
@@ -314,7 +313,6 @@
   "Site settings": "Site-instellingen",
   "Too many requests. Wait a moment.": "Te veel verzoeken. Wacht even.",
   "You're signed out. Reload the page.": "Je bent uitgelogd. Laad de pagina opnieuw.",
-  "The panel couldn't do that ({0}).": "Het paneel kon dat niet doen ({0}).",
   "Copied": "Gekopieerd",
   "Are you sure?": "Weet je het zeker?",
   "Cancel": "Annuleren",
@@ -2045,5 +2043,9 @@
   "CounterStrikeSharp unloads {0} and loads it again. Its players' state may reset.": "CounterStrikeSharp ontlaadt {0} en laadt het opnieuw. De status van spelers erin kan worden gereset.",
   "{0} stops until it's loaded again or the server restarts.": "{0} stopt tot het opnieuw wordt geladen of de server herstart.",
   "GameModeManager uses it.": "GameModeManager gebruikt het.",
-  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} draait vanuit plugins/disabled tot de server herstart. Verplaats de map uit disabled om het bij elke start te laden."
+  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} draait vanuit plugins/disabled tot de server herstart. Verplaats de map uit disabled om het bij elke start te laden.",
+  "The server isn't answering. Try again in a moment.": "De server antwoordt niet. Probeer het zo opnieuw.",
+  "You don't have access to that anymore. Reload the page.": "Je hebt daar geen toegang meer toe. Laad de pagina opnieuw.",
+  "That didn't work ({0}). Reload the page and try again.": "Dat lukte niet ({0}). Laad de pagina opnieuw en probeer het nog eens.",
+  "Lift mute and gag": "Mute en chatblokkade opheffen"
 }

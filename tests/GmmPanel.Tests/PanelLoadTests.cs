@@ -79,8 +79,8 @@ public sealed class PanelLoadTests : IDisposable
         Assert.Equal(0, all.Appeals);   // The appeal is about Surf's ban
 
         var known = BellModel.Known(user, _store, _rights);
-        Assert.Equal(1, tickets.Open("report", BellModel.From(user, known, PanelPermissions.Need("reports"))));
-        Assert.Equal(0, tickets.Open("appeal", BellModel.From(user, known, PanelPermissions.Need("appeals"))));
+        Assert.Equal(1, tickets.Open("report", BellModel.From(user, known, PanelPermissions.Need("reports")), user.Self));
+        Assert.Equal(0, tickets.Open("appeal", BellModel.From(user, known, PanelPermissions.Need("appeals")), user.Self));
         Assert.Null(BellModel.From(PanelUser.ForTask(Player, "Player", Admins(Player)), known, "@css/kick"));   // Every server
     }
 

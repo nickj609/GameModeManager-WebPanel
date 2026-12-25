@@ -223,7 +223,6 @@
   "Reject": "Отклонить",
   "How long": "Как долго",
   "bans, mutes and gags": "баны, муты и гэги",
-  "Empty for the report's text": "Пусто — текст жалобы",
   "Comment": "Комментарий",
   "Someone already answered it.": "Кто-то уже ответил.",
   "A comment is up to {0} characters.": "Комментарий может быть до {0} символов.",
@@ -307,7 +306,6 @@
   "Site settings": "Настройки сайта",
   "Too many requests. Wait a moment.": "Слишком много запросов. Подождите немного.",
   "You're signed out. Reload the page.": "Вы вышли. Перезагрузите страницу.",
-  "The panel couldn't do that ({0}).": "Панели не удалось это сделать ({0}).",
   "Copied": "Скопировано",
   "Are you sure?": "Вы уверены?",
   "Cancel": "Отмена",
@@ -2122,5 +2120,9 @@
   "CounterStrikeSharp unloads {0} and loads it again. Its players' state may reset.": "CounterStrikeSharp выгрузит {0} и загрузит снова. Данные игроков в нём могут сброситься.",
   "{0} stops until it's loaded again or the server restarts.": "{0} не будет работать, пока его не загрузят снова или не перезапустится сервер.",
   "GameModeManager uses it.": "GameModeManager его использует.",
-  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} работает из plugins/disabled до перезапуска сервера. Чтобы загружать его при каждом запуске, перенесите его папку из disabled."
+  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} работает из plugins/disabled до перезапуска сервера. Чтобы загружать его при каждом запуске, перенесите его папку из disabled.",
+  "The server isn't answering. Try again in a moment.": "Сервер не отвечает. Попробуйте ещё раз чуть позже.",
+  "You don't have access to that anymore. Reload the page.": "У вас больше нет к этому доступа. Перезагрузите страницу.",
+  "That didn't work ({0}). Reload the page and try again.": "Не получилось ({0}). Перезагрузите страницу и попробуйте ещё раз.",
+  "Lift mute and gag": "Снять мут и запрет чата"
 }

@@ -233,7 +233,6 @@
   "Reject": "Відхилити",
   "How long": "Як довго",
   "bans, mutes and gags": "бани, мути й геги",
-  "Empty for the report's text": "Порожньо — текст скарги",
   "Comment": "Коментар",
   "Someone already answered it.": "Хтось уже відповів.",
   "A comment is up to {0} characters.": "Коментар може містити до {0} символів.",
@@ -317,7 +316,6 @@
   "Site settings": "Налаштування сайту",
   "Too many requests. Wait a moment.": "Забагато запитів. Зачекайте трохи.",
   "You're signed out. Reload the page.": "Ви вийшли. Перезавантажте сторінку.",
-  "The panel couldn't do that ({0}).": "Панелі не вдалося це зробити ({0}).",
   "Copied": "Скопійовано",
   "Are you sure?": "Ви впевнені?",
   "Cancel": "Скасувати",
@@ -2122,5 +2120,9 @@
   "CounterStrikeSharp unloads {0} and loads it again. Its players' state may reset.": "CounterStrikeSharp вивантажить {0} і завантажить знову. Дані гравців у ньому можуть скинутися.",
   "{0} stops until it's loaded again or the server restarts.": "{0} не працюватиме, доки його не завантажать знову або не перезапуститься сервер.",
   "GameModeManager uses it.": "GameModeManager його використовує.",
-  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} працює з plugins/disabled до перезапуску сервера. Щоб завантажувати його під час кожного запуску, перенесіть його теку з disabled."
+  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} працює з plugins/disabled до перезапуску сервера. Щоб завантажувати його під час кожного запуску, перенесіть його теку з disabled.",
+  "The server isn't answering. Try again in a moment.": "Сервер не відповідає. Спробуйте ще раз трохи згодом.",
+  "You don't have access to that anymore. Reload the page.": "Ви більше не маєте до цього доступу. Перезавантажте сторінку.",
+  "That didn't work ({0}). Reload the page and try again.": "Не вдалося ({0}). Перезавантажте сторінку та спробуйте ще раз.",
+  "Lift mute and gag": "Зняти мут і заборону чату"
 }

@@ -18,6 +18,7 @@ public sealed class Ranks
     private readonly PanelStore _store;
     // Visitors choose the search words, so it has a limit
     private readonly MemoryCache _cache = new(new MemoryCacheOptions { SizeLimit = 5000 });
+    private readonly Asking<CommandResult> _asking = new();
 
     public Ranks(AgentRegistry registry, PanelStore store)
     {
@@ -239,6 +240,11 @@ public sealed class Ranks
         string key = $"{list}|{filter}|{page}|{search}|{servers.FirstOrDefault()}|{min}";
         if (_cache.TryGetValue(key, out CommandResult? kept) && kept != null)
             return kept;
+        return await _asking.Ask(key, () => AskAsync(key, servers, list, search, page, filter, min));
+    }
+
+    private async Task<CommandResult> AskAsync(string key, List<string> servers, string list, string search, int page, string filter, int? min)
+    {
         var result = new CommandResult(false, "No connected server can show this right now.");
         foreach (string server in servers)
         {

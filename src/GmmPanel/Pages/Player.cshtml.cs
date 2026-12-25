@@ -82,17 +82,18 @@ public class PlayerModel : PanelPage
         Avatar = await _steam.AvatarAsync(SteamId);
         SteamName = _steam.KnownName(SteamId);
         Discord = HttpContext.RequestServices.GetRequiredService<UserPrefs>().Discord(SteamId);
-        // Notes written on servers where the viewer reads player history (and those from before notes kept a server)
+        // Notes written on servers where the viewer reads player history (and those from before notes kept a server), but not
+        // the ones about themselves
         Func<string, bool>? notesFrom = await ServersWithAsync(PanelPermissions.Need("history"));
-        Notes = _notes.For(SteamId).Where(n => notesFrom == null || n.Server.Length == 0 || notesFrom(n.Server)).ToList();
+        Notes = SteamId == Admin.Self ? new() : _notes.For(SteamId).Where(n => notesFrom == null || n.Server.Length == 0 || notesFrom(n.Server)).ToList();
         // Their appeals (to the servers that issued the ban), reports and chat, only from servers where the viewer has that flag
         if (access.Has(PanelPermissions.Need("appeals")) || access.Has(PanelPermissions.Need("reports")))
         {
             Func<string, bool>? reportsFrom = await ServersWithAsync(PanelPermissions.Need("reports"));
             Func<string, bool>? appealsFrom = await ServersWithAsync(PanelPermissions.Need("appeals"));
             About = _tickets.By(SteamId).Where(t => t.Kind == "appeal"
-                ? access.Has(PanelPermissions.Need("appeals")) && Tickets.Visible(t, appealsFrom)
-                : Tickets.Visible(t, reportsFrom)).ToList();
+                ? access.Has(PanelPermissions.Need("appeals")) && Tickets.Visible(t, appealsFrom, Admin.Self)
+                : Tickets.Visible(t, reportsFrom, Admin.Self)).ToList();
         }
         if (access.Has(PanelPermissions.Need("chat")))
             Chat = _history.Chat(null, SteamId, "", 1, 20, await ServersWithAsync(PanelPermissions.Need("chat"))).Rows;
@@ -113,12 +114,17 @@ public class PlayerModel : PanelPage
         ServerView? view = Server == null ? null : _registry.Find(Server);
         ServerOnline = view?.Status != null;
         var simpleAdmin = view?.Status?.Data?.FirstOrDefault(d => d.Id == "simpleadmin" && d.Available);
+        // Asked for at once: one page, so one of the viewer's commands a minute (counted)
         if (simpleAdmin != null)
-            foreach (var list in simpleAdmin.Lists.Where(l => (l.Id is "bans" or "mutes" or "warns" || l.Id == "linked" && FeatureOn("alts")) && access.Has(l.Flag)))
-                Sanctions.Add((list.Label, await _commands.RunAsync(Admin, Server!, "query",
-                    list.Filters.Contains("all")   // Linked accounts have no filter
-                        ? new() { ["source"] = "simpleadmin", ["list"] = list.Id, ["search"] = SteamId, ["filter"] = "all" }
-                        : new() { ["source"] = "simpleadmin", ["list"] = list.Id, ["search"] = SteamId })));
+        {
+            var lists = simpleAdmin.Lists.Where(l => (l.Id is "bans" or "mutes" or "warns" || l.Id == "linked" && FeatureOn("alts")) && access.Has(l.Flag)).ToList();
+            var asked = lists.Select((list, n) => _commands.RunAsync(Admin, Server!, "query",
+                list.Filters.Contains("all")   // Linked accounts have no filter
+                    ? new() { ["source"] = "simpleadmin", ["list"] = list.Id, ["search"] = SteamId, ["filter"] = "all" }
+                    : new() { ["source"] = "simpleadmin", ["list"] = list.Id, ["search"] = SteamId }, counted: n == 0)).ToList();
+            await Task.WhenAll(asked);
+            Sanctions.AddRange(lists.Zip(asked, (list, answer) => (list.Label, answer.Result)));
+        }
         RulePicks = Picks(RuleBook.Read(_store.Current.Rules), _offences.Counts(SteamId));
         return Page();
     }

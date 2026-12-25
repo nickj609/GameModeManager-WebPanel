@@ -41,8 +41,8 @@ public sealed class AllServers
         all.Servers = all.Servers.OrderBy(server => server.View.Online).ThenByDescending(server => Players(server.View))
             .ThenBy(server => ServerNames.Label(server.View.Name), StringComparer.OrdinalIgnoreCase).ToList();
         // Reports and appeals: those for servers where they answer them (Tickets.Visible)
-        all.Reports = lists.Contains("reports") ? tickets.Open("report", From(user, known, PanelPermissions.Need("reports"))) : null;
-        all.Appeals = lists.Contains("appeals") ? tickets.Open("appeal", From(user, known, PanelPermissions.Need("appeals"))) : null;
+        all.Reports = lists.Contains("reports") ? tickets.Open("report", From(user, known, PanelPermissions.Need("reports")), user.Self) : null;
+        all.Appeals = lists.Contains("appeals") ? tickets.Open("appeal", From(user, known, PanelPermissions.Need("appeals")), user.Self) : null;
         return all;
     }
 

@@ -232,7 +232,6 @@
   "Reject": "Rechazar",
   "How long": "Cuánto tiempo",
   "bans, mutes and gags": "baneos, muteos y gags",
-  "Empty for the report's text": "Vacío para el texto de la denuncia",
   "Comment": "Comentario",
   "Someone already answered it.": "Alguien ya lo respondió.",
   "A comment is up to {0} characters.": "Un comentario tiene hasta {0} caracteres.",
@@ -314,7 +313,6 @@
   "Site settings": "Ajustes del sitio",
   "Too many requests. Wait a moment.": "Demasiadas solicitudes. Espera un momento.",
   "You're signed out. Reload the page.": "Se cerró tu sesión. Recarga la página.",
-  "The panel couldn't do that ({0}).": "El panel no pudo hacerlo ({0}).",
   "Copied": "Copiado",
   "Are you sure?": "¿Seguro?",
   "Cancel": "Cancelar",
@@ -2045,5 +2043,9 @@
   "CounterStrikeSharp unloads {0} and loads it again. Its players' state may reset.": "CounterStrikeSharp descarga {0} y lo vuelve a cargar. El estado de sus jugadores puede reiniciarse.",
   "{0} stops until it's loaded again or the server restarts.": "{0} se detiene hasta que se vuelva a cargar o se reinicie el servidor.",
   "GameModeManager uses it.": "GameModeManager lo usa.",
-  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} funciona desde plugins/disabled hasta que se reinicie el servidor. Para cargarlo en cada inicio, saca su carpeta de disabled."
+  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} funciona desde plugins/disabled hasta que se reinicie el servidor. Para cargarlo en cada inicio, saca su carpeta de disabled.",
+  "The server isn't answering. Try again in a moment.": "El servidor no responde. Vuelve a intentarlo en un momento.",
+  "You don't have access to that anymore. Reload the page.": "Ya no tienes acceso a eso. Recarga la página.",
+  "That didn't work ({0}). Reload the page and try again.": "Eso no funcionó ({0}). Recarga la página y vuelve a intentarlo.",
+  "Lift mute and gag": "Quitar silencio y bloqueo de chat"
 }

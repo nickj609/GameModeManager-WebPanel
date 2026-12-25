@@ -232,7 +232,6 @@
   "Reject": "Ablehnen",
   "How long": "Wie lange",
   "bans, mutes and gags": "Banns, Stummschaltungen und Knebel",
-  "Empty for the report's text": "Leer für den Text der Meldung",
   "Comment": "Kommentar",
   "Someone already answered it.": "Jemand hat schon geantwortet.",
   "A comment is up to {0} characters.": "Ein Kommentar hat höchstens {0} Zeichen.",
@@ -314,7 +313,6 @@
   "Site settings": "Seiteneinstellungen",
   "Too many requests. Wait a moment.": "Zu viele Anfragen. Warte einen Moment.",
   "You're signed out. Reload the page.": "Du bist abgemeldet. Lade die Seite neu.",
-  "The panel couldn't do that ({0}).": "Das Panel konnte das nicht tun ({0}).",
   "Copied": "Kopiert",
   "Are you sure?": "Bist du sicher?",
   "Cancel": "Abbrechen",
@@ -2045,5 +2043,9 @@
   "CounterStrikeSharp unloads {0} and loads it again. Its players' state may reset.": "CounterStrikeSharp entlädt {0} und lädt es neu. Der Stand der Spieler darin kann zurückgesetzt werden.",
   "{0} stops until it's loaded again or the server restarts.": "{0} läuft erst wieder, wenn es neu geladen wird oder der Server neu startet.",
   "GameModeManager uses it.": "GameModeManager verwendet es.",
-  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} läuft aus plugins/disabled, bis der Server neu startet. Verschiebe den Ordner aus disabled, um es bei jedem Start zu laden."
+  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} läuft aus plugins/disabled, bis der Server neu startet. Verschiebe den Ordner aus disabled, um es bei jedem Start zu laden.",
+  "The server isn't answering. Try again in a moment.": "Der Server antwortet nicht. Versuche es gleich noch einmal.",
+  "You don't have access to that anymore. Reload the page.": "Du hast darauf keinen Zugriff mehr. Lade die Seite neu.",
+  "That didn't work ({0}). Reload the page and try again.": "Das hat nicht geklappt ({0}). Lade die Seite neu und versuche es noch einmal.",
+  "Lift mute and gag": "Stumm & Chatsperre aufheben"
 }

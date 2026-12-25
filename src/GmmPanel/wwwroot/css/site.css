@@ -3125,7 +3125,7 @@ a.stat-tile { text-decoration: none; }
 /* A dark side under the name, as the home page's featured server: the picture shows on the right, behind the buttons. Its own
    layer (over the picture, under the top and bottom shading), so the theme and phone shadings above stay as they are */
 .sv-shade { position: absolute; inset: 0; background: linear-gradient(90deg, var(--page-panel) 12%, color-mix(in srgb, var(--page-panel) 60%, transparent) 38%, transparent 65%); pointer-events: none; }
-:root[data-theme="light"] .sv-shade { background: linear-gradient(90deg, rgb(23 23 26 / 0.85) 12%, rgb(23 23 26 / 0.5) 38%, transparent 65%); }
+:root[data-theme="light"] .sv-shade { background: linear-gradient(90deg, rgb(23 23 26 / 0.6) 12%, rgb(23 23 26 / 0.32) 34%, transparent 58%); }
 /* The light theme's header text is white over the picture */
 @media (max-width: 640px) {
 	.sv-shade { display: none; }
@@ -3347,8 +3347,9 @@ a.stat-tile { text-decoration: none; }
 :root[data-theme="light"] :is(.pp-banner, .sv-banner):has(> img) { -webkit-mask-image: none; mask-image: none; --line-end: rgb(23 23 26); }
 /* A profile's name sits under its banner, so a lighter scrim: the picture keeps its colour, the line ends in its dark */
 :root[data-theme="light"] .pp-banner:has(> img)::after { content: ""; background: linear-gradient(to bottom, rgb(23 23 26 / 0) 30%, rgb(23 23 26 / 0.03) 40.5%, rgb(23 23 26 / 0.09) 51.0%, rgb(23 23 26 / 0.18) 61.5%, rgb(23 23 26 / 0.29) 72.0%, rgb(23 23 26 / 0.4) 82.5%, rgb(23 23 26 / 0.49) 90.9%, rgb(23 23 26 / 0.53) 96.5%, rgb(23 23 26 / 0.55) 100%); }
-/* Dark's shading exactly: its fade's curve, into the dark panel's colour */
-:root[data-theme="light"] .sv-banner:has(> img)::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.135) 14%, transparent 28%), linear-gradient(to bottom, rgb(23 23 26 / 0) 30%, rgb(23 23 26 / 0.04) 40.5%, rgb(23 23 26 / 0.14) 51.0%, rgb(23 23 26 / 0.28) 61.5%, rgb(23 23 26 / 0.45) 72.0%, rgb(23 23 26 / 0.62) 82.5%, rgb(23 23 26 / 0.76) 90.9%, rgb(23 23 26 / 0.82) 96.5%, rgb(23 23 26 / 0.85) 100%); }
+/* A server's name sits on its picture, so only as dark as white words need (with their shadow): on a light page the picture
+   leads, and more than this read as a black overlay. The side shade (.sv-shade) covers the name's corner */
+:root[data-theme="light"] .sv-banner:has(> img)::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.24), rgb(0 0 0 / 0.1) 14%, transparent 28%), linear-gradient(to bottom, rgb(23 23 26 / 0) 36%, rgb(23 23 26 / 0.03) 46%, rgb(23 23 26 / 0.09) 56%, rgb(23 23 26 / 0.18) 66%, rgb(23 23 26 / 0.29) 76%, rgb(23 23 26 / 0.4) 86%, rgb(23 23 26 / 0.48) 94%, rgb(23 23 26 / 0.52) 100%); }
 
 .signin-all { margin-top: 12px; }
 /* My profile, Sign-ins: below the list */
@@ -3505,7 +3506,7 @@ a.rule-cite:is(:hover, :focus-visible) { color: var(--accent-text); }
    name and buttons; the picture still tints it. Light ends in the dark at its clean edge, dark fades into the panel */
 @media (max-width: 640px) {
 	.sv-banner:has(> img)::after { background: linear-gradient(to bottom, rgb(0 0 0 / 0.55), color-mix(in srgb, var(--page-panel) 60%, transparent) 35%, color-mix(in srgb, var(--page-panel) 75%, transparent) 60%, color-mix(in srgb, var(--page-panel) 88%, transparent) 82%, var(--page-panel)); }
-	:root[data-theme="light"] .sv-banner:has(> img)::after { background: linear-gradient(to bottom, rgb(23 23 26 / 0.55), rgb(23 23 26 / 0.62) 35%, rgb(23 23 26 / 0.74) 60%, rgb(23 23 26 / 0.84) 82%, rgb(23 23 26 / 0.88)); }
+	:root[data-theme="light"] .sv-banner:has(> img)::after { background: linear-gradient(to bottom, rgb(23 23 26 / 0.42), rgb(23 23 26 / 0.48) 35%, rgb(23 23 26 / 0.56) 60%, rgb(23 23 26 / 0.62) 82%, rgb(23 23 26 / 0.64)); }
 }
 /* The in-game name over a picture: lighter than muted grey, with a shadow, so it reads over a bright sky */
 .sv:has(> .sv-banner > img) > .sv-hero .sv-host { color: var(--soft); text-shadow: 0 1px 3px rgb(0 0 0 / 0.6); }
@@ -4297,6 +4298,7 @@ button.look-card { box-shadow: none; }
  buttons (the accent's own shades are the site's, so the icon and links use the accent itself) */
 :root[data-theme="light"] .sv:has(> .sv-banner > img) > .sv-hero { --ink: 255 255 255; --text: #eceef1; --title: #f4f5f7; --bright: #fff; --muted: #9a9a9e; --soft: #c8c8cc; --icon: color-mix(in srgb, var(--accent) 85%, #fff); --accent-text: color-mix(in srgb, var(--accent) 70%, #fff); --ok: #5fbf6a; --bad: #e8554b; --off: #6f6f74; --button: #3a3a41; --button-hover: #4b4b53; --button-text: #fff; --shadow: 1; color: var(--text); text-shadow: 0 1px 3px rgb(0 0 0 / 0.6); }
 /* The shade is softer here: a shadow keeps the text clear */
+:root[data-theme="light"] .sv:has(> .sv-banner > img) > .sv-hero .button { text-shadow: none; }   /* A button's words sit on its own fill */
 :root[data-theme="light"] .sv:has(> .sv-banner > img) > .sv-hero :is(a, button).button.sv-icon { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.102), 0 1px 2px rgb(0 0 0 / 0.4); }
 /* ---------- The home page's featured server, light theme: its icon buttons (copy, Manage) sit over the map picture as the
    server page's do, so they take the same solid grey; light's see-through tint vanishes on a photo ---------- */

@@ -15,23 +15,66 @@ public sealed class TicketScopeTests
     [Fact]
     public void AppealGoesToTheServersThatIssuedTheBan()
     {
-        Assert.True(Tickets.Visible(Appeal("Production"), OnlyProduction));
-        Assert.True(Tickets.Visible(Appeal("Surf", "Production"), OnlyProduction));
-        Assert.False(Tickets.Visible(Appeal("Surf"), OnlyProduction));
+        Assert.True(Tickets.Visible(Appeal("Production"), OnlyProduction, null));
+        Assert.True(Tickets.Visible(Appeal("Surf", "Production"), OnlyProduction, null));
+        Assert.False(Tickets.Visible(Appeal("Surf"), OnlyProduction, null));
     }
 
     [Fact]
     public void AppealNamingNoServerIsForAllStaff()
     {
-        Assert.True(Tickets.Visible(Appeal(), OnlyProduction));
-        Assert.True(Tickets.Visible(Appeal("Surf"), null));   // Panel admins: every server
+        Assert.True(Tickets.Visible(Appeal(), OnlyProduction, null));
+        Assert.True(Tickets.Visible(Appeal("Surf"), null, null));   // Panel admins: every server
     }
 
     [Fact]
     public void ReportGoesToItsServer()
     {
-        Assert.True(Tickets.Visible(new Tickets.Ticket { Kind = "report", Server = "Production" }, OnlyProduction));
-        Assert.False(Tickets.Visible(new Tickets.Ticket { Kind = "report", Server = "Surf" }, OnlyProduction));
+        Assert.True(Tickets.Visible(new Tickets.Ticket { Kind = "report", Server = "Production" }, OnlyProduction, null));
+        Assert.False(Tickets.Visible(new Tickets.Ticket { Kind = "report", Server = "Surf" }, OnlyProduction, null));
+    }
+
+    // A report or appeal about a staff member isn't shown to them, with who wrote it, in any list, count or export; other
+    // staff see it, and a panel admin (self null) sees everything
+    [Fact]
+    public void NobodyReadsAReportAboutThemselves()
+    {
+        const string Mod = "76561198000000001";
+        var about = new Tickets.Ticket { Kind = "report", Server = "Production", TargetSteamId = Mod };
+        Assert.False(Tickets.Visible(about, OnlyProduction, Mod));
+        Assert.False(Tickets.Visible(about, null, Mod));
+        Assert.True(Tickets.Visible(about, OnlyProduction, "76561198000000002"));
+        Assert.True(Tickets.Visible(about, null, null));
+
+        string dir = Path.Combine(Path.GetTempPath(), "gmmpanel-tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var store = new PanelStore(dir);
+            var tickets = new Tickets(store, NullLogger<Tickets>.Instance);
+            Assert.Null(tickets.Add(new Tickets.Ticket { Kind = "report", Server = "Production", SteamId = "1", Name = "Reporter", TargetSteamId = Mod, TargetName = "Mod", Text = "They banned me for winning." }));
+            Assert.Null(tickets.Add(new Tickets.Ticket { Kind = "report", Server = "Production", SteamId = "1", Name = "Reporter", TargetSteamId = "9", TargetName = "Cheater", Text = "Aimbot on every round." }));
+            using var history = new History(store, NullLogger<History>.Instance);
+            var lists = new PanelLists(history, tickets, new GmmPanel.Agents.AgentRegistry(), store);
+
+            Assert.Equal(1, tickets.Open("report", OnlyProduction, Mod));
+            Assert.Equal(2, tickets.Open("report", OnlyProduction, "5"));
+            Assert.Equal(new[] { "Cheater" }, lists.Page("reports", "all", "", 1, OnlyProduction, self: Mod).Data!.Rows.Select(r => r["name"]));
+            Assert.Empty(lists.Page("reports", "all", Mod, 1, OnlyProduction, self: Mod).Data!.Rows);   // Not by searching either
+            Assert.Equal(2, lists.Page("reports", "all", "", 1, null, self: null).Data!.Rows.Count);
+
+            // One answer at a time: a second one, sent before the first is done, is refused before it punishes anyone
+            using (tickets.Answering("a"))
+            {
+                Assert.Null(tickets.Answering("a"));
+                Assert.NotNull(tickets.Answering("b"));
+            }
+            Assert.NotNull(tickets.Answering("a"));
+        }
+        finally
+        {
+            TestFolder.Delete(dir);
+        }
     }
 
     [Fact]
@@ -59,8 +102,8 @@ public sealed class TicketScopeTests
             var tickets = new Tickets(new PanelStore(dir), NullLogger<Tickets>.Instance);
             Assert.Null(tickets.Add(new Tickets.Ticket { Kind = "appeal", SteamId = "1", TargetSteamId = "1", Text = "Please lift it, I was wrong.", Servers = new() { "Surf" } }));
             Assert.Null(tickets.Add(new Tickets.Ticket { Kind = "appeal", SteamId = "2", TargetSteamId = "2", Text = "Please lift it, I was wrong." }));
-            Assert.Equal(1, tickets.Open("appeal", OnlyProduction));
-            Assert.Equal(2, tickets.Open("appeal"));
+            Assert.Equal(1, tickets.Open("appeal", OnlyProduction, null));
+            Assert.Equal(2, tickets.Open("appeal", null, null));
             // The servers are kept, and copies don't share the list
             Tickets.Ticket found = tickets.List("appeal", "open", "").Single(t => t.SteamId == "1");
             found.Servers.Add("Production");

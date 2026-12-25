@@ -74,7 +74,7 @@ public class ServerModel : PanelPage
             Tickets tickets = HttpContext.RequestServices.GetRequiredService<Tickets>();
             bool Here(string server) => server.Equals(View.Name, StringComparison.OrdinalIgnoreCase);
             long offline = !View.Online && View.OfflineSince is { } since ? (long)(DateTimeOffset.UtcNow - since).TotalMinutes : -1;
-            return $"{View.Revision}-{tickets.Open("report", Here)}-{tickets.Open("appeal", Here)}-{(uint)Access.Stamp.GetHashCode():x}-{(Fresh ? 1 : 0)}-{offline}";
+            return $"{View.Revision}-{tickets.Open("report", Here, Admin.Self)}-{tickets.Open("appeal", Here, Admin.Self)}-{(uint)Access.Stamp.GetHashCode():x}-{(Fresh ? 1 : 0)}-{offline}";
         }
     }
 

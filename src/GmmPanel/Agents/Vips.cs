@@ -16,6 +16,10 @@ public sealed class Vips
     private readonly AgentRegistry _registry;
     private readonly PanelStore _store;
     private readonly MemoryCache _cache = new(new MemoryCacheOptions { SizeLimit = 5000 });
+    private readonly Asking<Answer> _asking = new();
+
+    // What a server said about someone: their VIP there (null: none), and whether it answered at all
+    private sealed record Answer(bool Told, Vip? Vip);
 
     public Vips(AgentRegistry registry, PanelStore store)
     {
@@ -42,31 +46,46 @@ public sealed class Vips
             Reason = "No server with VIPCore is connected. This list comes back when one is." });
     }
 
+    private static bool Offers(ServerView? view) => view?.Connection != null
+        && view.Status?.Data?.Any(d => d.Id == Source && d.Available && d.Lists.Any(l => l.Id == ListId)) == true;
+
     // On one server, kept a minute. Null: not a VIP there, or it can't say
-    public async Task<Vip?> ForAsync(ServerView? view, string steamId)
+    public async Task<Vip?> ForAsync(ServerView? view, string steamId) => (await AskAsync(view, steamId)).Vip;
+
+    private async Task<Answer> AskAsync(ServerView? view, string steamId)
     {
-        if (!On || view?.Connection is not { } connection || view.Status?.Data?.Any(d => d.Id == Source && d.Available && d.Lists.Any(l => l.Id == ListId)) != true)
-            return null;
+        if (!On || !Offers(view) || view!.Connection is not { } connection)
+            return new Answer(false, null);
         string key = Key(view.Name, steamId);
-        if (!_cache.TryGetValue(key, out Vip? vip))
-        {
-            CommandResult result = await connection.RunAsync("query", new() { ["source"] = Source, ["list"] = ListId, ["search"] = steamId, ["page"] = "1" }, "", "VIP status");
-            var row = result.Data?.Rows.FirstOrDefault(r => r.GetValueOrDefault("steamid") == steamId);
-            vip = row == null ? null : new Vip(row.GetValueOrDefault("group") ?? "",
-                long.TryParse(row.GetValueOrDefault("ends.at"), NumberStyles.None, CultureInfo.InvariantCulture, out long ends) ? DateTimeOffset.FromUnixTimeSeconds(ends) : null);
-            _cache.Set(key, vip, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(result.Ok ? 60 : 10) });
-        }
-        return vip?.Ends is { } end && end <= DateTimeOffset.UtcNow ? null : vip;
+        if (!_cache.TryGetValue(key, out Answer? answer) || answer == null)
+            answer = await _asking.Ask(key, async () =>
+            {
+                CommandResult result = await connection.RunAsync("query", new() { ["source"] = Source, ["list"] = ListId, ["search"] = steamId, ["page"] = "1" }, "", "VIP status");
+                var row = result.Data?.Rows.FirstOrDefault(r => r.GetValueOrDefault("steamid") == steamId);
+                var said = new Answer(result.Ok, row == null ? null : new Vip(row.GetValueOrDefault("group") ?? "",
+                    long.TryParse(row.GetValueOrDefault("ends.at"), NumberStyles.None, CultureInfo.InvariantCulture, out long ends) ? DateTimeOffset.FromUnixTimeSeconds(ends) : null));
+                _cache.Set(key, said, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(result.Ok ? 60 : 10) });
+                return said;
+            });
+        return answer.Vip?.Ends is { } end && end <= DateTimeOffset.UtcNow ? answer with { Vip = null } : answer;
     }
 
     // Every VIP they have, with the servers it's on (VIPCore shares one between servers with the same ServerId)
-    public async Task<List<(Vip Vip, List<string> Servers)>> OfAsync(PanelUser user)
+    public async Task<List<(Vip Vip, List<string> Servers)>> OfAsync(PanelUser user) => (await KnownAsync(user)).Vips;
+
+    // The same, and whether that's all of it: every connected server with VIPCore answered, and there is one (the bell, which
+    // mustn't take a server that's away for news)
+    public async Task<(List<(Vip Vip, List<string> Servers)> Vips, bool Known)> KnownAsync(PanelUser user)
     {
-        var found = new List<(string Server, Vip Vip)>();
-        if (On)
-            foreach (ServerView view in _registry.All().Where(v => v.Online && user.CanUse(v.Name)).OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase))
-                if (await ForAsync(view, user.SteamId) is { } vip)
-                    found.Add((view.Name, vip));
+        var asked = On ? _registry.All().Where(v => v.Online && user.CanUse(v.Name) && Offers(v)).OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(v => (Server: v.Name, Answer: AskAsync(v, user.SteamId))).ToList() : new();
+        await Task.WhenAll(asked.Select(a => a.Answer));   // All at once
+        var found = asked.Where(a => a.Answer.Result.Vip != null).Select(a => (a.Server, Vip: a.Answer.Result.Vip!)).ToList();
+        return (Tiles(found), asked.Count > 0 && asked.All(a => a.Answer.Result.Told));
+    }
+
+    private static List<(Vip Vip, List<string> Servers)> Tiles(List<(string Server, Vip Vip)> found)
+    {
         // One tile per tier and end day: each server's VIPCore keeps its own end time, seconds or minutes apart for one purchase.
         // The earliest end is shown, so it never says longer than any server gives
         return found.GroupBy(f => (Group: f.Vip.Group.ToLowerInvariant(), Day: f.Vip.Ends?.UtcDateTime.Date))

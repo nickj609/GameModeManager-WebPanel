@@ -166,6 +166,8 @@ public class ModerateModel : PanelPage
         return Partial("_DataTable", this);
     }
 
+    public const int ExportMax = 2000;
+
     // The list as shown (its search, filters and sort), every page of it up to 2,000 rows, as CSV or JSON: evidence or
     // records kept outside the panel. Logged, as the audit log's export is.
     public async Task<IActionResult> OnGetExportAsync(string? format)
@@ -179,43 +181,41 @@ public class ModerateModel : PanelPage
         int pages = Math.Max(1, (data.Total + data.PageSize - 1) / Math.Max(1, data.PageSize));
         // A list read by time goes on from each page's last line (the chat log); the others by page number
         string? older = data.ByTime ? data.Older : null;
-        for (int page = 2; (data.ByTime ? older != null : page <= pages) && rows.Count < 2000; page++)
+        bool cut = false;
+        for (int page = 2; (data.ByTime ? older != null : page <= pages) && rows.Count < ExportMax; page++)
         {
-            CommandResult next = await PageOfAsync(page, older);
-            if (!next.Ok || next.Data == null || next.Data.Rows.Count == 0)
+            // The whole export counts as one of their commands
+            CommandResult next = await PageOfAsync(page, older, counted: false);
+            if (!next.Ok || next.Data == null)
+            {
+                cut = true;
+                break;
+            }
+            if (next.Data.Rows.Count == 0)
                 break;
             rows.AddRange(next.Data.Rows);
             older = next.Data.Older;
         }
-        rows = rows.Take(2000).ToList();
+        // Not all of it: 2,000 rows at most, or a server that stopped answering on the way. The file's name and the log say so
+        cut |= rows.Count > ExportMax || (data.ByTime ? older != null : data.Total > rows.Count) && rows.Count >= ExportMax;
+        rows = rows.Take(ExportMax).ToList();
         var columns = data.Columns;
         string filters = string.Join(", ", new[] { Search.Length > 0 ? $"\"{Search}\"" : null, Filter.Length > 0 ? Filter : null, OnlyServer.Length > 0 ? OnlyServer : null, Range.Length > 0 ? Range : null }.Where(f => f != null));
-        _audit.Write(Admin.Audit, $"list export {(format == "csv" ? "csv" : "json")} {List.Id} ({(filters.Length > 0 ? filters + ", " : "")}{rows.Count} rows)", Server, true, "");
+        _audit.Write(Admin.Audit, $"list export {(format == "csv" ? "csv" : "json")} {List.Id} ({(filters.Length > 0 ? filters + ", " : "")}{rows.Count} rows{(cut ? ", cut short" : "")})", Server, true, "");
         string stamp = GmmPanel.Data.PanelTime.Now.ToString("yyyy-MM-dd");
-        string name = $"{List.Id}-{stamp}";
+        string name = $"{List.Id}-{stamp}{(cut ? $"-first-{rows.Count}" : "")}";
         if (format == "csv")
         {
-            var csv = new System.Text.StringBuilder(string.Join(",", columns.Select(c => Cell(c.Label))) + "\r\n");
-            foreach (var row in rows)
-                csv.Append(string.Join(",", columns.Select(c => Cell(row.GetValueOrDefault(c.Key) ?? "")))).Append("\r\n");
-            // A byte-order mark, so Excel reads it as UTF-8
-            return File(System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(csv.ToString())).ToArray(), "text/csv; charset=utf-8", $"{name}.csv");
+            return File(Csv.File(columns.Select(c => c.Label), rows.Select(row => columns.Select(c => row.GetValueOrDefault(c.Key) ?? ""))), Csv.Type, $"{name}.csv");
         }
         var json = rows.Select(row => columns.ToDictionary(c => c.Label, c => row.GetValueOrDefault(c.Key) ?? "")).ToList();
         return File(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(json, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }), "application/json", $"{name}.json");
     }
 
-    // A CSV cell: quoted, quotes doubled, and a leading = + - @ made harmless so a spreadsheet doesn't run it as a formula
-    private static string Cell(string value)
-    {
-        if (value.Length > 0 && value[0] is '=' or '+' or '-' or '@' or '\t' or '\r')
-            value = "'" + value;
-        return "\"" + value.Replace("\"", "\"\"") + "\"";
-    }
 
     // One page of the list the query names, with its filters: the panel's own, or through the agent. older, newer: a panel
     // list read by time goes on from that line (the chat log's Older and Newer)
-    private async Task<CommandResult> PageOfAsync(int number, string? older = null, string? newer = null)
+    private async Task<CommandResult> PageOfAsync(int number, string? older = null, string? newer = null, bool counted = true)
     {
         var args = Args(Request.Query);
         Source = Sources.FirstOrDefault(d => d.Id == args.GetValueOrDefault("source"));
@@ -232,11 +232,11 @@ public class ModerateModel : PanelPage
         {
             result = List == null ? new CommandResult(false, T("That list isn't offered."))
                 : !Access.Has(List.Flag) ? new CommandResult(false, F("You need the {0} admin flag on {1} for that.", List.Flag, Server))
-                : _lists.Page(List.Id, Filter, Search, number, await ServersWithAsync(List.Flag), Sort, OnlyServer, Range, older, newer);
+                : _lists.Page(List.Id, Filter, Search, number, await ServersWithAsync(List.Flag), Sort, OnlyServer, Range, older, newer, Admin.Self);
         }
         else
         {
-            result = await _commands.RunAsync(Admin, ServerFor(Source?.Id), "query", args);
+            result = await _commands.RunAsync(Admin, ServerFor(Source?.Id), "query", args, counted: counted);
             if (Source?.Id == "server" && List?.Id is "admins" or "groups" && result.Data != null)
                 await MarkSimpleAdminAsync(List.Id, result.Data);
             // VIPs added while they were off the server have no name until they join: the panel may know it
@@ -256,7 +256,7 @@ public class ModerateModel : PanelPage
         if (Sources.Any(s => s.Id == "simpleadmin" && s.Available))
             for (int number = 1; number <= 8; number++)
             {
-                CommandResult sa = await _commands.RunAsync(Admin, View!.Name, "query", new() { ["source"] = "simpleadmin", ["list"] = list, ["page"] = number.ToString() });
+                CommandResult sa = await _commands.RunAsync(Admin, View!.Name, "query", new() { ["source"] = "simpleadmin", ["list"] = list, ["page"] = number.ToString() }, counted: false);
                 if (sa.Data == null)
                     break;
                 foreach (var row in sa.Data.Rows)
@@ -339,12 +339,12 @@ public class ModerateModel : PanelPage
             return Partial("_Toast", new CommandResult(false, T("Nobody is ticked.")));
         if (ids.Count > BulkMax)
             return Partial("_Toast", new CommandResult(false, F("Tick {0} or fewer at a time.", BulkMax)));
-        int done = 0;
+        int done = 0, sent = 0;   // The whole of it counts as one of their commands
         string? problem = null;
         foreach (string id in ids)
         {
             var one = new Dictionary<string, string>(args) { ["steamid"] = id };
-            CommandResult result = await _commands.RunAsync(Admin, ServerFor("simpleadmin"), "moderate", one);
+            CommandResult result = await _commands.RunAsync(Admin, ServerFor("simpleadmin"), "moderate", one, counted: sent++ == 0);
             if (result.Ok)
                 done++;
             else

@@ -116,12 +116,28 @@
     document.addEventListener("htmx:afterRequest", function (event) { if (event.detail.successful) reconnecting(false); });
 
     document.addEventListener("htmx:responseError", function (event) {
-        var status = event.detail.xhr.status, signedOut = status === 401 || status === 403;
-        if (background(event.detail) && !signedOut) { if (status !== 429) reconnecting(true); return; }
+        var status = event.detail.xhr.status, denied = status === 401 || status === 403;
+        if (background(event.detail) && !denied) { if (status !== 429) reconnecting(true); return; }
         toast(status === 429 ? t("Too many requests. Wait a moment.")
-            : signedOut ? t("You're signed out. Reload the page.")
-            : t("The panel couldn't do that ({0}).").replace("{0}", status));
+            : status === 401 ? t("You're signed out. Reload the page.")
+            : status === 403 ? t("You don't have access to that anymore. Reload the page.")
+            : t("That didn't work ({0}). Reload the page and try again.").replace("{0}", status));
     });
+    // An answer that reloads the page (HX-Refresh: a ban on a player's page, a note) never gets its toast drawn, so what it
+    // said is kept over the reload and shown on the page as it comes back
+    document.addEventListener("htmx:beforeOnLoad", function (event) {
+        var xhr = event.detail.xhr;
+        if (xhr.getResponseHeader("HX-Refresh") !== "true") return;
+        var said = new DOMParser().parseFromString(xhr.responseText, "text/html").querySelector(".toast");
+        var words = said && said.querySelector("span:not(.toast-ic)");
+        if (words) try { sessionStorage.setItem("gmm.said", JSON.stringify([words.textContent.trim(), said.classList.contains("ok")])); } catch (e) { }
+    });
+    document.addEventListener("DOMContentLoaded", function () {
+        var said = null;
+        try { said = JSON.parse(sessionStorage.getItem("gmm.said")); sessionStorage.removeItem("gmm.said"); } catch (e) { }
+        if (said) toast(said[0], said[1]);
+    });
+
     // No answer at all: the network or the panel is down (sendError), or it took too long (timeout)
     document.addEventListener("htmx:sendError", function (event) {
         if (background(event.detail)) reconnecting(true);
@@ -1111,8 +1127,9 @@
     // Leaving a settings form with changes not saved asks first, as GitHub's settings do. Plain POST forms only (htmx ones
     // save as they go); a form marked data-no-guard (an export) never asks. A form counts as changed only when its values
     // differ from when it was first touched: phones fire input and change with nothing changed (autofill, a list opened and
-    // closed on the same choice, a form put back on Back), which asked "Leave page?" for nothing
-    var unsaved = null, before = new WeakMap();
+    // closed on the same choice, a form put back on Back), which asked "Leave page?" for nothing. Each form is its own: one
+    // sent, or put back as it was, leaves the others' changes to ask about
+    var unsaved = new Set(), before = new WeakMap();
     function guarded(form) { return form && form.matches("main form[method=post]:not([hx-post]):not([data-no-guard])"); }
     function values(form) {
         var out = [];
@@ -1126,13 +1143,20 @@
     function check(event) {
         var form = event.target.form;
         if (!guarded(form) || !before.has(form)) return;   // Changed without being touched (autofill on load): not the person's edit
-        unsaved = values(form) !== before.get(form) ? form : (unsaved === form ? null : unsaved);
+        if (values(form) !== before.get(form)) unsaved.add(form);
+        else unsaved.delete(form);
     }
     document.addEventListener("input", check);
     document.addEventListener("change", check);
-    document.addEventListener("submit", function () { unsaved = null; }, true);
+    // Sent: its own changes are on their way. A submit that a confirm pop-up or a check stopped isn't (defaultPrevented, read
+    // once every handler has had its say); a cancelled one keeps its warning
+    var leaving = null;
+    window.addEventListener("submit", function (event) { leaving = event.defaultPrevented ? null : event.target; });
     window.addEventListener("beforeunload", function (event) {
-        if (!unsaved || !document.contains(unsaved) || values(unsaved) === before.get(unsaved)) return;
+        var sent = leaving, left = false;
+        leaving = null;
+        unsaved.forEach(function (form) { if (form !== sent && document.contains(form) && values(form) !== before.get(form)) left = true; });
+        if (!left) return;
         event.preventDefault();
         event.returnValue = "";
     });

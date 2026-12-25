@@ -177,8 +177,8 @@ public sealed class StorageTests : IDisposable
         Tickets.Ticket closed = again.Find(second)!;
         Assert.Equal("CLOSED", closed.Status);
         Assert.False(Assert.Single(closed.Comments).Public);
-        Assert.Equal(0, again.Open("report"));
-        Assert.Equal(1, again.Open("appeal"));
+        Assert.Equal(0, again.Open("report", null, null));
+        Assert.Equal(1, again.Open("appeal", null, null));
         // Let go: whoever claimed it
         Assert.True(again.Claim(appeal, "Mod", "5", claim: false));
         Assert.Equal("", NewTickets().Find(appeal)!.ClaimedBySteamId);

@@ -33,6 +33,7 @@ public sealed class PublicData
     private readonly AgentRegistry _registry;
     // Its own cache with a limit: visitors choose the search words, so it mustn't grow with them
     private readonly MemoryCache _cache = new(new MemoryCacheOptions { SizeLimit = 1000 });
+    private readonly Asking<CommandResult> _asking = new();
     // Mixed into Pick, new each start: nobody can choose a server name that wins a given question
     private readonly byte[] _salt = RandomNumberGenerator.GetBytes(16);
 
@@ -72,8 +73,13 @@ public sealed class PublicData
         if (CommandCatalog.Check("query", view.Status, args) is string refused)
             return new CommandResult(false, refused);
 
+        return await _asking.Ask(key, () => AskAsync(key, view.Connection, args, columns, own));
+    }
+
+    private async Task<CommandResult> AskAsync(string key, AgentConnection connection, Dictionary<string, string> args, string[] columns, string? own)
+    {
         // Kept a minute for every visitor, so its own messages (a server that didn't answer) stay English: the page translates them
-        CommandResult result = await Lang.English(() => view.Connection.RunAsync("query", args, "", "Public page"));
+        CommandResult result = await Lang.English(() => connection.RunAsync("query", args, "", "Public page"));
         if (result.Ok && result.Data != null)
         {
             DataPage data = result.Data;

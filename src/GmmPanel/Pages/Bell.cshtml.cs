@@ -44,20 +44,20 @@ public class BellModel : PanelPage
         if (FeatureOn("appeals") && access.Has(PanelPermissions.Need("appeals")))
         {
             Func<string, bool>? from = From(Viewer, known, PanelPermissions.Need("appeals"));
-            Appeals = _tickets.Open("appeal", from);   // Only those they may answer
+            Appeals = _tickets.Open("appeal", from, Viewer.Self);   // Only those they may answer
             WaitingAppeals = Waiting("appeal", from);
         }
         if (FeatureOn("reports") && access.Has(PanelPermissions.Need("reports")))
         {
             Func<string, bool>? from = From(Viewer, known, PanelPermissions.Need("reports"));
-            Reports = _tickets.Open("report", from);   // Only their servers' (Tickets.Visible)
+            Reports = _tickets.Open("report", from, Viewer.Self);   // Only their servers', and none about them (Tickets.Visible)
             WaitingReports = Waiting("report", from);
         }
         return Page();
     }
 
     private List<(Tickets.Ticket, int)> Waiting(string kind, Func<string, bool>? from) =>
-        _tickets.List(kind, "open", "").Where(t => Tickets.Visible(t, from))
+        _tickets.List(kind, "open", "").Where(t => Tickets.Visible(t, from, Viewer!.Self))
             .GroupBy(t => kind == "report" ? t.TargetSteamId : t.Id).Select(g => (g.First(), g.Count())).Take(3).ToList();
 
     // Opening the menu marks them read

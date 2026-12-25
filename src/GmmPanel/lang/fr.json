@@ -232,7 +232,6 @@
   "Reject": "Refuser",
   "How long": "Combien de temps",
   "bans, mutes and gags": "bans, mutes et gags",
-  "Empty for the report's text": "Vide pour le texte du signalement",
   "Comment": "Commentaire",
   "Someone already answered it.": "Quelqu'un y a déjà répondu.",
   "A comment is up to {0} characters.": "Un commentaire fait {0} caractères au plus.",
@@ -314,7 +313,6 @@
   "Site settings": "Réglages du site",
   "Too many requests. Wait a moment.": "Trop de requêtes. Patientez un instant.",
   "You're signed out. Reload the page.": "Vous êtes déconnecté. Rechargez la page.",
-  "The panel couldn't do that ({0}).": "Le panel n'a pas pu le faire ({0}).",
   "Copied": "Copié",
   "Are you sure?": "Vous êtes sûr ?",
   "Cancel": "Annuler",
@@ -2045,5 +2043,9 @@
   "CounterStrikeSharp unloads {0} and loads it again. Its players' state may reset.": "CounterStrikeSharp décharge {0} puis le recharge. L'état de ses joueurs peut être réinitialisé.",
   "{0} stops until it's loaded again or the server restarts.": "{0} s'arrête jusqu'à ce qu'il soit rechargé ou que le serveur redémarre.",
   "GameModeManager uses it.": "GameModeManager l'utilise.",
-  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} tourne depuis plugins/disabled jusqu'au redémarrage du serveur. Pour le charger à chaque démarrage, sortez son dossier de disabled."
+  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} tourne depuis plugins/disabled jusqu'au redémarrage du serveur. Pour le charger à chaque démarrage, sortez son dossier de disabled.",
+  "The server isn't answering. Try again in a moment.": "Le serveur ne répond pas. Réessayez dans un instant.",
+  "You don't have access to that anymore. Reload the page.": "Vous n'y avez plus accès. Rechargez la page.",
+  "That didn't work ({0}). Reload the page and try again.": "Cela n'a pas fonctionné ({0}). Rechargez la page et réessayez.",
+  "Lift mute and gag": "Retirer le mute et le gag"
 }

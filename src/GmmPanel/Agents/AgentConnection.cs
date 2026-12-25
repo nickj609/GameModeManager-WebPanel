@@ -51,28 +51,44 @@ public sealed class AgentConnection
         }
     }
 
+    // How long a command waits for its answer, and how long after a question went unanswered the next ones aren't asked: a
+    // page asks several things of a server, and a hung one would cost each its own 15 seconds. Reads only: a person's
+    // command is always sent. Any answer ends it early
+    internal static TimeSpan AnswerWait { get; set; } = TimeSpan.FromSeconds(15);
+    internal static TimeSpan QuietFor { get; set; } = TimeSpan.FromSeconds(10);
+    private long _quietUntil;   // Environment.TickCount64
+    public bool Quiet => Environment.TickCount64 < Interlocked.Read(ref _quietUntil);
+
     // Send a command and wait for GameModeManager's answer. It runs on the next game frame, so this is quick unless
     // the server is hung or the link dropped.
     public async Task<CommandResult> RunAsync(string name, Dictionary<string, string> args, string adminSteamId, string adminName)
     {
+        bool reads = name is "query" or "store" or "skins";
+        if (reads && Quiet)
+            return new CommandResult(false, Lang.T("The server isn't answering. Try again in a moment."));
+        CommandResult Late()
+        {
+            Interlocked.Exchange(ref _quietUntil, Environment.TickCount64 + (long)QuietFor.TotalMilliseconds);
+            return new CommandResult(false, Lang.T(reads ? "The server isn't answering. Try again in a moment." : "The server didn't answer within 15 seconds. It may still have run the command."));
+        }
         string id = Guid.NewGuid().ToString("N");
         var waiting = new TaskCompletionSource<CommandResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         _pending[id] = waiting;
         try
         {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            using var timeout = new CancellationTokenSource(AnswerWait);
             await SendAsync(new CommandMessage { Id = id, Name = name, Args = args, AdminSteamId = adminSteamId, AdminName = adminName }, timeout.Token);
             Task finished = await Task.WhenAny(waiting.Task, Task.Delay(Timeout.Infinite, timeout.Token));
             if (finished != waiting.Task)
-                return new CommandResult(false, Lang.T("The server didn't answer within 15 seconds. It may still have run the command."));
+                return Late();
             CommandResult result = await waiting.Task;
             return ReferenceEquals(result, Dropped) ? new CommandResult(false, Lang.T("The link to the server dropped. Check the status before trying again.")) : result;
         }
         catch (OperationCanceledException)
         {
-            return new CommandResult(false, Lang.T("The server didn't answer within 15 seconds. It may still have run the command."));
+            return Late();
         }
-        catch (WebSocketException)
+        catch (Exception error) when (error is WebSocketException or ObjectDisposedException)
         {
             return new CommandResult(false, Lang.T("The link to the server dropped before the command was sent."));
         }
@@ -84,6 +100,7 @@ public sealed class AgentConnection
 
     public void Complete(ResultMessage result)
     {
+        Interlocked.Exchange(ref _quietUntil, 0);
         if (_pending.TryRemove(result.Id, out var waiting))
             waiting.TrySetResult(new CommandResult(result.Ok, result.Message, result.FollowUp, result.Output, result.Data));
     }

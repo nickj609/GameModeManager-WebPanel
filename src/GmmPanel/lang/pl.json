@@ -233,7 +233,6 @@
   "Reject": "Odrzuć",
   "How long": "Na jak długo",
   "bans, mutes and gags": "bany, wyciszenia i gagi",
-  "Empty for the report's text": "Puste, by użyć treści zgłoszenia",
   "Comment": "Komentarz",
   "Someone already answered it.": "Ktoś już odpowiedział.",
   "A comment is up to {0} characters.": "Komentarz może mieć do {0} znaków.",
@@ -317,7 +316,6 @@
   "Site settings": "Ustawienia strony",
   "Too many requests. Wait a moment.": "Za dużo żądań. Poczekaj chwilę.",
   "You're signed out. Reload the page.": "Wylogowano. Odśwież stronę.",
-  "The panel couldn't do that ({0}).": "Panel nie mógł tego zrobić ({0}).",
   "Copied": "Skopiowano",
   "Are you sure?": "Na pewno?",
   "Cancel": "Anuluj",
@@ -2122,5 +2120,9 @@
   "CounterStrikeSharp unloads {0} and loads it again. Its players' state may reset.": "CounterStrikeSharp wyładuje {0} i wczyta go ponownie. Stan graczy w tym pluginie może się zresetować.",
   "{0} stops until it's loaded again or the server restarts.": "{0} nie będzie działać do ponownego wczytania lub restartu serwera.",
   "GameModeManager uses it.": "GameModeManager z niego korzysta.",
-  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} działa z plugins/disabled do restartu serwera. Aby wczytywać go przy każdym starcie, przenieś jego folder z disabled."
+  "{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.": "{0} działa z plugins/disabled do restartu serwera. Aby wczytywać go przy każdym starcie, przenieś jego folder z disabled.",
+  "The server isn't answering. Try again in a moment.": "Serwer nie odpowiada. Spróbuj ponownie za chwilę.",
+  "You don't have access to that anymore. Reload the page.": "Nie masz już do tego dostępu. Odśwież stronę.",
+  "That didn't work ({0}). Reload the page and try again.": "To się nie udało ({0}). Odśwież stronę i spróbuj ponownie.",
+  "Lift mute and gag": "Cofnij wyciszenie i blokadę czatu"
 }
