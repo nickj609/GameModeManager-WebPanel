@@ -30,9 +30,39 @@
     <EmbeddedResource Include="Data\skins3d.json" LogicalName="skins3d.json" />
     <EmbeddedResource Include="Data\skinfloats.json" LogicalName="skinfloats.json" />
     <Content Update="wwwroot\**\*" CopyToPublishDirectory="Never" />
+    <!-- Embedded above: beside the program they'd make a Data folder, which on Windows is the panel's own data folder -->
+    <Content Remove="lang\*.json;Data\*.json" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="GmmPanel.Tests" />
   </ItemGroup>
+
+  <!-- A Release build embeds wwwroot's CSS and JavaScript without their comments and indentation (Build/StripAssets.cs, which
+       MSBuild compiles itself, so it works in the Docker image's build too). Files that come minified go in as they are.
+       -p:StripAssets=false leaves every file as it is -->
+  <PropertyGroup>
+    <StripAssets Condition="'$(StripAssets)' == '' and '$(Configuration)' == 'Release'">true</StripAssets>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Build\**" />
+  </ItemGroup>
+  <UsingTask TaskName="StripAssets" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <Task>
+      <Code Type="Class" Language="cs" Source="$(MSBuildProjectDirectory)/Build/StripAssets.cs" />
+    </Task>
+  </UsingTask>
+  <Target Name="StripAssets" Condition="'$(StripAssets)' == 'true'" BeforeTargets="_CalculateEmbeddedFilesManifestInputs;AssignTargetPaths">
+    <ItemGroup>
+      <_WrittenAsset Include="wwwroot\**\*.css;wwwroot\**\*.js" Exclude="wwwroot\**\*.min.js" />
+    </ItemGroup>
+    <StripAssets Files="@(_WrittenAsset)" Folder="$(IntermediateOutputPath)stripped">
+      <Output TaskParameter="Stripped" ItemName="_StrippedAsset" />
+    </StripAssets>
+    <ItemGroup>
+      <EmbeddedResource Remove="@(_WrittenAsset)" />
+      <EmbeddedResource Include="@(_StrippedAsset)" />
+      <FileWrites Include="@(_StrippedAsset)" />
+    </ItemGroup>
+  </Target>
 </Project>
