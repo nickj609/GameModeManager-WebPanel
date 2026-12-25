@@ -61,32 +61,56 @@ public static class TaskKinds
     // The Rotation page's rows a task offers, in its words: the key, its label and what it can be set to
     public static List<(string Key, string Label, List<(string Value, string Label)> Choices)> RotationChoices(RotationInfo r)
     {
-        List<(string, string)> onOff = new() { ("true", T("On")), ("false", T("Off")) };
-        return new()
+        string[] onOff = { "true", "false" };
+        return new (string Key, IEnumerable<string> Values)[]
         {
-            ("maps", T("Map rotation"), onOff),
-            ("modes", T("Mode rotation"), onOff),
-            ("modeVote", T("Mode change"), new() { ("random", T("Random mode")), ("vote", T("Vote on modes")) }),
-            ("interval", T("Change mode every"), r.IntervalChoices.Select(n => (n.ToString(), N(n, "{0} map", "{0} maps"))).ToList()),
-            ("countSkipped", T("Count skipped maps"), onOff),
-            ("rtv", T("RTV / Nominate"), onOff),
-            ("whenEmpty", T("Rotate when empty"), onOff),
-            ("emptyMinutes", T("Empty server wait"), r.EmptyChoices.Select(n => (n.ToString(), N(n, "{0} minute", "{0} minutes"))).ToList())
-        };
+            ("maps", onOff), ("modes", onOff), ("modeVote", new[] { "random", "vote" }), ("interval", r.IntervalChoices.Select(n => n.ToString())),
+            ("countSkipped", onOff), ("rtv", onOff), ("whenEmpty", onOff), ("emptyMinutes", r.EmptyChoices.Select(n => n.ToString()))
+        }.Select(row => (row.Key, RotationLabel(row.Key), row.Values.Select(v => (v, RotationValue(row.Key, v))).ToList())).ToList();
     }
+
+    private static string RotationLabel(string key) => key switch
+    {
+        "maps" => T("Map rotation"), "modes" => T("Mode rotation"), "modeVote" => T("Mode change"), "interval" => T("Change mode every"),
+        "countSkipped" => T("Count skipped maps"), "rtv" => T("RTV / Nominate"), "whenEmpty" => T("Rotate when empty"),
+        "emptyMinutes" => T("Empty server wait"), _ => key
+    };
+
+    private static string RotationValue(string key, string value) => (key, value) switch
+    {
+        ("modeVote", "random") => T("Random mode"),
+        ("modeVote", "vote") => T("Vote on modes"),
+        ("interval", _) when long.TryParse(value, out long maps) => N(maps, "{0} map", "{0} maps"),
+        ("emptyMinutes", _) when long.TryParse(value, out long minutes) => N(minutes, "{0} minute", "{0} minutes"),
+        (_, "true") => T("On"),
+        (_, "false") => T("Off"),
+        _ => value
+    };
+
+    // "Map rotation set to On", from the "maps|true" a task keeps, so each reader sees it in their own language
+    private static string RotationText(string rotation) =>
+        rotation.Split('|', 2) is [var key, var value] ? F("{0} set to {1}", RotationLabel(key), RotationValue(key, value)) : rotation;
+
+    // A value setting and its choice by GameModeManager's own names; a task an older panel saved has them as one text
+    private static string PickText(Dictionary<string, string> fields) => fields.TryGetValue("pickOf", out string? of) && fields.TryGetValue("pickTo", out string? to)
+        ? F("{0} set to {1}", of, to) : fields.GetValueOrDefault("pickLabel") ?? fields.GetValueOrDefault("pick") ?? "";
 
     // What's wrong with the fields before anything is sent (each server checks the rest)
     public static string? Problem(Kind kind, Dictionary<string, string> fields)
     {
         foreach (string field in kind.Fields)
             if (string.IsNullOrWhiteSpace(fields.GetValueOrDefault(field)))
-                return field switch { "text" => "Write the message.", "line" => "Type the command.", _ => $"Choose the {field}." };
+                return field switch
+                {
+                    "text" => T("Write the message."), "line" => T("Type a command."), "mode" => T("Choose a mode."), "map" => T("Choose a map."),
+                    "action" => T("Choose an action."), _ => T("Choose a setting and its value.")
+                };
         // Sent as a console say: GameModeManager checks a console line only for passwords, so the panel keeps it one chat
         // line (no quotes, semicolons, backslashes or control characters, as its CleanText)
         if (kind.Id == "say" && CommandCatalog.TextProblem(fields["text"], CommandCatalog.MaxMessage, "The message", allowEmpty: false) is string bad)
             return bad;
         if (kind.Id == "setting" && fields.GetValueOrDefault("on") is not ("true" or "false"))
-            return "Choose on or off.";
+            return T("Choose on or off.");
         return null;
     }
 
@@ -94,7 +118,6 @@ public static class TaskKinds
     public static bool IsConsole(Kind kind, Dictionary<string, string> fields) =>
         kind.Command == "console" && !CommandCatalog.IsChatLine(Args(kind, fields).GetValueOrDefault("line") ?? "");
 
-    // "Change mode: Casual" for lists and the audit
     // The task list's two columns: what kind of task (translated by the page) and what it sets
     public static string Value(Kind kind, Dictionary<string, string> fields) => kind.Id switch
     {
@@ -104,11 +127,12 @@ public static class TaskKinds
         "action" => fields.GetValueOrDefault("actionLabel") ?? fields.GetValueOrDefault("action") ?? "",
         "say" => $"\"{fields.GetValueOrDefault("text")}\"",
         "console" => fields.GetValueOrDefault("line") ?? "",
-        "value" => fields.GetValueOrDefault("pickLabel") ?? fields.GetValueOrDefault("pick") ?? "",
-        "rotation" => (fields.GetValueOrDefault("rotationLabel") ?? fields.GetValueOrDefault("rotation") ?? "") + (fields.GetValueOrDefault("save") == "true" ? " " + Lang.T("(saved in GameModeManager.json)") : ""),
+        "value" => PickText(fields),
+        "rotation" => RotationText(fields.GetValueOrDefault("rotation") ?? "") + (fields.GetValueOrDefault("save") == "true" ? " " + Lang.T("(saved in GameModeManager.json)") : ""),
         _ => ""
     };
 
+    // "Change mode: Casual" for the audit log, which is in English in every language (Data/AuditText.cs)
     public static string Describe(Kind kind, Dictionary<string, string> fields) => kind.Id switch
     {
         "mode" or "nextmode" => $"{kind.Label}: {fields.GetValueOrDefault("modeLabel") ?? fields.GetValueOrDefault("mode")}",
@@ -117,8 +141,8 @@ public static class TaskKinds
         "action" => $"{kind.Label}: {fields.GetValueOrDefault("actionLabel") ?? fields.GetValueOrDefault("action")}",
         "say" => $"Chat: \"{fields.GetValueOrDefault("text")}\"",
         "console" => $"Console: {fields.GetValueOrDefault("line")}",
-        "value" => fields.GetValueOrDefault("pickLabel") ?? fields.GetValueOrDefault("pick") ?? kind.Label,
-        "rotation" => $"{fields.GetValueOrDefault("rotationLabel") ?? fields.GetValueOrDefault("rotation")}{(fields.GetValueOrDefault("save") == "true" ? " (saved in GameModeManager.json)" : "")}",
+        "value" => English(() => PickText(fields)) is { Length: > 0 } picked ? picked : kind.Label,
+        "rotation" => $"{English(() => RotationText(fields.GetValueOrDefault("rotation") ?? ""))}{(fields.GetValueOrDefault("save") == "true" ? " (saved in GameModeManager.json)" : "")}",
         _ => kind.Label
     };
 }

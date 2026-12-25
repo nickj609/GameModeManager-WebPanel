@@ -24,7 +24,7 @@
             <div class="switcher-menu scroll"><partial name="_ServerChoices" model="Model.Servers" /></div>
         </details>
         <div class="side-counts">
-            <span class="@(offline.Count > 0 ? "off" : "on")" title="@(offline.Count > 0 ? $"{T("Offline")}: {string.Join(", ", offline.Select(Label))}" : null)">@on[0]<b>@(Model.Servers.Servers.Count - offline.Count)/@Model.Servers.Servers.Count</b>@on[^1]</span>
+            <span class="@(offline.Count > 0 ? "off" : "on")" title="@(offline.Count > 0 ? $"{T("Offline")} · {string.Join(", ", offline.Select(Label))}" : null)">@on[0]<b>@(Model.Servers.Servers.Count - offline.Count)/@Model.Servers.Servers.Count</b>@on[^1]</span>
             <span>@playing[0]<b>@players</b>@playing[^1]</span>
         </div>
     }

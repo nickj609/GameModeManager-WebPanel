@@ -129,7 +129,7 @@
                     <span class="account-text"><span class="account-name">@me.Name</span>
                     <span class="account-role @access.RoleClass">@T(access.RoleName)</span></span>
                     @* Their rank's emblem while ranks and Rank badge are on, as FACEIT shows level beside the picture; its name for screen readers *@
-                    @if (Frame.RankBadge && Frame.Standing is { } rank) { <span class="account-rank" title="@rank.Rank"><partial name="_Rank" model="@((rank.Rank, rank.Number))" /></span> }
+                    @if (Frame.RankBadge && Frame.Standing is { } rank) { <span class="account-rank" title="@Format.Rank(rank.Rank)"><partial name="_Rank" model="@((rank.Rank, rank.Number))" /></span> }
                     @if (Frame.Avatar != null) { <img class="avatar" src="@Frame.Avatar" alt="" width="34" height="34" referrerpolicy="no-referrer"> }
                     <svg class="ic caret" aria-hidden="true"><use href="#i-caret"/></svg>
                 </summary>

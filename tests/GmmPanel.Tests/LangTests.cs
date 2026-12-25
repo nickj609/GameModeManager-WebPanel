@@ -77,6 +77,35 @@ public class LangTests
         Assert.Contains("(2.5.0)", In("pl", () => Lang.N(3, One, Many, "2.5.0")));
     }
 
+    // A sentence with a link or a bold name in it is one text: each language puts it where its own word order has it, and
+    // what's put in can't be read as markup or as another placeholder
+    [Fact]
+    public void LinksAndBoldInASentence()
+    {
+        Assert.Equal("""Panel admins and servers are in <a href="/site#admins">Site settings</a>.""",
+            In("en", () => Lang.Link(Lang.T("Panel admins and servers are in {0}."), ("/site#admins", Lang.T("Site settings")))).Value);
+        Assert.EndsWith("""<a href="/site#admins">Site ayarları</a> bölümünde.""",
+            In("tr", () => Lang.Link(Lang.T("Panel adminleri ve sunucular {0} bölümünde."), ("/site#admins", "Site ayarları"))).Value?.Replace("&#305;", "ı").Replace("&#246;", "ö").Replace("&#252;", "ü"));
+        Assert.Equal("Closed by <b>&lt;i&gt;{1}</b>", In("en", () => Lang.Bold(Lang.T("Closed by {0}"), "<i>{1}", "x")).Value);
+        Assert.Equal("a <code>{1}</code> b <code>c</code> {2}", Lang.Code("a {0} b {1} {2}", "{1}", "c").Value);
+    }
+
+    // One player and more read right with the same words
+    [Theory]
+    [InlineData("de", "1 im Spiel")]
+    [InlineData("nl", "1 in het spel")]
+    [InlineData("pl", "1 w grze")]
+    public void OnePlayingNow(string code, string expected) => Assert.Equal(expected, In(code, () => Lang.F("{0} playing now", 1)));
+
+    // "Playing" beside a count of players isn't the column that says which server someone's on
+    [Fact]
+    public void PlayingAsACount()
+    {
+        Assert.Equal("Playing", In("en", () => Lang.T("Playing", "count")));
+        Assert.Equal("Im Spiel", In("de", () => Lang.T("Playing", "count")));
+        Assert.Equal("Spielt auf", In("de", () => Lang.T("Playing")));
+    }
+
     // Text no file has stays English, in English's form
     [Fact]
     public void Untranslated()

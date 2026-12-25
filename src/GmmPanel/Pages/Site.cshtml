@@ -40,8 +40,8 @@
             <h3 class="group-title">@T("2. panel-secrets.json, next to it")</h3>
             <p class="note">@T("Shown once. Lost it? Use New token in its Settings.")</p>
             <div class="snippet"><pre id="token-secrets">@secrets</pre><button type="button" class="small" data-copy="token-secrets">@T("Copy")</button></div>
-            <h3 class="group-title">@T("3. Change the map or restart")</h3>
-            <p class="note">@T("It shows as online here within a minute.")</p>
+            <h3 class="group-title">@T("3. Restart the server")</h3>
+            <p class="note">@Code(T("Or run {0} in its console."), "css_plugins reload GameModeManager") @T("It shows as online here within a minute.")</p>
         </div>
         <div class="details-links">
             <button type="button" class="small primary dlg-close" data-dlg-close>@T("Done")</button>
@@ -347,18 +347,19 @@
     bool off = entry.Feature != null && !Model.FeatureOn(entry.Feature);
     bool header = SitePages.InHeader(Model.Data, entry), footer = SitePages.InFooter(Model.Data, entry);
     @* Where it's linked as small tags by the name (or why it isn't shown), its address under it in the code font *@
-    var tags = off ? new[] { "Off in Features" } : !SitePages.On(Model.Data, entry) ? new[] { "Hidden, empty" }
-        : new[] { header ? "Header" : null, footer ? "Footer" : null, !header && !footer ? "Not linked" : null, own.NewTab ? "New tab" : null }.OfType<string>().ToArray();
+    var tags = off ? new[] { T("Off in Features") } : !SitePages.On(Model.Data, entry) ? new[] { T("Hidden, empty") }
+        : new[] { header ? T("Header") : null, footer ? T("Footer") : null, !header && !footer ? T("Not linked") : null, own.NewTab ? T("New tab") : null }.OfType<string>().ToArray();
+    string name = T(entry.Label);   // The panel's own name for it, as its visitors read it
     <div class="row">
-        <span class="label"><span class="page-name">@(own.Label.Length > 0 ? own.Label : entry.Label)@foreach (string tag in tags) { <span class="role-tag page-tag">@tag</span> }</span>
-            <small><code class="page-path">@SitePages.Href(Model.Data, entry.Id)</code>@if (own.Label.Length > 0 && own.Label != entry.Label) { <span class="page-was">@entry.Label</span> }</small></span>
-        @if (SitePages.On(Model.Data, entry)) { <a class="button plugin-act" href="@SitePages.Href(Model.Data, entry.Id)" target="_blank" rel="noopener" title="@T("Open in a new tab")" aria-label="@F("Open {0} in a new tab", entry.Label)"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg></a> }
-        <button type="button" class="plugin-act" data-dlg="page-dlg-@entry.Id" title="@T("Edit")" aria-label="@F("Edit {0}", entry.Label)"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
+        <span class="label"><span class="page-name">@(own.Label.Length > 0 ? own.Label : name)@foreach (string tag in tags) { <span class="role-tag page-tag">@tag</span> }</span>
+            <small><code class="page-path">@SitePages.Href(Model.Data, entry.Id)</code>@if (own.Label.Length > 0 && own.Label != name) { <span class="page-was">@name</span> }</small></span>
+        @if (SitePages.On(Model.Data, entry)) { <a class="button plugin-act" href="@SitePages.Href(Model.Data, entry.Id)" target="_blank" rel="noopener" title="@T("Open in a new tab")" aria-label="@F("Open {0} in a new tab", name)"><svg class="ic" aria-hidden="true"><use href="#i-open"/></svg></a> }
+        <button type="button" class="plugin-act" data-dlg="page-dlg-@entry.Id" title="@T("Edit")" aria-label="@F("Edit {0}", name)"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></button>
         <dialog class="dlg details-dlg ticket-dlg page-dlg" id="page-dlg-@entry.Id" aria-labelledby="page-dlg-@entry.Id-title">
-            <div class="dlg-head details-head"><span id="page-dlg-@entry.Id-title">@entry.Label</span></div>
+            <div class="dlg-head details-head"><span id="page-dlg-@entry.Id-title">@name</span></div>
             <form method="post" asp-page-handler="Page" class="ticket-section site-grid menu-link-form" id="page-form-@entry.Id">
                 <input type="hidden" name="id" value="@entry.Id">
-                <label>@T("Name") <small>@F("Empty for {0}", entry.Label)</small><input type="text" name="label" maxlength="20" value="@own.Label" placeholder="@entry.Label"></label>
+                <label>@T("Name") <small>@F("Empty for {0}", name)</small><input type="text" name="label" maxlength="20" value="@own.Label" placeholder="@name"></label>
                 @if (entry.Path != "/")
                 {
                     <label>@T("Address") <small>@T("Empty to match the name")</small><input type="text" name="slug" maxlength="@(SitePages.MaxSlug + 1)" value="@(own.Slug == SitePages.SlugOf(own.Label) ? "" : own.Slug)" placeholder="@SitePages.Href(Model.Data, entry.Id)" spellcheck="false" autocapitalize="off"></label>
@@ -404,7 +405,7 @@
                         <input type="url" name="link" value="@Model.Store.VipLink" maxlength="300" placeholder="https://example.com/pay"></label>
                     <label class="wide">@T("Terms") <small>@T("One line under the tiers, such as refunds and a link to your terms. Empty shows none")</small>
                         <input type="text" name="terms" value="@Model.Store.VipTerms" maxlength="@SiteModel.MaxVipTerms" placeholder="@T("Payments are final. [Terms](https://example.gg/terms)")"></label>
-                    <p class="wide note">@T("List tiers from lowest to highest and name them as VIPCore's groups. VIPs see which is theirs, and Upgrade or Downgrade on the others. Any payment site works. The panel takes no payments. Buyers include their SteamID, and you add them under") <b>@T("Admin → VIPs")</b>.</p>
+                    <p class="wide note">@Bold(T("List tiers from lowest to highest and name them as VIPCore's groups. VIPs see which is theirs, and Upgrade or Downgrade on the others. Any payment site works. The panel takes no payments. Buyers include their SteamID, and you add them under {0}."), T("Admin → VIPs"))</p>
                 }
                 @if (entry.Id is "rules" or "vip" or "privacy") { <p class="wide note">@Code(T("Markdown works ({0}, {1}, {2})."), "**bold**", "*italic*", "[text](https://link)")</p> }
             </form>
@@ -418,7 +419,7 @@
 }
 </section>
 <section class="pane" data-pane="menu">@{ PaneHead("menu"); }
-<p class="note">@T("Your own links in the header. One or two show beside the pages. Three or more go in one menu. The panel's own pages are under") <b>@T("Pages")</b>.</p>
+<p class="note">@Bold(T("Your own links in the header. One or two show beside the pages. Three or more go in one menu. The panel's own pages are under {0}."), T("Pages"))</p>
 @for (int m = 0; m < Model.Data.MenuLinks.Count; m++)
 {
     var item = Model.Data.MenuLinks[m];
@@ -614,7 +615,7 @@
                     <label>@T("Tags") <small>@F("Up to {0}, split by commas", Num(GmmPanel.Data.ServerPlaces.MaxTags))</small><input type="text" name="tags" form="srv-form-@server.Name" maxlength="120" value="@string.Join(", ", server.Tags)" placeholder="@T("Competitive, 128 tick")"></label>
                 </div>
                 <h3 class="group-title">GameModeManager.json</h3>
-                <p class="note">@Code(T("Replace the {0} block in its {1}, then change the map. Its token stays the same."), "Panel", "GameModeManager.json")</p>
+                <p class="note">@Code(T("Replace the {0} block in its {1}, then restart the server or run {2} in its console. Its token stays the same."), "Panel", "GameModeManager.json", "css_plugins reload GameModeManager")</p>
                 <div class="snippet"><pre id="gmm-block-@server.Name">@GmmSettings.PanelBlock(Model.AgentUrl, server.Name, GmmSettings.ConsoleOn(Model.Find(server.Name)?.Status), ServerAllow.Limited(Model.Find(server.Name)?.Connection?.Hello))</pre><button type="button" class="small" data-copy="gmm-block-@server.Name">@T("Copy")</button></div>
             </div>
             <div class="details-links">
@@ -638,8 +639,8 @@
     <label>@T("ID") <small>@T("Optional. Can't be changed later")</small><input type="text" name="server" maxlength="40" pattern="[A-Za-z0-9_\-]+" placeholder="@T("Deathmatch-2")"></label>
     <button type="submit" class="primary">@T("Add server")</button>
 </form>
-@* One sentence: the setup page, then (Features → Status widget) where bots read every server's status *@
-<p class="note">@T("The") <a href="/setup">@T("setup page")</a> @if (Model.FeatureOn("widget")) { @Code(T("walks through adding a server, with the GameModeManager settings to paste. Bots and scripts can read every server's status from {0}."), "/status.json") <button type="button" class="copy-id shown" data-copy-text="@Request.Scheme://@Request.Host/status.json" title="@T("Copy")" aria-label="@T("Copy")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> } else { @T("walks through adding a server, with the GameModeManager settings to paste.") }</p>
+@* The setup page, then (Features → Status widget) where bots read every server's status *@
+<p class="note">@Link(T("The {0} walks through adding a server, with the GameModeManager settings to paste."), ("/setup", T("setup page"))) @if (Model.FeatureOn("widget")) { @Code(T("Bots and scripts can read every server's status from {0}."), "/status.json") <button type="button" class="copy-id shown" data-copy-text="@Request.Scheme://@Request.Host/status.json" title="@T("Copy")" aria-label="@T("Copy")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }</p>
 @* Where game servers connect, as a setting row: the field and its Save in a wider control column, as the address is long *@
 <form method="post" asp-page-handler="AgentUrl" class="set-rows set-wide">
     <div class="set-row">
@@ -688,7 +689,7 @@
         @if (discord.Url.Length > 0)
         {
             <button type="submit" name="test" value="1" title="@T("Saves, then sends a test message")">@T("Send test")</button>
-            <button type="submit" name="remove" value="1" class="danger">@T("Turn off")</button>
+            <button type="submit" name="remove" value="1" class="danger" data-confirm="@T("The webhook address is deleted. To post again, paste it from Discord.")" data-confirm-title="@T("Turn off Discord posts?")" data-confirm-yes="@T("Turn off")" data-confirm-danger="true">@T("Turn off")</button>
         }
     </div>
 </form>
@@ -706,7 +707,7 @@
         <td>@if (latest == null) { <span class="ind off">@T("Couldn't check for updates")</span> }
             else if (GmmPanel.Data.PanelStatus.IsNewer(latest)) { <span class="ind accent">@F("{0} is out", latest)</span> @if (latestUrl != null) { <a href="@latestUrl" target="_blank" rel="noopener noreferrer">@T("Release notes")</a> } }
             else { <span class="ind ok">@T("Up to date")</span> }</td></tr>
-    <tr><th>@T("Mode")</th><td>@(PanelHealth.Development ? "Development" : "Production")</td>
+    <tr><th>@T("Mode")</th><td>@T(PanelHealth.Development ? "Development" : "Production")</td>
         <td>@if (PanelHealth.Development) { <span class="ind bad">@T("Never behind the tunnel. Its sign-in skips Steam")</span> } else { <span class="ind ok">@T("OK")</span> }</td></tr>
     @if (dataOpen is bool open)
     {

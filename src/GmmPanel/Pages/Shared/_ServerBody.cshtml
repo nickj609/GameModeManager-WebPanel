@@ -313,11 +313,11 @@
                         <span class="label">@T("Replay") <small>@F("Round {0} now. Scores and money go back too", s.Rounds.CurrentRound)</small></span>
                         <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                             <button type="submit" name="command" value="replay_round" @(live && s.Rounds.Backups.Count >= 1 ? "" : "disabled")
-                                    data-confirm="@T("The round starts again from its beginning.")" data-confirm-facts="@Facts("replay", "Round", s.Rounds.CurrentRound.ToString())" data-confirm-title="@T("Replay this round?")" data-confirm-yes="@T("Replay")">@T("This round")</button>
+                                    data-confirm="@T("The round starts again from its beginning.")" data-confirm-facts="@Facts("replay", T("Round"), s.Rounds.CurrentRound.ToString())" data-confirm-title="@T("Replay this round?")" data-confirm-yes="@T("Replay")">@T("This round")</button>
                         </form>
                         <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                             <button type="submit" name="command" value="replay_last" @(live && s.Rounds.Backups.Count >= 2 ? "" : "disabled")
-                                    data-confirm="@T("The match goes back to the start of the last round.")" data-confirm-facts="@Facts("replay", "Round", s.Rounds.CurrentRound.ToString())" data-confirm-title="@T("Replay the last round?")" data-confirm-yes="@T("Replay")">@T("Last round")</button>
+                                    data-confirm="@T("The match goes back to the start of the last round.")" data-confirm-facts="@Facts("replay", T("Round"), s.Rounds.CurrentRound.ToString())" data-confirm-title="@T("Replay the last round?")" data-confirm-yes="@T("Replay")">@T("Last round")</button>
                         </form>
                     </div>
                     }
@@ -333,7 +333,7 @@
                                     }
                                 </select>
                                 <button type="submit" name="command" value="restore_round" @disabled
-                                        data-confirm="@T("Scores and money go back to the start of that round.")" data-confirm-from="round" data-confirm-facts="@Facts("replay", "Round", $"{s.Rounds.CurrentRound} → {{0}}")" data-confirm-title="@T("Go back to that round?")" data-confirm-yes="@T("Go back")">@T("Go back")</button></span>
+                                        data-confirm="@T("Scores and money go back to the start of that round.")" data-confirm-from="round" data-confirm-facts="@Facts("replay", T("Round"), $"{s.Rounds.CurrentRound} → {{0}}")" data-confirm-title="@T("Go back to that round?")" data-confirm-yes="@T("Go back")">@T("Go back")</button></span>
                             </div>
                         </form>
                     }

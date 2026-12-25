@@ -54,11 +54,11 @@
         }
         <p class="note">@T("Each server gets its own token and connects out to the panel, so no ports need opening.")</p>
         <form method="post" asp-page-handler="Server" class="setup-form">
-            <label>@T("Server name") <small>@T("Shown on its tab and card, like Deathmatch #2")</small><input type="text" name="name" required maxlength="@GmmPanel.Data.ServerNames.MaxLabel" placeholder="@T("Production")" value="@Model.Server"></label>
+            <label>@T("Server name") <small>@T("Shown on its tab and card, like Deathmatch #2")</small><input type="text" name="name" required maxlength="@GmmPanel.Data.ServerNames.MaxLabel" placeholder="@T("Deathmatch #2")" value="@Model.Server"></label>
             <label>@T("Agent address") <small>@T("The tunnel's hostname for agents, with /agent at the end")</small><input type="text" name="agentUrl" required value="@Model.AgentUrl" spellcheck="false" autocapitalize="off"></label>
             <button type="submit" class="primary">@T("Add server")</button>
         </form>
-        <p class="note">@T("Already set up?") <a href="/overview">@T("Go to the dashboard")</a>@T(". Panel admins and servers are in") <a href="/site#admins">@T("Site settings")</a>.</p>
+        <p class="note">@Link(T("Already set up? {0}."), ("/overview", T("Go to the dashboard"))) @Link(T("Panel admins and servers are in {0}."), ("/site#admins", T("Site settings")))</p>
         break;
 
     case "token":
@@ -71,21 +71,22 @@
         <h3 class="group-title">@T("2. New file panel-secrets.json, next to it")</h3>
         <p class="note">@Code(T("Keep it out of git. Behind Cloudflare Access? Also add {0} and {1}."), "\"AccessClientId\"", "\"AccessClientSecret\"")</p>
         <div class="snippet"><pre id="snip-secrets">@secrets</pre><button type="button" class="small" data-copy="snip-secrets">@T("Copy")</button></div>
-        <h3 class="group-title">@T("3. Restart the server or change the map")</h3>
+        <h3 class="group-title">@T("3. Restart the server")</h3>
+        <p class="note">@Code(T("Or run {0} in its console."), "css_plugins reload GameModeManager")</p>
         <a class="button primary" href="/setup?server=@Uri.EscapeDataString(Model.Server ?? "")">@T("Done")</a>
         break;
 
     case "wait":
-        <p class="note">@T("It connects within a minute of a map change or restart.")</p>
+        <p class="note">@T("It connects within a minute of a restart or reload.")</p>
         <div class="setup-wait" hx-get="/setup?handler=Wait&amp;server=@Uri.EscapeDataString(Model.Server ?? "")" hx-trigger="load, every 3s" hx-swap="innerHTML">
             <span class="ind warn">@T("Waiting for the server to connect")</span>
         </div>
-        <p class="note">@T("Not connecting? Check the agent address and the token, then") <a href="/setup">@T("start this step again")</a>.</p>
+        <p class="note">@Link(T("Not connecting? Check the agent address and the token, then {0}."), ("/setup", T("start this step again")))</p>
         break;
 
     case "look":
         var look = Model.Look;
-        <p class="note">@T("Your community's name, logo, colour and background. You can change all of it later in") <a href="/site">@T("Site settings")</a>.</p>
+        <p class="note">@Link(T("Your community's name, logo, colour and background. You can change all of it later in {0}."), ("/site", T("Site settings")))</p>
         <form method="post" action="/site?handler=Site" enctype="multipart/form-data" class="setup-form">
             @Html.AntiForgeryToken()
             @* The same names and hints as Site settings, Appearance, where all of it can be changed later *@

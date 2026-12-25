@@ -48,6 +48,32 @@ public sealed class TaskTests : IDisposable
         Assert.Equal(("bad", "Verpasst"), In("de", TaskResult.Read(TaskResult.MissedAt(DateTimeOffset.UtcNow).ToStored()).Status));
     }
 
+    // A task keeps the rotation's key and value and the setting's two names, so each reader gets their own words; the audit's
+    // copy is in English, and one an older panel saved still shows its sentence
+    [Fact]
+    public void WhatATaskSetsIsWordedWhenShown()
+    {
+        var rotation = TaskKinds.Find("rotation")!;
+        var fields = new Dictionary<string, string> { ["rotation"] = "maps|true", ["save"] = "true" };
+        Assert.Equal("Map rotation set to On (saved in GameModeManager.json)", In("en", () => TaskKinds.Value(rotation, fields)));
+        Assert.Equal("Kartenrotation → Ein (in GameModeManager.json gespeichert)", In("de", () => TaskKinds.Value(rotation, fields)));
+        Assert.StartsWith("Map rotation set to On", In("de", () => TaskKinds.Describe(rotation, fields)));
+        Assert.Equal("Change mode every set to 3 maps", In("en", () => TaskKinds.Value(rotation, new() { ["rotation"] = "interval|3" })));
+
+        var value = TaskKinds.Find("value")!;
+        Assert.Equal("Gravity → 400", In("de", () => TaskKinds.Value(value, new() { ["pick"] = "sv_gravity|400", ["pickOf"] = "Gravity", ["pickTo"] = "400" })));
+        Assert.Equal("Gravity set to 400", In("de", () => TaskKinds.Value(value, new() { ["pick"] = "sv_gravity|400", ["pickLabel"] = "Gravity set to 400" })));
+    }
+
+    [Fact]
+    public void WhatATaskLacksIsSaidInThePagesLanguage()
+    {
+        Assert.Equal("Choose a mode.", In("en", () => TaskKinds.Problem(TaskKinds.Find("mode")!, new())));
+        Assert.Equal("Wähle einen Modus.", In("de", () => TaskKinds.Problem(TaskKinds.Find("mode")!, new())));
+        Assert.Equal("Schreibe die Nachricht.", In("de", () => TaskKinds.Problem(TaskKinds.Find("say")!, new())));
+        Assert.Equal("Wähle Ein oder Aus.", In("de", () => TaskKinds.Problem(TaskKinds.Find("setting")!, new() { ["setting"] = "x", ["on"] = "maybe" })));
+    }
+
     // What an older panel stored: its status still shows, and its sentence is the hover text
     [Theory]
     [InlineData("2 of 2 done", "ok")]

@@ -7,6 +7,8 @@ namespace GmmPanel.Data;
 // parameters as code, and any other fact on a line under it (Note). The log keeps what was written (exports and old
 // entries are unchanged); this only words it, so entries written before it read as well as they can. Unknown actions get a
 // capital. No ticket or task ids: they mean nothing to a person (a search still finds them).
+// In English in every language, on purpose: the log is one record for all panel admins, its search and its exports, so two
+// admins who read the panel in different languages quote and find the same line.
 public static partial class AuditText
 {
     // Player: the one the action is about, when it names one. Title holds Who.Shown (their name, else the SteamID), so the

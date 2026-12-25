@@ -13,7 +13,7 @@
     var about = new List<string>();
     if (Model.Shows("ranks") && Model.Rank is { } standing)
     {
-        about.Add(standing.Rank);
+        about.Add(Format.Rank(standing.Rank));
         if (long.TryParse(standing.Points, System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture, out long points))
             about.Add(N(points, "{0} point", "{0} points"));
     }

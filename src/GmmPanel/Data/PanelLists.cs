@@ -68,7 +68,7 @@ public sealed class PanelLists
         page = Math.Clamp(page, 1, 10000);
         search = search.Trim();
         if (search.Length > 64)
-            return new CommandResult(false, "Search up to 64 characters.");
+            return new CommandResult(false, Lang.T("Search up to 64 characters."));
         // A picked server narrows what the viewer may see, never widens it
         if (onlyServer.Length > 0)
         {
@@ -85,7 +85,7 @@ public sealed class PanelLists
             "seen" => Seen(search, page, allow, sort, onlyServer),
             _ => new DataPage()
         };
-        return list is "appeals" or "reports" or "online" or "chat" or "seen" ? new CommandResult(true, "", Data: data) : new CommandResult(false, "That list isn't offered.");
+        return list is "appeals" or "reports" or "online" or "chat" or "seen" ? new CommandResult(true, "", Data: data) : new CommandResult(false, Lang.T("That list isn't offered."));
     }
 
     private DataPage Tickets(string list, string filter, string search, int page, Func<string, bool>? allow, string sort, string? self)
