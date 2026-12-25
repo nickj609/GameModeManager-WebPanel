@@ -329,6 +329,26 @@ Download a backup under **Site settings → Backup** before updating. Updating f
 
 New releases come out automatically when .NET ships a security fix.
 
+## Going back a version
+An older panel doesn't start on a `panel.db` that a newer one has changed. Before an update changes it, the panel keeps a copy beside it, `before-update-<time>.db` (the newest 2, for 30 days). Everything recorded since the update is lost when you go back to it, so download a backup first.
+
+1. Stop the panel (`docker compose stop panel`).
+2. In the `data` folder (in Docker `/var/lib/docker/volumes/gmm-panel_panel-data/_data`), rename `panel.db` to `panel-new.db`, delete `panel.db-wal` and `panel.db-shm` if they're there, and rename the newest `before-update-<time>.db` to `panel.db`.
+3. Put the older version back. In Docker, set its number in `docker-compose.yml` (`image: ghcr.io/nickj609/gmm-webpanel:1.4.1`) and run `docker compose up -d`. Without Docker, replace `gmmpanel` / `gmmpanel.exe` with the one from that release and start it.
+
+No `before-update` copy from the day you updated means that update changed nothing in `panel.db`: skip step 2.
+
+To update again later, set the image back to `:1`. The panel updates the older `panel.db` as before.
+
+## When panel.db is damaged
+The panel doesn't start, and its log says `database disk image is malformed` or `file is not a database`. That's a failing disk or SD card more often than not, so check it too.
+
+1. Stop the panel, and rename `panel.db` to `panel-damaged.db`. Delete `panel.db-wal` and `panel.db-shm` if they're there.
+2. Start the panel. Panel admins, servers and Site settings are in `panel.json`, so they're all there, with empty records.
+3. Restore your newest backup under **Site settings → Backup** and restart the panel.
+
+Without a backup, SQLite can often save most of it. With the panel stopped, run `sqlite3 panel-damaged.db .recover | sqlite3 panel.db` (from the `sqlite3` package), and start the panel. In Docker, first give the new file to the container's user: `sudo chown 1654:1654 panel.db`.
+
 # Versions
 Releases follow [semantic versioning](https://semver.org): a patch (1.4.1) only fixes, a minor (1.5.0) adds features, and a major (2.0.0) may need you to do something when updating. Each release's notes say which GameModeManager it needs, and start with **Upgrade notes** when there's something to do.
 

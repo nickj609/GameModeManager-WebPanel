@@ -109,8 +109,8 @@ public sealed class Tickets
     {
         PanelDb.Execute(c, t, Upsert,
             ("@id", x.Id), ("@kind", x.Kind), ("@server", x.Server), ("@servers", StoreRows.ToJson(x.Servers)), ("@steam_id", x.SteamId),
-            ("@name", x.Name), ("@target_steam_id", x.TargetSteamId), ("@target_name", x.TargetName), ("@text", x.Text), ("@created", StoreRows.Ms(x.Created)),
-            ("@status", x.Status), ("@handled_by", x.HandledBy), ("@handled_by_steam_id", x.HandledBySteamId), ("@handled_at", StoreRows.Ms(x.HandledAt)),
+            ("@name", x.Stored.Name), ("@target_steam_id", x.TargetSteamId), ("@target_name", x.Stored.TargetName), ("@text", x.Stored.Text), ("@created", StoreRows.Ms(x.Created)),
+            ("@status", x.Status), ("@handled_by", x.Stored.HandledBy), ("@handled_by_steam_id", x.HandledBySteamId), ("@handled_at", StoreRows.Ms(x.HandledAt)),
             ("@outcome", x.Outcome), ("@outcome_minutes", x.OutcomeMinutes), ("@outcome_server", x.OutcomeServer), ("@reason", x.Reason),
             ("@target_was_on", x.TargetWasOn), ("@claimed_by", x.ClaimedBy), ("@claimed_by_steam_id", x.ClaimedBySteamId), ("@claimed_at", StoreRows.Ms(x.ClaimedAt)),
             ("@evidence", x.Evidence));
@@ -130,13 +130,13 @@ public sealed class Tickets
         public string Server { get; set; } = "";            // Reports: where it happened
         public List<string> Servers { get; set; } = new();  // Appeals: the servers whose bans it's about, whose staff answer it (empty: not known, all staff)
         public string SteamId { get; set; } = "";           // Who wrote it
-        public string Name { get; set; } = "";
+        public string Name { get => Known(_name, SteamId.Length > 0); set => _name = value; }
         public string TargetSteamId { get; set; } = "";     // Appeals: the writer; reports: who's reported
-        public string TargetName { get; set; } = "";
-        public string Text { get; set; } = "";
+        public string TargetName { get => Known(_targetName, TargetSteamId.Length > 0); set => _targetName = value; }
+        public string Text { get => Known(_text, TargetSteamId.Length > 0, "Removed"); set => _text = value; }
         public DateTimeOffset Created { get; set; }
         public string Status { get; set; } = "OPEN";        // OPEN, ACCEPTED, REJECTED, CLOSED
-        public string HandledBy { get; set; } = "";
+        public string HandledBy { get => Known(_handledBy, HandledAt == null || HandledBySteamId.Length > 0); set => _handledBy = value; }
         public string HandledBySteamId { get; set; } = "";   // Their picture in the lists ("" on answers before it was kept)
         public DateTimeOffset? HandledAt { get; set; }
         public string Outcome { get; set; } = "";           // Reports: what staff did with the answer: CS2-SimpleAdmin's action label (Ban), "kick", "close" (no action), or "" (answered before this was kept)
@@ -149,6 +149,12 @@ public sealed class Tickets
         public string ClaimedBySteamId { get; set; } = "";
         public DateTimeOffset? ClaimedAt { get; set; }
         public string Evidence { get; set; } = "";          // Reports: a link the writer gave (a clip, demo or screenshot; EvidenceLink), "" for none
+
+        // A saved one that names nobody where it did is about someone whose data was deleted since (PlayerData): said in the
+        // reader's language. Stored: what the row holds
+        private string _name = "", _targetName = "", _handledBy = "", _text = "";
+        private string Known(string kept, bool someone, string gone = "Deleted player") => string.IsNullOrEmpty(kept) && !someone && Id.Length > 0 ? Lang.T(gone) : kept;
+        internal (string Name, string TargetName, string HandledBy, string Text) Stored => (_name, _targetName, _handledBy, _text);
 
         // Who has it now: an open one claimed in the last 2 hours (an older claim lapses, as Claim treats it), else null
         public string? ClaimedNow => Status == "OPEN" && ClaimedBySteamId.Length > 0 && ClaimedAt > DateTimeOffset.UtcNow - ClaimFor ? ClaimedBy : null;
@@ -258,6 +264,8 @@ public sealed class Tickets
     // A player's other reports (newest first), for the report page
     public List<Ticket> ReportsAbout(string targetSteamId, string exceptId, Func<string, bool>? allow)
     {
+        if (targetSteamId.Length == 0)
+            return new();   // Players whose data was deleted: not all the same one
         lock (_lock)
             return _tickets.Where(t => t.Kind == "report" && t.TargetSteamId == targetSteamId && t.Id != exceptId && allow?.Invoke(t.Server) != false)
                 .OrderByDescending(t => t.Created).Select(Copy).ToList();

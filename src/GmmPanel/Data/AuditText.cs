@@ -39,6 +39,7 @@ public static partial class AuditText
         (new(@"^page (.+)$"), "Updated page $1"),
         (new(@"^permissions$"), "Updated permissions"),
         (new(@"^retention$"), "Updated retention"),
+        (new(@"^player forgotten$"), "Deleted a player's data"),
         (new(@"^discord settings$"), "Updated the Discord settings"),
         (new(@"^map picture (.+)$"), "Uploaded map picture $1"),
         (new(@"^background name (.+)$"), "Renamed background $1"),

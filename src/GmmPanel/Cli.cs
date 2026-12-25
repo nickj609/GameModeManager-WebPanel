@@ -2,17 +2,19 @@ using GmmPanel.Data;
 
 namespace GmmPanel;
 
-// Changing panel.json from the command line, so tokens are made safely and never typed into a file by hand:
+// Changing panel.json from the command line, so tokens are made safely and never typed into a file by hand, and deleting what's
+// kept about one player:
 //   gmmpanel admin add <SteamID64> admin [name] [--servers A,B]   (a panel admin; "owner" still works)
 //   gmmpanel admin remove <SteamID64>
 //   gmmpanel admin list
 //   gmmpanel token new <server>       (adds the server, or replaces its token; the old one stops working)
 //   gmmpanel server remove <server>
 //   gmmpanel server list
+//   gmmpanel player forget <SteamID64> [--yes]   (while the panel is stopped; --yes: without asking)
 //   gmmpanel health                   (asks the running panel's /healthz: Docker's health check, as the image has no curl)
 public static class Cli
 {
-    public static bool Handles(string command) => command is "admin" or "token" or "server" or "health" or "help" or "--help";
+    public static bool Handles(string command) => command is "admin" or "token" or "server" or "player" or "health" or "help" or "--help";
 
     public static string DataDirectory(IConfiguration configuration)
     {
@@ -42,6 +44,7 @@ public static class Cli
                 ("token", "new") when args.Length == 3 => NewToken(store, args[2]),
                 ("server", "remove") when args.Length == 3 => RemoveServer(store, args[2]),
                 ("server", "list") => ListServers(store),
+                ("player", "forget") when args.Length == 3 || (args.Length == 4 && args[3] == "--yes") => ForgetPlayer(store, args[2], args.Length == 4, Console.In),
                 _ => Help()
             };
         }
@@ -49,10 +52,13 @@ public static class Cli
         {
             return Fail(exception.Message);   // panel.json can't be read: which line, and what to do
         }
-        catch (IOException exception)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Console.Error.WriteLine($"Couldn't write {Path.Combine(store.DataDirectory, "panel.json")}: {exception.Message}");
-            return 1;
+            return Fail($"Couldn't write in {store.DataDirectory}: {exception.Message}");
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException exception)
+        {
+            return Fail($"Nothing was changed. {store.Db.Path} couldn't be used: {exception.Message}");
         }
     }
 
@@ -129,6 +135,62 @@ public static class Cli
         return 0;
     }
 
+    // What the panel keeps about one player goes (PlayerData), once whoever runs it has seen what that is and said yes
+    internal static int ForgetPlayer(PanelStore store, string steamId, bool yes, TextReader input)
+    {
+        if (!History.IsSteamId(steamId))
+            return Fail("The SteamID must be a SteamID64, 17 digits like 76561198000000000.");
+        if (!File.Exists(store.Db.Path))
+            return Fail($"There's no panel.db in {store.DataDirectory}. Set Panel__DataDirectory to the panel's data folder.");
+        using (IDisposable? alone = store.Hold())
+        {
+            if (alone == null)
+                return Fail(StopFirst);
+            if (PlayerData.Problem(store, steamId) is string problem)
+                return Fail(problem);
+        }
+        List<PlayerData.Found> found = PlayerData.Forget(store, steamId, delete: false);
+        if (found.Count == 0)
+        {
+            Console.WriteLine($"The panel keeps nothing about {steamId}.");
+            return 0;
+        }
+        if (!yes)
+        {
+            Console.WriteLine($"What the panel keeps about {steamId}:");
+            Print(found);
+            Console.Write("Delete it? This can't be undone. Type yes: ");
+            if (input.ReadLine()?.Trim().Equals("yes", StringComparison.OrdinalIgnoreCase) != true)
+                return Fail("Nothing was deleted.");
+        }
+        // Held again, and not while it asked: a panel started meanwhile has the player in memory
+        using IDisposable? held = store.Hold();
+        if (held == null)
+            return Fail(StopFirst);
+        found = PlayerData.Forget(store, steamId, delete: true);
+        new AuditLog(store, Microsoft.Extensions.Logging.Abstractions.NullLogger<AuditLog>.Instance).Write("command line", "player forgotten", null, true, $"{found.Sum(f => f.Count)} records");
+        Console.WriteLine("Done:");
+        Print(found);
+        int logs = store.Current.Retention.LogDays;
+        Console.WriteLine($"""
+
+            Not changed, as they're copies and files of their own:
+              backups, and the before-, restore-failed- and .corrupt- copies in {store.DataDirectory}
+              the panel's log files, {(logs > 0 ? $"which go after {logs} days" : "which are kept for good")}
+              bans, ranks and skins, which belong to the servers' plugins
+            If they play again, the panel starts a new record of them.
+            """);
+        return 0;
+
+        static void Print(List<PlayerData.Found> found)
+        {
+            foreach (PlayerData.Found f in found)
+                Console.WriteLine($"  {f.Count,7:N0}  {f.What}{(f.Kept ? " (kept, without them)" : "")}");
+        }
+    }
+
+    private const string StopFirst = "The panel is running, and would write the player back. Stop it first (docker compose stop panel), run this again, then start it.";
+
     // 0 when the panel answers on /healthz, 1 when it doesn't (Docker then shows it as unhealthy)
     internal static int Health(IConfiguration configuration)
     {
@@ -178,6 +240,7 @@ public static class Cli
             gmmpanel token new <server>      make a server's token (shown once)
             gmmpanel server remove <server>
             gmmpanel server list
+            gmmpanel player forget <SteamID64> [--yes]   delete what's kept about a player, while the panel is stopped
             gmmpanel health                  ask the running panel whether it's up (Docker's health check)
             """);
         return 0;

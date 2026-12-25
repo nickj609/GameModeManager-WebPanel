@@ -36,7 +36,7 @@ public sealed class AuditLog
 
     // What a search looks in: who, the action as written and as the page words it (AuditText, as it words it now: a new
     // wording for old entries needs a step that sets find back to ''), and the detail, folded
-    private static string Folded(string? who, string? what, string? detail) => PanelDb.Fold(who, what, AuditText.Text(what ?? ""), detail);
+    internal static string Folded(string? who, string? what, string? detail) => PanelDb.Fold(who, what, AuditText.Text(what ?? ""), detail);
 
     internal int Refold(CancellationToken stop = default)
     {

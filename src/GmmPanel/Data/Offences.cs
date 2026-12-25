@@ -3,7 +3,7 @@ namespace GmmPanel.Data;
 // Punishments staff gave from the panel for a rule (RuleBook), in data/panel.db (table offences): who, which rule (its words'
 // key, so a rule that moves keeps its count), what and how long, by whom, where and when. The rule picker counts a player's
 // earlier ones for the length of the next. Only what the panel sent: in-game commands aren't here (CS2-SimpleAdmin doesn't
-// know the rules). They go with the player: once Retention has forgotten them (Prune), or when they ask to be (Forget).
+// know the rules). They go with the player: once Retention has forgotten them (Prune), or when they ask to be (PlayerData).
 public sealed class Offences
 {
     private readonly PanelStore _store;
