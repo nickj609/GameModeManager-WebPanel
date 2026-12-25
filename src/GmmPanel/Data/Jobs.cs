@@ -94,8 +94,7 @@ public static class TaskKinds
     public static bool IsConsole(Kind kind, Dictionary<string, string> fields) =>
         kind.Command == "console" && !CommandCatalog.IsChatLine(Args(kind, fields).GetValueOrDefault("line") ?? "");
 
-    // "Change mode: Casual" for lists and the audit
-    // The task list's two columns: what kind of task (translated by the page) and what it sets
+    // The task list's second column, beside what kind of task it is: what it sets
     public static string Value(Kind kind, Dictionary<string, string> fields) => kind.Id switch
     {
         "mode" or "nextmode" => fields.GetValueOrDefault("modeLabel") ?? fields.GetValueOrDefault("mode") ?? "",
@@ -109,6 +108,7 @@ public static class TaskKinds
         _ => ""
     };
 
+    // "Change mode: Casual" for the audit
     public static string Describe(Kind kind, Dictionary<string, string> fields) => kind.Id switch
     {
         "mode" or "nextmode" => $"{kind.Label}: {fields.GetValueOrDefault("modeLabel") ?? fields.GetValueOrDefault("mode")}",
@@ -312,14 +312,21 @@ public sealed class Jobs
             kept[at] = job;
             // A once that ran goes after a week
             var done = kept.Where(j => j.When == "once" && j.Next == null && (j.LastRun ?? j.Created) < now.AddDays(-7)).ToList();
-            _store.Db.Write((c, t) =>
+            // It ran, whether or not that can be written down (a full disk): still due, it would run again every 15 seconds
+            try
             {
-                Write(c, t, job);
-                foreach (Job old in done)
-                    PanelDb.Execute(c, t, "DELETE FROM jobs WHERE id = @id", ("@id", old.Id));
-            });
-            kept.RemoveAll(done.Contains);
-            _jobs = kept;
+                _store.Db.Write((c, t) =>
+                {
+                    Write(c, t, job);
+                    foreach (Job old in done)
+                        PanelDb.Execute(c, t, "DELETE FROM jobs WHERE id = @id", ("@id", old.Id));
+                });
+            }
+            finally
+            {
+                kept.RemoveAll(done.Contains);
+                _jobs = kept;
+            }
         }
     }
 
@@ -505,8 +512,9 @@ public sealed class TaskResult
 }
 
 // The schedule's clock: every 15 seconds, runs what's due as the person who made it. A run missed by more than 10 minutes
-// (the panel was off) is skipped, not run late, and says so. The jobs due at once run side by side, each given Deadline: one
-// on a hung server doesn't hold up the others, and the clock goes on. Nothing a run throws (a busy database, a bug) stops it.
+// (the panel was off) is skipped, not run late, and says so. The jobs due at once run side by side, each given Deadline, and
+// the clock doesn't wait for them: one on a hung server holds up neither those due with it nor the ones due after. Nothing a
+// run throws (a busy database, a bug) stops it.
 // The hall of fame's seasons (Seasons) tick beside it, on the same clock.
 public sealed class JobClock : BackgroundService
 {
@@ -516,10 +524,12 @@ public sealed class JobClock : BackgroundService
     private readonly PanelStore _store;
     private readonly ILogger<JobClock> _logger;
     private readonly Seasons? _seasons;
-    private readonly HashSet<string> _running = new();   // Jobs past their deadline still running: not started again until they end
+    private readonly TimeProvider _time;
+    private readonly HashSet<string> _running = new();   // Jobs running now, past their deadline too: not started again until they end
 
-    public JobClock(Jobs jobs, TaskRunner runner, PanelStore store, ILogger<JobClock> logger, Seasons? seasons = null)
+    public JobClock(Jobs jobs, TaskRunner runner, PanelStore store, ILogger<JobClock> logger, Seasons? seasons = null, TimeProvider? time = null)
     {
+        _time = time ?? TimeProvider.System;
         _seasons = seasons;
         _jobs = jobs;
         _runner = runner;
@@ -529,22 +539,37 @@ public sealed class JobClock : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
-        while (await timer.WaitForNextTickAsync(stop))
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15), _time);
+        var ticks = new List<Task>();   // Those with something still running
+        try
         {
-            try
+            while (await timer.WaitForNextTickAsync(stop))
             {
-                DateTimeOffset now = DateTimeOffset.UtcNow;
-                await Task.WhenAll(TickAsync(now, stop), _seasons?.TickAsync(now, stop) ?? Task.CompletedTask);
+                DateTimeOffset now = _time.GetUtcNow();
+                ticks.RemoveAll(tick => tick.IsCompleted);
+                ticks.Add(CheckedAsync(() => TickAsync(now, stop), stop));
+                if (_seasons != null)
+                    ticks.Add(CheckedAsync(() => _seasons.TickAsync(now, stop), stop));   // One at a time: it sees to that itself
             }
-            catch (OperationCanceledException) when (stop.IsCancellationRequested)
-            {
-                return;
-            }
-            catch (Exception error)
-            {
-                _logger.LogWarning(error, "The task schedule couldn't be checked");
-            }
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested)
+        {
+        }
+        await Task.WhenAll(ticks);   // The panel stops: each run cut short says so in its task
+    }
+
+    private async Task CheckedAsync(Func<Task> tick, CancellationToken stop)
+    {
+        try
+        {
+            await tick();
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested)
+        {
+        }
+        catch (Exception error)
+        {
+            _logger.LogWarning(error, "The task schedule couldn't be checked");
         }
     }
 
@@ -562,7 +587,7 @@ public sealed class JobClock : BackgroundService
         lock (_running)
             _running.Add(job.Id);
         Task<TaskResult> run = Task.Run(() => OutcomeAsync(job, now));
-        bool ended = await Task.WhenAny(run, Task.Delay(Deadline, stop)) == run;
+        bool ended = await Task.WhenAny(run, Task.Delay(Deadline, _time, stop)) == run;
         TaskResult result = ended ? await run : TaskResult.Of(TaskResult.TimedOut);
         try
         {

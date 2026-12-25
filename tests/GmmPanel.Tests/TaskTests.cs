@@ -1,5 +1,10 @@
 using System.Text.Json;
+using GmmPanel.Agents;
+using GmmPanel.Auth;
+using GmmPanel.Commands;
 using GmmPanel.Data;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace GmmPanel.Tests;
@@ -88,5 +93,78 @@ public sealed class TaskTests : IDisposable
         Assert.True(missed.Next > now && gone.Next > now);   // Both wait for their next time
         await clock.TickAsync(now.AddSeconds(15), CancellationToken.None);   // Nothing due: nothing changes
         Assert.Equal(missed.LastResult, jobs.Find("missed")!.LastResult);
+    }
+
+    // A task on a server that has hung, and one due a minute after it: that one runs on time. The first ends at its deadline,
+    // isn't started a second time while it still waits, and is cut short when the panel stops
+    [Fact]
+    public async Task AHungServerDelaysNoOtherTask()
+    {
+        var time = new FakeTime();
+        DateTimeOffset now = time.GetUtcNow();
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(Path.Combine(_dir, "panel.json"), """{"admins":[{"steamId":"76561198000000000"}],"servers":[{"name":"Hung"},{"name":"Surf"}]}""");
+        File.WriteAllText(Path.Combine(_dir, "jobs.json"), JsonSerializer.Serialize(new[] { ("slow", "Hung", 10), ("prompt", "Surf", 70) }.Select(j => new Jobs.Job
+        {
+            Id = j.Item1, Kind = "restart", Servers = new() { j.Item2 }, When = "every", Every = 1, BySteamId = "76561198000000000", Created = now, Next = now.AddSeconds(j.Item3)
+        }), new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        var store = new PanelStore(_dir);
+        var registry = new AgentRegistry();
+        var hung = new FakeServer(registry, "Hung") { Hung = true };
+        var surf = new FakeServer(registry, "Surf");
+        var vips = new Vips(registry, store);
+        using var history = new History(store, NullLogger<History>.Instance);
+        var notices = new Notices(store, new PublicData(registry), new Tickets(store, NullLogger<Tickets>.Instance), vips, new Ranks(registry, store), new Stores(registry, history), NullLogger<Notices>.Instance);
+        using var http = new HttpClient();
+        var commands = new CommandService(registry, new AuditLog(store, NullLogger<AuditLog>.Instance), new AccessService(registry, new MemoryCache(new MemoryCacheOptions()), vips),
+            new Discord(store, http, NullLogger<Discord>.Instance, new ServiceCollection().BuildServiceProvider()), notices, vips);
+        var jobs = new Jobs(store, NullLogger<Jobs>.Instance);
+        var clock = new JobClock(jobs, new TaskRunner(commands, registry, store), store, NullLogger<JobClock>.Instance, time: time);
+
+        await clock.StartAsync(CancellationToken.None);
+        await UntilAsync(() => time.Waiting == 1);                   // The clock ticks
+        time.Advance(TimeSpan.FromSeconds(15));
+        await UntilAsync(() => hung.Asked("restart_match") == 1 && time.Waiting == 2);   // Sent, and its deadline runs
+        for (int i = 0; i < 4; i++)
+        {
+            time.Advance(TimeSpan.FromSeconds(15));
+            await Task.Delay(10);
+        }
+        await UntilAsync(() => jobs.Find("prompt")!.LastRun != null);
+        Assert.Equal(1, surf.Asked("restart_match"));
+        Assert.Null(jobs.Find("slow")!.LastRun);
+
+        for (int i = 0; i < 12; i++)
+        {
+            time.Advance(TimeSpan.FromSeconds(15));
+            await Task.Delay(10);
+        }
+        await UntilAsync(() => jobs.Find("slow")!.LastRun != null);
+        Assert.Equal(TaskResult.TimedOut, TaskResult.Read(jobs.Find("slow")!.LastResult).Key);
+        Assert.Equal(1, hung.Asked("restart_match"));   // Due every minute, but it's still waiting for the first
+        hung.Release();
+        await clock.StopAsync(CancellationToken.None);
+        Assert.True(clock.ExecuteTask!.IsCompletedSuccessfully);
+    }
+
+    // A run that can't be written down (a full disk) still ran: it waits for its next time rather than run every 15 seconds
+    [Fact]
+    public void ARunThatCantBeSavedIsntRunAgain()
+    {
+        var store = new PanelStore(_dir);
+        var jobs = new Jobs(store, NullLogger<Jobs>.Instance);
+        jobs.Add(new Jobs.Job { Kind = "restart", When = "every", Every = 30 });
+        Jobs.Job job = Assert.Single(jobs.List());
+        store.Db.Write((c, t) => PanelDb.Execute(c, t, "DROP TABLE jobs"));
+        Assert.ThrowsAny<Exception>(() => jobs.Ran(job.Id, job.Next!.Value, "{}", missed: false));
+        Assert.Empty(jobs.Due(job.Next!.Value.AddMinutes(1)));
+        Assert.Equal(job.Next.Value.AddMinutes(30), jobs.Find(job.Id)!.Next!.Value, TimeSpan.FromSeconds(2));
+    }
+
+    private static async Task UntilAsync(Func<bool> done)
+    {
+        for (int i = 0; i < 500 && !done(); i++)
+            await Task.Delay(10);
+        Assert.True(done());
     }
 }

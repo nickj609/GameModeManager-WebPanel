@@ -44,12 +44,12 @@ public sealed class Notices
     private readonly ILogger<Notices> _logger;
     private readonly Dictionary<string, Task> _checks = new();   // Under _lock: each person's latest check, one at a time
     private readonly TimeProvider _time;
-    private DateTimeOffset _swept;      // Under _lock: when finished ones last went from _checks
+    private long _swept;      // Under _lock: when finished ones last went from _checks (_time's timestamp)
 
     public Notices(PanelStore store, PublicData data, Tickets tickets, Vips vips, Ranks ranks, Stores stores, ILogger<Notices> logger, TimeProvider? time = null)
     {
         _time = time ?? TimeProvider.System;
-        _swept = _time.GetUtcNow();
+        _swept = _time.GetTimestamp();
         _logger = logger;
         _store = store;
         _vips = vips;
@@ -126,8 +126,8 @@ public sealed class Notices
         {
             if (!_people.TryGetValue(steamId, out Person? p) || p.Items.All(n => n.Read))
                 return;
-            p.Items = p.Items.Select(n => n with { Read = true }).ToList();
             _store.Db.Write((c, t) => PanelDb.Execute(c, t, "UPDATE notices_items SET read = 1 WHERE steam_id = @id AND read = 0", ("@id", steamId)));
+            p.Items = p.Items.Select(n => n with { Read = true }).ToList();
         }
     }
 
@@ -138,8 +138,8 @@ public sealed class Notices
         {
             if (!_people.TryGetValue(steamId, out Person? p) || p.Items.Count == 0)
                 return;
-            p.Items = new();
             _store.Db.Write((c, t) => PanelDb.Execute(c, t, "DELETE FROM notices_items WHERE steam_id = @id", ("@id", steamId)));
+            p.Items = new();
         }
     }
 
@@ -185,9 +185,9 @@ public sealed class Notices
     // still running stays until it's done
     private void LetGo(bool now = false)
     {
-        if (!now && _time.GetUtcNow() - _swept < Sweep)
+        if (!now && _time.GetElapsedTime(_swept) < Sweep)
             return;
-        _swept = _time.GetUtcNow();
+        _swept = _time.GetTimestamp();
         foreach (string done in _checks.Where(c => c.Value.IsCompleted).Select(c => c.Key).ToList())
             _checks.Remove(done);
     }
@@ -212,6 +212,10 @@ public sealed class Notices
     // came, up to 10
     internal static TimeSpan Gap(int quiet) => TimeSpan.FromTicks(Math.Min(Longest.Ticks, Every.Ticks << Math.Clamp(quiet, 0, 3)));
 
+    // Whether that's less than this long ago. These times are kept over a restart, so they're the clock's: one that lies ahead
+    // was written by a clock that has been put back since, and counts as long ago rather than hold the next look up until then
+    private bool Within(TimeSpan gap, DateTimeOffset? at) => at is { } then && _time.GetUtcNow() - then is var ago && ago >= TimeSpan.Zero && ago < gap;
+
     // What's new for this person: their answered appeals and reports at every look, and what the servers say once it's due
     private async Task CheckAsync(PanelUser user, Access? access)
     {
@@ -220,7 +224,7 @@ public sealed class Notices
         {
             if (!_people.TryGetValue(user.SteamId, out p!))
                 _people[user.SteamId] = p = new Person();
-            if (p.Checked is { } last && _time.GetUtcNow() - last < Gap(p.Quiet))
+            if (Within(Gap(p.Quiet), p.Checked))
             {
                 if (CheckTickets(user.SteamId, p, first: false))
                     Save(user.SteamId, p);
@@ -380,7 +384,7 @@ public sealed class Notices
     // Their Store items with under a day left, read at most once an hour
     private async Task<List<(string Key, string Name)>> ExpiringAsync(PanelUser user, Person p)
     {
-        if (!Features.On(_store.Current, "store") || _time.GetUtcNow() - p.StoreChecked < TimeSpan.FromHours(1))
+        if (!Features.On(_store.Current, "store") || Within(TimeSpan.FromHours(1), p.StoreChecked))
             return new();
         p.StoreChecked = _time.GetUtcNow();
         var found = new List<(string, string)>();
