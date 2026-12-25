@@ -252,7 +252,7 @@
 
 @layer base {
 
-html { background: var(--bg-top); scroll-padding-top: calc(var(--top-height) + 16px); scrollbar-gutter: stable; }   /* The scrollbar's room kept on short pages too, so the page doesn't move 7px between them */
+html { background: var(--bg-top); scroll-padding-top: calc(var(--top-height) + 16px); }
 /* A link to #part (#yours, #reports), Tab and find-in-page stop clear of the fixed header */
 body {
 	margin: 0;
@@ -448,6 +448,13 @@ input[type="range"] { min-height: 24px; }
 	min-height: calc(100vh - var(--foot-height));   /* A short page still puts the footer at the bottom of the screen */
 	min-height: calc(100dvh - var(--foot-height));
 	padding: calc(var(--top-height) + 24px) 24px 48px;   /* A panel 24px under the header, its title 24px in; a plain page's as far down */
+}
+/* The page stays put whether or not it has a scrollbar: 100vw counts the bar and 100% doesn't, so this is its width, or 0.
+   No room is reserved for it (scrollbar-gutter), as that leaves an empty strip beside the header on a short page. The staff
+   pages do the same with their margin (staff.css) */
+@media (min-width: 1280px) {
+	:root:not(.staff) .shell { padding-left: calc(24px + 100vw - 100%); }
+	.site-top, .site-foot { padding-right: calc(28px - (100vw - 100%)); }
 }
 
 /* ---------- The one panel ---------- */

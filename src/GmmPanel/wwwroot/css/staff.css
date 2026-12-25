@@ -39,6 +39,10 @@
 	   scenery the sidebar starts under the header (site.css), so 24px more makes up the panel's gap */
 	:root[data-scenery=""].staff .frame-body { padding-top: 48px; }
 }
+/* Centred on the window, not on what the scrollbar leaves, so it stays put with or without one (site.css, .shell) */
+@media (min-width: 1280px) {
+	.staff .shell { margin-left: calc((100vw - var(--page-w) - 48px) / 2); }
+}
 /* The server on its pages, in one line, where the sidebar that names it is hidden. Maps says what's on beside its title instead */
 .server-bar { position: relative; display: flex; align-items: center; gap: 12px; margin-bottom: 8px; padding: 8px 16px 8px 8px; border: 1px solid var(--line-soft); border-radius: var(--r-card); background: var(--row); color: var(--soft); }
 .server-bar.several:hover, .server-bar:has(> .server-bar-go):hover { border-color: rgb(var(--ink) / 0.2); }
