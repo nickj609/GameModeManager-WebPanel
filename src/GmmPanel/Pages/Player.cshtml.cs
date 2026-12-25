@@ -213,6 +213,10 @@ public class PlayerModel : PanelPage
         return Partial("_Toast", new CommandResult(problem == null, Lang.T(problem ?? "Note deleted.")));
     }
 
+    // Whether the player was ever on one of the servers whose history the viewer reads (null: every server). Of anyone else
+    // the panel says nothing it has kept
+    public static bool SeenOn(History.PlayerRecord? record, Func<string, bool>? servers) => record != null && (servers == null || record.Servers.Any(servers));
+
     // The viewer's rights here (player history's flag), and what CS2-SimpleAdmin offers them; null when they may not look
     private async Task<Access?> LoadAsync()
     {

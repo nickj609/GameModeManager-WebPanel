@@ -55,12 +55,13 @@
         @if (Model.Avatar != null) { <img class="pp-avatar" src="@SteamProfile.Full(Model.Avatar)" alt="" width="128" height="128" referrerpolicy="no-referrer"> }
         else { <span class="pp-avatar letter @(Model.Hidden ? null : Avatar.Tone(Model.SteamId))" aria-hidden="true">@Avatar.Letter(Model.Name)</span> }
         <div class="pp-who">
-            <h1 class="@(Model.Name == Model.SteamId ? "pp-id" : null)">@Format.NameWithFlag(Model.Name, Model.FeatureOn("countries") && Model.Shows("country") ? Model.Record?.Country : null)</h1>
-            @if (Model.Hidden)
+            @* Hidden: only that it's private, and for staff who may read it, the name with a tag *@
+            <h1 class="@(Model.Name == Model.SteamId ? "pp-id" : null)">@Format.NameWithFlag(Model.Name.Length == 0 ? T("Private profile") : Model.Name, Model.FeatureOn("countries") && Model.Shows("country") ? Model.Record?.Country : null)</h1>
+            @if (Model.Hidden && Model.Name.Length > 0)
             {
                 <span class="role-tag hidden-tag"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>@T("Hidden")</span>
             }
-            else if (!unknown && Model.Shows("servers"))
+            else if (shown && Model.Shows("servers"))
             {
                 @if (Model.Online is { } now) { <span class="ind ok">@T("Playing on") @Label(now.Server)</span> }
                 else if (r != null) { <span class="pp-seen" title="@Format.Time(r.LastSeen)">@F("Last seen {0}", Format.Ago(r.LastSeen))</span> }
