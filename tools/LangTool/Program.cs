@@ -9,6 +9,9 @@ using GmmPanel.Data;
 //   dotnet run --project tools/LangTool -- check                           missing, plus every language has en.json's keys,
 //                                                                          placeholders and plural forms, and the scripts' texts reach the page;
 //                                                                          no page shows words without T(); labels fit their place
+//   dotnet run --project tools/LangTool -- unused <folder> ...             texts nothing shows any more: not in the panel, its
+//                                                                          tools or samples, or the folders given. Give it
+//                                                                          GameModeManager's src: the panel translates what it sends
 //   dotnet run --project tools/LangTool -- add rows.json [--after "Key"]   adds new strings to every language file
 // rows.json: { "English text": { "de": "...", "es": "...", ... every other language }, ... }. A key already there is
 // skipped. New strings go at the end, or after --after's key. A plural's own form ("{0} maps|few", Data/Plurals.cs) needs
@@ -55,10 +58,15 @@ switch (args.FirstOrDefault())
         return missing.Count == 0 ? 0 : 1;
     case "check":
         return Check();
+    case "unused" when args.Length > 1 && args.Skip(1).All(Directory.Exists):
+        var unused = Unused(Load("en"), args.Skip(1));
+        unused.ForEach(Console.WriteLine);
+        Console.WriteLine($"{unused.Count} unused of {Load("en").Count}");
+        return unused.Count == 0 ? 0 : 1;
     case "add" when args.Length == 2 || (args.Length == 4 && args[2] == "--after"):
         return Add(args[1], args.Length == 4 ? args[3] : null);
     default:
-        Console.WriteLine("Usage: missing | check | add <rows.json> [--after <key>]");
+        Console.WriteLine("Usage: missing | check | unused <GameModeManager's src> ... | add <rows.json> [--after <key>]");
         return 2;
 }
 
@@ -143,6 +151,9 @@ switch (args.FirstOrDefault())
                 problems.Add($"{name}: tn(n, \"{one}\", \"{many}\") isn't in Data/ScriptTexts.cs's Plurals, so it shows in English");
         }
     }
+    string scripts = string.Concat(new[] { "panel.js", "staff.js" }.Select(name => File.ReadAllText(Path.Combine(app, "wwwroot", "js", name))));
+    // "Off" comes from the page: the setting's old value, t(f.from)
+    problems.AddRange(listed.Where(text => text != "Off" && !scripts.Contains($"\"{text}\"", StringComparison.Ordinal)).Select(text => $"Data/ScriptTexts.cs lists \"{text}\", which neither script has any more"));
     keys.UnionWith(listed);
     plurals.UnionWith(ScriptTexts.Plurals.Select(p => p.Many));
     return (keys, plurals, problems);
@@ -250,6 +261,23 @@ static bool NotText(string s) => s is "ACCEPTED" or "OPEN" or "REJECTED" or "CLO
 
 List<string> Missing(JsonObject en, (SortedSet<string> Keys, SortedSet<string> Plurals, List<string> Problems) scan) =>
     scan.Keys.Where(k => !NotText(k) && !en.ContainsKey(k)).Select(k => $"en.json lacks: {k}").ToList();
+
+// en.json's texts that no source has in quotes, as it is or with its {0} as an interpolated string's {name}. Not part of check:
+// GameModeManager's words ("Kill messages", "Low gravity") reach the panel from its own repository, which a build doesn't have
+List<string> Unused(JsonObject en, IEnumerable<string> folders)
+{
+    var separator = Path.DirectorySeparatorChar;
+    string all = string.Join('\n', new[] { app, Path.Combine(root, "tools", "FakeAgent"), Path.Combine(root, "docs", "samples") }.Concat(folders).Where(Directory.Exists)
+        .SelectMany(folder => Directory.EnumerateFiles(folder, "*.*", SearchOption.AllDirectories))
+        .Where(f => Path.GetExtension(f) is ".cs" or ".cshtml" or ".js" or ".json" && !Path.GetFullPath(f).StartsWith(langDir + separator)
+            && !f.Contains($"{separator}bin{separator}") && !f.Contains($"{separator}obj{separator}"))
+        .Select(File.ReadAllText));
+    static string Holes(string s) => Regex.Replace(s, @"\{[^{}]*\}", "{}");
+    var filled = Regex.Matches(all, "\\$@?\"((?:[^\"\\\\]|\\\\.)*)\"").Select(m => Holes(Unescape(m.Groups[1].Value))).ToHashSet(StringComparer.Ordinal);
+    var used = Scan().Keys;
+    return en.Select(p => p.Key).Where(key => !used.Contains(key) && !Older.Labels.Contains(key) && !filled.Contains(Holes(key))
+        && !new[] { key, key.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n") }.Any(form => all.Contains($"\"{form}\"", StringComparison.Ordinal))).ToList();
+}
 
 int Check()
 {

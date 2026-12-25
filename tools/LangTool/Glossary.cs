@@ -56,3 +56,12 @@ internal static class Glossary
         return text.Length <= 80 ? text : text[..77] + "...";
     }
 }
+
+// Labels only an older GameModeManager sends, which the panel still translates for the servers that run one
+internal static class Older
+{
+    public static readonly HashSet<string> Labels = new(StringComparer.Ordinal)
+    {
+        "Unsilence"   // Up to 2.6.0; "Lift mute and gag" since
+    };
+}
