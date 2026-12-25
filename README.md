@@ -68,15 +68,15 @@ The pictures in this README come from the panel's demo servers, so the players a
 
 # Getting Started
 1. In Cloudflare, create a tunnel and give the panel an address on your domain, like `panel.example.com`.
-2. Download the panel from [Releases](https://github.com/nickj609/GameModeManager-WebPanel/releases), run it, and open the setup page with the code it prints.
-3. Sign in through Steam, add your first server, and paste the settings it gives you into `GameModeManager.json`.
+2. Run the panel: as a task on Windows, with Docker, or as a service on Linux. Open its setup page with the code in its log.
+3. Sign in through Steam, add your first server, paste the settings it gives you into `GameModeManager.json`, and restart the server.
 
 For the full steps, see [Installation](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Installation). For everything else, see [Configuration](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration), [Permissions](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Permissions), [Languages](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Languages) and [Logging](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Logging).
 
 ## Credits
 The panel is built with [ASP.NET Core](https://dotnet.microsoft.com/apps/aspnet) and [htmx](https://htmx.org), with the [Barlow](https://github.com/jpt/barlow) fonts ([Fira Sans](https://github.com/mozilla/Fira) for Cyrillic), [Phosphor Icons](https://phosphoricons.com), [flag-icons](https://github.com/lipis/flag-icons) and a [Natural Earth](https://www.naturalearthdata.com) world map. Player countries come from [DB-IP](https://db-ip.com)'s free country database, looked up by GameModeManager on the game server. The full list and licences are in [THIRD-PARTY.md](docs/THIRD-PARTY.md).
 
-Nothing from Counter-Strike 2 ships with the panel. The CS2 backgrounds and map pictures come from your own installed game, through `tools/GameArt`, which can also fetch your Workshop maps' pictures from Steam.
+One thing from Counter-Strike 2 ships with the panel: the wear textures behind the Skins page's 3D view, which are Valve's. CS2's backgrounds, map pictures and rank emblems don't. They come from your own installed game, through `tools/GameArt`, which can also fetch your Workshop maps' pictures from Steam.
 
 ## Building
 ```bash

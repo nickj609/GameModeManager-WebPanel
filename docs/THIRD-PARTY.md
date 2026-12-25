@@ -1,6 +1,7 @@
 # Third-party files in the panel
 
-Everything here ships inside the panel's executable and Docker image. Each licence allows that.
+Everything in this table ships inside the panel's executable and Docker image, and each licence allows that. So do the wear
+textures from Counter-Strike 2, which are Valve's and have no such licence: see [Counter-Strike 2](#counter-strike-2).
 
 | What | Where | Licence |
 | --- | --- | --- |
@@ -22,9 +23,16 @@ Player countries come from GameModeManager, which looks them up on the game serv
 database (CC BY 4.0, https://db-ip.com); the panel shows the credit "IP geolocation by DB-IP" under the map, as that
 licence asks. The panel itself carries no part of that database.
 
-The panel's executable and image carry no Counter-Strike 2 files. The icons carry the names CS2-SimpleAdmin's in-game
-menu uses (crosshair, random, trophy, check, timer, fast, refresh, star) so sections match, but they're Phosphor's
-drawings, not Valve's. The logo's crosshair is drawn from the owner's crosshair settings, not taken from the game.
+## Counter-Strike 2
+
+The panel's executable and image carry one set of files made from Counter-Strike 2: the wear inputs of the Skins page's 3D
+view, in `wwwroot/skins3d/wear`. They are 89 wear masks, one for each weapon and knife model, the shared wear and grunge
+textures, and `wear.json` with each weapon's scale for them, made by `tools/wearmasks.ps1` with
+[Source 2 Viewer](https://s2v.app). They are Valve's, not covered by the panel's licence.
+
+Nothing else in it is from the game. The icons carry the names CS2-SimpleAdmin's in-game menu uses (crosshair, random, trophy,
+check, timer, fast, refresh, star) so sections match, but they're Phosphor's drawings, not Valve's. The logo's crosshair is
+drawn from the owner's crosshair settings, not taken from the game.
 
 CS2's map screenshots, rank emblems and mission icons can be shown, but they come from the owner's own installed game: `tools/GameArt`
 copies them into the panel's data folder (not into git or a release). The tool itself uses these libraries. Only SkiaSharp is
@@ -41,8 +49,6 @@ The Skins page shows pictures from [cs2-WeaponPaints](https://github.com/Nerezie
 panel carries only a list of which exist (`Data/skins3d.json`, made by `tools/skins3d.py`). The artwork is Valve's.
 Each finish's wear range (`Data/skinfloats.json`, made by `tools/skinfloats.ps1`) comes from
 [ByMykel's CSGO-API](https://github.com/ByMykel/CSGO-API) (MIT).
-The wear in 3D uses CS2's own wear inputs (`wwwroot/skins3d/wear`: each weapon's wear mask, the shared wear and grunge
-textures, made by `tools/wearmasks.ps1` from the game with [Source 2 Viewer](https://s2v.app)). They are Valve's.
 
 ## Phosphor Icons licence
 

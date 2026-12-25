@@ -1,9 +1,9 @@
 name: Checks
 
-# Every pull request: the solution builds with no warnings, the tests pass, every language has every string, the main pages
-# work in a browser and pass axe's accessibility checks (Browser smoke tests) and the Docker image builds with no known high
-# or critical vulnerability that has a fix (nothing is pushed). Release.yml's "build" job, the check main requires, runs on
-# pull requests as well.
+# Every pull request: the solution builds with no warnings, the tests pass, every language has every string, the docs' links and
+# tables work, the main pages work in a browser and pass axe's accessibility checks (Browser smoke tests) and the Docker image
+# builds, starts and has no known high or critical vulnerability with a fix (nothing is pushed). Release.yml's "build" job, the
+# check main requires, runs on pull requests as well.
 
 permissions: {}
 
@@ -48,6 +48,10 @@ jobs:
 
       - name: Translations
         run: dotnet run --project tools/LangTool -c Release --no-build -- check
+
+      - name: Docs
+        shell: pwsh
+        run: .github/scripts/check-docs.ps1
 
   browser:
     name: Browser smoke tests
@@ -115,7 +119,7 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: false
 
-      # The amd64 one again (from the cache) into Docker itself, for the scan
+      # The amd64 one again (from the cache) into Docker itself, to start and scan it
       - name: Load
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
@@ -123,6 +127,9 @@ jobs:
           platforms: linux/amd64
           load: true
           tags: gmm-webpanel:check
+
+      - name: Start
+        run: bash .github/scripts/start-image.sh gmm-webpanel:check
 
       # A high or critical vulnerability with a fix out, in the base image or a package the panel ships, fails it. Most
       # are fixed by Microsoft's next base image: rerun this when it's out (image-scan.yml checks the released one weekly)

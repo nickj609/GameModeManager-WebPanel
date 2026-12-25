@@ -2,6 +2,9 @@ name: Wiki
 
 # docs/wiki is the source of the GitHub wiki: edit the pages there, because this replaces what's on the wiki.
 # The wiki has to exist first: create its first page once on GitHub (Wiki tab, "Create the first page").
+
+permissions: {}
+
 on:
   push:
     branches: [ main ]
@@ -16,12 +19,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Publish wiki
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.wiki.git" wiki
+          # The old pages go first, so one renamed or removed here goes from the wiki too (its history keeps it). A sidebar or
+          # footer made on GitHub (_Sidebar.md, _Footer.md) stays
+          find wiki -name '*.md' -not -name '_*' -not -path 'wiki/.git/*' -delete
           cp docs/wiki/*.md wiki/
           cd wiki
           git add -A

@@ -5,6 +5,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <!-- Leaves the MSBuild part out of StripAssets.cs, linked below -->
+    <DefineConstants>$(DefineConstants);TESTS</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
@@ -21,6 +23,11 @@
   <!-- FakeAgent's older agents, checked against the panel's version table (AgentVersionTests) -->
   <ItemGroup>
     <Compile Include="..\..\tools\FakeAgent\OlderAgent.cs" Link="FakeAgent\OlderAgent.cs" />
+  </ItemGroup>
+
+  <!-- The build step that takes the comments out of the panel's CSS and JavaScript (StripAssetsTests) -->
+  <ItemGroup>
+    <Compile Include="..\..\src\GmmPanel\Build\StripAssets.cs" Link="Build\StripAssets.cs" />
   </ItemGroup>
 
   <ItemGroup>
