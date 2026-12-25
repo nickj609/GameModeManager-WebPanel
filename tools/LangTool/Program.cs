@@ -17,8 +17,8 @@ using GmmPanel.Data;
 //
 // What it finds: T("..."), F("...") and N(n, "...", "...") in the app's .cshtml and .cs files, the strings inside
 // T(x ? "a" : "b") or T(x switch { ... => "a" }); lists' column, list and action labels (Col("key", "Label"),
-// Label = "...", and for the agent's lists FakeAgent's and docs/samples/status.json's); the sidebar's, the section rails'
-// and the header's labels (Places below); and panel.js's and staff.js's t("...") and tn(n, "...", "..."). Strings passed through a
+// Label = "...", and for the agent's lists FakeAgent's and docs/samples/status.json's); the features' names and hints
+// (Features.All); the sidebar's, the section rails' and the header's labels (Places below); and panel.js's and staff.js's t("...") and tn(n, "...", "..."). Strings passed through a
 // variable (T(Model.Note)) still need adding by hand.
 //
 // What check also flags, as each would show in English or cut short:
@@ -108,6 +108,13 @@ switch (args.FirstOrDefault())
 
     // The sidebar's, the section rails' and the header's labels, which go through a variable (T(item.Label))
     keys.UnionWith(Fit.Places.SelectMany(place => Fit.Labels(app, place)));
+
+    // The features' names and hints (Features.All), which Site settings shows through a variable: ("id", "Name", "Hint")
+    var features = Regex.Match(File.ReadAllText(Path.Combine(app, "Data", "PanelStore.cs")), @"string Label, string What\)\[\] All =\s*\{(.*?)\n\s*\};", RegexOptions.Singleline);
+    if (!features.Success)
+        problems.Add("Data/PanelStore.cs: Features.All isn't where LangTool reads the features' names from");
+    foreach (Match row in Regex.Matches(features.Groups[1].Value, @"\(""\w+"", (""[^""]*""), (""[^""]*"")\)"))
+        keys.UnionWith(new[] { Only(row.Groups[1].Value), Only(row.Groups[2].Value) }.OfType<string>());
 
     // The agent's lists, as FakeAgent and the sample status send them (GameModeManager's agent sends the same labels)
     string fake = Path.Combine(root, "tools", "FakeAgent", "Program.cs");

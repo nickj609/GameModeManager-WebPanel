@@ -474,7 +474,7 @@
         {
             @* A server too old for all of it (AgentVersion's list) is named under it, so it's updated before or after turning it on *@
             List<string> tooOld = AgentVersion.TooOld(Model.Data.Servers.Select(s => Model.Find(s.Name)), id);
-            <label class="check feature-check"><input type="checkbox" name="feature-@id" value="true" checked="@Features.On(Model.Store, id)"><span><b>@label</b><small>@what</small>@if (tooOld.Count > 0) { <small class="version-warn">@F("Needs GameModeManager {0} on {1}", AgentVersion.For(id), string.Join(", ", tooOld.Select(GmmPanel.Data.ServerNames.Label)))</small> }</span></label>
+            <label class="check feature-check"><input type="checkbox" name="feature-@id" value="true" checked="@Features.On(Model.Store, id)"><span><b>@T(label)</b><small>@T(what)</small>@if (tooOld.Count > 0) { <small class="version-warn">@F("Needs GameModeManager {0} on {1}", AgentVersion.For(id), string.Join(", ", tooOld.Select(GmmPanel.Data.ServerNames.Label)))</small> }</span></label>
         }
     </div>
     @* Stats: when K/D and HS% start ranking a player, and how many each month's hall of fame keeps *@

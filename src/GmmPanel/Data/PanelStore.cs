@@ -482,11 +482,12 @@ public sealed class Retention
 // what's saved (old reports, the rules) is kept. Stored as "feature:<id>" in Integrations (its old name); missing means on, except OffByDefault.
 public static class Features
 {
+    // The names and hints are translated where they're shown, T(label): LangTool reads them from here
     public static readonly (string Id, string Label, string What)[] All =
     {
         ("profiles", "Public profiles", "A page for each player. They can hide theirs"),
-        ("reports", "Player reports", "Players report others. Staff answer in Moderate"),
-        ("appeals", "Ban appeals", "Banned players appeal. Staff answer in Moderate"),
+        ("reports", "Player reports", "Players report others. Staff answer in Appeals & reports"),
+        ("appeals", "Ban appeals", "Banned players appeal. Staff answer in Appeals & reports"),
         ("rules", "Rules page", "Linked in the footer and on reports"),
         ("playtime", "Play-time leaderboards", "Play time and Maps on Stats"),
         ("countries", "Player countries", "A world map on server pages and Stats. Never IPs"),

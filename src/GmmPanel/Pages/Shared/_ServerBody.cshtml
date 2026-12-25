@@ -489,9 +489,9 @@
                         }
                         @foreach (var t in new (string Action, string Label, string Hint, bool On)[]
                         {
-                            ("knife", "Knife round", "Before the match starts", mz.KnifeRound),
-                            ("playout", "Play all rounds", "Don't stop when a team has won", mz.Playout),
-                            ("whitelist", "Whitelist", "Only players on MatchZy's whitelist can join", mz.Whitelist)
+                            ("knife", T("Knife round"), T("Before the match starts"), mz.KnifeRound),
+                            ("playout", T("Play all rounds"), T("Don't stop when a team has won"), mz.Playout),
+                            ("whitelist", T("Whitelist"), T("Only players on MatchZy's whitelist can connect"), mz.Whitelist)
                         })
                         {
                             <div class="row">

@@ -91,19 +91,19 @@
                 @if (owner && !plugin.Protected)
                 {
                     @* One form per button: a submit button named "action" sent its value twice *@
-                    foreach (var (verb, label, icon, question) in loaded
-                        ? new[] { ("reload", "Reload", "refresh", $"CounterStrikeSharp unloads {plugin.Name} and loads it again. Its players' state may reset."),
-                                  ("unload", "Unload", "no", $"{plugin.Name} stops until it's loaded again or the server restarts.{(integration != null ? " GameModeManager uses it." : "")}") }
+                    foreach (var (verb, label, title, icon, question) in loaded
+                        ? new[] { ("reload", T("Reload"), F("Reload {0}?", plugin.Name), "refresh", F("CounterStrikeSharp unloads {0} and loads it again. Its players' state may reset.", plugin.Name)),
+                                  ("unload", T("Unload"), F("Unload {0}?", plugin.Name), "no", F("{0} stops until it's loaded again or the server restarts.", plugin.Name) + (integration != null ? " " + T("GameModeManager uses it.") : "")) }
                         : plugin.State == "disabled"
-                        ? new[] { ("load", "Load", "play", $"{plugin.Name} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.") }
-                        : new[] { ("load", "Load", "play", "") })
+                        ? new[] { ("load", T("Load"), F("Load {0}?", plugin.Name), "play", F("{0} runs from plugins/disabled until the server restarts. To load it on every start, move its folder out of disabled.", plugin.Name)) }
+                        : new[] { ("load", T("Load"), F("Load {0}?", plugin.Name), "play", "") })
                     {
                         <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                             <input type="hidden" name="command" value="plugin">
                             <input type="hidden" name="plugin" value="@plugin.Name">
                             <input type="hidden" name="action" value="@verb">
                             <button type="submit" class="plugin-act @(verb == "unload" ? "unload" : verb == "load" ? "load" : "")" title="@label" aria-label="@label @plugin.Name" @(live ? "" : "disabled")
-                                    data-confirm="@(question.Length > 0 ? question : null)" data-confirm-facts="@(question.Length > 0 ? $"server|{T("Server")}|{ServerNames.Label(view.Name)}\nteamplayer|{T("Players")}|{view.Status?.Players}" : null)" data-confirm-title="@label @plugin.Name?" data-confirm-yes="@label" data-confirm-danger="@(verb == "unload" ? "true" : null)"><svg class="ic" aria-hidden="true"><use href="#i-@icon"/></svg></button>
+                                    data-confirm="@(question.Length > 0 ? question : null)" data-confirm-facts="@(question.Length > 0 ? $"server|{T("Server")}|{ServerNames.Label(view.Name)}\nteamplayer|{T("Players")}|{view.Status?.Players}" : null)" data-confirm-title="@title" data-confirm-yes="@label" data-confirm-danger="@(verb == "unload" ? "true" : null)"><svg class="ic" aria-hidden="true"><use href="#i-@icon"/></svg></button>
                         </form>
                     }
                 }
