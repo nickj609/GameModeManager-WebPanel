@@ -70,7 +70,7 @@ Fields: `kind`, `settings` (the changed settings' names), `canReplay`, `canEndRo
 
 ## Status
 
-[samples/status.json](samples/status.json) is a full example; `tools/FakeAgent` sends it.
+[docs/samples/status.json](https://github.com/nickj609/GameModeManager-WebPanel/blob/main/docs/samples/status.json) is a full example; `tools/FakeAgent` sends it.
 
 | Field | Contents |
 | --- | --- |

@@ -2,6 +2,7 @@ name: Release
 
 # Builds the single files (win-x64, linux-arm64, linux-x64) and the multi-arch Docker image, and publishes a release.
 # Run by hand with a version, or by dotnet-patch-watch.yml when a new .NET 10 runtime is out. Pull requests only build.
+# Nothing is published before the tests pass on the SDK it's built with, and the Linux file and the image have started.
 
 permissions: {}
 
@@ -65,6 +66,18 @@ jobs:
           echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
           echo "Panel $version on ASP.NET Core $runtime"
 
+      # Here too, not only in checks.yml: publishing waits for this job, not for that workflow, and a .NET patch release
+      # (dotnet-patch-watch.yml) has a newer SDK and runtime than the last pull request was tested on
+      - name: Tests
+        run: dotnet test tests/GmmPanel.Tests -c Release
+
+      - name: Translations
+        run: dotnet run --project tools/LangTool -c Release -- check
+
+      - name: Docs
+        shell: pwsh
+        run: .github/scripts/check-docs.ps1
+
       - name: Publish single files
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -78,6 +91,20 @@ jobs:
             (cd publish/$rid && zip -q -r ../../out/gmmpanel-$VERSION-$rid.zip .)
           done
           (cd out && sha256sum *.zip > SHA256SUMS.txt)
+
+      # The one of the three this machine can run, as someone who unzipped it: it starts and answers
+      - name: Start the linux-x64 file
+        env:
+          Panel__DataDirectory: ${{ runner.temp }}/panel-data
+        run: |
+          mkdir panel-check && unzip -q out/gmmpanel-*-linux-x64.zip -d panel-check
+          panel-check/gmmpanel > panel.log 2>&1 &
+          for try in {1..30}; do
+            sleep 1
+            if panel-check/gmmpanel health; then exit 0; fi
+          done
+          cat panel.log
+          exit 1
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -109,6 +136,20 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
+
+      # The image is built once for this machine and started before anything is published. The build that's pushed below takes
+      # the same layers from the cache. arm64 isn't started: it would run on an emulator, which .NET doesn't support
+      - name: Build the image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          build-args: VERSION=${{ needs.build.outputs.version }}
+          tags: gmm-webpanel:check
+
+      - name: Start the image
+        run: bash .github/scripts/start-image.sh gmm-webpanel:check
 
       - name: Attest the files
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
