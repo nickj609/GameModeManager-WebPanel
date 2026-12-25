@@ -277,7 +277,7 @@ Without Docker, stop the panel and run `gmmpanel player forget 76561198000000000
 
 A panel admin has to be removed first (`gmmpanel admin remove`), and so do scheduled tasks they made. The audit log notes that a player's data was deleted, not whose.
 
-Not changed: backups and other copies of `panel.db`, the log files (14 days), what other players wrote about them in chat, and bans, ranks and skins, which belong to the servers' plugins. Restoring an older backup brings their data back. If they play again, the panel starts a new record of them. To forget everyone not seen for a while instead, set **Player history** under **Site settings → Retention**.
+Not changed: backups and other copies of `panel.db`, files kept as `.corrupt-`, the log files (14 days), what other players wrote about them in chat, what staff typed about them in a reason or a note on someone else, posts in your Discord, and bans, ranks and skins, which belong to the servers' plugins. Restoring an older backup brings their data back. If they play again, the panel starts a new record of them. To forget everyone not seen for a while instead, set **Player history** under **Site settings → Retention**.
 
 ## Scheduled backups
 **Site settings → Backup → Scheduled backups** makes the **Download backup** zip by itself, every day or on one day a week, at a time in the panel's [time zone](#time-zone). Pick what goes in with the same three ticks; the Discord webhook stays out unless you tick it.

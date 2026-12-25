@@ -128,7 +128,11 @@ public static class PlayerData
             {
                 did = Regex.Replace(did, $@"^((?:panel admin (?:add|remove)|report sent about)) .* \({steamId}\)$", $"$1 {Gone}");
                 did = Regex.Replace(did, $@"^((?:appeal|report) \S+ \S+) \(.*{steamId}\)$", $"$1 ({Gone})");
-                did = Regex.Replace(did, @" name=.*?(?= [a-z_]+=|$)", "").Replace(steamId, Gone);
+                // A command's name=, up to its next argument. One they're known by may have " x=" in it, so those go first
+                const string Next = "(?= [a-z_]+=|$)";
+                foreach (string name in names.OrderByDescending(n => n.Length))
+                    did = Regex.Replace(did, $" name={Regex.Escape(name)}{Next}", "", RegexOptions.IgnoreCase);
+                did = Regex.Replace(did, $" name=.*?{Next}", "").Replace(steamId, Gone);
             }
             string told = detail.Contains(steamId) || (did != what && names.Any(n => detail.Contains(n, StringComparison.OrdinalIgnoreCase))) ? "" : detail;
             PanelDb.Execute(c, t, "UPDATE audit SET who = @who, what = @what, detail = @detail, find = @find WHERE id = @id",

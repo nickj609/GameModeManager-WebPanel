@@ -10,7 +10,7 @@ namespace GmmPanel.Tests;
 public sealed class PlayerForgetTests : IDisposable
 {
     private const string Them = "76561197960265728", Other = "76561197960265729", Mod = "76561197960265730";
-    private const string Name = "Quokka", Former = "Wombat";
+    private const string Name = "Quokka", Former = "Wombat x=1";
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "gmmpanel-tests", Guid.NewGuid().ToString("N"));
     private readonly DateTimeOffset _now = DateTimeOffset.UtcNow;
 
@@ -109,6 +109,7 @@ public sealed class PlayerForgetTests : IDisposable
         var audit = new AuditLog(store, NullLogger<AuditLog>.Instance);
         audit.Write($"{Name} ({Them})", "sign in", null, true, "panel admin, from 192.0.2.1");
         audit.Write($"Mod ({Mod})", $"moderate source=simpleadmin list=bans action=ban name={Name} the 2nd steamid={Them} minutes=60 reason=Cheating", "Surf", true, $"Banned {Name}: sent to CS2-SimpleAdmin.");
+        audit.Write($"Mod ({Mod})", $"moderate source=simpleadmin list=mutes action=gag steamid={Them} name={Former} minutes=60", "Surf", true, "");
         audit.Write($"Mod ({Mod})", $"report {about} closed ({Name} {Them})", "Surf", true, "");
         audit.Write($"Other ({Other})", $"report sent about {Name} ({Them})", "Surf", true, "");
         audit.Write($"Mod ({Mod})", $"note added on {Them}", null, true, "");
@@ -130,11 +131,12 @@ public sealed class PlayerForgetTests : IDisposable
         // What's others' too is still there, without them
         tickets = Tickets(store);
         Tickets.Ticket report = tickets.Find(about)!;
-        Assert.Equal(("CLOSED", "close", "GmmPanel", "Deleted player", ""), (report.Status, report.Outcome, report.HandledBy, report.TargetName, report.Text));
+        Assert.Equal(("CLOSED", "close", "GmmPanel", "Deleted player", "Removed"), (report.Status, report.Outcome, report.HandledBy, report.TargetName, report.Text));
         Assert.Equal(("Aimbot", "Deleted player", "Ban", "Cheater"), (tickets.Find(wrote)!.Text, tickets.Find(wrote)!.Name, tickets.Find(wrote)!.Outcome, tickets.Find(wrote)!.TargetName));
         Assert.Equal("More tomorrow", Assert.Single(tickets.Find(wrote)!.Comments).Text);
         Assert.Equal(("ACCEPTED", "Deleted player"), (tickets.Find(answered)!.Status, tickets.Find(answered)!.HandledBy));
         Assert.Empty(tickets.By(Them));
+        Assert.Empty(tickets.ReportsAbout("", wrote, null));   // Players without their data aren't all the same one
         Assert.Equal("Warned twice", Assert.Single(new PlayerNotes(store, NullLogger<PlayerNotes>.Instance).For(Other)).Text);
         Assert.Single(new Offences(store).For(Other));
         using var history = new History(store, NullLogger<History>.Instance);
@@ -147,10 +149,11 @@ public sealed class PlayerForgetTests : IDisposable
         // The audit log says what was done, and still words it and finds it
         audit = new AuditLog(store, NullLogger<AuditLog>.Instance);
         List<AuditEntry> entries = audit.Find(new AuditSearch(_now.AddDays(-1)));
-        Assert.Equal(new[] { "Signed in", "Banned deleted player", $"Report {about} closed (deleted player)", "Reported deleted player", "Note added on deleted player", "Panel admin remove deleted player", "Updated the rules" },
+        Assert.Equal(new[] { "Signed in", "Banned deleted player", "Gagged deleted player", $"Report {about} closed (deleted player)", "Reported deleted player", "Note added on deleted player", "Panel admin remove deleted player", "Updated the rules" },
             entries.Select(e => AuditText.Describe(e.What).Title));
         Assert.Equal("Deleted player", entries[0].Who);
         Assert.Equal("", entries[1].Detail);
+        Assert.Equal("moderate source=simpleadmin list=mutes action=gag steamid=deleted player minutes=60", entries[2].What);
         Assert.Equal(1, audit.Count(new AuditSearch(_now.AddDays(-1), "banned deleted")));
     }
 

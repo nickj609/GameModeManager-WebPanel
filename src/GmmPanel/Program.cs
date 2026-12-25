@@ -239,9 +239,18 @@ builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Le
 var app = builder.Build();
 store.Logger = app.Logger;
 // Until the panel ends. The wait is for a command that's just finishing
-using IDisposable? running = store.Hold(TimeSpan.FromSeconds(2));
-if (running == null)
-    app.Logger.LogWarning("Another panel is running on {Data}. Two at once overwrite each other's records: stop one", store.DataDirectory);
+IDisposable? running = null;
+try
+{
+    running = store.Hold(TimeSpan.FromSeconds(2));
+    if (running == null)
+        app.Logger.LogWarning("Another panel is running on {Data}. Two at once overwrite each other's records: stop one", store.DataDirectory);
+}
+catch (UnauthorizedAccessException error)
+{
+    app.Logger.LogWarning("The panel can't use its own panel.lock: {Error}", error.Message);   // Made by a command run as someone else (sudo): no reason not to start
+}
+using IDisposable? held = running;
 
 // A backup restore waiting from Site settings goes in now, before any store reads the data folder
 new Backup(store).ApplyPending(app.Logger);

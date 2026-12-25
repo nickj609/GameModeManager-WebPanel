@@ -23,9 +23,11 @@ public sealed class Discord
     private DiscordSettings _settings;
     private readonly PanelStore _store;
     private readonly IServiceProvider _services;
+    private readonly TimeProvider _time;
 
-    public Discord(PanelStore store, HttpClient http, ILogger<Discord> logger, IServiceProvider services)
+    public Discord(PanelStore store, HttpClient http, ILogger<Discord> logger, IServiceProvider services, TimeProvider? time = null)
     {
+        _time = time ?? TimeProvider.System;
         _store = store;
         _services = services;
         _path = Path.Combine(store.DataDirectory, "discord.json");
@@ -420,7 +422,7 @@ public sealed class Discord
             {
                 _logger.LogWarning(error, "Discord post failed");
             }
-            await Task.Delay(2000);
+            await Task.Delay(TimeSpan.FromSeconds(2), _time);
         }
     }
 
@@ -443,7 +445,7 @@ public sealed class Discord
                 TimeSpan asked = response.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(5);
                 TimeSpan wait = asked > MaxWait ? MaxWait : asked < TimeSpan.Zero ? TimeSpan.Zero : asked;
                 _logger.LogInformation("Discord asked to slow down: the post waits {Seconds} s", (int)Math.Ceiling(wait.TotalSeconds));
-                await Task.Delay(wait + TimeSpan.FromMilliseconds(250));
+                await Task.Delay(wait + TimeSpan.FromMilliseconds(250), _time);
             }
             using var _ = response;
             if ((int)response!.StatusCode == 400)

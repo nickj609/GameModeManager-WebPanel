@@ -175,7 +175,7 @@ public static class Cli
         Console.WriteLine($"""
 
             Not changed, as they're copies and files of their own:
-              backups, and the before- and restore-failed- copies in {store.DataDirectory}
+              backups, and the before-, restore-failed- and .corrupt- copies in {store.DataDirectory}
               the panel's log files, {(logs > 0 ? $"which go after {logs} days" : "which are kept for good")}
               bans, ranks and skins, which belong to the servers' plugins
             If they play again, the panel starts a new record of them.
