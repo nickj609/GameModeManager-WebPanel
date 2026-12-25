@@ -119,10 +119,10 @@ public sealed class ResultMessage
     // needs a match restart) or "round" (it applies next round). Null when nothing needs asking.
     public FollowUp? FollowUp { get; set; }
 
-    // The console's reply (local RCON's output), only for "console"
+    // The console's reply (local RCON's output) for "console", and how many skins were left out for "skin_set"
     public string? Output { get; set; }
 
-    // One page of a plugin's data, only for "query"
+    // Rows, for the commands that read: "query", "whois", "skins" and "store"
     public DataPage? Data { get; set; }
 }
 

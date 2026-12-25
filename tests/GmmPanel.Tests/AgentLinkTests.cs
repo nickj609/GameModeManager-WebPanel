@@ -26,4 +26,17 @@ public sealed class AgentLinkTests(PanelApp app) : IClassFixture<PanelApp>
         await agent.CloseAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None);
         Assert.Equal(AgentConnection.ChatPerMinute, app.Get<History>().Chat(null, PanelApp.Player, "", 1, 25, null).Total);
     }
+
+    // A game server with a wrong clock: its lines still go in the log when they were said, not years away where the log's
+    // clean-up takes them or they stay on top for good
+    [Fact]
+    public async Task AChatLineHasThePanelsTime()
+    {
+        const string steamId = "76561198000000077";
+        using WebSocket agent = await app.ConnectAsync("Beta");
+        await PanelApp.SendAsync(agent, $$"""{"type":"chat","steamId":"{{steamId}}","name":"Clocky","team":"T","text":"what year is it","teamOnly":false,"at":"2019-01-01T00:00:00Z"}""");
+        await agent.CloseAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None);
+        History.ChatLine said = app.Get<History>().Chat(null, steamId, "", 1, 25, null).Rows.Single();
+        Assert.InRange(said.At, DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddMinutes(1));
+    }
 }

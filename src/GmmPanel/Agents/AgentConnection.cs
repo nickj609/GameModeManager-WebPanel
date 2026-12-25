@@ -36,6 +36,7 @@ public sealed class AgentConnection
     // Where the agent connected from (cloudflared passes the real address): the Connect fallback when the server reports none
     public System.Net.IPAddress? RemoteAddress { get; set; }
     public HelloMessage Hello { get; }
+    public DateTimeOffset Since { get; } = DateTimeOffset.UtcNow;
 
     public async Task SendAsync<T>(T message, CancellationToken cancel)
     {
@@ -82,7 +83,7 @@ public sealed class AgentConnection
         CommandResult Late()
         {
             Interlocked.Exchange(ref _quietUntil, Environment.TickCount64 + (long)QuietFor.TotalMilliseconds);
-            return new CommandResult(false, Lang.T(reads ? "The server isn't answering. Try again in a moment." : "The server didn't answer within 15 seconds. It may still have run the command."));
+            return new CommandResult(false, Lang.T(reads ? "The server isn't answering. Try again in a moment." : "The server didn't answer within 15 seconds. The command may still run, so check before trying again."));
         }
         string id = Guid.NewGuid().ToString("N");
         var waiting = new TaskCompletionSource<CommandResult>(TaskCreationOptions.RunContinuationsAsynchronously);

@@ -17,15 +17,17 @@ The panel answers:
 | Status | Meaning | Agent should |
 | --- | --- | --- |
 | 101 | Accepted | Send `hello` within 10 seconds |
-| 401 | Unknown or missing server token | Log once and retry slowly (the token is wrong; retrying fast won't help) |
+| 401 | Unknown or missing server token | Log what's wrong once, and keep trying with the backoff below |
 | 429 | Too many connects from this address (60 a minute) | Back off |
 
 The panel logs every 401 and writes the first from each address in 10 minutes to the audit log.
 
-Cloudflare closes idle WebSockets after about 100 seconds. Both sides ping every 30 s; the panel drops a link that
-hasn't answered for 75 s. Reconnect with backoff: 1 s, doubling to 60 s, with jitter. A server that connects again while the
-panel still holds its old link (a network cut with no close) replaces that link; a reconnect within 60 s keeps its
-"online for" running.
+Cloudflare closes idle WebSockets after about 100 seconds. Both sides ping every 30 s. The panel drops a link that
+hasn't answered for 75 s, the agent (2.7.0+) one that hasn't for 45 s. The agent also gives up on a connection, or on its
+`welcome`, after 15 s. It connects again after 1 s, doubling to 60 s, each 20 % shorter or longer at random, and starts from
+1 s again only after a link that lasted 30 s. After an `error` it waits 5 minutes: one side needs an update first. A server
+that connects again while the panel still holds its old link (a network cut with no close) replaces that link; a reconnect
+within 60 s keeps its "online for" running.
 
 ## Messages
 
@@ -39,22 +41,58 @@ The panel checks each message's shape before it uses it: an object with a string
 `result`'s `id` a string and `ok` true or false. A message that fails, or that the panel can't use, is logged and the link
 closes with 1007 (invalid data); the agent reconnects as usual.
 
-The agent is as strict the other way. It ignores a frame without a string `id`, answers a command with a missing or
-wrong field with `ok: false`, never sends a frame over 1 MB, and closes with 1000 when GameModeManager unloads, which
-the panel answers with its own close.
+The panel also limits how much one server sends: 600 chat lines a minute, the rest of that minute's aren't kept, and 3000
+messages of any kind, after which it closes the link with 1008 (policy violation).
+
+The agent is as strict the other way. It ignores a frame without a string `id` of up to 128 characters, answers a command
+it doesn't know, or one with a missing or wrong field, with `ok: false`, and keeps 64 characters of a command's `name` and
+`adminName` and 32 of its `adminSteamId`. It never sends a frame over 1 MB: a result that big becomes `ok: false`, and a
+status that big isn't sent. It closes with 1000 when GameModeManager unloads, which the panel answers with its own close.
 
 | Direction | `type` | Fields |
 | --- | --- | --- |
-| agent → panel | `hello` | `protocol` (1), `server` (display only; the token decides which server it is), `gmmVersion`, `cssVersion`, `allow` (2.7.0+: `Panel.Allow`'s groups, below, or `["all"]`; none sent = all) |
+| agent → panel | `hello` | `protocol` (1), `server` (`Panel.ServerName`. The token decides which server it is; a name that's another server's on the panel gets a warning in Site settings, as the two may have each other's token), `gmmVersion`, `cssVersion`, `allow` (2.7.0+: `Panel.Allow`'s groups, below, or `["all"]`; none sent = all) |
 | panel → agent | `welcome` | `protocol` (the agent's own, when the panel speaks it), `server` (the name the panel knows it by) |
 | panel → agent | `error` | `message`, then the panel closes. For example a protocol mismatch, with which side to update |
-| agent → panel | `status` | `status`: the whole snapshot, below. Send on connect, after every command, and every 30 s |
-| agent → panel | `event` | `name`, `text` (for people, in English), `at` (ISO 8601) |
-| agent → panel | `chat` | `steamId`, `name`, `team` (CT, T, Spectator), `text` (up to 256), `teamOnly`, `at`: a human player's say or say_team line, as it happens. The panel keeps it for the chat log (30 days) |
+| agent → panel | `status` | `status`: the whole snapshot, below. Sent on connect, every 30 s, after an event and after a command that isn't only a read, and (2.7.0+) after a map start, when a player leaves and when the server falls asleep or wakes. Several at once become one |
+| agent → panel | `event` | `name`, `text` (below), `at` (ISO 8601) |
+| agent → panel | `chat` | `steamId`, `name` (up to 128, the panel keeps 64), `team` (CT, T, Spectator, or empty for someone who hasn't picked one), `text` (up to 256), `teamOnly`, `at`: a human player's say or say_team line, as it happens. The panel keeps it for the chat log (30 days), with the time it came in, so a game server's wrong clock can't move it |
 | panel → agent | `command` | `id`, `name`, `args` (strings), `adminSteamId`, `adminName` |
-| agent → panel | `result` | `id`, `ok`, `message` (the same reason a player would get, in English), `followUp` (below, or null), `output` (`console` only), `data` (`query` only: a page, below) |
+| agent → panel | `result` | `id`, `ok`, `message` (the same reason a player would get, in English), `followUp` (below, or null), `output` (`console`'s reply, and how many skins `skin_set` left out), `data` (`query`, `whois`, `skins` and `store`: rows, below) |
 
-The panel waits 15 s for a `result`. Send the `result` first, then the new `status`.
+The panel waits 15 s for a `result`. The `result` comes first, then the new `status`. The agent (2.7.0+) doesn't run a
+command that waited more than 12 s for the game: the admin has seen that nothing answered by then, so it says that nothing was
+changed. While the map changes it refuses commands that change the game at once, and still answers `query`, `whois`,
+`skins` and `store`.
+
+A newer agent works with an older panel: what the panel doesn't know is ignored. The panel's log says so when a server's
+GameModeManager is newer than the one it was made for.
+
+### Empty servers
+
+CS2 puts an empty server to sleep (`sv_hibernate_when_empty`), and most of a plugin's code with it.
+
+| GameModeManager | On a sleeping server |
+| --- | --- |
+| 2.7.0 or newer | The agent works as usual: a status every 30 s and every command. A command that changes the game keeps the server awake for up to 3 minutes, so a map change goes through |
+| Older | The link stays up, but no status comes and no command is answered. A command sent then runs when the server wakes, usually as someone joins. `sv_hibernate_when_empty 0` or `Rotation.WhenServerEmpty` keeps the server awake |
+
+Site settings (Servers) says so on a server that's connected and hasn't sent a status for 3 minutes.
+
+### Events
+
+In English, for a server's Recent events. A pause, a timeout, a kick, a plugin or the rotation sends none.
+
+| Name | Text |
+| --- | --- |
+| `mode` | `Mode changed to <mode>` |
+| `map` | `Map changing to <map>`, by its file name (`de_dust2`). The panel keys on this event: the change it then sees in the status isn't listed twice |
+| `next` | `Next: <map or mode>` |
+| `setting` | `<setting> turned on`, `<setting> turned off` or `<setting> set to <value>` |
+| `action` | `Action <action> run` |
+| `vote` | `Vote passed (5 yes, 2 no): <title>` or `Vote failed (2 yes, 5 no): <title>` |
+| `round` | `Back to the start of round <round>` |
+| `warmup` | `Warmup started: <mode>` or `Warmup ended` |
 
 ### Follow-ups
 
@@ -70,7 +108,8 @@ Fields: `kind`, `settings` (the changed settings' names), `canReplay`, `canEndRo
 
 ## Status
 
-[docs/samples/status.json](https://github.com/nickj609/GameModeManager-WebPanel/blob/main/docs/samples/status.json) is a full example; `tools/FakeAgent` sends it.
+[docs/samples/status.json](https://github.com/nickj609/GameModeManager-WebPanel/blob/main/docs/samples/status.json) is a
+full example; `tools/FakeAgent` sends it. GameModeManager's tests hold a copy, so a change goes in both.
 
 | Field | Contents |
 | --- | --- |
@@ -81,12 +120,12 @@ Fields: `kind`, `settings` (the changed settings' names), `canReplay`, `canEndRo
 | `votes` | `{ canStart, unavailable }`: whether an admin can start a vote now, and why not |
 | `modes` | `[{ name, displayName, maps: [map names], defaultMap }]`. `defaultMap` is the map a change to the mode goes to (its `DefaultMap`), or null; Discord posts show its picture for a mode change |
 | `maps` | `[{ name, displayName }]` |
-| `settings` | `[{ name, displayName, state: On / Off / Mixed / Unknown, applies: now / round / restart / map, cheats, group }]`. `cheats`: turning it on leaves sv_cheats on; `group`: the cfg's `// group:` (its menu page), "" for none |
-| `valueSettings` | `[{ name, displayName, value (or null), choices: [labels], cheatChoices: [labels], applies, group }]` |
+| `settings` | `[{ name, displayName, state: On / Off / Mixed / Unknown, applies: now / round / restart / map, cheats, flag, group }]`. `flag`: the admin flag it needs; `cheats`: turning it on leaves sv_cheats on; `group`: the cfg's `// group:` (its menu page), "" for none |
+| `valueSettings` | `[{ name, displayName, value (or null), choices: [labels], cheatChoices: [labels], flag, applies, group }]` |
 | `actions` | `[{ name, displayName, flag, group }]`. `group` is the cfg's `// group:` (or its subfolder), `""` for none; the panel shows actions under their group |
 | `warmup` | `{ enabled, scheduled, running, mode, modes: [warmup mode names], unavailable }`. `modes` are the warmup modes, not the game modes; `unavailable` says why the panel can't start one (MatchZy loaded, Arms Race) |
 | `rotation` | `{ maps, modes, interval, intervalChoices, modeVote: random / vote, countSkipped, rtv, whenEmpty, emptyMinutes, emptyChoices, schedules, mapsCounted, modeChangeDue }` |
-| `rounds` | `{ enabled, pause: Running / Pending / Paused, pauseUnavailable, canTimeout, timeoutsByMatchZy, matchZyLive, frozen, canEndRound, currentRound, backups: [round numbers, newest first] }`. `enabled` is `Actions.Rounds` |
+| `rounds` | `{ enabled, flag, pause: Running / Pending / Paused, pauseUnavailable, canTimeout, timeoutsByMatchZy, matchZyLive, frozen, canEndRound, currentRound, backups: [round numbers, newest first] }`. `enabled` is `Actions.Rounds`, `flag` is `Actions.RoundsPermission` |
 | `matchZy` | `{ live, practice, veto, readyUp, paused, knifeRound, playout, whitelist }`, or null when MatchZy isn't loaded |
 | `console` | `{ available, reason }`: whether the agent can reach the server's own RCON. False while `Panel.Console` is off, its default |
 | `integrations` | `[{ name, found, detail }]` |
@@ -159,13 +198,13 @@ pages, with that reason on hover, and refuses them itself without sending them.
 | `restart_match` | `settings` | The follow-up's Restart now / Restart match, naming the settings in chat. The panel asks for `rounds.flag` and `@css/cvar` |
 | `set_rotation` | `key`, `value`, optional `save` | The Rotation page and Tasks. Lasts until the server restarts; with `save=true` GameModeManager also writes it into GameModeManager.json (the panel asks for `@css/config` then; the file from before the first save is kept as `GameModeManager.json.before-panel.bak`). Keys: `maps`, `modes`, `countSkipped`, `rtv`, `whenEmpty` (`true`/`false`), `interval`, `emptyMinutes` (a listed choice), `modeVote` (`random`/`vote`) |
 | `matchzy` | `action`: `start`, `restart`, `end`, `skipveto`, `knife`, `playout`, `whitelist`, `practice`, `exitpractice`, `pause`, `unpause` | MatchZy's console commands, as the !matchzy page runs them (`knife`, `playout`, `whitelist` toggle). Player-bound ones (ready, coach, bots, smokes, spawns) aren't offered |
-| `console` | `line` | **@css/rcon.** Sent to the server's own RCON; the reply comes back as `output` (cap it at 64 KB). Both sides refuse lines that show or change `rcon_password` or `sv_password`, and the panel also `tv_password`, `tv_relaypassword` and `rcon` (a guard against slips, not a wall). The panel also asks for a Steam sign-in from the last hour; in Tasks, only panel admins schedule one |
+| `console` | `line` | **@css/rcon.** Sent to the server's own RCON; the reply comes back as `output` (cut at 64 KB). A line is up to 512 characters. Both sides refuse one with `rcon_password`, `sv_password`, `tv_password`, `tv_relaypassword` or the command `rcon` (a guard against slips, not a wall). The panel also asks for a Steam sign-in from the last hour; in Tasks, only panel admins schedule one |
 | `set_hostname` | `value` | `hostname "<value>"`: 1–64 characters. Lasts until the server restarts or a cfg sets it; no cfg is written |
 | `set_teamname` | `team`: `ct` / `t`, `value` | `mp_teamname_1` / `mp_teamname_2`: up to 32 characters, empty for the default |
 | `plugin` | `action`: `load` / `unload` / `reload`, `plugin` (a `plugins` name) | **@css/root.** `css_plugins load <folder>` (a `disabled` one by its path, for this run only: it stays in `disabled`), or `unload` / `reload` by the plugin's id. Refused for GameModeManager itself |
 | `whois` | `steamid` | The admin flags and groups CounterStrikeSharp's AdminManager has for that SteamID on this server (CS2-SimpleAdmin's admins, admins.json, admin_groups.json, group flags merged), as `data` with one row: `flags`, `groups`, `immunity` (space-separated). The panel asks it for the person signed in, at most every 2 minutes per server, and gives them what those flags give in game. Not logged |
 | `query` | `source`, `list`, `page` (from 1), `search` (name or SteamID64, up to 64), `filter` (one of the list's `filters`), `min` (K4-System's `kdboard` and `hsboard`: the kills a player needs, digits, 1 to 100000; GameModeManager 2.7.0 or newer, older ones ignore it) | A page of the list as `data`. Read only; not in the audit log unless refused |
-| `moderate` | `source`, `list`, `action`, and the action's `fields` | The plugin's own console command: SimpleAdmin `css_addban` / `css_unban` / `css_addmute` / `css_addgag` / `css_addsilence` / `css_unmute` / `css_ungag` / `css_unsilence`, `css_warn #<userid>` (warn: only while the player is on that server, else refused), and (@css/root) `css_addadmin` / `css_deladmin` / `css_addgroup` / `css_delgroup`; VIPCore `css_vip_adduser` (`addvip`), `css_vip_updateuser` (`setgroup`, `settime`) and `css_vip_deleteuser` (`removevip`), with `minutes` turned into its `TimeMode` unit; and `server`'s `kick` (`kickid <userid>`) and `message` (SimpleAdmin's `css_psay #<userid> <text>`, up to 160 characters). each action's `flag` is checked against the admin's flags on that server |
+| `moderate` | `source`, `list`, `action`, and the action's `fields` | The plugin's own console command: SimpleAdmin `css_addban` / `css_unban` / `css_addmute` / `css_addgag` / `css_addsilence` / `css_unmute` / `css_ungag` / `css_unsilence`, `css_warn #<userid>` (warn: only while the player is on that server, else refused), and (@css/root) `css_addadmin` / `css_deladmin` / `css_addgroup` / `css_delgroup`; VIPCore `css_vip_adduser` (`addvip`), `css_vip_updateuser` (`setgroup`, `settime`) and `css_vip_deleteuser` (`removevip`), with `minutes` turned into its `TimeMode` unit; and `server`'s `kick` (`kickid <userid>`) and `message` (SimpleAdmin's `css_psay #<userid> <text>`, up to 160 characters). Each action's `flag` is checked against the admin's flags on that server |
 | `skins` | `view`: `loadout`, `items` with `weapon` (item definition; `-1` agents, `-2` music kits, `-3` pins), or `stickers` / `charms` with `search` and `page` | The signed-in player's own WeaponPaints skins as `data`. `loadout`: one row per weapon, knife and pair of gloves (`kind`, `weapon`, `name`, `image`, and for each team `t_` / `ct_`: `on`, `paint`, `finish`, `image`, `wear`, `seed`, `nametag`, `stattrak`, `stickers`: a JSON array of five, null or `value`, `name`, `image`, and `charm`: one of those as JSON). `items`: that weapon's finishes (`paint`, `name`, `image`, and an agent's `team`). `stickers`, `charms`: 60 a page (`id`, `name`, `image`) |
 | `skin_set` | `weapon`, `team`: `t` / `ct` / `both`, `paint`, `wear` (0–1), `seed` (0–1000), `nametag` (up to 20), `stattrak`, `remove`: `true`. With `attachments`: `true`, `stickers`: five slots with a pipe between, each empty or `id;x;y;wear;scale;rotation`, and `charm`: empty or `id;x;y;z;seed`. Or `skins`: a JSON array of objects with those fields, all strings (up to 300), and optional `replace`: `t` / `ct` / `both` | Saves it in WeaponPaints' database, then runs `wp_refresh` if they're on. **Both commands act on `adminSteamId` only**: no argument names a player. Offered while `data` has `weaponpaints` with `available` (WeaponPaints is loaded, its database was really reached and `Panel.SkinPicker` isn't off; else `reason` says why). A `skins` list is saved in one transaction and reloads once; `replace` first puts those teams back to the player's own look. Skins the server doesn't have are left out, and `output` is how many. Its `database` is a hash of the database's own name for itself, so the panel can tell when servers use different ones; needs no admin flag. The panel sends `skin_set` once per `database` (through the server the player is on, else the next that answers) and to each server that sends none, one after another, so a pick is for all servers; databases in parallel, within 25 seconds in all; only skins in WeaponPaints' own item files |
 | `store` | — | The signed-in player's cs2-store as `data`. The first row is theirs: `credits`, `here` (`yes` while they're on this server), `vip` (may buy VIP-only items: VIPs and staff; `yes` / `no`, empty when they're away and it can't be told). How they earn credits, when the agent sends it (newer GameModeManager): `earn.every` (seconds between payments), `earn.active` and `earn.idle` (each payment, playing or idle), `earn.kill`, from the first of cs2-store's `[Credits."..."]` rules in `config.toml` they match; `earn.vip` (each payment for VIPs, only when that's more and they aren't one); `earn.missions` (GameModeManager's credits per K4-System mission: `50-500`, or one amount). Then a row per item: `id`, `name`, `category`, `type`, `price`, `team` (`T` / `CT` or empty), `lasts` (seconds), `viponly`, `value` (a color, `random`, or a tag's text; a chat tag's color comes first, `{Red}Queen`), `image` (an agent's (`playerskin`) picture, from WeaponPaints' agent list by its model; GameModeManager 2.7.0 or newer), `owned` (`yes`, `free` by an admin flag, or empty), `on`, `sell` (credits back) and `until` (Unix time). Weapon models and gameplay items are left out |

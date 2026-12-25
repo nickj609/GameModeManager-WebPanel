@@ -25,6 +25,7 @@
   <!-- FakeAgent's older agents, checked against the panel's version table (AgentVersionTests) -->
   <ItemGroup>
     <Compile Include="..\..\tools\FakeAgent\OlderAgent.cs" Link="FakeAgent\OlderAgent.cs" />
+    <Compile Include="..\..\tools\FakeAgent\AgentEvent.cs" Link="FakeAgent\AgentEvent.cs" />
   </ItemGroup>
 
   <!-- The build step that takes the comments out of the panel's CSS and JavaScript (StripAssetsTests) -->

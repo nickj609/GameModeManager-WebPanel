@@ -41,6 +41,7 @@ string name = positional.ElementAtOrDefault(2) ?? "Fake";
 string? fakeMode = positional.ElementAtOrDefault(3), fakeMap = positional.ElementAtOrDefault(4), fakeHost = positional.ElementAtOrDefault(5);
 int fakeMax = int.TryParse(positional.ElementAtOrDefault(6), out int max) ? max : 0;
 var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+const string UnknownCommand = "This version of GameModeManager doesn't know that command. Update it, or the panel.";
 
 using Stream sample = typeof(Program).Assembly.GetManifestResourceStream("status.json")!;
 JsonNode message = JsonNode.Parse(sample)!;
@@ -217,43 +218,43 @@ async Task Answer(string text)
     // Skins and the store came in GameModeManager 2.5.0: an older one (--gmm) doesn't know them
     if (!Has(2, 5, 0) && what is "skins" or "skin_set" or "store" or "store_do")
     {
-        await Send(new { type = "result", id, ok = false, message = "Unknown command." });
+        await Send(new { type = "result", id, ok = false, message = UnknownCommand });
         return;
     }
 
     object? followUp = null;
     string? output = null;
     object? data = null;
-    (bool ok, string reply, string? happened) = what switch
+    (bool ok, string reply, AgentEvent? happened) = what switch
     {
-        "change_mode" => Set("mode", Item("modes", Arg("mode")), $"Changing mode to {Arg("mode")}.", $"Mode changed to {Arg("mode")}"),
-        "set_next_mode" => SetNext(Arg("mode"), $"The next mode is {Arg("mode")}."),
-        "random_mode" => Set("mode", Item("modes", "Deathmatch"), "Changing to a random mode: Deathmatch.", "Random mode: Deathmatch"),
-        "change_map" => Set("map", Item("maps", Arg("map")), $"Changing map to {Arg("map")}.", $"Map changing to {Arg("map")}"),
-        "set_next_map" => SetNext(Arg("map"), $"The next map is {Arg("map")}."),
-        "random_map" => Set("map", Item("maps", "de_inferno"), "Changing to a random map: Inferno.", "Random map: Inferno"),
+        "change_mode" => Set("mode", Item("modes", Arg("mode")), AgentEvent.Mode),
+        "set_next_mode" => SetNext("mode", Item("modes", Arg("mode"))),
+        "random_mode" => Set("mode", Item("modes", "Deathmatch"), AgentEvent.Mode),
+        "change_map" => Set("map", Item("maps", Arg("map")), AgentEvent.Map),
+        "set_next_map" => SetNext("map", Item("maps", Arg("map"))),
+        "random_map" => Set("map", Item("maps", "de_inferno"), AgentEvent.Map),
         "start_vote" => Vote(Arg("kind")),
         "set_setting" => SetSetting(Arg("setting"), Arg("on") == "true", out followUp),
         "set_value" => SetValue(Arg("setting"), Arg("value"), out followUp),
-        "run_action" => (true, $"Ran {ActionLabel(Arg("action"))}.", $"Action {ActionLabel(Arg("action"))} run"),
+        "run_action" => (true, $"Ran {ActionLabel(Arg("action"))}.", AgentEvent.Action(ActionLabel(Arg("action")))),
         "start_warmup" => StartWarmup(Arg("mode")),
         "schedule_warmup" => Warmup(Arg("mode")),
         "end_warmup" => EndWarmup(),
-        "pause" => Pause("Pending", "The match pauses at the next freeze time."),
+        "pause" => Pause("Pending", "The match pauses when the next round starts."),
         "cancel_pause" => Pause("Running", "The pending pause is cancelled."),
         "unpause" => Pause("Running", "Match unpaused."),
-        "timeout" => (true, $"{Arg("team").ToUpperInvariant()} timeout called.", $"{Arg("team").ToUpperInvariant()} timeout"),
-        "replay_round" => (true, "Replaying this round.", "Round replayed"),
-        "replay_last" => (true, "Going back to the last round.", "Last round replayed"),
-        "restore_round" => (true, $"Going back to round {Arg("round")}.", $"Round {Arg("round")} restored"),
-        "freeze" => Toggle(status["rounds"]!, "frozen", Arg("on") == "true", "Players frozen.", "Players unfrozen."),
-        "end_round" => (true, "Round ended as a draw.", "Round ended"),
-        "restart_match" => (true, "Restarting the match.", "Match restarted"),
+        "timeout" => (true, $"{Arg("team").ToUpperInvariant()} timeout called.", null),
+        "replay_round" => Replay(Backup(0)),
+        "replay_last" => Replay(Backup(1)),
+        "restore_round" => Replay(Arg("round")),
+        "freeze" => Toggle(status["rounds"]!, "frozen", Arg("on") == "true", "Players frozen. The round clock stands still until they're unfrozen.", "Players unfrozen."),
+        "end_round" => (true, "Round ended as a draw.", null),
+        "restart_match" => (true, "Restarting the match.", null),
         "set_rotation" => SetRotation(Arg("key"), Arg("value"), Arg("save") == "true"),
         "matchzy" => MatchZy(Arg("action")),
         "console" => RunConsole(Arg("line"), out output),
-        "set_hostname" => SetServer("hostname", Arg("value"), $"Hostname set to {Arg("value")}. It lasts until the server restarts."),
-        "set_teamname" => SetServer(Arg("team") == "ct" ? "teamCt" : "teamT", Arg("value"), $"{Arg("team").ToUpperInvariant()} team name set."),
+        "set_hostname" => SetServer("hostname", Arg("value"), "The hostname"),
+        "set_teamname" => SetServer(Arg("team") == "ct" ? "teamCt" : "teamT", Arg("value"), "The team name"),
         "plugin" => Plugin(Arg("action"), Arg("plugin")),
         "query" => Query(given, out data),
         "moderate" => Moderate(given),
@@ -262,32 +263,43 @@ async Task Answer(string text)
         "store" => StorePage((string)command["adminSteamId"]!, out data),
         "store_do" => StoreDo((string)command["adminSteamId"]!, Arg("action"), Arg("item")),
         "skin_set" => SaveSkin((string)command["adminSteamId"]!, given, out output),
-        _ => (false, "Unknown command.", null)
+        _ => (false, UnknownCommand, null)
     };
 
     await Send(new { type = "result", id, ok, message = reply, followUp, output, data });
     if (happened != null)
-        await Send(new { type = "event", name = what, text = $"{happened} by {command["adminName"]}", at = DateTimeOffset.UtcNow });
+        await Send(new { type = "event", name = happened.Name, text = happened.Text, at = DateTimeOffset.UtcNow });
     await Send(message);
 }
 
 JsonNode? Item(string list, string key) => status[list]!.AsArray().FirstOrDefault(item => (string?)item!["name"] == key)?.DeepClone();
 
-(bool, string, string?) Set(string field, JsonNode? item, string reply, string happened)
+(bool, string, AgentEvent?) Set(string field, JsonNode? item, Func<string, AgentEvent> happened)
 {
     if (item == null)
-        return (false, $"There's no {field} called that.", null);
+        return (false, $"That {field} isn't on this server.", null);
     JsonObject value = item.AsObject();
     value.Remove("maps");
     status[field] = value;
-    return (true, reply, happened);
+    string label = (string?)value[field == "map" ? "displayName" : "name"] ?? "";
+    return (true, $"Changing the {field} to {label}.", happened((string?)value["name"] ?? ""));
 }
 
-(bool, string, string?) SetNext(string value, string reply)
+(bool, string, AgentEvent?) SetNext(string field, JsonNode? item)
 {
-    status["nextMap"] = value;
-    return (true, reply, $"Next set to {value}");
+    if (item == null)
+        return (false, $"That {field} isn't on this server.", null);
+    string label = (string?)item[field == "map" ? "displayName" : "name"] ?? "";
+    status["nextMap"] = label;
+    return (true, $"Next {field} set to {label}.", AgentEvent.Next(label));
 }
+
+// The newest backup is this round, the one after it the last round
+string? Backup(int index) => status["rounds"]!["backups"]!.AsArray().ElementAtOrDefault(index)?.ToString();
+
+(bool, string, AgentEvent?) Replay(string? round) => round is { Length: > 0 }
+    ? (true, $"Back to the start of round {round}.", AgentEvent.Round(round))
+    : (false, "There's no backup for that round.", null);
 
 // Like GameModeManager: a change that applies after a restart or next round comes back with the question its menus ask
 object? FollowUpFor(JsonNode setting)
@@ -305,50 +317,50 @@ object? FollowUpFor(JsonNode setting)
     };
 }
 
-(bool, string, string?) SetSetting(string key, bool on, out object? followUp)
+(bool, string, AgentEvent?) SetSetting(string key, bool on, out object? followUp)
 {
     followUp = null;
     JsonNode? setting = status["settings"]!.AsArray().FirstOrDefault(item => (string?)item!["name"] == key);
     if (setting == null)
-        return (false, "There's no setting called that.", null);
+        return (false, "That setting isn't on this server.", null);
     setting["state"] = on ? "On" : "Off";
     followUp = FollowUpFor(setting);
-    return (true, $"{setting["displayName"]} is {(on ? "on" : "off")}.", $"{setting["displayName"]} turned {(on ? "on" : "off")}");
+    return (true, $"{setting["displayName"]} {(on ? "enabled" : "disabled")}.", AgentEvent.Setting($"{setting["displayName"]}", on));
 }
 
-(bool, string, string?) SetValue(string key, string value, out object? followUp)
+(bool, string, AgentEvent?) SetValue(string key, string value, out object? followUp)
 {
     followUp = null;
     JsonNode? setting = status["valueSettings"]!.AsArray().FirstOrDefault(item => (string?)item!["name"] == key);
     if (setting == null)
-        return (false, "There's no setting called that.", null);
+        return (false, "That setting isn't on this server.", null);
     setting["value"] = value;
     followUp = FollowUpFor(setting);
-    return (true, $"{setting["displayName"]} is {value}.", $"{setting["displayName"]} set to {value}");
+    return (true, $"{setting["displayName"]} set to {value}.", AgentEvent.Value($"{setting["displayName"]}", value));
 }
 
-(bool, string, string?) Vote(string kind)
+(bool, string, AgentEvent?) Vote(string kind)
 {
     status["voteInProgress"] = true;
     status["votes"]!["canStart"] = false;
     status["votes"]!["unavailable"] = "A vote is running.";
-    return (true, $"A {kind} vote started.", $"{kind} vote started");
+    return (true, $"A {kind} vote started.", null);   // The event comes when a vote ends, and this one never does
 }
 
-(bool, string, string?) StartWarmup(string mode)
+(bool, string, AgentEvent?) StartWarmup(string mode)
 {
     status["warmup"]!["running"] = true;
     status["warmup"]!["mode"] = mode;
-    return (true, $"Warmup started: {mode}.", $"Warmup started: {mode}");
+    return (true, $"Warmup started: {mode}.", AgentEvent.WarmupStarted(mode));
 }
 
-(bool, string, string?) Toggle(JsonNode node, string field, bool on, string onText, string offText)
+(bool, string, AgentEvent?) Toggle(JsonNode node, string field, bool on, string onText, string offText)
 {
     node[field] = on;
-    return (true, on ? onText : offText, on ? onText : offText);
+    return (true, on ? onText : offText, null);
 }
 
-(bool, string, string?) SetRotation(string key, string value, bool save)
+(bool, string, AgentEvent?) SetRotation(string key, string value, bool save)
 {
     var rotation = status["rotation"]!;
     rotation[key] = key switch
@@ -372,10 +384,10 @@ object? FollowUpFor(JsonNode setting)
         "modeVote" => value == "vote" ? "Mode change is by player vote" : "Mode change is random",
         _ => $"{key} is now {value}"
     };
-    return (true, save ? $"{said}, and saved in GameModeManager.json." : $"{said}. It lasts until the server restarts.", $"Rotation {key} set to {value}");
+    return (true, save ? $"{said}, and saved in GameModeManager.json." : $"{said}. It lasts until the server restarts.", null);
 }
 
-(bool, string, string?) MatchZy(string action)
+(bool, string, AgentEvent?) MatchZy(string action)
 {
     var mz = status["matchZy"]!;
     switch (action)
@@ -390,10 +402,10 @@ object? FollowUpFor(JsonNode setting)
         case "playout": mz["playout"] = !(bool)mz["playout"]!; break;
         case "whitelist": mz["whitelist"] = !(bool)mz["whitelist"]!; break;
     }
-    return (true, $"MatchZy: {action}.", $"MatchZy {action}");
+    return (true, $"MatchZy: {action}.", null);
 }
 
-(bool, string, string?) RunConsole(string line, out string? output)
+(bool, string, AgentEvent?) RunConsole(string line, out string? output)
 {
     output = line.Trim().ToLowerInvariant() switch
     {
@@ -404,10 +416,10 @@ object? FollowUpFor(JsonNode setting)
     return (true, "Sent.", null);
 }
 
-(bool, string, string?) SetServer(string field, string value, string reply)
+(bool, string, AgentEvent?) SetServer(string field, string value, string what)
 {
     status["server"]![field] = value;
-    return (true, reply, reply.TrimEnd('.'));
+    return (true, value.Length == 0 ? $"{what} is back to the default." : $"{what} is now {value}. It lasts until the server restarts.", null);
 }
 
 // As the agent does: WeaponPaints loaded or not. The stand-in called Surf has a database of its own, so the panel's warning shows
@@ -421,7 +433,7 @@ void DescribeSkins(bool loaded)
     source["database"] = loaded ? name == "Surf" ? "5F4E3D2C1B0A" : "0A1B2C3D4E5F" : null;
 }
 
-(bool, string, string?) Plugin(string action, string name)
+(bool, string, AgentEvent?) Plugin(string action, string name)
 {
     JsonNode? plugin = status["plugins"]!.AsArray().FirstOrDefault(p => (string?)p!["name"] == name);
     if (plugin == null)
@@ -429,11 +441,16 @@ void DescribeSkins(bool loaded)
     plugin["state"] = action == "unload" ? "unloaded" : "loaded";
     if (plugin["name"]!.ToString() == "WeaponPaints")
         DescribeSkins(action != "unload");
-    return (true, $"css_plugins {action} {name}: done.", $"Plugin {name} {action}ed");
+    return (true, action switch
+    {
+        "unload" => $"Unloading {name}.",
+        "reload" => $"Reloading {name}. Plugins that use Harmony need a full restart to pick up a new DLL.",
+        _ => $"Loading {name}."
+    }, null);
 }
 
 // Sample rows for the Moderation page, so its tables, search and paging can be tried without a database
-(bool, string, string?) Query(JsonObject a, out object? page)
+(bool, string, AgentEvent?) Query(JsonObject a, out object? page)
 {
     page = null;
     string source = (string?)a["source"] ?? "", list = (string?)a["list"] ?? "";
@@ -964,7 +981,7 @@ object? Attached(string? value, List<(int Id, string Name)> all, string file) =>
     all.FirstOrDefault(i => i.Id.ToString() == value?.Split(';')[0]) is { Name: not null } found
         ? new { value, name = found.Name, image = $"https://raw.githubusercontent.com/Nereziel/cs2-WeaponPaints/main/website/img/skins/{file}-{found.Id}.png" } : null;
 
-(bool, string, string?) Skins(string steamId, JsonObject a, out object? page)
+(bool, string, AgentEvent?) Skins(string steamId, JsonObject a, out object? page)
 {
     string Url(string file) => $"https://raw.githubusercontent.com/Nereziel/cs2-WeaponPaints/main/website/img/skins/{file}.png";
     var rows = new List<Dictionary<string, string?>>();
@@ -1004,7 +1021,7 @@ object? Attached(string? value, List<(int Id, string Name)> all, string file) =>
 }
 
 // cs2-store: the first time, 2,500 credits and one trail. ...003 isn't on the server, ...004 is a VIP
-(bool, string, string?) StorePage(string steamId, out object? page)
+(bool, string, AgentEvent?) StorePage(string steamId, out object? page)
 {
     StoreBox box = Store.Of(steamId);
     var rows = new List<Dictionary<string, string?>> { new() { ["credits"] = box.Credits.ToString(), ["here"] = Store.Away(steamId) ? "" : "yes", ["vip"] = Store.Away(steamId) ? "" : Store.Vip(steamId) ? "yes" : "no",
@@ -1028,7 +1045,7 @@ object? Attached(string? value, List<(int Id, string Name)> all, string file) =>
     return (true, "", null);
 }
 
-(bool, string, string?) StoreDo(string steamId, string action, string id)
+(bool, string, AgentEvent?) StoreDo(string steamId, string action, string id)
 {
     StoreBox box = Store.Of(steamId);
     var item = Store.Items.FirstOrDefault(i => i.Id == id);
@@ -1065,7 +1082,7 @@ object? Attached(string? value, List<(int Id, string Name)> all, string file) =>
 
 string AgentTeam(string kind, int id) => kind != "agent" ? "" : new[] { 4619, 4680, 4711, 4712, 4713, 4714, 4715, 4716 }.Contains(id) ? "ct" : "t";
 
-(bool, string, string?) SaveSkin(string steamId, JsonObject a, out string? left)
+(bool, string, AgentEvent?) SaveSkin(string steamId, JsonObject a, out string? left)
 {
     left = null;
     // A loadout: "replace" clears those teams, then each skin as if it came alone
@@ -1093,16 +1110,17 @@ string AgentTeam(string kind, int id) => kind != "agent" ? "" : new[] { 4619, 46
     return (true, "Saved.", null);
 }
 
-(bool, string, string?) Moderate(JsonObject a)
+(bool, string, AgentEvent?) Moderate(JsonObject a)
 {
     string action = (string?)a["action"] ?? "", steam = (string?)a["steamid"] ?? "";
     if ((string?)a["source"] == "server" && action == "message")
-        return roster.Find(p => p.SteamId == steam) is { } to ? (true, $"Message sent to {to.Name}.", $"css_psay {steam} {(string?)a["text"]}") : (false, "That player isn't on the server any more.", null);
+        return roster.Find(p => p.SteamId == steam) is { } to ? (true, $"Message sent to {to.Name}.", null) : (false, "That player isn't on the server any more.", null);
     if ((string?)a["source"] == "server" && action == "kick")
     {
-        int gone = roster.RemoveAll(p => p.SteamId == steam);
+        string? gone = roster.Find(p => p.SteamId == steam).Name;
+        roster.RemoveAll(p => p.SteamId == steam);
         Churn();
-        return gone > 0 ? (true, "Kicked.", $"Kicked {steam}") : (false, "That player isn't on the server any more.", null);
+        return gone != null ? (true, $"Kicked {gone}.", null) : (false, "That player isn't on the server any more.", null);
     }
     string minutes = (string?)a["minutes"] ?? "";
     if ((string?)a["source"] == "vipcore")
@@ -1115,29 +1133,35 @@ string AgentTeam(string kind, int id) => kind != "agent" ? "" : new[] { 4619, 46
         if (action == "addvip") { if (at >= 0) vips.RemoveAt(at); vips.Add(new(steam, "", group, ends, null)); }
         else if (at >= 0 && action == "removevip") vips.RemoveAt(at);
         else if (at >= 0) vips[at] = action == "setgroup" ? vips[at] with { Group = group } : vips[at] with { Ends = ends };
-        return (true, $"{action}: sent to VIPCore.", $"{action} {steam}");
+        return Sent("VIPCore");
     }
-    string length = minutes == "0" ? "permanently" : minutes.Length > 0 ? $"for {minutes} min" : "";
-    return (true, $"{action} {steam} {length}: sent to the plugin.".Replace("  ", " "), $"{action} {steam}");
+    return Sent("CS2-SimpleAdmin");
+
+    (bool, string, AgentEvent?) Sent(string plugin)
+    {
+        var actions = status["data"]!.AsArray().SelectMany(d => d!["lists"]!.AsArray()).SelectMany(l => l!["actions"]!.AsArray());
+        string label = (string?)actions.FirstOrDefault(x => (string?)x!["id"] == action)?["label"] ?? action;
+        return (true, $"{label}: sent to {plugin}. Check its list in a moment.", null);
+    }
 }
 
-(bool, string, string?) Warmup(string mode)
+(bool, string, AgentEvent?) Warmup(string mode)
 {
     status["warmup"]!["scheduled"] = true;
     status["warmup"]!["mode"] = mode;
-    return (true, $"Warmup with {mode} next map.", $"Warmup scheduled: {mode}");
+    return (true, $"Warmup {mode} scheduled.", null);
 }
 
-(bool, string, string?) EndWarmup()
+(bool, string, AgentEvent?) EndWarmup()
 {
     status["warmup"]!["running"] = false;
-    return (true, "Warmup ended.", "Warmup ended");
+    return (true, "Warmup ended.", AgentEvent.WarmupEnded());
 }
 
-(bool, string, string?) Pause(string state, string reply)
+(bool, string, AgentEvent?) Pause(string state, string reply)
 {
     status["rounds"]!["pause"] = state;
-    return (true, reply, state == "Running" ? "Match unpaused" : "Pause asked for");
+    return (true, reply, null);
 }
 
 // After the hello, only in a turn (InTurn): one send at a time
@@ -1167,7 +1191,7 @@ async Task<string?> Receive()
 
 // Sample admins for trying the panel's roles with the Development sign-in (type the SteamID on /signin):
 //   ...001 a #moderator, ...002 an #admin without @css/root, ...003 a player, ...004 a #vip; anyone else has no flags
-(bool, string, string?) Whois(string steamId, out object? page)
+(bool, string, AgentEvent?) Whois(string steamId, out object? page)
 {
     (string Flags, string Groups) admin = steamId switch
     {
