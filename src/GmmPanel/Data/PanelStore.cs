@@ -12,10 +12,10 @@ public sealed class PanelData
     public List<ServerEntry> Servers { get; set; } = new();
     public string AgentUrl { get; set; } = "";           // Where game servers connect (wss://.../agent), for GameModeManager.json; "" = the panel's own address
     public Dictionary<string, string> Permissions { get; set; } = new();   // Panel area -> admin flag, where it differs from the default (Auth/PanelPermissions.cs)
-    public List<LinkEntry> Links { get; set; } = new();
+    public List<LinkEntry> Links { get; set; } = new();   // Icons in the header: the community's Discord, website, store ...
     public List<MenuLink> MenuLinks { get; set; } = new();   // Text links in the header: other web panels (skins, VIP, store) or pages
     public Dictionary<string, PageName> Pages { get; set; } = new();   // Site settings, Menu: the owner's own names and addresses for the header's pages (SitePages)
-    public string MenuName { get; set; } = "";           // The header menu holding them when there are 3 or more; "" = "Community"   // Icons in the header: the community's Discord, website, store ...
+    public string MenuName { get; set; } = "";           // The header menu holding them when there are 3 or more; "" = "Community"
     public SiteLook Site { get; set; } = new();          // How the panel looks for everyone (Site settings, panel admins)
     public Retention Retention { get; set; } = new();    // How long the panel keeps its own records (Panel page)
     public BackupPlan Backups { get; set; } = new();     // Scheduled backups (Site settings → Backup; BackupSchedule.cs)
@@ -97,10 +97,10 @@ public sealed class SiteLook
     public static readonly (string Id, string Name)[] Fonts = { ("condensed", "Barlow Condensed"), ("barlow", "Barlow"), ("system", "Your device's font"), ("rounded", "Rounded (where the device has it)") };
     public static string FontOf(string? font) => Fonts.Any(f => f.Id == font) ? font! : "condensed";
 
-    // The page colour: Surface, else what an older site set as its panel or page colour
     // The logo's height: unset (0, a site saved before it) or out of range is the built-in 31 px
     public int LogoSize => LogoHeight is >= 24 and <= 48 ? LogoHeight : 31;
 
+    // The page colour: Surface, else what an older site set as its panel or page colour
     public string SurfaceColour => IsColour(Surface) ? Surface : IsColour(Panel) ? Panel : IsColour(Solid) ? Solid : "";
     public static readonly string[] Themes = { "dark", "light", "auto" };
     public static string ThemeOf(string? theme) => Themes.Contains(theme) ? theme! : "auto";
@@ -255,16 +255,29 @@ public sealed class PanelStore
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
     private readonly object _lock = new();
     private readonly string _path;
+    private readonly TimeProvider _time;
+    private static readonly TimeSpan Reread = TimeSpan.FromSeconds(2);
     private PanelData _data = new();
-    private DateTime _loadedWriteTime = DateTime.MinValue;
-    private DateTime _checkedAt = DateTime.MinValue;
+    private bool _loaded;                            // _data came from the file, or was saved to it
+    private (DateTime Written, long Length)? _seen;   // The file as it was when it was last read, whether or not it could be
+    private long? _checkedAt;                         // On the running clock: one put back an hour would leave the file unread that long
+    private Problem? _problem;
 
-    public PanelStore(string dataDirectory)
+    public PanelStore(string dataDirectory, TimeProvider? time = null)
     {
         Directory.CreateDirectory(dataDirectory);
         DataDirectory = dataDirectory;
         _path = Path.Combine(dataDirectory, "panel.json");
+        _time = time ?? TimeProvider.System;
     }
+
+    // Set once the panel has one (the store is made before it)
+    public ILogger? Logger { get; set; }
+
+    // Why the panel isn't running on the panel.json that's on disk (Site settings → Status). Line: the one to fix, counted
+    // from 1, when the file is there and isn't JSON
+    public sealed record Problem(string Error, long? Line, bool Missing);
+    public Problem? FileProblem { get { lock (_lock) return _problem; } }
 
     public string DataDirectory { get; }
 
@@ -272,36 +285,64 @@ public sealed class PanelStore
     public PanelDb Db => _db ??= new PanelDb(DataDirectory);
     private PanelDb? _db;
 
-    // Reread the file when it changed, checked at most every 2 seconds
+    // Reread the file when it changed, checked at most every 2 seconds. It's edited by hand too: once a good one was read, one
+    // that can't be (a comma missing, half saved, gone) changes nothing. The panel goes on with the settings it has, says so
+    // once in its log and under Status, and reads the file again when it changes
     public PanelData Current
     {
         get
         {
             lock (_lock)
             {
-                if (DateTime.UtcNow - _checkedAt < TimeSpan.FromSeconds(2))
+                if (_checkedAt is { } at && _time.GetElapsedTime(at) < Reread)
                     return _data;
-                _checkedAt = DateTime.UtcNow;
-                if (!File.Exists(_path))
-                    return _data = new PanelData();
-                DateTime written = File.GetLastWriteTimeUtc(_path);
-                if (written != _loadedWriteTime)
+                _checkedAt = _time.GetTimestamp();
+                try
                 {
-                    _data = Read();
-                    _loadedWriteTime = written;
+                    Refresh();
+                }
+                catch (Exception error) when (_loaded && error is InvalidDataException or IOException or UnauthorizedAccessException)
+                {
+                    var cause = error.InnerException as JsonException;
+                    var problem = new Problem(cause?.Message ?? error.Message, cause == null ? null : (cause.LineNumber ?? 0) + 1, error is FileNotFoundException);
+                    if (problem != _problem)
+                        Logger?.LogWarning("panel.json can't be read, so the panel goes on with the settings it had: {Error} It's read again once it's fixed", problem.Error);
+                    _problem = problem;
                 }
                 return _data;
             }
         }
     }
 
+    private void Refresh()
+    {
+        var file = new FileInfo(_path);
+        if (!file.Exists)
+        {
+            if (!_loaded)
+                return;   // A new panel: nothing set up yet
+            _seen = null;
+            throw new FileNotFoundException("The file is gone.");
+        }
+        var found = (file.LastWriteTimeUtc, file.Length);
+        if (_seen == found)
+            return;
+        string text = File.ReadAllText(_path);
+        _seen = found;
+        _data = Read(text);
+        _loaded = true;
+        if (_problem != null)
+            Logger?.LogInformation("panel.json is read again");
+        _problem = null;
+    }
+
     // Unlike the other stores' files, panel.json never starts empty when it can't be read: that would drop every admin and
-    // server token, and reopen the setup wizard to anyone with its code. The panel stops, saying what to do
-    private PanelData Read()
+    // server token, and reopen the setup wizard to anyone with its code. The panel doesn't start, saying what to do
+    private PanelData Read(string text)
     {
         try
         {
-            return JsonSerializer.Deserialize<PanelData>(File.ReadAllText(_path), Json) ?? new PanelData();
+            return JsonSerializer.Deserialize<PanelData>(text, Json) ?? throw new JsonException("There's nothing in it.");
         }
         catch (JsonException error)
         {
@@ -335,12 +376,21 @@ public sealed class PanelStore
         {
             lock (_lock)
             {
+                // Over one that couldn't be read: what was typed into it is kept beside it, and listed under Status
+                if (_problem is { Line: not null })
+                {
+                    string aside = JsonFile.KeepCopy(_path);
+                    Logger?.LogWarning("panel.json is written again by a save; the one that couldn't be read is kept as {Aside}", aside);
+                }
+                _problem = null;
                 JsonFile.Save(_path, data, Json);
                 // What was saved is what Current gives now, not a reread: a file system that stamps times coarsely (a few
                 // milliseconds on Linux) could give two quick saves the same time, and the second would never be read
                 _data = JsonSerializer.Deserialize<PanelData>(JsonSerializer.Serialize(data, Json), Json)!;
-                _loadedWriteTime = File.GetLastWriteTimeUtc(_path);
-                _checkedAt = DateTime.MinValue;
+                var file = new FileInfo(_path);
+                _seen = (file.LastWriteTimeUtc, file.Length);
+                _loaded = true;
+                _checkedAt = null;
             }
             Changed?.Invoke();
         }
@@ -355,7 +405,7 @@ public sealed class PanelStore
     {
         lock (_lock)
         {
-            _checkedAt = DateTime.MinValue;
+            _checkedAt = null;
         }
         PanelData current = Current;
         return JsonSerializer.Deserialize<PanelData>(JsonSerializer.Serialize(current, Json), Json)!;

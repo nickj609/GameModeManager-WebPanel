@@ -713,10 +713,16 @@
         <tr><th>@T("Data folder")</th><td>@T(open ? "Others can read it" : "Private")</td>
             <td>@if (open) { <span class="ind bad">@Code(T("Run {0} on it"), "chmod 700")</span> } else { <span class="ind ok">@T("OK")</span> }</td></tr>
     }
+    @* panel.json broken by an edit while the panel runs (PanelStore): the line to fix; a save writes it again *@
+    @if (PanelHealth.Settings is { } settings)
+    {
+        <tr><th>panel.json</th><td>@(settings.Missing ? T("Save any setting to write it again") : settings.Line is long line ? F("Fix line {0}", line) : "")</td>
+            <td><span class="ind bad">@T(settings.Missing ? "Missing, old settings kept" : "Unreadable, old settings kept")</span></td></tr>
+    }
     @* A data file that couldn't be read was set aside and its store started empty (JsonFile): listed until it's fixed or deleted *@
     @foreach (var (file, kept) in PanelHealth.Unreadable())
     {
-        <tr><th>@file</th><td>@Code(T("Kept as {0}"), kept)</td><td><span class="ind bad">@T("Unreadable, started empty")</span></td></tr>
+        <tr><th>@file</th><td>@Code(T("Kept as {0}"), kept)</td><td><span class="ind bad">@T(file == "panel.json" ? "Unreadable, old settings kept" : "Unreadable, started empty")</span></td></tr>
     }
     @if (PanelHealth.RestorePending)
     {

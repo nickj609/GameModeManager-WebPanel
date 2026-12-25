@@ -11,6 +11,7 @@ namespace GmmPanel.Tests;
 public sealed class RegistryTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "gmmpanel-tests", Guid.NewGuid().ToString("N"));
+    private readonly FakeTime _time = new();
 
     public void Dispose() => TestFolder.Delete(_dir);
 
@@ -18,7 +19,7 @@ public sealed class RegistryTests : IDisposable
     {
         Directory.CreateDirectory(_dir);
         File.WriteAllText(Path.Combine(_dir, "panel.json"), JsonSerializer.Serialize(new PanelData { Servers = servers.Select(s => new ServerEntry { Name = s }).ToList() }));
-        return new PanelStore(_dir);
+        return new PanelStore(_dir, _time);
     }
 
     private static AgentConnection Link(string server) => new(server, WebSocket.CreateFromStream(new MemoryStream(), new WebSocketCreationOptions()), new HelloMessage(), "");
@@ -32,7 +33,7 @@ public sealed class RegistryTests : IDisposable
         registry.Claim("Surf", link);
 
         File.WriteAllText(Path.Combine(_dir, "panel.json"), JsonSerializer.Serialize(new PanelData()));   // Both removed (the CLI, say)
-        Thread.Sleep(2100);   // PanelStore rereads panel.json at most every 2 seconds
+        _time.Advance(TimeSpan.FromSeconds(2));   // PanelStore rereads panel.json at most every 2 seconds
         Assert.False(registry.Forget("Surf"));   // Its link is still up
         Assert.True(registry.Forget("Retakes"));
         Assert.Null(registry.Find("Retakes"));

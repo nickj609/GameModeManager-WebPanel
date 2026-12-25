@@ -237,6 +237,7 @@ builder.Services.Configure<BrotliCompressionProviderOptions>(options => options.
 builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal);
 
 var app = builder.Build();
+store.Logger = app.Logger;
 
 // A backup restore waiting from Site settings goes in now, before any store reads the data folder
 new Backup(store).ApplyPending(app.Logger);

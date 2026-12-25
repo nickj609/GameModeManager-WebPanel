@@ -45,6 +45,10 @@ public static class Cli
                 _ => Help()
             };
         }
+        catch (InvalidDataException exception)
+        {
+            return Fail(exception.Message);   // panel.json can't be read: which line, and what to do
+        }
         catch (IOException exception)
         {
             Console.Error.WriteLine($"Couldn't write {Path.Combine(store.DataDirectory, "panel.json")}: {exception.Message}");

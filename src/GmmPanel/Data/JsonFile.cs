@@ -7,7 +7,7 @@ namespace GmmPanel.Data;
 // and then swaps it in, so a crash or a power cut mid-save never leaves half a file. A file that can't be read is moved aside
 // as <name>.corrupt-<time>.json and the store starts empty, so its next save can't write over what may still be recovered by
 // hand; the log says so, and Site settings → Status lists it until it's dealt with. panel.json never starts empty: it holds
-// the admins and tokens (PanelStore).
+// the admins and tokens (PanelStore), and one broken while the panel runs is only copied aside, by the save that replaces it.
 public static class JsonFile
 {
     public const string Aside = ".corrupt-";
@@ -50,16 +50,30 @@ public static class JsonFile
             .OrderByDescending(f => Path.GetFileNameWithoutExtension(f.Kept)[(f.At + Aside.Length)..], StringComparer.Ordinal)
             .Select(f => (f.Kept[..f.At] + Path.GetExtension(f.Kept), f.Kept)).ToList();
 
-    // <name>.corrupt-<yyyyMMdd-HHmmss>.json beside it (-2, -3 ... when that's taken). If it can't be moved the store doesn't
-    // start, rather than start empty and later save over it
+    // If it can't be moved the store doesn't start, rather than start empty and later save over it
     private static string MoveAside(string path)
+    {
+        string aside = AsideName(path);
+        File.Move(path, aside);
+        return aside;
+    }
+
+    // A copy of one that's about to be replaced: the file itself stays where it is until then. The copy's name
+    public static string KeepCopy(string path)
+    {
+        string aside = AsideName(path);
+        File.Copy(path, aside);
+        return Path.GetFileName(aside);
+    }
+
+    // <name>.corrupt-<yyyyMMdd-HHmmss>.json beside it (-2, -3 ... when that's taken)
+    private static string AsideName(string path)
     {
         string folder = Path.GetDirectoryName(path)!, name = Path.GetFileNameWithoutExtension(path), ext = Path.GetExtension(path);
         string stamp = GmmPanel.Data.PanelTime.Now.ToString("yyyyMMdd-HHmmss");
         string aside = Path.Combine(folder, $"{name}{Aside}{stamp}{ext}");
         for (int n = 2; File.Exists(aside); n++)
             aside = Path.Combine(folder, $"{name}{Aside}{stamp}-{n}{ext}");
-        File.Move(path, aside);
         return aside;
     }
 }
