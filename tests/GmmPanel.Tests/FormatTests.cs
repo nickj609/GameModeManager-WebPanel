@@ -112,6 +112,36 @@ public class FormatTests
         }
     }
 
+    // GameModeManager says in English why a list can't be read; the page says it in its own language, with the plugin's name
+    [Theory]
+    [InlineData("CS2-SimpleAdmin isn't loaded.", "CS2-SimpleAdmin ist nicht geladen.")]
+    [InlineData("Panel.Store is off in GameModeManager.json.", "Panel.Store ist in der GameModeManager.json ausgeschaltet.")]
+    [InlineData("Checking the database.", "Die Datenbank wird geprüft.")]
+    [InlineData("Something newer.", "Something newer.")]
+    [InlineData(null, null)]
+    public void AServersReasonIsTranslated(string? sent, string? expected)
+    {
+        string before = Lang.Current;
+        Lang.Current = "de";
+        try { Assert.Equal(expected, Format.ServerReason(sent)); }
+        finally { Lang.Current = before; }
+    }
+
+    // K4-System's first rank, for a player without points, is "None"; other ranks stay as the server names them
+    [Theory]
+    [InlineData("None", "en", "Unranked")]
+    [InlineData("none", "en", "Unranked")]
+    [InlineData("None", "de", "Kein Rang")]
+    [InlineData("Silver I", "de", "Silver I")]
+    [InlineData(null, "en", "")]
+    public void NoRankIsUnranked(string? name, string code, string expected)
+    {
+        string before = Lang.Current;
+        Lang.Current = code;
+        try { Assert.Equal(expected, Format.Rank(name)); }
+        finally { Lang.Current = before; }
+    }
+
     // ---------- Bans and mutes: Ends, and the status as it is now ----------
 
     // Issued as SimpleAdmin writes it (UTC), a span before now
@@ -124,8 +154,8 @@ public class FormatTests
         var ended = new Dictionary<string, string?> { ["status"] = "ACTIVE", ["created"] = Issued(TimeSpan.FromHours(3)), ["length"] = "2 hours" };
         Assert.Equal("EXPIRED", Format.StatusNow(ended));
         Assert.False(Format.InForce(ended));
-        Assert.StartsWith("Ended ", Format.Ends(ended["created"], ended["length"], ended["status"]));
-        Assert.Matches(@"^Ended \w{3} \d{1,2}$", Format.Ends(ended["created"], ended["length"], ended["status"], brief: true));
+        Assert.StartsWith("Expired ", Format.Ends(ended["created"], ended["length"], ended["status"]));
+        Assert.Matches(@"^Expired \w{3} \d{1,2}$", Format.Ends(ended["created"], ended["length"], ended["status"], brief: true));
     }
 
     [Theory]

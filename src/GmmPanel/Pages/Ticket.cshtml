@@ -7,13 +7,14 @@
     if (pane) { Layout = null; }
     string kind = Model.Report ? T("Report") : T("Appeal");
     string target = t.TargetName.Length > 0 ? t.TargetName : t.TargetSteamId;
-    ViewData["Title"] = $"{kind}: {target}";
+    ViewData["Title"] = $"{kind} · {target}";
     ViewData["Staff"] = true;
     ViewData["StaffItem"] = Model.Report ? "reports" : "appeals";
     string self = $"/tickets/{t.Id}";
     string titleId = $"tk-title-{t.Id}";
     string statusClass = t.Status switch { "OPEN" => "warn", "ACCEPTED" => "ok", _ => "off" };
     string statusText = t.Status switch { "OPEN" => T("Open", "state"), "ACCEPTED" => T("Accepted"), "REJECTED" => T("Rejected"), _ => T("Closed") };   // Open as a state, not the verb
+    var answer = Bold(t.Status switch { "ACCEPTED" => T("Accepted by {0}"), "REJECTED" => T("Rejected by {0}"), _ => T("Closed by {0}") }, t.HandledBy);
     string writer = Model.Report ? T("the reporter") : T("the player");
     // Who has it: a claim from the last 2 hours (Tickets.ClaimedNow). Yours shows Unclaim; someone else's only says so
     string? claimer = t.ClaimedNow;
@@ -109,7 +110,7 @@
                     @if (!answered && c.At >= t.HandledAt)
                     {
                         answered = true;
-                        <div class="msg-event"><span class="ind @statusClass"><span>@statusText @T("by") <b>@t.HandledBy</b></span></span><span class="time">@Format.Ago(t.HandledAt)</span></div>
+                        <div class="msg-event"><span class="ind @statusClass"><span>@answer</span></span><span class="time">@Format.Ago(t.HandledAt)</span></div>
                     }
                     bool fromWriter = c.SteamId == t.SteamId;   // The writer's own reply, from their profile
                     <partial name="_Message" model="@(new Message(c.SteamId.Length > 0 ? c.SteamId : null, c.Name, c.At, c.Text)
@@ -117,7 +118,7 @@
                 }
                 @if (!answered)
                 {
-                    <div class="msg-event"><span class="ind @statusClass"><span>@statusText @T("by") <b>@t.HandledBy</b></span></span><span class="time">@Format.Ago(t.HandledAt)</span></div>
+                    <div class="msg-event"><span class="ind @statusClass"><span>@answer</span></span><span class="time">@Format.Ago(t.HandledAt)</span></div>
                 }
                 <form class="msg compose" hx-post="@self?handler=Comment" hx-target="#toasts" hx-swap="beforeend">
                     @if (pane) { <input type="hidden" name="pane" value="true"> }

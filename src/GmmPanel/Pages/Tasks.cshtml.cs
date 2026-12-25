@@ -193,7 +193,7 @@ public class TasksModel : PanelPage
     public bool CanChange(Jobs.Job job) => job.BySteamId == Admin.SteamId || Admin.IsPanelAdmin;
 
     // The names of up to three, else how many (the names are the cell's tooltip)
-    public string ServersText(Jobs.Job job) => job.Servers.Count switch { 0 => "All servers", > 3 => $"{job.Servers.Count} servers", _ => string.Join(", ", job.Servers.Select(ServerNames.Label)) };
+    public string ServersText(Jobs.Job job) => job.Servers.Count switch { 0 => T("All servers"), > 3 => N(job.Servers.Count, "{0} server", "{0} servers"), _ => string.Join(", ", job.Servers.Select(ServerNames.Label)) };
 
     // The kind, fields and servers from the form; null when they're fine
     private string? Read(out TaskKinds.Kind? kind, out Dictionary<string, string> fields, out List<string> servers)
@@ -206,7 +206,7 @@ public class TasksModel : PanelPage
         fields = new();
         servers = new();
         if (kind == null)
-            return "Choose what to do.";
+            return T("Choose what to do.");
         foreach (string field in kind.Fields)
             fields[field] = Request.Form[field].ToString().Trim();
         if (chosen is "setting" or "rotation")
@@ -214,12 +214,12 @@ public class TasksModel : PanelPage
             var picked = Targets.FirstOrDefault(t => t.Value == target);
             var choice = Choices(target).FirstOrDefault(v => v.Value == value);
             if (picked.Value == null || choice.Value == null)
-                return "Choose a setting and its value.";
+                return T("Choose a setting and its value.");
             string name = target[(target.IndexOf(':') + 1)..];
             if (chosen == "rotation")
-                (fields["rotation"], fields["rotationLabel"]) = ($"{name}|{value}", $"{picked.Label} set to {choice.Label}");
+                fields["rotation"] = $"{name}|{value}";
             else if (hasValues)
-                (fields["pick"], fields["pickLabel"]) = ($"{name}|{value}", $"{picked.Label} set to {choice.Label}");
+                (fields["pick"], fields["pickOf"], fields["pickTo"]) = ($"{name}|{value}", picked.Label, choice.Label);
             else
                 (fields["setting"], fields["on"]) = (name, value);
         }
@@ -235,7 +235,7 @@ public class TasksModel : PanelPage
         var mine = Servers.Select(s => s.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         servers = _everyServer || OneServer ? mine.ToList() : Request.Form["servers"].OfType<string>().Where(mine.Contains).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (servers.Count == 0)
-            return "Tick at least one server.";
+            return T("Tick at least one server.");
         return null;
     }
 

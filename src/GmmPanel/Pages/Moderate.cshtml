@@ -54,11 +54,11 @@
                         @if (about != null) { <p class="note">@T(about)</p> }
                         @if (found is not { } f || f.List == null)
                         {
-                            <div class="empty">@(found is { } nf && !nf.Source.Available ? nf.Source.Reason ?? F("{0}'s data can't be read.", nf.Source.Name) : !Model.View.Online ? T("The server is offline.") : T(tab.Empty))</div>
+                            <div class="empty">@(found is { } nf && !nf.Source.Available ? Format.ServerReason(nf.Source.Reason) ?? F("{0}'s data can't be read.", nf.Source.Name) : !Model.View.Online ? T("The server is offline.") : T(tab.Empty))</div>
                         }
                         else if (!f.Source.Available)
                         {
-                            <div class="empty">@(f.Source.Reason ?? F("{0}'s data can't be read.", f.Source.Name))</div>
+                            <div class="empty">@(Format.ServerReason(f.Source.Reason) ?? F("{0}'s data can't be read.", f.Source.Name))</div>
                         }
                         else
                         {

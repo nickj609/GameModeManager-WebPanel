@@ -6,5 +6,5 @@
     string label = Model.Appeals is null ? "Reports" : Model.Reports is null ? "Appeals" : "Appeals & reports";
 }
 <div class="stat-tile @(Model.Up < Model.Servers.Count ? "warn" : "")"><small>@T("Online")</small><b>@Model.Up/@Model.Servers.Count</b></div>
-<div class="stat-tile"><small>@T("Playing")</small><b>@Model.Playing</b></div>
+<div class="stat-tile"><small>@T("Playing", "count")</small><b>@Model.Playing</b></div>
 @if (waiting is { } open) { <a class="stat-tile @(open > 0 ? "warn" : "")" href="/moderate#@inbox"><small>@T(label)</small><b>@open</b></a> }

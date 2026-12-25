@@ -29,7 +29,6 @@ internal static class Glossary
         ["{0} can join the servers again."] = "A ban's end: they may come back, not a connect button",
         ["{0} is removed from the server and can join again."] = "A kick: they may come back",
         ["They can join the servers again."] = "A ban's end: they may come back",
-        ["Ended {0}"] = "The Ends column's date for a sanction that's over, beside its start, not its state",
         ["## Tier 1 | $5 a month\nReserved slot | Join when the server is full\nChat tag\n## Tier 2 | $10 a month\nEverything in Tier 1\nExtra health | 110 HP each round"] =
             "The VIP sample: a perk's own words, which the owner rewrites",
         ["Join the server to use the store."] = "GameModeManager's store text (StoreData), shown by its key: rename it there first",

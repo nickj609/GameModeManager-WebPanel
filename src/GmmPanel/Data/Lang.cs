@@ -85,13 +85,23 @@ public static class Lang
         Current != "en" && Texts.TryGetValue(Current, out var texts) && texts.TryGetValue(english + Plurals.Mark + use, out string? text) && text.Length > 0 ? text : T(english);
 
     // A translated sentence with code in it: Code(T("Replace its {0} block."), "Panel") puts each value in <code>, the rest encoded
-    public static Microsoft.AspNetCore.Html.HtmlString Code(string translated, params string[] code)
-    {
-        string html = System.Net.WebUtility.HtmlEncode(translated);
-        for (int i = 0; i < code.Length; i++)
-            html = html.Replace("{" + i + "}", "<code>" + System.Net.WebUtility.HtmlEncode(code[i]) + "</code>");
-        return new Microsoft.AspNetCore.Html.HtmlString(html);
-    }
+    public static Microsoft.AspNetCore.Html.HtmlString Code(string translated, params string[] code) =>
+        Fill(translated, code.Select(c => $"<code>{System.Net.WebUtility.HtmlEncode(c)}</code>").ToArray());
+
+    // The same with links: Link(T("The panel admins are in {0}."), ("/site#admins", T("Site settings"))). The sentence is one
+    // text, so each language puts the link where its own word order has it; pieces around a link can't do that
+    public static Microsoft.AspNetCore.Html.HtmlString Link(string translated, params (string Href, string Text)[] links) =>
+        Fill(translated, links.Select(l => $"<a href=\"{System.Net.WebUtility.HtmlEncode(l.Href)}\">{System.Net.WebUtility.HtmlEncode(l.Text)}</a>").ToArray());
+
+    // And with a name in bold: Bold(T("Accepted by {0}"), "Alex")
+    public static Microsoft.AspNetCore.Html.HtmlString Bold(string translated, params string[] names) =>
+        Fill(translated, names.Select(n => $"<b>{System.Net.WebUtility.HtmlEncode(n)}</b>").ToArray());
+
+    // The sentence encoded, with each {0} {1} as the markup given for it. Read once from left to right, so a value that has
+    // "{1}" in it stays as it is
+    private static Microsoft.AspNetCore.Html.HtmlString Fill(string translated, string[] html) =>
+        new(System.Text.RegularExpressions.Regex.Replace(System.Net.WebUtility.HtmlEncode(translated), @"\{(\d)\}",
+            hole => hole.Groups[1].Value[0] - '0' is var i && i < html.Length ? html[i] : hole.Value));
 
     // With values: F("{0} playing now", 5)
     public static string F(string english, params object?[] values)

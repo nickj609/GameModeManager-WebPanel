@@ -56,31 +56,31 @@
             string about = Strip(plugin.Description), author = Strip(plugin.Author);
             string folder = plugin.Module.Length > 0 && plugin.Module != plugin.Name ? $"plugins/{plugin.Name}" : "";
             // Only a plugin that isn't running says so, first on the line under its dimmed name
-            string state = plugin.State switch { "loaded" => "", "loading" => "Loading", "unloaded" => "Unloaded", "disabled" => "Disabled", _ => "Not loaded" };
+            string state = plugin.State switch { "loaded" => "", "loading" => T("Loading"), "unloaded" => T("Unloaded"), "disabled" => T("Disabled"), _ => T("Not loaded") };
             <div class="row plugin-row @(loaded ? "" : "idle")">
                 <span class="label" title="@(folder.Length > 0 ? folder : null)">@(plugin.Module.Length > 0 ? plugin.Module : plugin.Name)
                     @if (plugin.Version.Length > 0) { <span class="ver">@plugin.Version</span> }
                     @if (site.Success) { <a class="plugin-site" href="@site.Value" target="_blank" rel="noopener noreferrer" title="@site.Value" aria-label="@T("Project page")"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></a> }
-                    <small class="meta">@foreach (string part in new[] { state, author.Length > 0 ? $"by {author}" : "", about }.Where(part => part.Length > 0)) { <span>@part</span> }</small>
+                    <small class="meta">@foreach (string part in new[] { state, author.Length > 0 ? F("by {0}", author) : "", about }.Where(part => part.Length > 0)) { <span>@part</span> }</small>
                     @* WeaponPaints: whether this server is on the Skins page. Its database login stays in its own config on the server *@
                     @if (loaded && plugin.Name.Equals("WeaponPaints", StringComparison.OrdinalIgnoreCase)
                         && GmmPanel.Data.Features.On(Store.Current, "skins") && SkinServers.State(Model.Admin, view.Name) is { } skins)
                     {
                         <small>
-                            @if (!skins.Ready) { <span class="plugin-bad">@T(skins.Reason ?? "Not ready")</span> }
+                            @if (!skins.Ready) { <span class="plugin-bad">@(Format.ServerReason(skins.Reason) ?? T("Not ready"))</span> }
                             else if (skins.Differs.Count > 0) { <span class="plugin-bad">@F("Different database from {0}", string.Join(", ", skins.Differs))</span> }
                         </small>
                     }
                     @* cs2-store: whether this server's store can be used from the panel *@
                     @if (loaded && plugin.Name.Equals("cs2-store", StringComparison.OrdinalIgnoreCase) && GmmPanel.Data.Features.On(Store.Current, "store") && StoreServers.State(view.Name) is { Ready: false } shop)
                     {
-                        <small class="plugin-bad">@T(shop.Reason ?? "Not ready")</small>
+                        <small class="plugin-bad">@(Format.ServerReason(shop.Reason) ?? T("Not ready"))</small>
                     }
                     @* K4-System: whether this server's ranks can be read, and which servers have ranks of their own *@
                     @if (loaded && plugin.Name.Equals("K4-System", StringComparison.OrdinalIgnoreCase) && RankServers.On && RankServers.State(view.Name) is { } ranks)
                     {
                         <small>
-                            @if (!ranks.Ready) { <span class="plugin-bad">@T(ranks.Reason ?? "Not ready")</span> }
+                            @if (!ranks.Ready) { <span class="plugin-bad">@(Format.ServerReason(ranks.Reason) ?? T("Not ready"))</span> }
                             else if (ranks.Apart) { <text>@T("Not on the board. This server has its own")</text> }
                         </small>
                     }

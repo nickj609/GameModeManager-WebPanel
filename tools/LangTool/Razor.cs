@@ -41,21 +41,18 @@ internal sealed class Razor
 
     private Razor(string page) => _t = page;
 
-    // Words that stay as they are in every language: names (the game's, plugins', sites', ASP.NET's environments), the
+    // Words that stay as they are in every language: names (the game's, plugins', sites'), the
     // teams, units and abbreviations the game uses. A text made only of these, numbers, symbols and code (a cvar, a file
     // name, a domain, an address) is fine untranslated
     private static readonly HashSet<string> Names = new(StringComparer.Ordinal)
     {
         "GameModeManager", "CounterStrikeSharp", "CS2", "Steam", "SteamID", "SteamID64", "Leetify", "Discord", "MatchZy", "VIPCore",
         "WeaponPaints", "Retakes", "SimpleAdmin", "CS2-SimpleAdmin", "K4-System", "GameArt", "StatTrak", "RCON", "JSON", "CSV", "URL",
-        "IP", "ID", "UTC", "CT", "T", "K", "D", "K/D", "HS%", "MVP", "2D", "3D", "px", "Ctrl", "Development", "Production"
+        "IP", "ID", "UTC", "CT", "T", "K", "D", "K/D", "HS%", "MVP", "2D", "3D", "px", "Ctrl"
     };
 
-    // Whole texts that stay: a licence's attribution, and console commands as examples
-    private static readonly HashSet<string> Kept = new(StringComparer.Ordinal)
-    {
-        "IP geolocation by DB-IP", "status, css_plugins list, mp_restartgame 1 ..."
-    };
+    // Whole texts that stay: console commands as examples
+    private static readonly HashSet<string> Kept = new(StringComparer.Ordinal) { "status, css_plugins list, mp_restartgame 1 ..." };
 
     public static bool AsIs(string text) => Kept.Contains(text) || Regex.Matches(Regex.Replace(text, @"\S*://\S*", " "), @"[\p{L}\p{N}#@][\p{L}\p{N}_.%/+#@-]*").All(m =>
         Names.Contains(m.Value.TrimEnd('.')) || !m.Value.Any(char.IsLetter) || m.Value.Contains('_') || m.Value[0] is '#' or '@' || Regex.IsMatch(m.Value, @"\w\.\w"));
@@ -401,7 +398,7 @@ internal sealed class Razor
         if (!Regex.IsMatch(s, @"^[A-Z][a-z'’]*( [^ ]+)+[.?!]$"))
             return null;
         string before = t[Math.Max(0, from - 40)..from].TrimEnd();
-        if (before.EndsWith("==") || before.EndsWith("!=") || Regex.IsMatch(before, @"\b(T|F|N|Code|English)\($|\b(T|F|N)\([^()]*,$"))
+        if (before.EndsWith("==") || before.EndsWith("!=") || Regex.IsMatch(before, @"\b(T|F|N|Code|Link|Bold|English)\($|\b(T|F|N)\([^()]*,$"))
             return null;
         return s.Replace("\\\"", "\"");
     }

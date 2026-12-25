@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using static GmmPanel.Data.Lang;
 
 namespace GmmPanel.Pages;
@@ -101,8 +102,8 @@ public static class Format
     private static string Both(string first, long second, Func<long, string> words) => second > 0 ? first + " " + words(second) : first;
 
     // When a ban or mute ends, from its Issued time and Length as the agent writes them ("2026-12-17 22:52", "1 day", "3 hours",
-    // "30 min", "Permanent"): the date and how long is left while it's on, "Never" for a permanent one, "Ended" once it's over.
-    // Brief, for a list's column: "in 3 hours", "Ended Dec 24" (the pop-up and the cell's tooltip have the time too). Nothing
+    // "30 min", "Permanent"): the date and how long is left while it's on, "Never" for a permanent one, "Expired" once it's over.
+    // Brief, for a list's column: "in 3 hours", "Expired Dec 24" (the pop-up and the cell's tooltip have the time too). Nothing
     // when it was lifted early (its status says so) or the values can't be read
     public static string Ends(string? created, string? length, string? status, bool brief = false)
     {
@@ -114,7 +115,7 @@ public static class Format
         TimeSpan left = end - DateTime.UtcNow;
         if (state is "" or "ACTIVE" && left > TimeSpan.Zero)
             return brief ? In(new DateTimeOffset(end, TimeSpan.Zero)) : $"{when} ({F("in {0}", Span(left))})";
-        return F("Ended {0}", brief ? Day(DateOnly.FromDateTime(end)) : when);
+        return F("Expired {0}", brief ? Day(DateOnly.FromDateTime(end)) : when);
     }
 
     // A ban's, mute's or warning's status as it is now. SimpleAdmin keeps one ACTIVE until it next cleans up, so one whose end
@@ -128,6 +129,26 @@ public static class Format
 
     // Still in force: ACTIVE, and its end not passed
     public static bool InForce(IReadOnlyDictionary<string, string?> row) => string.Equals(StatusNow(row), "ACTIVE", StringComparison.OrdinalIgnoreCase);
+
+    // Why a server's list or plugin can't be read, as GameModeManager puts it (its Panel/PanelData.cs) in English
+    private static readonly (string Text, Regex Said)[] ServerReasons = new[]
+    {
+        "{0} isn't loaded.",
+        "{0}'s database can't be reached. The server's log says why.",
+        "{0}'s settings couldn't be read. The server's log says why.",
+        "{0} is off in GameModeManager.json."
+    }.Select(text => (text, new Regex($"^{Regex.Escape(text).Replace(@"\{0}", @"(\S+)")}$"))).ToArray();
+
+    public static string? ServerReason(string? reason)
+    {
+        foreach (var (text, said) in ServerReasons)
+            if (reason != null && said.Match(reason) is { Success: true } match)
+                return F(text, match.Groups[1].Value);
+        return reason == null ? null : T(reason);
+    }
+
+    // A rank as K4-System names it. Its first rank, before anyone has points, is "None", which reads as nothing set
+    public static string Rank(string? name) => string.Equals(name?.Trim(), "None", StringComparison.OrdinalIgnoreCase) ? T("Unranked") : name ?? "";
 
     // Its Length in the page's language: "Permanent", "1 day", "3 hours", "30 minutes" (Polish "3 godziny")
     public static string Length(string? length)

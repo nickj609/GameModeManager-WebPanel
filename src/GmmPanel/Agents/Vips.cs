@@ -43,7 +43,7 @@ public sealed class Vips
         if (found.Data == null)
             return null;
         return (found.View.Name, found.View.Online ? found.Data : new DataSource { Id = Source, Name = found.Data.Name, Lists = found.Data.Lists,
-            Reason = "No server with VIPCore is connected. This list comes back when one is." });
+            Reason = Lang.T("No server with VIPCore is connected. This list comes back when one is.") });
     }
 
     private static bool Offers(ServerView? view) => view?.Connection != null

@@ -118,7 +118,7 @@
                             <td class="map-cell" title="@value">@if (row.GetValueOrDefault(column.Key + ".pic") is { Length: > 0 } pic) { string? srcset = row.GetValueOrDefault(column.Key + ".srcset"); <img class="map-log-pic" src="@pic" srcset="@srcset" sizes="@(srcset != null ? "44px" : null)" width="44" height="30" alt="" loading="lazy" decoding="async">} else {<span class="map-log-pic none"><svg class="ic" aria-hidden="true"><use href="#i-logo-cross"/></svg></span>}<b>@value</b></td>
                             break;
                         case "text" when column.Key == "rank":
-                            <td class="one" title="@value"><partial name="_Rank" model="@((value, row.GetValueOrDefault("rank.no")))" /></td>
+                            <td class="one" title="@Format.Rank(value)"><partial name="_Rank" model="@((value, row.GetValueOrDefault("rank.no")))" /></td>
                             break;
                         case "number" when column.Key == "place":
                             @* A board's top 3 in their medal's colour, as on the podium above and the profiles *@
@@ -138,7 +138,7 @@
                             break;
                     }
                 }
-                @* Brief ("in 3 hours", "Ended Dec 24"), the date and time on hover *@
+                @* Brief ("in 3 hours", "Expired Dec 24"), the date and time on hover *@
                 @if (ends) { <td class="time" title="@Format.Ends(row.GetValueOrDefault("created"), row.GetValueOrDefault("length"), row.GetValueOrDefault("status"))">@Format.Ends(row.GetValueOrDefault("created"), row.GetValueOrDefault("length"), row.GetValueOrDefault("status"), brief: true)</td> }
                 @* The whole row opens its Details pop-up (panel.js); the chevron is the button the keyboard reaches *@
                 @if (details)

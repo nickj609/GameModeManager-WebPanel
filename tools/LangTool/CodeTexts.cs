@@ -20,7 +20,7 @@ internal static class CodeTexts
         public int Arg;            // Which argument the reader is in
     }
 
-    private static readonly HashSet<string> Translators = new(StringComparer.Ordinal) { "T", "F", "N", "Code" };
+    private static readonly HashSet<string> Translators = new(StringComparer.Ordinal) { "T", "F", "N", "Code", "Link", "Bold" };
     private static readonly HashSet<string> Answers = new(StringComparer.Ordinal) { "CommandResult", "Done", "Refused" };
     private static readonly Regex Member = new(@"\b(label|title|text|hint|error|message|problem|detail|note|tooltip|placeholder|empty|reason|summary|description|heading|caption|sent|toast)\s*[:=]\s*$", RegexOptions.IgnoreCase);
     private static readonly Regex Data = new(@"\b(TempData\[[^\]]*\]|ViewData\[""Title""\])\s*=\s*$");
