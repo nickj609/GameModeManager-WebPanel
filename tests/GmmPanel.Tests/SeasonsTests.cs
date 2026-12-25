@@ -31,8 +31,9 @@ public sealed class SeasonsTests : IDisposable
     }
 
     private Seasons New(PanelStore store, TimeZoneInfo? zone = null) => new(store, () => _totals.Select(p => (p.Key, "P" + p.Key[^1], p.Value)).ToList(),
-        (top, _) => { _rankReads++; _rankTop = top; return Task.FromResult(_ranks); }, id => _hidden.Contains(id), () => zone ?? TimeZoneInfo.Utc, NullLogger.Instance);
+        (top, _) => { _rankReads++; _rankTop = top; return Task.FromResult(_ranks); }, id => _hidden.Contains(id), () => zone ?? TimeZoneInfo.Utc, NullLogger.Instance, _time);
     private int _rankTop;
+    private readonly FakeTime _time = new();
 
     private static Seasons.Winner Rank(int place, string steamId, long points) => new("", Seasons.RankBoard, place, steamId, "P" + steamId[^1], points, "Gold", "12");
 
@@ -82,6 +83,51 @@ public sealed class SeasonsTests : IDisposable
         Assert.Equal(3900, Assert.Single(november.Played).Value);
         Assert.Equal("2027-01", seasons.MonthOf(Utc(2027, 1, 5)));
         Assert.Equal(Utc(2027, 2, 1, 0), seasons.Ends);
+    }
+
+    // The clock steps back over a month's end (a machine starting without the network, the time zone changed on the 1st): the
+    // month that just began isn't ended after minutes, nor does the one before begin again
+    [Fact]
+    public async Task AClockGoingBackOverAMonthsEndChangesNothing()
+    {
+        PanelStore store = Store();
+        Seasons seasons = New(store);
+        _totals[A] = 1000;
+        await seasons.TickAsync(Utc(2026, 11, 3));
+        _totals[A] += 3600;
+        await seasons.TickAsync(Utc(2026, 12, 1, 0).AddMinutes(5));    // November kept, December begins
+        _totals[A] += 600;
+        await seasons.TickAsync(Utc(2026, 11, 30, 23));                // Back
+        seasons = New(store);
+        await seasons.TickAsync(Utc(2026, 11, 30, 23).AddMinutes(1));   // And over a restart
+        _totals[A] += 6600;
+        await seasons.TickAsync(Utc(2026, 12, 1, 1));
+        Assert.Equal(Utc(2027, 1, 1, 0), seasons.Ends);
+        await seasons.TickAsync(Utc(2027, 1, 1, 0));
+
+        var past = seasons.Past(1, 6).Seasons;
+        Assert.Equal(new[] { ("2026-12", 7200L), ("2026-11", 3600L) }, past.Select(s => (s.Month, Assert.Single(s.Played).Value)));
+    }
+
+    // It had been years ahead, and is right now: the months go on from the right one after two days, and what was kept stays
+    [Fact]
+    public async Task AClockThatWasAheadDoesntStopTheMonths()
+    {
+        Seasons seasons = New(Store());
+        _totals[A] = 0;
+        await seasons.TickAsync(Utc(2026, 10, 3));
+        _totals[A] = 3600;
+        await seasons.TickAsync(Utc(2041, 6, 5));
+        await seasons.TickAsync(Utc(2026, 11, 5));
+        _time.Advance(TimeSpan.FromDays(1));
+        await seasons.TickAsync(Utc(2026, 11, 6));
+        Assert.Equal(Utc(2041, 7, 1, 0), seasons.Ends);
+        _time.Advance(TimeSpan.FromDays(1));
+        await seasons.TickAsync(Utc(2026, 11, 7));
+        Assert.Equal(Utc(2026, 12, 1, 0), seasons.Ends);
+        _totals[A] += 600;
+        await seasons.TickAsync(Utc(2026, 12, 1));
+        Assert.Equal(new[] { ("2026-11", 600L), ("2026-10", 3600L) }, seasons.Past(1, 6).Seasons.Select(s => (s.Month, Assert.Single(s.Played).Value)));
     }
 
     // No server could read the ranks at the month's end: play time is kept then, the Rank board when a server answers
