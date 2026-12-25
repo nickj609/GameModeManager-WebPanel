@@ -36,6 +36,36 @@ public sealed class PrivacyTests(PanelApp app) : IClassFixture<PanelApp>
         Assert.Contains($">{Name}</h1>", await app.As(Penny).ReadAsync(address));
     }
 
+    // A player's page for staff: what the panel kept about them is for staff of a server they've been on
+    [Fact]
+    public async Task StaffReadOnlyAboutPlayersOfTheirServers()
+    {
+        app.Get<UserPrefs>().SetDiscord(PanelApp.OnBeta, "bob.example");
+        string address = $"/players/{PanelApp.OnBeta}";
+        foreach (string person in new[] { PanelApp.ModAlpha, PanelApp.AdminAlpha })
+        {
+            string page = await app.As(person).ReadAsync(address + "?server=Alpha");
+            foreach (string kept in new[] { "Bob of Beta", "/server/Beta", "bob.example", "First seen", "Last seen" })
+                Assert.DoesNotContain(kept, page);
+            Assert.Contains("Not seen on your servers yet.", page);
+            Assert.Contains("bans of Alpha", page);   // CS2-SimpleAdmin's record of them, from the viewer's server
+        }
+        foreach (string person in new[] { PanelApp.ModBeta, PanelApp.Owner })
+        {
+            string page = await app.As(person).ReadAsync(address + "?server=Beta");
+            foreach (string kept in new[] { "Bob of Beta", "/server/Beta", "bob.example", "First seen" })
+                Assert.Contains(kept, page);
+        }
+        // Seen on the viewer's server before, on another one now: who they are, not where they are
+        app.Get<History>().OnStatus("Beta", PanelApp.Playing((PanelApp.OnBeta, "Bob of Beta"), (PanelApp.Removed, "Rita Roams")));
+        app.Get<History>().OnStatus("Alpha", PanelApp.Playing((PanelApp.Removed, "Rita Roams")));
+        app.Get<History>().OnStatus("Alpha", PanelApp.Playing());
+        string rita = await app.As(PanelApp.ModAlpha).ReadAsync($"/players/{PanelApp.Removed}?server=Alpha");
+        Assert.Contains("Rita Roams", rita);
+        Assert.DoesNotContain("/server/Beta", rita);
+        Assert.Contains("/server/Beta", await app.As(PanelApp.ModBeta).ReadAsync($"/players/{PanelApp.Removed}?server=Beta"));
+    }
+
     // The Privacy page names what the panel stores in the browser: a cookie that isn't one of these belongs in its text (and
     // in its translations) first
     [Fact]

@@ -33,7 +33,7 @@ We appreciate your help in keeping the GameModeManager Panel secure!
 - **Connect only servers whose admins you trust.** A ban counts on every server that shares CS2-SimpleAdmin's database, so their staff can lift each other's bans. Appeals go to staff of the server that issued the ban, and staff notes to staff of the server they were written on; older ones, and appeals about bans from servers not on the panel, go to all staff. A server's token can also add players and chat to the shared player history. Run a separate panel for servers whose admins you don't trust.
 - **Each game server has its own token**, stored only as a hash. For an extra lock, game servers can get their own address behind a Cloudflare Access service token that browsers can't pass.
 - **A strict Content Security Policy** (no inline scripts or styles) and anti-forgery checks on every form but the language picker.
-- **An audit log** of every sign-in, refusal and command.
+- **An audit log** of every staff sign-in, refusal and command.
 - **Players' IPs stay on the game server.** Countries and linked accounts are worked out there by GameModeManager, which never sends an IP. The web console is the exception: the game's `status` command prints them, so whoever has the console can read them. For staff sign-ins the audit log keeps the address they came from.
 
 ### Additional Information

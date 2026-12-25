@@ -46,6 +46,8 @@ internal sealed class FakeServer : WebSocket
 
     public int Asked(string name) => _sent.Count(c => c.Name == name);
 
+    public CommandMessage Last(string name) => _sent.Last(c => c.Name == name);
+
     public void Disconnect() => _registry.Release(_name, Connection);
 
     // What it was asked and didn't answer is answered now, so a test doesn't wait for the timeout

@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace GmmPanel.Tests;
 
@@ -38,12 +39,14 @@ public sealed partial class PanelApp : IAsyncLifetime
     private const string Lists = """
         "data":[
           {"id":"server","name":"This server","available":true,"lists":[
-            {"id":"players","label":"Players","search":false,"flag":"@css/generic","filters":[],"actions":[{"id":"kick","label":"Kick","row":true,"flag":"@css/kick","fields":["steamid"]}]}]},
+            {"id":"players","label":"Players","search":false,"flag":"@css/generic","filters":[],"actions":[{"id":"kick","label":"Kick","row":true,"flag":"@css/kick","fields":["steamid"]}]},
+            {"id":"admins","label":"Server admins","search":true,"flag":"@css/generic","filters":[],"actions":[]}]},
           {"id":"simpleadmin","name":"CS2-SimpleAdmin","available":true,"lists":[
             {"id":"bans","label":"Bans","search":true,"flag":"@css/ban","filters":["active","all"],"actions":[
               {"id":"ban","label":"Ban","flag":"@css/ban","fields":["steamid","minutes","reason"]},{"id":"unban","label":"Unban","row":true,"flag":"@css/unban","fields":["steamid"]}]},
             {"id":"mutes","label":"Mutes & gags","search":true,"flag":"@css/chat","filters":["active","all"],"actions":[]},
-            {"id":"warns","label":"Warnings","search":true,"flag":"@css/kick","filters":["active","all"],"actions":[]}]}],
+            {"id":"warns","label":"Warnings","search":true,"flag":"@css/kick","filters":["active","all"],"actions":[]},
+            {"id":"admins","label":"Admins","search":true,"flag":"@css/root","filters":[],"actions":[{"id":"addadmin","label":"Add admin","flag":"@css/root","fields":["steamid","name","flags","immunity","minutes"]}]}]}],
         "server":{"hostname":"Example.gg","address":"203.0.113.7:27015","port":27015},"console":{"available":true},
         "maps":[{"name":"de_dust2"},{"name":"de_mirage"}],"mode":{"name":"Casual"},"modes":[{"name":"Casual","maps":["de_dust2","de_mirage"]}]
         """;
@@ -97,6 +100,21 @@ public sealed partial class PanelApp : IAsyncLifetime
         return person;
     }
     private int _address = 30;
+
+    // A game server connecting for real, with a new token of its own; the panel's welcome is read
+    public async Task<System.Net.WebSockets.WebSocket> ConnectAsync(string server, string? says = null)
+    {
+        string token = Get<PanelStore>().NewServerToken(server);
+        var client = _factory.Server.CreateWebSocketClient();
+        client.ConfigureRequest = request => request.Headers.Authorization = "Bearer " + token;
+        var socket = await client.ConnectAsync(new Uri("ws://localhost/agent"), CancellationToken.None);
+        await SendAsync(socket, $$"""{"type":"hello","protocol":1,"server":"{{says ?? server}}","gmmVersion":"2.7.0","cssVersion":"1.0.378"}""");
+        Assert.Contains("\"welcome\"", await AgentConnection.ReceiveTextAsync(socket, CancellationToken.None));
+        return socket;
+    }
+
+    public static Task SendAsync(System.Net.WebSockets.WebSocket socket, string message) =>
+        socket.SendAsync(System.Text.Encoding.UTF8.GetBytes(message), System.Net.WebSockets.WebSocketMessageType.Text, true, CancellationToken.None);
 
     public static StatusSnapshot Playing(params (string SteamId, string Name)[] players) => new()
     {
@@ -164,6 +182,9 @@ public sealed partial class PanelApp : IAsyncLifetime
             return answer;
         }
 
+        public Task<HttpResponseMessage> PostJsonAsync(string url, string json) =>
+            http.PostAsync(url, new StringContent(json, System.Text.Encoding.UTF8, "application/json"));
+
         private async Task<string> TokenAsync() => _token ??= Token().Match(await (await http.GetAsync("/privacy")).Content.ReadAsStringAsync()).Groups[1].Value;
 
         [GeneratedRegex("""<meta name="request-token" content="([^"]+)">""")]
@@ -180,6 +201,7 @@ public sealed partial class PanelApp : IAsyncLifetime
             // Errors only: the test server has no body limits to apply, and says so for every form
             builder.UseSetting("Logging:LogLevel:Default", "Error");
             builder.UseSetting("Logging:LogLevel:Microsoft.AspNetCore", "Error");
+            builder.ConfigureLogging(logging => logging.ClearProviders().AddConsole());   // Not Windows' event log
             builder.ConfigureTestServices(services =>
             {
                 services.AddTransient<IStartupFilter, FromAddress>();

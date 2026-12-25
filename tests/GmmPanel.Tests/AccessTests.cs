@@ -173,6 +173,21 @@ public sealed class AccessTests(PanelApp app) : IClassFixture<PanelApp>
         Assert.Equal(expected, sent);
     }
 
+    // CS2-SimpleAdmin takes flags with commas between them, whatever was typed
+    [Fact]
+    public async Task ANewAdminsFlagsGoToTheServerWithCommas()
+    {
+        PanelApp.Person owner = app.As(PanelApp.Owner);
+        Assert.Contains("placeholder=\"@css/ban,@css/kick or #mod\"", await owner.ReadAsync("/moderate?server=Alpha"));
+        foreach (string typed in new[] { "@css/ban @css/kick #mod", "@css/ban,@css/kick,#mod", " @css/ban, @css/kick , #mod" })
+        {
+            int before = app.Alpha.Asked("moderate");
+            await owner.PostAsync("/moderate?handler=Moderate&server=Alpha", $"source=server&list=admins&action=sa-addadmin&steamid={PanelApp.OnAlpha}&name=Alice&immunity=10&minutes=0&flags={Uri.EscapeDataString(typed)}");
+            Assert.Equal(before + 1, app.Alpha.Asked("moderate"));
+            Assert.Equal("@css/ban,@css/kick,#mod", app.Alpha.Last("moderate").Args["flags"]);
+        }
+    }
+
     // The panel's own lists, their exports and their search: each reader's servers only
     [Theory]
     [InlineData("seen", "Alice of Alpha", "Bob of Beta")]
@@ -211,6 +226,26 @@ public sealed class AccessTests(PanelApp app) : IClassFixture<PanelApp>
         foreach (string page in new[] { "/site", "/audit", "/servers/Beta/admin", "/moderate", "/tasks", $"/players/{PanelApp.OnAlpha}" })
             Assert.Equal(Denied, Outcome(await admin.GetAsync(page)));
         Assert.Equal(Open, Outcome(await admin.GetAsync("/profile")));   // Still themselves
+    }
+
+    // Staff by a server's admin flags are in the audit log too, once for each sign-in and with where from. A player isn't
+    [Fact]
+    public async Task AStaffSignInIsInTheAuditLogOnce()
+    {
+        int Lines(string steamId) => app.Get<AuditLog>().Find(new AuditSearch(DateTimeOffset.UtcNow.AddMinutes(-5))).Count(e => e.What == "sign in" && e.Who.Contains(steamId) && e.Detail.StartsWith("staff, from 127.0.0."));
+        int before = Lines(PanelApp.ModBeta);
+        for (int signIn = 1; signIn <= 2; signIn++)
+        {
+            PanelApp.Person moderator = await app.SignInAsync(PanelApp.ModBeta);
+            foreach (string page in new[] { "/overview", "/moderate?server=Beta", "/" })
+                await moderator.GetAsync(page);
+            Assert.Equal(before + signIn, Lines(PanelApp.ModBeta));
+        }
+        PanelApp.Person player = await app.SignInAsync(PanelApp.Player);
+        await player.GetAsync("/overview");
+        await player.GetAsync("/");
+        Assert.Equal(0, Lines(PanelApp.Player));
+        Assert.Equal(0, Lines(PanelApp.Owner));   // Written as a panel admin's, at the sign-in itself
     }
 
     [Fact]

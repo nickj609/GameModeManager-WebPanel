@@ -309,6 +309,8 @@ app.Use((context, next) =>
 // The footer's picker: remembers the language for a year, then back to the page
 app.MapPost("/lang", (HttpContext context) =>
 {
+    if (!context.Request.HasFormContentType)
+        return Results.BadRequest();
     string code = context.Request.Form["code"].ToString();
     if (GmmPanel.Data.Lang.Languages.Any(l => l.Code == code))
         context.Response.Cookies.Append(GmmPanel.Data.Lang.Cookie, code, new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = context.Request.IsHttps, MaxAge = TimeSpan.FromDays(365), IsEssential = true });
@@ -340,6 +342,11 @@ app.Use((context, next) =>
         && PanelUser.From(context.User, store)?.IsPanelAdmin == true)
         context.RequestServices.GetRequiredService<Discord>().Learn(context.Request.Host.Value ?? "");
     return next();
+});
+app.Use(async (context, next) =>
+{
+    await next();
+    StaffSignIn.Note(context, store);
 });
 app.UseWebSockets();
 

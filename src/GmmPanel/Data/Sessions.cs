@@ -39,7 +39,9 @@ public sealed class Sessions : IDisposable
             started INTEGER NOT NULL,      -- Unix milliseconds, UTC
             last_seen INTEGER NOT NULL
         );
-        """
+        """,
+        // 2: whether the audit log has this sign-in (Note). Those from before it count as written
+        "ALTER TABLE sessions ADD COLUMN noted INTEGER NOT NULL DEFAULT 1;"
     };
 
     public Sessions(PanelStore store, ILogger<Sessions> logger)
@@ -58,7 +60,8 @@ public sealed class Sessions : IDisposable
         });
         _all = store.Db.Read(c => StoreRows.Query(c, "SELECT * FROM sessions", row => (Id: row.Text("id"), Session: new Session
             {
-                SteamId = row.Text("steam_id"), Browser = row.Text("browser"), System = row.Text("system"), Started = row.Time("started"), LastSeen = row.Time("last_seen")
+                SteamId = row.Text("steam_id"), Browser = row.Text("browser"), System = row.Text("system"), Started = row.Time("started"), LastSeen = row.Time("last_seen"),
+                Noted = row.Flag("noted")
             })))
             .ToDictionary(s => s.Id, s => s.Session);
         _sweep = new Timer(_ =>
@@ -77,11 +80,12 @@ public sealed class Sessions : IDisposable
         public string System { get; set; } = "";
         public DateTimeOffset Started { get; set; }
         public DateTimeOffset LastSeen { get; set; }
+        public bool Noted { get; set; }   // A staff member's, and in the audit log (StaffSignIn)
     }
 
     private static void Insert(SqliteConnection c, SqliteTransaction t, string id, Session s) =>
-        PanelDb.Execute(c, t, "INSERT OR REPLACE INTO sessions (id, steam_id, browser, system, started, last_seen) VALUES (@id, @steam_id, @browser, @system, @started, @last_seen)",
-            ("@id", id), ("@steam_id", s.SteamId ?? ""), ("@browser", s.Browser), ("@system", s.System), ("@started", StoreRows.Ms(s.Started)), ("@last_seen", StoreRows.Ms(s.LastSeen)));
+        PanelDb.Execute(c, t, "INSERT OR REPLACE INTO sessions (id, steam_id, browser, system, started, last_seen, noted) VALUES (@id, @steam_id, @browser, @system, @started, @last_seen, @noted)",
+            ("@id", id), ("@steam_id", s.SteamId ?? ""), ("@browser", s.Browser), ("@system", s.System), ("@started", StoreRows.Ms(s.Started)), ("@last_seen", StoreRows.Ms(s.LastSeen)), ("@noted", s.Noted ? 1 : 0));
 
     private static bool Over(Session session, DateTimeOffset now) => now - session.LastSeen > Idle || now - session.Started > MaxAge;
 
@@ -118,6 +122,25 @@ public sealed class Sessions : IDisposable
         }
         // An UPDATE: a sign-in ended meanwhile isn't brought back
         Persist("last use", (c, t) => PanelDb.Execute(c, t, "UPDATE sessions SET last_seen = @last_seen WHERE id = @id", ("@id", id), ("@last_seen", StoreRows.Ms(now))));
+        return true;
+    }
+
+    // Whether the audit log has this sign-in, and that it does from now on: true for the one caller who's to write it
+    public bool Noted(string id)
+    {
+        lock (_lock)
+            return !_all.TryGetValue(id, out Session? session) || session.Noted;
+    }
+
+    public bool Note(string id)
+    {
+        lock (_lock)
+        {
+            if (!_all.TryGetValue(id, out Session? session) || session.Noted)
+                return false;
+            session.Noted = true;
+        }
+        Persist("audit note", (c, t) => PanelDb.Execute(c, t, "UPDATE sessions SET noted = 1 WHERE id = @id", ("@id", id)));
         return true;
     }
 
