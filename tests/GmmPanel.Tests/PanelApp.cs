@@ -69,7 +69,7 @@ public sealed partial class PanelApp : IAsyncLifetime
              "integrations":{"feature:skins":true,"feature:store":true,"feature:vip":true,"feature:ranks":true,"feature:staff":true} }
             """);
         _factory = new Factory(_dir);
-        Visitor = new Person(this, null, _factory.Client(20));
+        Visitor = From("127.0.0.20");
 
         var registry = Get<AgentRegistry>();
         Alpha = new FakeServer(registry, "Alpha", command => Answer(command, ModAlpha, "Alpha"), Status(OnAlpha, "Alice of Alpha"));
@@ -85,7 +85,8 @@ public sealed partial class PanelApp : IAsyncLifetime
     public Person As(string? steamId) => steamId == null ? Visitor : _people[steamId];
 
     // Someone whose browser was never here
-    public Person Stranger(string? steamId = null) => new(this, steamId, _factory.Client(Interlocked.Increment(ref _address)));
+    public Person Stranger(string? steamId = null) => From($"127.0.0.{Interlocked.Increment(ref _address)}", steamId);
+    public Person From(string address, string? steamId = null) => new(this, steamId, _factory.Client(address));
 
     // A new sign-in, in a browser of its own
     public async Task<Person> SignInAsync(string steamId)
@@ -186,11 +187,11 @@ public sealed partial class PanelApp : IAsyncLifetime
             });
         }
 
-        // A browser at 127.0.0.<last>: this machine's, as the Development sign-in asks
-        public HttpClient Client(int last)
+        // A browser at an address: one of this machine's (127.0.0.x) where the Development sign-in is used
+        public HttpClient Client(string address)
         {
             HttpClient client = CreateClient(new() { AllowAutoRedirect = false });
-            client.DefaultRequestHeaders.Add(FromAddress.Header, $"127.0.0.{last}");
+            client.DefaultRequestHeaders.Add(FromAddress.Header, address);
             return client;
         }
     }

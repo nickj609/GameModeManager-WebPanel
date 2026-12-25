@@ -250,6 +250,12 @@ public sealed class Ranks
         {
             if (_registry.Find(server) is not { Connection: { } connection } view || Find(view)?.Lists.FirstOrDefault(l => l.Id == list) is not { } offered)
                 continue;
+            // The first page without a search is the same for everyone, so it always goes
+            if ((search.Length > 0 || page > 1) && !connection.MayAskForVisitors())
+            {
+                result = new CommandResult(false, AgentConnection.TooMany);
+                continue;
+            }
             var args = new Dictionary<string, string> { ["source"] = Source, ["list"] = list, ["page"] = page.ToString(CultureInfo.InvariantCulture) };
             if (search.Length > 0)
                 args["search"] = search;

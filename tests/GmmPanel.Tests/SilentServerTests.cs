@@ -53,6 +53,17 @@ public sealed class SilentServerTests : IDisposable
         Assert.Equal(1, server.Asked("query"));   // Not even sent
     }
 
+    // A page can take the link a moment before it closes: whatever the socket then says, it's a refusal, not an error page
+    [Fact]
+    public void ACommandOnALinkThatJustClosedSaysSo()
+    {
+        foreach (Exception closed in new Exception[] { new InvalidOperationException(), new ObjectDisposedException("socket"), new System.Net.WebSockets.WebSocketException() })
+        {
+            var server = new FakeServer(new AgentRegistry(), "Production") { Broken = closed };
+            Assert.Equal((false, "The link to the server dropped before the command was sent."), (Ask(server, "change_map").Ok, Ask(server, "change_map").Message));
+        }
+    }
+
     // A person's own command always goes out, and any answer means the server is back
     [Fact]
     public void ACommandIsStillSentAndAnAnswerEndsTheQuiet()

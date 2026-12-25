@@ -73,7 +73,10 @@ public sealed class PublicData
         if (CommandCatalog.Check("query", view.Status, args) is string refused)
             return new CommandResult(false, refused);
 
-        return await _asking.Ask(key, () => AskAsync(key, view.Connection, args, columns, own));
+        // The first page without a search is the same for everyone, so it always goes. A refusal isn't kept
+        bool counted = own == null && (search.Length > 0 || page > 1);
+        return await _asking.Ask(key, () => counted && !view.Connection.MayAskForVisitors() ? Task.FromResult(new CommandResult(false, AgentConnection.TooMany))
+            : AskAsync(key, view.Connection, args, columns, own));
     }
 
     private async Task<CommandResult> AskAsync(string key, AgentConnection connection, Dictionary<string, string> args, string[] columns, string? own)

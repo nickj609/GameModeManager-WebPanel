@@ -203,8 +203,11 @@ builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy("signin", context => PerAddress(context, 10));
-    options.AddPolicy("agent", context => PerAddress(context, 12));
-    options.AddPolicy("public", context => PerAddress(context, 90));
+    // A host's servers often share one address, and all connect at once when the panel comes back
+    options.AddPolicy("agent", context => PerAddress(context, 60));
+    // A home, a school or a phone network shares one address: the server list's own refresh (6 a minute for each open tab)
+    // is counted apart, so tabs left open don't use up what opening pages gets
+    options.AddPolicy("public", context => context.Request.Path == "/" && context.Request.Query["handler"] == "List" ? PerAddress(context, 600, "refresh ") : PerAddress(context, 90));
     // Pictures and videos: one page asks for many, and a video asks again as it plays
     options.AddPolicy("files", context => PerAddress(context, 600));
 });
@@ -469,8 +472,8 @@ app.Services.GetRequiredService<SetupState>().LogCode();
 app.Run();
 return 0;
 
-static RateLimitPartition<string> PerAddress(HttpContext context, int perMinute) =>
-    RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+static RateLimitPartition<string> PerAddress(HttpContext context, int perMinute, string what = "") =>
+    RateLimitPartition.GetFixedWindowLimiter(what + LimitKey.Of(context.Connection.RemoteIpAddress),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = perMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 });
 
 // The web app manifest (installing the panel on a phone's home screen) isn't in ASP.NET's default list

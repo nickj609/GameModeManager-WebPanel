@@ -59,6 +59,28 @@ public sealed class AgentConnection
     private long _quietUntil;   // Environment.TickCount64
     public bool Quiet => Environment.TickCount64 < Interlocked.Read(ref _quietUntil);
 
+    // Searches, pages and players that visitors ask for (PublicData, Ranks): they choose the words, so what's kept for a
+    // minute doesn't hold them back. All of them together get this many a minute from one server, more than a busy site
+    // needs and little for the server. Past it, false: the page says to wait
+    internal const int VisitorsPerMinute = 300;
+    private readonly object _visitorsLock = new();
+    private long _visitorsMinute;
+    private int _visitorsAsked;
+    internal TimeProvider Time { get; set; } = TimeProvider.System;
+
+    public bool MayAskForVisitors()
+    {
+        long minute = Time.GetUtcNow().ToUnixTimeSeconds() / 60;
+        lock (_visitorsLock)
+        {
+            if (minute != _visitorsMinute)
+                (_visitorsMinute, _visitorsAsked) = (minute, 0);
+            return ++_visitorsAsked <= VisitorsPerMinute;
+        }
+    }
+
+    public const string TooMany = "Too many requests. Wait a moment.";
+
     // Send a command and wait for GameModeManager's answer. It runs on the next game frame, so this is quick unless
     // the server is hung or the link dropped.
     public async Task<CommandResult> RunAsync(string name, Dictionary<string, string> args, string adminSteamId, string adminName)
@@ -88,7 +110,8 @@ public sealed class AgentConnection
         {
             return Late();
         }
-        catch (Exception error) when (error is WebSocketException or ObjectDisposedException)
+        // InvalidOperationException: a socket that closed between the page taking the link and this command's turn to be sent
+        catch (Exception error) when (error is WebSocketException or ObjectDisposedException or InvalidOperationException)
         {
             return new CommandResult(false, Lang.T("The link to the server dropped before the command was sent."));
         }

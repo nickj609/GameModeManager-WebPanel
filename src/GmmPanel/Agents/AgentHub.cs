@@ -1,5 +1,6 @@
 using System.Net.WebSockets;
 using System.Text.Json;
+using GmmPanel.Auth;
 using GmmPanel.Data;
 using GmmPanel.Protocol;
 
@@ -58,7 +59,7 @@ public sealed class AgentHub
             // Anyone who gets past Cloudflare Access can knock: each one is logged, but the audit log hears from an address
             // at most every 10 minutes
             _logger.LogWarning("Agent connect from {From} refused: unknown or missing server token", from);
-            if (_refused.First(from))
+            if (_refused.First(LimitKey.Of(context.Connection.RemoteIpAddress)))
                 _audit.Write($"agent from {from}", "connect", null, false, "unknown or missing server token");
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return;

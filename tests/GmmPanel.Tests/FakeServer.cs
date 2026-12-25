@@ -26,6 +26,7 @@ internal sealed class FakeServer : WebSocket
     private readonly ConcurrentQueue<CommandMessage> _waiting = new();
     public AgentConnection Connection { get; }
     public bool Hung { get; set; }
+    public Exception? Broken { get; set; }   // What sending throws: a socket that closed a moment ago
     public Func<CommandMessage, ResultMessage> Answers { get; set; }
 
     // players: "SteamID=name" for each one on
@@ -56,6 +57,8 @@ internal sealed class FakeServer : WebSocket
 
     public override Task SendAsync(ArraySegment<byte> buffer, WebSocketMessageType messageType, bool endOfMessage, CancellationToken cancellationToken)
     {
+        if (Broken != null)
+            throw Broken;
         CommandMessage command = JsonSerializer.Deserialize<CommandMessage>(buffer.AsSpan(), AgentProtocol.Json)!;
         _sent.Enqueue(command);
         if (Hung)

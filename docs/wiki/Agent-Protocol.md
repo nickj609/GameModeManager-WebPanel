@@ -18,7 +18,7 @@ The panel answers:
 | --- | --- | --- |
 | 101 | Accepted | Send `hello` within 10 seconds |
 | 401 | Unknown or missing server token | Log once and retry slowly (the token is wrong; retrying fast won't help) |
-| 429 | Too many connects from this address (12 a minute) | Back off |
+| 429 | Too many connects from this address (60 a minute) | Back off |
 
 The panel logs every 401 and writes the first from each address in 10 minutes to the audit log.
 
