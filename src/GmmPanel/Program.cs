@@ -86,7 +86,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
     options.ForwardLimit = 1;
     foreach (string network in panel.GetSection("TrustedProxies").Get<string[]>() ?? Array.Empty<string>())
-        options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+        options.KnownIPNetworks.Add(TrustedProxy.Parse(network));
 });
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -230,11 +230,13 @@ builder.Services.AddResponseCompression(options =>
 {
     options.EnableForHttps = true;
     options.MimeTypes = StaticAssets.Compressed;
-    options.Providers.Add<BrotliCompressionProvider>();
+    // The first of these a browser takes. At a level quick enough to do on each request, gzip makes these files a little
+    // smaller than Brotli
     options.Providers.Add<GzipCompressionProvider>();
+    options.Providers.Add<BrotliCompressionProvider>();
 });
-builder.Services.Configure<BrotliCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal);
 builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal);
+builder.Services.Configure<BrotliCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal);
 
 var app = builder.Build();
 

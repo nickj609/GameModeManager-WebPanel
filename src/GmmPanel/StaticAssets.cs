@@ -14,7 +14,7 @@ public static class StaticAssets
         fromSource ? "no-cache" : version == Version || path.StartsWithSegments("/fonts") || path.StartsWithSegments("/js") && path.Value!.Contains("/htmx-", StringComparison.Ordinal)
             ? "public, max-age=31536000, immutable" : "public, max-age=3600";
 
-    // Compressed (Brotli, else gzip): the text files the panel ships. Never its pages, whose form token could be read
+    // Compressed (gzip, else Brotli): the text files the panel ships. Never its pages, whose form token could be read
     // from their compressed size next to text from the address (BREACH): only addresses of a file are compressed (Program.cs)
     public static readonly string[] Compressed =
         { "text/css", "text/javascript", "application/javascript", "image/svg+xml", "application/json", "application/manifest+json" };
