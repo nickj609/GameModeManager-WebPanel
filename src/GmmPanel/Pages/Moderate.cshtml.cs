@@ -157,11 +157,17 @@ public class ModerateModel : PanelPage
         return View == null || Access.IsStaff ? Page() : LocalRedirect("/denied");
     }
 
+    // The parts and what's done from them are for staff on that server, as the page is; each list and action also asks for its
+    // own flag (PageOfAsync, CommandService)
+    private IActionResult? Refused => Access.IsStaff ? null : Forbid();
+
     // One page of a list: the panel's own, or through the agent
     public async Task<IActionResult> OnGetListAsync()
     {
         if (!await LoadAsync())
             return Content("");
+        if (Refused is { } refused)
+            return refused;
         Result = await PageOfAsync(int.TryParse(Request.Query["page"], out int page) ? page : 1, Request.Query["older"].ToString(), Request.Query["newer"].ToString());
         return Partial("_DataTable", this);
     }
@@ -174,6 +180,8 @@ public class ModerateModel : PanelPage
     {
         if (!await LoadAsync())
             return NotFound();
+        if (Refused is { } refused)
+            return refused;
         CommandResult first = await PageOfAsync(1);
         if (!first.Ok || first.Data is not { } data || List == null)
             return Content(first.Message);
@@ -280,6 +288,8 @@ public class ModerateModel : PanelPage
     {
         if (!await LoadAsync())
             return NotFound();
+        if (Refused is { } refused)
+            return refused;
         var args = Args(Request.Form);
         // Server admins' and groups' SimpleAdmin actions go to SimpleAdmin's own list of the same name
         if (args.GetValueOrDefault("source") == "server" && args.GetValueOrDefault("action") is { } act && act.StartsWith("sa-", StringComparison.Ordinal))
@@ -329,6 +339,8 @@ public class ModerateModel : PanelPage
     {
         if (!await LoadAsync())
             return NotFound();
+        if (Refused is { } refused)
+            return refused;
         var args = Args(Request.Form);
         args.Remove("steamid");
         string action = args.GetValueOrDefault("action") ?? "";
