@@ -139,6 +139,18 @@ public class NumberTests
     public void Spans(string code, int days, int hours, int minutes, string text) =>
         Assert.Equal(text, In(code, () => Format.Span(new TimeSpan(days, hours, minutes, 0))));
 
+    // Recent maps' narrow row: units, so German's length and peak fit beside when it was played
+    [Theory]
+    [InlineData("en", 0, 0, 0, "under a minute")]
+    [InlineData("en", 0, 0, 30, "30 min")]
+    [InlineData("en", 0, 2, 0, "2 h")]
+    [InlineData("de", 0, 1, 47, "1 Std. 47 Min.")]
+    [InlineData("pl", 0, 1, 47, "1 godz. 47 min")]
+    [InlineData("en", 1, 1, 5, "25 h")]
+    [InlineData("en", 2, 1, 5, "2 d 1 h")]
+    public void ShortSpans(string code, int days, int hours, int minutes, string text) =>
+        Assert.Equal(text, In(code, () => Format.SpanShort(new TimeSpan(days, hours, minutes, 0))));
+
     // A server's answer kept for every visitor is worked out in English, and the request's language comes back after
     [Fact]
     public async Task EnglishWhileAwaited()
