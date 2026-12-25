@@ -97,7 +97,7 @@
                     switch (column.Kind)
                     {
                         case "steamid":
-                            <td class="steamid">@if (value != null && CommandCatalog.IsSteamId(value)) {<a href="@(GmmPanel.Data.Features.On(PanelData.Current, "profiles") ? "/u/" + value : null)">@value</a>} else {@value}@if (value != null && CommandCatalog.IsSteamId(value)) {<button type="button" class="copy-id" data-copy-text="@value" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-copy"/></svg></button>}</td>
+                            <td class="steamid">@if (value != null && CommandCatalog.IsSteamId(value)) {<a href="@(GmmPanel.Data.Features.On(PanelData.Current, "profiles") ? "/u/" + value : null)">@value</a>} else {@value}@if (value != null && CommandCatalog.IsSteamId(value)) {<button type="button" class="copy-id" data-copy-text="@value" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-copy"/></svg></button>}</td>
                             break;
                         case "status":
                             @* As it is now: a ban or mute whose end has passed is Expired, grey, though SimpleAdmin hasn't marked it yet *@
@@ -118,7 +118,7 @@
                             break;
                         case "map":
                             @* Stats' Maps board: the map's picture beside its name, as in Recent maps *@
-                            <td class="map-cell" title="@value">@if (row.GetValueOrDefault(column.Key + ".pic") is { Length: > 0 } pic) { string? srcset = row.GetValueOrDefault(column.Key + ".srcset"); <img class="map-log-pic" src="@pic" srcset="@srcset" sizes="@(srcset != null ? "44px" : null)" width="44" height="30" alt="" loading="lazy" decoding="async">} else {<span class="map-log-pic none"><svg class="ic" aria-hidden="true"><use href="@Icons#i-logo-cross"/></svg></span>}<b>@value</b></td>
+                            <td class="map-cell" title="@value">@if (row.GetValueOrDefault(column.Key + ".pic") is { Length: > 0 } pic) { string? srcset = row.GetValueOrDefault(column.Key + ".srcset"); <img class="map-log-pic" src="@pic" srcset="@srcset" sizes="@(srcset != null ? "44px" : null)" width="44" height="30" alt="" loading="lazy" decoding="async">} else {<span class="map-log-pic none"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-logo-cross"/></svg></span>}<b>@value</b></td>
                             break;
                         case "text" when column.Key == "rank":
                             <td class="one" title="@Format.Rank(value)"><partial name="_Rank" model="@((value, row.GetValueOrDefault("rank.no")))" /></td>
@@ -147,7 +147,7 @@
                 @if (details)
                 {
                     bool appeal = appealFor != null && row.GetValueOrDefault(steamKey) == appealFor && StatusClass(Format.StatusNow(row)) == "bad";
-                    <td class="acts">@if (appeal) { <a class="button small" href="/profile?tab=tickets">@T("Appeal")</a> }<button type="button" class="quiet row-go" data-details="@Record(row)" title="@T("Details")" aria-label="@T("Details")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-back"/></svg></button></td>
+                    <td class="acts">@if (appeal) { <a class="button small" href="/profile?tab=tickets">@T("Appeal")</a> }<button type="button" class="quiet row-go" data-details="@Record(row)" title="@T("Details")" aria-label="@T("Details")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-back"/></svg></button></td>
                 }
             </tr>
         }

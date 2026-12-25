@@ -60,7 +60,7 @@
             <div class="row plugin-row @(loaded ? "" : "idle")">
                 <span class="label" title="@(folder.Length > 0 ? folder : null)">@(plugin.Module.Length > 0 ? plugin.Module : plugin.Name)
                     @if (plugin.Version.Length > 0) { <span class="ver">@plugin.Version</span> }
-                    @if (site.Success) { <a class="plugin-site" href="@site.Value" target="_blank" rel="noopener noreferrer" title="@site.Value" aria-label="@T("Project page")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-globe"/></svg></a> }
+                    @if (site.Success) { <a class="plugin-site" href="@site.Value" target="_blank" rel="noopener noreferrer" title="@site.Value" aria-label="@T("Project page")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-globe"/></svg></a> }
                     <small class="meta">@foreach (string part in new[] { state, author.Length > 0 ? F("by {0}", author) : "", about }.Where(part => part.Length > 0)) { <span>@part</span> }</small>
                     @* WeaponPaints: whether this server is on the Skins page. Its database login stays in its own config on the server *@
                     @if (loaded && plugin.Name.Equals("WeaponPaints", StringComparison.OrdinalIgnoreCase)
@@ -103,7 +103,7 @@
                             <input type="hidden" name="plugin" value="@plugin.Name">
                             <input type="hidden" name="action" value="@verb">
                             <button type="submit" class="plugin-act @(verb == "unload" ? "unload" : verb == "load" ? "load" : "")" title="@label" aria-label="@label @plugin.Name" @(live ? "" : "disabled")
-                                    data-confirm="@(question.Length > 0 ? question : null)" data-confirm-facts="@(question.Length > 0 ? $"server|{T("Server")}|{ServerNames.Label(view.Name)}\nteamplayer|{T("Players")}|{view.Status?.Players}" : null)" data-confirm-title="@title" data-confirm-yes="@label" data-confirm-danger="@(verb == "unload" ? "true" : null)"><svg class="ic" aria-hidden="true"><use href="@Icons#i-@icon"/></svg></button>
+                                    data-confirm="@(question.Length > 0 ? question : null)" data-confirm-facts="@(question.Length > 0 ? $"server|{T("Server")}|{ServerNames.Label(view.Name)}\nteamplayer|{T("Players")}|{view.Status?.Players}" : null)" data-confirm-title="@title" data-confirm-yes="@label" data-confirm-danger="@(verb == "unload" ? "true" : null)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@icon"/></svg></button>
                         </form>
                     }
                 }
@@ -113,7 +113,7 @@
         @foreach (IntegrationInfo lost in missing)
         {
             <div class="row plugin-row idle"><span class="label">@lost.Name <small>@(char.ToUpperInvariant(lost.Detail[0]) + lost.Detail[1..])</small></span>
-                <span class="plugin-lost"><svg class="ic" aria-hidden="true"><use href="@Icons#i-no"/></svg>@T("Not found")</span></div>
+                <span class="plugin-lost"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-no"/></svg>@T("Not found")</span></div>
         }
         </div>
         @ServerAllow.Close(pluginsRefused)

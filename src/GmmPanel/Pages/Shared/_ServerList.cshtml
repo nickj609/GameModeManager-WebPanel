@@ -17,10 +17,10 @@
         </div>
         @* As its own page's header: Connect, then copy the address and the staff link as icons *@
         <div class="sv-acts">
-            @if (fsAddress != null) { <a class="button primary" id="srv-top-go" href="steam://connect/@fsAddress" title="@F("Opens CS2 and connects to {0}", fsAddress)"><svg class="ic" aria-hidden="true"><use href="@Icons#i-play"/></svg>@T("Connect")</a> }
-            else { <span class="button primary disabled" title="@T(featured.Online ? "The server didn't report its public address" : "The server is offline")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-play"/></svg>@T("Connect")</span> }
-            @if (fsAddress != null) { <button type="button" class="button sv-icon" id="srv-top-copy" data-copy-text="@fsAddress" title="@F("Copy {0}. Paste it after connect in the game's console", fsAddress)" aria-label="@F("Copy {0}. Paste it after connect in the game's console", fsAddress)"><svg class="ic" aria-hidden="true"><use href="@Icons#i-copy"/></svg></button> }
-            @if (Model.StaffLinks.TryGetValue(featured.Name, out var fsStaff)) { <a class="button sv-icon" id="srv-top-staff" href="@fsStaff.Url" title="@T(fsStaff.Label)" aria-label="@T(fsStaff.Label)"><svg class="ic" aria-hidden="true"><use href="@Icons@(fsStaff.Label == "Manage" ? "#i-settings" : "#i-shield")"/></svg></a> }
+            @if (fsAddress != null) { <a class="button primary" id="srv-top-go" href="steam://connect/@fsAddress" title="@F("Opens CS2 and connects to {0}", fsAddress)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-play"/></svg>@T("Connect")</a> }
+            else { <span class="button primary disabled" title="@T(featured.Online ? "The server didn't report its public address" : "The server is offline")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-play"/></svg>@T("Connect")</span> }
+            @if (fsAddress != null) { <button type="button" class="button sv-icon" id="srv-top-copy" data-copy-text="@fsAddress" title="@F("Copy {0}. Paste it after connect in the game's console", fsAddress)" aria-label="@F("Copy {0}. Paste it after connect in the game's console", fsAddress)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-copy"/></svg></button> }
+            @if (Model.StaffLinks.TryGetValue(featured.Name, out var fsStaff)) { <a class="button sv-icon" id="srv-top-staff" href="@fsStaff.Url" title="@T(fsStaff.Label)" aria-label="@T(fsStaff.Label)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl@(fsStaff.Label == "Manage" ? "#i-settings" : "#i-shield")"/></svg></a> }
         </div>
     </div>
 }
@@ -40,7 +40,7 @@ else if (!Model.Solo)
                     bool now = Model.Sort.TrimStart('-') == key || (Model.Sort.Length == 0 && key == "players");
                     bool desc = now && (Model.Sort.StartsWith('-') || Model.Sort.Length == 0);
                     string next = now ? (desc ? key : "-" + key) : (key == "players" ? "-players" : key);
-                    <th class="col-key-@key" aria-sort="@(now ? (desc ? "descending" : "ascending") : null)"><a class="th-sort @(now ? "on" : "")" id="sort-@key" href="@Model.PageUrl(1, next)">@T(label)<svg class="ic" aria-hidden="true"><use href="@Icons#i-caret"/></svg></a></th>
+                    <th class="col-key-@key" aria-sort="@(now ? (desc ? "descending" : "ascending") : null)"><a class="th-sort @(now ? "on" : "")" id="sort-@key" href="@Model.PageUrl(1, next)">@T(label)<svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-caret"/></svg></a></th>
                 }
                 <th class="col-addr">@T("Address")</th>
                 <th class="col-acts"><span class="sr">@T("Connect")</span></th>
@@ -67,7 +67,7 @@ else if (!Model.Solo)
                     <td class="one col-key-mode" title="@(s?.Mode.Label)">@(s?.Mode.Label ?? T("No status yet"))</td>
                     <td class="map-cell col-key-map" title="@(s?.Map.Label)">@if (s != null) { <partial name="_MapPic" model="s.Map.Name" /><span>@s.Map.Label</span> }</td>
                     <td class="col-key-players"><span class="players-cell"><span class="players-track"><span class="players-fill" data-fill="@(max > 0 ? Math.Round(players * 100.0 / max) : 0)"></span></span><span class="num">@players / @max</span></span></td>
-                    <td class="col-addr">@if (address != null) { <button type="button" class="addr-copy" id="srv-addr-@Model.Number(view)" data-copy-text="@address" title="@F("Copy {0}. Paste it after connect in the game's console", address)"><span class="mono">@address</span><svg class="ic" aria-hidden="true"><use href="@Icons#i-copy"/></svg></button> }</td>
+                    <td class="col-addr">@if (address != null) { <button type="button" class="addr-copy" id="srv-addr-@Model.Number(view)" data-copy-text="@address" title="@F("Copy {0}. Paste it after connect in the game's console", address)"><span class="mono">@address</span><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-copy"/></svg></button> }</td>
                     <td class="acts">
                         @* Staff: straight to what they may do there *@
                         @if (Model.StaffLinks.TryGetValue(view.Name, out var staff)) { <a class="button small" id="srv-staff-@Model.Number(view)" href="@staff.Url">@T(staff.Label)</a> }

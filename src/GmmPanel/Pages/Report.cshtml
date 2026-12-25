@@ -15,7 +15,7 @@
 @* A refused report: the problem here, taking the focus (a screen reader says it), and a link to its field, where it's said again *@
 @if (Model.Problem != null)
 {
-    <div class="banner" role="alert" tabindex="-1" autofocus><svg class="ic" aria-hidden="true"><use href="@Icons#i-warning"/></svg><span>@if (Model.ProblemField != null) { <a href="#report-@(Model.ProblemField == "player" && other ? "steamid" : Model.ProblemField)">@T(Model.Problem)</a> } else { @T(Model.Problem) }</span></div>
+    <div class="banner" role="alert" tabindex="-1" autofocus><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-warning"/></svg><span>@if (Model.ProblemField != null) { <a href="#report-@(Model.ProblemField == "player" && other ? "steamid" : Model.ProblemField)">@T(Model.Problem)</a> } else { @T(Model.Problem) }</span></div>
 }
 <form method="post" class="ticket-form report-form">
     @if (listed)

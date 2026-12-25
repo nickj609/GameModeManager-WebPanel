@@ -48,7 +48,7 @@
     {
         @* Never connected: the one thing to do is connect it, so this one is a banner *@
         <div class="pane-head"><h1>@Label(view.Name)</h1></div>
-        <div class="banner act"><svg class="ic" aria-hidden="true"><use href="@Icons#i-server"/></svg><span>@T("This server hasn't connected since the panel started.")</span></div>
+        <div class="banner act"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-server"/></svg><span>@T("This server hasn't connected since the panel started.")</span></div>
         <p class="note">@Code(T("Turn on {0} in its GameModeManager config and add its token to {1}."), "Panel.Enabled", "panel-secrets.json")</p>
     }
     else
@@ -214,7 +214,7 @@
                         bool on = setting.State == "On";
                         bool askCheats = setting.Cheats && !on;
                         <div class="row">
-                            <span class="label"><span>@setting.Label@if (setting.Cheats) {<svg class="ic cheats-flag" role="img" aria-label="@T("Turns on sv_cheats")"><title>@T("Turns on sv_cheats")</title><use href="@Icons#i-warning"/></svg>}</span>
+                            <span class="label"><span>@setting.Label@if (setting.Cheats) {<svg class="ic cheats-flag" role="img" aria-label="@T("Turns on sv_cheats")"><title>@T("Turns on sv_cheats")</title><use href="@IconsUrl#i-warning"/></svg>}</span>
                                 @* A value the panel can't read says so in the hint, as the value settings do ("Now: can't tell") *@
                                 <small class="meta">@if (setting.State is not ("On" or "Off")) { <span>@F("Now {0}", T(setting.State == "Mixed" ? "mixed" : "unknown"))</span>}<span class="applies @(setting.Applies == "restart" ? "restart" : null)">@Applies(setting.Applies)</span></small></span>
                             @if (setting.State is "On" or "Off")
@@ -250,7 +250,7 @@
                         <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend" data-cheats-check="true">
                             <input type="hidden" name="setting" value="@setting.Name">
                             <div class="row stack">
-                                <span class="label"><span>@setting.Label@if (setting.CheatChoices.Count > 0) {<svg class="ic cheats-flag" role="img" aria-label="@T("Turns on sv_cheats")"><title>@T("Turns on sv_cheats")</title><use href="@Icons#i-warning"/></svg>}</span> <small class="meta"><span>@F("Now {0}", setting.Value ?? T("unknown"))</span><span class="applies @(setting.Applies == "restart" ? "restart" : null)">@Applies(setting.Applies)</span></small></span>
+                                <span class="label"><span>@setting.Label@if (setting.CheatChoices.Count > 0) {<svg class="ic cheats-flag" role="img" aria-label="@T("Turns on sv_cheats")"><title>@T("Turns on sv_cheats")</title><use href="@IconsUrl#i-warning"/></svg>}</span> <small class="meta"><span>@F("Now {0}", setting.Value ?? T("unknown"))</span><span class="applies @(setting.Applies == "restart" ? "restart" : null)">@Applies(setting.Applies)</span></small></span>
                                 <span class="ctl"><select name="value" aria-label="@setting.Label" data-now="@setting.Value" @disabled>
                                     @foreach (string choice in setting.Choices)
                                     {
@@ -266,7 +266,7 @@
                     @* Under the list, what the ⚠ beside a setting means, where any has it: on a phone there's no hover to explain it *@
                     @if (s.Settings.Any(x => x.Cheats) || s.ValueSettings.Any(x => x.CheatChoices.Count > 0))
                     {
-                        <p class="note cheats-key"><svg class="ic cheats-flag" aria-hidden="true"><use href="@Icons#i-warning"/></svg>@T("Turns on sv_cheats, which lets everyone on the server use cheat commands.")</p>
+                        <p class="note cheats-key"><svg class="ic cheats-flag" aria-hidden="true"><use href="@IconsUrl#i-warning"/></svg>@T("Turns on sv_cheats, which lets everyone on the server use cheat commands.")</p>
                     }
                 </section>
                 }
@@ -542,13 +542,13 @@
                         @if (!s.Console.Available)
                         {
                             @* Off (Panel.Console, off by default) or RCON not set up: how to turn it on *@
-                            <div class="banner act"><svg class="ic" aria-hidden="true"><use href="@Icons#i-terminal"/></svg><span>@ServerModel.ConsoleHelp(s.Console)</span></div>
+                            <div class="banner act"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-terminal"/></svg><span>@ServerModel.ConsoleHelp(s.Console)</span></div>
                         }
                         <p class="note">@T("Runs as if typed in the server's console. Needs @css/rcon, and it's logged. Password commands aren't sent.")</p>
                         @if (!Model.Fresh)
                         {
                             @* StepUp: the console needs a Steam sign-in from the last hour *@
-                            <div class="banner act"><svg class="ic" aria-hidden="true"><use href="@Icons#i-lock"/></svg><span>@T("The console needs a sign-in from the last hour.")</span><a class="button small" href="/signin?ReturnUrl=@Uri.EscapeDataString(Model.PagePath(true))">@T("Sign in again")</a></div>
+                            <div class="banner act"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-lock"/></svg><span>@T("The console needs a sign-in from the last hour.")</span><a class="button small" href="/signin?ReturnUrl=@Uri.EscapeDataString(Model.PagePath(true))">@T("Sign in again")</a></div>
                         }
                         @{ bool canType = live && s.Console.Available && Model.Fresh; }
                         <div class="console">
@@ -556,11 +556,11 @@
                                (panel.js; clear only empties this screen) *@
                             <div class="con-head">
                                 @* The section's title already says Console: the card names only the server *@
-                                <span class="con-title" aria-hidden="true"><svg class="ic"><use href="@Icons#i-terminal"/></svg></span>
+                                <span class="con-title" aria-hidden="true"><svg class="ic"><use href="@IconsUrl#i-terminal"/></svg></span>
                                 <span class="con-server ind @(view.Online ? "ok" : "bad")">@GmmPanel.Data.ServerNames.Label(view.Name)</span>
                                 <span class="con-tools">
-                                    <button type="button" class="con-tool" data-con-copy="con-log-@view.Name" @(canType ? "" : "disabled") title="@T("Copy")" aria-label="@T("Copy")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-copy"/></svg></button>
-                                    <button type="button" class="con-tool con-clear" data-con-clear="con-log-@view.Name" @(canType ? "" : "disabled") title="@T("Clear")" aria-label="@T("Clear")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-clear"/></svg></button>
+                                    <button type="button" class="con-tool" data-con-copy="con-log-@view.Name" @(canType ? "" : "disabled") title="@T("Copy")" aria-label="@T("Copy")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-copy"/></svg></button>
+                                    <button type="button" class="con-tool con-clear" data-con-clear="con-log-@view.Name" @(canType ? "" : "disabled") title="@T("Clear")" aria-label="@T("Clear")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-clear"/></svg></button>
                                 </span>
                             </div>
                             <div class="con-log" id="con-log-@view.Name" hx-preserve="true" aria-live="polite" data-empty="@T("Output appears here.")"></div>

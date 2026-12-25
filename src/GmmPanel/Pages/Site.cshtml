@@ -17,12 +17,12 @@
 @if (!await GmmPanel.Auth.StepUp.FreshAsync(HttpContext))
 {
     @* StepUp: a save from here first goes through Steam and back, so say so before anything is typed *@
-    <div class="banner warn"><svg class="ic" aria-hidden="true"><use href="@Icons#i-warning"/></svg><span>@T("Saving and backups need a sign-in from the last hour.")</span><a class="button small" href="/signin?ReturnUrl=%2Fsite">@T("Sign in again")</a></div>
+    <div class="banner warn"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-warning"/></svg><span>@T("Saving and backups need a sign-in from the last hour.")</span><a class="button small" href="/signin?ReturnUrl=%2Fsite">@T("Sign in again")</a></div>
 }
 @if (Model.Message != null && Model.NewToken == null && !Model.Failed) { ViewData["Toast"] = Model.Message; }
 @if (Model.Message != null && Model.NewToken == null && Model.Failed)
 {
-    <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="@Icons#i-warning"/></svg><span>@Model.Message</span></div>
+    <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-warning"/></svg><span>@Model.Message</span></div>
 }
 @if (Model.NewToken != null)
 {
@@ -58,7 +58,7 @@
                 <div class="rail-group">@T(group.Key)</div>
                 @foreach (var s in group)
                 {
-                    <button type="button" class="rail-item" data-tab="@s.Id"><svg class="ic"><use href="@Icons#i-@s.Icon"/></svg><span>@T(s.Label)</span></button>
+                    <button type="button" class="rail-item" data-tab="@s.Id"><svg class="ic"><use href="@IconsUrl#i-@s.Icon"/></svg><span>@T(s.Label)</span></button>
                 }
             }
         </nav>
@@ -224,7 +224,7 @@
     string bgDialog = "bg-dlg-" + bgIndex++;
     <div class="row bg-row">
         <span class="label"><span class="page-name">@b.Name<span class="role-tag page-tag">@T(b.Scene ? "CS2 scenery" : b.Kind == "video" ? "Video" : "Picture")</span></span><small><code class="page-path">@file</code></small></span>
-        <button type="button" class="plugin-act" data-dlg="@bgDialog" title="@T("Edit")" aria-label="@T("Edit")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-edit"/></svg></button>
+        <button type="button" class="plugin-act" data-dlg="@bgDialog" title="@T("Edit")" aria-label="@T("Edit")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-edit"/></svg></button>
         <dialog class="dlg details-dlg ticket-dlg" id="@bgDialog" aria-labelledby="@bgDialog-title">
             <div class="dlg-head details-head"><span id="@bgDialog-title">@b.Name</span><small class="mono">@file</small></div>
             <div class="ticket-section">
@@ -260,7 +260,7 @@
 <div class="sec">
 <div class="sec-head">
     <h3>@T("Maps")</h3><small>@N(Model.MapFiles.Count, "{0} picture", "{0} pictures")</small>
-    <span class="sec-act mod-search map-filter"><svg class="ic" aria-hidden="true"><use href="@Icons#i-search"/></svg><input type="search" placeholder="@T("Filter maps")" aria-label="@T("Filter map pictures")" data-map-filter></span>
+    <span class="sec-act mod-search map-filter"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-search"/></svg><input type="search" placeholder="@T("Filter maps")" aria-label="@T("Filter map pictures")" data-map-filter></span>
 </div>
 <datalist id="maps-missing">@foreach (string m in missing) { <option value="@m"></option> }</datalist>
 @* Your servers' maps with no picture yet come first, as empty tiles: one fills in the Map box and opens the file picker *@
@@ -268,7 +268,7 @@
     @foreach (string m in missing)
     {
         <button type="button" class="map-thumb map-empty" data-name="@m.ToLowerInvariant()" data-fill-map="@m" title="@F("Add a picture for {0}", m)">
-            <span class="map-empty-pic"><svg class="ic" aria-hidden="true"><use href="@Icons#i-image"/></svg></span>
+            <span class="map-empty-pic"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-image"/></svg></span>
             <span class="map-empty-name">@m</span>
         </button>
     }
@@ -292,8 +292,8 @@
 {
     var link = Model.Links[i];
     <div class="row">
-        <span class="label"><svg class="ic link-@i link-row-ic" aria-hidden="true"><use href="@Icons#i-@link.Icon"/></svg>@link.Label <small>@link.Url</small></span>
-        <button type="button" class="plugin-act" data-dlg="link-dlg-@i" title="@T("Edit")" aria-label="@T("Edit")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-edit"/></svg></button>
+        <span class="label"><svg class="ic link-@i link-row-ic" aria-hidden="true"><use href="@IconsUrl#i-@link.Icon"/></svg>@link.Label <small>@link.Url</small></span>
+        <button type="button" class="plugin-act" data-dlg="link-dlg-@i" title="@T("Edit")" aria-label="@T("Edit")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-edit"/></svg></button>
         <dialog class="dlg details-dlg ticket-dlg" id="link-dlg-@i" aria-labelledby="link-dlg-@i-title">
             <div class="dlg-head details-head"><span id="link-dlg-@i-title">@link.Label</span></div>
             <div class="ticket-section">
@@ -353,8 +353,8 @@
     <div class="row">
         <span class="label"><span class="page-name">@(own.Label.Length > 0 ? own.Label : name)@foreach (string tag in tags) { <span class="role-tag page-tag">@tag</span> }</span>
             <small><code class="page-path">@SitePages.Href(Model.Data, entry.Id)</code>@if (own.Label.Length > 0 && own.Label != name) { <span class="page-was">@name</span> }</small></span>
-        @if (SitePages.On(Model.Data, entry)) { <a class="button plugin-act" href="@SitePages.Href(Model.Data, entry.Id)" target="_blank" rel="noopener" title="@T("Open in a new tab")" aria-label="@F("Open {0} in a new tab", name)"><svg class="ic" aria-hidden="true"><use href="@Icons#i-open"/></svg></a> }
-        <button type="button" class="plugin-act" data-dlg="page-dlg-@entry.Id" title="@T("Edit")" aria-label="@F("Edit {0}", name)"><svg class="ic" aria-hidden="true"><use href="@Icons#i-edit"/></svg></button>
+        @if (SitePages.On(Model.Data, entry)) { <a class="button plugin-act" href="@SitePages.Href(Model.Data, entry.Id)" target="_blank" rel="noopener" title="@T("Open in a new tab")" aria-label="@F("Open {0} in a new tab", name)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-open"/></svg></a> }
+        <button type="button" class="plugin-act" data-dlg="page-dlg-@entry.Id" title="@T("Edit")" aria-label="@F("Edit {0}", name)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-edit"/></svg></button>
         <dialog class="dlg details-dlg ticket-dlg page-dlg" id="page-dlg-@entry.Id" aria-labelledby="page-dlg-@entry.Id-title">
             <div class="dlg-head details-head"><span id="page-dlg-@entry.Id-title">@name</span></div>
             <form method="post" asp-page-handler="Page" class="ticket-section site-grid menu-link-form" id="page-form-@entry.Id">
@@ -396,7 +396,7 @@
                 @if (entry.Id is "rules" or "vip")
                 {
                     <div class="wide icon-picks" role="group" aria-label="@T("Icons")"><small>@T("Icon for the line you're on")</small>
-                        @foreach (string icon in VipModel.Icons) { <button type="button" class="quiet" data-insert-icon="@icon" data-into="@(entry.Id)-text" title="@icon" aria-label="@icon"><svg class="ic" aria-hidden="true"><use href="@Icons#i-@icon"/></svg></button> }
+                        @foreach (string icon in VipModel.Icons) { <button type="button" class="quiet" data-insert-icon="@icon" data-into="@(entry.Id)-text" title="@icon" aria-label="@icon"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@icon"/></svg></button> }
                     </div>
                 }
                 @if (entry.Id == "vip")
@@ -410,7 +410,7 @@
                 @if (entry.Id is "rules" or "vip" or "privacy") { <p class="wide note">@Code(T("Markdown works ({0}, {1}, {2})."), "**bold**", "*italic*", "[text](https://link)")</p> }
             </form>
             <div class="details-links">
-                @if (SitePages.On(Model.Data, entry)) { <a class="button small" href="@SitePages.Href(Model.Data, entry.Id)" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="@Icons#i-open"/></svg>@T("Open page")</a> }
+                @if (SitePages.On(Model.Data, entry)) { <a class="button small" href="@SitePages.Href(Model.Data, entry.Id)" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-open"/></svg>@T("Open page")</a> }
                 <button type="button" class="small dlg-cancel" data-dlg-close>@T("Cancel")</button>
                 <button type="submit" class="small primary" form="page-form-@entry.Id">@T("Save")</button>
             </div>
@@ -425,7 +425,7 @@
     var item = Model.Data.MenuLinks[m];
     <div class="row">
         <span class="label"><span class="page-name">@item.Label@if (item.NewTab) { <span class="role-tag page-tag">@T("New tab")</span> }@if (!SitePages.Offered(Model.Data, item.Url)) { <span class="role-tag page-tag warn-tag">@T("Hidden, page off")</span> } else if (SitePages.Doubled(Model.Data, item.Url)) { <span class="role-tag page-tag">@T("Hidden, already in the header")</span> }</span><small><code class="page-path">@item.Url</code></small></span>
-        <button type="button" class="plugin-act" data-dlg="menu-dlg-@m" title="@T("Edit")" aria-label="@T("Edit")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-edit"/></svg></button>
+        <button type="button" class="plugin-act" data-dlg="menu-dlg-@m" title="@T("Edit")" aria-label="@T("Edit")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-edit"/></svg></button>
         <dialog class="dlg details-dlg ticket-dlg" id="menu-dlg-@m" aria-labelledby="menu-dlg-@m-title">
             <div class="dlg-head details-head"><span id="menu-dlg-@m-title">@item.Label</span></div>
             <form method="post" asp-page-handler="MenuLink" class="ticket-section site-grid menu-link-form" id="menu-form-@m">
@@ -559,7 +559,7 @@
 }
 @if (outdated > 0)
 {
-    <div class="banner warn"><svg class="ic" aria-hidden="true"><use href="@Icons#i-warning"/></svg><span>@N(outdated, "{0} server runs an older GameModeManager than this panel expects ({1}). See below.", "{0} servers run an older GameModeManager than this panel expects ({1}). See below.", AgentVersion.Expected)</span></div>
+    <div class="banner warn"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-warning"/></svg><span>@N(outdated, "{0} server runs an older GameModeManager than this panel expects ({1}). See below.", "{0} servers run an older GameModeManager than this panel expects ({1}). See below.", AgentVersion.Expected)</span></div>
 }
 @foreach (ServerEntry server in Model.Data.Servers.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase))
 {
@@ -576,9 +576,9 @@
         <span class="plugin-acts">
             @if (Model.FeatureOn("widget"))
             {
-                <button type="button" class="plugin-act" data-dlg="embed-@server.Name" title="@T("Embed")" aria-label="@F("Embed {0}", server.Name)"><svg class="ic" aria-hidden="true"><use href="@Icons#i-link"/></svg></button>
+                <button type="button" class="plugin-act" data-dlg="embed-@server.Name" title="@T("Embed")" aria-label="@F("Embed {0}", server.Name)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-link"/></svg></button>
             }
-            <button type="button" class="plugin-act" data-dlg="gmm-@server.Name" title="@T("Settings")" aria-label="@F("Settings for {0}", server.Name)"><svg class="ic" aria-hidden="true"><use href="@Icons#i-settings"/></svg></button>
+            <button type="button" class="plugin-act" data-dlg="gmm-@server.Name" title="@T("Settings")" aria-label="@F("Settings for {0}", server.Name)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-settings"/></svg></button>
         </span>
         @* Embed: the server's card for another website (Features → Status widget), with the code to paste *@
         @if (Model.FeatureOn("widget"))
@@ -641,7 +641,7 @@
     <button type="submit" class="primary">@T("Add server")</button>
 </form>
 @* The setup page, then (Features → Status widget) where bots read every server's status *@
-<p class="note">@Link(T("The {0} walks through adding a server, with the GameModeManager settings to paste."), ("/setup", T("setup page"))) @if (Model.FeatureOn("widget")) { @Code(T("Bots and scripts can read every server's status from {0}."), "/status.json") <button type="button" class="copy-id shown" data-copy-text="@Request.Scheme://@Request.Host/status.json" title="@T("Copy")" aria-label="@T("Copy")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-copy"/></svg></button> }</p>
+<p class="note">@Link(T("The {0} walks through adding a server, with the GameModeManager settings to paste."), ("/setup", T("setup page"))) @if (Model.FeatureOn("widget")) { @Code(T("Bots and scripts can read every server's status from {0}."), "/status.json") <button type="button" class="copy-id shown" data-copy-text="@Request.Scheme://@Request.Host/status.json" title="@T("Copy")" aria-label="@T("Copy")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-copy"/></svg></button> }</p>
 @* Where game servers connect, as a setting row: the field and its Save in a wider control column, as the address is long *@
 <form method="post" asp-page-handler="AgentUrl" class="set-rows set-wide">
     <div class="set-row">
@@ -808,7 +808,7 @@ else
 @if (Model.RestorePending)
 {
     @* A restore goes in when the panel starts (Backup.ApplyPending); until then it can be called off *@
-    <form method="post" asp-page-handler="CancelRestore" class="banner warn" data-no-guard><svg class="ic" aria-hidden="true"><use href="@Icons#i-warning"/></svg><span>@T("Restart the panel to finish the restore.")</span><button type="submit" class="small">@T("Cancel restore")</button></form>
+    <form method="post" asp-page-handler="CancelRestore" class="banner warn" data-no-guard><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-warning"/></svg><span>@T("Restart the panel to finish the restore.")</span><button type="submit" class="small">@T("Cancel restore")</button></form>
 }
 <p class="note">@T("Settings and records in one zip. Sign-in keys aren't included, and the Discord webhook only if you tick it.")</p>
 <form method="get" action="/site" class="audit-export" data-no-guard>

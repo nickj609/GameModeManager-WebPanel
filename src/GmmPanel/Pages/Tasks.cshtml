@@ -63,8 +63,8 @@
     </div>
 
     <div class="buttons">
-        <button type="submit" class="primary w-now-btn" data-confirm-task data-confirm-title="@T("Run now?")" data-confirm-yes="@T("Run")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-play"/></svg>@T("Run now")</button>
-        <button type="submit" class="primary w-later-btn" hx-post="/tasks?handler=Schedule" hx-target="#task-results"><svg class="ic" aria-hidden="true"><use href="@Icons#i-clock"/></svg>@T("Schedule it")</button>
+        <button type="submit" class="primary w-now-btn" data-confirm-task data-confirm-title="@T("Run now?")" data-confirm-yes="@T("Run")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-play"/></svg>@T("Run now")</button>
+        <button type="submit" class="primary w-later-btn" hx-post="/tasks?handler=Schedule" hx-target="#task-results"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-clock"/></svg>@T("Schedule it")</button>
     </div>
 </form>
 <div id="task-results" aria-live="polite"></div>

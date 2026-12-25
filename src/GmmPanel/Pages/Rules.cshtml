@@ -19,7 +19,7 @@
             @if (part.Title != null)
             {
                 var (icon, title) = VipModel.IconOf(part.Title);
-                <div class="sec-head"><h2>@if (icon != null) { <svg class="ic" aria-hidden="true"><use href="@Icons#i-@icon"/></svg> }@title</h2></div>
+                <div class="sec-head"><h2>@if (icon != null) { <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@icon"/></svg> }@title</h2></div>
             }
             <ol class="rule-list sec-rows" start="@(number + 1)">
                 @foreach (string rule in part.Rules)
@@ -27,7 +27,7 @@
                     number++;
                     var (icon, text) = VipModel.IconOf(RulesModel.Shown(rule));   // Without its punishments, which are for staff
                     @* Each rule has its own address (staff paste "rule 4" into a ban reason or Discord); the link icon copies it *@
-                    <li id="rule-@number"><span class="rule-no">@Num(number)</span><span class="rule-text">@if (icon != null) { <svg class="ic" aria-hidden="true"><use href="@Icons#i-@icon"/></svg> }@Markdown.Inline(text)</span><a class="rule-link" href="#rule-@number" data-copy-text="@($"{here}#rule-{number}")" title="@T("Copy link")" aria-label="@T("Copy link")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-link"/></svg></a></li>
+                    <li id="rule-@number"><span class="rule-no">@Num(number)</span><span class="rule-text">@if (icon != null) { <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@icon"/></svg> }@Markdown.Inline(text)</span><a class="rule-link" href="#rule-@number" data-copy-text="@($"{here}#rule-{number}")" title="@T("Copy link")" aria-label="@T("Copy link")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-link"/></svg></a></li>
                 }
             </ol>
         </section>

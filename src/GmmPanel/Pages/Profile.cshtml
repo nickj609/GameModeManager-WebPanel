@@ -28,14 +28,14 @@
         @if (Model.ShownBanner is { } shownBanner) { <img src="@shownBanner.Url" alt="" fetchpriority="high"> }
         else if (Model.BannerMap is { } pickedMap) { <img class="map-banner" src="@pickedMap" alt="" fetchpriority="high"> }   @* A map they picked *@
         else if (Model.BannerUnset && MapPics.MainMapFor(PlayHistory, Model.Admin.SteamId) is { } mainMap) { <img class="map-banner" src="@mainMap" alt="" fetchpriority="high"> }   @* None picked: the map they play most *@
-        <button type="button" class="banner-edit" data-dlg="banner-dlg" aria-haspopup="dialog" title="@T("Profile banner")" aria-label="@T("Profile banner")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-edit"/></svg></button>
+        <button type="button" class="banner-edit" data-dlg="banner-dlg" aria-haspopup="dialog" title="@T("Profile banner")" aria-label="@T("Profile banner")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-edit"/></svg></button>
     </div>
 }
 @if (Model.Message != null && Model.MessageOk) { ViewData["Toast"] = T(Model.Message); }
 @if (Model.Message != null && !Model.MessageOk)
 {
     @* Takes the focus, so a screen reader says it; a refused appeal's links to its box, where it's said again *@
-    <div class="banner" role="alert" tabindex="-1" autofocus><svg class="ic" aria-hidden="true"><use href="@Icons#i-warning"/></svg><span>@if (Model.AppealWrong) { <a href="#appeal-text">@T(Model.Message)</a> } else { @T(Model.Message) }</span></div>
+    <div class="banner" role="alert" tabindex="-1" autofocus><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-warning"/></svg><span>@if (Model.AppealWrong) { <a href="#appeal-text">@T(Model.Message)</a> } else { @T(Model.Message) }</span></div>
 }
 
 <div class="me-head">
@@ -53,10 +53,10 @@
             <div class="me-meta">
                 @* Steam, Leetify and Discord as icons, as on every profile and the player pop-up *@
                 <div class="profile-links">
-                    <a class="copy-id shown" href="https://steamcommunity.com/profiles/@Model.Admin.SteamId" target="_blank" rel="noopener noreferrer" title="Steam" aria-label="Steam"><svg class="ic" aria-hidden="true"><use href="@Icons#i-steam"/></svg></a>
-                    <a class="copy-id shown" href="https://leetify.com/app/profile/@Model.Admin.SteamId" target="_blank" rel="noopener noreferrer" title="@T("Your CS2 rank and stats on Leetify")" aria-label="@T("Your CS2 rank and stats on Leetify")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-stats"/></svg></a>
-                    @if (Model.DiscordName != null) { <button type="button" class="copy-id shown" data-copy-text="@Model.DiscordName" title="@Model.DiscordName" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-discord"/></svg></button> }
-                    @if (Model.FeatureOn("reports") && !Model.Servers.Any(s => s.Access.IsStaff)) { <a class="copy-id shown" href="/report" title="@T("Report")" aria-label="@T("Report")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-flag"/></svg></a> }
+                    <a class="copy-id shown" href="https://steamcommunity.com/profiles/@Model.Admin.SteamId" target="_blank" rel="noopener noreferrer" title="Steam" aria-label="Steam"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-steam"/></svg></a>
+                    <a class="copy-id shown" href="https://leetify.com/app/profile/@Model.Admin.SteamId" target="_blank" rel="noopener noreferrer" title="@T("Your CS2 rank and stats on Leetify")" aria-label="@T("Your CS2 rank and stats on Leetify")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-stats"/></svg></a>
+                    @if (Model.DiscordName != null) { <button type="button" class="copy-id shown" data-copy-text="@Model.DiscordName" title="@Model.DiscordName" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-discord"/></svg></button> }
+                    @if (Model.FeatureOn("reports") && !Model.Servers.Any(s => s.Access.IsStaff)) { <a class="copy-id shown" href="/report" title="@T("Report")" aria-label="@T("Report")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-flag"/></svg></a> }
                 </div>
             </div>
         </div>
@@ -71,28 +71,28 @@
         <nav class="rail" aria-label="@T("Sections")">
             @if (Model.MyMissions != null)
             {
-                <button type="button" class="rail-item" data-tab="missions"><svg class="ic"><use href="@Icons#i-check"/></svg><span>@T("Missions")</span></button>
+                <button type="button" class="rail-item" data-tab="missions"><svg class="ic"><use href="@IconsUrl#i-check"/></svg><span>@T("Missions")</span></button>
             }
             @if (Model.MyAchievements.Count > 0)
             {
-                <button type="button" class="rail-item" data-tab="achievements"><svg class="ic"><use href="@Icons#i-trophy"/></svg><span>@T("Achievements")</span></button>
+                <button type="button" class="rail-item" data-tab="achievements"><svg class="ic"><use href="@IconsUrl#i-trophy"/></svg><span>@T("Achievements")</span></button>
             }
             @if (saved.Count > 0)
             {
-                <button type="button" class="rail-item" data-tab="loadouts"><svg class="ic"><use href="@Icons#i-crosshair"/></svg><span>@T("Loadouts")</span></button>
+                <button type="button" class="rail-item" data-tab="loadouts"><svg class="ic"><use href="@IconsUrl#i-crosshair"/></svg><span>@T("Loadouts")</span></button>
             }
-            <button type="button" class="rail-item" data-tab="profile"><svg class="ic"><use href="@Icons#i-edit"/></svg><span>@T("Settings")</span></button>
-            <button type="button" class="rail-item" data-tab="access"><svg class="ic"><use href="@Icons#i-shield"/></svg><span>@T("Server roles")</span></button>
-            <button type="button" class="rail-item" data-tab="signins"><svg class="ic"><use href="@Icons#i-lock"/></svg><span>@T("Sign-ins")</span></button>
+            <button type="button" class="rail-item" data-tab="profile"><svg class="ic"><use href="@IconsUrl#i-edit"/></svg><span>@T("Settings")</span></button>
+            <button type="button" class="rail-item" data-tab="access"><svg class="ic"><use href="@IconsUrl#i-shield"/></svg><span>@T("Server roles")</span></button>
+            <button type="button" class="rail-item" data-tab="signins"><svg class="ic"><use href="@IconsUrl#i-lock"/></svg><span>@T("Sign-ins")</span></button>
             @foreach (var (label, _) in Model.Sections)
             {
                 int count = Model.Active(label);
                 string icon = label switch { "Bans" => "ban", "Mutes & gags" => "mute", _ => "gavel" };
-                <button type="button" class="rail-item" data-tab="@label.ToLowerInvariant().Replace(" & ", "-")"><svg class="ic"><use href="@Icons#i-@icon"/></svg><span>@T(label)</span>@if (count > 0) { <span class="count @(label == "Warnings" ? "caution" : "bad")">@count</span> }</button>
+                <button type="button" class="rail-item" data-tab="@label.ToLowerInvariant().Replace(" & ", "-")"><svg class="ic"><use href="@IconsUrl#i-@icon"/></svg><span>@T(label)</span>@if (count > 0) { <span class="count @(label == "Warnings" ? "caution" : "bad")">@count</span> }</button>
             }
             @if (tickets)
             {
-                <button type="button" class="rail-item" data-tab="tickets"><svg class="ic"><use href="@Icons#i-appeal"/></svg><span>@T("Appeals & reports")</span>@if (waiting > 0) { <span class="count">@waiting</span> }</button>
+                <button type="button" class="rail-item" data-tab="tickets"><svg class="ic"><use href="@IconsUrl#i-appeal"/></svg><span>@T("Appeals & reports")</span>@if (waiting > 0) { <span class="count">@waiting</span> }</button>
             }
         </nav>
         <div class="panes">
@@ -377,7 +377,7 @@
                         <dialog class="dlg details-dlg ticket-dlg" id="tdlg-@t.Id" aria-labelledby="tdlg-@t.Id-title">
                             <div class="dlg-head ticket-head">
                                 <span id="tdlg-@t.Id-title">@title</span><span class="ind @ind">@state</span>
-                                <small class="meta">@if (t.Server.Length > 0) { <span><svg class="ic" aria-hidden="true"><use href="@Icons#i-server"/></svg>@Label(t.Server)</span> }@if (t.Kind != "appeal" && t.Reason.Length > 0) { <span><svg class="ic" aria-hidden="true"><use href="@Icons#i-flag"/></svg>@T(Tickets.ReasonLabel(t.Reason))</span> }<span><svg class="ic" aria-hidden="true"><use href="@Icons#i-clock"/></svg>@Format.Time(t.Created)</span></small>
+                                <small class="meta">@if (t.Server.Length > 0) { <span><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-server"/></svg>@Label(t.Server)</span> }@if (t.Kind != "appeal" && t.Reason.Length > 0) { <span><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-flag"/></svg>@T(Tickets.ReasonLabel(t.Reason))</span> }<span><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-clock"/></svg>@Format.Time(t.Created)</span></small>
                             </div>
                             <div class="ticket-scroll">
                                 <div class="thread">
@@ -393,7 +393,7 @@
                                         string outcome = t.Kind == "appeal" ? "" : t.Outcome.Length > 0 ? t.Outcome : "close";
                                         string? mark = t.Status == "ACCEPTED" || outcome is { Length: > 0 } and not "close" ? "ok" : t.Status == "REJECTED" || outcome == "close" ? "no" : null;
                                         @* How it ended, on the end of the thread's line: a check when something was done, a cross when not, else a dot *@
-                                        <div class="msg-event">@if (mark != null) { <svg class="ic event-mark @mark" aria-hidden="true"><use href="@Icons#i-@mark"/></svg> } else { <span class="event-mark" aria-hidden="true"></span> }<span class="ind @(outcome.Length > 0 ? "" : ind)">@(outcome.Length > 0 ? (outcome == "close" ? T("No action taken") : T("Action taken")) : state)</span><span class="time" title="@(t.HandledAt is { } handled ? Format.Time(handled) : "")">@Format.Ago(t.HandledAt)</span></div>
+                                        <div class="msg-event">@if (mark != null) { <svg class="ic event-mark @mark" aria-hidden="true"><use href="@IconsUrl#i-@mark"/></svg> } else { <span class="event-mark" aria-hidden="true"></span> }<span class="ind @(outcome.Length > 0 ? "" : ind)">@(outcome.Length > 0 ? (outcome == "close" ? T("No action taken") : T("Action taken")) : state)</span><span class="time" title="@(t.HandledAt is { } handled ? Format.Time(handled) : "")">@Format.Ago(t.HandledAt)</span></div>
                                     }
                                     else
                                     {

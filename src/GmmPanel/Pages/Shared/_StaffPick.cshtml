@@ -11,7 +11,7 @@
         <partial name="_ServerCard" model="(view, false)" />
         @if (several)
         {
-            <svg class="ic caret" aria-hidden="true"><use href="@Icons#i-caret"/></svg>
+            <svg class="ic caret" aria-hidden="true"><use href="@IconsUrl#i-caret"/></svg>
             <select aria-label="@T("Switch server")" autocomplete="off" data-go="server">
                 @foreach (var server in Model.Servers.Servers.OrderBy(server => Label(server.Name), StringComparer.OrdinalIgnoreCase))
                 {
@@ -24,7 +24,7 @@
         {
             @* One server: nothing to pick, so the card opens its Overview, with the caret turned to point there *@
             <a class="server-bar-go" href="/servers/@Uri.EscapeDataString(picked)#overview"><span class="sr">@Label(picked), @T("Overview")</span></a>
-            <svg class="ic caret go" aria-hidden="true"><use href="@Icons#i-caret"/></svg>
+            <svg class="ic caret go" aria-hidden="true"><use href="@IconsUrl#i-caret"/></svg>
         }
     </div>
 }
@@ -35,9 +35,9 @@
         var (choices, category) = group;
         var lit = choices.FirstOrDefault(Model.IsLit);
         <label class="title-pick" hidden="@(lit == null)">
-            <svg class="ic" aria-hidden="true"><use href="@Icons#i-@((lit ?? choices[0]).Icon)"/></svg>
+            <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@((lit ?? choices[0]).Icon)"/></svg>
             <span aria-hidden="true">@T((lit ?? choices[0]).Label)</span>
-            <svg class="ic caret" aria-hidden="true"><use href="@Icons#i-caret"/></svg>
+            <svg class="ic caret" aria-hidden="true"><use href="@IconsUrl#i-caret"/></svg>
             <select aria-label="@T(category.Label)" autocomplete="off" data-go="section">
                 @foreach (var item in choices)
                 {

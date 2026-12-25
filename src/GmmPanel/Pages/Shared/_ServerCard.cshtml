@@ -20,7 +20,7 @@
                 <div class="server-state">
                     @if (s.Rounds.Pause == "Paused") { <span class="ind bad">@T("Paused")</span> }
                     else if (s.Rounds.Pause == "Pending") { <span class="ind warn">@T("Pauses next round")</span> }
-                    @if (s.Warmup.Running && s.Players > 0) { <span class="map-now" title="@T("Warmup")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-timer"/></svg>@T("Warmup")</span> }
+                    @if (s.Warmup.Running && s.Players > 0) { <span class="map-now" title="@T("Warmup")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-timer"/></svg>@T("Warmup")</span> }
                     @if (s.VoteInProgress) { <span class="ind warn">@T("Vote running")</span> }
                 </div>
             }
@@ -29,6 +29,6 @@
     @if (view.Online && s != null)
     {
         int playing = s.Players;
-        <span class="server-count" role="img" aria-label="@N(s.MaxPlayers, "{1} / {0} player", "{1} / {0} players", playing)"><svg class="ic" aria-hidden="true"><use href="@Icons#i-teamplayer"/></svg><b>@playing</b>/@s.MaxPlayers</span>
+        <span class="server-count" role="img" aria-label="@N(s.MaxPlayers, "{1} / {0} player", "{1} / {0} players", playing)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-teamplayer"/></svg><b>@playing</b>/@s.MaxPlayers</span>
     }
 </div>

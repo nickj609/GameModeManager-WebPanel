@@ -37,9 +37,9 @@ else
                                 <input type="hidden" name="id" value="@job.Id">
                                 @if (job.Next != null || job.Paused)
                                 {
-                                    <button type="submit" class="plugin-act" name="act" value="@(job.Paused ? "resume" : "pause")" title="@T(job.Paused ? "Resume" : "Pause")" aria-label="@T(job.Paused ? "Resume" : "Pause")"><svg class="ic" aria-hidden="true"><use href="@Icons#i-@(job.Paused ? "play" : "pause")"/></svg></button>
+                                    <button type="submit" class="plugin-act" name="act" value="@(job.Paused ? "resume" : "pause")" title="@T(job.Paused ? "Resume" : "Pause")" aria-label="@T(job.Paused ? "Resume" : "Pause")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@(job.Paused ? "play" : "pause")"/></svg></button>
                                 }
-                                <button type="submit" class="plugin-act unload" name="act" value="delete" title="@T("Delete")" aria-label="@T("Delete")" data-confirm="@T("It won't run again.")" data-confirm-title="@T("Delete this task?")" data-confirm-yes="@T("Delete")" data-confirm-danger="true"><svg class="ic" aria-hidden="true"><use href="@Icons#i-clear"/></svg></button>
+                                <button type="submit" class="plugin-act unload" name="act" value="delete" title="@T("Delete")" aria-label="@T("Delete")" data-confirm="@T("It won't run again.")" data-confirm-title="@T("Delete this task?")" data-confirm-yes="@T("Delete")" data-confirm-danger="true"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-clear"/></svg></button>
                             </form>
                         }
                     </td>

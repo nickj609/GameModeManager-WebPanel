@@ -10,7 +10,7 @@
 
 @* Filters: a plain GET form, so a search can be bookmarked or shared with another panel admin *@
 <form class="audit-export" method="get" action="/audit">
-    <span class="mod-search"><svg class="ic" aria-hidden="true"><use href="@Icons#i-search"/></svg>
+    <span class="mod-search"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-search"/></svg>
         <input type="search" name="q" value="@Model.Q" maxlength="64" placeholder="@T("Search users, actions or details")" aria-label="@T("Search the audit log")"></span>
     <select name="server" aria-label="@T("Server")">
         <option value="">@T("All servers")</option>
@@ -43,7 +43,7 @@
                     bool now = Model.Sort.TrimStart('-') == key || (Model.Sort.Length == 0 && key == "when");
                     bool desc = now && (Model.Sort.StartsWith('-') || Model.Sort.Length == 0);
                     string next = now ? (desc ? key : "-" + key) : (key == "when" ? "-when" : key);
-                    <th class="col-key-@key" aria-sort="@(now ? (desc ? "descending" : "ascending") : null)"><a class="th-sort @(now ? "on" : "")" href="@Model.PageUrl(1, next)">@T(label)<svg class="ic" aria-hidden="true"><use href="@Icons#i-caret"/></svg></a></th>
+                    <th class="col-key-@key" aria-sort="@(now ? (desc ? "descending" : "ascending") : null)"><a class="th-sort @(now ? "on" : "")" href="@Model.PageUrl(1, next)">@T(label)<svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-caret"/></svg></a></th>
                 }
             </tr></thead>
             <tbody>

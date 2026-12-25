@@ -10,12 +10,12 @@
             {
                 <div class="pf-num" title="@cell.Hint">
                     <b class="@cell.Tone">@cell.Value</b>
-                    <small>@cell.Label@if (cell.OnlyYou) { <svg class="ic only-you-lock" role="img" aria-label="@T("Only you see this")"><title>@T("Only you see this")</title><use href="@Icons#i-lock"/></svg> }</small>
+                    <small>@cell.Label@if (cell.OnlyYou) { <svg class="ic only-you-lock" role="img" aria-label="@T("Only you see this")"><title>@T("Only you see this")</title><use href="@IconsUrl#i-lock"/></svg> }</small>
                     @if (cell.Bench is { } bench)
                     {
                         string css = "pf-bench" + (bench.Medal != null ? " " + bench.Medal : "");
-                        if (bench.Href != null) { <a class="@css" href="@bench.Href" title="@bench.Title">@if (bench.Medal != null) { <svg class="ic" aria-hidden="true"><use href="@Icons#i-trophy"/></svg> }@bench.Text</a> }
-                        else { <span class="@css" title="@bench.Title">@if (bench.Medal != null) { <svg class="ic" aria-hidden="true"><use href="@Icons#i-trophy"/></svg> }@bench.Text</span> }
+                        if (bench.Href != null) { <a class="@css" href="@bench.Href" title="@bench.Title">@if (bench.Medal != null) { <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-trophy"/></svg> }@bench.Text</a> }
+                        else { <span class="@css" title="@bench.Title">@if (bench.Medal != null) { <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-trophy"/></svg> }@bench.Text</span> }
                     }
                 </div>
             }

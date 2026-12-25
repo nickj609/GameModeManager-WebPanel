@@ -22,7 +22,7 @@
             @if (SitePages.About("servers", T("Connect to a server from here, or open one to see who's on.")) is { Length: > 0 } about) { <p>@about</p> }
         </div>
         @* How busy the community is: one line for everyone *@
-        <div class="stats-line"><svg class="ic" aria-hidden="true"><use href="@Icons#i-players"/></svg>
+        <div class="stats-line"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-players"/></svg>
             <span>@F("{0} playing now", Model.Online)</span>
             @if (Model.Week > 0) { <span>@N(Model.Week, "{0} player this week", "{0} different players this week")</span> }
             @if (Model.BusyHours != null) { <span>@F("Peak hours {0}", Model.BusyHours)</span> }
@@ -64,7 +64,7 @@
                 }
                 @if (Model.MyCredits is { } credits)
                 {
-                    <a class="home-fact" href="@Model.Href("store")"><small>@T("Credits")</small><b><svg class="ic coin" aria-hidden="true"><use href="@Icons#i-coin"/></svg>@Num(credits)</b></a>
+                    <a class="home-fact" href="@Model.Href("store")"><small>@T("Credits")</small><b><svg class="ic coin" aria-hidden="true"><use href="@IconsUrl#i-coin"/></svg>@Num(credits)</b></a>
                 }
                 @if (Model.MyRank == null && Model.Me != null)
                 {
@@ -73,7 +73,7 @@
                     else { <span class="home-fact"><small>@T("Last seen")</small><b>@Format.Ago(Model.Me.LastSeen)</b></span> }
                 }
                 else if (Model.MyRank == null) { <span class="home-fact-none">@T("You haven't played here yet.")</span> }
-                <a class="home-me-link" href="/profile">@T("My profile")<svg class="ic" aria-hidden="true"><use href="@Icons#i-caret"/></svg></a>
+                <a class="home-me-link" href="/profile">@T("My profile")<svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-caret"/></svg></a>
             </div>
         </section>
     }
@@ -82,7 +82,7 @@
 @* A plain GET form, like the audit log's: a search can be bookmarked or shared. Not with one server: its banner is the list *@
 @if (!Model.Solo) {
 <form class="audit-export home-find" method="get" action="/">
-    <span class="mod-search"><svg class="ic" aria-hidden="true"><use href="@Icons#i-search"/></svg>
+    <span class="mod-search"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-search"/></svg>
         <input type="search" name="q" value="@Model.Q" maxlength="64" placeholder="@T("Search servers, modes or maps")" aria-label="@T("Search servers")"></span>
     @* With the modes as tabs (6 or more servers) the tab picks the mode *@
     @if (Model.ModeTabs) { <input type="hidden" name="mode" value="@Model.Mode"> }
@@ -129,7 +129,7 @@
 @if (Model.Viewer == null)
 {
     <div class="home-line home-card">
-        <svg class="ic" aria-hidden="true"><use href="@Icons#i-steam"/></svg>
+        <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-steam"/></svg>
         <span>@T(Model.FeatureOn("ranks") ? "See your rank, missions and play time." : Model.FeatureOn("reports") ? "See your play time and report players." : "See your play time.")</span>
         <a class="button" href="/signin?returnUrl=%2F">@T("Sign in through Steam")</a>
     </div>
@@ -210,8 +210,8 @@
 @if (Model.Discord != null)
 {
     <a class="home-line home-card discord" href="@Model.Discord" target="_blank" rel="noopener noreferrer">
-        <svg class="ic" aria-hidden="true"><use href="@Icons#i-discord"/></svg>
+        <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-discord"/></svg>
         <span><b>@T("Join our Discord")</b> <small>@T("Chat, events, and help from staff.")</small></span>
-        <svg class="ic home-line-go" aria-hidden="true"><use href="@Icons#i-caret"/></svg>
+        <svg class="ic home-line-go" aria-hidden="true"><use href="@IconsUrl#i-caret"/></svg>
     </a>
 }

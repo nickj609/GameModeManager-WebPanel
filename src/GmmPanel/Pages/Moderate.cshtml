@@ -68,7 +68,7 @@
                             @if (!Model.Fresh && tab.Id is "admins" or "groups" && list.Actions.Any(a => Model.CanDo(f.Source.Id, a)))
                             {
                                 @* StepUp: changing admins or groups needs a Steam sign-in from the last hour, as the console does *@
-                                <div class="banner act"><svg class="ic" aria-hidden="true"><use href="@Icons#i-lock"/></svg><span>@T("Changing admins needs a sign-in from the last hour.")</span><a class="button small" href="/signin?ReturnUrl=%2Fmoderate">@T("Sign in again")</a></div>
+                                <div class="banner act"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-lock"/></svg><span>@T("Changing admins needs a sign-in from the last hour.")</span><a class="button small" href="/signin?ReturnUrl=%2Fmoderate">@T("Sign in again")</a></div>
                             }
                             @* Writes offered above the list (ban a SteamID, add an admin ...) *@
                             @* Writes with the same fields share one form, with a choice of which (Mute, Gag, Silence) *@
@@ -124,7 +124,7 @@
                             <form class="mod-tools" hx-get="@listUrl" hx-target="#@target" hx-swap="innerHTML" hx-trigger="input delay:450ms, submit">
                                 @if (list.Search)
                                 {
-                                    <span class="mod-search"><svg class="ic" aria-hidden="true"><use href="@Icons#i-search"/></svg>
+                                    <span class="mod-search"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-search"/></svg>
                                         <input type="search" name="search" maxlength="64" placeholder="@T("Name or SteamID64")" aria-label="@F("Search {0}", T(tab.Label))"></span>
                                 }
                                 @* The panel's lists that span several servers pick one; the chat log a time range *@

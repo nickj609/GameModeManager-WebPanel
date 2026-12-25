@@ -11,14 +11,14 @@
     string title = count == 0 ? T("Nothing new") : F("{0} new", count);
 }
 <details class="bell-menu" data-bell>
-    <summary class="head-link bell @(count > 0 ? "on" : "")" title="@title" aria-label="@title"><svg class="ic" aria-hidden="true"><use href="@Icons#i-bell"/></svg>@if (count > 0) { <span class="bell-count">@(count > 99 ? "99+" : count)</span> }</summary>
+    <summary class="head-link bell @(count > 0 ? "on" : "")" title="@title" aria-label="@title"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-bell"/></svg>@if (count > 0) { <span class="bell-count">@(count > 99 ? "99+" : count)</span> }</summary>
     <div class="bell-list">
         <div class="bell-head"><span>@T("Notifications")</span>@if (Model.Items.Count > 0) { <button type="button" class="bell-clear" data-bell-clear data-empty="@T("Nothing yet. You'll see bans, mutes, roles and answers here.")">@T("Clear all")</button> }</div>
         @foreach (var (list, waiting, items) in new[] { ("reports", Model.Reports, Model.WaitingReports), ("appeals", Model.Appeals, Model.WaitingAppeals) })
         {
             if (waiting <= 0) { continue; }
             bool report = list == "reports";
-            <a class="notice warn" href="/moderate#@list"><svg class="ic" aria-hidden="true"><use href="@Icons#i-@(report ? "flag" : "appeal")"/></svg><span class="notice-text">@(report ? N(waiting, "{0} open report", "{0} open reports") : N(waiting, "{0} open appeal", "{0} open appeals"))</span></a>
+            <a class="notice warn" href="/moderate#@list"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@(report ? "flag" : "appeal")"/></svg><span class="notice-text">@(report ? N(waiting, "{0} open report", "{0} open reports") : N(waiting, "{0} open appeal", "{0} open appeals"))</span></a>
             <div class="bell-tickets">
                 @foreach (var (t, many) in items)
                 {
@@ -42,7 +42,7 @@
             string icon = n.Kind switch { "ban" => "ban", "mute" => "mute", "warn" => "warning", "kick" => "no", "role" => "shield", "ticket" => "appeal", "vip" or "vipend" => "star", "rank" => "trophy", "mission" => "check", "store" => "coin", _ => "ok" };
             string tone = n.Kind is "ban" or "mute" or "warn" or "kick" ? "bad" : n.Kind is "ended" or "role" or "vip" or "rank" or "mission" ? "ok" : "";
             <a class="notice @(n.Read ? "" : "new") @tone" href="@n.Link" data-mine>
-                <svg class="ic" aria-hidden="true"><use href="@Icons#i-@icon"/></svg>
+                <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@icon"/></svg>
                 <span class="notice-text">@GmmPanel.Data.Notices.Show(n)</span>
                 <span class="time">@Format.Ago(n.At)</span>
             </a>
