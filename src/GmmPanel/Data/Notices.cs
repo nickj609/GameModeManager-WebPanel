@@ -156,6 +156,25 @@ public sealed class Notices
         }
     }
 
+    // People who haven't used the panel since then: their notices and where things stood go (DataCleanup). Should one come back,
+    // their first look notes where things stand, as for anyone new. How many went
+    public int Prune(DateTimeOffset cut)
+    {
+        lock (_lock)
+        {
+            var gone = _people.Where(p => !(p.Value.Checked >= cut || p.Value.TicketsChecked >= cut)).Select(p => p.Key).ToList();
+            if (gone.Count > 0)
+                _store.Db.Write((c, t) =>
+                {
+                    foreach (string steamId in gone)
+                        PanelDb.Execute(c, t, "DELETE FROM notices WHERE steam_id = @id", ("@id", steamId));   // notices_items goes with it
+                });
+            foreach (string steamId in gone)
+                _people.Remove(steamId);
+            return gone.Count;
+        }
+    }
+
     // For the bell, a page: waits at most PageWait for the check, then shows what's known. A slow or hung server's answers
     // still land, for the bell's next look, and one check runs per person at a time. access: their highest role, or null
     // while it isn't known (their role is then left as it was)
@@ -261,6 +280,8 @@ public sealed class Notices
 
         lock (_lock)
         {
+            if (_people.GetValueOrDefault(user.SteamId) != p)
+                return;   // Gone meanwhile (Prune): not brought back
             DateTimeOffset mark = _time.GetUtcNow();   // What's pushed from here on is this check's news
             CheckVips(p, vips, vipsKnown);
             if (int.TryParse(rank?.Number, out int number))

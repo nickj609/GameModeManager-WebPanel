@@ -419,7 +419,7 @@ public sealed partial class History : IDisposable
     // The boards (all time, this week, newest) and each player's place on them, for Stats and profiles: worked out at most
     // once a minute (PlacesEvery) and shared by every look, not a whole board sorted and copied per page. Who's left off
     // counts as it was then; the players asked about are checked as they are now, so a profile hidden since isn't shown
-    public sealed record BoardEntry(string SteamId, long Value, string[] Names, DateTimeOffset FirstSeen);
+    public sealed record BoardEntry(string SteamId, long Value, string Name, DateTimeOffset FirstSeen);
     private sealed record Boards(TimeSpan At, Func<string, bool> LeftOff, BoardEntry[] Total, BoardEntry[] Week, BoardEntry[] Newest,
         Dictionary<string, int> TotalPlaces, Dictionary<string, int> WeekPlaces);
     private readonly object _placesLock = new();
@@ -446,7 +446,8 @@ public sealed partial class History : IDisposable
     }
 
     // A page of a board for Stats ("played", "week" or "newest", else null): its rows with their place on the whole board
-    // (kept when searching by name or SteamID), and how many match. Only the page's players are copied
+    // (kept when searching by name or SteamID), and how many match. Only the page's players are copied. Everyone may search
+    // here, so only the name they go by now finds them: a former one is for staff (Players)
     public (List<(PlayerRecord Player, long Value, int Place)> Rows, int Total)? BoardPage(string board, string search, int page, int pageSize, Func<string, bool> leftOff)
     {
         Boards boards = Ranked(leftOff);
@@ -454,7 +455,7 @@ public sealed partial class History : IDisposable
         if (list == null)
             return null;
         var matches = list.Select((entry, i) => (Entry: entry, Place: i + 1))
-            .Where(x => (search.Length == 0 || x.Entry.SteamId == search || x.Entry.Names.Any(n => n.Contains(search, StringComparison.OrdinalIgnoreCase)))
+            .Where(x => (search.Length == 0 || x.Entry.SteamId == search || x.Entry.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
                 && !leftOff(x.Entry.SteamId))
             .ToList();
         var rows = new List<(PlayerRecord, long, int)>();
@@ -466,23 +467,23 @@ public sealed partial class History : IDisposable
     }
 
     // As Board orders them (most first; a tie keeps the players' order), from what's taken under the lock: each player's
-    // times, names and first sighting, no full copies
+    // times, name and first sighting, no full copies
     private Boards WorkOutBoards(Func<string, bool> leftOff)
     {
         Moment now = Now();
         Week thisWeek = Week.Of(now);
-        (Time Time, string[] Names, DateTimeOffset FirstSeen)[] players;
+        (Time Time, string Name, DateTimeOffset FirstSeen)[] players;
         lock (_lock)
         {
             var rests = Rests(now);
-            players = _players.Values.Select(p => (Time.Of(p, rests.GetValueOrDefault(p.SteamId)), p.Names.Count > 0 ? p.Names.ToArray() : new[] { p.Name }, p.FirstSeen)).ToArray();
+            players = _players.Values.Select(p => (Time.Of(p, rests.GetValueOrDefault(p.SteamId)), p.Name, p.FirstSeen)).ToArray();
         }
         var shown = players.Where(p => !leftOff(p.Time.SteamId)).ToList();
-        BoardEntry[] Board(bool week) => shown.Select(p => new BoardEntry(p.Time.SteamId, p.Time.Played(week ? thisWeek : null), p.Names, p.FirstSeen)).Where(x => x.Value > 0)
+        BoardEntry[] Board(bool week) => shown.Select(p => new BoardEntry(p.Time.SteamId, p.Time.Played(week ? thisWeek : null), p.Name, p.FirstSeen)).Where(x => x.Value > 0)
             .OrderByDescending(x => x.Value).ToArray();
         static Dictionary<string, int> Places(BoardEntry[] board) => board.Select((x, i) => (x.SteamId, Place: i + 1)).ToDictionary(x => x.SteamId, x => x.Place);
         BoardEntry[] total = Board(false), week = Board(true);
-        BoardEntry[] newest = shown.OrderByDescending(p => p.FirstSeen).Select(p => new BoardEntry(p.Time.SteamId, 0, p.Names, p.FirstSeen)).ToArray();
+        BoardEntry[] newest = shown.OrderByDescending(p => p.FirstSeen).Select(p => new BoardEntry(p.Time.SteamId, 0, p.Name, p.FirstSeen)).ToArray();
         return new Boards(now.Clock, leftOff, total, week, newest, Places(total), Places(week));
     }
 
@@ -731,7 +732,8 @@ public sealed partial class History : IDisposable
     }
 
     // What the Retention settings say has had its time: chat and counts by when they were written, players by when they were
-    // last seen. 0 keeps it all. In chunks (PanelDb.DeleteInChunks), so a first cleanup of a year of chat doesn't hold up the
+    // last seen. 0 keeps it all. The map log of a server that's no longer on the panel goes as its counts do (a server's own is
+    // kept short as it plays: TrimMaps). In chunks (PanelDb.DeleteInChunks), so a first cleanup of a year of chat doesn't hold up the
     // agents' statuses and sign-ins for its whole length
     internal void Prune()
     {
@@ -740,7 +742,12 @@ public sealed partial class History : IDisposable
         if (keep.ChatDays > 0)
             _store.Db.DeleteInChunks("history_chat", "rowid", "at < @cut", ("@cut", now.AddDays(-keep.ChatDays).ToUnixTimeMilliseconds()));
         if (keep.CountDays > 0)
-            _store.Db.DeleteInChunks("history_counts", "server, at", "at < @cut", ("@cut", now.AddDays(-keep.CountDays).ToUnixTimeMilliseconds()));
+        {
+            long cut = now.AddDays(-keep.CountDays).ToUnixTimeMilliseconds();
+            _store.Db.DeleteInChunks("history_counts", "server, at", "at < @cut", ("@cut", cut));
+            _store.Db.DeleteInChunks("history_maps", "id", "started < @cut AND NOT EXISTS (SELECT 1 FROM json_each(@listed) WHERE value = server COLLATE NOCASE)",
+                ("@cut", cut), ("@listed", JsonSerializer.Serialize(_store.Current.Servers.Select(s => s.Name))));
+        }
         if (keep.PlayerDays == 0)
             return;
         PruneDays(now.AddDays(-keep.PlayerDays));
