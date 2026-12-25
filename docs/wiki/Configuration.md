@@ -171,7 +171,9 @@ CS2's backgrounds, map pictures, emblems and icons don't come with the panel. `t
 dotnet run --project tools/GameArt -- "C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive" <data folder>
 ```
 
-Options: `--only backgrounds,maps,thumbs,ranks,icons`, and `--replace` to overwrite. Pictures already there are kept. Run it again after a CS2 update that adds maps. For the small copies alone, of the pictures already there (after uploading your own, or art made by an older GameArt), no game is needed:
+Options: `--only backgrounds,maps,thumbs,ranks,icons`, and `--replace` to overwrite. Pictures already there are kept. Run it again after a CS2 update that adds maps.
+
+A list shows a small copy of a map's picture (`<map>.thumb.webp`). The panel makes a missing one itself the first time a list shows that map, so there's nothing to do after you upload a picture or add one to the folder. To make them all at once, no game is needed:
 
 ```bash
 dotnet run --project tools/GameArt -- <data folder> --only thumbs
