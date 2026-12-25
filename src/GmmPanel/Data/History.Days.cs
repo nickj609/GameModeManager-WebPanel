@@ -4,11 +4,10 @@ namespace GmmPanel.Data;
 
 // Play time by day and by map, for a server's page (the week's most played) and the public profiles (their last 12 weeks,
 // their top maps). history_days holds each player's seconds on each server each day, the day as the panel's clock has it
-// (PanelTime: a session over midnight counts on both days); history_player_maps their seconds on each map. Both fill as time
-// is played out: a player leaving, a server going offline, the panel stopping, and a server changing map (its players' time
-// on the map that ended). What's played is noted under the lock and written once it's let go; what can't be written then is
-// tried again with the next save. The sessions running now are added as they're read. Kept as long as players are
-// (Retention, PlayerDays).
+// (PanelTime: a session over midnight counts on both days); history_player_maps their seconds on each map. Both fill as a
+// visit's time is counted (History.Visits.cs): it waits in _played and goes into the tables with the players' own totals at
+// the next save, so the three always agree. What's waiting, and what's played since it was last counted, are added as they're
+// read. Kept as long as players are (Retention, PlayerDays).
 public sealed partial class History
 {
     private const string DaysSchema = """
@@ -27,117 +26,66 @@ public sealed partial class History
         + "ON CONFLICT (steamid, map) DO UPDATE SET seconds = seconds + excluded.seconds, last = max(last, excluded.last), "
         + "label = CASE WHEN excluded.label = '' THEN label ELSE excluded.label END";
 
-    // A stretch played on one server, on one map ("" when the server didn't say which)
-    private readonly record struct Stretch(string SteamId, string Server, string Map, string Label, DateTimeOffset From, DateTimeOffset To);
-
-    private const int MaxWaiting = 100_000;   // Stretches kept while the database can't take them; the oldest go past this
-    private List<Stretch> _played = new();     // Under _lock: noted, not written yet
-    // Under _lock: how far each session running now has been noted (its server's last map change), so no time counts twice
-    private readonly Dictionary<string, Dictionary<string, DateTimeOffset>> _noted = new(StringComparer.OrdinalIgnoreCase);
-
-    // Under _lock: a server's map changed, or it named one for the first time: who's on played the one before until now
-    private void MapStarted(string server, MapPlay? before, DateTimeOffset now)
+    // Time counted and not in the tables yet: seconds by player, day and server, and by player and map
+    private sealed class Waiting
     {
-        if (!_mapNow.TryGetValue(server, out MapPlay? current) || (before != null && current.Start == before.Start) || !_online.TryGetValue(server, out var online))
-            return;
-        foreach (var (steamId, since) in online)
-            Note(server, steamId, since, now, before);
-    }
+        public Dictionary<(string SteamId, int Day, string Server), long> Days { get; } = new();
+        public Dictionary<(string SteamId, string Map), (string Label, long Seconds, DateTimeOffset Last)> Maps { get; } = new();
+        public bool Empty => Days.Count == 0 && Maps.Count == 0;
 
-    // Under _lock: a session ending, its time since it was last noted on the map playing now
-    private void Played(string server, string steamId, DateTimeOffset since, DateTimeOffset now)
-    {
-        Note(server, steamId, since, now, _mapNow.GetValueOrDefault(server));
-        _noted.GetValueOrDefault(server)?.Remove(steamId);
-    }
+        public void Add((string SteamId, int Day, string Server) day, long seconds) => Days[day] = Days.GetValueOrDefault(day) + seconds;
 
-    private void Note(string server, string steamId, DateTimeOffset since, DateTimeOffset now, MapPlay? map)
-    {
-        if (!_noted.TryGetValue(server, out var noted))
-            _noted[server] = noted = new();
-        DateTimeOffset from = noted.TryGetValue(steamId, out DateTimeOffset last) && last > since ? last : since;
-        noted[steamId] = now;
-        if (now > from)
-            _played.Add(new Stretch(steamId, server, map?.Map ?? "", map?.Label ?? "", from, now));
-        if (_played.Count > MaxWaiting)
-            _played.RemoveRange(0, _played.Count - MaxWaiting);
-    }
-
-    // Under _lock: what's played and not in the tables yet: the stretches waiting, and each session running now since it was
-    // last noted, on the map playing now
-    private List<Stretch> Unwritten(DateTimeOffset now, Func<string, string, bool> which)
-    {
-        var list = _played.Where(s => which(s.Server, s.SteamId)).ToList();
-        foreach (var (server, online) in _online)
-            foreach (var (steamId, since) in online)
-                if (which(server, steamId))
-                {
-                    DateTimeOffset from = _noted.GetValueOrDefault(server)?.GetValueOrDefault(steamId) is { } last && last > since ? last : since;
-                    MapPlay? map = _mapNow.GetValueOrDefault(server);
-                    if (now > from)
-                        list.Add(new Stretch(steamId, server, map?.Map ?? "", map?.Label ?? "", from, now));
-                }
-        return list;
-    }
-
-    // What's been played since the last write, into the tables: by day in the panel's time zone and by map, in one
-    // transaction. When the database can't take it now, it waits for the next save
-    private void WriteDays()
-    {
-        List<Stretch> played;
-        lock (_lock)
+        // label: the name the server gave the map last ("" when it gave none: the one before stays)
+        public void Add((string SteamId, string Map) map, string label, long seconds, DateTimeOffset last)
         {
-            if (_played.Count == 0)
-                return;
-            played = _played;
-            _played = new();
+            var was = Maps.GetValueOrDefault(map);
+            Maps[map] = (label.Length > 0 ? label : was.Label ?? "", was.Seconds + seconds, last > was.Last ? last : was.Last);
         }
-        TimeZoneInfo zone = PanelTime.Zone;
-        // Server and map names match in any case, as in the tables
-        var days = new Dictionary<(string SteamId, int Day, string Key), (string Server, long Seconds)>();
-        var maps = new Dictionary<(string SteamId, string Key), (string Map, string Label, long Seconds, long Last)>();
-        foreach (Stretch s in played)
+
+        // Another's, from before this one's
+        public void Add(Waiting before)
         {
-            foreach (var (day, seconds) in ByDay(s.From, s.To, zone))
-            {
-                var on = (s.SteamId, DayKey(day), s.Server.ToLowerInvariant());
-                days[on] = (s.Server, days.GetValueOrDefault(on).Seconds + seconds);
-            }
-            long length = (long)(s.To - s.From).TotalSeconds;
-            if (s.Map.Length == 0 || length <= 0)
-                continue;
-            var key = (s.SteamId, s.Map.ToLowerInvariant());
-            var was = maps.GetValueOrDefault(key);
-            maps[key] = (s.Map, s.Label.Length > 0 ? s.Label : was.Label ?? "", was.Seconds + length, Math.Max(was.Last, s.To.ToUnixTimeMilliseconds()));
+            foreach (var (day, seconds) in before.Days)
+                Add(day, seconds);
+            foreach (var (map, (label, seconds, last)) in before.Maps)
+                Add(map, Maps.TryGetValue(map, out var newer) && newer.Label.Length > 0 ? newer.Label : label, seconds, last);
         }
+    }
+
+    private Waiting _played = new();   // Under _lock
+
+    private static void WritePlayed(SqliteConnection c, SqliteTransaction t, Waiting played)
+    {
+        using (SqliteCommand add = Statement(c, t, AddDaySql))
+            foreach (var ((steamId, day, server), seconds) in played.Days)
+                Run(add, steamId, day, server, seconds);
+        using (SqliteCommand add = Statement(c, t, AddPlayerMapSql))
+            foreach (var ((steamId, map), (label, seconds, last)) in played.Maps)
+                Run(add, steamId, map, label, seconds, last.ToUnixTimeMilliseconds());
+    }
+
+    // What the tables say and what's not in them yet, as one: a save moves time from the one to the other, so none may run
+    // between the two reads
+    private T Together<T>(Func<SqliteConnection, T> tables, Action<T> rest)
+    {
+        _save.EnterReadLock();
         try
         {
-            _store.Db.Write((c, t) =>
-            {
-                using (SqliteCommand add = Statement(c, t, AddDaySql))
-                    foreach (var ((steamId, day, _), (server, seconds)) in days)
-                        Run(add, steamId, day, server, seconds);
-                using (SqliteCommand add = Statement(c, t, AddPlayerMapSql))
-                    foreach (var ((steamId, _), (map, label, seconds, last)) in maps)
-                        Run(add, steamId, map, label, seconds, last);
-            });
-        }
-        catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException or ObjectDisposedException)
-        {
+            T found = _store.Db.Read(tables);
             lock (_lock)
-            {
-                _played.InsertRange(0, played);
-                if (_played.Count > MaxWaiting)
-                    _played.RemoveRange(0, _played.Count - MaxWaiting);
-            }
-            _logger.LogWarning("History: play time by day couldn't be written yet ({Error}); it's tried again with the next save", error.Message);
+                rest(found);
+            return found;
+        }
+        finally
+        {
+            _save.ExitReadLock();
         }
     }
 
     // Play time older than the players' retention: the days before it, and maps not played since
     private void PruneDays(DateTimeOffset cut)
     {
-        _store.Db.DeleteInChunks("history_days", "steamid, day, server", "day < @cut", ("@cut", DayKey(PanelTime.Day(cut))));
+        _store.Db.DeleteInChunks("history_days", "steamid, day, server", "day < @cut", ("@cut", DayKey(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(cut, _zone()).DateTime))));
         _store.Db.DeleteInChunks("history_player_maps", "steamid, map", "last < @cut", ("@cut", cut.ToUnixTimeMilliseconds()));
     }
 
@@ -169,37 +117,36 @@ public sealed partial class History
 
     // ---------- For the pages ----------
 
-    // A player's play time each day from a day on (the panel's days), all servers together, the session running now included
+    // A player's play time each day from a day on (the panel's days), all servers together
     public Dictionary<DateOnly, long> DaysOf(string steamId, DateOnly from)
     {
-        DateTimeOffset now = DateTimeOffset.UtcNow;
-        var days = _store.Db.Read(c =>
+        Moment now = Now();
+        return Together(c =>
         {
             using SqliteCommand command = PanelDb.Command(c, null, "SELECT day, SUM(seconds) FROM history_days WHERE steamid = @steamid AND day >= @from GROUP BY day",
                 ("@steamid", steamId), ("@from", DayKey(from)));
             using SqliteDataReader row = command.ExecuteReader();
-            var found = new Dictionary<DateOnly, long>();
+            var days = new Dictionary<DateOnly, long>();
             while (row.Read())
-                found[DayOf(row.GetInt32(0))] = row.GetInt64(1);
-            return found;
+                days[DayOf(row.GetInt32(0))] = row.GetInt64(1);
+            return days;
+        }, days =>
+        {
+            foreach (var (key, seconds) in _played.Days)
+                if (key.SteamId == steamId && key.Day >= DayKey(from))
+                    days[DayOf(key.Day)] = days.GetValueOrDefault(DayOf(key.Day)) + seconds;
+            if (RestOf(steamId, now) is { } rest)
+                foreach (var (day, seconds) in ByDay(rest.From, rest.To, now.Zone))
+                    if (day >= from)
+                        days[day] = days.GetValueOrDefault(day) + seconds;
         });
-        List<Stretch> more;
-        lock (_lock)
-            more = Unwritten(now, (_, id) => id == steamId);
-        TimeZoneInfo zone = PanelTime.Zone;
-        foreach (Stretch s in more)
-            foreach (var (day, seconds) in ByDay(s.From, s.To, zone))
-                if (day >= from)
-                    days[day] = days.GetValueOrDefault(day) + seconds;
-        return days;
     }
 
-    // The most played on a server from a day on (the panel's days), the sessions running now included: copies of their
-    // records, most first, without those left off
+    // The most played on a server from a day on (the panel's days): copies of their records, most first, without those left off
     public List<(PlayerRecord Player, long Seconds)> TopOn(string server, DateOnly from, int count, Func<string, bool> leftOff)
     {
-        DateTimeOffset now = DateTimeOffset.UtcNow;
-        var totals = _store.Db.Read(c =>
+        Moment now = Now();
+        var totals = Together(c =>
         {
             using SqliteCommand command = PanelDb.Command(c, null, "SELECT steamid, SUM(seconds) FROM history_days WHERE server = @server AND day >= @from GROUP BY steamid",
                 ("@server", server), ("@from", DayKey(from)));
@@ -208,15 +155,18 @@ public sealed partial class History
             while (row.Read())
                 found[row.GetString(0)] = row.GetInt64(1);
             return found;
+        }, found =>
+        {
+            bool Here(string on) => on.Equals(server, StringComparison.OrdinalIgnoreCase);
+            foreach (var (key, seconds) in _played.Days)
+                if (Here(key.Server) && key.Day >= DayKey(from))
+                    found[key.SteamId] = found.GetValueOrDefault(key.SteamId) + seconds;
+            foreach (string steamId in _online.GetValueOrDefault(server)?.Keys.ToList() ?? new())
+                if (RestOf(steamId, now) is { } rest && Here(rest.Server))
+                    foreach (var (day, seconds) in ByDay(rest.From, rest.To, now.Zone))
+                        if (day >= from)
+                            found[steamId] = found.GetValueOrDefault(steamId) + seconds;
         });
-        List<Stretch> more;
-        lock (_lock)
-            more = Unwritten(now, (on, _) => on.Equals(server, StringComparison.OrdinalIgnoreCase));
-        TimeZoneInfo zone = PanelTime.Zone;
-        foreach (Stretch s in more)
-            foreach (var (day, seconds) in ByDay(s.From, s.To, zone))
-                if (day >= from)
-                    totals[s.SteamId] = totals.GetValueOrDefault(s.SteamId) + seconds;
         var top = totals.Where(t => t.Value > 0 && !leftOff(t.Key)).OrderByDescending(t => t.Value).ThenBy(t => t.Key, StringComparer.Ordinal).ToList();
         var rows = new List<(PlayerRecord, long)>();
         lock (_lock)
@@ -230,13 +180,13 @@ public sealed partial class History
         return rows;
     }
 
-    // A player's most played maps, with the name the server last gave each, the session running now included
+    // A player's most played maps, with the name the server last gave each
     public sealed record PlayerMap(string Map, string Label, long Seconds);
 
     public List<PlayerMap> MapsOf(string steamId, int count)
     {
-        DateTimeOffset now = DateTimeOffset.UtcNow;
-        var maps = _store.Db.Read(c =>
+        Moment now = Now();
+        var maps = Together(c =>
         {
             using SqliteCommand command = PanelDb.Command(c, null, "SELECT map, label, seconds FROM history_player_maps WHERE steamid = @steamid", ("@steamid", steamId));
             using SqliteDataReader row = command.ExecuteReader();
@@ -244,15 +194,19 @@ public sealed partial class History
             while (row.Read())
                 found[row.GetString(0)] = new PlayerMap(row.GetString(0), row.GetString(1), row.GetInt64(2));
             return found;
-        });
-        List<Stretch> more;
-        lock (_lock)
-            more = Unwritten(now, (_, id) => id == steamId);
-        foreach (Stretch s in more.Where(s => s.Map.Length > 0))
+        }, found =>
         {
-            PlayerMap was = maps.GetValueOrDefault(s.Map) ?? new PlayerMap(s.Map, "", 0);
-            maps[s.Map] = was with { Label = s.Label.Length > 0 ? s.Label : was.Label, Seconds = was.Seconds + (long)(s.To - s.From).TotalSeconds };
-        }
+            void Add(string map, string label, long seconds)
+            {
+                PlayerMap was = found.GetValueOrDefault(map) ?? new PlayerMap(map, "", 0);
+                found[map] = was with { Label = label.Length > 0 ? label : was.Label, Seconds = was.Seconds + seconds };
+            }
+            foreach (var (key, (label, seconds, _)) in _played.Maps)
+                if (key.SteamId == steamId)
+                    Add(key.Map, label, seconds);
+            if (RestOf(steamId, now) is { } rest && _mapNow.TryGetValue(rest.Server, out Playing? map))
+                Add(map.Map, map.Label, rest.Seconds);
+        });
         return maps.Values.Where(m => m.Seconds > 0).OrderByDescending(m => m.Seconds).ThenBy(m => m.Map, StringComparer.OrdinalIgnoreCase).Take(count).ToList();
     }
 

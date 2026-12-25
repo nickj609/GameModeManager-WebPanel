@@ -230,7 +230,7 @@ public class IndexModel : PanelPage
         // The week's newest and most played (the first 64 of each), read once a minute. Hidden profiles are left out here, so
         // one hidden a moment ago is gone at once; when so many are hidden that the 64 run out, the history is asked instead
         const int First = 64;
-        DateTimeOffset since = DateTimeOffset.UtcNow.AddDays(-7);
+        DateTimeOffset since = PanelTime.StartOfWeek(DateTimeOffset.UtcNow);
         var fresh = Kept("home:new", () => _history.NewSince(since, First, _ => false));
         NewFaces = (fresh.Count, fresh.Latest.Where(p => !_prefs.IsHidden(p.SteamId)).Take(8).ToList());
         if (NewFaces.Latest.Count < 8 && fresh.Latest.Count < fresh.Count)
@@ -247,7 +247,7 @@ public class IndexModel : PanelPage
             await Task.WhenAny(Task.WhenAll(missing), Task.Delay(1500));
     }
 
-    // Under the list: everyone playing over the last week, all servers added up, and the maps they played most
+    // Under the list: everyone playing over the last 7 days, all servers added up, and the maps they played most this week
     public List<(DateTimeOffset At, int Players, int Max)> Everyone { get; private set; } = new();
     public List<History.MapTotal> TopMaps { get; private set; } = new();
 
@@ -279,8 +279,8 @@ public class IndexModel : PanelPage
         return read();
     })!;
 
-    // A server's last week of player counts, added up: all of it, its peak, its average in every 10 minutes (the graph),
-    // and its samples by hour of the day in the panel's own time (the busy hours)
+    // A server's last 7 days of player counts, added up: this week's (from Monday) and their peak, the average in every 10
+    // minutes (the graph), and the samples by hour of the day in the panel's own time (the busy hours)
     private sealed record WeekCounts(long Total, int Peak, Dictionary<long, double> Slots, double[] ByHour, int[] Samples);
     private const long Slot = 600;
 
@@ -289,7 +289,9 @@ public class IndexModel : PanelPage
     // Kept per zone, so a new time zone in Site settings shows at once
     private WeekCounts WeekOf(string server, TimeZoneInfo zone) => Kept($"home:week:{server.ToLowerInvariant()}:{zone.Id}", () =>
     {
-        var counts = _history.Counts(server, DateTimeOffset.UtcNow.AddDays(-7));
+        DateTimeOffset now = DateTimeOffset.UtcNow, monday = PanelTime.StartOfWeek(now);
+        var counts = _history.Counts(server, now.AddDays(-7));
+        var thisWeek = counts.Where(c => c.At >= monday).ToList();
         var byHour = new double[24];
         var samples = new int[24];
         foreach (var (at, players, _) in counts)
@@ -298,16 +300,16 @@ public class IndexModel : PanelPage
             byHour[hour] += players;
             samples[hour]++;
         }
-        return new WeekCounts(counts.Sum(c => (long)c.Players), counts.Count > 0 ? counts.Max(c => c.Players) : 0,
+        return new WeekCounts(thisWeek.Sum(c => (long)c.Players), thisWeek.Count > 0 ? thisWeek.Max(c => c.Players) : 0,
             counts.GroupBy(c => c.At.ToUnixTimeSeconds() / Slot).ToDictionary(slot => slot.Key, slot => slot.Average(c => c.Players)), byHour, samples);
     });
 
     private async Task LinesAsync()
     {
-        DateTimeOffset now = DateTimeOffset.UtcNow;
+        DateTimeOffset monday = PanelTime.StartOfWeek(DateTimeOffset.UtcNow);
         var live = Servers.Where(s => s.Online && s.Status != null).ToList();
         Online = live.Sum(s => s.Status!.Players);
-        Week = Kept("home:seen", () => _history.SeenSince(now.AddDays(-7)));
+        Week = Kept("home:seen", () => _history.SeenSince(monday));
         if (live.Count > 1 && live.Max(s => s.Status!.Players) > 0)
             Busiest = live.OrderByDescending(s => s.Status!.Players).First().Name;
 
@@ -329,7 +331,7 @@ public class IndexModel : PanelPage
         }
         Everyone = together.Select(t => (DateTimeOffset.FromUnixTimeSeconds(t.Key * Slot + Slot / 2), (int)Math.Round(t.Value), 0)).ToList();
         var names = Servers.Select(s => s.Name).ToList();
-        TopMaps = Kept("home:maps:" + string.Join('|', names).ToLowerInvariant(), () => _history.TopMaps(names, now.AddDays(-7), 5))
+        TopMaps = Kept("home:maps:" + string.Join('|', names).ToLowerInvariant(), () => _history.TopMaps(names, monday, 5))
             .Where(m => m.Seconds >= 60).ToList();   // Not "0 min"
         if (samples.Sum() >= 24 * 6)
         {

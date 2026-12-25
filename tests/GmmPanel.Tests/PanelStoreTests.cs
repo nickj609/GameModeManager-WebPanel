@@ -4,9 +4,19 @@ using GmmPanel.Data;
 using GmmPanel.Pages;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace GmmPanel.Tests;
+
+// A log a test can read
+public sealed class Lines : ILogger
+{
+    public List<string> All { get; } = new();
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+    public bool IsEnabled(LogLevel level) => true;
+    public void Log<TState>(LogLevel level, EventId id, TState state, Exception? error, Func<TState, Exception?, string> text) { lock (All) All.Add(text(state, error)); }
+}
 
 // panel.json's changes: each reads what's on disk, changes it and saves it before the next reads, so none is lost; a
 // change can be refused; a form's stamp tells when someone saved its section since the page opened
@@ -48,6 +58,76 @@ public sealed class PanelStoreTests : IDisposable
         Assert.Null(store.AddServer("surf", "Another"));   // Taken (any case): its token stays
         ServerEntry surf = Assert.Single(store.Current.Servers);
         Assert.Equal("Surf EU", surf.DisplayName);
+    }
+
+    private string PanelJson => Path.Combine(_dir, "panel.json");
+
+    // panel.json broken by an edit while the panel runs: it goes on with what it had, says so once, and reads it again once
+    // it's fixed. Nobody is signed out and no server cut off meanwhile
+    [Fact]
+    public void ABrokenEditKeepsTheSettingsTheyHad()
+    {
+        var time = new FakeTime();
+        var log = new Lines();
+        var store = new PanelStore(_dir, time) { Logger = log };
+        store.Change(data => data.Admins.Add(new AdminEntry { SteamId = "76561197960265728", Name = "Owner" }));
+        string good = File.ReadAllText(PanelJson);
+
+        File.WriteAllText(PanelJson, "{\n  \"admins\": [],\n  \"dim\" 5\n}");
+        for (int i = 0; i < 5; i++)
+        {
+            time.Advance(TimeSpan.FromSeconds(3));
+            Assert.Equal("Owner", Assert.Single(store.Current.Admins).Name);
+        }
+        Assert.Equal((3L, false), (store.FileProblem!.Line, store.FileProblem.Missing));
+        Assert.Single(log.All);
+
+        // Gone altogether (an editor that deletes and writes anew): the same
+        File.Delete(PanelJson);
+        time.Advance(TimeSpan.FromSeconds(3));
+        Assert.Equal("Owner", Assert.Single(store.Current.Admins).Name);
+        Assert.True(store.FileProblem!.Missing);
+
+        File.WriteAllText(PanelJson, good.Replace("Owner", "Renamed"));
+        time.Advance(TimeSpan.FromSeconds(3));
+        Assert.Equal("Renamed", Assert.Single(store.Current.Admins).Name);
+        Assert.Null(store.FileProblem);
+        Assert.Equal(3, log.All.Count);
+
+        // A panel starting on a broken one still refuses to (UnreadablePanelJsonStopsThePanel); an empty one too
+        File.WriteAllText(PanelJson, "null");
+        Assert.Throws<InvalidDataException>(() => new PanelStore(_dir).Current);
+    }
+
+    // A setting saved in the panel meanwhile goes in, over the broken file, which is kept beside it
+    [Fact]
+    public void ASaveOverABrokenEditKeepsWhatWasTyped()
+    {
+        var store = new PanelStore(_dir, new FakeTime());
+        store.Change(data => data.MenuName = "Community");
+        File.WriteAllText(PanelJson, "{ \"menuName\": \"Half done\"");
+        store.Change(data => data.Rules = "Be nice");
+
+        Assert.Null(store.FileProblem);
+        PanelData saved = new PanelStore(_dir).Current;
+        Assert.Equal(("Community", "Be nice"), (saved.MenuName, saved.Rules));
+        var (file, kept) = Assert.Single(JsonFile.Unreadable(_dir));
+        Assert.Equal("panel.json", file);
+        Assert.Contains("Half done", File.ReadAllText(Path.Combine(_dir, kept)));
+    }
+
+    // The clock put back an hour: a change made outside the panel (the command line, a replaced token) is still seen at once
+    [Fact]
+    public void AClockPutBackDoesntDelayAChange()
+    {
+        var time = new FakeTime();
+        var store = new PanelStore(_dir, time);
+        store.Change(data => data.Servers.Add(new ServerEntry { Name = "Surf" }));
+        Assert.Single(store.Current.Servers);
+        time.SetClock(time.GetUtcNow().AddHours(-1));
+        new PanelStore(_dir).Change(data => data.Servers.Clear());
+        time.Advance(TimeSpan.FromSeconds(2));
+        Assert.Empty(store.Current.Servers);
     }
 
     // The setup wizard: one first admin however many sign-ins finish at once, and none once another process (the command

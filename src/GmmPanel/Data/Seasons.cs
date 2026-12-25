@@ -55,6 +55,13 @@ public sealed class Seasons
     private Now? _now;               // Under _ticking: what seasons_now holds, read once
     private bool _loaded;
     private DateTimeOffset _retryAt;
+    private readonly TimeProvider _time;
+    private long? _behindSince;      // When the clock was first seen in a month before the one counted
+
+    // The clock shows an earlier month than the one being counted: it's wrong just now (a Raspberry Pi starting without the
+    // network), or the panel's time zone was changed on the 1st. Nothing ends or begins; the month goes on once it's back. If it
+    // stays that way this long, it was the month counted that was wrong, from a clock that had been ahead
+    private static readonly TimeSpan BehindFor = TimeSpan.FromDays(2);
 
     public Seasons(PanelStore store, History history, Ranks ranks, UserPrefs prefs, ILogger<Seasons> logger)
         : this(store, () => history.Board(false, _ => false).Select(x => (x.Player.SteamId, x.Player.Name, x.Value)).ToList(),
@@ -64,8 +71,9 @@ public sealed class Seasons
 
     // For tests: where the play time, the ranks and the hidden profiles come from, and the zone months are counted in
     internal Seasons(PanelStore store, Func<List<(string SteamId, string Name, long Seconds)>> totals, Func<int, CancellationToken, Task<RankRead>> ranks,
-        Func<string, bool> hidden, Func<TimeZoneInfo> zone, ILogger logger)
+        Func<string, bool> hidden, Func<TimeZoneInfo> zone, ILogger logger, TimeProvider? time = null)
     {
+        _time = time ?? TimeProvider.System;
         _store = store;
         _totals = totals;
         _ranks = ranks;
@@ -122,9 +130,17 @@ public sealed class Seasons
                 Begin(month, now, null, ranksDue: null);
                 return;
             }
+            if (string.CompareOrdinal(month, _now.Month) < 0)
+            {
+                _behindSince ??= _time.GetTimestamp();
+                if (_time.GetElapsedTime(_behindSince.Value) >= BehindFor)
+                    CountAs(month, now);
+                return;
+            }
+            _behindSince = null;
             if (_now.Month == month)
             {
-                if (_now.RanksDue is { } due && now >= _retryAt)
+                if (_now.RanksDue is { } due && (now >= _retryAt || now < _retryAt - RetryEvery))   // Or the clock went back
                     await RetryRanksAsync(due, now, stop);
                 return;
             }
@@ -227,6 +243,15 @@ public sealed class Seasons
                 ("@month", month), ("@started", at.ToUnixTimeMilliseconds()), ("@due", ranksDue));
         });
         _now = new Now(month, at, ranksDue);
+    }
+
+    // The same count under the month the clock says it is
+    private void CountAs(string month, DateTimeOffset at)
+    {
+        _store.Db.Write((c, t) => PanelDb.Execute(c, t, "UPDATE seasons_now SET month = @month, started = @started WHERE id = 1", ("@month", month), ("@started", at.ToUnixTimeMilliseconds())));
+        _logger.LogWarning("Hall of fame: {Was} was being counted, but the clock has said {Month} for days: it's counted as that", _now!.Month, month);
+        _now = _now with { Month = month, Started = at };
+        _behindSince = null;
     }
 
     // Switched off: the month being counted goes (the winners stay)

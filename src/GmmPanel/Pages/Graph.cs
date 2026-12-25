@@ -110,7 +110,7 @@ public static class Graph
     }
 
     // The Monday the weeks start on: this week's, and the weeks before it
-    public static DateOnly FirstOfWeeks(DateOnly today, int weeks) => today.AddDays(-(((int)today.DayOfWeek + 6) % 7) - 7 * (weeks - 1));
+    public static DateOnly FirstOfWeeks(DateOnly today, int weeks) => PanelTime.Monday(today).AddDays(-7 * (weeks - 1));
 
     // How dark a day's square is: under a minute none, then under 1, 2 and 4 hours, then more
     internal static int Level(long seconds) => seconds < 60 ? 0 : seconds < 3600 ? 1 : seconds < 7200 ? 2 : seconds < 14400 ? 3 : 4;

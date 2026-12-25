@@ -24,6 +24,78 @@ public sealed class PanelDbTests : IDisposable
         Assert.Equal(2L, db.Read(c => PanelDb.Scalar<long>(c, null, "SELECT version FROM schema WHERE store = 'things'")));
     }
 
+    // Every connection, not only the first: SQLite's own default waits for the disk on each commit
+    [Fact]
+    public void EveryConnectionIsSetUpTheSame()
+    {
+        var db = new PanelDb(_dir);
+        using var first = db.Open();
+        using var second = db.Open();
+        foreach (var connection in new[] { first, second })
+        {
+            Assert.Equal(1L, PanelDb.Scalar<long>(connection, null, "PRAGMA synchronous"));   // NORMAL
+            Assert.Equal(1L, PanelDb.Scalar<long>(connection, null, "PRAGMA foreign_keys"));
+            Assert.Equal(10000L, PanelDb.Scalar<long>(connection, null, "PRAGMA busy_timeout"));
+            Assert.Equal("wal", PanelDb.Scalar<string>(connection, null, "PRAGMA journal_mode"));
+        }
+    }
+
+    private static readonly string[] Steps = { "CREATE TABLE things (id TEXT PRIMARY KEY)", "ALTER TABLE things ADD COLUMN name TEXT", "ALTER TABLE things ADD COLUMN size INTEGER", "ALTER TABLE things ADD COLUMN age INTEGER" };
+
+    private List<string> Copies() => Directory.GetFiles(_dir, "before-update-*").OrderBy(File.GetLastWriteTimeUtc).ToList();
+
+    // A later panel changing the tables: the database from before is kept, whole, for going back; once a start, the newest two
+    [Fact]
+    public void AnUpdateKeepsTheDatabaseFromBefore()
+    {
+        var db = new PanelDb(_dir);
+        db.Ensure("things", Steps[..1]);
+        db.Ensure("others", "CREATE TABLE others (id TEXT)");
+        db.Write((c, t) => PanelDb.Execute(c, t, "INSERT INTO things (id) VALUES ('a')"));
+        Assert.Empty(Copies());   // New tables change nothing an older panel reads
+
+        db = new PanelDb(_dir);
+        db.Ensure("things", Steps[..2]);
+        db.Ensure("others", "CREATE TABLE others (id TEXT)", "ALTER TABLE others ADD COLUMN name TEXT");
+        string copy = Assert.Single(Copies());
+        string old = Path.Combine(_dir, "old");
+        Directory.CreateDirectory(old);
+        File.Copy(copy, Path.Combine(old, PanelDb.FileName));
+        var before = new PanelDb(old);
+        before.Ensure("things", Steps[..1]);   // The panel before starts on it
+        before.Ensure("others", "CREATE TABLE others (id TEXT)");
+        Assert.Equal("a", before.Read(c => PanelDb.Scalar<string>(c, null, "SELECT id FROM things")));
+        PanelDb.Release(old);
+
+        new PanelDb(_dir).Ensure("things", Steps[..2]);   // Nothing to update: no copy
+        Assert.Single(Copies());
+        new PanelDb(_dir).Ensure("things", Steps[..3]);
+        new PanelDb(_dir).Ensure("things", Steps);
+        Assert.Equal(2, Copies().Count);
+        Assert.DoesNotContain(copy, Copies());
+        Assert.Equal(4L, db.Read(c => PanelDb.Scalar<long>(c, null, "SELECT version FROM schema WHERE store = 'things'")));
+
+        // A month on they go, with what a kill left
+        File.WriteAllText(Path.Combine(_dir, "before-update-1.db.tmp"), "");
+        foreach (string file in Copies())
+            File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddDays(-31));
+        db.PruneCopies();
+        Assert.Empty(Copies());
+    }
+
+    // No room for the copy: said in the log, and the update goes on
+    [Fact]
+    public void AnUpdateGoesOnWithoutItsCopy()
+    {
+        new PanelDb(_dir).Ensure("things", Steps[..1]);
+        var log = new Lines();
+        var db = new PanelDb(_dir, () => log) { CopiesIn = Path.Combine(_dir, "nowhere") };
+        db.Ensure("things", Steps[..2]);
+        Assert.Contains("couldn't be copied", Assert.Single(log.All));
+        Assert.Equal(2L, db.Read(c => PanelDb.Scalar<long>(c, null, "SELECT version FROM schema WHERE store = 'things'")));
+        Assert.Empty(Copies());
+    }
+
     [Fact]
     public void RefusesADatabaseFromANewerPanel()
     {

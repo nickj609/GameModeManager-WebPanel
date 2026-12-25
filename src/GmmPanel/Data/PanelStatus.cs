@@ -40,7 +40,10 @@ public sealed class PanelStatus
     public bool RestorePending => _backup.Pending;
     public Backup.Outcome? LastRestore => Backup.LastRestore;
 
-    // Old data files that couldn't be read, so they weren't imported (JsonFile), with the name each was kept as. Listed until
+    // panel.json on disk can't be read, so the panel runs on the settings it had (null: all is well)
+    public PanelStore.Problem? Settings => _store.FileProblem;
+
+    // Data files that couldn't be read, so they weren't imported (JsonFile), with the name each was kept as. Listed until
     // the owner fixes or deletes them. Once history/ is imported only its set-aside files stay in it, and the folder goes
     // with the last of them
     public List<(string File, string Kept)> Unreadable()
