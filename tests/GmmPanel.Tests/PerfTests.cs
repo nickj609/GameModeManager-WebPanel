@@ -228,10 +228,16 @@ public sealed class PerfTests : IDisposable
     [Fact]
     public void OnlyThisBuildsAddressesAreKeptForAYear()
     {
-        Assert.Equal("public, max-age=31536000, immutable", StaticAssets.CacheControl(StaticAssets.Version, fromSource: false));
-        Assert.Equal("public, max-age=3600", StaticAssets.CacheControl(null, fromSource: false));
-        Assert.Equal("public, max-age=3600", StaticAssets.CacheControl("00000000", fromSource: false));
-        Assert.Equal("no-cache", StaticAssets.CacheControl(StaticAssets.Version, fromSource: true));
+        const string year = "public, max-age=31536000, immutable", hour = "public, max-age=3600";
+        Assert.Equal(year, StaticAssets.CacheControl("/css/site.css", StaticAssets.Version, fromSource: false));
+        Assert.Equal(hour, StaticAssets.CacheControl("/css/site.css", null, fromSource: false));
+        Assert.Equal(hour, StaticAssets.CacheControl("/css/site.css", "00000000", fromSource: false));
+        Assert.Equal("no-cache", StaticAssets.CacheControl("/css/site.css", StaticAssets.Version, fromSource: true));
+        // Never changed under their name
+        Assert.Equal(year, StaticAssets.CacheControl("/fonts/barlow-500.woff2", null, fromSource: false));
+        Assert.Equal(year, StaticAssets.CacheControl("/js/htmx-2.0.11.min.js", null, fromSource: false));
+        Assert.Equal(hour, StaticAssets.CacheControl("/js/panel.js", null, fromSource: false));
+        Assert.Equal("no-cache", StaticAssets.CacheControl("/fonts/barlow-500.woff2", null, fromSource: true));
     }
 
     [Fact]

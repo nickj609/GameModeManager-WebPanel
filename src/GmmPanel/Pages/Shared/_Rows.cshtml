@@ -60,6 +60,9 @@
     // Maps board's Peak, This week's all-time total and the Kills boards' MVPs, so the names have room
     string phoneHide = string.Join("", columns.Select((c, i) => (c, i)).Where(x => details ? x.c.Key != "name" && x.c.Kind != "status" : board && (x.c.Kind == "time" || x.c.Key is "peak" or "total" or "mvp"))
         .Where(x => x.i < 9).Select(x => $" ph-{x.i + 1}")) + (ends && columns.Count < 9 ? $" ph-{columns.Count + 1}" : "");
+    // The last column left on a board there, for the room at the row's right edge
+    if (board && Enumerable.Range(1, Math.Min(columns.Count, 9)).LastOrDefault(n => !phoneHide.Contains($" ph-{n}")) is > 0 and var lastShown)
+        phoneHide += $" ph-end-{lastShown}";
     // The narrowest phones (below 360px): a board's rank goes too, its points stay (the rank's on the player's profile)
     string tinyHide = !board ? "" : string.Join("", columns.Select((c, i) => (c, i)).Where(x => x.c.Key == "rank" && x.i < 9).Select(x => $" pt-{x.i + 1}"));
     // The column a board ranks by: its rows carry each number's share of the leader's ("points.bar", Stats), drawn as a bar under it

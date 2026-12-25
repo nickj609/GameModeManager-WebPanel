@@ -1,20 +1,32 @@
 using GmmPanel.Data;
+using SkiaSharp;
 
 namespace GmmPanel.Tests;
 
-// Map pictures' addresses carry the file's version, so they can be kept for good, and list rows take GameArt's small copy
-// while it's as new as its picture
+// Map pictures' addresses carry the file's version, so they can be kept for good, and list rows take the small copy while it's
+// as new as its picture, made here when there's none
 public sealed class MapPicturesTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "gmmpanel-tests", Guid.NewGuid().ToString("N"));
 
-    public MapPicturesTests() => Directory.CreateDirectory(_dir);
+    private readonly MapPictures _pictures;
 
-    public void Dispose() => TestFolder.Delete(_dir);
-
-    private string Write(MapPictures pictures, string file, DateTime at)
+    public MapPicturesTests()
     {
-        string path = Path.Combine(pictures.Folder, file);
+        Directory.CreateDirectory(_dir);
+        _pictures = new MapPictures(new PanelStore(_dir));
+    }
+
+    // A small copy still being made would hold the folder
+    public void Dispose()
+    {
+        _pictures.Making.Wait();
+        TestFolder.Delete(_dir);
+    }
+
+    private string Write(string file, DateTime at)
+    {
+        string path = Path.Combine(_pictures.Folder, file);
         File.WriteAllBytes(path, new byte[] { 1 });
         File.SetLastWriteTimeUtc(path, at);
         return path;
@@ -23,44 +35,87 @@ public sealed class MapPicturesTests : IDisposable
     [Fact]
     public void AnAddressChangesWithItsPicture()
     {
-        var pictures = new MapPictures(new PanelStore(_dir));
-        string path = Write(pictures, "de_dust2.jpg", new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc));
+        string path = Write("de_dust2.jpg", new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc));
 
-        string? first = pictures.UrlFor("de_dust2");
+        string? first = _pictures.UrlFor("de_dust2");
         Assert.Equal($"/maps/de_dust2.jpg?v={MapPictures.Version(path)}", first);
 
         File.SetLastWriteTimeUtc(path, new DateTime(2026, 12, 2, 0, 0, 0, DateTimeKind.Utc));   // A new picture under the same name
-        Assert.NotEqual(first, pictures.UrlFor("de_dust2"));
-        Assert.Null(pictures.UrlFor("de_nuke"));
-        Assert.Null(pictures.UrlFor("../de_dust2"));
+        Assert.NotEqual(first, _pictures.UrlFor("de_dust2"));
+        Assert.Null(_pictures.UrlFor("de_nuke"));
+        Assert.Null(_pictures.UrlFor("../de_dust2"));
     }
 
     [Fact]
     public void ARowTakesTheSmallCopyWithTheFullOneForSharpScreens()
     {
-        var pictures = new MapPictures(new PanelStore(_dir));
         var at = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
-        Write(pictures, "de_dust2.jpg", at);
-        Assert.Equal(new MapPictures.Picture(pictures.UrlFor("de_dust2")!, null), pictures.RowPicture("de_dust2"));   // No small copy yet
+        Write("de_dust2.jpg", at);
+        Assert.Equal(new MapPictures.Picture(_pictures.UrlFor("de_dust2")!, null), _pictures.RowPicture("de_dust2"));   // No small copy yet
 
-        Write(pictures, "de_dust2.thumb.webp", at.AddSeconds(1));
-        var row = pictures.RowPicture("de_dust2")!;
-        string thumb = pictures.UrlFor("de_dust2.thumb")!;
+        Write("de_dust2.thumb.webp", at.AddSeconds(1));
+        var row = _pictures.RowPicture("de_dust2")!;
+        string thumb = _pictures.UrlFor("de_dust2.thumb")!;
         Assert.Equal(thumb, row.Src);
-        Assert.Equal($"{thumb} 88w, {pictures.UrlFor("de_dust2")} 512w", row.SrcSet);
-        Assert.Null(pictures.RowPicture("de_nuke"));
+        Assert.Equal($"{thumb} 88w, {_pictures.UrlFor("de_dust2")} 512w", row.SrcSet);
+        Assert.Null(_pictures.RowPicture("de_nuke"));
     }
 
     // A picture copied in or uploaded after GameArt made the small copy: the row shows the picture, not the old copy
     [Fact]
     public void AnOlderSmallCopyIsLeftOut()
     {
-        var pictures = new MapPictures(new PanelStore(_dir));
         var at = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
-        Write(pictures, "de_dust2.thumb.webp", at);
-        Write(pictures, "de_dust2.png", at.AddHours(1));
+        Write("de_dust2.thumb.webp", at);
+        Write("de_dust2.png", at.AddHours(1));
 
-        Assert.Null(pictures.RowPicture("de_dust2")!.SrcSet);
-        Assert.StartsWith("/maps/de_dust2.png?v=", pictures.RowPicture("de_dust2")!.Src);
+        Assert.Null(_pictures.RowPicture("de_dust2")!.SrcSet);
+        Assert.StartsWith("/maps/de_dust2.png?v=", _pictures.RowPicture("de_dust2")!.Src);
+    }
+
+    private static void Paint(string path, int width, int height, SKEncodedImageFormat format)
+    {
+        using var picture = new SKBitmap(width, height);
+        picture.Erase(SKColors.Teal);
+        using SKData data = picture.Encode(format, 90);
+        File.WriteAllBytes(path, data.ToArray());
+    }
+
+    // An upload or a copied file: its small copy is made the first time a list shows it, and again for a newer picture
+    [Theory]
+    [InlineData("de_nuke.jpg", 1920, 1080, SKEncodedImageFormat.Jpeg)]
+    [InlineData("de_nuke.png", 300, 900, SKEncodedImageFormat.Png)]
+    [InlineData("de_nuke.webp", 40, 20, SKEncodedImageFormat.Webp)]
+    public async Task ASmallCopyIsMadeWhenThereIsNone(string file, int width, int height, SKEncodedImageFormat format)
+    {
+        string path = Path.Combine(_pictures.Folder, file), thumb = Path.Combine(_pictures.Folder, "de_nuke.thumb.webp");
+        Paint(path, width, height, format);
+
+        Assert.Null(_pictures.RowPicture("de_nuke")!.SrcSet);   // The first list doesn't wait for it
+        await _pictures.Making;
+        Assert.StartsWith("/maps/de_nuke.thumb.webp?v=", _pictures.RowPicture("de_nuke")!.Src);
+        using (SKBitmap small = SKBitmap.Decode(thumb))
+            Assert.Equal((MapThumb.Width, MapThumb.Height), (small.Width, small.Height));
+        Assert.Empty(Directory.GetFiles(_pictures.Folder, "*.tmp"));
+
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(5));   // A newer picture under the same name
+        DateTime before = File.GetLastWriteTimeUtc(thumb);
+        Assert.Null(_pictures.RowPicture("de_nuke")!.SrcSet);
+        await _pictures.Making;
+        Assert.True(File.GetLastWriteTimeUtc(thumb) >= before);
+    }
+
+    // A file that isn't a picture is tried once, and the list keeps the file as it is
+    [Fact]
+    public async Task AFileThatIsNoPictureGetsNoSmallCopy()
+    {
+        Write("de_nuke.jpg", new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc));
+
+        Assert.Null(_pictures.RowPicture("de_nuke")!.SrcSet);
+        Task first = _pictures.Making;
+        await first;
+        Assert.Null(_pictures.RowPicture("de_nuke")!.SrcSet);
+        Assert.Same(first, _pictures.Making);
+        Assert.False(File.Exists(Path.Combine(_pictures.Folder, "de_nuke.thumb.webp")));
     }
 }

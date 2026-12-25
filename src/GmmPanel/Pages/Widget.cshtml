@@ -18,10 +18,10 @@
     <meta http-equiv="refresh" content="60">
     <meta name="robots" content="noindex">
     <title>@(view?.Name ?? T("Server")) · @Theme.Name</title>
-    <link rel="stylesheet" href="/css/site.css">
+    <link rel="stylesheet" href="/css/widget.css?v=@StaticAssets.Version">
     <link rel="stylesheet" href="/theme.css?v=@Theme.CssVersion">
 </head>
-<body class="widget-body">
+<body>
 @if (view == null)
 {
     <div class="widget"><span class="muted">@T("No servers yet. Panel admins add one on the setup page.")</span></div>
@@ -43,6 +43,6 @@ else
         </div>
     </div>
 }
-<script src="/js/widget.js"></script>
+<script src="/js/widget.js?v=@StaticAssets.Version"></script>
 </body>
 </html>

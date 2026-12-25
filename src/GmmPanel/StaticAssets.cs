@@ -7,10 +7,12 @@ public static class StaticAssets
     // after an update
     public static readonly string Version = typeof(StaticAssets).Assembly.ManifestModule.ModuleVersionId.ToString("N")[..8];
 
-    // An address with this build's version never shows anything else: kept a year, not even checked. Everything else an
+    // An address with this build's version never shows anything else: kept a year, not even checked. So are the fonts and htmx,
+    // which never change under their name (htmx's has its version; a new cut of a font gets a new name). Everything else an
     // hour; straight from the source folder (Development) nothing, so an edit shows on reload
-    public static string CacheControl(string? version, bool fromSource) =>
-        fromSource ? "no-cache" : version == Version ? "public, max-age=31536000, immutable" : "public, max-age=3600";
+    public static string CacheControl(PathString path, string? version, bool fromSource) =>
+        fromSource ? "no-cache" : version == Version || path.StartsWithSegments("/fonts") || path.StartsWithSegments("/js") && path.Value!.Contains("/htmx-", StringComparison.Ordinal)
+            ? "public, max-age=31536000, immutable" : "public, max-age=3600";
 
     // Compressed (Brotli, else gzip): the text files the panel ships. Never its pages, whose form token could be read
     // from their compressed size next to text from the address (BREACH): only addresses of a file are compressed (Program.cs)

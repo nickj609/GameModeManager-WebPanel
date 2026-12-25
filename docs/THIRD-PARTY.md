@@ -27,13 +27,13 @@ menu uses (crosshair, random, trophy, check, timer, fast, refresh, star) so sect
 drawings, not Valve's. The logo's crosshair is drawn from the owner's crosshair settings, not taken from the game.
 
 CS2's map screenshots, rank emblems and mission icons can be shown, but they come from the owner's own installed game: `tools/GameArt`
-copies them into the panel's data folder (not into git or a release). The tool itself uses these libraries; they're
-built into the tool only, not the panel:
+copies them into the panel's data folder (not into git or a release). The tool itself uses these libraries. Only SkiaSharp is
+in the panel too, which makes the small copies of map pictures with it:
 
 | What | Where | Licence |
 | --- | --- | --- |
 | ValveResourceFormat 20.1 (and ValvePak, ValveKeyValue), SteamDatabase | NuGet, `tools/GameArt` | MIT, https://github.com/ValveResourceFormat/ValveResourceFormat |
-| SkiaSharp (Microsoft) | NuGet, `tools/GameArt` | MIT |
+| SkiaSharp (Microsoft), with Google's Skia | NuGet, the panel and `tools/GameArt` | MIT, Skia BSD-3-Clause |
 | Svg.Skia (Wiesław Šoltés) | NuGet, `tools/GameArt` | MIT |
 
 The Skins page shows pictures from [cs2-WeaponPaints](https://github.com/Nereziel/cs2-WeaponPaints) and 3D models from

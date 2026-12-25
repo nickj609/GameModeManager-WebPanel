@@ -1,0 +1,18 @@
+@model ServerInfoModel
+@* One strip of stats, a cell each with its icon: how full it is (the bar), the mode, the next map with its picture, how long
+   it has been up. Live (ViewData["Swap"]): sent with Who's on every 30 s, and htmx puts it in place by its id *@
+@{
+    ServerView view = Model.View;
+    StatusSnapshot? s = view.Status;
+    DateTimeOffset now = DateTimeOffset.UtcNow;
+}
+<div class="sv-tiles sv-stats" id="sv-stats" hx-swap-oob="@(ViewData["Swap"] is true ? "true" : null)">
+    @if (s != null)
+    {
+        int on = view.Online ? s.Players : 0;
+        <div class="sv-tile"><span class="sv-tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-players"/></svg></span><span class="sv-tile-txt"><b>@on<small> / @s.MaxPlayers</small></b><small>@T("Players")</small>@if (s.MaxPlayers > 0) { <progress class="sv-fill" value="@Math.Min(on, s.MaxPlayers)" max="@s.MaxPlayers" aria-hidden="true"></progress> }</span></div>
+        <div class="sv-tile"><span class="sv-tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-crosshair"/></svg></span><span class="sv-tile-txt"><b>@s.Mode.Label</b><small>@T("Mode")</small></span></div>
+        @if (s.NextMap != null) { <div class="sv-tile"><span class="sv-tile-ic sv-tile-map"><partial name="_MapPic" model="s.NextMap" /></span><span class="sv-tile-txt"><b>@s.NextMap</b><small>@T("Next map")</small></span></div> }
+    }
+    <div class="sv-tile"><span class="sv-tile-ic"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></span><span class="sv-tile-txt"><b>@(view.Online ? Format.Span(now - (view.OnlineSince ?? now)) : T("Offline"))</b><small>@T(view.Online ? "Online for" : "Status")</small></span></div>
+</div>

@@ -13,7 +13,6 @@
 .switcher-item.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: var(--r-row) 0 0 var(--r-row); background: var(--accent); }
 .plugin-row.idle .label { color: var(--muted); }
 .me-body .pane-head .crumb { display: block; margin-top: 2px; }
-/* Keyboard only */
 /* It's the title, so the page's own is for screen readers only */
 @media (max-width: 999px) {
 	.staff-pick:has(.title-pick:not([hidden])) ~ * .pane .pane-head h1, .staff-pick:has(.title-pick:not([hidden])) ~ .page-title h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -53,7 +52,6 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .server-card { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
 .server-what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .server-state { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
-/* The dot before the name says whether it's up */
 /* The map (and mode) now is bold, the next one is not */
 .map-now, .map-next { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .map-now { color: var(--text); font-weight: 600; }
@@ -237,7 +235,6 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 /* Panel page */
 .discord-form { display: flex; flex-direction: column; gap: var(--gap-field); max-width: 640px; margin-bottom: 24px; }
 .discord-form .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
-/* As the desktop search pop-up */
 /* Site settings: the Site look form */
 .site-form { display: flex; flex-direction: column; gap: var(--gap-field); margin-bottom: 12px; }
 .site-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: start; }
@@ -256,7 +253,7 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .uploads .wide-note { grid-column: 1 / -1; margin: 0; padding-top: 12px; border-top: 1px solid rgb(var(--ink) / 0.08); color: var(--muted); font-size: 12px; }
 /* A footnote to all three */
 .uploads .wide-note code { font-size: 12px; }
-.site-grid input[type="range"] { accent-color: var(--accent); }
+
 .site-grid input[type="file"] { color: var(--soft); font: 500 13px/28px var(--font); }
 .logo-now { display: flex; align-items: center; gap: 12px; min-height: 48px; }
 .favicon-now { width: 32px; height: 32px; object-fit: contain; border-radius: var(--r-row); display: block; }
@@ -268,7 +265,6 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .icon-picks button { width: 32px; height: 32px; min-height: 0; padding: 0; justify-content: center; }
 .site-grid label.check { flex-direction: row; align-items: center; font-weight: 500; font-size: 14px; color: var(--soft); align-self: center; }
 
-/* Site settings: map pictures as thumbnails */
 /* The skins' search sits in a column: 240 px there would be its height */
 .map-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; max-height: 460px; overflow: auto; padding-right: 4px; }
 .map-thumb { position: relative; margin: 0; border-radius: var(--r-card); overflow: hidden; background: var(--row); }
@@ -279,7 +275,6 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 @media (hover: none) {
 	.map-thumb form { opacity: 1; }
 }
-/* A touch screen has no hover: the delete button always shows */
 /* A bare × over the picture (no box), red on hover */
 .thumb-delete { width: 24px; height: 24px; min-height: 0; padding: 0; justify-content: center; font-size: 22px; line-height: 1; font-weight: 500;
 	color: #fff; background: none; box-shadow: none; text-shadow: 0 1px 3px rgb(0 0 0 / 0.8), 0 0 8px rgb(0 0 0 / 0.5); }
@@ -371,7 +366,6 @@ button.map-thumb.map-empty:hover, button.map-thumb.map-empty:focus-visible { out
 .data td.ticket-cell.one a { display: inline; }
 .embed-code { margin: 0; padding: 8px 12px; border-radius: var(--r-row); background: var(--code); border: 1px solid rgb(var(--ink) / 0.071); color: var(--code-text); font-family: var(--font-mono); font-size: 13px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
 
-/* Small corners (4px) and clipped, so the accent line on top runs straight (a big radius bends it) */
 /* The card under the tabs: square on top, so the row reads as its tabs */
 .mod-form label small { display: block; font-weight: 500; font-size: 13px; color: var(--muted); }
 
@@ -385,7 +379,6 @@ button.map-thumb.map-empty:hover, button.map-thumb.map-empty:focus-visible { out
 :root[data-theme="light"] .con-out { color: #3d3d44; }
 :root[data-theme="light"] .con-field { background: var(--field); }
 :root[data-theme="light"] .con-key { border-color: rgb(16 24 40 / 0.16); }
-/* A long name trails off instead of being cut */
 /* The audit log: the name over its SteamID, the action over its details */
 .audit-user b, .audit-action b { display: block; color: var(--title); font-weight: 600; }
 .audit-user small, .audit-action small { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
@@ -398,16 +391,13 @@ label.check.feature-check > span { display: flex; flex-direction: column; gap: 3
 label.check.feature-check b { color: var(--title); font-size: 14px; font-weight: 600; }
 label.check.feature-check small { color: var(--muted); font-size: 13px; line-height: 1.4; font-weight: 500; }
 label.check.feature-check small.version-warn { color: var(--warn-text); }
-/* The owner's logo picture, small */
 /* Site settings → Backgrounds: each one's display name beside it */
 @media (max-width: 640px) {
 	.bg-row { flex-wrap: wrap; }
 }
 .me-tiles { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
-/* Room for "Appeals & reports" and its count */
 /* The staff player page: Act beside who they are (like My profile's settings), and the names and servers under the name */
 .player-also { margin: -4px 0 12px; color: var(--muted); font-size: 12px; font-style: italic; }
-/* Bans: one record in full (Details), in the confirm dialogs' style */
 /* Every pop-up gets a light edge, so it stands apart from the page and the scene behind it */
 .switcher-menu { border: 1px solid rgb(var(--ink) / 0.16); }
 .range-row { display: flex; align-items: center; gap: 12px; }
@@ -421,8 +411,7 @@ label.check.feature-check small.version-warn { color: var(--warn-text); }
 	box-shadow: 0 12px 32px rgb(0 0 0 / calc(0.45 * var(--shadow))); -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 /* Tasks: one form, not a box per group of fields (the boxes are the settings rows' look elsewhere) */
-.task-form .site-grid { background: none; padding: 0; }
-/* Tasks: Scheduled is its own section under the form */
+.task-form .site-grid { background: none; padding: 0; }   /* Tasks: Scheduled is its own section under the form */
 /* Lists: placeholder rows until the first page arrives, and a dimmed list while the next one loads */
 .list-skeleton { display: grid; gap: 8px; padding: 8px 0; }
 .skel-row { height: 34px; border-radius: var(--r-row); background: linear-gradient(90deg, rgb(var(--ink) / 0.05) 0%, rgb(var(--ink) / 0.1) 50%, rgb(var(--ink) / 0.05) 100%); background-size: 200% 100%; animation: skel 1.4s ease-in-out infinite; }
@@ -444,7 +433,6 @@ label.check.feature-check small.version-warn { color: var(--warn-text); }
 .status-text.bad { color: var(--bad-text); }
 .status-text.warn { color: var(--caution-text); }
 .status-text.off { color: var(--muted); }
-/* The audit log: When, User, Server and Result set; Action takes the rest */
 /* Phones: each entry is a block (what happened, then who, where, how it went and when), not five squeezed columns */
 @media (max-width: 640px) {
 	.table-wrap > table.audit-table { display: block; min-width: 0; }
@@ -556,7 +544,6 @@ a.server-bar { margin: 0; color: var(--soft); text-decoration: none; }
 
 .tier-check { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
 
-/* Store: how to earn credits, under the title: a chip for each way, its amount bold and what it's per beside it */
 /* Phones: a table's columns marked ph-N (_Rows) hide, so the rest fit without scrolling sideways; a board then needs no
    minimum width (the rank is its emblem already, above) */
 @media (max-width: 640px) {
@@ -618,7 +605,6 @@ a.server-bar { margin: 0; color: var(--soft); text-decoration: none; }
 .me-head + .me-tiles { margin: 16px 0 32px; }
 /* The side tabs' divider runs the page's full height, as on the admin pages */
 .mz-state > span { font-weight: 600; }
-/* The title line has room above its letters, so less padding there evens it out to the eye */
 /* Public profile header: Points, then Played and This week together */
 @media (min-width: 861px) {
 	.profile-stats .me-tiles { margin: 0; gap: 16px 32px; }
@@ -635,7 +621,7 @@ a.server-bar { margin: 0; color: var(--soft); text-decoration: none; }
 	.staff-pick:has(.title-pick:not([hidden])) ~ * .pane > .pane-head:has(+ .note) { margin-bottom: 0; }
 }
 @media (max-width: 640px) {
-	.stat-tiles.me-tiles:not(:has(.points-tile)) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; }
+	:is(.stat-tiles, .staff .stat-tiles).me-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; }
 }
 /* Phones: a server page's facts in two even columns */
 @media (max-width: 640px) {
@@ -651,7 +637,6 @@ a.server-bar { margin: 0; color: var(--soft); text-decoration: none; }
 /* Where the sidebar doesn't fit: a page about one thing (a player, a ticket) is titled by it, under its "‹ back" link, so the section picker above
    would say the section's name a second time. The menu still has the sections */
 .frame-body:has(> .crumbs) > .staff-pick { display: none; }
-/* Any width the picker shows at (below 1000px) */
 /* Where the sidebar doesn't fit: the section picker lists a pair's two lists itself (Appeals, Reports), so their tabs would repeat it */
 @media (max-width: 999px) {
 	.staff-pick:has(.title-pick:not([hidden])) ~ * .pair-tabs { display: none; }
@@ -666,8 +651,7 @@ a.server-bar { margin: 0; color: var(--soft); text-decoration: none; }
 	.me-head.player-head > .profile-head { flex: 0 1 auto; max-width: none; }
 	.me-head.player-head > .player-stats { flex: 0 0 auto; padding-left: 32px; border-left: 1px solid var(--line-soft); }
 	/* As wide as its numbers */
-	.staff .me-head.player-head .stat-tiles.me-tiles { display: grid; grid-template-columns: repeat(3, max-content); gap: 16px 32px; }
-	/* Three a row: two rows when bans, mutes and the rest show */
+	.staff .me-head.player-head .stat-tiles.me-tiles { display: grid; grid-template-columns: repeat(3, max-content); gap: 16px 32px; }   /* Three a row: two rows when bans, mutes and the rest show */
 }
 @media (min-width: 1400px) {
 	.me-head.player-head:has(+ .me-body) { flex-wrap: nowrap; }
@@ -764,7 +748,7 @@ a.admin-name:hover { text-decoration: underline; }
    and the player's offence for it) ---------- */
 .rule-note { display: block; color: var(--muted); font-size: 13px; }
 .rule-note[hidden] { display: none; }
-.rule-note.away { color: var(--warn); }
+.rule-note.away { color: var(--warn-text); }
 .act-form .rule-note { margin-top: -8px; }
 .mod-form .rule-note { grid-column: 1 / -1; margin-top: -4px; }
 
@@ -1072,7 +1056,6 @@ select[data-rule-pick] { white-space: nowrap; text-overflow: ellipsis; overflow:
 @media (max-width: 860px) {
 	.player-head .stat-tiles.me-tiles { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: none; }
 }
-/* A SteamID that is its own copy button (admin player view, report): the plain grey number, lit on hover */
 /* Phones: plain numbers, no boxes, as the public profile and Steam's and GitHub's apps show them (the boxes took most of the first screen) */
 @media (max-width: 640px) {
 	.player-head .stat-tiles.me-tiles { gap: 16px 12px; }

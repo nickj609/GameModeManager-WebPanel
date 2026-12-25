@@ -93,8 +93,13 @@ public abstract class PublicListModel : PanelPage
     protected static Dictionary<string, string?>? RowOf(DataPage? page, string steamId) =>
         page?.Rows.FirstOrDefault(r => r.GetValueOrDefault("steamid") == steamId);
 
-    public string ListUrl(string? show = null, int? page = null, string? search = null) =>
-        $"{Path}?show={Uri.EscapeDataString(show ?? Current.Id)}&p={page ?? PageNumber}&q={Uri.EscapeDataString(search ?? Search ?? "")}{Keep}";
+    // A list's address, with a page past the first and a search only when there is one
+    public string ListUrl(string? show = null, int? page = null, string? search = null)
+    {
+        int number = page ?? PageNumber;
+        string words = search ?? Search ?? "";
+        return $"{Path}?show={Uri.EscapeDataString(show ?? Current.Id)}{(number > 1 ? $"&p={number}" : "")}{(words.Length > 0 ? $"&q={Uri.EscapeDataString(words)}" : "")}{Keep}";
+    }
 
     // The server picked, for a link or a page of the list ("" when none)
     public string Keep => Srv is { Length: > 0 } srv && srv.Length <= 40 ? $"&srv={Uri.EscapeDataString(srv)}" : "";
@@ -113,6 +118,8 @@ public abstract class PublicListModel : PanelPage
         if (Instead() is { } other)
             return other;
         await LoadAsync();
+        // The address follows the search and the page, so Back from a player, a reload and a shared link open the same list
+        Response.Headers["HX-Replace-Url"] = ListUrl();
         return Partial("_PublicTable", this);
     }
 

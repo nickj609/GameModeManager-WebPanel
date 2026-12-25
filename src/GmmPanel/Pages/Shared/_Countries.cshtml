@@ -22,19 +22,19 @@
                     <use href="/img/world.svg#world" class="land"/>
                     @foreach (var (country, players) in countries)
                     {
-                        <use href="/img/world.svg#@country" class="hot s@(Shade(players))"><title>@country @Share(players)%</title></use>
+                        <use href="/img/world.svg#@country" class="hot s@(Shade(players))"><title data-region="@country" data-share="@Percent(Share(players))">@country @Percent(Share(players))</title></use>
                     }
                 </svg>
             }
             <ol class="country-list">
                 @foreach (var (country, players) in countries.Take(5))
                 {
-                    <li><span class="country-cell">@Format.Flag(country)<span class="country-name" data-region="@country">@country</span></span><progress max="100" value="@Share(players)">@Share(players)%</progress><b>@Share(players)%</b></li>
+                    <li><span class="country-cell">@Format.Flag(country)<span class="country-name" data-region="@country">@country</span></span><progress max="100" value="@Share(players)" aria-hidden="true"></progress><b>@Percent(Share(players))</b></li>
                 }
                 @if (countries.Count > 5 || other > 0)
                 {
                     int rest = total - countries.Take(5).Sum(c => c.Players);
-                    <li class="other"><span class="country-cell"><span class="flag-blank" aria-hidden="true"></span><span class="country-name">@T("Other")</span></span><progress max="100" value="@Share(rest)">@Share(rest)%</progress><b>@Share(rest)%</b></li>
+                    <li class="other"><span class="country-cell"><span class="flag-blank" aria-hidden="true"></span><span class="country-name">@T("Other")</span></span><progress max="100" value="@Share(rest)" aria-hidden="true"></progress><b>@Percent(Share(rest))</b></li>
                 }
             </ol>
         </div>

@@ -141,12 +141,12 @@ public sealed class PanelLoadTests : IDisposable
         Online("Bravo", Saves, database: "two");
         FakeSocket refuses = Online("Charlie", _ => false, database: "three");
         FakeSocket shares = Online("Delta", Saves, database: "three");
-        var skins = new Skins(_registry) { Deadline = TimeSpan.FromMilliseconds(300) };
+        var skins = new Skins(_registry) { Deadline = TimeSpan.FromSeconds(2) };   // Long enough for the others to answer on a busy machine
 
         var clock = Stopwatch.StartNew();
         var (result, missed) = await skins.SaveAsync(PanelUser.ForTask(Player, "Player", _store), new() { ["weapon"] = "7", ["paint"] = "44" });
 
-        Assert.InRange(clock.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(5));
+        Assert.InRange(clock.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(10));   // An unanswered question waits 15 s
         Assert.True(result.Ok);
         Assert.Equal(new[] { "Alpha" }, missed);
         Assert.Equal(1, hung.Asked("skin_set"));

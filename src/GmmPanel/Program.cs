@@ -288,7 +288,7 @@ app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = sourceWwwroot != null ? new PhysicalFileProvider(sourceWwwroot) : new ManifestEmbeddedFileProvider(Assembly.GetExecutingAssembly(), "wwwroot"),
     ContentTypeProvider = ContentTypes(),
-    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = StaticAssets.CacheControl(context.Context.Request.Query["v"], sourceWwwroot != null)
+    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = StaticAssets.CacheControl(context.Context.Request.Path, context.Context.Request.Query["v"], sourceWwwroot != null)
 });
 if (sourceWwwroot != null)
     app.Logger.LogInformation("Development: static files from {Folder}", sourceWwwroot);

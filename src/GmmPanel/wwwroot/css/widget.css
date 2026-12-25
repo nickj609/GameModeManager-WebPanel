@@ -1,0 +1,58 @@
+/* The status widget (Pages/Widget.cshtml): one card in another site's iframe. A stylesheet of its own, so a small card
+   doesn't load site.css; theme.css follows it with the site's accent, corners and fonts. The card is dark on every site.
+   Barlow and the wider letters: as in site.css */
+@font-face { font-family: "Barlow"; font-weight: 500; font-display: swap; src: url("/fonts/barlow-500.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url("/fonts/barlow-600.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url("/fonts/barlow-condensed-700.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 500; font-display: swap; src: url("/fonts/fira-sans-400-cyrillic.woff2") format("woff2"); size-adjust: 95%; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url("/fonts/fira-sans-500-cyrillic.woff2") format("woff2"); size-adjust: 95%; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url("/fonts/fira-sans-extra-condensed-600-cyrillic.woff2") format("woff2"); size-adjust: 95%; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Barlow"; font-weight: 500; font-display: swap; src: url("/fonts/barlow-500-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url("/fonts/barlow-600-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url("/fonts/barlow-condensed-700-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+:root {
+	--accent: #d4801a;
+	--on-accent: #ffffff;
+	--accent-hover: #ae6915;
+	--focus: #d4801a;
+	--ink: 255 255 255;
+	--text: #eceef1;
+	--title: #f4f5f7;
+	--soft: #c8c8cc;
+	--muted: #9a9a9e;
+	--ok: #5fbf6a;
+	--off: #6f6f74;
+	--radius: 8px;
+	--r-row: min(4px, var(--radius) / 2);
+	--r-card: var(--radius);
+	--font: "Barlow", "Segoe UI", system-ui, sans-serif;
+	--font-title: "Barlow Condensed", "Barlow", "Segoe UI", sans-serif;
+	color-scheme: only dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; }
+body { overflow: hidden; -webkit-font-smoothing: antialiased; }
+a { text-decoration: none; }
+a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.widget { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--r-card); background: #121214; border: 1px solid rgb(var(--ink) / 0.078); color: var(--text); font: 500 14px var(--font); }
+.muted { color: var(--muted); }
+/* The map's picture; without one, the logo's white crosshair on a dark shade of the accent (_MapSquare) */
+.spot-thumb { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: var(--r-row); overflow: hidden; background: center / cover no-repeat; outline: 1px solid rgb(var(--ink) / 0.14); outline-offset: -1px; }
+.spot-thumb.empty { background: color-mix(in srgb, var(--accent) 24%, #17140f); }
+.thumb-cross { width: 28%; height: 28%; color: #fff; }
+.widget-text { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+.ind { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.ind::before { content: ""; flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--off); }
+.ind.ok::before { background: var(--ok); box-shadow: 0 0 8px color-mix(in srgb, var(--ok) 50%, transparent); }
+.ind.bad::before { background: #e8554b; }
+.widget-name { font-family: var(--font-title); font-size: 20px; letter-spacing: 1px; text-transform: uppercase; color: var(--title); }
+.widget-sub { color: var(--soft); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta > * + * { margin-left: 12px; }
+.widget-actions { display: flex; flex-direction: column; gap: 8px; }
+.button { display: inline-flex; align-items: center; justify-content: center; padding: 6px 12px; border-radius: var(--r-row); background: #3a3a41; color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; box-shadow: inset 0 1px 0 rgb(var(--ink) / 0.102), 0 1px 2px rgb(0 0 0 / 0.4); }
+.button:hover { background: #4b4b53; }
+.button.primary { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+.button.primary:hover { background: var(--accent-hover); }
+/* Fingers: at least 36px high, so 44 with the gap */
+@media (pointer: coarse) { .button { min-height: 36px; } }
+@media (forced-colors: active) { .ind::before { forced-color-adjust: none; border: 1px solid canvastext; } }

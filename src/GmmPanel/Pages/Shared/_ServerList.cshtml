@@ -12,15 +12,15 @@
         @if (fsPic != null) { <img src="@fsPic" alt="" width="1280" height="720" fetchpriority="high" decoding="async"> }
         <div class="featured-who">
             <small class="@(Model.FeaturedWhy == "offline" ? "off" : null)">@fsWhy</small>
-            <a class="featured-name" href="/server/@Uri.EscapeDataString(featured.Name)">@Label(featured.Name)</a><span class="sr">, </span>
+            <a class="featured-name" id="srv-top" href="/server/@Uri.EscapeDataString(featured.Name)">@Label(featured.Name)</a><span class="sr">, </span>
             <span class="meta">@if (fs.Mode.Label != Label(featured.Name)) { <span>@fs.Mode.Label</span><span class="sr">, </span> }<span>@fs.Map.Label</span><span class="sr">, </span><span>@(Model.FeaturedWeekPeak is { } peak ? N(peak, "Peak {0} player", "Peak {0} players") : N(fs.MaxPlayers, "{1} / {0} player", "{1} / {0} players", featured.Online ? fs.Players : 0))</span></span>
         </div>
         @* As its own page's header: Connect, then copy the address and the staff link as icons *@
         <div class="sv-acts">
-            @if (fsAddress != null) { <a class="button primary" href="steam://connect/@fsAddress" title="@F("Opens CS2 and connects to {0}", fsAddress)"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</a> }
+            @if (fsAddress != null) { <a class="button primary" id="srv-top-go" href="steam://connect/@fsAddress" title="@F("Opens CS2 and connects to {0}", fsAddress)"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</a> }
             else { <span class="button primary disabled" title="@T(featured.Online ? "The server didn't report its public address" : "The server is offline")"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</span> }
-            @if (fsAddress != null) { <button type="button" class="button sv-icon" data-copy-text="@fsAddress" title="@F("Copy {0}. Paste it after connect in the game's console", fsAddress)" aria-label="@F("Copy {0}. Paste it after connect in the game's console", fsAddress)"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }
-            @if (Model.StaffLinks.TryGetValue(featured.Name, out var fsStaff)) { <a class="button sv-icon" href="@fsStaff.Url" title="@T(fsStaff.Label)" aria-label="@T(fsStaff.Label)"><svg class="ic" aria-hidden="true"><use href="@(fsStaff.Label == "Manage" ? "#i-settings" : "#i-shield")"/></svg></a> }
+            @if (fsAddress != null) { <button type="button" class="button sv-icon" id="srv-top-copy" data-copy-text="@fsAddress" title="@F("Copy {0}. Paste it after connect in the game's console", fsAddress)" aria-label="@F("Copy {0}. Paste it after connect in the game's console", fsAddress)"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }
+            @if (Model.StaffLinks.TryGetValue(featured.Name, out var fsStaff)) { <a class="button sv-icon" id="srv-top-staff" href="@fsStaff.Url" title="@T(fsStaff.Label)" aria-label="@T(fsStaff.Label)"><svg class="ic" aria-hidden="true"><use href="@(fsStaff.Label == "Manage" ? "#i-settings" : "#i-shield")"/></svg></a> }
         </div>
     </div>
 }
@@ -60,14 +60,14 @@ else if (!Model.Solo)
                         {
                             var place = GmmPanel.Data.ServerPlaces.Find(entry.Location);
                             <span class="srv-chips">
-                                @if (place != null) { <span class="sr">, </span><a class="role-tag srv-chip srv-place" href="@(Model.Regions ? Model.PageUrl(1, region: place.Id) : null)" data-region="@(place.Country ? place.Id : null)">@GmmPanel.Data.ServerPlaces.Label(place)</a> }
-                                @foreach (string tag in entry.Tags) { <span class="sr">, </span><a class="role-tag srv-chip @(Model.Tag.Equals(tag, StringComparison.OrdinalIgnoreCase) ? "on" : null)" href="@Model.PageUrl(1, tag: tag)">@tag</a> }
+                                @if (place != null) { <span class="sr">, </span><a class="role-tag srv-chip srv-place" id="srv-place-@Model.Number(view)" href="@(Model.Regions ? Model.PageUrl(1, region: place.Id) : null)" data-region="@(place.Country ? place.Id : null)">@GmmPanel.Data.ServerPlaces.Label(place)</a> }
+                                @foreach (var (tag, at) in entry.Tags.Select((t, i) => (t, i))) { <span class="sr">, </span><a id="srv-tag-@Model.Number(view)-@at" class="role-tag srv-chip @(Model.Tag.Equals(tag, StringComparison.OrdinalIgnoreCase) ? "on" : null)" href="@Model.PageUrl(1, tag: tag)">@tag</a> }
                             </span>
                         }</td>
                     <td class="one col-key-mode" title="@(s?.Mode.Label)">@(s?.Mode.Label ?? T("No status yet"))</td>
                     <td class="map-cell col-key-map" title="@(s?.Map.Label)">@if (s != null) { <partial name="_MapPic" model="s.Map.Name" /><span>@s.Map.Label</span> }</td>
                     <td class="col-key-players"><span class="players-cell"><span class="players-track"><span class="players-fill" data-fill="@(max > 0 ? Math.Round(players * 100.0 / max) : 0)"></span></span><span class="num">@players / @max</span></span></td>
-                    <td class="col-addr">@if (address != null) { <button type="button" class="addr-copy" data-copy-text="@address" title="@F("Copy {0}. Paste it after connect in the game's console", address)"><span class="mono">@address</span><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }</td>
+                    <td class="col-addr">@if (address != null) { <button type="button" class="addr-copy" id="srv-addr-@Model.Number(view)" data-copy-text="@address" title="@F("Copy {0}. Paste it after connect in the game's console", address)"><span class="mono">@address</span><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }</td>
                     <td class="acts">
                         @* Staff: straight to what they may do there *@
                         @if (Model.StaffLinks.TryGetValue(view.Name, out var staff)) { <a class="button small" id="srv-staff-@Model.Number(view)" href="@staff.Url">@T(staff.Label)</a> }
@@ -89,8 +89,8 @@ else if (!Model.Solo)
         <span class="meta pager-count"><span>@F("{0} in all", Model.Total)</span>@if (Model.Pages > 1) { <span>@F("Page {0} of {1}", Model.P, Model.Pages)</span> }</span>
         @if (Model.Pages > 1)
         {
-            @if (Model.P > 1) { <a class="button small" href="@Model.PageUrl(Model.P - 1)">@T("Previous")</a> } else { <span class="button small disabled">@T("Previous")</span> }
-            @if (Model.P < Model.Pages) { <a class="button small" href="@Model.PageUrl(Model.P + 1)">@T("Next")</a> } else { <span class="button small disabled">@T("Next")</span> }
+            @if (Model.P > 1) { <a class="button small" id="srv-prev" href="@Model.PageUrl(Model.P - 1)">@T("Previous")</a> } else { <span class="button small disabled">@T("Previous")</span> }
+            @if (Model.P < Model.Pages) { <a class="button small" id="srv-next" href="@Model.PageUrl(Model.P + 1)">@T("Next")</a> } else { <span class="button small disabled">@T("Next")</span> }
         }
     </div>
 }

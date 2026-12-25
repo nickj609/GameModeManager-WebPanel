@@ -20,6 +20,10 @@
          fixed in 1.5.0. The panel never sanitises HTML with it, but this keeps the build free of known CVEs. -->
     <PackageReference Include="AngleSharp" Version="1.10.3" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+    <!-- Makes the small copies of map pictures (Data/MapThumb.cs). The Linux files are the ones that need no other library,
+         as the Docker image has none. The same version as tools/GameArt's -->
+    <PackageReference Include="SkiaSharp" Version="4.151.1" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.151.1" />
   </ItemGroup>
 
   <ItemGroup>

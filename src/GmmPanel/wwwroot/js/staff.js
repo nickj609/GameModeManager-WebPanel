@@ -45,8 +45,9 @@
     document.addEventListener("htmx:afterRequest", function (event) {
         var form = event.detail.elt;
         if (!form.classList || !form.classList.contains("con-form")) return;
+        // A line that didn't go through stays, to correct it or send it again
         var input = form.querySelector("input");
-        input.value = "";
+        if (event.detail.successful && !/data-sent="false"/.test(event.detail.xhr.responseText)) input.value = "";
         window.setTimeout(function () { input.focus(); }, 0);
         var log = document.querySelector(".con-log");
         if (log) log.scrollTop = log.scrollHeight;

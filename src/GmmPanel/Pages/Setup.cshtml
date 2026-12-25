@@ -17,7 +17,7 @@
 
 @if (Model.Problem != null)
 {
-    <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@Model.Problem</span></div>
+    <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@Model.Problem</span></div>
 }
 
 @switch (Model.Step)

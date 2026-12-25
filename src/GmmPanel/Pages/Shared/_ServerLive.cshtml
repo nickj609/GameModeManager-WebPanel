@@ -1,0 +1,5 @@
+@model ServerInfoModel
+@* The parts of a server's page that change while it's open *@
+<partial name="_ServerOn" model="Model" />
+@{ ViewData["Swap"] = true; }
+<partial name="_ServerStats" model="Model" view-data="ViewData" />

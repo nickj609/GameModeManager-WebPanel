@@ -12,7 +12,7 @@ else
 {
     <div class="table-wrap">
         <table class="data task-list">
-            <thead><tr><th>@T("Task")</th><th>@T("Value")</th>@if (!Model.OneServer) { <th>@T("Servers")</th> }<th>@T("When")</th><th>@T("Next")</th><th>@T("Last run")</th><th>@T("Status")</th><th></th></tr></thead>
+            <thead><tr><th>@T("Task")</th><th>@T("Value")</th>@if (!Model.OneServer) { <th>@T("Servers")</th> }<th>@T("When")</th><th>@T("Next")</th><th>@T("Last run")</th><th>@T("Status")</th><th><span class="sr">@T("Actions")</span></th></tr></thead>
             <tbody>
             @foreach (var job in Model.List)
             {

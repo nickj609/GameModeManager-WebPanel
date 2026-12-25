@@ -125,7 +125,7 @@
         {
             string icon = id switch { "notes" => "edit", "bans" => "ban", "mutes-gags" => "mute", "warnings" => "gavel", "linked-accounts" => "players", "tickets" => "appeal", _ => "chat" };
             bool sanction = id is "bans" or "mutes-gags";   // In force: red. Everything else is a plain count
-            <button type="button" class="rail-item" data-tab="@id"><svg class="ic"><use href="#i-@icon"/></svg><span>@T(label)</span>@if (count > 0) { <span class="count @(sanction ? "bad" : "plain")">@count</span> }<u>&rsaquo;</u></button>
+            <button type="button" class="rail-item" data-tab="@id"><svg class="ic"><use href="#i-@icon"/></svg><span>@T(label)</span>@if (count > 0) { <span class="count @(sanction ? "bad" : "plain")">@count</span> }</button>
         }
     </nav>
     <div class="panes">

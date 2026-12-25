@@ -42,7 +42,7 @@
     <meta name="theme-color" content="@Frame.Accent">   @* Discord colours the link card with it; phones tint the address bar *@
     <meta name="request-token" content="@Frame.Token">
     @if (Lang.Current != "en") { <meta name="i18n" content="@JsonSerializer.Serialize(Lang.Script())"> }
-    <meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"selfRequestsOnly":true,"historyCacheSize":0}'>
+    <meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"selfRequestsOnly":true,"historyCacheSize":0,"refreshOnHistoryMiss":true}'>   @* Back loads the page: a body put back by htmx has none of panel.js's handlers *@
     @* noindex unless the owner lets search engines in and this is a public page seen signed out (SearchEngines) *@
     <meta name="robots" content="@Frame.Robots">
     @if (Frame.Canonical != null) { <link rel="canonical" href="@Frame.Canonical"> }
@@ -51,8 +51,11 @@
     else { <link rel="icon" href="/img/favicon.svg?v=@StaticAssets.Version" type="image/svg+xml"> }
     <link rel="manifest" href="/manifest.webmanifest">
     @if (WebManifest.TouchIcon(Theme) is { } touchIcon) { <link rel="apple-touch-icon" href="@touchIcon"> }
-    <link rel="preload" href="/fonts/barlow-500.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+    @* The two faces every page draws first. In Russian and Ukrainian those are the Cyrillic ones (site.css); Chinese uses the device's own *@
+    @foreach (string font in Lang.Current switch { "ru" or "uk" => new[] { "fira-sans-400-cyrillic", "fira-sans-extra-condensed-600-cyrillic" }, "zh-Hans" => Array.Empty<string>(), _ => new[] { "barlow-500", "barlow-condensed-700" } })
+    {
+        <link rel="preload" href="/fonts/@(font).woff2" as="font" type="font/woff2" crossorigin>
+    }
     <link rel="stylesheet" href="/css/site.css?v=@StaticAssets.Version">
     @if (staffAssets) { <link rel="stylesheet" href="/css/staff.css?v=@StaticAssets.Version"> }
     <link rel="stylesheet" href="/theme.css?v=@Theme.CssVersion">
@@ -382,6 +385,7 @@
 
     @* A page's "done" message after a save (ViewData["Toast"]) comes as a toast; one that needs reading (ToastStay: a partial
        success) is red and stays until clicked. Problems stay on the page, where they can be read and fixed *@
+    <div id="said" class="sr" role="status"></div>   @* What a search found, for screen readers (panel.js) *@
     <div id="toasts" aria-live="polite">@if (ViewData["Toast"] is string toastText && toastText.Length > 0)
     {
         bool toastStay = ViewData["ToastStay"] as bool? == true;

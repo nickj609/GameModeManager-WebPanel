@@ -500,7 +500,8 @@ List<Dictionary<string, string?>> SampleRows(string source, string list, out Lis
                     ["admin"] = i % 3 == 0 ? "Console" : "Admin",
                     ["created"] = When(i),
                     ["length"] = i % 5 == 0 ? "Permanent" : (i % 4 + 1) == 1 ? "1 hour" : $"{i % 4 + 1} hours",   // As the agent writes them (PluginDatabase.Minutes)
-                    ["status"] = i % 4 == 3 ? (mutes ? "UNMUTED" : list == "bans" ? "UNBANNED" : "EXPIRED") : i % 4 == 2 ? "EXPIRED" : "ACTIVE"
+                    // Issued 9 hours apart, a few hours long: only a permanent one or the newest still runs, as the agent tells them apart
+                    ["status"] = i % 4 == 3 ? (mutes ? "UNMUTED" : list == "bans" ? "UNBANNED" : "EXPIRED") : i % 4 == 2 || i > 0 && i % 5 != 0 ? "EXPIRED" : "ACTIVE"
                 };
                 if (mutes) row["type"] = new[] { "MUTE", "GAG", "SILENCE" }[i % 3];
                 // Bans: as the agent sends it, from the ban's IP. Mutes and warnings: a live server's players were on when muted, so

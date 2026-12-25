@@ -36,7 +36,7 @@ else
     <nav class="seg" aria-label="@T(Model.Tab(Model.Current))">
         @foreach (var list in under)
         {
-            <a href="@Model.ListUrl(list.Id, 1)" class="@(list.Id == Model.Current.Id ? "on" : "")">@T(list.Label)</a>
+            <a href="@Model.ListUrl(list.Id, 1)" class="@(list.Id == Model.Current.Id ? "on" : "")" aria-current="@(list.Id == Model.Current.Id ? "true" : null)">@T(list.Label)</a>
         }
     </nav>
 }

@@ -146,7 +146,7 @@ else
                         <th class="col-@column.Kind col-key-@column.Key">@Heading(column)</th>
                     }
                 }
-                @if (rowActions.Count > 0 && !tickets) { <th class="col-acts"></th> }
+                @if (rowActions.Count > 0 && !tickets) { <th class="col-acts"><span class="sr">@T("Actions")</span></th> }
                 else if (phoneDetails) { <th class="col-acts phone-only"><span class="sr">@T("Details")</span></th> }
             </tr></thead>
             <tbody>

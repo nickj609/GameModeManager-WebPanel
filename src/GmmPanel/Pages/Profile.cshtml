@@ -71,28 +71,28 @@
         <nav class="rail" aria-label="@T("Sections")">
             @if (Model.MyMissions != null)
             {
-                <button type="button" class="rail-item" data-tab="missions"><svg class="ic"><use href="#i-check"/></svg><span>@T("Missions")</span><u>&rsaquo;</u></button>
+                <button type="button" class="rail-item" data-tab="missions"><svg class="ic"><use href="#i-check"/></svg><span>@T("Missions")</span></button>
             }
             @if (Model.MyAchievements.Count > 0)
             {
-                <button type="button" class="rail-item" data-tab="achievements"><svg class="ic"><use href="#i-trophy"/></svg><span>@T("Achievements")</span><u>&rsaquo;</u></button>
+                <button type="button" class="rail-item" data-tab="achievements"><svg class="ic"><use href="#i-trophy"/></svg><span>@T("Achievements")</span></button>
             }
             @if (saved.Count > 0)
             {
-                <button type="button" class="rail-item" data-tab="loadouts"><svg class="ic"><use href="#i-crosshair"/></svg><span>@T("Loadouts")</span><u>&rsaquo;</u></button>
+                <button type="button" class="rail-item" data-tab="loadouts"><svg class="ic"><use href="#i-crosshair"/></svg><span>@T("Loadouts")</span></button>
             }
-            <button type="button" class="rail-item" data-tab="profile"><svg class="ic"><use href="#i-edit"/></svg><span>@T("Settings")</span><u>&rsaquo;</u></button>
-            <button type="button" class="rail-item" data-tab="access"><svg class="ic"><use href="#i-shield"/></svg><span>@T("Server roles")</span><u>&rsaquo;</u></button>
-            <button type="button" class="rail-item" data-tab="signins"><svg class="ic"><use href="#i-lock"/></svg><span>@T("Sign-ins")</span><u>&rsaquo;</u></button>
+            <button type="button" class="rail-item" data-tab="profile"><svg class="ic"><use href="#i-edit"/></svg><span>@T("Settings")</span></button>
+            <button type="button" class="rail-item" data-tab="access"><svg class="ic"><use href="#i-shield"/></svg><span>@T("Server roles")</span></button>
+            <button type="button" class="rail-item" data-tab="signins"><svg class="ic"><use href="#i-lock"/></svg><span>@T("Sign-ins")</span></button>
             @foreach (var (label, _) in Model.Sections)
             {
                 int count = Model.Active(label);
                 string icon = label switch { "Bans" => "ban", "Mutes & gags" => "mute", _ => "gavel" };
-                <button type="button" class="rail-item" data-tab="@label.ToLowerInvariant().Replace(" & ", "-")"><svg class="ic"><use href="#i-@icon"/></svg><span>@T(label)</span>@if (count > 0) { <span class="count @(label == "Warnings" ? "caution" : "bad")">@count</span> }<u>&rsaquo;</u></button>
+                <button type="button" class="rail-item" data-tab="@label.ToLowerInvariant().Replace(" & ", "-")"><svg class="ic"><use href="#i-@icon"/></svg><span>@T(label)</span>@if (count > 0) { <span class="count @(label == "Warnings" ? "caution" : "bad")">@count</span> }</button>
             }
             @if (tickets)
             {
-                <button type="button" class="rail-item" data-tab="tickets"><svg class="ic"><use href="#i-appeal"/></svg><span>@T("Appeals & reports")</span>@if (waiting > 0) { <span class="count">@waiting</span> }<u>&rsaquo;</u></button>
+                <button type="button" class="rail-item" data-tab="tickets"><svg class="ic"><use href="#i-appeal"/></svg><span>@T("Appeals & reports")</span>@if (waiting > 0) { <span class="count">@waiting</span> }</button>
             }
         </nav>
         <div class="panes">

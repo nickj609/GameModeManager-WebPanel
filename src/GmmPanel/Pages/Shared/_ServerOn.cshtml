@@ -1,0 +1,36 @@
+@model ServerInfoModel
+@* Who's on, in the server page's band. Asked for again every 30 s (ServerInfoModel.OnGetLiveAsync), with the stat strip beside it *@
+@{
+    ServerView view = Model.View;
+    StatusSnapshot? s = view.Status;
+    DateTimeOffset now = DateTimeOffset.UtcNow;
+    var roster = view.Online ? s?.Roster ?? new() : new();
+}
+<section class="sec sv-on" id="sv-on" hx-get="@Model.LiveUrl" hx-trigger="every 30s" hx-swap="outerHTML">
+    <div class="sec-head"><h2>@T("Who's on")</h2>@if (s != null) { <small>@roster.Count / @s.MaxPlayers</small> }</div>
+    @if (roster.Count == 0)
+    {
+        <div class="empty">@T(view.Online ? "Nobody right now. Be the first." : "This server is offline.")</div>
+    }
+    else
+    {
+        @* A scoreboard when the server sends the numbers, kills and deaths in their own columns as CS2's has them; else how
+           long each has been on *@
+        bool board = roster.Any(p => p.Score != 0 || p.Ping != 0 || p.Kills != 0);
+        <table class="sv-board">
+            <thead><tr><th>@T("Player")</th>@if (board) { <th class="num" title="@T("Kills")">@T("K")</th><th class="num" title="@T("Deaths")">@T("D")</th><th class="num">@T("Score")</th><th class="num ping">@T("Ping")</th> } else { <th class="num">@T("Online for")</th> }<th class="num">@T("Team")</th></tr></thead>
+            <tbody>
+            @foreach (RosterEntry p in roster.OrderBy(p => p.Team).ThenByDescending(p => p.Score).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                bool hidden = Model.IsHidden(p.SteamId);
+                <tr>
+                    <td><span class="sv-who-cell"><partial name="_SmallFace" model="@((hidden ? null : Model.AvatarOf(p.SteamId), p.Name, p.SteamId, hidden))" />@if (Model.Staff) { <a class="live-name" href="/players/@p.SteamId">@p.Name</a> } else if (hidden) { <span class="live-name">@T("Hidden")</span> } else { <a class="live-name" href="@(Model.FeatureOn("profiles") ? "/u/" + p.SteamId : null)">@p.Name</a> }</span></td>
+                    @if (board) { <td class="num">@p.Kills</td><td class="num">@p.Deaths</td><td class="num score">@p.Score</td><td class="num ping">@F("{0} ms", p.Ping)</td> }
+                    else { <td class="num">@(Model.Since.TryGetValue(p.SteamId, out DateTimeOffset since) ? Format.Span(now - since) : "")</td> }
+                    <td class="num team team-@p.Team.ToLowerInvariant()">@p.Team</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+</section>

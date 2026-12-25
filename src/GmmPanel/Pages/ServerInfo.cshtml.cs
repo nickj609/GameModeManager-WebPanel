@@ -74,13 +74,52 @@ public class ServerInfoModel : PanelPage
     // Someone with a hidden profile has no name here, except for themselves and staff who read player history
     public bool IsHidden(string steamId) => _prefs.IsHidden(steamId) && !Staff && Viewer?.SteamId != steamId;
 
-    public async Task<IActionResult> OnGetAsync()
+    // What the open page shows that only a reload can change: its banner, map and buttons
+    private string Shows => $"{(View.Online ? 1 : 0)}{View.Status?.Map.Name}";
+    public string LiveUrl => $"/server/{Uri.EscapeDataString(View.Name)}?handler=Live&shown={Uri.EscapeDataString(Shows)}";
+
+    private ServerEntry? Find()
     {
         ServerEntry? entry = _store.Current.Servers.FirstOrDefault(s => s.Name.Equals(Name, StringComparison.OrdinalIgnoreCase));
         if (entry == null || (Viewer != null && !Viewer.CanUse(entry.Name)))
-            return NotFound();
+            return null;
         View = _registry.Get(entry.Name);
         About = entry.About;
+        return entry;
+    }
+
+    // Who's on and the stat strip, every 30 s while the page is open; another map, or the server gone or back, loads the page again
+    public async Task<IActionResult> OnGetLiveAsync(string? shown)
+    {
+        if (Find() == null)
+            return NotFound();
+        if (shown != Shows)
+        {
+            Response.Headers["HX-Refresh"] = "true";
+            return new EmptyResult();
+        }
+        await LoadOnAsync();
+        return Partial("_ServerLive", this);
+    }
+
+    // Who's on, for how long, and whether the viewer may open them as staff
+    private async Task LoadOnAsync()
+    {
+        Since = _history.OnlineOn(View.Name);
+        foreach (RosterEntry p in (View.Status?.Roster ?? new()).Where(p => _steam.KnownAvatar(p.SteamId) == null).Take(8))
+            _ = _steam.AvatarAsync(p.SteamId);   // In the background: the page never waits on Steam
+        if (Viewer != null)
+        {
+            Access access = await AccessAsync(View.Name);
+            Staff = access.Has(PanelPermissions.Need("history"));
+            CanManage = access.CanManage || access.CanAdminister;
+        }
+    }
+
+    public async Task<IActionResult> OnGetAsync()
+    {
+        if (Find() == null)
+            return NotFound();
         DateTimeOffset now = DateTimeOffset.UtcNow;
         DateOnly today = PanelTime.Day(now);
         MonthFirst = today.AddDays(1 - MonthDays);
@@ -114,15 +153,7 @@ public class ServerInfoModel : PanelPage
         Maps = _history.RecentMaps(View.Name, 8);
         if (FeatureOn("countries"))
             Countries = _history.Countries(View.Name, DateTimeOffset.UtcNow.AddDays(-30));
-        Since = _history.OnlineOn(View.Name);
-        foreach (RosterEntry p in (View.Status?.Roster ?? new()).Where(p => _steam.KnownAvatar(p.SteamId) == null).Take(8))
-            _ = _steam.AvatarAsync(p.SteamId);   // In the background: the page never waits on Steam
-        if (Viewer != null)
-        {
-            Access access = await AccessAsync(View.Name);
-            Staff = access.Has(PanelPermissions.Need("history"));
-            CanManage = access.CanManage || access.CanAdminister;
-        }
+        await LoadOnAsync();
         if (avatars != null)
             await avatars;   // Their Steam pictures, waited for 1.5 s at most (the rest show next time)
         return Page();

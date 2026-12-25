@@ -22,7 +22,7 @@
 @if (Model.Message != null && Model.NewToken == null && !Model.Failed) { ViewData["Toast"] = Model.Message; }
 @if (Model.Message != null && Model.NewToken == null && Model.Failed)
 {
-    <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@Model.Message</span></div>
+    <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@Model.Message</span></div>
 }
 @if (Model.NewToken != null)
 {
@@ -58,7 +58,7 @@
                 <div class="rail-group">@T(group.Key)</div>
                 @foreach (var s in group)
                 {
-                    <button type="button" class="rail-item" data-tab="@s.Id"><svg class="ic"><use href="#i-@s.Icon"/></svg><span>@T(s.Label)</span><u>&rsaquo;</u></button>
+                    <button type="button" class="rail-item" data-tab="@s.Id"><svg class="ic"><use href="#i-@s.Icon"/></svg><span>@T(s.Label)</span></button>
                 }
             }
         </nav>

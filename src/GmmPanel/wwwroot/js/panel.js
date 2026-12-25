@@ -115,8 +115,23 @@
     }
     document.addEventListener("htmx:afterRequest", function (event) { if (event.detail.successful) reconnecting(false); });
 
+    // Signed out: said once, then the page's own refreshes stop, or its toast would come back with each of them
+    var signedOut = false;
+    document.addEventListener("htmx:beforeRequest", function (event) { if (signedOut && background(event.detail)) event.preventDefault(); });
+
+    // What a search or another page of a list found, for screen readers: the list's own count line, or that nothing matches.
+    // Not for the page's own refreshes
+    document.addEventListener("htmx:afterSettle", function (event) {
+        var list = event.detail.target, said = document.getElementById("said");
+        if (!said || !list || !list.matches || !list.matches("#public-list, #servers, [data-list], #drawer-search-results") || background(event.detail)) return;
+        var line = list.querySelector(".pager-count, .empty"), hits = list.querySelectorAll(".search-hit").length;
+        said.textContent = line ? [].map.call(line.children.length ? line.children : [line], function (part) { return part.textContent.trim(); }).join(", ")
+            : hits ? tn("{0} result", "{0} results", hits) : "";
+    });
+
     document.addEventListener("htmx:responseError", function (event) {
         var status = event.detail.xhr.status, denied = status === 401 || status === 403;
+        if (status === 401 && background(event.detail)) signedOut = true;
         if (background(event.detail) && !denied) { if (status !== 429) reconnecting(true); return; }
         toast(status === 429 ? t("Too many requests. Wait a moment.")
             : status === 401 ? t("You're signed out. Reload the page.")
@@ -207,16 +222,7 @@
             item.setAttribute("aria-current", on ? "true" : "false");
             if (on) railLabel(item);
         });
-        body.querySelectorAll(".tabs > .tab").forEach(function (tab) {
-            var on = tab.dataset.tab === name;
-            tab.classList.toggle("on", on);
-            // Buttons that switch panes in place: a tab list for screen readers (links between pages say aria-current instead)
-            tab.parentElement.setAttribute("role", "tablist");
-            tab.setAttribute("role", "tab");
-            tab.setAttribute("aria-selected", on ? "true" : "false");
-            tab.tabIndex = on ? 0 : -1;   // Tab goes to the open one; the arrow keys move between them
-            if (on) tab.parentElement.scrollLeft = tab.offsetLeft - (tab.parentElement.clientWidth - tab.offsetWidth) / 2;   // On a phone: in view
-        });
+
         panes.forEach(function (pane) {
             var on = pane.dataset.pane === name;
             pane.classList.toggle("on", on);
@@ -498,7 +504,7 @@
     }
 
     document.addEventListener("click", function (event) {
-        var item = event.target.closest(".rail-item, .tabs > .tab");
+        var item = event.target.closest(".rail-item");
         if (item) {
             saveTab(item.dataset.tab);
             showTab(item.dataset.tab);
@@ -510,30 +516,7 @@
         });
     });
 
-    // Esc closes them too, and the focus goes back to the menu's button (not lost to the page's top)
-    document.addEventListener("keydown", function (event) {
-        if (event.key !== "Escape") return;
-        ["switcher", "account", "nav-menu", "loadout-more", "credits-menu"].forEach(function (id) {
-            var menu = document.getElementById(id);
-            if (!menu || !menu.open) return;
-            menu.open = false;
-            var summary = menu.querySelector("summary");
-            if (summary) summary.focus();
-        });
-    });
 
-    // Tabs by keyboard: left and right (with the ends joined), Home and End
-    document.addEventListener("keydown", function (event) {
-        var tab = event.target.closest && event.target.closest(".tabs > .tab");
-        if (!tab || event.altKey || event.ctrlKey || event.metaKey) return;
-        var all = Array.prototype.slice.call(tab.parentElement.querySelectorAll(".tab")), at = all.indexOf(tab);
-        var to = { ArrowRight: (at + 1) % all.length, ArrowLeft: (at + all.length - 1) % all.length, Home: 0, End: all.length - 1 }[event.key];
-        if (to === undefined) return;
-        event.preventDefault();
-        saveTab(all[to].dataset.tab);
-        showTab(all[to].dataset.tab);
-        all[to].focus();
-    });
 
     // The header's pages never get cut off: while they don't fit, the next step is added (site.css), ending with only the menu button
     var fitting = 0;
@@ -584,14 +567,8 @@
     // Copy buttons (the setup wizard's config snippets): data-copy names the element whose text is copied
     document.addEventListener("click", function (event) {
         var button = event.target.closest("[data-copy]");
-        if (!button || !navigator.clipboard) return;
-        var source = document.getElementById(button.dataset.copy);
-        if (!source) return;
-        navigator.clipboard.writeText(source.textContent).then(function () {
-            var label = button.textContent;
-            button.textContent = t("Copied");
-            window.setTimeout(function () { button.textContent = label; }, 1500);
-        });
+        var source = button && document.getElementById(button.dataset.copy);
+        if (source) copyText(source.textContent);
     });
 
     // After a ban, unban, mute ...: reload the list that's open (the others load fresh when they're opened)
@@ -1424,6 +1401,14 @@
     }
 
     if (button && menu) {
+        // Up, Down, Home and End move between the choices, as in any list of options
+        if (options) options.addEventListener("keydown", function (event) {
+            var all = [].slice.call(options.querySelectorAll(".bg-option")), at = all.indexOf(document.activeElement);
+            var to = { ArrowDown: Math.min(at + 1, all.length - 1), ArrowUp: Math.max(at - 1, 0), Home: 0, End: all.length - 1 }[event.key];
+            if (at < 0 || to === undefined) return;
+            event.preventDefault();
+            all[to].focus();
+        });
         button.addEventListener("click", function () {
             var open = menu.hidden;
             menu.hidden = !open;
@@ -1450,6 +1435,10 @@
             save("gmm.bg", choice);
             shown = undefined;
             apply();
+            // Picked, so the menu closes, and the keyboard is back on its button
+            menu.hidden = true;
+            button.setAttribute("aria-expanded", "false");
+            button.focus();
         });
     }
 
@@ -1509,8 +1498,9 @@
             last = now;
             var w = window.innerWidth, h = window.innerHeight;
             context.clearRect(0, 0, w, h);
-            // Only in the drawn rooms (Default, Smoke, Plain): a map picture or video has its own light, so none over it
-            if (bg && bg.classList.contains("has-scenes")) { window.requestAnimationFrame(frame); return; }
+            // Only in the drawn rooms (Default, Smoke, Plain): a map picture or video has its own light, so none over it, and
+            // it only looks once a second whether that's still so
+            if (bg && bg.classList.contains("has-scenes")) { window.setTimeout(function () { window.requestAnimationFrame(frame); }, 1000); return; }
             // Warm on a dark scene. In the light theme's pale room pure white at full strength, a little larger: dust catching the light
             var day = document.documentElement.getAttribute("data-theme") === "light";
             var colour = day ? "rgba(255, 255, 255, " : "rgba(255, 214, 160, ";
@@ -1762,7 +1752,8 @@
         if (on) on.parentNode.scrollLeft = on.offsetLeft - (on.parentNode.clientWidth - on.offsetWidth) / 2;
     })();
 
-    // Search in the middle of the screen: the header's icon, Ctrl+K or / opens it; Escape or a click outside closes it
+    // Search in the middle of the screen: the header's icon or Ctrl+K opens it; Escape or a click outside closes it. No
+    // one-letter shortcut: speech input types letters, and people who use it couldn't turn it off
     (function () {
         var dialog = document.getElementById("search-dlg");
         var box = document.getElementById("palette-input");
@@ -1776,8 +1767,7 @@
         if (button) button.addEventListener("click", open);
         dialog.addEventListener("click", function (event) { if (event.target === dialog) dialog.close(); });
         document.addEventListener("keydown", function (event) {
-            var typing = /^(INPUT|TEXTAREA|SELECT)$/.test((event.target && event.target.tagName) || "");
-            if ((event.key === "k" && (event.ctrlKey || event.metaKey)) || (event.key === "/" && !typing)) {
+            if (event.key === "k" && (event.ctrlKey || event.metaKey)) {
                 event.preventDefault();
                 open();
             }
@@ -1885,7 +1875,9 @@
                 empty.textContent = clear.getAttribute("data-empty");
                 list.appendChild(empty);
             }
+            var bell = clear.closest("details").querySelector("summary");
             clear.remove();
+            bell.focus();   // Not lost with the button
         }, function () { toast(t("Couldn't clear."), false); });
     });
     document.addEventListener("click", function (event) {
@@ -1901,7 +1893,7 @@
     // Esc closes an open header menu (bell, account) or the sidebar's server list and puts the focus back on its button
     document.addEventListener("keydown", function (event) {
         if (event.key !== "Escape") return;
-        document.querySelectorAll("header details[open]").forEach(function (menu) {
+        document.querySelectorAll("header details[open], #switcher[open], #loadout-more[open], #credits-menu[open]").forEach(function (menu) {
             menu.open = false;
             var summary = menu.querySelector("summary");
             if (summary) summary.focus();
@@ -2192,13 +2184,9 @@
             el.dataset.named = "1";
             try {
                 var name = regionNamer.of(el.dataset.region) || el.dataset.region;
-                if (el.tagName === "IMG") { el.title = name; el.alt = name; } else el.textContent = name;   // A flag: its name on hover
+                // A flag: its name on hover. A country on the world map: its share too
+                if (el.tagName === "IMG") { el.title = name; el.alt = name; } else el.textContent = name + (el.dataset.share ? " " + el.dataset.share : "");
             } catch (e) { }
-        });
-        document.querySelectorAll(".worldmap use.hot title:not([data-named])").forEach(function (title) {
-            title.setAttribute("data-named", "1");
-            var parts = title.textContent.split(":");
-            try { title.textContent = (regionNamer.of(parts[0]) || parts[0]) + ":" + parts.slice(1).join(":"); } catch (e) { }
         });
     }
     document.addEventListener("htmx:afterSettle", regionNames);
@@ -2371,7 +2359,7 @@
 // Tabs that run out of room scroll sideways (site.css): the open one in view when the page opens, and a fade on each side that
 // has more, kept up as they scroll and resize. Tabs htmx swaps in (VIP's, a server's) get the same
 (function () {
-    var rows = ".tabs, .page-tabs";
+    var rows = ".page-tabs";
     function edges(row) {
         var max = row.scrollWidth - row.clientWidth;
         row.classList.toggle("more-l", max > 1 && row.scrollLeft > 1);

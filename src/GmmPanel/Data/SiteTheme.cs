@@ -126,7 +126,7 @@ public sealed class SiteTheme
         {
             string panelTint = SiteLook.Tint("#f6f7fa", surface, 0.6), popTint = SiteLook.Tint("#f0f1f5", surface, 0.6);
             css.Append($"\t--page-solid: {SiteLook.Tint("#fbfbfd", surface, 0.4)};\n\t--page-panel: {panelTint};\n"
-                + $"\t--pop-top: {popTint}fa;\n\t--pop-low: {popTint}fa;\n\t--menu-card: {popTint};\n\t--notify: {popTint};\n");
+                + $"\t--pop-top: {popTint}fa;\n\t--pop-low: {popTint}fa;\n\t--menu-card: {popTint};\n");
         }
         css.Append("}\n:root:not([data-theme=\"light\"]) {\n" + Shades(accent, SiteLook.DarkSurface, true, 0.32, 0.12));
         if (Use("bars", look.Bars))
@@ -135,8 +135,7 @@ public sealed class SiteTheme
             css.Append($"\t--page-panel: {surface};\n\t--page-solid: {surface};\n"
                 // Menus, the drawer, toasts, the bell and dialogs: nearly solid, so the colour is toned down towards a neutral
                 // dark grey to look like the see-through body does over the dark backdrop (a solid navy reads far bluer)
-                + $"\t--pop-top: rgb({Toned(surface, 22, 0.55)} / 0.97);\n\t--pop-low: rgb({Toned(surface, 11, 0.55)} / 0.98);\n"
-                + $"\t--notify: rgb({Toned(surface, 16, 0.55)});\n");
+                + $"\t--pop-top: rgb({Toned(surface, 22, 0.55)} / 0.97);\n\t--pop-low: rgb({Toned(surface, 11, 0.55)} / 0.98);\n");
         if (Use("page", look.Page))
             css.Append($"\t--bg-top: {look.Page};\n");
         css.Append("}\n");
