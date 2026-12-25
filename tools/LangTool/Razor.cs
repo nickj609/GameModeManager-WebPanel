@@ -64,6 +64,42 @@ internal sealed class Razor
         return reader._found;
     }
 
+    // Words that reach the page through a variable: string state = x switch { ... => "Loading" }, then <span>@state</span>, or
+    // @part in a foreach over it. A capital and small letters, as people read ("Off in Features", not a class or a key)
+    public static List<Found> Drawn(string page)
+    {
+        var words = new Dictionary<string, List<(int At, string Text)>>(StringComparer.Ordinal);
+        foreach (Match m in Regex.Matches(page, @"\b(?:var|string\??|string\??\[\])\s+(\w+)\s*=(?!=)|(?<=[;{}]\s*)(\w+)\s*\??\??=(?![=>])"))
+        {
+            int from = m.Index + m.Length;
+            string value = page[from..End(page, from)];
+            var shown = Strings(value).Where(s => Regex.IsMatch(s, @"^[A-Z][a-z]+(,? [\w'’]+)*[.?!]?$") && !AsIs(s)).ToList();
+            string name = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
+            if (shown.Count > 0)
+                (words.TryGetValue(name, out var list) ? list : words[name] = new()).AddRange(shown.Select(s => (page.IndexOf($"\"{s}\"", from, StringComparison.Ordinal), s)));
+        }
+        foreach (Match m in Regex.Matches(page, @"\bforeach\s*\(\s*(?:var|string)\s+(\w+)\s+in\s"))
+        {
+            int from = m.Index + m.Length;
+            string over = page[from..End(page, from)];
+            foreach (var (_, list) in words.Where(w => Regex.IsMatch(over, $@"(?<![\w.""]){w.Key}\b(?!\s*(\.|\(|==|!=|\?))")).ToList())
+                words[m.Groups[1].Value] = (words.TryGetValue(m.Groups[1].Value, out var own) ? own : new()).Concat(list).ToList();
+        }
+        return words.Where(w => Regex.IsMatch(page, $@"(?<!@)@{w.Key}\b(?!\s*=|[.(\[])")).SelectMany(w => w.Value.Select(v => new Found(1 + page.AsSpan(0, Math.Max(0, v.At)).Count('\n'), "@" + w.Key, v.Text))).Distinct().ToList();
+    }
+
+    // Where a value ends: its ; or the bracket that closes what it's in
+    private static int End(string page, int from)
+    {
+        var reader = new Razor(page) { _i = from };
+        while (reader._i < page.Length && page[reader._i] is not (';' or ')' or '}'))
+        {
+            if (page[reader._i] is '(' or '[' or '{') reader.Balanced();
+            else if (!reader.SkipString()) reader._i++;
+        }
+        return reader._i;
+    }
+
     private bool At(string s) => string.CompareOrdinal(_t, _i, s, 0, s.Length) == 0;
     private int Line(int at) => 1 + _t.AsSpan(0, Math.Min(at, _t.Length)).Count('\n');
     private void SkipSpace() { while (_i < _t.Length && char.IsWhiteSpace(_t[_i])) _i++; }

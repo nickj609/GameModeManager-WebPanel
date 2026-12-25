@@ -27,6 +27,7 @@ using GmmPanel.Data;
 // What check also flags, as each would show in English or cut short:
 //   - a page's words outside T(), F() and N() (Razor.cs): text between tags, title, aria-label, placeholder, alt and the
 //     confirm pop-up's attributes, strings an @( ) expression shows, sentences in @{ } code. Names and code stay (AsIs)
+//   - words a page puts in a variable and draws from it (string state = "Loading", then @state)
 //   - CSS content with words (it can't be translated: a data- attribute and attr() can)
 //   - F() with a count before a plural ("{0} days"): every count gets the plural's words, so Russian can't say 2 дня and
 //     5 дней. N() picks the form
@@ -35,6 +36,7 @@ using GmmPanel.Data;
 // and warns (printed, not counted) about:
 //   - a word the glossary replaces in en.json's English (Glossary.cs; a problem once Glossary.Enforced is on)
 //   - English that a page's C# hands to the page without T() (CodeTexts.cs: Label = "...", Done("..."), new Hit(..., "Two words"))
+//   - a translation with the wrong form of address, a second word for one thing, or straight quotes (Words.cs)
 
 string root = Directory.GetCurrentDirectory();
 string app = Path.Combine(root, "src", "GmmPanel");
@@ -336,6 +338,9 @@ int Check()
     var warnings = new List<string>();
     (Glossary.Enforced ? lines : warnings).AddRange(Glossary.Check(en.Select(p => p.Key).ToHashSet(StringComparer.Ordinal)));
     warnings.AddRange(CodeEnglish(en));
+    foreach (string code in codes.Where(c => c != "en"))
+        warnings.AddRange(Load(code).Where(p => Text(p.Value) != null).SelectMany(p => Words.Check(code, Plurals.Form(p.Key)?.Plural ?? p.Key, Text(p.Value)!)
+            .Select(wrong => $"{code}: '{(p.Key.Length <= 60 ? p.Key : p.Key[..57] + "...").Replace("\n", " / ")}' {wrong}")));
     lines.ForEach(Console.WriteLine);
     warnings.ForEach(w => Console.WriteLine("warning: " + w));
     Console.WriteLine($"{lines.Count} problems, {warnings.Count} warnings, {en.Count} keys, {scan.Plurals.Count} plurals, {codes.Length} languages");
@@ -357,6 +362,8 @@ List<string> Untranslated(JsonObject en)
             string what = found.Where switch { "text" => "text", "code" => "a sentence in code", var attribute => attribute + "=" };
             lines.Add($"{Path.GetRelativePath(root, file)}:{found.Line}: {what} \"{found.Text}\" isn't translated: T(\"...\")");
         }
+    foreach (string file in Directory.EnumerateFiles(Path.Combine(app, "Pages"), "*.cshtml", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        lines.AddRange(Razor.Drawn(File.ReadAllText(file)).Select(found => $"{Path.GetRelativePath(root, file)}:{found.Line}: \"{found.Text}\" is drawn by {found.Where} without T()"));
     foreach (string file in Directory.EnumerateFiles(Path.Combine(app, "wwwroot", "css"), "*.css").Order(StringComparer.Ordinal))
     {
         // Comments out, keeping the lines' count
