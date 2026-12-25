@@ -2527,9 +2527,9 @@ a.stat-tile:hover { background: var(--row-on); }
 }
 
 /* Skins: weapon and finish cards; the picked finish is a radio button the whole card presses */
-/* Where a skin stands: lit from above in the accent, the sides and floor falling away */
+/* Where a skin stands: lit from above in the accent, the sides and floor falling away. No site pattern: the light is its texture */
 .skin-stage, .skin, .skin-group, .loadout { --lamp: 30%; --lamp-low: 10%; --stage: color-mix(in srgb, var(--page-solid) 98%, white);
-	background: var(--pattern, ) radial-gradient(ellipse 150% 110% at 50% 0%, color-mix(in srgb, var(--accent) var(--lamp), transparent), color-mix(in srgb, var(--accent) var(--lamp-low), transparent) 60%, transparent 95%), var(--stage); }
+	background: radial-gradient(ellipse 150% 110% at 50% 0%, color-mix(in srgb, var(--accent) var(--lamp), transparent), color-mix(in srgb, var(--accent) var(--lamp-low), transparent) 60%, transparent 95%), var(--stage); }
 :root[data-theme="light"] :is(.skin-stage, .skin, .skin-group, .loadout) { --stage: #f0f1f5; }
 .skin, .skin-group, .loadout { --lamp: 14%; --lamp-low: 5%; }
 .skin-stage { --pattern: ; }
@@ -2555,7 +2555,7 @@ a.stat-tile:hover { background: var(--row-on); }
 .loadout { display: flex; flex-direction: column; padding: 8px 12px 12px; border-radius: var(--r-card); color: var(--text); }
 .loadout:hover { --lamp: 30%; --lamp-low: 12%; text-decoration: none; }
 .loadout.on { --lamp: 44%; --lamp-low: 22%; box-shadow: inset 0 0 0 2px var(--accent); }
-.loadout > span { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; height: 64px; margin-bottom: 8px; }
+.loadout > span { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 4px; height: 64px; margin-bottom: 8px; }   /* One to three pictures share the width */
 .loadout img { width: 100%; height: 64px; object-fit: contain; }
 .loadout b { font-size: 16px; font-weight: 600; color: var(--title); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .loadout small, .loadout-head small { color: var(--muted); font-size: 13px; font-weight: 400; }
@@ -3357,6 +3357,8 @@ a.stat-tile { text-decoration: none; }
 .banner.act > span { flex: 1 1 auto; min-width: 0; }
 .banner.act small { display: block; color: var(--muted); font-size: 13px; }
 .banner.act .button { flex: none; }
+/* Quiet (Skins, Store): a plain row, so the page's accent is on its cards, the icon and the button that connects */
+.banner.act.quiet, :root[data-theme="light"] .banner.act.quiet { background: var(--row); }
 /* A store card's "Owned", or "Included" when their role gives it free: a quiet tag, not plain grey text */
 .own-tag { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: var(--r-row); background: rgb(var(--ink) / 0.07); color: var(--text); font-size: 13px; font-weight: 600; }
 .own-tag.included { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-text); }
@@ -3666,7 +3668,13 @@ a.home-fact:hover b { color: var(--accent-text); }
 .home-line small { margin-left: 8px; color: var(--muted); font-size: 13px; }
 a.home-line { padding-right: 16px; text-decoration: none; }
 a.home-line:hover { background: var(--row-on); }
-.home-line .home-line-go { width: 16px; height: 16px; color: var(--muted); transform: rotate(-90deg); }
+.home-line .home-line-go { width: 16px; height: 16px; color: var(--muted); transform: rotate(-90deg); transition: color 0.15s, transform 0.15s; }
+/* Grey at rest (the row's own icon is its accent); the accent and a nudge on the way in */
+a.home-line:is(:hover, :focus-visible) .home-line-go { color: var(--icon); transform: translateX(2px) rotate(-90deg); }
+@media (prefers-reduced-motion: reduce) {
+	.home-line .home-line-go { transition: none; }
+	a.home-line:is(:hover, :focus-visible) .home-line-go { transform: rotate(-90deg); }
+}
 .home-secs + .home-line { margin-top: 32px; }
 @media (max-width: 640px) {
 	.home-line { flex-wrap: wrap; padding: 12px 16px; }
@@ -4020,50 +4028,54 @@ a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-t
 .staff-seen.ind { display: flex; gap: 8px; color: var(--soft); font-size: 13px; font-weight: 500; }
 
 /* ---------- Store: the inventory ---------- */
-/* Store: an inventory. On a screen, tiles in a grid as CS2's inventory: the item on its stage (the type's icon glowing in the
-   item's colour, an agent's picture), its name and type, then the price and what can be done with it. On phones a 72px row
-   each: the item's tile, its name and type, the price over the button on the right */
-.goods { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--gap-field); margin: 0; padding: 0; list-style: none; }
+/* Store: compact cards, as it had them before the inventory tiles. The item's 48px tile (the type's icon in the item's colour
+   on a soft square of it, an agent's head and shoulders) beside its name and type, a colour or tag as the chat shows it, then
+   the price and what can be done with it. On phones a 72px row each: the same tile and name, the price over the button on the right */
+.goods { display: grid; grid-template-columns: repeat(auto-fill, minmax(256px, 1fr)); gap: var(--gap-field); margin: 0; padding: 0; list-style: none; }
 .page-tabs + :is(.goods-shelf, .goods-all) { margin-top: var(--gap-section); }
-.shelf-all { display: none; }   /* Phones: a shelf shows two rows at a time */
-.good { position: relative; display: grid; grid-template-rows: 112px auto 1fr; min-width: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--tier-card); overflow: hidden; transition: border-color 0.15s; }
+.good { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 12px; min-width: 0; padding: var(--card-pad); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--tier-card); transition: border-color 0.15s; }
+.good.chat { grid-template-rows: auto auto 1fr; }
 .good:hover { border-color: rgb(var(--ink) / 0.22); }
 .good.on, .good.on:hover { border-color: var(--accent); }
-.good-art { grid-row: 1; grid-column: 1; display: grid; place-items: center; min-width: 0; height: 112px; overflow: hidden; background: rgb(0 0 0 / 0.22); color: var(--soft); }
-:root[data-theme="light"] .good-art { background: rgb(var(--ink) / 0.04); }
+.good-art { display: grid; place-items: center; min-width: 0; overflow: hidden; color: var(--soft); }
+.good .good-art { grid-row: 1; grid-column: 1; align-self: center; width: 48px; height: 48px; }
 .good-icon { display: block; width: 100%; height: 100%; }
 .good-icon.bright { color: var(--title); }
 /* White in the game: wings, the chicken, energy */
 :root[data-theme="light"] .good-icon.bright { color: var(--soft); }
-.good-swatch { display: none; }
-/* An agent on the stage from the waist up, as the game's inventory shows one */
-/* An agent: head and shoulders on a soft tile, as the store had them before the tiles grew; the icons glow on the band */
-.good-pic { display: block; width: 80px; height: 80px; overflow: hidden; border-radius: var(--r-card); background: rgb(var(--ink) / 0.07); }
+/* A card shows the soft square; the buy pop-up's stage shows the glow */
+.good .good-glow, .good-swatch { display: none; }
+.good .good-swatch { display: inline; }
+/* An agent: head and shoulders on a soft tile */
+.good-pic { display: block; width: 48px; height: 48px; overflow: hidden; border-radius: var(--r-card); background: rgb(var(--ink) / 0.07); }
 .good-pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transform: scale(1.5); transform-origin: 50% 0; }
-.good-name { grid-row: 2; grid-column: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 12px 0; }
+.good-name { grid-row: 1; grid-column: 2; align-self: center; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .good-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .good-line b { min-width: 0; color: var(--title); font-size: 16px; font-weight: 600; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .good-name small { min-width: 0; color: var(--muted); font-size: 13px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.good-flags { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.good-flags { display: flex; flex: none; align-items: center; gap: 4px; margin-left: auto; }
 .good-flag { padding: 0 8px; border-radius: var(--r-row); background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 700; line-height: 20px; white-space: nowrap; }
 .good-flag.vip { background: #e4ae39; color: #1b1404; }
-/* A colour or tag as the game's chat shows it, in its dark box at the stage's foot; a scoreboard tag before the name, as on its row */
-.good.chat .good-art { place-items: start center; }
-.good.chat .good-icon { height: 72px; }
+/* A colour or tag as the game's chat shows it, in its dark box under the name; a scoreboard tag before the name, as on its row.
+   The pop-up lays it over the foot of its stage */
 .good-chat { grid-row: 1; grid-column: 1; align-self: end; min-width: 0; margin: 0 8px 8px; padding: 8px 12px; border-radius: var(--r-row); background: rgb(0 0 0 / 0.36); }
+.good .good-chat { grid-row: 2; grid-column: 1 / -1; align-self: start; margin: 0; }
 :root[data-theme="light"] .good-chat { background: rgb(var(--ink) / 0.07); }
 .good-chat svg { display: block; width: 100%; height: 20px; }
 .good-chat text { font: 600 15px var(--font); white-space: pre; }
 .good-who { fill: #8ab4e8; }
 :root[data-theme="light"] .good-who { fill: #2f62a3; }
-.good-foot { grid-row: 3; grid-column: 1; align-self: end; display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 8px 12px 12px; box-sizing: content-box; }
+.good-foot { grid-row: -2; grid-column: 1 / -1; align-self: end; display: flex; align-items: center; gap: 8px; min-height: 32px; }
 .good-price { flex: 1; min-width: 0; color: var(--soft); font-size: 14px; line-height: 24px; white-space: nowrap; }
 .good-price strong { color: var(--title); font-family: var(--font-title); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .good form { display: flex; gap: 8px; margin: 0; }
 .good form:not(:has(button, a, span)) { display: none; }
 /* The buy or sell pop-up: the item on its stage again, the chat line at its foot */
-.dlg-picture .good-art { width: 100%; height: 100%; background: none; }
+.dlg-picture .good-art { grid-row: 1; grid-column: 1; width: 100%; height: 100%; background: none; }   /* The chat line shares its cell */
 .dlg-picture .good-pic { display: contents; }
+/* A soft glow, so the item reads first; fainter on the light stage, where a glow reads as a smudge */
+.dlg-picture .good-glow { opacity: 0.5; }
+:root[data-theme="light"] .dlg-picture .good-glow { opacity: 0.4; }
 .dlg-picture .good-art.pic img { width: auto; max-width: 100%; height: 136px; margin-top: 8px; object-fit: contain; object-position: 50% 100%; transform: none; }
 .dlg-picture .good-chat { width: min(260px, calc(100% - 24px)); margin: 0 0 12px; justify-self: center; }
 .dlg-picture .good-art:has(+ .good-chat) .good-icon { height: 96px; align-self: start; }
@@ -4072,15 +4084,10 @@ a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-t
 }
 @media (max-width: 640px) {
 	.goods { grid-template-columns: minmax(0, 1fr); gap: var(--gap-row); }
-	.good { grid-template-columns: 48px minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; gap: 4px 12px; min-height: 72px; padding: 8px 12px; }
-	.good .good-art, .good.chat .good-art { grid-row: 1 / 3; grid-column: 1; align-self: center; width: 48px; height: 48px; background: none; }
-	.good .good-icon, .good.chat .good-icon { width: 48px; height: 48px; }
-	.good .good-glow { display: none; }
-	.good .good-swatch { display: inline; }
-	/* The agent's head and shoulders. The pop-up keeps the stage */
-	.good .good-pic { width: 48px; height: 48px; }
-	.good-name { grid-row: 1 / 3; grid-column: 2; align-self: center; padding: 0; }
-	.good-flags { position: static; flex: none; flex-direction: row; }
+	.good, .good.chat { grid-template-columns: 48px minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; gap: 4px 12px; min-height: 72px; padding: 8px 12px; }
+	.good .good-art { grid-row: 1 / 3; }
+	.good-name { grid-row: 1 / 3; }
+	.good-flags { margin-left: 0; }
 	.good-foot { grid-row: 1 / 3; grid-column: 3; align-self: center; flex-direction: column; align-items: flex-end; gap: 4px; min-height: 0; padding: 0; }
 	.good-price { flex: none; line-height: 20px; }
 	.good-price strong { font-size: 17px; }
@@ -4089,14 +4096,7 @@ a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-t
 	.good.chat .good-type { display: none; }
 	.good.chat .good-foot { grid-row: 1; flex-direction: row; align-items: center; gap: 8px; }
 	.good .good-chat, :root[data-theme="light"] .good .good-chat { grid-row: 2; grid-column: 2 / 4; align-self: start; margin: 0; padding: 0; background: none; }
-	/* A shelf: two rows high, sideways with the next column peeking in, and See all for the whole list */
-	.goods-shelf .goods { grid-template-columns: none; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: calc(100% - 40px); gap: var(--gap-row) 8px;
-		margin: 0 -16px; padding: 0 16px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; }
-	.goods-shelf .goods::-webkit-scrollbar { display: none; }
-	.goods-shelf .goods:not(:has(> :nth-child(3))) { grid-auto-columns: 100%; }
-	.goods-shelf .good { scroll-snap-align: start; }
-	.goods-shelf .goods:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-	.shelf-all { display: inline; font-size: 14px; font-weight: 600; }
+	/* A shelf stacks its rows, every item in full */
 	.goods-shelf > .sec-head { margin-bottom: 4px; }
 	.banner.store-join small { display: none; }   /* The phone's page stays short: the line under the banner is for wider screens */
 	.goods-shelf + .goods-shelf { margin-top: 16px; }

@@ -157,9 +157,10 @@ public sealed class SiteTheme
             if (SiteLook.IsColour(links[i].Color))
                 css.Append($".link-{i} {{ color: {links[i].Color} !important; }}\n");
         // Not on a phone, where the panel fills the screen with no background beside it (site.css drops the side bars there too).
-        // In site.css's own layers, so its rules for these weigh against them as before (a rule outside every layer beats them all)
+        // In site.css's own layers, so its rules for these weigh against them as before (a rule outside every layer beats them all).
+        // On big surfaces only (the frame, VIP's tiers, banners): item cards stay plain, so the item is what you see
         if (pattern != null)
-            css.Append($":root {{ --pattern: {pattern},; }}\n@layer pages {{ .tier, .good {{ background: {pattern}, var(--tier-card); }} }}\n").Append($"@layer layout {{\n.frame, .site-top, .site-foot {{ background-image: none; }}\n@media (min-width: 641px) {{ .frame {{ background: {pattern}, var(--frame-fill); }} }}\n}}\n");
+            css.Append($":root {{ --pattern: {pattern},; }}\n@layer pages {{ .tier {{ background: {pattern}, var(--tier-card); }} }}\n").Append($"@layer layout {{\n.frame, .site-top, .site-foot {{ background-image: none; }}\n@media (min-width: 641px) {{ .frame {{ background: {pattern}, var(--frame-fill); }} }}\n}}\n");
         return css.ToString();
     }
 
