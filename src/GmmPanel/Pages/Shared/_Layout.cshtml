@@ -137,21 +137,7 @@
                             <b>@me.Name</b>
                             <span class="role-tag @access.RoleClass">@T(access.RoleName)</span>
                         </div>
-                        @* Their rank while ranks and Rank badge are on, opening the Ranks board *@
-                        @if (Frame.RankBadge && Frame.Standing is { } rank)
-                        {
-                            <a class="profile-missions profile-rank" href="/stats"><span>@T("Rank")</span><partial name="_Rank" model="@((rank.Rank, rank.Number))" /></a>
-                        }
-                        @* Today's missions (LayoutModel), opening the Missions page at the player's own *@
-                        @if (Frame.Missions is { Count: > 0 } today)
-                        {
-                            int done = today.Count(m => m.Done);
-                            <a class="profile-missions" href="@(SitePages.Href(Frame.Data, "missions"))#yours">
-                                <span>@T("Missions")</span>
-                                <progress value="@done" max="@today.Count" aria-label="@T("Missions")"></progress>
-                                <small>@done / @today.Count</small>
-                            </a>
-                        }
+                        <partial name="_AccountRows" model="Frame" />
                     </div>
                     @foreach (var link in Frame.Community.Concat(Frame.Account))
                     {
@@ -190,20 +176,8 @@
                 <div class="drawer-who"><b>@T("Not signed in")</b><small>@T(access.RoleName)</small></div>
             }
             <button type="button" class="quiet drawer-close" id="drawer-close" title="@T("Close")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-no"/></svg><span class="sr">@T("Close")</span></button>
-            @* Today's missions, as in the bar's account menu: under who you are, above the divider *@
-            @if (me != null)
-            {
-                var drawerToday = Frame.Missions;
-                if (drawerToday is { Count: > 0 })
-                {
-                    int drawerDone = drawerToday.Count(m => m.Done);
-                    <a class="profile-missions drawer-missions" href="@(SitePages.Href(Frame.Data, "missions"))#yours">
-                        <span>@T("Missions")</span>
-                        <progress value="@drawerDone" max="@drawerToday.Count" aria-label="@T("Missions")"></progress>
-                        <small>@drawerDone / @drawerToday.Count</small>
-                    </a>
-                }
-            }
+            @* As in the bar's account menu: under who you are, above the divider *@
+            @if (me != null) { <partial name="_AccountRows" model="Frame" /> }
         </div>
         <div class="drawer-body scroll">
             @* Search, as in the bar (which hides it below 1040 px) *@

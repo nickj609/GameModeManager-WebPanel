@@ -1,0 +1,30 @@
+@model GmmPanel.Pages.LayoutModel
+@* Under who you are, in the bar's account menu and the phone menu: your rank (while ranks and Rank badge are on) and today's
+   missions, two rows of one grid, so the emblem starts where the bar below it does in every language *@
+@{
+    var rank = Model.RankBadge ? Model.Standing : null;
+    var today = Model.Missions is { Count: > 0 } missions ? missions : null;
+}
+@if (rank != null || today != null)
+{
+    <div class="account-rows">
+        @if (rank != null)
+        {
+            @* The emblem and the place, opening the Ranks board at them; the rank's name on hover *@
+            <a class="account-row" href="@SitePages.Href(Model.Data, "stats")?show=ranks&amp;q=@Model.Me!.SteamId" title="@Format.Rank(rank.Rank)">
+                <span>@T("Rank")</span>
+                <partial name="_Rank" model="@((rank.Rank, rank.Number))" />
+                @if (rank.Place.Length > 0) { <b>#@rank.Place</b> }
+            </a>
+        }
+        @if (today != null)
+        {
+            int done = today.Count(m => m.Done);
+            <a class="account-row" href="@(SitePages.Href(Model.Data, "missions"))#yours">
+                <span>@T("Missions")</span>
+                <progress value="@done" max="@today.Count" aria-label="@T("Missions")"></progress>
+                <small>@done / @today.Count</small>
+            </a>
+        }
+    </div>
+}

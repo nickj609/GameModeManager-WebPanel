@@ -569,7 +569,7 @@ public static class Features
         ("vip", "VIP", "VIPCore's VIPs for staff, and a VIP page for players"),
         ("ranks", "Ranks & missions", "K4-System's ranks and missions on Stats, profiles and a Missions page"),
         ("seasons", "Hall of fame", "Each month's top players on Stats, and a badge on their profile"),
-        ("rankbadge", "Rank badge", "A player's K4 rank beside their name in the header"),
+        ("rankbadge", "Rank badge", "A player's K4 rank in their account menu"),
         ("search", "Search engines", "Lists the public pages in search results. Needs the public address below"),
         ("staff", "Staff page", "Admins and moderators who choose to be listed, on a public page")
     };

@@ -100,9 +100,9 @@ public sealed class LayoutModel
     // Today's missions, while a server shares K4-System's ranks (read at most once a minute); rank, points, the SteamID, Steam
     // link and Discord name are on My profile
     public List<Ranks.Mission>? Missions { get; private set; }
-    // Their K4 rank, for the account button's badge (as FACEIT shows level in its header): null while ranks are off or they have none
+    // Their K4 rank, for the account menu: null while ranks are off or they have none
     public Ranks.Standing? Standing { get; private set; }
-    // The badge itself, while the owner has Rank badge on (Site settings, Features; off by default)
+    // Whether the menu shows it: while the owner has Rank badge on (Site settings, Features; off by default)
     public bool RankBadge { get; private set; }
 
     // For link previews (Discord, Steam chat, socials): the page's title and a line about it, a picture, and the accent as the

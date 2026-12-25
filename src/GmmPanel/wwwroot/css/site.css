@@ -538,7 +538,6 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 .account summary::-webkit-details-marker { display: none; }
 .account-name { font-weight: 600; color: var(--bright); max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
 .account-role { font-size: 12px; color: var(--muted); }
-.profile-missions progress { flex: 1; min-width: 0; }
 .account-menu .menu-signout::before { content: none; }
 .drawer-who .role-tag { align-self: flex-start; margin-top: 4px; }
 .drawer-close { color: var(--soft); }
@@ -1439,10 +1438,17 @@ button.quiet.toast-close:hover, button.quiet.toast-close:focus-visible { color: 
 .profile-card b { display: block; color: var(--title); font-size: 16px; margin-bottom: 3px; }
 .profile-card .role-tag { margin: 0 4px 0 0; }
 .profile-card a { color: var(--accent-text); }
-/* Today's missions: a row across the card that opens Missions */
-.profile-card .profile-missions { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 8px; margin: 0 -8px -4px; border-radius: var(--r-row); color: var(--text); font-size: 13px; }
-.profile-card .profile-missions:hover { background: var(--row-on); text-decoration: none; }
-.profile-missions small { color: var(--muted); font-variant-numeric: tabular-nums; }
+/* The account menu and the phone menu (_AccountRows): your rank and today's missions, each a row that opens its page. One grid,
+   so the emblem starts where the missions' bar does, however long the two words are */
+.account-rows { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; margin: 0 -8px -4px; }
+.account-row, .profile-card .account-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 40px; padding: 0 8px; border-radius: var(--r-row); color: var(--text); font-size: 13px; }
+.account-row:hover { background: var(--row-on); text-decoration: none; }
+.account-row > :is(b, small) { justify-self: end; font-variant-numeric: tabular-nums; }
+.account-row small { color: var(--muted); }
+/* The rank's name is for screen readers (and on hover) beside an emblem, and shown without one ("Unranked") */
+.account-row .rank { position: relative; }
+.account-row .rank > :is(img, .ic) + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.account-row b, .profile-card .account-row b { margin: 0; font-size: 13px; font-weight: 600; color: var(--accent-text); }
 /* Plain rows, lit under the mouse; Sign out below a line */
 .account-menu .drawer-link { min-height: 40px; margin: 0; background: none; font-size: 15px; }
 .account-menu .drawer-link:hover, .account-menu .drawer-link.on { background: var(--row-on); }
@@ -1901,10 +1907,10 @@ img.face { border-radius: 50%; }
 .rank-points > span { display: flex; align-items: baseline; justify-content: space-between; }
 .rank-points b { font-size: 20px; }
 .rank-points > small { color: var(--muted); font-weight: 500; }
-:is(.rank-points, .mission, .profile-missions, .home-me) progress { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 8px; border: 0; border-radius: var(--r-row); overflow: hidden; background: rgb(var(--ink) / 0.12); }
-:is(.rank-points, .mission, .profile-missions, .home-me) progress::-webkit-progress-bar { background: transparent; }
-:is(.rank-points, .mission, .profile-missions, .home-me) progress::-webkit-progress-value { background: var(--accent); }
-:is(.rank-points, .mission, .profile-missions, .home-me) progress::-moz-progress-bar { background: var(--accent); }
+:is(.rank-points, .mission, .account-row, .home-me) progress { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 8px; border: 0; border-radius: var(--r-row); overflow: hidden; background: rgb(var(--ink) / 0.12); }
+:is(.rank-points, .mission, .account-row, .home-me) progress::-webkit-progress-bar { background: transparent; }
+:is(.rank-points, .mission, .account-row, .home-me) progress::-webkit-progress-value { background: var(--accent); }
+:is(.rank-points, .mission, .account-row, .home-me) progress::-moz-progress-bar { background: var(--accent); }
 /* Missions as cards (My profile, public profiles) */
 .missions-part { margin-top: 32px; }
 .page-tabs + :is(.mission-hero, .missions-part, .missions-sec) { margin-top: 16px; }
@@ -2893,10 +2899,9 @@ a.stat-tile { text-decoration: none; }
 	.stats-line .ic { position: absolute; left: 0; top: 1px; margin: 0; }
 	.stats-line > span + span::before { content: none; }
 }
-/* Phone menu: today's missions in the top card, under who you are (as in the bar's account menu) */
-.drawer-head:has(.drawer-missions) { flex-wrap: wrap; row-gap: 8px; }
-.drawer-missions { flex: 0 0 calc(100% - 48px); display: flex; align-items: center; gap: 12px; padding: 8px; margin: 0 4px -8px -8px; border-radius: var(--r-card); color: var(--text); font-size: 13px; }
-.drawer-missions:hover { background: var(--row-on); text-decoration: none; }
+/* Phone menu: the same rows in the top card, under who you are */
+.drawer-head:has(.account-rows) { flex-wrap: wrap; row-gap: 8px; }
+.drawer-head .account-rows { flex: 0 0 calc(100% - 48px); margin: 0 4px -8px -8px; }
 /* Profiles (staff, My profile, public): Steam, Leetify, Discord and the rest as icons like the pop-up's */
 .profile-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0; margin: 4px 0 4px -5px; }
 .profile-links .copy-id { position: relative; }
@@ -3653,11 +3658,6 @@ a.home-line:is(:hover, :focus-visible) .home-line-go { color: var(--icon); trans
 	.home-maps > .map-log-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
 }
 
-/* The account button: the rank's emblem beside the picture, its name for screen readers only */
-.account-rank { display: inline-flex; align-items: center; }
-.account-rank .rank > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.account-rank .rank img { width: 50px; height: 20px; }
-.account-rank .rank .ic { width: 20px; height: 20px; }
 
 /* ---------- Profiles: letter pictures, the form card, top maps and where they play ---------- */
 /* Letter pictures (no Steam picture yet): a tone picked from the SteamID (Avatar.Tone), so two players don't look the same. White
