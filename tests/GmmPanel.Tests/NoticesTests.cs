@@ -264,6 +264,19 @@ public sealed class NoticesTests : IDisposable
         Assert.Contains("\"quiet\":1", State(A));
     }
 
+    // Last read by a clock that was ahead (a Raspberry Pi before it knew the time): they're read again now, not once that hour
+    // has come
+    [Fact]
+    public async Task AClockPutBackDoesntStopTheReads()
+    {
+        PanelUser user = PanelUser.ForTask(A, "Ann", new PanelStore(_dir));
+        Stood(new Notices.Person { Checked = DateTimeOffset.UtcNow.AddDays(20), StoreChecked = DateTimeOffset.UtcNow.AddDays(20), Role = "Moderator" });
+        Notices notices = Start();
+        await notices.CheckQuickAsync(user, Player);
+        Assert.Equal("You're no longer {0}.", Assert.Single(notices.For(A)).Text);
+        Assert.True(JsonSerializer.Deserialize<Notices.Person>(State(A), JsonSerializerOptions.Web)!.Checked < DateTimeOffset.UtcNow.AddMinutes(1));
+    }
+
     // Each person's finished check is let go of, so the panel doesn't hold one for everyone who ever came
     [Fact]
     public async Task FinishedChecksAreLetGo()

@@ -347,8 +347,8 @@ public sealed class Tickets
         }
     }
 
-    // allow: the servers whose reports the viewer may answer (null: all)
-    // Answering one report can close the player's other open ones with it (the same answer, noted as such)
+    // Answering one report can close the player's other open ones with it (the same answer, noted as such). allow: the servers
+    // whose reports the viewer may answer (null: all)
     public int CloseOthers(string targetSteamId, string exceptId, string by, string bySteamId, string note, Func<string, bool>? allow)
     {
         lock (_lock)

@@ -384,6 +384,21 @@ public sealed class HistoryTests : IDisposable
         Assert.Equal(23, history.ChatPage(null, "", 4, older: forward[2].Older).Total);   // The count is the whole list's
     }
 
+    // Anyone may search the boards: a former name finds nobody there. Staff, whose list shows the names, do find them by it
+    [Fact]
+    public void OnlyStaffFindAPlayerByAFormerName()
+    {
+        Put("players.json", JsonSerializer.Serialize(new[] { new History.PlayerRecord { SteamId = A, Name = "Newname", Names = new() { "Newname", "Oldname" }, LastSeen = _time.GetUtcNow(), Seconds = 600 } }, Json));
+        using History history = Start();
+        foreach (string board in new[] { "played", "newest" })
+        {
+            Assert.Equal(0, history.BoardPage(board, "oldname", 1, 25, _ => false)!.Value.Total);
+            Assert.Equal(1, history.BoardPage(board, "newname", 1, 25, _ => false)!.Value.Total);
+            Assert.Equal(1, history.BoardPage(board, A, 1, 25, _ => false)!.Value.Total);
+        }
+        Assert.Equal(1, history.Players("oldname", 1, 25).Total);
+    }
+
     // Chat and counts go by when they were written, players by when they were last seen; from memory and the database alike
     [Fact]
     public void PruneKeepsWhatTheRetentionSays()

@@ -254,6 +254,10 @@ public sealed class Seasons
         _behindSince = null;
     }
 
+    // Players the panel no longer knows (Retention): should one come back, their play time starts from nothing, so their
+    // month does too, and isn't less what they had before
+    public void Prune() => _store.Db.Write((c, t) => PanelDb.Execute(c, t, "DELETE FROM seasons_start WHERE steamid NOT IN (SELECT steamid FROM history_players)"));
+
     // Switched off: the month being counted goes (the winners stay)
     private void Forget()
     {

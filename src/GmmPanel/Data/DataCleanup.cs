@@ -3,7 +3,8 @@ using System.Collections.Concurrent;
 namespace GmmPanel.Data;
 
 // Every 6 hours (and a minute after start): applies the Panel page's Retention to the audit log, answered tickets and the
-// panel's own log files. History prunes chat, counts and players itself as it saves. The first pass also folds chat and audit
+// panel's own log files. History prunes chat, counts and players itself as it saves; what else was kept of those players goes
+// here, as do the notices of people who haven't used the panel for a year. The first pass also folds chat and audit
 // entries from before their search copy (PanelDb.Refold), once, as everything written since has one.
 public sealed class DataCleanup : BackgroundService
 {
@@ -11,10 +12,16 @@ public sealed class DataCleanup : BackgroundService
     private readonly AuditLog _audit;
     private readonly History _history;
     private readonly Tickets _tickets;
+    private readonly Notices _notices;
+    private readonly Offences _offences;
+    private readonly Seasons _seasons;
     private readonly ILogger<DataCleanup> _logger;
 
-    public DataCleanup(PanelStore store, AuditLog audit, History history, Tickets tickets, ILogger<DataCleanup> logger)
+    public DataCleanup(PanelStore store, AuditLog audit, History history, Tickets tickets, Notices notices, Offences offences, Seasons seasons, ILogger<DataCleanup> logger)
     {
+        _notices = notices;
+        _offences = offences;
+        _seasons = seasons;
         _store = store;
         _audit = audit;
         _history = history;
@@ -64,6 +71,12 @@ public sealed class DataCleanup : BackgroundService
             if (keep.AuditDays > 0 && _audit.Prune(DateTimeOffset.UtcNow.AddDays(-keep.AuditDays)) is int dropped and > 0)
                 _logger.LogInformation("Cleanup: {Count} audit entries older than {Days} days removed", dropped, keep.AuditDays);
             _tickets.Prune();
+            _notices.Prune(DateTimeOffset.UtcNow.AddYears(-1));
+            if (keep.PlayerDays > 0)
+            {
+                _offences.Prune(DateTimeOffset.UtcNow.AddDays(-keep.PlayerDays));
+                _seasons.Prune();
+            }
             FileLog.Prune(keep.LogDays);
             _store.Db.PruneCopies();
             _store.Db.Shrink();   // History prunes itself as it saves; this gives back what all of them freed
