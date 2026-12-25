@@ -6,6 +6,7 @@
     ViewData["StaffItem"] = "all";
 }
 <partial name="_AllServersTabs" model="@("all")" />
-<div hx-get="/overview?handler=Live" hx-trigger="every 10s" hx-swap="innerHTML" translate="no">
+<div hx-get="/overview?handler=Live" hx-trigger="every 10s" hx-swap="innerHTML" hx-include="find [name=rev]" translate="no">
     <partial name="_Overview" model="Model.All" />
+    <input type="hidden" name="rev" value="">
 </div>
