@@ -137,7 +137,7 @@
             {
                 <li>
                     <partial name="_MapPic" model="play.Map" />
-                    <span class="sv-map-name"><span><b>@play.Label</b><small>@play.Mode</small></span><small>@Format.Span((play.End ?? now) - play.Start)<span class="dot-sep" aria-hidden="true">·</span><span title="@T("Most players at once")">@F("peak {0}", play.Peak)</span></small></span>
+                    <span class="sv-map-name"><span><b>@play.Label</b><small>@play.Mode</small></span><small>@Format.SpanShort((play.End ?? now) - play.Start)<span class="dot-sep" aria-hidden="true">·</span><span title="@T("Most players at once")">@F("peak {0}", play.Peak)</span></small></span>
                     <span class="sv-side">@if (play.End == null) { <b>@T("Now")</b> } else { @Format.Ago(play.Start) }</span>
                 </li>
             }

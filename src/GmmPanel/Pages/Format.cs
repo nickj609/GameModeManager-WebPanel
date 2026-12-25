@@ -94,6 +94,11 @@ public static class Format
         return hours > 0 ? days + " " + F("{0} h", Num(hours)) : days;
     }
 
+    // A map's length on a narrow row, in the same units: "1 h 47 min", "35 min"
+    public static string SpanShort(TimeSpan span) => span.TotalMinutes < 1 ? T("under a minute")
+        : span.TotalDays >= 1 ? HoursShort((long)span.TotalSeconds)
+        : string.Join(" ", new[] { span.Hours > 0 ? F("{0} h", Num(span.Hours)) : "", span.Minutes > 0 ? F("{0} min", Num(span.Minutes)) : "" }.Where(part => part.Length > 0));
+
     // A count of each unit in its words ("1 day", "5 days"; Polish "2 dni", Russian "2 дня"), and two of them as one length,
     // without a part that's 0 ("3 days", not "3 days 0 hours"). Every language here writes the two side by side
     private static string Minutes(long n) => N(n, "{0} minute", "{0} minutes");
