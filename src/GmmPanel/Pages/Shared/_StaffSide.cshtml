@@ -57,11 +57,12 @@
     }
 }
 <nav class="staff-links" aria-label="@T("Admin")">
-    @* First the inbox, for every server. Then, for someone with several, which server a section covers: each a group that folds *@
-    @foreach (var item in Model.Groups.Where(group => group.Inbox).SelectMany(group => group.Items)) { Link(item, "inbox"); }
-    @{ var rest = Model.Groups.Where(group => !group.Inbox).ToList(); }
+    @* Several servers: first the inbox, for every server, then which server a section covers, each a group that folds. One:
+       its overview first, as a settings sidebar starts, then the inbox, then its sections *@
+    @{ var inbox = Model.Groups.Where(group => group.Inbox).SelectMany(group => group.Items).ToList(); var rest = Model.Groups.Where(group => !group.Inbox).ToList(); }
     @if (Model.Servers.Servers.Count > 1)
     {
+        foreach (var item in inbox) { Link(item, "inbox"); }
         foreach (bool everywhere in new[] { false, true })
         {
             var scope = rest.Where(group => group.Everywhere == everywhere).ToList();
@@ -70,6 +71,9 @@
     }
     else
     {
-        foreach (var group in rest) { Group(group); }
+        var overview = rest.FirstOrDefault(group => group.Label.Length == 0 && group.Items.Any(item => item.Id == "overview"));
+        if (overview != null) { Group(overview); }
+        foreach (var item in inbox) { Link(item, "inbox"); }
+        foreach (var group in rest.Where(group => !ReferenceEquals(group, overview))) { Group(group); }
     }
 </nav>

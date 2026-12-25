@@ -61,13 +61,11 @@ public static class StaffMenu
                 .Select(x => new Item(x.Id, x.Label, x.Icon, $"{manage}#{x.Id}")).ToList();
         }
         // With one server there is no overview of them all to hold the tasks and the audit log as tabs: the tasks are the last
-        // of the game's sections (a link under the overview when those aren't shown), and the audit log has a link of its own
+        // of the game's sections (a link under the overview when those aren't shown), and the audit log is the sidebar's last link
         if (!several && game != null)
             game.Add(new("tasks", "Tasks", "timer", "/tasks"));
         else if (!several && (a.CanManage || a.CanAdminister))
             groups.Add(new("", new() { new("tasks", "Tasks", "timer", "/tasks") }));
-        if (!several && me.IsPanelAdmin)
-            groups.Add(new("", new() { new("audit", "Audit log", "feather", "/audit") }));
         if (game != null)
             groups.Add(new("Game", game));
         // The server's admin lists are with its moderation
@@ -86,6 +84,8 @@ public static class StaffMenu
             groups.Add(new("", all, true));
         }
         groups.AddRange(Grouped(true));
+        if (!several && me.IsPanelAdmin)
+            groups.Add(new("", new() { new("audit", "Audit log", "feather", "/audit") }));
         return groups.Where(g => g.Items.Count > 0).ToList();
     }
 

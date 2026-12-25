@@ -56,6 +56,23 @@ public sealed class StaffMenuTests : IDisposable
         Assert.True(groups.Single(g => g.Label == "Players").Everywhere);
     }
 
+    // With one server there is no all-servers group: a panel admin's audit log is the sidebar's last link, after the server's
+    // sections (the server's overview leads that sidebar, then appeals and reports)
+    [Fact]
+    public void WithOneServerTheAuditLogComesLast()
+    {
+        var store = new PanelStore(_dir);
+        store.Change(data => data.Admins.Add(new AdminEntry { SteamId = "76561198000000000", Name = "Owner" }));
+        var tickets = new Tickets(store, NullLogger<Tickets>.Instance);
+        PanelUser me = PanelUser.ForTask("76561198000000000", "Owner", store);
+        var root = new Access(true, false, new HashSet<string> { Flags.Root }, new List<string>());
+
+        var groups = StaffMenu.Groups(me, root, new ServerView("Production"), tickets, null, several: false);
+
+        Assert.Equal("audit", Assert.Single(groups[^1].Items).Id);
+        Assert.Single(groups.SelectMany(g => g.Items), item => item.Id == "audit");
+    }
+
     // Open reports counted like appeals: only those from servers where the viewer answers reports
     [Fact]
     public void OpenReportsAreTheViewersServersOnly()

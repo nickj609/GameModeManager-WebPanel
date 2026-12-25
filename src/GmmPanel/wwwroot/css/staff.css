@@ -34,7 +34,10 @@
 @media (min-width: 1000px) {
 	.staff .shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); align-items: start; max-width: calc(var(--page-w) + 48px); margin: 0 auto; }
 	.staff .frame { width: 100%; max-width: none; overflow: visible; }
-	.staff .frame-body { padding: 20px 0 20px 28px; }
+	.staff .frame-body { padding: 24px 0 20px 28px; }
+	/* The title and the sidebar's first line where every page's title is: 24px into the panel, as a panel's is. Without
+	   scenery the sidebar starts under the header (site.css), so 24px more makes up the panel's gap */
+	:root[data-scenery=""].staff .frame-body { padding-top: 48px; }
 }
 /* The server on its pages, in one line, where the sidebar that names it is hidden. Maps says what's on beside its title instead */
 .server-bar { position: relative; display: flex; align-items: center; gap: 12px; margin-bottom: 8px; padding: 8px 16px 8px 8px; border: 1px solid var(--line-soft); border-radius: var(--r-card); background: var(--row); color: var(--soft); }
@@ -472,7 +475,8 @@ label.check.feature-check small.version-warn { color: var(--warn-text); }
 .side-switcher .switcher-menu { scrollbar-color: rgb(var(--ink) / 0.251) transparent; }
 @media (min-width: 1000px) {
 	.staff .staff-side { display: block; position: sticky; top: var(--top-height); height: calc(100vh - var(--top-height)); max-height: none; overflow-y: auto;
-		padding: 20px 12px 20px 4px; border-right: 1px solid var(--line-soft); }
+		padding: 24px 12px 20px 4px; border-right: 1px solid var(--line-soft); }
+	:root[data-scenery=""].staff .staff-side { padding-top: 48px; }   /* Level with the title, as .frame-body (above) */
 	.staff .staff-pick, .staff .staff-cats, .staff .frame-body > .server-bar { display: none; }
 }
 /* The filled caret, pointing at the page it opens */
