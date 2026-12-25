@@ -2120,12 +2120,16 @@
   "On your own device, the panel remembers your background and theme, the server staff last opened, and your language. Its cookies are your sign-in, the picked server, the language, one that protects forms and, for a moment, one that carries a message to the next page. There are no ads, trackers or analytics.": "Tavā ierīcē panelis atceras tavu fonu un motīvu, administrācijas pēdējo atvērto serveri un valodu. Tā sīkdatnes ir tava pieteikšanās, izvēlētais serveris, valoda, viena, kas aizsargā veidlapas, un uz brīdi viena, kas pārnes ziņu uz nākamo lapu. Nav reklāmu, izsekotāju vai analītikas.",
   "Steam pictures load from Steam, which sees your IP address.": "Steam attēli tiek ielādēti no Steam, kas redz tavu IP adresi.",
   "@css/ban,@css/kick or #mod": "@css/ban,@css/kick vai #mod",
-  "Flags look like @css/ban,@css/kick, or a #group. Letters, digits, @ # / _ and commas only.": "Karodziņi izskatās kā @css/ban,@css/kick vai #group. Tikai burti, cipari, @ # / _ un komati.",
+  "Flags look like @css/ban,@css/kick, or a #group. Letters, digits, @ # / _ and commas only.": "Tiesības izskatās kā @css/ban,@css/kick vai #group. Tikai burti, cipari, @ # / _ un komati.",
   "Not seen on your servers yet.": "Tavos serveros vēl nav redzēts.",
   "You have the most tasks one person can have. Delete one first.": "Tev ir maksimālais uzdevumu skaits vienai personai. Vispirms izdzēs kādu.",
   "Fix line {0}": "Izlabo {0}. rindu",
   "Missing, old settings kept": "Nav atrasts, paturēti vecie iestatījumi",
   "Save any setting to write it again": "Saglabā kādu iestatījumu, lai to izveidotu no jauna",
   "Unreadable, old settings kept": "Nelasāms, paturēti vecie iestatījumi",
-  "The panel stopped while it went in.": "Panelis apstājās atjaunošanas laikā."
+  "The panel stopped while it went in.": "Panelis apstājās atjaunošanas laikā.",
+  "Its ServerName is {0}. Check that it has its own token.": "Tā ServerName ir {0}. Pārbaudi, vai tam ir savs tokens.",
+  "Last heard from {0}. An empty server may be asleep.": "Pēdējais signāls {0}. Tukšs serveris, iespējams, guļ.",
+  "Last heard from {0}. The server may be frozen. Check its log.": "Pēdējais signāls {0}. Serveris, iespējams, ir sastindzis. Pārbaudi tā žurnālu.",
+  "The server didn't answer within 15 seconds. The command may still run, so check before trying again.": "Serveris neatbildēja 15 sekunžu laikā. Komanda vēl var izpildīties, tāpēc pārbaudi, pirms mēģini vēlreiz."
 }

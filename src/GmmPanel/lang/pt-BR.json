@@ -2049,5 +2049,9 @@
   "Missing, old settings kept": "Ausente, configurações antigas mantidas",
   "Save any setting to write it again": "Salve qualquer configuração para gravá-lo de novo",
   "Unreadable, old settings kept": "Ilegível, configurações antigas mantidas",
-  "The panel stopped while it went in.": "O painel parou durante a restauração."
+  "The panel stopped while it went in.": "O painel parou durante a restauração.",
+  "Its ServerName is {0}. Check that it has its own token.": "O ServerName dele é {0}. Confira se ele tem o próprio token.",
+  "Last heard from {0}. An empty server may be asleep.": "Último sinal {0}. Um servidor vazio pode estar dormindo.",
+  "Last heard from {0}. The server may be frozen. Check its log.": "Último sinal {0}. O servidor pode ter travado. Veja o log dele.",
+  "The server didn't answer within 15 seconds. The command may still run, so check before trying again.": "O servidor não respondeu em 15 segundos. O comando ainda pode ser executado. Confira antes de tentar de novo."
 }

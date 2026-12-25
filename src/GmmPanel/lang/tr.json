@@ -2049,5 +2049,9 @@
   "Missing, old settings kept": "Bulunamadı, eski ayarlar korundu",
   "Save any setting to write it again": "Yeniden yazılması için bir ayarı kaydet",
   "Unreadable, old settings kept": "Okunamadı, eski ayarlar korundu",
-  "The panel stopped while it went in.": "Geri yükleme sırasında panel durdu."
+  "The panel stopped while it went in.": "Geri yükleme sırasında panel durdu.",
+  "Its ServerName is {0}. Check that it has its own token.": "ServerName değeri {0}. Kendi token'ını kullandığını kontrol et.",
+  "Last heard from {0}. An empty server may be asleep.": "Son sinyal {0}. Boş bir sunucu uykuda olabilir.",
+  "Last heard from {0}. The server may be frozen. Check its log.": "Son sinyal {0}. Sunucu donmuş olabilir. Günlüğüne bak.",
+  "The server didn't answer within 15 seconds. The command may still run, so check before trying again.": "Sunucu 15 saniye içinde yanıt vermedi. Komut yine de çalışabilir. Tekrar denemeden önce kontrol et."
 }

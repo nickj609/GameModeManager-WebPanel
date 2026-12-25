@@ -2127,5 +2127,9 @@
   "Missing, old settings kept": "Файлу немає, залишено старі налаштування",
   "Save any setting to write it again": "Збережіть будь-яке налаштування, щоб записати його знову",
   "Unreadable, old settings kept": "Не читається, залишено старі налаштування",
-  "The panel stopped while it went in.": "Панель зупинилася під час відновлення."
+  "The panel stopped while it went in.": "Панель зупинилася під час відновлення.",
+  "Its ServerName is {0}. Check that it has its own token.": "Його ServerName — {0}. Перевірте, що в нього свій токен.",
+  "Last heard from {0}. An empty server may be asleep.": "Останній сигнал {0}. Порожній сервер може спати.",
+  "Last heard from {0}. The server may be frozen. Check its log.": "Останній сигнал {0}. Можливо, сервер завис. Перевірте його журнал.",
+  "The server didn't answer within 15 seconds. The command may still run, so check before trying again.": "Сервер не відповів за 15 секунд. Команда ще може виконатися. Перевірте, перш ніж пробувати знову."
 }

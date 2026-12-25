@@ -2127,5 +2127,9 @@
   "Missing, old settings kept": "Brak pliku, zachowano stare ustawienia",
   "Save any setting to write it again": "Zapisz dowolne ustawienie, aby go odtworzyć",
   "Unreadable, old settings kept": "Nieczytelny, zachowano stare ustawienia",
-  "The panel stopped while it went in.": "Panel zatrzymał się w trakcie przywracania."
+  "The panel stopped while it went in.": "Panel zatrzymał się w trakcie przywracania.",
+  "Its ServerName is {0}. Check that it has its own token.": "Jego ServerName to {0}. Sprawdź, czy ma własny token.",
+  "Last heard from {0}. An empty server may be asleep.": "Ostatni sygnał {0}. Pusty serwer może być uśpiony.",
+  "Last heard from {0}. The server may be frozen. Check its log.": "Ostatni sygnał {0}. Serwer mógł się zawiesić. Sprawdź jego dziennik.",
+  "The server didn't answer within 15 seconds. The command may still run, so check before trying again.": "Serwer nie odpowiedział w ciągu 15 sekund. Polecenie może się jeszcze wykonać, więc sprawdź to przed kolejną próbą."
 }

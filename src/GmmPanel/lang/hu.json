@@ -2049,5 +2049,9 @@
   "Missing, old settings kept": "Hiányzik, a régi beállítások maradtak",
   "Save any setting to write it again": "Ments egy beállítást az újraírásához",
   "Unreadable, old settings kept": "Olvashatatlan, a régi beállítások maradtak",
-  "The panel stopped while it went in.": "A panel leállt visszaállítás közben."
+  "The panel stopped while it went in.": "A panel leállt visszaállítás közben.",
+  "Its ServerName is {0}. Check that it has its own token.": "A ServerName értéke {0}. Ellenőrizd, hogy a saját tokenjét használja-e.",
+  "Last heard from {0}. An empty server may be asleep.": "Utolsó jel {0}. Egy üres szerver lehet, hogy alszik.",
+  "Last heard from {0}. The server may be frozen. Check its log.": "Utolsó jel {0}. Lehet, hogy a szerver lefagyott. Nézd meg a naplóját.",
+  "The server didn't answer within 15 seconds. The command may still run, so check before trying again.": "A szerver 15 másodpercen belül nem válaszolt. A parancs még lefuthat, ezért ellenőrizd, mielőtt újra próbálod."
 }

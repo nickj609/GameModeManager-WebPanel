@@ -2049,5 +2049,9 @@
   "Missing, old settings kept": "Ontbreekt, oude instellingen behouden",
   "Save any setting to write it again": "Sla een instelling op om het opnieuw te schrijven",
   "Unreadable, old settings kept": "Onleesbaar, oude instellingen behouden",
-  "The panel stopped while it went in.": "Het paneel stopte tijdens het terugzetten."
+  "The panel stopped while it went in.": "Het paneel stopte tijdens het terugzetten.",
+  "Its ServerName is {0}. Check that it has its own token.": "Zijn ServerName is {0}. Controleer of hij zijn eigen token heeft.",
+  "Last heard from {0}. An empty server may be asleep.": "Laatste signaal {0}. Een lege server slaapt misschien.",
+  "Last heard from {0}. The server may be frozen. Check its log.": "Laatste signaal {0}. De server hangt misschien. Bekijk zijn log.",
+  "The server didn't answer within 15 seconds. The command may still run, so check before trying again.": "De server antwoordde niet binnen 15 seconden. De opdracht kan nog worden uitgevoerd. Controleer het voordat je het opnieuw probeert."
 }
