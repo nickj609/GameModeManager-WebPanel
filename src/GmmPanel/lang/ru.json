@@ -2132,5 +2132,6 @@
   "Its ServerName is {0}. Check that it has its own token.": "Его ServerName — {0}. Проверьте, что у него свой токен.",
   "Last heard from {0}. An empty server may be asleep.": "Последний сигнал {0}. Пустой сервер может спать.",
   "Last heard from {0}. The server may be frozen. Check its log.": "Последний сигнал {0}. Возможно, сервер завис. Проверьте его журнал.",
-  "The server didn't answer within 15 seconds. The command may still run, so check before trying again.": "Сервер не ответил за 15 секунд. Команда ещё может выполниться. Проверьте, прежде чем пробовать снова."
+  "The server didn't answer within 15 seconds. The command may still run, so check before trying again.": "Сервер не ответил за 15 секунд. Команда ещё может выполниться. Проверьте, прежде чем пробовать снова.",
+  "Deleted player": "Удалённый игрок"
 }

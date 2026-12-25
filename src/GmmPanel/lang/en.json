@@ -2054,5 +2054,6 @@
   "Its ServerName is {0}. Check that it has its own token.": "Its ServerName is {0}. Check that it has its own token.",
   "Last heard from {0}. An empty server may be asleep.": "Last heard from {0}. An empty server may be asleep.",
   "Last heard from {0}. The server may be frozen. Check its log.": "Last heard from {0}. The server may be frozen. Check its log.",
-  "The server didn't answer within 15 seconds. The command may still run, so check before trying again.": "The server didn't answer within 15 seconds. The command may still run, so check before trying again."
+  "The server didn't answer within 15 seconds. The command may still run, so check before trying again.": "The server didn't answer within 15 seconds. The command may still run, so check before trying again.",
+  "Deleted player": "Deleted player"
 }

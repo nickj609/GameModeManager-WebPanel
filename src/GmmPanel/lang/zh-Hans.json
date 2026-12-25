@@ -2054,5 +2054,6 @@
   "Its ServerName is {0}. Check that it has its own token.": "它的 ServerName 是 {0}。请确认它使用自己的令牌。",
   "Last heard from {0}. An empty server may be asleep.": "上次信号 {0}。空服务器可能处于休眠状态。",
   "Last heard from {0}. The server may be frozen. Check its log.": "上次信号 {0}。服务器可能已卡死。请查看它的日志。",
-  "The server didn't answer within 15 seconds. The command may still run, so check before trying again.": "服务器 15 秒内没有响应。该命令仍可能执行，请先确认再重试。"
+  "The server didn't answer within 15 seconds. The command may still run, so check before trying again.": "服务器 15 秒内没有响应。该命令仍可能执行，请先确认再重试。",
+  "Deleted player": "已删除的玩家"
 }

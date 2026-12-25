@@ -2054,5 +2054,6 @@
   "Its ServerName is {0}. Check that it has its own token.": "Sein ServerName ist {0}. Prüfe, ob er seinen eigenen Token hat.",
   "Last heard from {0}. An empty server may be asleep.": "Letztes Signal {0}. Ein leerer Server schläft vielleicht.",
   "Last heard from {0}. The server may be frozen. Check its log.": "Letztes Signal {0}. Der Server hängt vielleicht. Sieh in sein Log.",
-  "The server didn't answer within 15 seconds. The command may still run, so check before trying again.": "Der Server hat nicht innerhalb von 15 Sekunden geantwortet. Der Befehl wird vielleicht noch ausgeführt. Prüfe das, bevor du es erneut versuchst."
+  "The server didn't answer within 15 seconds. The command may still run, so check before trying again.": "Der Server hat nicht innerhalb von 15 Sekunden geantwortet. Der Befehl wird vielleicht noch ausgeführt. Prüfe das, bevor du es erneut versuchst.",
+  "Deleted player": "Gelöschter Spieler"
 }

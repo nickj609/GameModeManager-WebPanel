@@ -2132,5 +2132,6 @@
   "Its ServerName is {0}. Check that it has its own token.": "Tā ServerName ir {0}. Pārbaudi, vai tam ir savs tokens.",
   "Last heard from {0}. An empty server may be asleep.": "Pēdējais signāls {0}. Tukšs serveris, iespējams, guļ.",
   "Last heard from {0}. The server may be frozen. Check its log.": "Pēdējais signāls {0}. Serveris, iespējams, ir sastindzis. Pārbaudi tā žurnālu.",
-  "The server didn't answer within 15 seconds. The command may still run, so check before trying again.": "Serveris neatbildēja 15 sekunžu laikā. Komanda vēl var izpildīties, tāpēc pārbaudi, pirms mēģini vēlreiz."
+  "The server didn't answer within 15 seconds. The command may still run, so check before trying again.": "Serveris neatbildēja 15 sekunžu laikā. Komanda vēl var izpildīties, tāpēc pārbaudi, pirms mēģini vēlreiz.",
+  "Deleted player": "Dzēsts spēlētājs"
 }
