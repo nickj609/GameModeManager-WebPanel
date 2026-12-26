@@ -272,6 +272,7 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .icon-picks { display: flex; flex-wrap: wrap; gap: 4px; }
 .icon-picks small { width: 100%; color: var(--muted); font-size: 13px; }
 .icon-picks button { width: 32px; height: 32px; min-height: 0; padding: 0; justify-content: center; }
+.site-grid > label.check.wide input { margin-left: 0; }   /* In line with the fields */
 .site-grid label.check { flex-direction: row; align-items: center; font-weight: 500; font-size: 14px; color: var(--soft); align-self: center; }
 
 /* The skins' search sits in a column: 240 px there would be its height */
