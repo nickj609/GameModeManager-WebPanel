@@ -197,7 +197,7 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
 
             // With one server, its modes and their commands are under its week, before the carousel, and the week's players after it
             ServerEntry beta = store.Current.Servers.Single(s => s.Name == "Beta");
-            store.Change(data => data.Servers.RemoveAll(s => s.Name == "Beta"));
+            store.Change(data => { data.Servers.RemoveAll(s => s.Name == "Beta"); data.Site.HomeCommands = true; data.Site.HomeCommandsText = "## Surf\n!r Back to the start"; });
             try
             {
                 string solo = await app.Visitor.ReadAsync("/");
@@ -206,7 +206,7 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
                 Assert.Equal(order.Order(), order);
                 Assert.Single(Regex.Matches(solo, "class=\"sec home-modes\""));
             }
-            finally { store.Change(data => data.Servers.Add(beta)); }
+            finally { store.Change(data => { data.Servers.Add(beta); data.Site.HomeCommands = false; data.Site.HomeCommandsText = ""; }); }
 
             string offers = Regex.Match(page, "home-offers.*?</section>", RegexOptions.Singleline).Value;
             Assert.Contains("href=\"/stats?show=ranks\"", offers);
