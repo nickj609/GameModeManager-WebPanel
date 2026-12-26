@@ -25,6 +25,16 @@ public sealed class WrongDataTests(PanelApp app) : IClassFixture<PanelApp>
             Assert.Equal((page, HttpStatusCode.OK), (page, (await app.As(PanelApp.Owner).GetAsync(page)).StatusCode));
     }
 
+    // A store item, a mission or a VIP that ends in no year there is
+    [Theory]
+    [InlineData("1766750400", 2025)]
+    [InlineData("99999999999999", null)]
+    [InlineData("9223372036854775807", null)]
+    [InlineData("-1", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void ATimeNoDateHasIsNone(string? sent, int? year) => Assert.Equal(year, GmmPanel.Protocol.UnixTime.Read(sent)?.Year);
+
     [Fact]
     public async Task ARefusedCommandIsLoggedCutShort()
     {

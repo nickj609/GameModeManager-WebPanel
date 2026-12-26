@@ -194,9 +194,8 @@ else
                             case "time":
                                 @* The panel's own rows carry the moment (<key>.at): "8 days ago". A plugin's database time has no
                                    known time zone, so only shortened. The exact time on hover either way *@
-                                if (long.TryParse(row.GetValueOrDefault(column.Key + ".at"), out long unix))
+                                if (UnixTime.Read(row.GetValueOrDefault(column.Key + ".at")) is { } at)
                                 {
-                                    var at = DateTimeOffset.FromUnixTimeSeconds(unix);
                                     <td class="time" title="@value"><time datetime="@(at.ToString("yyyy-MM-ddTHH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture))">@(at > DateTimeOffset.UtcNow ? Format.In(at) : Format.Ago(at))</time></td>
                                 }
                                 else

@@ -108,7 +108,7 @@ public sealed class Ranks
     private async Task<List<Mission>?> MissionsAsync(string list, string steamId) =>
         (await RowsAsync(list, steamId, Lang.Current))?.Where(row => !string.IsNullOrEmpty(row.GetValueOrDefault("mission"))).Select(row => new Mission(
             row.GetValueOrDefault("difficulty") ?? "", row["mission"]!, Number(row, "progress"), Math.Max(1, Number(row, "target")), Number(row, "reward"), row.GetValueOrDefault("done") == "yes",
-            long.TryParse(row.GetValueOrDefault("ends.at"), NumberStyles.None, CultureInfo.InvariantCulture, out long ends) ? DateTimeOffset.FromUnixTimeSeconds(ends) : null,
+            UnixTime.Read(row.GetValueOrDefault("ends.at")),
             DateOnly.TryParseExact(row.GetValueOrDefault("day"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly day) ? day : null,
             row.GetValueOrDefault("icon"), Finished: list == "completed")).ToList();
 
@@ -125,7 +125,7 @@ public sealed class Ranks
                 return page == 1 ? null : missions;
             missions.AddRange(data.Rows.Where(row => !string.IsNullOrEmpty(row.GetValueOrDefault("mission"))).Select(row => new Mission(
                 row.GetValueOrDefault("difficulty") ?? "", row["mission"]!, 0, Math.Max(1, Number(row, "target")), Number(row, "reward"), false,
-                long.TryParse(row.GetValueOrDefault("ends.at"), NumberStyles.None, CultureInfo.InvariantCulture, out long ends) ? DateTimeOffset.FromUnixTimeSeconds(ends) : null,
+                UnixTime.Read(row.GetValueOrDefault("ends.at")),
                 null, row.GetValueOrDefault("icon"), false, row.GetValueOrDefault("credits") is { Length: > 0 } ? Number(row, "credits") : null, Listed: true)));
             if (data.Rows.Count == 0 || page * data.PageSize >= data.Total)
                 break;

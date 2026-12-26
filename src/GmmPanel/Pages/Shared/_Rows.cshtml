@@ -106,9 +106,8 @@
                             break;
                         case "time":
                             @* As on Moderate (_DataTable): "8 days ago" when the moment is known, else a short date; exact on hover *@
-                            if (long.TryParse(row.GetValueOrDefault(column.Key + ".at"), out long unix))
+                            if (UnixTime.Read(row.GetValueOrDefault(column.Key + ".at")) is { } at)
                             {
-                                var at = DateTimeOffset.FromUnixTimeSeconds(unix);
                                 <td class="time" title="@value"><time datetime="@(at.ToString("yyyy-MM-ddTHH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture))">@Format.Ago(at)</time></td>
                             }
                             else

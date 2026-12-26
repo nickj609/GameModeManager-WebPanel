@@ -163,7 +163,7 @@ public partial class StoreModel : PanelPage
         {
             string Text(string key) => r.GetValueOrDefault(key) ?? "";
             return new Item(Text("id"), Text("name"), Text("category"), Text("type"), (int)(Number(r, "price") ?? 0), Text("team"), Number(r, "lasts") ?? 0, Text("viponly") == "yes", Text("value"),
-                Text("owned"), Text("on") == "yes", (int?)Number(r, "sell"), Number(r, "until") is { } until ? DateTimeOffset.FromUnixTimeSeconds(until) : null, Skins.Picture(Text("image")));
+                Text("owned"), Text("on") == "yes", (int?)Number(r, "sell"), UnixTime.Read(r.GetValueOrDefault("until")), Skins.Picture(Text("image")));
         }).ToList();
         Category = show == Own || Categories.Contains(show ?? "") ? show : null;
         return Page();

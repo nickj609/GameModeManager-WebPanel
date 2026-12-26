@@ -67,7 +67,7 @@ public sealed class Vips
                 CommandResult result = await connection.RunAsync("query", new() { ["source"] = Source, ["list"] = ListId, ["search"] = steamId, ["page"] = "1" }, "", "VIP status");
                 var row = result.Data?.Rows.FirstOrDefault(r => r.GetValueOrDefault("steamid") == steamId);
                 var said = new Answer(result.Ok, row == null ? null : new Vip(row.GetValueOrDefault("group") ?? "",
-                    long.TryParse(row.GetValueOrDefault("ends.at"), NumberStyles.None, CultureInfo.InvariantCulture, out long ends) ? DateTimeOffset.FromUnixTimeSeconds(ends) : null));
+                    UnixTime.Read(row.GetValueOrDefault("ends.at"))));
                 _cache.Set(key, said, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(result.Ok ? 60 : 10) });
                 return said;
             });
