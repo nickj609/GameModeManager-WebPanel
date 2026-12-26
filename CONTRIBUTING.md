@@ -6,7 +6,7 @@ Thanks for helping. By taking part you agree to the [Code of Conduct](CODE_OF_CO
 Search the [issues](https://github.com/nickj609/GameModeManager-WebPanel/issues) first, then open one from a template. For a bug, give the panel's and GameModeManager's versions, the steps, and the `erro` lines from that day's log ([Logging](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Logging)), without tokens or IP addresses.
 
 ## Build and test
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), and bash for `tools/demo.sh` (Git Bash on Windows). No Node, no database.
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), and bash for `tools/demo.sh` (Git Bash on Windows). No Node, and no database to set up.
 
 ```bash
 dotnet build GmmPanel.slnx -c Release          # the panel, its tests and the tools, with no warnings

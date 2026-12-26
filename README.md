@@ -11,13 +11,13 @@ Tired of joining the server just to change the map?
 The GameModeManager Panel gives your community a home page and your staff the in-game admin menus in a browser:
 
 - **Everything the in-game menus do:** change the map or mode now or next, start votes, turn settings on and off, run actions, pause, replay rounds, warmup and rotation, with the same questions and warnings as in game.
-- **A home page for your community:** every server with its map, players and a Connect button, and a searchable list of all of them for big communities. Each server's player graphs, recent maps and countries, leaderboards for players and maps, a monthly hall of fame, bans, rules and each player's public profile. The last week's players and top maps across all servers show under the list.
+- **A home page for your community:** every server with its map, players and a Connect button, and a searchable list of all of them for big communities. Each server's player graphs, recent maps and countries, leaderboards for players and maps, a monthly hall of fame, bans, rules and each player's public profile. Under the list: the week's players and top maps, and the sections you turn on, like a banner, your game modes, a carousel, chat commands, and links to the skins, missions and store.
 - **Moderation with [CS2-SimpleAdmin](https://github.com/daffyyyy/CS2-SimpleAdmin):** bans, mutes, gags and warnings, the chat log, player history and staff notes. Player reports have a reason, the reported player's chat and other reports, and a claim so two staff don't answer the same one. Lists sort, filter by server and time, and export to CSV or JSON.
 - **Skins, a store, VIP and ranks, if you want them:** players pick their [WeaponPaints](https://github.com/Nereziel/cs2-WeaponPaints) skins with a 3D view and saved loadouts, and spend their [cs2-store](https://github.com/schwarper/cs2-store) credits. Staff manage [VIPCore](https://github.com/partiusfabaa/cs2-VIPCore)'s VIPs, with a public VIP page for your tiers, and [K4-System](https://github.com/karola3vax/K4-System)'s ranks and missions show on Stats, profiles and a Missions page. Each is off until you switch it on.
 - **Steam sign-in and your own admin flags:** staff get exactly what their flags give them in game, on each server. Panel admins get everything.
 - **No open ports and no RCON over the internet:** GameModeManager connects *out* to the panel, so it works on hosts that only give you game ports, and with a Cloudflare Tunnel your home network opens no ports either.
 - **Your look:** your name, logo, colors, links and backgrounds, and each person can pick their own theme. Dark and light, desktop and phone, in 13 languages.
-- **One small program:** for Windows or a Raspberry Pi, or a Docker image. No database, no Node, and an audit log of everything.
+- **One small program:** for Windows or a Raspberry Pi, or a Docker image. No database to set up, no Node, and an audit log of everything.
 
 ## Enjoying the panel?
 Please drop a ⭐ star in the repository
@@ -32,6 +32,11 @@ Please drop a ⭐ star in the repository
 | :-: | :-: |
 | ![Player page](docs/images/player.png) | ![Stats page](docs/images/stats.png) |
 | Everything about one player for staff: their numbers, staff notes, sanctions, appeals and reports, and recent chat, with ban, mute, gag and warn in one place. | Leaderboards for everyone: most played, this week and newest players, and the maps played most. |
+
+| Your community's home page | Game modes |
+| :-: | :-: |
+| ![The rest of the servers page](docs/images/home.png) | ![Game modes page](docs/images/modes.png) |
+| Further down the servers page: a carousel, your game modes, chat commands and more. Each section is optional. | Every mode with a picture. Each has a page with what it is, the skills it trains, its settings and its commands. |
 
 | A server's page | The light theme |
 | :-: | :-: |

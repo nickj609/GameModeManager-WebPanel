@@ -6,7 +6,7 @@
 - A domain for the panel's https address. These steps use [Cloudflare](https://www.cloudflare.com/) (the free plan is enough), but any https setup works: see [Other ways to host](#other-ways-to-host).
 - A computer that's always on: a Windows PC (x64), or a Raspberry Pi 4 or 5 with a 64-bit OS (with or without Docker). Or a server or Docker host on the internet.
 
-The panel is one self-contained program: no .NET to install, no database and no Node.
+The panel is one self-contained program: no .NET to install, no database to set up and no Node.
 
 # 1. Cloudflare: a tunnel and an address
 A **tunnel** lets people reach the panel on your computer without opening any ports: `cloudflared`, a small Cloudflare program next to the panel, connects out to Cloudflare, and Cloudflare passes visitors down that connection. The panel needs one address on your domain, for example `panel.example.com`. People open it in their browser, and your game servers connect to `/agent` on the same address.
