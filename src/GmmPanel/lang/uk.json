@@ -1489,7 +1489,7 @@
   "Text": "Текст",
   "Banner": "Банер",
   "Across the top of the page": "Угорі сторінки",
-  "The Servers page's banner": "Банер сторінки «Сервери»",
+  "Home page banner": "Банер головної сторінки",
   "Its own picture": "Власне зображення",
   "Or upload one": "Або завантажте свій",
   "{0} starts a card, {1} a point. A line with only links shows them as buttons. Empty hides the page": "{0} починає картку, {1} пункт. Рядок лише з посиланнями показує їх кнопками. Порожньо — сторінку приховано",

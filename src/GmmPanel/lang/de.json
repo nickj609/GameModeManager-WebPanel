@@ -1462,7 +1462,7 @@
   "Text": "Text",
   "Banner": "Banner",
   "Across the top of the page": "Oben über die ganze Seite",
-  "The Servers page's banner": "Das Banner der Serverseite",
+  "Home page banner": "Banner der Startseite",
   "Its own picture": "Eigenes Bild",
   "Or upload one": "Oder eins hochladen",
   "{0} starts a card, {1} a point. A line with only links shows them as buttons. Empty hides the page": "{0} beginnt eine Karte, {1} einen Punkt. Eine Zeile nur mit Links zeigt sie als Schaltflächen. Leer blendet die Seite aus",

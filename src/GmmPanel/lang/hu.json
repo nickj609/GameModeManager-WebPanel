@@ -1446,7 +1446,7 @@
   "Text": "Szöveg",
   "Banner": "Szalag",
   "Across the top of the page": "Az oldal tetején",
-  "The Servers page's banner": "A Szerverek oldal szalagja",
+  "Home page banner": "A kezdőlap szalagja",
   "Its own picture": "Saját kép",
   "Or upload one": "Vagy tölts fel egyet",
   "{0} starts a card, {1} a point. A line with only links shows them as buttons. Empty hides the page": "{0} új kártyát, {1} felsoroláspontot kezd. A csak linkekből álló sor gombként jelenik meg. Üresen elrejti az oldalt",

@@ -1462,7 +1462,7 @@
   "Text": "Metin",
   "Banner": "Afiş",
   "Across the top of the page": "Sayfanın üstünde",
-  "The Servers page's banner": "Sunucular sayfasının afişi",
+  "Home page banner": "Ana sayfanın afişi",
   "Its own picture": "Kendi resmi",
   "Or upload one": "Ya da bir tane yükle",
   "{0} starts a card, {1} a point. A line with only links shows them as buttons. Empty hides the page": "{0} bir kart, {1} bir madde başlatır. Yalnızca bağlantı içeren satır düğme olarak gösterilir. Boş bırakılırsa sayfa gizlenir",

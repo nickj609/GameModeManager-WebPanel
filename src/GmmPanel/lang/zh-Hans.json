@@ -1455,7 +1455,7 @@
   "Text": "正文",
   "Banner": "横幅",
   "Across the top of the page": "显示在页面顶部",
-  "The Servers page's banner": "服务器列表页的横幅",
+  "Home page banner": "首页横幅",
   "Its own picture": "它自己的图片",
   "Or upload one": "或上传一张",
   "{0} starts a card, {1} a point. A line with only links shows them as buttons. Empty hides the page": "{0} 开始一张卡片，{1} 开始一个要点。只含链接的一行会显示为按钮。留空则隐藏该页面",

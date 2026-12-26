@@ -422,7 +422,7 @@
                 {
                     <label>@T("Banner") <small>@T("Across the top of the page")</small><select name="banner">
                         <option value="none" selected="@(own.Banner.Length == 0)">@T("None")</option>
-                        <option value="site" selected="@(own.Banner == "site")">@T("The Servers page's banner")</option>
+                        <option value="site" selected="@(own.Banner == "site")">@T("Home page banner")</option>
                         @if (own.BannerPicture.Length > 0) { <option value="picture" selected="@(own.Banner == "picture")">@T("Its own picture")</option> }
                         @foreach (var b in Model.OwnBackgrounds.Where(b => b.Kind == "still")) { <option value="@b.Id" selected="@(own.Banner == b.Id)">@(b.Scene ? b.Name : F("{0} (yours)", b.Name))</option> }
                     </select></label>

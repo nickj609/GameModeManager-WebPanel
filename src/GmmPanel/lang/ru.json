@@ -1480,7 +1480,7 @@
   "Text": "Текст",
   "Banner": "Баннер",
   "Across the top of the page": "Вверху страницы",
-  "The Servers page's banner": "Баннер страницы «Серверы»",
+  "Home page banner": "Баннер главной страницы",
   "Its own picture": "Своя картинка",
   "Or upload one": "Или загрузите свой",
   "{0} starts a card, {1} a point. A line with only links shows them as buttons. Empty hides the page": "{0} начинает карточку, {1} пункт. Строка только со ссылками показывает их кнопками. Пусто — страница скрыта",
