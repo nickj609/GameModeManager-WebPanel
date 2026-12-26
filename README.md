@@ -26,7 +26,7 @@ Please drop a ⭐ star in the repository
 | Admin | Moderation |
 | :-: | :-: |
 | ![Admin overview](docs/images/manage.png) | ![Bans list](docs/images/moderate.png) |
-| A server's overview: its map, open reports and appeals, hostname and team names, warmup and recent events. The sidebar has maps, modes, settings, rounds, actions, rotation and MatchZy, and admins get tabs for plugins and the console. | CS2-SimpleAdmin's bans, mutes and warnings, who's on, the chat log, player history, and ban appeals and reports, sortable and exportable. |
+| A server's overview: its map and mode, hostname and team names, connect address, warmup and recent events. The sidebar has maps, modes, settings, rounds, actions, rotation and MatchZy, and admins get tabs for plugins and the console. | CS2-SimpleAdmin's bans, mutes and warnings, who's on, the chat log, player history, and ban appeals and reports, sortable and exportable. |
 
 | A player | Stats |
 | :-: | :-: |
