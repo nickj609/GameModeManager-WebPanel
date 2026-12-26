@@ -2999,6 +2999,11 @@ a.stat-tile { text-decoration: none; }
 .pp-top > .pp-avatar { align-self: start; }
 /* Always half over the banner, however tall the name beside it */
 .pp-who h1 { margin: 0 0 4px; font: 700 40px/1.1 var(--font-title); overflow-wrap: anywhere; }   /* As My profile and staff's player page */
+.pp-name { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+.role-tag.banned-tag { gap: 4px; height: 24px; background: color-mix(in srgb, #e0484a 28%, transparent); color: #ff9c9a; text-decoration: none; }
+.role-tag.banned-tag:hover { background: color-mix(in srgb, #e0484a 40%, transparent); }
+.role-tag.banned-tag .ic { width: 12px; height: 12px; fill: currentColor; }
+:root[data-theme="light"] .role-tag.banned-tag { color: #8f1c16; }
 .pp-seen { color: var(--muted); font-size: 14px; }
 .pp-who .ind { font-size: 14px; }
 .pp-links { grid-area: links; display: flex; gap: 8px; padding-bottom: 12px; }
@@ -3626,14 +3631,14 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .home-banner.own .accent-stroke { stroke: var(--accent); }
 .home-banner.own > svg { color: var(--bright); }
 
-/* The player of the week (_HomePlayer): a band from edge to edge, as tall as the banner. What's behind is fixed to the window and
+/* The carousel (_HomeCarousel): a band from edge to edge, as tall as the banner. What's behind is fixed to the window and
    only shows inside the band (clip-path), so the page scrolls past it. It's as tall as the window without a phone's address bar
    (100lvh), so it doesn't jump as that comes and goes. Over a picture the words are white in both themes */
 :root[data-scenery=""] .frame:has(.home-band) { overflow: visible; }   /* Out to the window's edges; a plain page has no corners to clip */
 /* It starts below the window, so the first screen is the servers alone; not on a very tall one, where that would leave a hole */
 .home-above:has(+ .home-band) { min-height: calc(min(100vh, 1400px) - var(--top-height) - 96px); }
 :root:has(.home-banner) .home-above:has(+ .home-band) { min-height: calc(min(100vh, 1400px) - var(--top-height) - var(--hb) - 72px); }
-.home-band { position: relative; clip-path: inset(0); display: flex; align-items: center; justify-content: center; gap: calc(var(--hb) * 0.12); min-height: var(--hb); margin: 48px calc(50% - 50vw); padding: 12px 24px; color: var(--soft); }
+.home-band { position: relative; clip-path: inset(0); display: grid; align-items: center; min-height: var(--hb); margin: 48px calc(50% - 50vw); padding: 12px 24px; color: var(--soft); }
 .home-band.pic { --bright: #fff; --soft: rgb(255 255 255 / 0.86); --focus: var(--accent); }
 .home-band-back { position: fixed; z-index: -1; inset: 0; height: 100vh; height: 100lvh; overflow: hidden; background: var(--bg-base);
 	--bg-glow: color-mix(in srgb, var(--accent) 50%, transparent); --bg-glow2: color-mix(in srgb, var(--accent) 22%, transparent); --bg-base: color-mix(in srgb, var(--accent) 14%, #17140f); }
@@ -3648,26 +3653,107 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .no-motion .home-band-drift { animation: none; }
 .home-band-back .bg-dust { width: 100vw; height: 100vh; }
 .home-band.pic > .home-band-back::after { content: ""; position: absolute; inset: 0; background: rgb(0 0 0 / 0.62); }   /* White words on any picture */
-.home-band > .avatar { --side: clamp(56px, calc(var(--hb) * 0.5), 120px); flex: none; width: var(--side); height: var(--side); border: 2px solid var(--accent); border-radius: var(--r-card); font-size: calc(var(--side) * 0.4); }
+.band-player > .avatar { --side: clamp(56px, calc(var(--hb) * 0.5), 120px); flex: none; width: var(--side); height: var(--side); border: 2px solid var(--accent); border-radius: var(--r-card); font-size: calc(var(--side) * 0.4); }
+/* Every slide in the same place, so the band keeps its height; the one that's on shows, and the rest can't be reached */
+.band-slides { display: grid; min-width: 0; }
+.band-slide { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; gap: calc(var(--hb) * 0.12); min-width: 0; visibility: hidden; opacity: 0; transition: opacity 0.5s, visibility 0.5s; }
+.band-slide.on { visibility: visible; opacity: 1; }
 .home-band-who { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .home-band h2 { margin: 0; color: var(--soft); font: 600 clamp(12px, calc(var(--hb) * 0.075), 18px)/1.2 var(--font-title); letter-spacing: 0.2em; text-transform: uppercase; }
 .home-band-who > a { overflow: hidden; color: var(--bright); font: 700 clamp(22px, calc(var(--hb) * 0.18), 43px)/1.1 var(--font-title); text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
 .home-band-who > a[href]:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .home-band p { margin: 0; }
-.home-band > .button { flex: none; margin-left: 24px; }
+.home-band .button { flex: none; margin-left: 24px; }
+.home-band.turns { padding-bottom: 36px; }   /* Room for the dots */
+/* The leaderboard and the missions: the heading over a row of three or four */
+.band-list { flex-direction: column; gap: calc(var(--hb) * 0.1); }
+.band-list h2 a { color: inherit; text-decoration: none; }
+.band-list h2 a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.band-row { display: flex; align-items: center; justify-content: center; gap: clamp(16px, 2.5vw, 40px); width: 100%; min-width: 0; }
+.band-row > :is(ol, ul) { display: flex; align-items: center; gap: clamp(16px, 3.5vw, 56px); min-width: 0; margin: 0; padding: 0; list-style: none; }
+.band-row li { min-width: 0; color: var(--soft); }
+.band-row li > a, .band-list ul > li { display: flex; align-items: center; gap: 16px; min-width: 0; color: var(--soft); text-decoration: none; }
+.band-row li .avatar { --side: calc(var(--hb) * 0.32); flex: none; width: var(--side); height: var(--side); border-radius: var(--r-card); box-shadow: 0 0 0 2px var(--medal); font-size: calc(var(--side) * 0.4); }
+.band-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.band-text b { display: -webkit-box; overflow: hidden; color: var(--bright); font: 700 clamp(18px, calc(var(--hb) * 0.12), 28px)/1.15 var(--font-title); -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.band-row li > a[href]:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.band-text small { color: var(--soft); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.band-text i { color: var(--bright); font-style: normal; font-weight: 700; }
+.band-list ul > li { flex-direction: column; align-items: flex-start; gap: 12px; max-width: 220px; }
+.band-list ul .pips { margin: 0; }
+.band-list ul .pips i { background: color-mix(in srgb, var(--soft) 35%, transparent); }
+.band-list ul .pips i.on { background: var(--accent); }
+.band-list ul .ic { width: 20px; height: 20px; margin: -8px 0; fill: var(--accent); }
+.band-list li.done b { opacity: 0.7; }
+/* The dots and the pause: 24px to press, 8px to look at; the slide that's on is the long one */
+.band-dots { position: absolute; inset: auto 0 8px; display: flex; align-items: center; justify-content: center; }
+.band-dots[hidden] { display: none; }
+.band-dots button { display: grid; place-items: center; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--soft); }
+.band-dot::before { content: ""; width: 8px; height: 8px; border-radius: 4px; background: currentColor; opacity: 0.45; transition: width 0.2s, opacity 0.2s; }
+.band-dot:hover::before { opacity: 0.8; }
+.band-dot[aria-current]::before { width: 20px; background: var(--accent); opacity: 1; }
+.band-dots .band-pause { margin-left: 4px; }
+.band-pause .ic { grid-area: 1 / 1; width: 12px; height: 12px; fill: currentColor; opacity: 0.7; }
+.band-pause:hover .ic { opacity: 1; }
+.band-pause[aria-pressed="false"] .ic + .ic, .band-pause[aria-pressed="true"] .ic:first-child { display: none; }
 .home-band + .home-secs { margin-top: 0; }
 .home-secs + .home-secs { margin-top: var(--gap-section); }
 @media (max-width: 640px) {
-	.home-band { justify-content: flex-start; gap: 12px; margin-block: 32px; padding: 12px 16px; }
+	.home-band { margin-block: 32px; padding: 12px 16px; }
+	.home-band.turns { padding-bottom: 32px; }
+	.band-slide { gap: 12px; }
+	.band-player { justify-content: flex-start; }
 	.home-band-who { flex: 1; }
+	/* Side by side, the picture over the name; the heading is the link, so no button */
+	.band-list { gap: 8px; }
+	.band-list .button { display: none; }
+	.band-row > :is(ol, ul) { flex: 1; align-items: flex-start; justify-content: space-between; gap: 8px; }
+	.band-row li { flex: 1 1 0; }
+	.band-row li > a { flex-direction: column; gap: 6px; text-align: center; }
+	.band-text { max-width: 100%; gap: 2px; }
+	.band-row ol b { -webkit-line-clamp: 1; font-size: 17px; }
+	.band-row li .avatar { --side: 48px; }
+	.band-list ul > li { gap: 8px; }
+	.band-list ul b { -webkit-line-clamp: 3; font-size: 15px; }
+	.band-text small { font-size: 12px; }
 	.home-band h2 { letter-spacing: 0.12em; }
 	.home-band p { font-size: 13px; }
-	.home-band > .button { width: 48px; height: 48px; margin-left: 0; padding: 0; }   /* Its icon alone, so a long name fits beside it */
-	.home-band > .button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	.band-player .button { width: 48px; height: 48px; margin-left: 0; padding: 0; }   /* Its icon alone, so a long name fits beside it */
+	.band-player .button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) {
 	:root:not(.motion) .home-band-back { position: absolute; height: auto; }
 	:root:not(.motion) .home-band-drift { animation: none; }
+	.band-slide { transition: none; }
+}
+
+/* Every game mode (_HomeModes): its name over a picture of one of its maps, in white in both themes; four in a row, two on a phone */
+.home-modes, .home-offers { margin-top: 40px; }
+.home-modes .note { margin: -4px 0 12px; }
+.mode-cards, .offer-cards { display: grid; gap: var(--gap-card); margin: 0; padding: 0; list-style: none; }
+.mode-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mode-card { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 132px; padding: 16px; overflow: hidden; border-radius: var(--r-card); background: #26272c; color: #fff; text-decoration: none; }
+.mode-card > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; }
+.mode-card::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(180deg, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.82) 78%); }
+.mode-card > :not(img) { position: relative; z-index: 2; }
+.mode-card b { overflow: hidden; font: 700 22px/1.15 var(--font-title); text-overflow: ellipsis; white-space: nowrap; }
+.mode-card small, .mode-card small .ind { color: rgb(255 255 255 / 0.86); font-size: 13px; font-weight: 600; }
+.mode-card[href]:hover > img { transform: scale(1.05); }
+.no-motion .mode-card > img { transition: none; }
+.mode-rest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; color: var(--muted); font-size: 13px; font-weight: 600; }
+/* What there is besides the servers (_HomeOffers): an icon, a name and one line; as many in a row as fit */
+.offer-cards { grid-template-columns: repeat(auto-fit, minmax(188px, 1fr)); }
+.offer-card { display: flex; flex-direction: column; gap: 4px; height: 100%; padding: 20px 16px; border: 1px solid var(--card-line); border-radius: var(--r-card); background: var(--row); color: var(--text); text-decoration: none; }
+.offer-card .ic { width: 28px; height: 28px; margin-bottom: 8px; fill: var(--icon); }
+.offer-card b { color: var(--title); font: 700 20px/1.2 var(--font-title); }
+.offer-card small { color: var(--muted); font-size: 14px; line-height: 1.4; }
+.offer-card:hover { background: var(--row-on); }
+@media (max-width: 960px) { .mode-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+	.mode-card { min-height: 104px; padding: 12px; }
+	.mode-card b { font-size: 18px; }
+	.offer-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.offer-card { padding: 16px 12px; }
 }
 
 /* The top: the title and the community's numbers, your card beside them */

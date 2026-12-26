@@ -110,7 +110,7 @@ public partial class SiteModel : PanelPage
             // Colours, pattern and backgrounds only: the name, texts, language, time zone and pictures are the community's own, and a
             // deleted logo can't be brought back (each picture has its own Remove it)
             SiteLook was = editing.Data.Site;
-            editing.Data.Site = new SiteLook { Name = was.Name, Sub = was.Sub, Footer = was.Footer, HomeBanner = was.HomeBanner, HomeBannerPicture = was.HomeBannerPicture, Tagline = was.Tagline, HomePlayer = was.HomePlayer, Logo = was.Logo, FooterLogo = was.FooterLogo, Favicon = was.Favicon, Language = was.Language, TimeZone = was.TimeZone };
+            editing.Data.Site = new SiteLook { Name = was.Name, Sub = was.Sub, Footer = was.Footer, HomeBanner = was.HomeBanner, HomeBannerPicture = was.HomeBannerPicture, Tagline = was.Tagline, HomePlayer = was.HomePlayer, HomeBoard = was.HomeBoard, HomeMissions = was.HomeMissions, HomeModes = was.HomeModes, HomeOffers = was.HomeOffers, Logo = was.Logo, FooterLogo = was.FooterLogo, Favicon = was.Favicon, Language = was.Language, TimeZone = was.TimeZone };
             return Saved(editing.Data, Lang.T("Colors and background are back to the panel's own."), audit: "site look reset");
         }
         foreach (var (value, what, max) in new[] { (name, "The site name", 40), (sub, "The line under the logo", 40), (footer, "The footer text", 120), (tagline, "The tagline", 40) })
@@ -152,6 +152,10 @@ public partial class SiteModel : PanelPage
         Set("tagline", v => site.Tagline = v);
         Tick("homeBanner", on => site.HomeBanner = on);
         Tick("homePlayer", on => site.HomePlayer = on);
+        Tick("homeBoard", on => site.HomeBoard = on);
+        Tick("homeMissions", on => site.HomeMissions = on);
+        Tick("homeModes", on => site.HomeModes = on);
+        Tick("homeOffers", on => site.HomeOffers = on);
         Set("homePlayerBackground", v => site.HomePlayerBackground = Backgrounds.IsRoom(v) || OwnBackgrounds.Any(b => b.Id == v && b.Kind == "still") ? v : "");
         Set("accent", v => site.Accent = v);
         Set("warn", v => site.Warn = v);

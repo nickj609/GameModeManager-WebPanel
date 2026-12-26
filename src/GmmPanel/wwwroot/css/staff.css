@@ -541,6 +541,8 @@ a.server-bar { margin: 0; color: var(--soft); text-decoration: none; }
 .look-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .look-grid .colour > span, .look-grid select, .look-grid .range-row { min-height: 36px; }
 .look-grid .look-checks { grid-column: 1 / -1; }
+.look-label { display: block; margin-bottom: 8px; color: var(--text); font-size: 13px; font-weight: 600; }
+.look-label ~ small { display: block; margin-top: 8px; color: var(--muted); font-size: 13px; }
 
 /* Site settings: a picture's Remove button sits beside it. It only marks the picture (the hidden checkbox goes with the form),
    so the picture greys out and the button turns to Undo until the page is saved */

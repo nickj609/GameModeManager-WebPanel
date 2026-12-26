@@ -1385,7 +1385,7 @@
     var still = document.getElementById("bg-still");
     var video = document.getElementById("bg-video");
     var canvas = document.getElementById("bg-dust");
-    var band = document.querySelector(".home-band-back");   // The Servers page's player of the week: the same motion and dust, in a band
+    var band = document.querySelector(".home-band-back");   // The Servers page's carousel: the same motion and dust, in a band
     var choices = [];
     try { choices = JSON.parse(bg ? bg.dataset.backgrounds : "[]"); } catch (e) { choices = []; }
 
@@ -1658,6 +1658,46 @@
             start: start,
             toggle: function () { if (motion) start(); else stop(); }
         };
+    })();
+
+    // ---------- The Servers page's carousel (_HomeCarousel) ----------
+
+    // The slides take turns, 8 seconds each: not while the pointer or the keyboard is on them, while they're out of view or
+    // without motion. Picking one, by its dot or a swipe, stops the turns; the pause button starts them again
+    (function () {
+        var box = band && band.parentNode, dots = box && box.querySelector(".band-dots");
+        if (!dots) return;
+        var slides = box.querySelectorAll(".band-slide"), picks = dots.querySelectorAll(".band-dot"), pause = dots.querySelector(".band-pause");
+        var at = 0, held = false, seen = false, turning = motion, asked = false, from = null;
+
+        function show(next) {
+            at = (next + slides.length) % slides.length;
+            slides.forEach(function (one, i) { one.classList.toggle("on", i === at); });
+            picks.forEach(function (one, i) { if (i === at) one.setAttribute("aria-current", "true"); else one.removeAttribute("aria-current"); });
+        }
+
+        function turn(on) {
+            turning = on;
+            pause.setAttribute("aria-pressed", on ? "false" : "true");
+        }
+
+        dots.hidden = false;
+        turn(turning);
+        picks.forEach(function (one, i) { one.addEventListener("click", function () { turn(false); show(i); }); });
+        pause.addEventListener("click", function () { asked = !turning; turn(!turning); });
+        box.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") held = true; });
+        box.addEventListener("pointerleave", function () { held = false; });
+        box.addEventListener("touchstart", function (e) { from = e.touches.length === 1 ? e.touches[0] : null; }, { passive: true });
+        box.addEventListener("touchend", function (e) {
+            var to = e.changedTouches[0], x = from ? to.clientX - from.clientX : 0;
+            if (Math.abs(x) > 40 && Math.abs(x) > 2 * Math.abs(to.clientY - from.clientY)) { turn(false); show(at + (x < 0 ? 1 : -1)); }
+            from = null;
+        }, { passive: true });
+        new IntersectionObserver(function (now) { seen = now[now.length - 1].isIntersecting; }).observe(box);
+        window.setInterval(function () {
+            var reading = held || box.contains(document.activeElement) && document.activeElement.matches(":focus-visible");
+            if (turning && (motion || asked) && seen && !reading && !document.hidden) show(at + 1);
+        }, 8000);
     })();
 
     // ---------- Skins: the preview follows the pick, the wear slider follows its number, and 3D loads when it's opened ----------

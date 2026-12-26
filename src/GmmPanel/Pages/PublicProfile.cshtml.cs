@@ -74,6 +74,20 @@ public class PublicProfileModel : PanelPage
     // Staff with the player history flag somewhere get a link to the full staff page
     public bool StaffLink { get; private set; }
 
+    // Banned now: when that ends ("Never" for a permanent one), or null. From the same list as the public Bans page, asked as a
+    // visitor's search there is, so opening profiles can't keep the game servers busy. Not on a hidden profile, which only says
+    // that it's private
+    public string? BanEnds { get; private set; }
+
+    private async Task<string?> BanAsync()
+    {
+        var lists = HttpContext.RequestServices.GetRequiredService<PublicData>();
+        if (Hidden || !lists.Offers("simpleadmin", "bans"))
+            return null;
+        var ban = (await lists.PublicAsync("simpleadmin", "bans", 1, SteamId, "active")).Data?.Rows.FirstOrDefault(row => row.GetValueOrDefault("steamid") == SteamId && Format.InForce(row));
+        return ban == null ? null : Format.Ends(ban.GetValueOrDefault("created"), ban.GetValueOrDefault("length"), ban.GetValueOrDefault("status"));
+    }
+
     public async Task<IActionResult> OnGetAsync()
     {
         if (!CommandCatalog.IsSteamId(SteamId))
@@ -87,6 +101,7 @@ public class PublicProfileModel : PanelPage
         // hidden profile shows neither the name (staff who read their history see it, as there) nor the picture
         Task limit = Task.Delay(Waiting.Page);
         var avatar = Hidden ? Task.FromResult<string?>(null) : _steam.AvatarAsync(SteamId);
+        var ban = BanAsync();
         var rank = Hidden ? Task.FromResult<Ranks.Standing?>(null) : _ranks.OfAsync(SteamId);   // Boards leave a hidden profile off, so its K4 name stays off too
         // Someone the panel has never seen may be a made-up SteamID: the rest is asked only once K4-System knows them
         if (Record == null && !Own)
@@ -98,6 +113,7 @@ public class PublicProfileModel : PanelPage
         var earned = ranks ? _ranks.AchievementsAsync(SteamId) : Task.FromResult<List<Ranks.Achievement>?>(null);
         Rank ??= await rank.Within(limit);
         Avatar = await avatar.Within(limit);
+        BanEnds = await ban.Within(limit);
         // The name our servers saw, else the one K4-System saw (it may have been there first, as on the boards), else Steam's
         if (!Hidden || PlayerModel.SeenOn(Record, await ServersWithAsync(PanelPermissions.Need("history"))))
             Name = Record?.Name is { Length: > 0 } seen ? seen : Rank?.Name is { Length: > 0 } ranked ? ranked : _steam.KnownName(SteamId) ?? SteamId;

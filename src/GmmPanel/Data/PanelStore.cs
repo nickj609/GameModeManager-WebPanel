@@ -67,8 +67,14 @@ public sealed class SiteLook
     public bool HomeBanner { get; set; }            // The Servers page opens with a wide banner: the logo, and the tagline under it (_HomeBanner)
     public string HomeBannerPicture { get; set; } = "";   // data/branding/<file>: the owner's own picture for it, or "" for the drawn one
     public string Tagline { get; set; } = "";       // The line under the logo in that banner; "" = "Counter-Strike 2 community", in the reader's language
-    public bool HomePlayer { get; set; }            // The Servers page shows the player of the week over a picture that stays still (_HomePlayer)
-    public string HomePlayerBackground { get; set; } = "";   // That picture: a Backgrounds Id, or "" for the site's own background
+    // The Servers page's carousel (_HomeCarousel): the player of the week, the leaderboard's top 3 and the missions, each when it's
+    // on, over a background that stays still: a Backgrounds Id, or "" for the site's own
+    public bool HomePlayer { get; set; }
+    public bool HomeBoard { get; set; }
+    public bool HomeMissions { get; set; }
+    public string HomePlayerBackground { get; set; } = "";
+    public bool HomeModes { get; set; }             // Under its players: every game mode, with pictures of their maps (_HomeModes)
+    public bool HomeOffers { get; set; }            // Then what there is besides the servers: skins, ranks, the store ... (_HomeOffers)
     public string Logo { get; set; } = "";          // data/branding/<file>, or "" for the built-in logo
     public string FooterLogo { get; set; } = "";    // data/branding/<file>: the footer's own logo, or "" for the logo above
     public string Favicon { get; set; } = "";       // data/branding/<file>: the browser tab's icon, or "" for the panel's crosshair

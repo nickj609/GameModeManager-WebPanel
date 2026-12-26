@@ -57,7 +57,10 @@
         else { <span class="pp-avatar letter @(Model.Hidden ? null : Avatar.Tone(Model.SteamId))" aria-hidden="true">@Avatar.Letter(Model.Name)</span> }
         <div class="pp-who">
             @* Hidden: only that it's private, and for staff who may read it, the name with a tag *@
-            <h1 class="@(Model.Name == Model.SteamId ? "pp-id" : null)">@Format.NameWithFlag(Model.Name.Length == 0 ? T("Private profile") : Model.Name, Model.FeatureOn("countries") && Model.Shows("country") ? Model.Record?.Country : null)</h1>
+            <div class="pp-name"><h1 class="@(Model.Name == Model.SteamId ? "pp-id" : null)">@Format.NameWithFlag(Model.Name.Length == 0 ? T("Private profile") : Model.Name, Model.FeatureOn("countries") && Model.Shows("country") ? Model.Record?.Country : null)</h1>
+                @* Banned now: to that ban on the Bans page, which everyone can read *@
+                @if (Model.BanEnds is { } ends) { <a class="role-tag banned-tag" href="/bans?q=@Model.SteamId" title="@(ends == T("Never") ? T("Permanent") : ends.Length > 0 ? F("Ends {0}", ends) : null)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-ban"/></svg>@T("Banned")</a> }
+            </div>
             @if (Model.Hidden && Model.Name.Length > 0)
             {
                 <span class="role-tag hidden-tag"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-lock"/></svg>@T("Hidden")</span>

@@ -122,7 +122,8 @@
     <div class="site-grid look-grid">
         <div class="checks look-checks">
             <label class="check"><input type="checkbox" name="homeBanner" value="true" checked="@look.HomeBanner"> @T("Banner at the top")</label><input type="hidden" name="homeBanner" value="false">
-            <label class="check"><input type="checkbox" name="homePlayer" value="true" checked="@look.HomePlayer"> @T("Player of the week")</label><input type="hidden" name="homePlayer" value="false">
+            <label class="check"><input type="checkbox" name="homeModes" value="true" checked="@look.HomeModes"> @T("Game modes")</label><input type="hidden" name="homeModes" value="false">
+            <label class="check"><input type="checkbox" name="homeOffers" value="true" checked="@look.HomeOffers"> @T("What we offer")</label><input type="hidden" name="homeOffers" value="false">
         </div>
         <div class="wide uploads">
             <div class="upload">
@@ -135,7 +136,16 @@
             </div>
         </div>
         <label>@T("Tagline") <small>@T("Under the logo in the drawn banner")</small><input type="text" name="tagline" maxlength="40" value="@look.Tagline" placeholder="@T("Counter-Strike 2 community")"></label>
-        <label>@T("Behind the player of the week") <small>@T("Stays still while the page scrolls over it")</small><select name="homePlayerBackground">
+        <div class="look-checks" role="group" aria-labelledby="carousel-label">
+            <b class="look-label" id="carousel-label">@T("Carousel")</b>
+            <div class="checks">
+                <label class="check"><input type="checkbox" name="homePlayer" value="true" checked="@look.HomePlayer"> @T("Player of the week")</label><input type="hidden" name="homePlayer" value="false">
+                <label class="check"><input type="checkbox" name="homeBoard" value="true" checked="@look.HomeBoard"> @T("Leaderboard")</label><input type="hidden" name="homeBoard" value="false">
+                <label class="check"><input type="checkbox" name="homeMissions" value="true" checked="@look.HomeMissions"> @T("Missions")</label><input type="hidden" name="homeMissions" value="false">
+            </div>
+            <small>@T("Two or more take turns. None ticked, no carousel")</small>
+        </div>
+        <label>@T("Behind the carousel") <small>@T("Stays still while the page scrolls over it")</small><select name="homePlayerBackground">
             <option value="" selected="@(look.HomePlayerBackground.Length == 0)">@T("Default")</option>
             @foreach (var room in Backgrounds.Drawn(n => T(n))) { <option value="@room.Id" selected="@(look.HomePlayerBackground == room.Id)">@room.Name</option> }
             @foreach (var b in Model.OwnBackgrounds.Where(b => b.Kind == "still")) { <option value="@b.Id" selected="@(look.HomePlayerBackground == b.Id)">@(b.Scene ? b.Name : F("{0} (yours)", b.Name))</option> }

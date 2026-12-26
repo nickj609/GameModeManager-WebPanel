@@ -1,0 +1,35 @@
+@model IndexModel
+@inject GmmPanel.Data.PanelStore Store
+@* What there is besides the servers (Site settings, Appearance): one card for each feature that's on, to its page *@
+@{
+    var data = Store.Current;
+    string Name(string page) => SitePages.Label(data, page);
+    var cards = new (string Page, string Icon, string Name, string Text, string Url)[]
+    {
+        ("skins", "star", Name("skins"), T("Pick your own knife, gloves and skins."), "/skins"),
+        ("missions", "ranking", T("Ranks"), T("Earn points and climb the leaderboard."), "/stats?show=ranks"),
+        ("missions", "check", Name("missions"), T("New ones to finish every day."), "/missions"),
+        ("store", "store", Name("store"), T("Spend your credits on tags, trails and more."), "/store"),
+        ("vip", "trophy", Name("vip"), T("See what VIPs get."), "/vip")
+    }.Where(c => SitePages.On(data, SitePages.Find(c.Page))).ToList();
+    if (Model.Discord != null)
+    {
+        cards.Add(("", "discord", "Discord", T("Chat, events, and help from staff."), Model.Discord));
+    }
+}
+@if (cards.Count > 0)
+{
+    <section class="sec home-offers">
+        <div class="sec-head"><h2>@T("What we offer")</h2></div>
+        <ul class="offer-cards">
+            @foreach (var c in cards)
+            {
+                <li><a class="offer-card" href="@c.Url" target="@(c.Page.Length == 0 ? "_blank" : null)" rel="@(c.Page.Length == 0 ? "noopener noreferrer" : null)">
+                    <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@c.Icon"/></svg>
+                    <b>@c.Name</b>
+                    <small>@c.Text</small>
+                </a></li>
+            }
+        </ul>
+    </section>
+}

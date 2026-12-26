@@ -80,7 +80,8 @@ public sealed partial class PanelHost : IAsyncLifetime
         stored["rules"] = "## General\nNo cheating, scripts or macros\nRespect other players\n## Voice\nNo mic spam";
         // The Servers page with its two extras, off as the panel comes: the banner and the player of the week
         JsonNode look = stored["site"] ??= new JsonObject();
-        (look["homeBanner"], look["homePlayer"]) = (true, true);
+        foreach (string part in new[] { "homeBanner", "homePlayer", "homeBoard", "homeMissions", "homeModes", "homeOffers" })
+            look[part] = true;
         stored["links"] = new JsonArray(new JsonObject { ["label"] = "Discord", ["url"] = "https://discord.gg/example", ["icon"] = "discord" });
         File.WriteAllText(settings, stored.ToJsonString());
 

@@ -99,9 +99,12 @@ public class IndexModel : PanelPage
         await LoadAsync();
         List();
         Task hub = HubAsync();   // Asked for while the rest loads
+        Task carousel = CarouselAsync();
         await LinesAsync();
         await CommunityAsync();
         await hub;
+        await carousel;
+        ListModes();
     }
 
     private async Task HubAsync()
@@ -245,6 +248,94 @@ public class IndexModel : PanelPage
             .Distinct().Where(id => _steam.KnownAvatar(id) == null).Take(11).Select(id => _steam.AvatarAsync(id)).ToList();
         if (missing.Count > 0)
             await Task.WhenAny(Task.WhenAll(missing), Task.Delay(1500));
+    }
+
+    // ---------- The carousel, the game modes and what we offer (Site settings, Appearance) ----------
+
+    public SiteLook Look => _store.Current.Site;
+
+    // The ranks' top 3 (someone hidden has no place, Ranks), and the most points a mission of each level gives
+    public List<(string Place, string SteamId, string Name, int Points)> Leaders { get; private set; } = new();
+    public List<(string Level, int Points)> Rewards { get; private set; } = new();
+
+    // The slides there's something for. With nobody to show yet, the player's one still has the Discord button
+    public List<string> Slides
+    {
+        get
+        {
+            var slides = new List<string>();
+            if (Look.HomePlayer && Regulars.Count > 0)
+                slides.Add("player");
+            if (Look.HomeBoard && Leaders.Count > 0)
+                slides.Add("board");
+            if (Look.HomeMissions && (MyToday is { Count: > 0 } || Rewards.Count > 0))
+                slides.Add("missions");
+            if (slides.Count == 0 && Look.HomePlayer && Discord != null)
+                slides.Add("player");
+            return slides;
+        }
+    }
+
+    private async Task CarouselAsync()
+    {
+        if (!_ranks.Ready || !Look.HomeBoard && !Look.HomeMissions)
+            return;
+        Task limit = Task.Delay(Waiting.Extras);   // The page goes without what a server is late with
+        var board = Look.HomeBoard ? _ranks.BoardAsync("ranks", "", 1) : Task.FromResult(new CommandResult(false, ""));
+        var pool = Look.HomeMissions ? _ranks.PoolAsync() : Task.FromResult<List<Ranks.Mission>?>(null);
+        if ((await board.Within(limit))?.Data is { } top)
+            Leaders = top.Rows.Where(row => Format.Medal(row.GetValueOrDefault("place")) != null && row.GetValueOrDefault("steamid") is { Length: > 0 }).Take(3).Select(row =>
+            {
+                string id = row["steamid"]!;
+                string name = row.GetValueOrDefault("name") is { Length: > 0 } named ? named : _history.Player(id)?.Name is { Length: > 0 } seen ? seen : _steam.KnownName(id) ?? id;
+                return (row["place"]!, id, name, int.TryParse(row.GetValueOrDefault("points"), System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture, out int points) ? points : 0);
+            }).ToList();
+        if (await pool.Within(limit) is { } missions)
+            Rewards = new[] { "easy", "medium", "hard", "weekly" }.Select(level => (Level: level, Points: missions.Where(m => m.Difficulty == level).Select(m => m.Reward).DefaultIfEmpty().Max()))
+                .Where(r => r.Points > 0).ToList();
+        var faces = Leaders.Where(l => _steam.KnownAvatar(l.SteamId) == null).Select(l => _steam.AvatarAsync(l.SteamId)).ToList();
+        if (faces.Count > 0)
+            await Task.WhenAny(Task.WhenAll(faces), limit);
+    }
+
+    // Every game mode of every server: how many maps it has, a picture of one of them (each mode its own, while there are enough),
+    // and the busiest server that's playing it now. Those come first, then the servers' own order
+    public sealed record ModeCard(string Label, int Maps, string? Picture, ServerView? On);
+    public List<ModeCard> GameModes { get; private set; } = new();
+    public int GameMaps { get; private set; }
+    public bool Switches { get; private set; }   // A server has more than one
+
+    private void ListModes()
+    {
+        if (!Look.HomeModes)
+            return;
+        var found = new Dictionary<string, (string Label, List<string> Maps, ServerView? On)>(StringComparer.OrdinalIgnoreCase);
+        foreach (ServerView view in Servers)
+        {
+            if (view.Status is not { } status)
+                continue;
+            Switches |= status.Modes.Count > 1;
+            var modes = status.Modes.Select(m => (m.Name, m.Label, Maps: (m.DefaultMap is { Length: > 0 } first ? new[] { first } : []).Concat(m.Maps)));
+            if (status.Mode.Name.Length > 0 && !status.Modes.Any(m => m.Name.Equals(status.Mode.Name, StringComparison.OrdinalIgnoreCase)))
+                modes = modes.Append((status.Mode.Name, status.Mode.Label, new[] { status.Map.Name }));   // A mode its list leaves out
+            foreach (var (name, label, maps) in modes)
+            {
+                var (kept, all, on) = found.GetValueOrDefault(name, (label, new(), null));
+                all.AddRange(maps.Where(map => map.Length > 0).Except(all, StringComparer.OrdinalIgnoreCase).ToList());
+                if (view.Online && name.Equals(status.Mode.Name, StringComparison.OrdinalIgnoreCase) && status.Players > (on?.Status?.Players ?? -1))
+                    on = view;
+                found[name] = (kept, all, on);
+            }
+        }
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        GameModes = found.Values.OrderByDescending(m => m.On?.Status?.Players ?? -1).Select(m =>
+        {
+            string? map = m.Maps.FirstOrDefault(map => !used.Contains(map) && _maps.UrlFor(map) != null) ?? m.Maps.FirstOrDefault(map => _maps.UrlFor(map) != null);
+            if (map != null)
+                used.Add(map);
+            return new ModeCard(m.Label, m.Maps.Count, _maps.UrlFor(map), m.On);
+        }).ToList();
+        GameMaps = found.Values.SelectMany(m => m.Maps).Distinct(StringComparer.OrdinalIgnoreCase).Count();
     }
 
     // Under the list: everyone playing over the last 7 days, all servers added up, and the maps they played most this week

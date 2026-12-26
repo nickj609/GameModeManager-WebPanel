@@ -1,0 +1,22 @@
+@model IndexModel
+@* Every game mode the servers have, with a picture of one of its maps (Site settings, Appearance): the ones being played first,
+   to that server's page. The ones that don't fit go under it by name *@
+@{
+    const int Cards = 8;
+    var rest = Model.GameModes.Skip(Cards).ToList();
+}
+<section class="sec home-modes">
+    <div class="sec-head"><h2>@T("Game modes")</h2><small>@N(Model.GameModes.Count, "{0} mode", "{0} modes"), @N(Model.GameMaps, "{0} map", "{0} maps")</small></div>
+    @if (Model.Switches) { <p class="note">@T("Our servers switch between them. Type !game in chat for the menu.")</p> }
+    <ul class="mode-cards">
+        @foreach (var mode in Model.GameModes.Take(Cards))
+        {
+            <li><a class="mode-card" href="@(mode.On != null ? "/server/" + Uri.EscapeDataString(mode.On.Name) : null)">
+                @if (mode.Picture != null) { <img src="@mode.Picture" alt="" loading="lazy" decoding="async"> }
+                <b>@mode.Label</b>
+                <small>@if (mode.On != null) { <span class="ind ok">@T("Playing now")</span> } else { @N(mode.Maps, "{0} map", "{0} maps") }</small>
+            </a></li>
+        }
+    </ul>
+    @if (rest.Count > 0) { <p class="mode-rest"><span>@F("+{0} more", Num(rest.Count))</span>@foreach (var mode in rest) { <span class="role-tag">@mode.Label</span> }</p> }
+</section>
