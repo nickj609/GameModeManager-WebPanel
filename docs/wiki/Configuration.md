@@ -56,7 +56,7 @@ The panel keeps only the shapes and text: scripts, event handlers, styles, embed
 | Theme | Surface | The page, in the dark theme: solid pages and the panel over a background alike (menus and pop-ups follow it, toned down). The light theme keeps its pale grays with a faint tint of its hue. |
 | Theme | Title font | Barlow Condensed (the default), Barlow, the device's own font (titles and text) or a rounded one where the device has it. |
 | Theme | Corner rounding | 0 (square) to 16 px. |
-| Theme | Pattern, Pattern strength | None (the default), dots, grid or lines, on panels and on banners without a picture (profiles and server pages; pages with a banner have none below it). Players can pick one of the same patterns for their own banner. Not shown on phones. |
+| Theme | Pattern, Pattern strength | Lines (the default), dots, grid or none, on panels and on banners without a picture (profiles and server pages; pages with a banner have none below it). Players can pick one of the same patterns for their own banner. Not shown on phones. |
 | Theme | Profile banner | Default (the server pages' gradient with the pattern) or one of the background pictures, for profiles that haven't picked their own. Each player can pick another. |
 | Header and footer | Dark theme, Light theme | The header and footer in each theme. The light one must be pale, as its text is dark. |
 | Header and footer | Logo size | The header logo's height, 24 to 48 px (31 by default). |
