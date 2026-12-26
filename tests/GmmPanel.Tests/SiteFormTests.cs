@@ -1,0 +1,101 @@
+using System.Net;
+using GmmPanel.Data;
+
+namespace GmmPanel.Tests;
+
+// Site settings' forms, saved as the owner from the real pages: what a form sends is kept, and what it doesn't have stays
+// as it was. Setup's "Make it yours" posts to the same handlers with fewer fields
+[Collection(AloneCollection.Name)]
+public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
+{
+    private PanelApp.Person Owner => app.As(PanelApp.Owner);
+    private SiteLook Look => app.Get<PanelStore>().Current.Site;
+
+    // Every setting of the look away from its default, so one put back by a form that doesn't have it shows
+    private void Decorate()
+    {
+        string pictures = app.Get<Backgrounds>().Folder;
+        File.WriteAllBytes(Path.Combine(pictures, "harbour.png"), [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0]);
+        app.Get<PanelStore>().Change(data => data.Site = new SiteLook
+        {
+            Name = "Example.gg", Sub = "Community servers", Footer = "Example.gg since 2020", Accent = "#c0392b", Warn = "#e0a030", Bars = "#101014",
+            BarsLight = "#f0f0f0", BarsOpacity = 85, PageOpacity = 75, Surface = "#1a1a20", Page = "#121216", Font = "barlow", LogoHeight = 40,
+            Pattern = "grid", PatternStrength = 9, Radius = 4, Background = "own:harbour.png", Banner = "own:harbour.png", ServerMaps = false,
+            Motion = false, Dim = 30, Language = "de", TimeZone = "Europe/Berlin", Theme = "dark"
+        });
+    }
+
+    // Saved: back to the page, not the page again with why it wasn't
+    private static async Task SavedAsync(Task<HttpResponseMessage> answer)
+    {
+        HttpResponseMessage page = await answer;
+        string body = WebUtility.HtmlDecode(await page.Content.ReadAsStringAsync());
+        Assert.True(page.StatusCode == HttpStatusCode.Redirect, $"{(int)page.StatusCode}: {System.Text.RegularExpressions.Regex.Match(body, "role=\"alert\">.*?<span>(.*?)</span>").Groups[1].Value}");
+    }
+
+    private static string Json(object value) => System.Text.Json.JsonSerializer.Serialize(value);
+
+    [Fact]
+    public async Task SetupsLookFormChangesOnlyWhatItAsksFor()
+    {
+        Decorate();
+        var form = new PageForm(await Owner.ReadAsync("/setup?step=look"), "handler=Site");
+
+        await SavedAsync(Owner.PostAsync(form.Action, form.With("name", "New name").Body));
+
+        SiteLook now = Look;
+        Assert.Equal("New name", now.Name);
+        Decorate();
+        SiteLook expected = Look;
+        expected.Name = "New name";
+        Assert.Equal(Json(expected), Json(now));
+    }
+
+    [Fact]
+    public async Task AppearanceSavedAsItIsChangesNothing()
+    {
+        Decorate();
+        string before = Json(Look);
+        var form = new PageForm(await Owner.ReadAsync("/site"), "look-form");
+
+        await SavedAsync(Owner.PostAsync(form.Action, form.Body));
+        Assert.Equal(before, Json(Look));
+    }
+
+    // Its two boxes: unticked is off, although a browser doesn't send an unticked box
+    [Fact]
+    public async Task AppearancesBoxesGoOnAndOff()
+    {
+        Decorate();
+        foreach (bool on in new[] { true, false })
+        {
+            var form = new PageForm(await Owner.ReadAsync("/site"), "look-form");
+            form.With("motion", null).With("serverMaps", null);   // As drawn: the box when it's ticked, or its hidden "false"
+            form.With("motion", null).With("serverMaps", null);
+            string boxes = on ? "&motion=true&motion=false&serverMaps=true&serverMaps=false" : "&motion=false&serverMaps=false";
+            await SavedAsync(Owner.PostAsync(form.Action, form.Body + boxes));
+            Assert.Equal((on, on), (Look.Motion, Look.ServerMaps));
+        }
+    }
+
+    // Setup's background upload has no name field: the name a background of that file already has stays
+    [Fact]
+    public async Task AnUploadWithoutANameKeepsTheOneItHas()
+    {
+        Decorate();
+        app.Get<PanelStore>().Change(data => data.BackgroundNames["harbour.png"] = "Harbour at night");
+        async Task Upload(string? title)
+        {
+            using var form = new MultipartFormDataContent { { new StringContent("background"), "kind" } };
+            if (title != null)
+                form.Add(new StringContent(title), "title");
+            form.Add(new ByteArrayContent([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0]), "file", "harbour.png");
+            await SavedAsync(Owner.PostAsync("/site?handler=Upload", form));
+        }
+
+        await Upload(null);
+        Assert.Equal("Harbour at night", app.Get<PanelStore>().Current.BackgroundNames["harbour.png"]);
+        await Upload("");   // Site settings' own form, its name left empty
+        Assert.DoesNotContain("harbour.png", app.Get<PanelStore>().Current.BackgroundNames.Keys);
+    }
+}

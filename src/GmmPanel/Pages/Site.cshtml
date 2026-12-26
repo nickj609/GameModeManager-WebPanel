@@ -14,15 +14,18 @@
     <h1>@T("Site settings")</h1>
     <p>@T("What everyone sees, and how the panel runs.")</p>
 </div>
-@if (!await GmmPanel.Auth.StepUp.FreshAsync(HttpContext))
+@if (Model.Refused?.SignIn != true && !await GmmPanel.Auth.StepUp.FreshAsync(HttpContext))
 {
-    @* StepUp: a save from here first goes through Steam and back, so say so before anything is typed *@
+    @* StepUp: a save from here needs a new sign-in first, so say so before anything is typed *@
     <div class="banner warn"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-warning"/></svg><span>@T("Saving and backups need a sign-in from the last hour.")</span><a class="button small" href="/signin?ReturnUrl=%2Fsite">@T("Sign in again")</a></div>
 }
 @if (Model.Message != null && Model.NewToken == null && !Model.Failed) { ViewData["Toast"] = Model.Message; }
 @if (Model.Message != null && Model.NewToken == null && Model.Failed)
 {
-    <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-warning"/></svg><span>@Model.Message</span></div>
+    @* With what was typed, for staff.js to put back (Site.Refused.cs), which moves the banner to the form. The sign-in opens
+       in another tab, as this one holds what was typed *@
+    <div class="banner" role="alert" tabindex="-1" data-refused="@Model.Refused?.Form" data-typed="@Model.Refused?.Typed"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-warning"/></svg><span>@Model.Message</span>
+        @if (Model.Refused?.SignIn == true) { <a class="button small" href="/signin?ReturnUrl=%2Fsite" target="_blank" rel="noopener">@T("Sign in again")</a> }</div>
 }
 @if (Model.NewToken != null)
 {
@@ -165,8 +168,9 @@
         @{ Colour("page", "Behind the picture", look.Page, "#111113", "Shows while it loads"); }
         <label>@T("Panel opacity") <small>@T("Below 100% shows the background through, blurred")</small><span class="range-row"><input type="range" name="pageOpacity" min="70" max="100" step="5" value="@look.PageOpacity" data-percent="page-opacity-out"><output id="page-opacity-out">@look.PageOpacity%</output></span></label>
         <div class="checks look-checks">
-            <label class="check"><input type="checkbox" name="motion" value="true" checked="@look.Motion"> @T("Background motion")</label>
-            <label class="check"><input type="checkbox" name="serverMaps" value="true" checked="@look.ServerMaps"> @T("Server pages show their map")</label>
+            @* An unticked box isn't sent, so a hidden "false" says this form has it (OnPostSiteAsync leaves alone what a form hasn't) *@
+            <label class="check"><input type="checkbox" name="motion" value="true" checked="@look.Motion"> @T("Background motion")</label><input type="hidden" name="motion" value="false">
+            <label class="check"><input type="checkbox" name="serverMaps" value="true" checked="@look.ServerMaps"> @T("Server pages show their map")</label><input type="hidden" name="serverMaps" value="false">
         </div>
     </div>
     </div>
@@ -179,7 +183,8 @@
         </select></label>
         <label>@T("Time zone") <small>@T("For tasks, dates and peak hours")</small><select name="timeZone">
             <option value="" selected="@(look.TimeZone.Length == 0)">@F("Server default ({0})", TimeZoneInfo.Local.Id)</option>
-            @foreach (string zone in PanelTime.Choices()) { <option value="@zone" selected="@(look.TimeZone == zone)">@zone</option> }
+            @* The one set is always there: a backup from Linux names zones as Windows' own list doesn't *@
+            @foreach (string zone in PanelTime.Choices().Prepend(look.TimeZone).Where(z => z.Length > 0).Distinct()) { <option value="@zone" selected="@(look.TimeZone == zone)">@zone</option> }
         </select></label>
     </div>
     </div>
@@ -827,10 +832,12 @@ else
     <label class="check"><input type="checkbox" name="secrets" value="true"> @T("Discord webhook")</label>
     <button type="submit" class="primary">@T("Download backup")</button>
 </form>
-@* Restore: a labelled picker like the other uploads, the button beside it at the same height *@
+@* Restore: a labelled picker like the other uploads, the button beside it at the same height. A file over the limit is refused
+   as it's picked (staff.js), not once all of it is sent *@
+@{ long maxRestore = Backup.MaxRestoreBytes / (1024 * 1024); }
 <form method="post" asp-page-handler="Restore" enctype="multipart/form-data" class="site-form restore-form" data-no-guard>
     <div class="site-grid">
-    <label>@T("Restore a backup") <small>@T("Only backups from your own panel")</small><input type="file" name="file" accept=".zip,application/zip" required></label>
+    <label>@T("Restore a backup") <small>@F("Only backups from your own panel, up to {0} MB", maxRestore)</small><input type="file" name="file" accept=".zip,application/zip" required data-max-bytes="@Backup.MaxRestoreBytes" data-too-big="@F("Backups can be up to {0} MB here.", maxRestore)"></label>
     <button type="submit" class="danger" data-confirm="@T("The backup's files replace the ones here. What's here now is kept as data\\before-restore-<time>.zip first.")" data-confirm-title="@T("Restore this backup?")" data-confirm-yes="@T("Restore")" data-confirm-danger="true">@T("Restore")</button>
     </div>
 </form>

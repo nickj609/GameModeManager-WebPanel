@@ -89,6 +89,65 @@ public sealed class PrivacyTests(PanelApp app) : IClassFixture<PanelApp>
             await app.Visitor.ReadAsync("/privacy"));
     }
 
+    // What a public profile shows is on the Privacy page while it's shown, and staff's notes always are
+    [Fact]
+    public async Task ThePrivacyPageSaysWhatsKeptAndWhatAProfileShows()
+    {
+        const string Rank = "Your rank, stats, completed missions and achievements.", Fame = "Your places in the hall of fame.", Loadouts = "The loadouts you've saved.",
+            Basics = "how long you've played, on which days, maps and servers, and where you're playing or when you were last seen.", Hide = "On your profile you can hide all of it, or only parts.";
+        var before = new Dictionary<string, bool>(app.Get<PanelStore>().Current.Integrations);
+        async Task<string> WithAsync(bool profiles, bool rest)
+        {
+            app.Get<PanelStore>().Change(data =>
+            {
+                data.Integrations["feature:profiles"] = profiles;
+                foreach (string feature in new[] { "ranks", "seasons", "skins" })
+                    data.Integrations["feature:" + feature] = rest;
+            });
+            return await app.Visitor.ReadAsync("/privacy");
+        }
+        try
+        {
+            string page = await WithAsync(profiles: true, rest: true);
+            Assert.All(new[] { Basics, Rank, Fame, Loadouts, Hide }, part => Assert.Contains(part, page));
+            page = await WithAsync(profiles: true, rest: false);
+            Assert.All(new[] { Basics, Hide }, part => Assert.Contains(part, page));
+            Assert.All(new[] { Rank, Fame, Loadouts }, part => Assert.DoesNotContain(part, page));
+            page = await WithAsync(profiles: false, rest: true);
+            Assert.All(new[] { Basics, Rank, Fame, Loadouts, Hide }, part => Assert.DoesNotContain(part, page));
+
+            Assert.Contains("They're kept until whoever wrote them, or a panel admin, deletes them.", page);
+            Assert.Contains("the panel's owner can delete your player history, your chat and the staff notes about you", page);
+        }
+        finally
+        {
+            app.Get<PanelStore>().Change(data => data.Integrations = before);
+        }
+    }
+
+    // Bans in the owner's Discord are said only while they go there: a webhook, with what staff do ticked
+    [Fact]
+    public async Task ThePrivacyPageSaysWhenBansGoToDiscord()
+    {
+        const string Said = "Bans, mutes and kicks given from the panel also go to staff's Discord";
+        var discord = app.Get<Discord>();
+        Discord.DiscordSettings before = discord.Settings;
+        try
+        {
+            foreach (var (url, actions, said) in new[] { ("", true, false), ("https://discord.com/api/webhooks/1/example", false, false), ("https://discord.com/api/webhooks/1/example", true, true) })
+            {
+                discord.Save(new Discord.DiscordSettings { Url = url, Servers = false, Tickets = false, Actions = actions });
+                string page = await app.Visitor.ReadAsync("/privacy");
+                Assert.Equal(said, page.Contains(Said));
+                Assert.DoesNotContain("api/webhooks", page);
+            }
+        }
+        finally
+        {
+            discord.Save(before);
+        }
+    }
+
     [Fact]
     public async Task AHiddenProfilesLoadoutsArentThere()
     {

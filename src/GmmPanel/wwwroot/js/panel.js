@@ -273,7 +273,8 @@
         });
         // The server card above (phones): not over a section that covers every server
         document.querySelectorAll(".staff-server[data-all]").forEach(function (card) { card.hidden = card.dataset.all.split(" ").indexOf(name) >= 0; });
-        if (location.hash !== "#" + name) window.history.replaceState(window.history.state, "", location.pathname + "#" + name);
+        // A server that hasn't reported has no sections yet: the address keeps the one asked for, to open once it has
+        if (location.hash !== "#" + name && tabBody().querySelector(".pane")) window.history.replaceState(window.history.state, "", location.pathname + "#" + name);
     }
 
     // A saved value with Change (My profile's Discord): Change swaps in its box, Cancel swaps back
@@ -2014,14 +2015,47 @@
             var toast = event.target.closest && event.target.closest(".toast:not(.wait)");
             if (toast && (event.target.closest(".toast-close") || !event.target.closest("a, button"))) toast.classList.add("dismiss");
         });
+
+        // An open pop-up makes the page behind it inert: a toast out there is blurred, can't be closed and is never read out.
+        // So the toasts are in the pop-up on top while one is open, and back on the page once it closes. There they're a
+        // popover, so the pop-up's own edges and scrolling can't cut them off. Watched instead of asked for, as pop-ups open
+        // and close in many places, and a refresh can take one away with the toasts in it
+        if (!window.MutationObserver) return;
+        var page = toasts.parentNode, open = [].slice.call(document.querySelectorAll("dialog[open]"));   // The last one is on top
+        function place() {
+            var into = open.length ? open[open.length - 1] : page, move = into.moveBefore && toasts.isConnected;
+            if (toasts.parentNode !== into)   // First in a pop-up, whose last part has the round corners. Moved, a toast's clock goes on; inserted, it starts again
+                into[move ? "moveBefore" : "insertBefore"](toasts, into === page ? null : into.firstChild);
+            if (!toasts.showPopover) return;   // An older browser: over the pop-up all the same, only not over its edges
+            toasts.removeAttribute("popover");   // Which hides it: shown again, it's over a pop-up that opened since
+            if (into === page) return;
+            toasts.setAttribute("popover", "manual");
+            toasts.showPopover();
+        }
+        new MutationObserver(function (changes) {
+            var moved = !toasts.isConnected;
+            changes.forEach(function (change) {
+                if (change.type !== "attributes" || change.target.tagName !== "DIALOG") return;
+                moved = true;
+                open = open.filter(function (one) { return one !== change.target; });
+                if (change.target.open) open.push(change.target);
+            });
+            if (!moved) return;
+            open = open.filter(function (one) { return one.open && one.isConnected; });
+            place();
+        }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["open"] });
+        if (open.length) place();
     })();
 
     // ---------- Start, and after every refresh ----------
 
+    // A server's page drawn before its first report: only how to connect it, no sections
+    var unreported = !!document.getElementById("server-body") && !document.querySelector("#server-body .pane");
     document.addEventListener("htmx:afterSwap", function (event) {
+        // Its first report since the panel started: the sidebar was drawn without this server's sections, so draw the page again,
+        // on the section the address names. Only once the sections are here: any other answer (the bell's) changes nothing
+        if (unreported && document.querySelector("#server-body .pane")) { unreported = false; location.reload(); return; }
         if (document.getElementById("server-body")) showTab(openTab || loadTab() || "");
-        // Its first report since the panel started: the sidebar was drawn without this server's sections, so draw the page again
-        if (document.getElementById("server-body") && openTab && document.getElementById("staff-side") && !document.querySelector("#staff-side .side-link.on")) location.reload();
         restoreControls();   // After the section is shown again: a hidden control can't take the focus
         setButtons();        // For the value it kept
         apply();  // The map may have changed, which a server's page follows

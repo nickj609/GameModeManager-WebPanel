@@ -375,8 +375,9 @@ public partial class SiteModel
 
     private IActionResult Done(string message, bool failed = false)
     {
+        if (failed)
+            return Fail(message);
         Message = message;
-        Failed = failed;
         return Page();
     }
 }
