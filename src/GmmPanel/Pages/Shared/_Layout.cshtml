@@ -186,6 +186,7 @@
                 <input type="search" name="q" placeholder="@T("Search pages, servers, players")" autocomplete="off" spellcheck="false" maxlength="64" aria-label="@T("Search")"
                        hx-get="/search" hx-trigger="input changed delay:250ms, focus" hx-target="#drawer-search-results" hx-swap="innerHTML">
                 <div class="search-results" id="drawer-search-results"></div>
+                <div id="drawer-said" class="sr" role="status"></div>
             </div>
             @* The public pages first, as other sites' menus have them, then Admin and Site settings *@
             <div class="drawer-group">@T("Pages")</div>

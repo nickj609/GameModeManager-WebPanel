@@ -19,7 +19,7 @@
             @* Offline: for how long, in the status line, not a banner (there's nothing to do but wait). What the page shows
                then is what the server last reported, its controls off until it's back *@
             <div class="info-host">@if (view.Online) { <span class="ind ok">@T("Online")</span> }
-                else { <span class="ind bad" title="@T("Showing what it last reported. The controls come back when it reconnects.")">@(view.OfflineSince is { } since ? F("Offline {0}", Format.Span(DateTimeOffset.UtcNow - since)) : T("Offline"))</span> }
+                else { <span class="ind bad" title="@T("Showing what it last reported. The controls come back when it reconnects.")">@(view.OfflineSince is { } since ? T("Offline") + " · " + Format.Span(DateTimeOffset.UtcNow - since) : T("Offline"))</span> }
                 @if (host != null) { <span class="host-name">@host</span> }</div>
             <div class="facts">
                 @* The mode only when the server isn't named after it *@

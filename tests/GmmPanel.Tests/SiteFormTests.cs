@@ -78,6 +78,36 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
         }
     }
 
+    // A new card picture replaces the map's old one and its small copy, not its banner: players have that on their profiles
+    [Fact]
+    public async Task AMapPictureLeavesTheMapsBanner()
+    {
+        string folder = app.Get<MapPictures>().Folder;
+        foreach (string file in new[] { "de_example.jpg", "de_example.thumb.webp", "de_example.wide.jpg" })
+            File.WriteAllBytes(Path.Combine(folder, file), [0xFF, 0xD8, 0xFF, 0]);
+        using var form = new MultipartFormDataContent
+        {
+            { new StringContent("map"), "kind" }, { new StringContent("de_example"), "map" },
+            { new ByteArrayContent([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0]), "file", "mine.png" }
+        };
+
+        await SavedAsync(Owner.PostAsync("/site?handler=Upload", form));
+
+        Assert.Equal(["de_example.png", "de_example.wide.jpg"], Directory.GetFiles(folder, "de_example.*").Select(Path.GetFileName).Order(StringComparer.Ordinal));
+    }
+
+    // The panel answers 400 to a name AllowedHosts leaves out, GameModeManager's too, so the page says so
+    [Theory]
+    [InlineData("wss://agent.example.gg/agent", "panel.example.gg;agent.example.gg", null)]
+    [InlineData("wss://AGENT.example.gg:8443/agent", " agent.example.gg ", null)]
+    [InlineData("wss://agent.example.gg/agent", "*.example.gg", null)]
+    [InlineData("wss://agent.example.gg/agent", "*", null)]
+    [InlineData("wss://agent.example.gg/agent", "", null)]
+    [InlineData("wss://agent.example.gg/agent", null, null)]
+    [InlineData("wss://agent.example.gg/agent", "panel.example.gg;", "agent.example.gg")]
+    [InlineData("wss://example.gg/agent", "*.example.gg", "example.gg")]
+    public void AnAddressThePanelRefusesIsNamed(string address, string? allowed, string? refused) => Assert.Equal(refused, GmmSettings.RefusedHost(address, allowed));
+
     // Setup's background upload has no name field: the name a background of that file already has stays
     [Fact]
     public async Task AnUploadWithoutANameKeepsTheOneItHas()

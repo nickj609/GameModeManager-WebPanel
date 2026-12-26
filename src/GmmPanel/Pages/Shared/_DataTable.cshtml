@@ -64,6 +64,9 @@
             .Append(new[] { T("Ends"), row.ContainsKey("ends") ? "" : Format.Ends(row.GetValueOrDefault("created"), row.GetValueOrDefault("length"), row.GetValueOrDefault("status")), "" })
     });
 
+    // The headings' and the pager's ids, so the keyboard's place is kept when the list is drawn again
+    string idOf = $"{Model.Source?.Id}-{list?.Id}";
+
     string PageUrl(int page, string? sort = null) => $"/moderate?handler=List&server={q}&source={Uri.EscapeDataString(Model.Source?.Id ?? "")}&list={Uri.EscapeDataString(list?.Id ?? "")}" +
         $"&page={page}&search={Uri.EscapeDataString(Model.Search)}&filter={Uri.EscapeDataString(Model.Filter)}" + ((sort ?? Model.Sort) is { Length: > 0 } order ? $"&sort={Uri.EscapeDataString(order)}" : "")
         + (Model.OnlyServer.Length > 0 ? $"&srv={Uri.EscapeDataString(Model.OnlyServer)}" : "") + (Model.Range.Length > 0 ? $"&range={Model.Range}" : "");
@@ -135,7 +138,7 @@ else
                         bool now = Model.Sort.TrimStart('-') == column.Key;
                         bool desc = now && Model.Sort.StartsWith('-');
                         string next = now ? (desc ? column.Key : "-" + column.Key) : (column.Kind is "time" or "number" ? "-" + column.Key : column.Key);
-                        <th class="col-@column.Kind col-key-@column.Key" aria-sort="@(now ? (desc ? "descending" : "ascending") : null)"><button type="button" class="th-sort @(now ? "on" : "")" hx-get="@PageUrl(1, next)" hx-target="closest [data-list]" hx-swap="innerHTML">@Heading(column)<svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-caret"/></svg></button></th>
+                        <th class="col-@column.Kind col-key-@column.Key" aria-sort="@(now ? (desc ? "descending" : "ascending") : null)"><button type="button" class="th-sort @(now ? "on" : "")" id="sort-@idOf-@column.Key" hx-get="@PageUrl(1, next)" hx-target="closest [data-list]" hx-swap="innerHTML">@Heading(column)<svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-caret"/></svg></button></th>
                     }
                     else if (bulkActions.Count > 0 && column.Key == "name")
                     {
@@ -308,6 +311,8 @@ else
     </div>
     @* One page: just the count (buttons that can't be used are noise); more: Previous and Next *@
     <div class="pager">
+        @* The page and the order, sent along when an action draws the list again (Moderate.cshtml): it stays where it was *@
+        <span class="list-at" hidden>@if (!data.ByTime) { <input type="hidden" name="page" value="@Math.Clamp(data.Page, 1, pages)"> }<input type="hidden" name="sort" value="@Model.Sort"></span>
         @* The whole list as shown, to keep outside the panel (up to 2,000 rows) *@
         @{ string exportUrl = PageUrl(1).Replace("handler=List", "handler=Export"); }
         <span class="list-export">@T("Export") <a href="@exportUrl&amp;format=csv" download>@T("CSV")</a> <a href="@exportUrl&amp;format=json" download>@T("JSON")</a></span>
@@ -316,13 +321,13 @@ else
         @if (data.ByTime && (data.Older != null || data.Newer != null))
         {
             @* Read by time (the chat log): Newer and Older go on from the line beside them, so a deep page reads only its own *@
-            <button type="button" class="small" @(data.Newer != null ? "" : "disabled") hx-get="@(data.Newer != null ? PageUrl(data.Page - 1) + "&newer=" + data.Newer : null)" hx-target="closest [data-list]" hx-swap="innerHTML">@T("Newer")</button>
-            <button type="button" class="small" @(data.Older != null ? "" : "disabled") hx-get="@(data.Older != null ? PageUrl(data.Page + 1) + "&older=" + data.Older : null)" hx-target="closest [data-list]" hx-swap="innerHTML">@T("Older")</button>
+            <button type="button" class="small" id="newer-@idOf" @(data.Newer != null ? "" : "disabled") hx-get="@(data.Newer != null ? PageUrl(data.Page - 1) + "&newer=" + data.Newer : null)" hx-target="closest [data-list]" hx-swap="innerHTML">@T("Newer")</button>
+            <button type="button" class="small" id="older-@idOf" @(data.Older != null ? "" : "disabled") hx-get="@(data.Older != null ? PageUrl(data.Page + 1) + "&older=" + data.Older : null)" hx-target="closest [data-list]" hx-swap="innerHTML">@T("Older")</button>
         }
         else if (pages > 1 && !data.ByTime)
         {
-            <button type="button" class="small" @(data.Page > 1 ? "" : "disabled") hx-get="@PageUrl(data.Page - 1)" hx-target="closest [data-list]" hx-swap="innerHTML">@T("Previous")</button>
-            <button type="button" class="small" @(data.Page < pages ? "" : "disabled") hx-get="@PageUrl(data.Page + 1)" hx-target="closest [data-list]" hx-swap="innerHTML">@T("Next")</button>
+            <button type="button" class="small" id="prev-@idOf" @(data.Page > 1 ? "" : "disabled") hx-get="@PageUrl(data.Page - 1)" hx-target="closest [data-list]" hx-swap="innerHTML">@T("Previous")</button>
+            <button type="button" class="small" id="next-@idOf" @(data.Page < pages ? "" : "disabled") hx-get="@PageUrl(data.Page + 1)" hx-target="closest [data-list]" hx-swap="innerHTML">@T("Next")</button>
         }
     </div>
 }

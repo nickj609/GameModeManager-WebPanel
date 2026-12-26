@@ -10,7 +10,10 @@
   file), so no image is built on the Pi: under a minute. The files they replaced are kept in ./app.prev for -Rollback.
   -Release pulls the published image and runs it again from the compose file alone, which also ends a test build.
 
-  The panel's data (the Docker volume) is never touched. Needs SSH key sign-in to the Pi, once, from this PC:
+  The panel's data (the Docker volume) is never touched, -Rollback included: after an update that changed panel.db, the
+  build before it won't start on it. "Going back a version" in docs\wiki\Installation.md says what to do then.
+
+  Needs SSH key sign-in to the Pi, once, from this PC:
 
     ssh-keygen -t ed25519
     type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh <user>@<pi> "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys"
@@ -86,7 +89,9 @@ both="-f docker-compose.yml -f docker-compose.local.yml"
 if [ "$image" = "$runtime" ]; then echo "Panel: test build from $dir/app"; else echo "Panel: $image in $dir"; fi
 case "$mode" in
   release)
-    [ "$image" = "$runtime" ] || docker tag "$image" gmm-webpanel:previous
+    # From a test build there's no image to go back to, and one kept from before it would be much older
+    if [ "$image" = "$runtime" ]; then docker image rm gmm-webpanel:previous >/dev/null 2>&1 || true
+    else docker tag "$image" gmm-webpanel:previous; fi
     docker compose -f docker-compose.yml pull -q panel
     docker compose -f docker-compose.yml up -d panel
     want=$(image_version "$(docker inspect -f '{{.Config.Image}}' "$(panel)")")
@@ -99,7 +104,7 @@ case "$mode" in
       rm -rf app.next && mv app app.next && mv app.prev app && mv app.next app.prev
       docker compose $both restart panel
     else
-      docker image inspect gmm-webpanel:previous >/dev/null 2>&1 || { echo "No previous image kept."; exit 1; }
+      docker image inspect gmm-webpanel:previous >/dev/null 2>&1 || { echo "No previous image kept. If a test build ran before this release, update again without -Release."; exit 1; }
       want=$(image_version gmm-webpanel:previous)
       docker tag gmm-webpanel:previous "$image"
       docker compose -f docker-compose.yml up -d panel
@@ -170,7 +175,11 @@ Write-Host "Updating the Pi ($mode)..."
 $running = ''
 ssh -o BatchMode=yes $Pi "bash /tmp/gmmpanel-update.sh $mode $version-local.$stamp; code=`$?; rm -f /tmp/gmmpanel-update.sh; exit `$code" |
     ForEach-Object { if ($_ -match '^version=(.+)$') { $running = $Matches[1] } else { Write-Host $_ } }
-if ($LASTEXITCODE -ne 0) { throw 'The update failed on the Pi. The running panel is unchanged unless the restart was reached; -Rollback puts the previous build back.' }
+$back = 'If its lines above say panel.db is newer than this panel knows, see "Going back a version" in docs\wiki\Installation.md. Another -Rollback puts the newer build back.'
+if ($LASTEXITCODE -ne 0) {
+    if ($Rollback) { throw "The rollback failed on the Pi. $back" }
+    throw 'The update failed on the Pi. The running panel is unchanged unless the restart was reached; -Rollback puts the previous build back.'
+}
 Write-Lap 'Updating the Pi (all of it)'
 
 # It answers within a few seconds of starting
@@ -183,4 +192,5 @@ for ($i = 0; $i -lt 15; $i++) {
         exit 0
     } catch { }
 }
+if ($Rollback) { throw "The panel didn't answer at $Url. $back" }
 throw "The panel didn't answer at $Url. Roll back: tools\update-pi.ps1 -Rollback"

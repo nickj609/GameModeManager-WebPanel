@@ -95,7 +95,7 @@ public static class Format
     }
 
     // A map's length on a narrow row, in the same units: "1 h 47 min", "35 min"
-    public static string SpanShort(TimeSpan span) => span.TotalMinutes < 1 ? T("under a minute")
+    public static string SpanShort(TimeSpan span) => span.TotalMinutes < 1 ? F("{0} min", "<1")
         : span.TotalDays >= 1 ? HoursShort((long)span.TotalSeconds)
         : string.Join(" ", new[] { span.Hours > 0 ? F("{0} h", Num(span.Hours)) : "", span.Minutes > 0 ? F("{0} min", Num(span.Minutes)) : "" }.Where(part => part.Length > 0));
 
@@ -119,7 +119,11 @@ public static class Format
         string when = Short(end.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture));
         TimeSpan left = end - DateTime.UtcNow;
         if (state is "" or "ACTIVE" && left > TimeSpan.Zero)
-            return brief ? In(new DateTimeOffset(end, TimeSpan.Zero)) : $"{when} ({F("in {0}", Span(left))})";
+        {
+            // Whole phrases ("in 3 days"): a length put after "in" has the wrong ending in German, Latvian, Polish and Russian
+            string wait = In(new DateTimeOffset(end, TimeSpan.Zero));
+            return brief ? wait : $"{when} ({wait})";
+        }
         return F("Expired {0}", brief ? Day(DateOnly.FromDateTime(end)) : when);
     }
 

@@ -14,7 +14,7 @@
         <input type="search" name="q" value="@Model.Q" maxlength="64" placeholder="@T("Search users, actions or details")" aria-label="@T("Search the audit log")"></span>
     <select name="server" aria-label="@T("Server")">
         <option value="">@T("All servers")</option>
-        @foreach (string s in Model.ServerNames) { <option value="@s" selected="@(Model.Server == s)">@s</option> }
+        @foreach (string s in Model.ServerNames) { <option value="@s" selected="@(Model.Server == s)">@Label(s)</option> }
     </select>
     <select name="result" aria-label="@T("Result")">
         <option value="" selected="@(Model.Result == "")">@T("Any result")</option>
@@ -62,7 +62,7 @@
                     @* The name, linked to the player; the SteamID on hover *@
                     <td class="audit-user">@if (who.Success) { <a href="/players/@who.Groups[2].Value" title="@who.Groups[2].Value"><b>@who.Groups[1].Value</b></a> } else { <b>@entry.Who</b> }</td>
                     <td class="audit-action"><b>@titleStart@if (cut >= 0) { <a href="/players/@playerId" title="@playerId">@playerName</a>@titleEnd }</b>@if (action.Code != null) { <code>@action.Code</code> }@if (action.Note != null) { <small>@action.Note</small> }@if (detail != null) { <small>@detail</small> }</td>
-                    <td class="audit-server@(entry.Server == null ? " none" : "")">@(entry.Server ?? "–")</td>
+                    <td class="audit-server@(entry.Server == null ? " none" : "")">@(entry.Server == null ? "–" : Label(entry.Server))</td>
                     @* Every row says how it went, in words (red when it failed) *@
                     <td class="audit-result"><span class="status-text @(entry.Ok ? "ok" : "bad")">@T(entry.Ok ? "Success" : "Failure")</span></td>
                 </tr>

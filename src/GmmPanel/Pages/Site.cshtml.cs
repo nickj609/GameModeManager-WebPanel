@@ -251,9 +251,11 @@ public partial class SiteModel : PanelPage
         if (name.Length == 0)
             return Fail(Lang.T(mapPicture ? "Type the map's name, like de_dust2." : "Give the file a name with letters or digits."));
         string folder = mapPicture ? _maps.Folder : _backgrounds.Folder;
-        // The new one first, then the others of its name go: another type, and a map picture's small copy
+        // The new one first, then the others of its name go: another type, and a map picture's small copy. Not a map's banner
+        // (de_dust2.wide.jpg), a picture of its own
         await PictureFile.WriteAsync(Path.Combine(folder, name + ext), bytes);
-        foreach (string old in Directory.GetFiles(folder, name + ".*").Where(f => !Path.GetFileName(f).Equals(name + ext, StringComparison.OrdinalIgnoreCase)))
+        foreach (string old in Directory.GetFiles(folder, name + ".*").Where(f => !Path.GetFileName(f).Equals(name + ext, StringComparison.OrdinalIgnoreCase)
+            && !(mapPicture && Path.GetFileName(f).StartsWith(name + ".wide.", StringComparison.OrdinalIgnoreCase))))
             System.IO.File.Delete(old);
         if (!mapPicture && Request.Form.ContainsKey("title"))   // Setup's upload has no such field: a name it already has stays
             SetDisplayName(name + ext, title);

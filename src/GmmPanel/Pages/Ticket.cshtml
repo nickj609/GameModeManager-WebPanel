@@ -67,7 +67,7 @@
                 <button type="button" class="primary act-open" data-dlg="answer-dlg" data-claim="@(claimer == null ? self + "?handler=Claim" : null)">@T("Answer")</button>
                 @if (claimer == null || mine)
                 {
-                    <form hx-post="@self?handler=Claim" hx-target="#toasts" hx-swap="beforeend">
+                    <form hx-post="@self?handler=Claim" hx-target="#toasts" hx-swap="beforeend" hx-disabled-elt="find button[type=submit]">
                         <input type="hidden" name="claim" value="@(mine ? "false" : "true")">
                         @if (pane) { <input type="hidden" name="pane" value="true"> }
                         <button type="submit">@(mine ? T("Unclaim") : T("Claim"))</button>
@@ -124,7 +124,7 @@
                 {
                     <div class="msg-event"><span class="ind @statusClass"><span>@answer</span></span><span class="time">@Format.Ago(t.HandledAt)</span></div>
                 }
-                <form class="msg compose" hx-post="@self?handler=Comment" hx-target="#toasts" hx-swap="beforeend">
+                <form class="msg compose" hx-post="@self?handler=Comment" hx-target="#toasts" hx-swap="beforeend" hx-disabled-elt="find button[type=submit]">
                     @if (pane) { <input type="hidden" name="pane" value="true"> }
                     <partial name="_Face" model="@((Model.Admin.SteamId, Model.Admin.Name))" />
                     <div class="msg-box">
@@ -188,7 +188,7 @@
         <dialog class="dlg details-dlg ticket-dlg act-dlg" id="answer-dlg" aria-labelledby="answer-dlg-title">
             <div class="dlg-head details-head"><span id="answer-dlg-title">@T("Answer")</span><small>@target</small></div>
             <div class="ticket-section">
-                <form class="act-form answer-form" hx-post="@self?handler=Answer" hx-target="#toasts" hx-swap="beforeend">
+                <form class="act-form answer-form" hx-post="@self?handler=Answer" hx-target="#toasts" hx-swap="beforeend" hx-disabled-elt="find button[type=submit]">
                     @if (pane) { <input type="hidden" name="pane" value="true"> }
                     <div class="act-row">
                         <label class="answer-field">@T("Action")

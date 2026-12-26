@@ -12,10 +12,11 @@
 
 @* What, where and when. The when's own fields show as it's picked (site.css, with :has). With one server there's no where:
    every task runs on it *@
-<form class="site-form task-form" hx-post="/tasks?handler=Run" hx-target="#task-results" hx-swap="innerHTML">
+@* A double click sends once: the button is off until the answer is there (hx-disabled-elt) *@
+<form class="site-form task-form" hx-post="/tasks?handler=Run" hx-target="#task-results" hx-swap="innerHTML" hx-disabled-elt="find .w-now-btn">
     <div class="site-grid">
         <label>@T("What")
-            <select name="kind" hx-get="/tasks?handler=Fields" hx-target="#task-fields" hx-swap="innerHTML" hx-trigger="change">
+            <select name="kind" hx-get="/tasks?handler=Fields" hx-target="#task-fields" hx-swap="innerHTML" hx-trigger="change" hx-disabled-elt="unset">
                 @foreach (var kind in GmmPanel.Data.TaskKinds.Menu.Where(k => k.Id != "sayall" || !Model.OneServer)) { <option value="@kind.Id">@T(kind.Label)</option> }
             </select>
         </label>
@@ -64,7 +65,7 @@
 
     <div class="buttons">
         <button type="submit" class="primary w-now-btn" data-confirm-task data-confirm-title="@T("Run now?")" data-confirm-yes="@T("Run")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-play"/></svg>@T("Run now")</button>
-        <button type="submit" class="primary w-later-btn" hx-post="/tasks?handler=Schedule" hx-target="#task-results"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-clock"/></svg>@T("Schedule it")</button>
+        <button type="submit" class="primary w-later-btn" hx-post="/tasks?handler=Schedule" hx-target="#task-results" hx-disabled-elt="this"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-clock"/></svg>@T("Schedule it")</button>
     </div>
 </form>
 <div id="task-results" aria-live="polite"></div>

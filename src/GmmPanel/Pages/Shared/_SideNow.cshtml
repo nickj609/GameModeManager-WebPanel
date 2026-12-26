@@ -1,0 +1,11 @@
+@using GmmPanel.Agents
+@inject MapPictures MapArt
+@model (ServerView? View, string Name, bool Swap)
+@* The sidebar's server: its map, whether it's up and who's on. Swap: sent with a refresh of the page (_ServerBody), into the
+   one shown (_StaffSide), as _ServerCard is on phones: the page said Offline beside a sidebar that still said Online *@
+@{
+    ServerView? view = Model.View;
+    string info = view?.Status?.Map.Label ?? T("No status yet");
+    string full = view?.Status is { } s ? $"{(view.Online ? s.Players : 0)}/{s.MaxPlayers}" : "";   // Never cut short; a long map name is
+}
+<span class="side-now" hx-swap-oob="@(Model.Swap ? "outerHTML:.side-now" : null)">@if (view?.Status is { } m) { <partial name="_MapSquare" model="@((MapArt.UrlFor(m.Map.Name), m.Map.Label))" /> }<span class="side-server"><span class="ind @(view?.Online == true ? "ok" : "bad")"><span class="switcher-name">@Label(Model.Name)</span></span><small><span>@info</span>@if (full.Length > 0) { <span class="side-count">@full</span> }</small></span></span>

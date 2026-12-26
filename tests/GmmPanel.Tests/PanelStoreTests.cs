@@ -99,6 +99,22 @@ public sealed class PanelStoreTests : IDisposable
         Assert.Throws<InvalidDataException>(() => new PanelStore(_dir).Current);
     }
 
+    // A section emptied by hand: the admins or servers aren't taken for none (that would open the setup wizard again), and
+    // the rest have their defaults rather than failing on every page that reads them
+    [Fact]
+    public void ASectionWrittenAsNullHasItsDefault()
+    {
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(PanelJson, """{"admins": null, "servers": []}""");
+        Assert.Contains("admins", Assert.Throws<InvalidDataException>(() => new PanelStore(_dir).Current).Message);
+
+        File.WriteAllText(PanelJson, """{"admins": [{"steamId": "76561197960265728", "name": null}], "servers": [], "site": null, "links": null, "rules": null, "stats": null, "retention": {}}""");
+        PanelData read = new PanelStore(_dir).Current;
+        Assert.Equal((0, "", 100), (read.Links.Count, read.Rules, read.Stats.MinKills));
+        Assert.NotNull(read.Site);
+        Assert.Equal("", Assert.Single(read.Admins).Name);
+    }
+
     // A setting saved in the panel meanwhile goes in, over the broken file, which is kept beside it
     [Fact]
     public void ASaveOverABrokenEditKeepsWhatWasTyped()

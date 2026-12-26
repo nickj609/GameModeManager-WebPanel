@@ -141,7 +141,7 @@ public class NumberTests
 
     // Recent maps' narrow row: units, so German's length and peak fit beside when it was played
     [Theory]
-    [InlineData("en", 0, 0, 0, "under a minute")]
+    [InlineData("en", 0, 0, 0, "<1 min")]
     [InlineData("en", 0, 0, 30, "30 min")]
     [InlineData("en", 0, 2, 0, "2 h")]
     [InlineData("de", 0, 1, 47, "1 Std. 47 Min.")]

@@ -28,6 +28,11 @@
                     @foreach (var (steamId, name) in players) { string pick = ReportModel.Pick(steamId, server); <option value="@pick" selected="@(pick == Model.Player)">@name</option> }
                 </optgroup>
             }
+            @* The one picked has left since: still theirs, or the browser would pick the first name in the list instead *@
+            @if (Model.Player.Contains('|') && !Model.Reportable.Any(r => r.Players.Any(p => ReportModel.Pick(p.SteamId, r.Server) == Model.Player)))
+            {
+                <option value="@Model.Player" selected>@Model.PickedName</option>
+            }
             <option value="other" selected="@(Model.Player == "other")">@T("Not listed")</option>
         </select></label>
         @if (Model.Wrong("player") && !other) { <small class="field-error" id="report-error">@T(Model.Problem!)</small> }

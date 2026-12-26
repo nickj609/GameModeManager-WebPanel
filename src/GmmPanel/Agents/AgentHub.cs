@@ -48,6 +48,13 @@ public sealed class AgentHub
         connection.Abort();   // One that doesn't answer the close
     }
 
+    private static async Task DropAsync(AgentConnection stale, bool shared)
+    {
+        if (shared)
+            await stale.CloseAsync(WebSocketCloseStatus.PolicyViolation, "another server connected with the same token");
+        stale.Abort();
+    }
+
     private void CloseRevoked()
     {
         foreach (ServerView view in _registry.All())
@@ -109,12 +116,18 @@ public sealed class AgentHub
         }
 
         var connection = new AgentConnection(server.Name, socket, hello, server.TokenHash) { RemoteAddress = context.Connection.RemoteIpAddress };
+        connection.HoldForWelcome();
         // A server reconnecting while the panel still has its old link (the network cut it without a close, so the panel
-        // only notices after the keep-alive timeout) gets in at once: the old link is dropped, the server stays online
+        // only notices after the keep-alive timeout) gets in at once: the old link is dropped, the server stays online. Again
+        // and again, it's two servers with one token (a copied folder): each throws the other out, and both logs say so
         if (_registry.Claim(server.Name, connection) is { } stale)
         {
-            _logger.LogInformation("Agent {Server} reconnected; its previous link is closed", server.Name);
-            stale.Abort();
+            bool shared = _registry.Get(server.Name).KeepsChanging;
+            if (shared)
+                _logger.LogWarning("Agent {Server}: its link keeps being replaced by a new one. Check that no other server uses its token", server.Name);
+            else
+                _logger.LogInformation("Agent {Server} reconnected; its previous link is closed", server.Name);
+            _ = DropAsync(stale, shared);
         }
         // The token may have been replaced while this link was saying hello
         if (!StillValid(connection))
@@ -134,7 +147,7 @@ public sealed class AgentHub
             // Back after a short drop (a restart, the network) says nothing; back after an "offline" post says so
             if (_reportedOffline.TryRemove(server.Name, out _))
                 _discord.Server(server.Name, true);
-            await connection.SendAsync(new WelcomeMessage { Server = server.Name, Protocol = hello.Protocol }, stopping);
+            await connection.WelcomeAsync(new WelcomeMessage { Server = server.Name, Protocol = hello.Protocol }, stopping);
             await ReadLoopAsync(socket, connection, view, server.Name, stopping);
         }
         catch (Exception exception) when (exception is WebSocketException or OperationCanceledException or InvalidDataException or JsonException)
@@ -227,11 +240,15 @@ public sealed class AgentHub
 
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _reportedOffline = new(StringComparer.OrdinalIgnoreCase);
 
-    // Discord hears about a server only when it stays away 2 minutes: a restart drops the link briefly
+    internal static TimeSpan ReportAfter { get; set; } = TimeSpan.FromMinutes(2);
+
+    // Discord hears about a server only when it stays away 2 minutes: a restart drops the link briefly. Away in one go: one
+    // that came back and left again meanwhile has its own 2 minutes, from then
     private async Task ReportIfStillOfflineAsync(string server)
     {
-        await Task.Delay(TimeSpan.FromMinutes(2));
-        if (_registry.Find(server)?.Online != true && _reportedOffline.TryAdd(server, true))
+        DateTimeOffset? since = _registry.Find(server)?.OfflineSince;
+        await Task.Delay(ReportAfter);
+        if (_registry.Find(server) is { Online: false } view && view.OfflineSince == since && _reportedOffline.TryAdd(server, true))
             _discord.Server(server, false);
     }
 

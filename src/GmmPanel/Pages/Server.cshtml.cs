@@ -159,9 +159,15 @@ public class ServerModel : PanelPage
         Access = await AccessAsync(entry.Name);
         Fresh = await StepUp.FreshAsync(HttpContext);
         bool allowed = IsAdmin ? Access.CanAdminister : Access.CanManage;
-        if (!allowed)
-            return Access.CanManage || Access.CanAdminister ? LocalRedirect(PagePath(!IsAdmin)) : LocalRedirect("/denied");
-        return null;
+        if (allowed)
+            return null;
+        if (!Access.CanManage && !Access.CanAdminister)
+            return LocalRedirect("/denied");
+        // Only the other page now. A part (the 5-second refresh) would put that whole page inside this one: the browser goes there
+        if (!Request.Headers.ContainsKey("HX-Request"))
+            return LocalRedirect(PagePath(!IsAdmin));
+        Response.Headers["HX-Redirect"] = PagePath(!IsAdmin);
+        return new EmptyResult();
     }
 
     public string PagePath(bool admin) => $"/servers/{Uri.EscapeDataString(View.Name)}{(admin ? "/admin" : "")}";

@@ -169,6 +169,9 @@ public class ModerateModel : PanelPage
         if (Refused is { } refused)
             return refused;
         Result = await PageOfAsync(int.TryParse(Request.Query["page"], out int page) ? page : 1, Request.Query["older"].ToString(), Request.Query["newer"].ToString());
+        // The last row of the last page was just lifted or answered: the page before it, not "No active bans"
+        if (page > 1 && Result is { Ok: true, Data: { ByTime: false, Rows.Count: 0 } })
+            Result = await PageOfAsync(page - 1, counted: false);
         return Partial("_DataTable", this);
     }
 

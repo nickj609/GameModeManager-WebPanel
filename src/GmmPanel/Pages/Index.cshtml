@@ -22,11 +22,11 @@
             @if (SitePages.About("servers", T("Connect to a server from here, or open one to see who's on.")) is { Length: > 0 } about) { <p>@about</p> }
         </div>
         @* How busy the community is: one line for everyone *@
-        <div class="stats-line"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-players"/></svg>
+        <div class="stats-line"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-players"/></svg><div class="stats-parts">
             <span>@F("{0} playing now", Model.Online)</span>
             @if (Model.Week > 0) { <span>@N(Model.Week, "{0} player this week", "{0} different players this week")</span> }
             @if (Model.BusyHours != null) { <span>@F("Peak hours {0}", Model.BusyHours)</span> }
-        </div>
+        </div></div>
     </div>
     @* Signed in: their card, as FACEIT's and Leetify's home pages lead with the player. Their rank and the way to the next,
        today's missions and their credits, each while it's on; without a rank, their play time *@

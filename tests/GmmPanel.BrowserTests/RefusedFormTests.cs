@@ -75,7 +75,7 @@ public class RefusedFormTests(PanelHost panel)
         string asked = "";
         page.Dialog += async (_, dialog) => { asked = dialog.Type; await dialog.AcceptAsync(); };
         await form.Locator("input[name=publicUrl]").ClickAsync();
-        await page.GotoAsync("/site#integrations");
+        await page.ReloadAsync();   // Its address is the page's own again, so opening that would stay on it
         Assert.Equal("beforeunload", asked);
         await Expect(form.Locator("input[name=feature-ranks]")).ToBeCheckedAsync();
         await page.Context.CloseAsync();
@@ -98,7 +98,7 @@ public class RefusedFormTests(PanelHost panel)
         await Expect(page.Locator("#gmm-Production")).ToBeHiddenAsync();
         await Expect(page.Locator("#gmm-Production textarea[name=about]")).ToHaveValueAsync("");
 
-        await page.GotoAsync("/site#servers", new() { WaitUntil = WaitUntilState.NetworkIdle });
+        await page.ReloadAsync(new() { WaitUntil = WaitUntilState.NetworkIdle });
         ILocator add = page.Locator("form:has(input[name=add])");
         await add.Locator("input[name=label]").FillAsync("Another casual");
         await add.Locator("input[name=server]").FillAsync("Production");

@@ -1,5 +1,6 @@
 @page "/setup"
 @model SetupModel
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     ViewData["Title"] = "Setup";
     ViewData["Narrow"] = true;
@@ -65,6 +66,10 @@
         string panelBlock = GmmPanel.Data.GmmSettings.PanelBlock(Model.AgentUrl ?? "", Model.Server ?? "");
         string secrets = "{\n  \"Token\": \"" + Model.Token + "\"\n}";
         <p class="note">@T("This token is shown once, as the panel keeps only its hash. Lost it? Make a new one in Site settings, Servers. The old one stops working.")</p>
+        @if (GmmPanel.Data.GmmSettings.RefusedHost(Model.AgentUrl ?? "", Configuration["AllowedHosts"]) is { } refusedHost)
+        {
+            <div class="banner warn"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-warning"/></svg><span>@F("{0} isn't in AllowedHosts, so the panel refuses servers there.", refusedHost)</span></div>
+        }
         <h3 class="group-title">@F("1. In GameModeManager.json on {0}", Model.Server)</h3>
         <p class="note">@Code(T("Replace its {0} block (in {1})."), "Panel", "addons/counterstrikesharp/configs/plugins/GameModeManager/")</p>
         <div class="snippet"><pre id="snip-panel">@panelBlock</pre><button type="button" class="small" data-copy="snip-panel">@T("Copy")</button></div>

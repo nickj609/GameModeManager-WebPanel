@@ -41,7 +41,7 @@ In PowerShell, set the variable first: `$env:Panel__DevSignInAs = '7656119800000
 Changes to GameModeManager's agent need a real game server too.
 
 ## Code
-* **Pages are Razor Pages with htmx.** No Node, no build step for the browser side; scripts go in `wwwroot/js/panel.js`.
+* **Pages are Razor Pages with htmx.** No Node, no build step for the browser side; scripts go in `wwwroot/js/panel.js`, and in `staff.js` when only staff pages use them.
 * **Comment freely in CSS and JavaScript.** A Release build leaves the comments and the indentation out of what it serves (`src/GmmPanel/Build/StripAssets.cs`). It leaves a file as it is when it can't tell a division from a regular expression, and a test fails then: put the expression in a variable.
 * **The Content Security Policy is strict:** no inline `<script>`, `<style>` or `style=` attributes. Colours are CSS variables in `wwwroot/css/site.css`.
 * **Every word people see is translated.** Add new strings to all 13 `lang/*.json` files with LangTool: `missing` lists them, `add rows.json` adds them.

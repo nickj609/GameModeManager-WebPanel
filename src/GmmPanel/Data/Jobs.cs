@@ -341,8 +341,8 @@ public sealed class Jobs
             job.Next = job.When == "once" ? null : NextRun(job, now.AddSeconds(1));
             List<Job> kept = _jobs.ToList();
             kept[at] = job;
-            // A once that ran goes after a week
-            var done = kept.Where(j => j.When == "once" && j.Next == null && (j.LastRun ?? j.Created) < now.AddDays(-7)).ToList();
+            // A once goes a week after it ran, or after its time when that was missed (it says so until then)
+            var done = kept.Where(j => j.When == "once" && j.Next == null && (j.LastRun ?? j.At ?? j.Created) < now.AddDays(-7)).ToList();
             // It ran, whether or not that can be written down (a full disk): still due, it would run again every 15 seconds
             try
             {

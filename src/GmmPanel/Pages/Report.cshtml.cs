@@ -66,6 +66,9 @@ public class ReportModel : PanelPage
     // A listed player's choice: who, and the server they're on, so the report keeps it even if they leave before it's sent
     public static string Pick(string steamId, string server) => $"{steamId}|{server}";
 
+    // The picked player's name when they've left the list since: the one the servers saw, else their SteamID
+    public string PickedName => _history.Player(Player.Split('|')[0])?.Name is { Length: > 0 } name ? name : Player.Split('|')[0];
+
     public IActionResult OnPost(string? player, string? steamId, string? reason, string? text, string? evidence)
     {
         if (!Features.On(_store.Current, "reports"))

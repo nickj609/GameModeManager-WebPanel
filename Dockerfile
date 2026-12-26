@@ -16,6 +16,8 @@ RUN dotnet publish src/GmmPanel/GmmPanel.csproj -c Release -a $TARGETARCH --no-r
 FROM mcr.microsoft.com/dotnet/aspnet:${DOTNET_VERSION}-noble-chiseled
 WORKDIR /app
 COPY --from=build /app .
+# The panel's licence and those of what's in it, which ask to go along with every copy
+COPY LICENSE docs/THIRD-PARTY.md ./
 # The time zones (tzdata, from the SDK image): the chiseled image has none, so every zone would be UTC. Site settings, Time
 # zone picks one for tasks and dates; TZ sets the host default. Arch-independent files, a few MB
 COPY --from=build /usr/share/zoneinfo /usr/share/zoneinfo

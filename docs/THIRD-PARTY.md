@@ -6,7 +6,7 @@ textures from Counter-Strike 2, which are Valve's and have no such licence: see 
 | What | Where | Licence |
 | --- | --- | --- |
 | htmx 2.0.11 | `wwwroot/js/htmx-2.0.11.min.js` | BSD Zero Clause (0BSD), https://github.com/bigskysoftware/htmx |
-| three.js 0.185.0, with its OrbitControls, GLTFLoader and RoomEnvironment (imports changed to local paths) | `wwwroot/js/three/*` | MIT, `wwwroot/js/three/LICENSE.txt`, https://github.com/mrdoob/three.js |
+| three.js 0.185.0, with its OrbitControls, GLTFLoader, RoomEnvironment, BufferGeometryUtils and SkeletonUtils (imports changed to local paths) | `wwwroot/js/three/*` | MIT, `wwwroot/js/three/LICENSE.txt`, https://github.com/mrdoob/three.js |
 | Barlow and Barlow Condensed (Jeremy Tribby), the Latin, Latin Extended and Vietnamese subsets from Google Fonts | `wwwroot/fonts/barlow-*.woff2` | SIL Open Font License 1.1, `wwwroot/fonts/OFL.txt` |
 | Fira Sans and Fira Sans Extra Condensed (Mozilla, Telefonica), the Cyrillic subset from Google Fonts | `wwwroot/fonts/fira-sans-*.woff2` | SIL Open Font License 1.1, `wwwroot/fonts/OFL-FiraSans.txt` |
 | Phosphor Icons 2.1.1, fill weight; the outline ones (such as `i-link`, `i-copy`) the regular weight, drawn a little bolder | `wwwroot/img/icons.svg` | MIT, Copyright (c) 2023 Phosphor Icons, https://github.com/phosphor-icons/core |

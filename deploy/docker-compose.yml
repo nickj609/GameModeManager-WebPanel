@@ -20,7 +20,7 @@ services:
     environment:
       # Only cloudflared, on this network, may say who the visitor is
       Panel__TrustedProxies__0: 172.31.250.0/24
-      AllowedHosts: ${PANEL_HOSTNAME};${AGENT_HOSTNAME}
+      AllowedHosts: "${PANEL_HOSTNAME:?Put PANEL_HOSTNAME=panel.example.com in .env};${AGENT_HOSTNAME:-}"
     volumes:
       - panel-data:/data
     networks:

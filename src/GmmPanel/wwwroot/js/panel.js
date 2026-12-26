@@ -35,6 +35,14 @@
     var icons = document.documentElement.dataset.icons || "";
     function iconUrl(name) { return icons + "#i-" + name; }
 
+    // A page that answers a form (Site settings and Setup do) has the form's address, and a reload would send it again: a
+    // second server, or a second new token. With the page's own address in its place, a reload only opens the page
+    if (/[?&]handler=/.test(location.search)) try {
+        var own = new URLSearchParams(location.search);
+        own.delete("handler");
+        window.history.replaceState(window.history.state, "", location.pathname + (own.toString() ? "?" + own : "") + location.hash);
+    } catch (e) { }
+
     // Browser storage can be missing or throw (private windows, blocked site data); the page works without it
     function load(key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } }
     function save(key, value) { try { window.localStorage.setItem(key, value); } catch (e) { } }
@@ -122,21 +130,35 @@
 
     // Signed out: said once, then the page's own refreshes stop, or its toast would come back with each of them
     var signedOut = false;
-    document.addEventListener("htmx:beforeRequest", function (event) { if (signedOut && background(event.detail)) event.preventDefault(); });
+    var refused = new WeakSet();   // A part they no longer have access to: said once too, then it isn't asked for again
+    document.addEventListener("htmx:beforeRequest", function (event) {
+        if (background(event.detail) && (signedOut || refused.has(event.detail.elt))) event.preventDefault();
+    });
+
+    // The page's own refreshes wait while a question is open or a form in that part is on its way: drawn again, the part
+    // would lose the form, and with it the yes or the answer. The next refresh brings what this one had
+    document.addEventListener("htmx:beforeSwap", function (event) {
+        if (!event.detail.shouldSwap || !background(event.detail)) return;
+        var question = document.getElementById("dlg");
+        if ((question && question.open) || event.detail.target.querySelector("form.htmx-request, button.htmx-request")) event.detail.shouldSwap = false;
+    });
 
     // What a search or another page of a list found, for screen readers: the list's own count line, or that nothing matches.
     // Not for the page's own refreshes
     document.addEventListener("htmx:afterSettle", function (event) {
-        var list = event.detail.target, said = document.getElementById("said");
+        var list = event.detail.target;
+        // The phone menu has its own: behind an open menu the page's isn't read out
+        var said = document.getElementById(list && list.id === "drawer-search-results" ? "drawer-said" : "said");
         if (!said || !list || !list.matches || !list.matches("#public-list, #servers, [data-list], #drawer-search-results") || background(event.detail)) return;
         var line = list.querySelector(".pager-count, .empty"), hits = list.querySelectorAll(".search-hit").length;
         said.textContent = line ? [].map.call(line.children.length ? line.children : [line], function (part) { return part.textContent.trim(); }).join(", ")
-            : hits ? tn("{0} result", "{0} results", hits) : "";
+            : hits ? tn(hits, "{0} result", "{0} results").replace("{0}", hits) : "";
     });
 
     document.addEventListener("htmx:responseError", function (event) {
         var status = event.detail.xhr.status, denied = status === 401 || status === 403;
         if (status === 401 && background(event.detail)) signedOut = true;
+        if (status === 403 && background(event.detail)) refused.add(event.detail.elt);
         if (background(event.detail) && !denied) { if (status !== 429) reconnecting(true); return; }
         toast(status === 429 ? t("Too many requests. Wait a moment.")
             : status === 401 ? t("You're signed out. Reload the page.")
@@ -289,14 +311,12 @@
         if (editing) { box.focus(); box.select(); } else { box.value = box.defaultValue; view.querySelector("[data-edit]").focus(); }
     });
 
-    document.addEventListener("change", function (event) {
-        // Each option mirrors a link already on the page (the wide menu, the sidebar): follow that link, never an address
-        // read from the option, so it can only ever go where the page itself links
-        if (!event.target.matches("select[data-go]")) return;
-        var value = event.target.value;
-        var link = Array.prototype.find.call(document.links, function (a) { return a.getAttribute("href") === value; });
+    // Each option mirrors a link already on the page (the wide menu, the sidebar): follow that link, never an address read
+    // from the option, so it can only ever go where the page itself links
+    function follow(select) {
+        var link = Array.prototype.find.call(document.links, function (a) { return a.getAttribute("href") === select.value; });
         if (link) link.click();
-    });
+    }
     // Back to a page the browser kept: its lists name that page again, not the one picked
     window.addEventListener("pageshow", function (event) {
         if (!event.persisted) return;
@@ -1135,12 +1155,23 @@
     document.addEventListener("input", check);
     document.addEventListener("change", check);
     // Sent: its own changes are on their way. A submit that a confirm pop-up or a check stopped isn't (defaultPrevented, read
-    // once every handler has had its say); a cancelled one keeps its warning
-    var leaving = null;
-    window.addEventListener("submit", function (event) { leaving = event.defaultPrevented ? null : event.target; });
+    // once every handler has had its say); a cancelled one keeps its warning. A second press before the answer is there (a
+    // double click) sends nothing: a report would go in twice
+    var leaving = null, sending = null;
+    window.addEventListener("submit", function (event) {
+        var form = event.target;
+        if (!event.defaultPrevented && form === sending) event.preventDefault();
+        leaving = event.defaultPrevented ? null : form;
+        if (leaving && form.method === "post" && !form.matches("[data-no-guard]")) {
+            sending = form;
+            window.setTimeout(function () { if (sending === form) sending = null; }, 10000);
+        }
+    });
+    window.addEventListener("pageshow", function () { sending = null; });
     window.addEventListener("beforeunload", function (event) {
         var sent = leaving, left = false;
         leaving = null;
+        if (sent && sent.matches("[data-no-guard]")) return;   // A download: the page stays, and so does what was typed
         unsaved.forEach(function (form) { if (form !== sent && document.contains(form) && values(form) !== before.get(form)) left = true; });
         if (!left) return;
         event.preventDefault();
@@ -1267,8 +1298,12 @@
         }
         var closer = event.target.closest && event.target.closest("[data-dlg-close]");
         if (closer && closer.closest("dialog")) { closer.closest("dialog").close(); return; }
-        if (event.target.matches && event.target.matches("dialog.ticket-dlg")) event.target.close();   // A click outside
+        // A click outside, begun there too: letting go of the mouse there after selecting text isn't one. Not the new token's
+        // pop-up: it's shown once, and only its button closes it
+        if (event.target === pressed && event.target.matches && event.target.matches("dialog.ticket-dlg:not([data-dlg-open])")) event.target.close();
     });
+    var pressed = null;
+    document.addEventListener("pointerdown", function (event) { pressed = event.target; }, true);
 
     // A pop-up the page wants open as it loads (a new server's token, shown once)
     Array.prototype.forEach.call(document.querySelectorAll("dialog[data-dlg-open]"), function (dialog) {
@@ -1509,7 +1544,7 @@
             context.clearRect(0, 0, w, h);
             // Only in the drawn rooms (Default, Smoke, Plain): a map picture or video has its own light, so none over it, and
             // it only looks once a second whether that's still so
-            if (bg && bg.classList.contains("has-scenes")) { window.setTimeout(function () { window.requestAnimationFrame(frame); }, 1000); return; }
+            if (bg && bg.classList.contains("has-scenes")) { wait = window.setTimeout(function () { next = window.requestAnimationFrame(frame); }, 1000); return; }
             // Warm on a dark scene. In the light theme's pale room pure white at full strength, a little larger: dust catching the light
             var day = document.documentElement.getAttribute("data-theme") === "light";
             var colour = day ? "rgba(255, 255, 255, " : "rgba(255, 214, 160, ";
@@ -1527,18 +1562,22 @@
                 context.arc(m.x, m.y, r, 0, Math.PI * 2);
                 context.fill();
             }
-            window.requestAnimationFrame(frame);
+            next = window.requestAnimationFrame(frame);
         }
 
         function start() {
             if (!context || running || !motion || document.hidden) return;
             running = true;
             last = performance.now();
-            window.requestAnimationFrame(frame);
+            next = window.requestAnimationFrame(frame);
         }
 
+        // The frame already asked for goes too: left, it would run beside the next start's, one more with every return to the tab
+        var next = 0, wait = 0;
         function stop() {
             running = false;
+            window.cancelAnimationFrame(next);
+            window.clearTimeout(wait);
             if (context) context.clearRect(0, 0, canvas.width, canvas.height);
         }
 
@@ -1795,10 +1834,15 @@
                 hits[at].scrollIntoView({ block: "nearest" });
             }
             if (event.key === "Enter") {
+                event.preventDefault();
+                enter = at < 0 && box.value !== shown;   // Typed on since: the first of the new ones, once they're here
                 var pick = hits[at >= 0 ? at : 0];
-                if (pick) { event.preventDefault(); location.href = pick.getAttribute("href"); }
+                if (pick && !enter) location.href = pick.getAttribute("href");
             }
         });
+        var shown = "", enter = false;   // What the results are for
+        box.addEventListener("input", function () { enter = false; });
+        document.addEventListener("htmx:beforeRequest", function (event) { if (event.detail.elt === box) box.dataset.asked = box.value; });
         // The mouse takes over from the arrow keys, so two results are never marked at once
         dialog.addEventListener("mousemove", function (event) {
             var hit = event.target.closest(".search-hit"), on = dialog.querySelector(".search-hit.on");
@@ -1815,6 +1859,8 @@
         document.addEventListener("htmx:afterSwap", function (event) {
             if (!results || event.detail.target !== results) return;
             var hits = [].slice.call(results.querySelectorAll(".search-hit"));
+            shown = box.dataset.asked || "";
+            if (enter && hits.length && shown === box.value) { location.href = hits[0].getAttribute("href"); return; }
             hits.forEach(function (h, i) { h.id = "search-hit-" + i; h.setAttribute("role", "option"); });
             if (hits.length) { results.setAttribute("role", "listbox"); results.setAttribute("aria-label", t("Search")); }
             else { results.removeAttribute("role"); results.removeAttribute("aria-label"); }
@@ -1835,27 +1881,28 @@
         });
     })();
 
-    // A select that applies itself (the footer's language, a page's view). Picked with the mouse or a tap, at once; changed
-    // with the keys (the arrows change a closed one in place), on Enter or when the focus leaves it, so the first arrow
-    // doesn't reload the page
-    function autoSelect(el) { return el && el.matches && el.matches("select[data-autosubmit]") && el.form ? el : null; }
+    // A select that applies itself (the footer's language, a page's view) or opens another page (data-go, above). Picked with
+    // the mouse or a tap, at once; changed with the keys (the arrows change a closed one in place), on Enter or when the focus
+    // leaves it, so the first arrow doesn't reload the page
+    function autoSelect(el) { return el && el.matches && (el.matches("select[data-autosubmit]") && el.form || el.matches("select[data-go]")) ? el : null; }
+    function applySelect(select) { if (select.matches("[data-go]")) follow(select); else select.form.submit(); }
     document.addEventListener("focusin", function (event) { var select = autoSelect(event.target); if (select) select.dataset.was = select.value; });
     document.addEventListener("pointerdown", function (event) { var select = autoSelect(event.target); if (select) delete select.dataset.keyed; });
     document.addEventListener("keydown", function (event) {
         var select = autoSelect(event.target);
         if (!select || event.altKey || event.ctrlKey || event.metaKey) return;
-        if (event.key === "Enter") { if (select.value !== select.dataset.was) { event.preventDefault(); select.form.submit(); } return; }
+        if (event.key === "Enter") { if (select.value !== select.dataset.was) { event.preventDefault(); delete select.dataset.keyed; applySelect(select); } return; }
         if (/^(Arrow|Page|Home$|End$)/.test(event.key) || /^[^ ]$/.test(event.key)) select.dataset.keyed = "1";
     });
     document.addEventListener("change", function (event) {
         var select = autoSelect(event.target);
-        if (select && !select.dataset.keyed) select.form.submit();
+        if (select && !select.dataset.keyed) applySelect(select);
     });
     document.addEventListener("focusout", function (event) {
         var select = autoSelect(event.target);
         if (!select || !select.dataset.keyed) return;
         delete select.dataset.keyed;
-        if (select.value !== select.dataset.was) select.form.submit();
+        if (select.value !== select.dataset.was) applySelect(select);
     });
 
     // ---------- The bell's menu: opening marks the notices read, a click elsewhere closes it, the refresh waits while open ----------
@@ -1966,7 +2013,12 @@
     // List rows' Actions menus: open (just the buttons) when wide, folded when narrow, matching the 900px rule in site.css
     var narrow = window.matchMedia("(max-width: 900px)");
     function foldActions() {
-        document.querySelectorAll("details.acts-menu:not(.single)").forEach(function (menu) { menu.open = !narrow.matches; });
+        var fold = narrow.matches ? "folded" : "open";
+        document.querySelectorAll("details.acts-menu:not(.single)").forEach(function (menu) {
+            if (menu.dataset.fold === fold) return;   // Set already: one someone opened stays, when the bell or a message loads
+            menu.dataset.fold = fold;
+            menu.open = !narrow.matches;
+        });
     }
     if (narrow.addEventListener) narrow.addEventListener("change", foldActions);
     document.addEventListener("htmx:afterSettle", foldActions);
@@ -2278,11 +2330,11 @@
     try { from = JSON.parse(window.sessionStorage.getItem(KEY) || "null"); } catch (e) { }
     var back = document.querySelector(".crumbs .crumb-back");
     if (back && from && from.path && from.name && from.path !== location.pathname && document.referrer && new URL(document.referrer).origin === location.origin) {
-        back.href = from.path + (from.hash || "");
+        back.href = from.path + (from.search || "") + (from.hash || "");   // With its search and page number
         back.querySelector("span").textContent = from.name;
     }
     window.addEventListener("pagehide", function () {
-        try { window.sessionStorage.setItem(KEY, JSON.stringify({ path: location.pathname, hash: location.hash, name: pageName().slice(0, 40) })); } catch (e) { }
+        try { window.sessionStorage.setItem(KEY, JSON.stringify({ path: location.pathname, search: location.search, hash: location.hash, name: pageName().slice(0, 40) })); } catch (e) { }
     });
 })();
 

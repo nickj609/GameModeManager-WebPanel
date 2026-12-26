@@ -10,21 +10,32 @@ public static class TestFolder
 {
     public static void Delete(string path)
     {
+        for (int left = 20; !Gone(path, last: left == 0); left--)
+            Thread.Sleep(50);
+    }
+
+    // The same after a whole panel (PanelApp): it lets go of its panel.lock once its own program has ended, which needs the
+    // thread this would sleep on
+    public static async Task DeleteAsync(string path)
+    {
+        for (int left = 100; !Gone(path, last: left == 0); left--)
+            await Task.Delay(50);
+    }
+
+    private static bool Gone(string path, bool last)
+    {
         if (!Directory.Exists(path))
-            return;
-        for (int left = 20; ; left--)
+            return true;
+        foreach (string file in Directory.EnumerateFiles(path, PanelDb.FileName, SearchOption.AllDirectories))
+            PanelDb.Release(Path.GetDirectoryName(file)!);
+        try
         {
-            foreach (string file in Directory.EnumerateFiles(path, PanelDb.FileName, SearchOption.AllDirectories))
-                PanelDb.Release(Path.GetDirectoryName(file)!);
-            try
-            {
-                Directory.Delete(path, recursive: true);
-                return;
-            }
-            catch (IOException) when (left > 0)
-            {
-                Thread.Sleep(50);
-            }
+            Directory.Delete(path, recursive: true);
+            return true;
+        }
+        catch (IOException) when (!last)
+        {
+            return false;
         }
     }
 }
