@@ -165,8 +165,10 @@ public sealed class StatusSnapshot
 {
     public string GmmVersion { get; set; } = "";
     public string CssVersion { get; set; } = "";
-    public int Players { get; set; }
-    public int MaxPlayers { get; set; }
+    // Never more than makes sense, whatever the server says: the pages add up every server's, which failed on a huge one
+    public int Players { get => _players; set => _players = Math.Clamp(value, 0, 1024); }
+    public int MaxPlayers { get => _maxPlayers; set => _maxPlayers = Math.Clamp(value, 0, 1024); }
+    private int _players, _maxPlayers;
     public NamedItem Mode { get; set; } = new();
     public NamedItem Map { get; set; } = new();
     public string? NextMap { get; set; }

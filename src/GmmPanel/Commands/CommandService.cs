@@ -393,10 +393,12 @@ public sealed class CommandService
     // lists, the rest of the rows ticked for one bulk action or a task's other servers
     public async Task<CommandResult> RunAsync(PanelUser user, string server, string name, Dictionary<string, string> args, StepUp.Proof? signIn = null, bool counted = true)
     {
-        string what = $"{name} {string.Join(" ", args.Where(arg => arg.Key != "confirm").Select(arg => $"{arg.Key}={arg.Value}"))}".Trim();
         bool vip = name == "moderate" && args.GetValueOrDefault("source") == Vips.Source;
         Outcome outcome = vip ? await EveryVipServerAsync(user, server, args) : await TryRunAsync(user, server, name, args, signIn, counted);
         CommandResult result = outcome.Result;
+        // One that went through had its lengths checked. A refused one may hold anything a form can, megabytes of it
+        string Logged(string text) => result.Ok || text.Length <= 200 ? text : text[..200] + "…";
+        string what = $"{Logged(name)} {string.Join(" ", args.Where(arg => arg.Key != "confirm").Select(arg => $"{arg.Key}={Logged(arg.Value)}"))}".Trim();
         // Reading a list isn't logged (every page and search would be); a refused read is, as a refused command is
         if (name != "query" || !result.Ok)
             _audit.Write(user.Audit, what, server, result.Ok, outcome.Logged);

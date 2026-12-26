@@ -38,6 +38,9 @@ if (OperatingSystem.IsWindows())
 builder.Services.AddSingleton<AuditLog>();
 builder.Services.AddSingleton<AgentRegistry>();
 builder.Services.AddSingleton<AgentHub>();
+// A visitor who stopped reading a page, or sends half a request, held up a stop for the default 30 seconds. With what waits
+// for Discord after it (3 s), it stays inside the 10 Docker gives
+builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(5));
 builder.Services.AddSingleton<CommandService>();
 builder.Services.AddSingleton<Backgrounds>();
 // Shared by Access (rights), SteamProfile (pictures and names) and the home page; visitors pick some of its keys (/u/<id>),
