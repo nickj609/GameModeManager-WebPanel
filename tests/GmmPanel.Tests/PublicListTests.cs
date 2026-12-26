@@ -195,13 +195,15 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
             }
             finally { Array.ForEach(files, File.Delete); }
 
-            // With one server, its modes are under its week, before the carousel, and only there
+            // With one server, its modes and their commands are under its week, before the carousel, and the week's players after it
             ServerEntry beta = store.Current.Servers.Single(s => s.Name == "Beta");
             store.Change(data => data.Servers.RemoveAll(s => s.Name == "Beta"));
             try
             {
                 string solo = await app.Visitor.ReadAsync("/");
-                Assert.True(solo.IndexOf("id=\"servers\"") < solo.IndexOf("home-week") && solo.IndexOf("home-week") < solo.IndexOf("home-modes") && solo.IndexOf("home-modes") < solo.IndexOf("home-band"));
+                int[] order = new[] { "id=\"servers\"", "home-week", "sec home-modes", "sec home-commands", "class=\"home-band", "Top players this week", "home-offers" }.Select(part => solo.IndexOf(part, StringComparison.Ordinal)).ToArray();
+                Assert.DoesNotContain(-1, order);
+                Assert.Equal(order.Order(), order);
                 Assert.Single(Regex.Matches(solo, "class=\"sec home-modes\""));
             }
             finally { store.Change(data => data.Servers.Add(beta)); }
