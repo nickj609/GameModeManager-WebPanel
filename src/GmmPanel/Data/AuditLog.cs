@@ -59,8 +59,44 @@ public sealed class AuditLog
     public bool Failing { get { lock (_failure) return _failing; } }
     private readonly object _failure = new();
     private bool _failing;
-    private long _failureLogged;   // Environment.TickCount64
-    private static readonly TimeSpan LogFailureEvery = TimeSpan.FromMinutes(10);
+    private long _failureLogged, _triedAgain;   // Environment.TickCount64
+    private static readonly TimeSpan LogFailureEvery = TimeSpan.FromMinutes(10), TryAgainEvery = TimeSpan.FromMinutes(1);
+
+    // The same, for a notice that goes once it's over: on a quiet panel nothing else is written to find that out, so while it
+    // lasts a write is tried every minute, beside the page that asked
+    public bool StillFailing()
+    {
+        lock (_failure)
+        {
+            if (!_failing || Environment.TickCount64 - _triedAgain < TryAgainEvery.TotalMilliseconds)
+                return _failing;
+            _triedAgain = Environment.TickCount64;
+        }
+        _ = Task.Run(TryAgain);
+        return true;
+    }
+
+    internal void TryAgain()
+    {
+        try
+        {
+            _db.Write((c, t) => PanelDb.Execute(c, t, "UPDATE schema SET store = store"));
+            Saved();
+        }
+        catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
+    private void Saved()
+    {
+        lock (_failure)
+        {
+            if (_failing)
+                _logger.LogInformation("Audit log: entries are saved again");
+            _failing = false;
+        }
+    }
 
     // Never throws for a database that can't be written: the sign-in or the command it's about goes on (a command has been
     // carried out by then), and the entry is still in the server log
@@ -76,12 +112,7 @@ public sealed class AuditLog
                 using SqliteCommand insert = Insert(c, t);
                 Add(insert, entry);
             });
-            lock (_failure)
-            {
-                if (_failing)
-                    _logger.LogInformation("Audit log: entries are saved again");
-                _failing = false;
-            }
+            Saved();
         }
         catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException)
         {
@@ -93,6 +124,8 @@ public sealed class AuditLog
                     _failureLogged = Environment.TickCount64;
                     _logger.LogError("Audit log: entries can't be saved to the database, only to this log ({Error}). Check the disk's free space and the data folder's permissions", error.Message);
                 }
+                if (!_failing)
+                    _triedAgain = Environment.TickCount64;
                 _failing = true;
             }
         }

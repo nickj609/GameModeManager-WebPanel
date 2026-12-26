@@ -128,7 +128,11 @@ public sealed class ScheduledBackups
         }
     }
 
-    public Run? Last => Recent(1).FirstOrDefault();
+    public Run? Last => Recent(1).FirstOrDefault() is var kept && _unsaved is { } run && run.At >= (kept?.At ?? default) ? run : kept;
+    private Run? _unsaved;   // The last one, when panel.db couldn't take it: the full disk that failed it, most likely
+
+    // The last one when it failed, while backups are scheduled: panel admins are told in their bell until one works
+    public Run? Failed => Plan.When != "off" && Last is { Ok: false } run ? run : null;
 
     public List<Run> Recent(int count) => _store.Db.Read(c =>
     {
@@ -201,9 +205,11 @@ public sealed class ScheduledBackups
                     lock (_lock)
                         Due(Signature(Plan, PanelTime.Zone), NextRun(Plan, started, PanelTime.Zone));
                 Keep(run);
+                _unsaved = null;
             }
             catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException)
             {
+                _unsaved = run;
                 _logger.LogWarning("Backup: its result couldn't be saved ({Error})", error.Message);
             }
             if (run.Ok)

@@ -66,8 +66,9 @@ public sealed class PanelStatus
     // An older panel's files that weren't imported (PanelDb.SetApart): each start's folder of them, for a month
     public List<string> NotImported() => _store.Db.NotImported().Select(f => Path.GetFileName(f)).ToList();
 
-    // panel.db can't be written (a full disk), as the audit log found: every sign-in and command writes to it
-    public bool CantSave => _audit.Failing;
+    // panel.db can't be written (a full disk), as the audit log found: every sign-in and command writes to it. Panel admins are
+    // told in their bell too
+    public bool CantSave => _audit.StillFailing();
 
     // data/panel.db with its -wal (changes not yet written into it), in bytes; null before it's made
     public long? DatabaseBytes
