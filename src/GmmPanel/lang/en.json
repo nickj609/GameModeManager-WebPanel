@@ -263,7 +263,6 @@
   "Staff replied to your report.": "Staff replied to your report.",
   "Staff replied to your appeal.": "Staff replied to your appeal.",
   "Notifications": "Notifications",
-  "Nothing new": "Nothing new",
   "{0} new": "{0} new",
   "Nothing yet. You'll see bans, mutes, roles and answers here.": "Nothing yet. You'll see bans, mutes, roles and answers here.",
   "You were banned ({0}).": "You were banned ({0}).",
@@ -2090,5 +2089,10 @@
   "What staff write about you for each other. Only staff can read them. They're kept until whoever wrote them, or a panel admin, deletes them.": "What staff write about you for each other. Only staff can read them. They're kept until whoever wrote them, or a panel admin, deletes them.",
   "Bans, mutes and kicks given from the panel also go to staff's Discord, with the player's name and SteamID, the reason and who gave them.": "Bans, mutes and kicks given from the panel also go to staff's Discord, with the player's name and SteamID, the reason and who gave them.",
   "Staff can close your reports, you can remove your Discord name yourself, and the panel's owner can delete your player history, your chat and the staff notes about you, and take your name, SteamID and IP address out of the audit log. Log files and backups can hold copies for longer. Bans are kept while they're in force.": "Staff can close your reports, you can remove your Discord name yourself, and the panel's owner can delete your player history, your chat and the staff notes about you, and take your name, SteamID and IP address out of the audit log. Log files and backups can hold copies for longer. Bans are kept while they're in force.",
-  "Discord posts about a server can show who's on and their scores.": "Discord posts about a server can show who's on and their scores."
+  "Discord posts about a server can show who's on and their scores.": "Discord posts about a server can show who's on and their scores.",
+  "Done, but it couldn't be saved here. Check the disk.": "Done, but it couldn't be saved here. Check the disk.",
+  "Asked the admin, the ban stands": "Asked the admin, the ban stands",
+  "Nobody on": "Nobody on",
+  "Last backup failed": "Last backup failed",
+  "Couldn't be saved. Try again in a minute.": "Couldn't be saved. Try again in a minute."
 }

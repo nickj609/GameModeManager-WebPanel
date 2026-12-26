@@ -167,8 +167,9 @@ public partial class SiteModel : PanelPage
         Tick("serverMaps", on => site.ServerMaps = on);
         Number("dim", 0, 100, n => site.Dim = n);
         Set("language", v => site.Language = Lang.Languages.Any(l => l.Code == v) ? v : "");
-        // A zone this machine has (as the list offers), else the host's own. A new one moves the daily tasks' next runs
-        Set("timeZone", v => site.TimeZone = PanelTime.Find(v) is { } found ? found.Id : "");
+        // A zone this machine has (as the list offers), else the host's own. The one set stays, also when only the machine the
+        // backup came from has it. A new one moves the daily tasks' next runs
+        Set("timeZone", v => site.TimeZone = v == site.TimeZone ? v : PanelTime.Find(v) is { } found ? found.Id : "");
 
         foreach (var (_, remove, name_, _, _) in pictures)
         {
@@ -251,12 +252,13 @@ public partial class SiteModel : PanelPage
         if (name.Length == 0)
             return Fail(Lang.T(mapPicture ? "Type the map's name, like de_dust2." : "Give the file a name with letters or digits."));
         string folder = mapPicture ? _maps.Folder : _backgrounds.Folder;
-        // The new one first, then the others of its name go: another type, and a map picture's small copy. Not a map's banner
-        // (de_dust2.wide.jpg), a picture of its own
+        // The new one first, then the others of its name go: another type, and a map picture's small copy. Not one whose name
+        // only starts the same (city.night.png), nor a map's banner (de_dust2.wide.jpg), a picture of its own
         await PictureFile.WriteAsync(Path.Combine(folder, name + ext), bytes);
-        foreach (string old in Directory.GetFiles(folder, name + ".*").Where(f => !Path.GetFileName(f).Equals(name + ext, StringComparison.OrdinalIgnoreCase)
-            && !(mapPicture && Path.GetFileName(f).StartsWith(name + ".wide.", StringComparison.OrdinalIgnoreCase))))
-            System.IO.File.Delete(old);
+        foreach (string old in Directory.GetFiles(folder, name + ".*"))
+            if (!Path.GetFileName(old).Equals(name + ext, StringComparison.OrdinalIgnoreCase) && (Named(old, name) || (mapPicture && Named(old, name + ".thumb"))))
+                System.IO.File.Delete(old);
+        static bool Named(string path, string name) => Path.GetFileNameWithoutExtension(path).Equals(name, StringComparison.OrdinalIgnoreCase);
         if (!mapPicture && Request.Form.ContainsKey("title"))   // Setup's upload has no such field: a name it already has stays
             SetDisplayName(name + ext, title);
         _audit.Write(Admin.Audit, mapPicture ? $"map picture {name}" : $"background {name}{ext}", null, true, "");

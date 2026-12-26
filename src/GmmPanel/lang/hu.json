@@ -254,7 +254,6 @@
   "Staff replied to your report.": "A stáb válaszolt a jelentésedre.",
   "Staff replied to your appeal.": "A stáb válaszolt a fellebbezésedre.",
   "Notifications": "Értesítések",
-  "Nothing new": "Nincs újdonság",
   "{0} new": "{0} új",
   "Nothing yet. You'll see bans, mutes, roles and answers here.": "Még semmi. Itt látod majd a kitiltásokat, némításokat, szerepeket és válaszokat.",
   "You were banned ({0}).": "Ki lettél tiltva ({0}).",
@@ -2090,5 +2089,10 @@
   "What staff write about you for each other. Only staff can read them. They're kept until whoever wrote them, or a panel admin, deletes them.": "Amit a stáb tagjai egymásnak írnak rólad. Csak a stáb olvashatja. Addig maradnak meg, amíg az írójuk vagy egy paneladmin nem törli őket.",
   "Bans, mutes and kicks given from the panel also go to staff's Discord, with the player's name and SteamID, the reason and who gave them.": "A panelről adott kitiltások, némítások és kirúgások a stáb Discordjára is eljutnak, a játékos nevével és SteamID-jával, az indokkal és azzal, hogy ki adta.",
   "Staff can close your reports, you can remove your Discord name yourself, and the panel's owner can delete your player history, your chat and the staff notes about you, and take your name, SteamID and IP address out of the audit log. Log files and backups can hold copies for longer. Bans are kept while they're in force.": "A stáb lezárhatja a jelentéseidet, a Discord-nevedet te magad törölheted, a panel tulajdonosa pedig törölheti a játékoselőzményeidet, a chatedet és a stáb rólad írt jegyzeteit, és kiveheti a nevedet, a SteamID-det és az IP-címedet a naplóból. A naplófájlokban és a biztonsági mentésekben tovább is maradhatnak másolatok. A kitiltások érvényességük idejéig megmaradnak.",
-  "Discord posts about a server can show who's on and their scores.": "A szerverekről szóló Discord-bejegyzések megmutathatják, ki van fent és mennyi a pontszáma."
+  "Discord posts about a server can show who's on and their scores.": "A szerverekről szóló Discord-bejegyzések megmutathatják, ki van fent és mennyi a pontszáma.",
+  "Done, but it couldn't be saved here. Check the disk.": "Kész, de itt nem sikerült menteni. Ellenőrizd a lemezt.",
+  "Asked the admin, the ban stands": "Megkérdeztem az admint, a kitiltás marad",
+  "Nobody on": "Senki sincs fent",
+  "Last backup failed": "Az utolsó mentés sikertelen",
+  "Couldn't be saved. Try again in a minute.": "Nem sikerült menteni. Próbáld újra egy perc múlva."
 }

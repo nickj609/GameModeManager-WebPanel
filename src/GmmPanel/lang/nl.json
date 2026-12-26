@@ -263,7 +263,6 @@
   "Staff replied to your report.": "De staf heeft op je melding gereageerd.",
   "Staff replied to your appeal.": "De staf heeft op je bezwaar gereageerd.",
   "Notifications": "Notificaties",
-  "Nothing new": "Niets nieuws",
   "{0} new": "{0} nieuw",
   "Nothing yet. You'll see bans, mutes, roles and answers here.": "Nog niets. Hier zie je bans, mutes, rollen en antwoorden.",
   "You were banned ({0}).": "Je bent verbannen ({0}).",
@@ -2090,5 +2089,10 @@
   "What staff write about you for each other. Only staff can read them. They're kept until whoever wrote them, or a panel admin, deletes them.": "Wat de staf onderling over je opschrijft. Alleen de staf kan ze lezen. Ze blijven bewaard tot de schrijver of een paneeladmin ze verwijdert.",
   "Bans, mutes and kicks given from the panel also go to staff's Discord, with the player's name and SteamID, the reason and who gave them.": "Bans, mutes en kicks vanuit het paneel gaan ook naar de Discord van de staf, met de naam en SteamID van de speler, de reden en wie ze gaf.",
   "Staff can close your reports, you can remove your Discord name yourself, and the panel's owner can delete your player history, your chat and the staff notes about you, and take your name, SteamID and IP address out of the audit log. Log files and backups can hold copies for longer. Bans are kept while they're in force.": "De staf kan je meldingen sluiten, je Discord-naam haal je zelf weg, en de eigenaar van het paneel kan je spelersgeschiedenis, je chat en de notities van de staf over jou verwijderen, en je naam, SteamID en IP-adres uit het logboek halen. In logbestanden en back-ups kunnen kopieën langer blijven staan. Bans blijven zolang ze gelden.",
-  "Discord posts about a server can show who's on and their scores.": "Discord-berichten over een server kunnen tonen wie er speelt en met welke score."
+  "Discord posts about a server can show who's on and their scores.": "Discord-berichten over een server kunnen tonen wie er speelt en met welke score.",
+  "Done, but it couldn't be saved here. Check the disk.": "Gedaan, maar het kon hier niet worden opgeslagen. Controleer de schijf.",
+  "Asked the admin, the ban stands": "Admin gevraagd, de ban blijft",
+  "Nobody on": "Niemand online",
+  "Last backup failed": "Laatste back-up mislukt",
+  "Couldn't be saved. Try again in a minute.": "Opslaan mislukt. Probeer het over een minuut opnieuw."
 }

@@ -8,7 +8,8 @@ using static GmmPanel.Data.Lang;
 namespace GmmPanel.Pages;
 
 // Tasks: one action on several servers at once (Run now), or on a schedule (once, every day at a time, every few minutes).
-// For staff who can manage or administer at least one server. Each server checks the person's flags on every run.
+// For staff who may run at least one kind of task on a server, and only those are offered. Each server checks the person's
+// flags on every run.
 public class TasksModel : PanelPage
 {
     private readonly PanelStore _store;
@@ -28,8 +29,9 @@ public class TasksModel : PanelPage
 
     public static readonly int[] EveryChoices = { 5, 10, 15, 30, 60, 120, 240, 360, 720 };
 
-    // The servers this person can run tasks on (manage or administer there), and the choices they offer together
+    // The servers this person can run tasks on, what they may do on at least one of them, and the choices those offer together
     public List<ServerView> Servers { get; } = new();
+    public List<(string Id, string Label)> Kinds { get; private set; } = new();
     // Only one: it's the one every task runs on, so the page has nothing to pick and no servers to name
     public bool OneServer => Servers.Count == 1;
     public List<NamedItem> Modes { get; private set; } = new();
@@ -57,6 +59,7 @@ public class TasksModel : PanelPage
     {
         if (!await LoadAsync())
             return Redirect("/denied");
+        Offer(Kind = Kinds[0].Id);
         return Page();
     }
 
@@ -65,7 +68,7 @@ public class TasksModel : PanelPage
     {
         if (!await LoadAsync())
             return Forbid();
-        Kind = TaskKinds.Menu.Any(k => k.Id == kind) ? kind! : "mode";
+        Kind = Kinds.Any(k => k.Id == kind) ? kind! : Kinds[0].Id;
         Offer(Kind);
         if (Targets.Any(t => t.Value == target))
             Target = target!;
@@ -247,21 +250,26 @@ public class TasksModel : PanelPage
     {
         if (Viewer == null)
             return false;
+        var rights = new List<(Access Access, StatusSnapshot Status)>();
         foreach (ServerEntry entry in _store.Current.Servers.Where(s => Viewer.CanUse(s.Name)).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase))
         {
             Access access = await AccessAsync(entry.Name);
-            if (access.CanManage || access.CanAdminister)
-                Servers.Add(_registry.Get(entry.Name));
+            ServerView view = _registry.Get(entry.Name);
+            StatusSnapshot status = view.Status ?? new();   // Read once: a new one may come in between
+            if (!TaskKinds.AnyAllowed(access, status))
+                continue;
+            Servers.Add(view);
+            rights.Add((access, status));
         }
         if (Servers.Count == 0)
             return false;
-        var statuses = Servers.Select(s => s.Status).OfType<StatusSnapshot>().ToList();
-        Modes = Union(statuses.SelectMany(s => s.Modes));
-        Maps = Union(statuses.SelectMany(s => s.Maps));
-        Settings = Union(statuses.SelectMany(s => s.Settings));
-        Actions = Union(statuses.SelectMany(s => s.Actions));
-        Rotation = TaskKinds.RotationChoices(statuses.FirstOrDefault()?.Rotation ?? new RotationInfo());
-        ValueSettings = statuses.SelectMany(s => s.ValueSettings).GroupBy(v => v.Name).Select(g => g.First()).ToList();
+        Kinds = TaskKinds.Menu.Where(kind => (kind.Id != "sayall" || !OneServer) && rights.Any(r => TaskKinds.Allowed(kind.Id, r.Access, r.Status))).ToList();
+        Modes = Union(rights.SelectMany(r => r.Status.Modes));
+        Maps = Union(rights.SelectMany(r => r.Status.Maps));
+        Settings = Union(rights.SelectMany(r => r.Status.Settings.Where(s => r.Access.Has(s.Flag))));
+        Actions = Union(rights.SelectMany(r => r.Status.Actions.Where(a => r.Access.Has(a.Flag))));
+        Rotation = TaskKinds.RotationChoices(Servers.Select(s => s.Status).OfType<StatusSnapshot>().FirstOrDefault()?.Rotation ?? new RotationInfo());
+        ValueSettings = rights.SelectMany(r => r.Status.ValueSettings.Where(s => r.Access.Has(s.Flag))).GroupBy(v => v.Name).Select(g => g.First()).ToList();
         List = Visible();
         return true;
     }

@@ -60,6 +60,41 @@ public sealed class SilentPagesTests : IAsyncLifetime
         Assert.All(pages, page => Assert.True(page.Took < 6000, $"{page.Page} took {page.Took} ms"));   // 3 s, and a busy computer's extra
     }
 
+    // A player's page for staff, as its server just hung: 15 s before it was seen as quiet
+    [Fact]
+    public async Task APlayersStaffPageDoesntWaitForAHungServer()
+    {
+        PanelApp.Person owner = _app.As(PanelApp.Owner);
+        await owner.ReadAsync("/players/" + PanelApp.OnAlpha);   // Warmed up
+        _app.Alpha.Hung = true;
+        var clock = Stopwatch.StartNew();
+        string page = await owner.ReadAsync("/players/" + PanelApp.OnAlpha);
+        Assert.Contains(NoAnswer, page);
+        Assert.InRange(clock.ElapsedMilliseconds, 0, 6000);
+    }
+
+    // A database that always takes 4 seconds: the answer the first opening didn't wait for is there for the second
+    [Fact]
+    public async Task ASlowStoreOpensTheSecondTime()
+    {
+        SetStatus(_app.Get<AgentRegistry>(), "Alpha", Everything);
+        _app.Alpha.Answers = command =>
+        {
+            if (command.Name == "store")
+                Thread.Sleep(4000);
+            return command.Name == "store" ? FakeServer.Rows(new Dictionary<string, string?> { ["credits"] = "31337", ["here"] = "no" }) : FakeServer.Rows();
+        };
+        PanelApp.Person player = _app.As(PanelApp.Player);
+        Assert.Contains(NoAnswer, await player.ReadAsync("/store"));
+        await Task.Delay(2500);
+        var clock = Stopwatch.StartNew();
+        string page = await player.ReadAsync("/store");
+        Assert.DoesNotContain(NoAnswer, page);
+        Assert.Matches("31.?337", page);
+        Assert.InRange(clock.ElapsedMilliseconds, 0, 2900);
+        Assert.Equal(1, _app.Alpha.Asked("store"));
+    }
+
     [Fact]
     public async Task AMissionsPageWithAnAnswerSaysWhatIsAndIsntThere()
     {

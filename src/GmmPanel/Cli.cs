@@ -54,7 +54,7 @@ public static class Cli
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return Fail($"Couldn't write in {store.DataDirectory}: {exception.Message}");
+            return Fail($"Couldn't read or write in {store.DataDirectory}: {exception.Message}");
         }
         catch (Microsoft.Data.Sqlite.SqliteException exception)
         {

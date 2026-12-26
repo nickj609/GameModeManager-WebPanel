@@ -4,9 +4,13 @@ using GmmPanel.Data;
 namespace GmmPanel.Agents;
 
 // The same question asked twice at once goes out once: whoever comes second waits for the first one's answer. Nothing is
-// kept after it: what the answer is worth keeping for is the asker's own cache
-public sealed class Asking<T>
+// kept after it: what the answer is worth keeping for is the asker's own cache. But with keepLate, an answer it says yes to
+// that came too late for the page (Waiting.Page) is kept for KeptLate, for the page opened again: with a slow database every
+// answer is late, and that page would never open
+public sealed class Asking<T>(Func<T, bool>? keepLate = null, TimeProvider? time = null)
 {
+    private static readonly TimeSpan KeptLate = TimeSpan.FromSeconds(15);
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly ConcurrentDictionary<string, Task<T>> _out = new();
 
     public Task<T> Ask(string key, Func<Task<T>> ask)
@@ -18,15 +22,20 @@ public sealed class Asking<T>
         return asking;
     }
 
-    // What's out now was asked before something changed (a skin saved, an item bought): the next one asks anew
+    // What's out now, or kept, was asked before something changed (a skin saved, an item bought): the next one asks anew
     public void Forget(string key) => _out.TryRemove(key, out _);
 
     private async Task AnswerAsync(string key, Func<Task<T>> ask, TaskCompletionSource<T> answer)
     {
         try
         {
+            long asked = _time.GetTimestamp();
             T found = await ask();
-            _out.TryRemove(new KeyValuePair<string, Task<T>>(key, answer.Task));
+            // From half the page's wait: one that comes just as the page gives up counts as late too
+            if (keepLate?.Invoke(found) == true && _time.GetElapsedTime(asked) > Waiting.Page / 2)
+                _ = LetGoAsync(key, answer.Task);
+            else
+                _out.TryRemove(new KeyValuePair<string, Task<T>>(key, answer.Task));
             answer.SetResult(found);
         }
         catch (Exception error)
@@ -34,6 +43,12 @@ public sealed class Asking<T>
             _out.TryRemove(new KeyValuePair<string, Task<T>>(key, answer.Task));
             answer.SetException(error);
         }
+    }
+
+    private async Task LetGoAsync(string key, Task<T> answer)
+    {
+        await Task.Delay(KeptLate, _time);
+        _out.TryRemove(new KeyValuePair<string, Task<T>>(key, answer));
     }
 }
 

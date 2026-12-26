@@ -263,7 +263,6 @@
   "Staff replied to your report.": "Ekip şikâyetini yanıtladı.",
   "Staff replied to your appeal.": "Ekip itirazını yanıtladı.",
   "Notifications": "Bildirimler",
-  "Nothing new": "Yeni bir şey yok",
   "{0} new": "{0} yeni",
   "Nothing yet. You'll see bans, mutes, roles and answers here.": "Henüz bir şey yok. Yasaklar, susturmalar, roller ve yanıtlar burada görünür.",
   "You were banned ({0}).": "Yasaklandın ({0}).",
@@ -2090,5 +2089,10 @@
   "What staff write about you for each other. Only staff can read them. They're kept until whoever wrote them, or a panel admin, deletes them.": "Ekibin senin hakkında kendi arasında yazdıkları. Yalnızca ekip okuyabilir. Yazan kişi ya da bir panel admini silene kadar tutulur.",
   "Bans, mutes and kicks given from the panel also go to staff's Discord, with the player's name and SteamID, the reason and who gave them.": "Panelden verilen yasaklar, susturmalar ve atmalar, oyuncunun adı ve SteamID'si, nedeni ve kimin verdiğiyle birlikte ekibin Discord'una da gider.",
   "Staff can close your reports, you can remove your Discord name yourself, and the panel's owner can delete your player history, your chat and the staff notes about you, and take your name, SteamID and IP address out of the audit log. Log files and backups can hold copies for longer. Bans are kept while they're in force.": "Ekip şikâyetlerini kapatabilir, Discord adını kendin kaldırabilirsin, panelin sahibi de oyuncu geçmişini, sohbetini ve ekibin senin hakkındaki notlarını silebilir, adını, SteamID'ni ve IP adresini kayıttan çıkarabilir. Günlük dosyalarında ve yedeklerde kopyalar daha uzun kalabilir. Yasaklar geçerli oldukları sürece kalır.",
-  "Discord posts about a server can show who's on and their scores.": "Bir sunucuyla ilgili Discord gönderileri kimlerin oyunda olduğunu ve skorlarını gösterebilir."
+  "Discord posts about a server can show who's on and their scores.": "Bir sunucuyla ilgili Discord gönderileri kimlerin oyunda olduğunu ve skorlarını gösterebilir.",
+  "Done, but it couldn't be saved here. Check the disk.": "Yapıldı, ancak buraya kaydedilemedi. Diski kontrol et.",
+  "Asked the admin, the ban stands": "Admine sordum, yasak sürüyor",
+  "Nobody on": "Kimse yok",
+  "Last backup failed": "Son yedek başarısız",
+  "Couldn't be saved. Try again in a minute.": "Kaydedilemedi. Bir dakika sonra tekrar dene."
 }

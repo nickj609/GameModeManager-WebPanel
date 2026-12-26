@@ -14,7 +14,7 @@ public sealed class Stores
 
     private readonly AgentRegistry _registry;
     private readonly History _history;
-    private readonly Asking<CommandResult> _asking = new();
+    private readonly Asking<CommandResult> _asking = new(keepLate: result => result.Ok);
     private readonly PartitionedRateLimiter<string> _limiter = PartitionedRateLimiter.Create<string, string>(user =>
         RateLimitPartition.GetFixedWindowLimiter(user, _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 
@@ -41,7 +41,7 @@ public sealed class Stores
         _registry.Find(server)?.Status?.Data?.FirstOrDefault(d => d.Id == Source) is { } data ? (data.Available, data.Reason) : null;
 
     // It isn't kept, but a page opened again while the answer is still on its way (Waiting.Page was over first) waits for
-    // that one, so a slow server gets there too
+    // that one, or gets it if it came meanwhile, so a slow server gets there too
     public Task<CommandResult> ReadAsync(PanelUser user, string server) => _asking.Ask(Key(user, server), () => SendAsync(user, server, "store", new()));
 
     // action: buy, equip, unequip or sell

@@ -17,7 +17,7 @@
     <div class="site-grid">
         <label>@T("What")
             <select name="kind" hx-get="/tasks?handler=Fields" hx-target="#task-fields" hx-swap="innerHTML" hx-trigger="change" hx-disabled-elt="unset">
-                @foreach (var kind in GmmPanel.Data.TaskKinds.Menu.Where(k => k.Id != "sayall" || !Model.OneServer)) { <option value="@kind.Id">@T(kind.Label)</option> }
+                @foreach (var kind in Model.Kinds) { <option value="@kind.Id">@T(kind.Label)</option> }
             </select>
         </label>
         <div id="task-fields" class="task-fields"><partial name="_TaskFields" model="Model" /></div>

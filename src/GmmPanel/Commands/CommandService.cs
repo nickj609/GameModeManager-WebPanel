@@ -389,15 +389,20 @@ public sealed class CommandService
         _access = access;
     }
 
+    // The refusal past their 30 a minute, by which a task on several servers knows it wasn't counted (TaskRunner)
+    internal static string TooMany => T("Too many commands in a minute. Wait a moment.");
+
     // signIn: StepUp's proof of a fresh Steam sign-in, which the console, plugins and the admin lists need (SignInProblem).
     // counted false: part of something already counted against their 30 a minute, as an export's next pages, a page's other
-    // lists or the rest of the rows ticked for one bulk action
+    // lists, the rest of the rows ticked for one bulk action or a task's other servers
     public async Task<CommandResult> RunAsync(PanelUser user, string server, string name, Dictionary<string, string> args, StepUp.Proof? signIn = null, bool counted = true)
     {
-        string what = $"{name} {string.Join(" ", args.Where(arg => arg.Key != "confirm").Select(arg => $"{arg.Key}={arg.Value}"))}".Trim();
         bool vip = name == "moderate" && args.GetValueOrDefault("source") == Vips.Source;
         Outcome outcome = vip ? await EveryVipServerAsync(user, server, args) : await TryRunAsync(user, server, name, args, signIn, counted);
         CommandResult result = outcome.Result;
+        // One that went through had its lengths checked. A refused one may hold anything a form can, megabytes of it
+        string Logged(string text) => result.Ok || text.Length <= 200 ? text : text[..200] + "…";
+        string what = $"{Logged(name)} {string.Join(" ", args.Where(arg => arg.Key != "confirm").Select(arg => $"{arg.Key}={Logged(arg.Value)}"))}".Trim();
         // Reading a list isn't logged (every page and search would be); a refused read is, as a refused command is
         if (name != "query" || !result.Ok)
             _audit.Write(user.Audit, what, server, result.Ok, outcome.Logged);
@@ -474,7 +479,7 @@ public sealed class CommandService
 
         using RateLimitLease? lease = counted ? _limiter.AttemptAcquire(user.SteamId) : null;
         if (lease is { IsAcquired: false })
-            return Refused(() => T("Too many commands in a minute. Wait a moment."));
+            return Refused(() => TooMany);
 
         ServerView? view = _registry.Find(server);
         AgentConnection? connection = view?.Connection;

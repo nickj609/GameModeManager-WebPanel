@@ -117,16 +117,18 @@ public class PlayerModel : PanelPage
         ServerView? view = Server == null ? null : _registry.Find(Server);
         ServerOnline = view?.Status != null;
         var simpleAdmin = view?.Status?.Data?.FirstOrDefault(d => d.Id == "simpleadmin" && d.Available);
-        // Asked for at once: one page, so one of the viewer's commands a minute (counted)
+        // Asked for at once: one page, so one of the viewer's commands a minute (counted). A server that just hung is said not to
+        // answer, in place of its lists
         if (simpleAdmin != null)
         {
+            Task limit = Task.Delay(Waiting.Page);
             var lists = simpleAdmin.Lists.Where(l => (l.Id is "bans" or "mutes" or "warns" || l.Id == "linked" && FeatureOn("alts")) && access.Has(l.Flag)).ToList();
             var asked = lists.Select((list, n) => _commands.RunAsync(Admin, Server!, "query",
                 list.Filters.Contains("all")   // Linked accounts have no filter
                     ? new() { ["source"] = "simpleadmin", ["list"] = list.Id, ["search"] = SteamId, ["filter"] = "all" }
                     : new() { ["source"] = "simpleadmin", ["list"] = list.Id, ["search"] = SteamId }, counted: n == 0)).ToList();
-            await Task.WhenAll(asked);
-            Sanctions.AddRange(lists.Zip(asked, (list, answer) => (list.Label, answer.Result)));
+            foreach (var (list, answer) in lists.Zip(asked))
+                Sanctions.Add((list.Label, await answer.Within(limit) ?? Waiting.Late));
         }
         RulePicks = Picks(RuleBook.Read(_store.Current.Rules), _offences.Counts(SteamId));
         return Page();
@@ -216,6 +218,8 @@ public class PlayerModel : PanelPage
         }
         return Partial("_Toast", new CommandResult(problem == null, Lang.T(problem ?? "Note deleted.")));
     }
+
+    protected override Task<IActionResult?> NotSavedAsync(string problem) => Task.FromResult<IActionResult?>(Partial("_Toast", new CommandResult(false, problem)));
 
     // Whether the player was ever on one of the servers whose history the viewer reads (null: every server). Of anyone else
     // the panel says nothing it has kept

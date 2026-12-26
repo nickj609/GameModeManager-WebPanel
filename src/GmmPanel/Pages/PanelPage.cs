@@ -1,6 +1,9 @@
 using GmmPanel.Auth;
 using GmmPanel.Data;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Data.Sqlite;
 
 namespace GmmPanel.Pages;
 
@@ -57,5 +60,22 @@ public abstract class PanelPage : PageModel
             allowed.UnionWith(rights.Where(right => right.Value.Has(flag)).Select(right => right.Key));
         }
         return allowed.Contains;
+    }
+
+    // A form that couldn't be saved (a full disk, a locked file) comes back as the page with what was typed, not as the error
+    // page, which loses it. A page whose forms take text says how; null: the error page
+    protected virtual Task<IActionResult?> NotSavedAsync(string problem) => Task.FromResult<IActionResult?>(null);
+
+    [NonHandler]   // By its name an override would be a handler of its own, open to whoever asks for it
+    public override async Task OnPageHandlerExecutionAsync(PageHandlerExecutingContext context, PageHandlerExecutionDelegate next)
+    {
+        PageHandlerExecutedContext done = await next();
+        if (done.ExceptionHandled || done.Exception is not (SqliteException or IOException or UnauthorizedAccessException) || done.Exception is BadHttpRequestException || !HttpMethods.IsPost(Request.Method))
+            return;
+        if (await NotSavedAsync(Lang.T("Couldn't be saved. Try again in a minute.")) is not { } page)
+            return;
+        HttpContext.RequestServices.GetRequiredService<ILogger<PanelPage>>().LogError(done.Exception, "A form on {Page} couldn't be saved", Request.Path);
+        done.ExceptionHandled = true;
+        done.Result = page;
     }
 }

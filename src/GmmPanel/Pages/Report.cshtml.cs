@@ -118,6 +118,12 @@ public class ReportModel : PanelPage
         return Redirect("/profile?tab=tickets");
     }
 
+    protected override Task<IActionResult?> NotSavedAsync(string problem)
+    {
+        Refuse(null, problem);
+        return Task.FromResult<IActionResult?>(Page());
+    }
+
     private void Refuse(string? field, string problem)
     {
         ProblemField = field;

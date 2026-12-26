@@ -266,7 +266,6 @@
   "Staff replied to your report.": "Ekipa odpowiedziała na twoje zgłoszenie.",
   "Staff replied to your appeal.": "Ekipa odpowiedziała na twoje odwołanie.",
   "Notifications": "Powiadomienia",
-  "Nothing new": "Nic nowego",
   "{0} new": "Nowe ({0})",
   "Nothing yet. You'll see bans, mutes, roles and answers here.": "Na razie nic. Tutaj zobaczysz bany, wyciszenia, role i odpowiedzi.",
   "You were banned ({0}).": "Zostałeś zbanowany ({0}).",
@@ -2169,5 +2168,10 @@
   "What staff write about you for each other. Only staff can read them. They're kept until whoever wrote them, or a panel admin, deletes them.": "To, co członkowie ekipy zapisują o tobie dla siebie nawzajem. Tylko ekipa może je czytać. Zostają, dopóki nie usunie ich autor lub admin panelu.",
   "Bans, mutes and kicks given from the panel also go to staff's Discord, with the player's name and SteamID, the reason and who gave them.": "Bany, wyciszenia i wyrzucenia nadane z panelu trafiają też na Discorda ekipy, z nazwą i SteamID gracza, powodem i tym, kto je nadał.",
   "Staff can close your reports, you can remove your Discord name yourself, and the panel's owner can delete your player history, your chat and the staff notes about you, and take your name, SteamID and IP address out of the audit log. Log files and backups can hold copies for longer. Bans are kept while they're in force.": "Ekipa może zamknąć twoje zgłoszenia, nazwę na Discordzie usuniesz sam, a właściciel panelu może usunąć twoją historię, czat i notatki ekipy o tobie oraz usunąć twoją nazwę, SteamID i adres IP z dziennika. W plikach logów i kopiach zapasowych dane mogą zostać dłużej. Bany pozostają, dopóki obowiązują.",
-  "Discord posts about a server can show who's on and their scores.": "Posty na Discordzie o serwerze mogą pokazywać, kto gra i jaki ma wynik."
+  "Discord posts about a server can show who's on and their scores.": "Posty na Discordzie o serwerze mogą pokazywać, kto gra i jaki ma wynik.",
+  "Done, but it couldn't be saved here. Check the disk.": "Gotowe, ale nie udało się tego tutaj zapisać. Sprawdź dysk.",
+  "Asked the admin, the ban stands": "Zapytałem admina, ban zostaje",
+  "Nobody on": "Nikogo nie ma",
+  "Last backup failed": "Ostatnia kopia nie powiodła się",
+  "Couldn't be saved. Try again in a minute.": "Nie udało się zapisać. Spróbuj ponownie za minutę."
 }

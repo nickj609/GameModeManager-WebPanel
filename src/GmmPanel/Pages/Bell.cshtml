@@ -3,17 +3,21 @@
 @inject GmmPanel.Auth.SteamProfile Steam
 @{ Layout = null; }
 @* The bell: a small menu of the latest notices (each opens where it's about) and, for staff, what's waiting: how many, then the
-   newest few by name with who has claimed each. Opening it marks them read (panel.js); the every-minute refresh waits while
-   it's open. *@
+   newest few by name with who has claimed each. First, for panel admins, what's wrong with the panel. Opening it marks them
+   read (panel.js); the every-minute refresh waits while it's open. *@
 @{
     int open = Math.Max(0, Model.Appeals) + Math.Max(0, Model.Reports);
-    int count = Model.Unread + open;
+    int count = Model.Unread + open + Model.Trouble.Count;
     string title = T("Notifications") + (count == 0 ? "" : ", " + F("{0} new", count));
 }
 <details class="bell-menu" data-bell>
     <summary class="head-link bell @(count > 0 ? "on" : "")" title="@title" aria-label="@title" data-name="@T("Notifications")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-bell"/></svg>@if (count > 0) { <span class="bell-count">@(count > 99 ? "99+" : count)</span> }</summary>
     <div class="bell-list">
         <div class="bell-head"><span>@T("Notifications")</span>@if (Model.Items.Count > 0) { <button type="button" class="bell-clear" data-bell-clear data-empty="@T("Nothing yet. You'll see bans, mutes, roles and answers here.")">@T("Clear all")</button> }</div>
+        @foreach (var (text, link, at) in Model.Trouble)
+        {
+            <a class="notice new bad" href="@link"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-warning"/></svg><span class="notice-text">@text</span>@if (at is { } since) { <span class="time">@Format.Ago(since)</span> }</a>
+        }
         @foreach (var (list, waiting, items) in new[] { ("reports", Model.Reports, Model.WaitingReports), ("appeals", Model.Appeals, Model.WaitingAppeals) })
         {
             if (waiting <= 0) { continue; }
@@ -47,6 +51,6 @@
                 <span class="time">@Format.Ago(n.At)</span>
             </a>
         }
-        @if (Model.Items.Count == 0 && open == 0) { <div class="bell-empty">@T("Nothing yet. You'll see bans, mutes, roles and answers here.")</div> }
+        @if (Model.Items.Count == 0 && open == 0 && Model.Trouble.Count == 0) { <div class="bell-empty">@T("Nothing yet. You'll see bans, mutes, roles and answers here.")</div> }
     </div>
 </details>

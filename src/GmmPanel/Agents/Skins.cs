@@ -20,7 +20,7 @@ public sealed class Skins
 
     private readonly AgentRegistry _registry;
     private readonly MemoryCache _items = new(new MemoryCacheOptions { SizeLimit = 500 });
-    private readonly Asking<CommandResult> _asking = new();
+    private readonly Asking<CommandResult> _asking = new(keepLate: result => result.Ok);
     private readonly PartitionedRateLimiter<string> _limiter = PartitionedRateLimiter.Create<string, string>(user =>
         RateLimitPartition.GetFixedWindowLimiter(user, _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 
@@ -54,7 +54,8 @@ public sealed class Skins
     }
 
     // Every weapon, knife and pair of gloves, with what the player has on it. It isn't kept, but a page opened again while the
-    // answer is still on its way (Waiting.Page was over first) waits for that one, so a slow server gets there too
+    // answer is still on its way (Waiting.Page was over first) waits for that one, or gets it if it came meanwhile, so a slow
+    // server gets there too
     public Task<CommandResult> LoadoutAsync(PanelUser user) => _asking.Ask(user.SteamId, () => ReadAsync(user, new() { ["view"] = "loadout" }));
 
     // One weapon's finishes: the same for everyone, so kept ten minutes

@@ -62,6 +62,21 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
         Assert.Equal(before, Json(Look));
     }
 
+    // A time zone only the machine a backup came from has (a Linux id on Windows): listed and kept, but no other unknown one
+    [Fact]
+    public async Task ATimeZoneThisMachineDoesntHaveStays()
+    {
+        Decorate();
+        app.Get<PanelStore>().Change(data => data.Site.TimeZone = "Example/Elsewhere");
+        var form = new PageForm(await Owner.ReadAsync("/site"), "look-form");
+        await SavedAsync(Owner.PostAsync(form.Action, form.With("footer", "Another footer").Body));
+        Assert.Equal(("Another footer", "Example/Elsewhere"), (Look.Footer, Look.TimeZone));
+
+        form = new PageForm(await Owner.ReadAsync("/site"), "look-form");
+        await SavedAsync(Owner.PostAsync(form.Action, form.With("timeZone", "Example/Nowhere").Body));
+        Assert.Equal("", Look.TimeZone);
+    }
+
     // Its two boxes: unticked is off, although a browser doesn't send an unticked box
     [Fact]
     public async Task AppearancesBoxesGoOnAndOff()
@@ -94,6 +109,23 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
         await SavedAsync(Owner.PostAsync("/site?handler=Upload", form));
 
         Assert.Equal(["de_example.png", "de_example.wide.jpg"], Directory.GetFiles(folder, "de_example.*").Select(Path.GetFileName).Order(StringComparer.Ordinal));
+    }
+
+    // A new background replaces the one of its name, of whatever type, and leaves those whose names only start the same
+    [Fact]
+    public async Task ABackgroundLeavesTheOthers()
+    {
+        string folder = app.Get<Backgrounds>().Folder;
+        foreach (string file in new[] { "example.jpg", "example.night.png", "example.day.webm" })
+            File.WriteAllBytes(Path.Combine(folder, file), [0xFF, 0xD8, 0xFF, 0]);
+        using var form = new MultipartFormDataContent
+        {
+            { new StringContent("background"), "kind" }, { new ByteArrayContent([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0]), "file", "example.png" }
+        };
+
+        await SavedAsync(Owner.PostAsync("/site?handler=Upload", form));
+
+        Assert.Equal(["example.day.webm", "example.night.png", "example.png"], Directory.GetFiles(folder, "example.*").Select(Path.GetFileName).Order(StringComparer.Ordinal));
     }
 
     // The panel answers 400 to a name AllowedHosts leaves out, GameModeManager's too, so the page says so

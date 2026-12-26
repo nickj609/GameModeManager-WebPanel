@@ -38,6 +38,9 @@ if (OperatingSystem.IsWindows())
 builder.Services.AddSingleton<AuditLog>();
 builder.Services.AddSingleton<AgentRegistry>();
 builder.Services.AddSingleton<AgentHub>();
+// A visitor who stopped reading a page, or sends half a request, held up a stop for the default 30 seconds. With what waits
+// for Discord after it (3 s), it stays inside the 10 Docker gives
+builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(5));
 builder.Services.AddSingleton<CommandService>();
 builder.Services.AddSingleton<Backgrounds>();
 // Shared by Access (rights), SteamProfile (pictures and names) and the home page; visitors pick some of its keys (/u/<id>),
@@ -260,6 +263,15 @@ using IDisposable? held = running;
 
 // A backup restore waiting from Site settings goes in now, before any store reads the data folder
 new Backup(store).ApplyPending(app.Logger);
+
+// Its settings next, before anything asks for one: without them the panel would open as a new one, with the setup page for
+// everyone and old records cleaned up by the standard limits. Docker and systemd start it again, so it's up once they're readable
+if (store.CantStart(TimeSpan.FromSeconds(10)) is string unreadable)
+{
+    app.Logger.LogCritical("The panel can't start. {Problem}", unreadable);
+    await app.DisposeAsync();   // Writes the log's last lines
+    return 1;
+}
 
 // Then every store sets up its tables in panel.db and moves in the old JSON file it finds (the first start after updating,
 // or after an old backup was restored), so the old files are gone from the start rather than on each one's first use

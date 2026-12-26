@@ -263,7 +263,6 @@
   "Staff replied to your report.": "Le staff a répondu à votre signalement.",
   "Staff replied to your appeal.": "Le staff a répondu à votre recours.",
   "Notifications": "Notifications",
-  "Nothing new": "Rien de nouveau",
   "{0} new": "{0} nouvelles",
   "Nothing yet. You'll see bans, mutes, roles and answers here.": "Rien pour l'instant. Vous verrez ici bans, mutes, rôles et réponses.",
   "You were banned ({0}).": "Vous avez été banni ({0}).",
@@ -2090,5 +2089,10 @@
   "What staff write about you for each other. Only staff can read them. They're kept until whoever wrote them, or a panel admin, deletes them.": "Ce que les membres du staff notent sur vous entre eux. Seul le staff peut les lire. Elles sont gardées jusqu'à ce que leur auteur, ou un admin du panel, les supprime.",
   "Bans, mutes and kicks given from the panel also go to staff's Discord, with the player's name and SteamID, the reason and who gave them.": "Les bans, mutes et expulsions donnés depuis le panel arrivent aussi sur le Discord du staff, avec le nom et le SteamID du joueur, la raison et qui les a donnés.",
   "Staff can close your reports, you can remove your Discord name yourself, and the panel's owner can delete your player history, your chat and the staff notes about you, and take your name, SteamID and IP address out of the audit log. Log files and backups can hold copies for longer. Bans are kept while they're in force.": "Le staff peut fermer vos signalements, vous pouvez retirer vous-même votre pseudo Discord, et le propriétaire du panel peut supprimer votre historique, votre chat et les notes du staff sur vous, et retirer votre nom, votre SteamID et votre adresse IP du journal. Les fichiers journaux et les sauvegardes peuvent garder des copies plus longtemps. Les bans restent tant qu'ils sont en vigueur.",
-  "Discord posts about a server can show who's on and their scores.": "Les publications sur Discord à propos d'un serveur peuvent montrer qui joue et avec quel score."
+  "Discord posts about a server can show who's on and their scores.": "Les publications sur Discord à propos d'un serveur peuvent montrer qui joue et avec quel score.",
+  "Done, but it couldn't be saved here. Check the disk.": "C'est fait, mais l'enregistrement ici a échoué. Vérifiez le disque.",
+  "Asked the admin, the ban stands": "Admin consulté, le ban est maintenu",
+  "Nobody on": "Personne en ligne",
+  "Last backup failed": "La dernière sauvegarde a échoué",
+  "Couldn't be saved. Try again in a minute.": "Impossible d'enregistrer. Réessayez dans une minute."
 }

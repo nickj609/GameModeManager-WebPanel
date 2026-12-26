@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace GmmPanel.Data;
 
@@ -273,7 +274,7 @@ public sealed class PanelStore
     private static readonly TimeSpan Reread = TimeSpan.FromSeconds(2);
     private PanelData _data = new();
     private bool _loaded;                            // _data came from the file, or was saved to it
-    private (DateTime Written, long Length)? _seen;   // The file as it was when it was last read, whether or not it could be
+    private (DateTime Written, long Length)? _seen;   // The file as it was when it was last read, whether or not it could be (once a good one was)
     private long? _checkedAt;                         // On the running clock: one put back an hour would leave the file unread that long
     private Problem? _problem;
 
@@ -322,7 +323,8 @@ public sealed class PanelStore
 
     // Reread the file when it changed, checked at most every 2 seconds. It's edited by hand too: once a good one was read, one
     // that can't be (a comma missing, half saved, gone) changes nothing. The panel goes on with the settings it has, says so
-    // once in its log and under Status, and reads the file again when it changes
+    // once in its log and under Status, and reads the file again when it changes. Before a good one was read there's nothing
+    // to go on with: every read throws then, so nobody (the setup page, a cleanup, a save) takes empty settings for real
     public PanelData Current
     {
         get
@@ -331,7 +333,6 @@ public sealed class PanelStore
             {
                 if (_checkedAt is { } at && _time.GetElapsedTime(at) < Reread)
                     return _data;
-                _checkedAt = _time.GetTimestamp();
                 try
                 {
                     Refresh();
@@ -344,7 +345,36 @@ public sealed class PanelStore
                         Logger?.LogWarning("panel.json can't be read, so the panel goes on with the settings it had: {Error} It's read again once it's fixed", problem.Error);
                     _problem = problem;
                 }
+                _checkedAt = _time.GetTimestamp();
                 return _data;
+            }
+        }
+    }
+
+    // As the panel starts, before anything else reads panel.json: null when it was read (or a new panel has none yet), else why
+    // the panel can't start. One that's in use (a backup, a virus scanner, an editor saving it) is tried again for this long
+    public string? CantStart(TimeSpan wait)
+    {
+        long began = _time.GetTimestamp();
+        while (true)
+        {
+            try
+            {
+                lock (_lock)
+                    _checkedAt = null;   // A restore may have put another one there a moment ago
+                _ = Current;
+                return null;
+            }
+            catch (InvalidDataException error)
+            {
+                return error.Message;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                if (_time.GetElapsedTime(began) >= wait)
+                    return $"{_path} can't be read: {error.Message} It holds the panel admins and server tokens, so the panel won't run without it. " +
+                        "Close what has it open, or let the user the panel runs as read it.";
+                Thread.Sleep(250);
             }
         }
     }
@@ -354,25 +384,42 @@ public sealed class PanelStore
         var file = new FileInfo(_path);
         if (!file.Exists)
         {
-            if (!_loaded)
+            if (!_loaded && !IsThere())
                 return;   // A new panel: nothing set up yet
             _seen = null;
-            throw new FileNotFoundException("The file is gone.");
+            throw _loaded ? new FileNotFoundException("The file is gone.") : new IOException("It isn't a file.");
         }
         var found = (file.LastWriteTimeUtc, file.Length);
         if (_seen == found)
             return;
         string text = File.ReadAllText(_path);
-        _seen = found;
+        if (_loaded)
+            _seen = found;   // Whatever it says, it's read again only once it changes
         _data = Read(text);
+        _seen = found;
         _loaded = true;
         if (_problem != null)
             Logger?.LogInformation("panel.json is read again");
         _problem = null;
     }
 
-    // A section or value written as null where one is needed: its default, as when it isn't in the file. Every page that read
-    // it failed, and nothing said why
+    // "Doesn't exist" is also what the system says of a file the panel may not look at, or a folder of that name (Docker makes
+    // one for a mounted file that isn't there). False only when there's nothing; throws when it can't be told
+    private bool IsThere()
+    {
+        try
+        {
+            File.GetAttributes(_path);
+            return true;
+        }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    // A section or value written as null where one is needed: its default, as when it isn't in the file. A null in a list or
+    // among named values goes. Every page that read it failed, and nothing said why
     private static void FillEmpty(object section)
     {
         if (section.GetType().GetConstructor(Type.EmptyTypes) == null)
@@ -387,11 +434,20 @@ public sealed class PanelStore
             if (value == null && nullability.Create(property).WriteState == NullabilityState.NotNull)
                 property.SetValue(section, property.GetValue(defaults));
             else if (value is System.Collections.IDictionary named)
+            {
+                foreach (object key in named.Keys.Cast<object>().Where(key => named[key] == null).ToList())
+                    named.Remove(key);
                 foreach (object? part in named.Values)
                     FillPart(part);
-            else if (value is System.Collections.IEnumerable list and not string)
+            }
+            else if (value is System.Collections.IList list)
+            {
+                for (int i = list.Count - 1; i >= 0; i--)
+                    if (list[i] == null)
+                        list.RemoveAt(i);
                 foreach (object? part in list)
                     FillPart(part);
+            }
             else
                 FillPart(value);
         }
@@ -410,17 +466,25 @@ public sealed class PanelStore
         try
         {
             PanelData data = JsonSerializer.Deserialize<PanelData>(text, Json) ?? throw new JsonException("There's nothing in it.");
-            // "admins": null isn't "no admins": that would open the setup wizard again. Any other section left empty has its defaults
+            // "admins": null isn't "no admins", nor is [null]: that would open the setup wizard again. Any other section left empty
+            // has its defaults
             if (data.Admins == null || data.Servers == null)
-                throw new JsonException($"\"{(data.Admins == null ? "admins" : "servers")}\" is null. Give it its list, or [] for none.");
+                throw Empty(data.Admins == null ? "admins" : "servers", "is null");
+            if (data.Admins.Contains(null!) || data.Servers.Contains(null!))
+                throw Empty(data.Admins.Contains(null!) ? "admins" : "servers", "has a null in it");
             FillEmpty(data);
             return data;
         }
         catch (JsonException error)
         {
-            throw new InvalidDataException($"{_path} can't be read: {error.Message} It holds the panel admins and server tokens, so the " +
+            // JSON counts lines from 0 in its message, everyone else from 1
+            string why = Regex.Replace(error.Message, @"( Path: \$)?[ |]*LineNumber:.*$", "").TrimEnd('.');
+            throw new InvalidDataException($"{_path} can't be read. Line {(error.LineNumber ?? 0) + 1}: {why}. It holds the panel admins and server tokens, so the " +
                 "panel won't run without it. Fix that line by hand, or take panel.json from a backup zip (each data/before-restore-*.zip is one).", error);
         }
+
+        JsonException Empty(string section, string problem) => new($"\"{section}\" {problem}. Give it its list, or [] for none.", null,
+            text[..Math.Max(0, text.IndexOf($"\"{section}\"", StringComparison.OrdinalIgnoreCase))].Count(c => c == '\n'), null);
     }
 
     public AdminEntry? FindAdmin(string steamId) =>
@@ -587,12 +651,16 @@ public sealed class PanelStore
 // the Privacy page shows these numbers. Plugins' own data (bans, ranks ...) isn't the panel's to delete.
 public sealed class Retention
 {
-    public int AuditDays { get; set; } = 365;     // The audit log: sign-ins, refusals, commands
-    public int ChatDays { get; set; } = 30;       // Chat
-    public int CountDays { get; set; } = 400;     // Player counts: the graphs
-    public int PlayerDays { get; set; } = 0;      // Players not seen for this long are forgotten
-    public int TicketDays { get; set; } = 365;    // Answered appeals and reports
-    public int LogDays { get; set; } = 14;        // logs/panel-<date>.log: the panel's own log
+    public int AuditDays { get; set => field = Within(value); } = 365;     // The audit log: sign-ins, refusals, commands
+    public int ChatDays { get; set => field = Within(value); } = 30;       // Chat
+    public int CountDays { get; set => field = Within(value); } = 400;     // Player counts: the graphs
+    public int PlayerDays { get; set => field = Within(value); } = 0;      // Players not seen for this long are forgotten
+    public int TicketDays { get; set => field = Within(value); } = 365;    // Answered appeals and reports
+    public int LogDays { get; set => field = Within(value); } = 14;        // logs/panel-<date>.log: the panel's own log
+
+    // Typed into panel.json by hand: -1 means for ever too, not "older than tomorrow", and more days than a date can go back
+    // would throw at each cleanup
+    private static int Within(int days) => Math.Clamp(days, 0, 36_500);
 
     // The choices the Panel page offers for each, in days (0 = keep it all)
     public static readonly int[] Choices = { 7, 14, 30, 60, 90, 180, 365, 400, 730, 0 };

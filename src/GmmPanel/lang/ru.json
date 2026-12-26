@@ -257,7 +257,6 @@
   "Staff replied to your report.": "Администрация ответила на вашу жалобу.",
   "Staff replied to your appeal.": "Администрация ответила на вашу апелляцию.",
   "Notifications": "Уведомления",
-  "Nothing new": "Ничего нового",
   "{0} new": "Новые ({0})",
   "Nothing yet. You'll see bans, mutes, roles and answers here.": "Пока ничего. Здесь будут баны, муты, роли и ответы.",
   "You were banned ({0}).": "Вы забанены ({0}).",
@@ -2169,5 +2168,10 @@
   "What staff write about you for each other. Only staff can read them. They're kept until whoever wrote them, or a panel admin, deletes them.": "То, что администрация пишет о вас друг для друга. Читать их может только администрация. Они хранятся, пока их не удалит автор или админ панели.",
   "Bans, mutes and kicks given from the panel also go to staff's Discord, with the player's name and SteamID, the reason and who gave them.": "Баны, муты и кики из панели также отправляются в Discord администрации, с именем и SteamID игрока, причиной и тем, кто их выдал.",
   "Staff can close your reports, you can remove your Discord name yourself, and the panel's owner can delete your player history, your chat and the staff notes about you, and take your name, SteamID and IP address out of the audit log. Log files and backups can hold copies for longer. Bans are kept while they're in force.": "Администрация может закрыть ваши жалобы, имя в Discord вы удаляете сами, а владелец панели может удалить вашу историю, чат и заметки администрации о вас, а также убрать ваше имя, SteamID и IP-адрес из журнала. В файлах журнала и резервных копиях данные могут остаться дольше. Баны сохраняются, пока действуют.",
-  "Discord posts about a server can show who's on and their scores.": "В публикациях в Discord о сервере может быть видно, кто в игре и с каким счётом."
+  "Discord posts about a server can show who's on and their scores.": "В публикациях в Discord о сервере может быть видно, кто в игре и с каким счётом.",
+  "Done, but it couldn't be saved here. Check the disk.": "Готово, но сохранить это здесь не удалось. Проверьте диск.",
+  "Asked the admin, the ban stands": "Спросил админа, бан остаётся",
+  "Nobody on": "Никого нет",
+  "Last backup failed": "Последняя копия не создана",
+  "Couldn't be saved. Try again in a minute.": "Не удалось сохранить. Попробуйте снова через минуту."
 }

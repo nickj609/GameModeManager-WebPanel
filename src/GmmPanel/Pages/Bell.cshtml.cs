@@ -6,7 +6,8 @@ namespace GmmPanel.Pages;
 
 // The header's bell, for everyone signed in, every minute: their own unread notices (Notices.cs checks for new ones), and
 // for staff the open appeals and reports they can answer, the newest few by name with who has claimed each (the staff
-// inbox, as Moderate's lists). It never asks a server for anyone's rights: it reads what the
+// inbox, as Moderate's lists). Panel admins also see what's wrong with the panel itself, for as long as it is. It never asks
+// a server for anyone's rights: it reads what the
 // pages already found (AccessService.Known), so an open tab costs the game servers nothing
 public class BellModel : PanelPage
 {
@@ -23,6 +24,8 @@ public class BellModel : PanelPage
         _rights = rights;
     }
 
+    // It can't save, or the last backup failed: said only in Site settings, that went unseen until the backup was needed
+    public List<(string Text, string Link, DateTimeOffset? At)> Trouble { get; } = new();
     public int Unread { get; private set; }
     public List<Notices.Notice> Items { get; private set; } = new();
     public int Appeals { get; private set; } = -1;
@@ -40,6 +43,13 @@ public class BellModel : PanelPage
         await _notices.CheckQuickAsync(Viewer, Highest(known));
         Unread = _notices.Unread(Viewer.SteamId);
         Items = _notices.For(Viewer.SteamId).Take(12).ToList();
+        if (Viewer.IsPanelAdmin)
+        {
+            if (HttpContext.RequestServices.GetRequiredService<PanelStatus>().CantSave)
+                Trouble.Add((Lang.T("Can't save, check the disk"), "/site#status", null));
+            if (HttpContext.RequestServices.GetRequiredService<ScheduledBackups>().Failed is { } failed)
+                Trouble.Add((Lang.T("Last backup failed"), "/site#backup", failed.At));
+        }
         Access access = _rights.Cached(Viewer, Selection.Get(HttpContext, Viewer, _store));
         if (FeatureOn("appeals") && access.Has(PanelPermissions.Need("appeals")))
         {

@@ -167,6 +167,23 @@ public sealed class DiscordPostTests : IDisposable
         Assert.Equal(3, _answers.Count);
     }
 
+    // A post Discord didn't answer in time may be up all the same: once more, not four times
+    [Fact]
+    public async Task ASlowDiscordGetsAPostTwiceAtMost()
+    {
+        for (int i = 0; i < 4; i++)
+            _answers.Next.Enqueue(() => throw new TaskCanceledException("timed out"));
+        Report("first");
+        await UntilAsync(() => _answers.Count == 1 && _time.Waiting == 1);
+        _time.Advance(TimeSpan.FromSeconds(2));
+        await UntilAsync(() => _answers.Count == 2 && _time.Waiting == 1 && _discord.LastFailure != null);
+        _answers.Next.Clear();
+        Report("second");
+        _time.Advance(TimeSpan.FromSeconds(60));
+        await UntilAsync(() => _answers.Count == 3);
+        Assert.Contains("second", _answers.Posts[2]);
+    }
+
     // The panel stops while Discord can't be reached: the post that waits for its next try gets it now, and no more
     [Fact]
     public async Task AStopDoesntWaitForTheNextTry()

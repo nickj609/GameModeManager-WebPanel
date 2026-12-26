@@ -263,7 +263,6 @@
   "Staff replied to your report.": "A equipe respondeu à sua denúncia.",
   "Staff replied to your appeal.": "A equipe respondeu ao seu recurso.",
   "Notifications": "Notificações",
-  "Nothing new": "Nada novo",
   "{0} new": "{0} novas",
   "Nothing yet. You'll see bans, mutes, roles and answers here.": "Nada ainda. Aqui você verá banimentos, silenciamentos, cargos e respostas.",
   "You were banned ({0}).": "Você foi banido ({0}).",
@@ -2090,5 +2089,10 @@
   "What staff write about you for each other. Only staff can read them. They're kept until whoever wrote them, or a panel admin, deletes them.": "O que a equipe anota sobre você para uso interno. Só a equipe pode ler. Ficam guardadas até que quem as escreveu, ou um admin do painel, as apague.",
   "Bans, mutes and kicks given from the panel also go to staff's Discord, with the player's name and SteamID, the reason and who gave them.": "Banimentos, silenciamentos e expulsões feitos pelo painel também vão para o Discord da equipe, com o nome e o SteamID do jogador, o motivo e quem os aplicou.",
   "Staff can close your reports, you can remove your Discord name yourself, and the panel's owner can delete your player history, your chat and the staff notes about you, and take your name, SteamID and IP address out of the audit log. Log files and backups can hold copies for longer. Bans are kept while they're in force.": "A equipe pode fechar suas denúncias, você mesmo pode remover seu nome no Discord, e o dono do painel pode apagar seu histórico, seu chat e as notas da equipe sobre você, e tirar seu nome, SteamID e endereço IP do registro. Arquivos de log e backups podem guardar cópias por mais tempo. Os banimentos ficam enquanto estiverem valendo.",
-  "Discord posts about a server can show who's on and their scores.": "As publicações no Discord sobre um servidor podem mostrar quem está online e a pontuação de cada um."
+  "Discord posts about a server can show who's on and their scores.": "As publicações no Discord sobre um servidor podem mostrar quem está online e a pontuação de cada um.",
+  "Done, but it couldn't be saved here. Check the disk.": "Feito, mas não foi possível salvar aqui. Verifique o disco.",
+  "Asked the admin, the ban stands": "Falei com o admin, o banimento continua",
+  "Nobody on": "Ninguém online",
+  "Last backup failed": "O último backup falhou",
+  "Couldn't be saved. Try again in a minute.": "Não foi possível salvar. Tente de novo em um minuto."
 }

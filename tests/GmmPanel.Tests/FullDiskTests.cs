@@ -50,6 +50,11 @@ public sealed class FullDiskTests : IAsyncLifetime
         foreach (string page in new[] { "/overview", "/audit", "/moderate?server=Alpha" })
             Assert.Equal((page, HttpStatusCode.OK), (page, (await owner.GetAsync(page)).StatusCode));
         Assert.Contains(Said, await owner.ReadAsync("/site"));
+        // In a panel admin's bell too, whoever doesn't open Site settings. Reading or clearing the bell doesn't take it away
+        Assert.Contains(Said, await owner.ReadAsync("/bell"));
+        await owner.PostAsync("/bell?handler=Clear");
+        Assert.Contains("href=\"/site#status\"", await owner.ReadAsync("/bell"));
+        Assert.DoesNotContain(Said, await _app.As(PanelApp.ModAlpha).ReadAsync("/bell"));
 
         var commands = _app.Get<GmmPanel.Commands.CommandService>();
         CommandResult kicked = await commands.RunAsync(PanelUser.ForTask(PanelApp.Owner, "Owner", _app.Get<PanelStore>()), "Alpha", "moderate",
@@ -63,6 +68,74 @@ public sealed class FullDiskTests : IAsyncLifetime
         Fill(db, full: false);
         await _app.SignInAsync(PanelApp.Owner);
         Assert.DoesNotContain(Said, await owner.ReadAsync("/site"));
+        Assert.DoesNotContain(Said, await owner.ReadAsync("/bell"));
+    }
+
+    // A form that can't be saved comes back with its words in it, not as the error page, which loses them
+    [Fact]
+    public async Task AFormKeepsItsTextWhenItCantBeSaved()
+    {
+        const string problem = "Couldn't be saved. Try again in a minute.", words = "Flew over the map twice";
+        PanelApp.Person player = _app.As(PanelApp.Player), owner = _app.As(PanelApp.Owner);
+        string report = $"player={PanelApp.OnAlpha}|Alpha&reason=cheating&text={words}", note = $"/players/{PanelApp.OnAlpha}?handler=Note";
+        Assert.Equal(HttpStatusCode.Found, (await player.PostAsync("/report", report)).StatusCode);
+        string ticket = Assert.Single(_app.Get<Tickets>().By(PanelApp.Player)).Id;
+
+        PanelDb db = _app.Get<PanelStore>().Db;
+        Fill(db);
+        async Task<string> SentAsync(PanelApp.Person person, string url, string form)
+        {
+            HttpResponseMessage answer = await person.PostAsync(url, form);
+            Assert.Equal((url, HttpStatusCode.OK), (url, answer.StatusCode));
+            string page = WebUtility.HtmlDecode(await answer.Content.ReadAsStringAsync());
+            Assert.Contains(problem, page);
+            return page;
+        }
+        Assert.Contains($">{words}</textarea>", await SentAsync(player, "/report", report));
+        Assert.Contains($">{words}</textarea>", await SentAsync(player, "/profile?handler=Reply", $"id={ticket}&text={words}"));
+        await SentAsync(owner, note, "text=" + words);   // A toast: the box beside it is left as it is
+        Fill(db, full: false);
+
+        // Site settings are in panel.json: its new copy can't be written
+        string copy = Path.Combine(_app.Get<PanelStore>().DataDirectory, "panel.json.tmp");
+        Directory.CreateDirectory(copy);
+        Assert.Contains(words[..20], await SentAsync(owner, "/site?handler=MenuName", "name=" + words[..20]));
+        Directory.Delete(copy);
+        Assert.Equal(HttpStatusCode.Found, (await owner.PostAsync("/site?handler=MenuName", "name=" + words[..20])).StatusCode);
+        Assert.Empty(_app.Get<PlayerNotes>().For(PanelApp.OnAlpha));
+        Assert.Single(_app.Get<Tickets>().By(PanelApp.Player));
+    }
+
+    // The bell says the last scheduled backup failed until one works, or backups are off
+    [Fact]
+    public async Task AFailedBackupIsInThePanelAdminsBell()
+    {
+        const string failed = "Last backup failed";
+        PanelStore store = _app.Get<PanelStore>();
+        var backups = _app.Get<ScheduledBackups>();
+        string mounted = Path.Combine(Path.GetTempPath(), "gmmpanel-tests", Guid.NewGuid().ToString("N"));
+        store.Change(data => data.Backups = new BackupPlan { When = "daily", Folder = mounted });
+        PanelApp.Person owner = _app.As(PanelApp.Owner);
+        Assert.DoesNotContain(failed, await owner.ReadAsync("/bell"));
+
+        Assert.False((await backups.RunAsync(manual: false))!.Ok);   // Not mounted
+        string bell = await owner.ReadAsync("/bell");
+        Assert.Contains(failed, bell);
+        Assert.Contains("href=\"/site#backup\"", bell);
+        Assert.DoesNotContain(failed, await _app.As(PanelApp.ModAlpha).ReadAsync("/bell"));
+
+        Directory.CreateDirectory(mounted);
+        Assert.True((await backups.RunAsync(manual: true))!.Ok);
+        Assert.DoesNotContain(failed, await owner.ReadAsync("/bell"));
+
+        // A disk so full that the run itself can't be kept is still said
+        Directory.Delete(mounted, recursive: true);
+        Fill(store.Db);
+        Assert.False((await backups.RunAsync(manual: false))!.Ok);
+        Assert.Contains(failed, await owner.ReadAsync("/bell"));
+        Fill(store.Db, full: false);
+        store.Change(data => data.Backups.When = "off");
+        Assert.DoesNotContain(failed, await owner.ReadAsync("/bell"));
     }
 
     // The server has carried it out, so it isn't an error page: staff would send it again
@@ -115,10 +188,21 @@ public sealed class FullDiskTests : IAsyncLifetime
         Assert.Contains("disk is full", Assert.Single(log.Errors));
         Assert.Equal(20, log.Entries);   // Each one is in the server log all the same
 
+        audit.TryAgain();
+        Assert.True(audit.StillFailing());
+
         Fill(store.Db, full: false);
         audit.Write("Ann (1)", "kick Eve", "Alpha", true, "Done.");
         Assert.False(audit.Failing);
         Assert.Equal("kick Eve", Assert.Single(audit.Latest(10)).What);
+
+        // Nobody does anything after it's over: it's found out all the same, so the notice goes
+        Fill(store.Db);
+        audit.Write("Ann (1)", "kick Eve", "Alpha", true, "Done.");
+        Fill(store.Db, full: false);
+        Assert.True(audit.StillFailing());
+        audit.TryAgain();
+        Assert.False(audit.StillFailing());
         TestFolder.Delete(dir);
     }
 

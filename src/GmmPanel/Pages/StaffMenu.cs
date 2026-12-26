@@ -61,10 +61,14 @@ public static class StaffMenu
         }
         // With one server there is no overview of them all to hold the tasks: they're the last of
         // the game's sections (a link under the overview when those aren't shown)
-        if (!several && game != null)
-            game.Add(new("tasks", "Tasks", "timer", "/tasks"));
-        else if (!several && (a.CanManage || a.CanAdminister))
-            groups.Add(new("", new() { new("tasks", "Tasks", "timer", "/tasks") }));
+        if (!several && TaskKinds.AnyAllowed(a, s))
+        {
+            var tasks = new Item("tasks", "Tasks", "timer", "/tasks");
+            if (game != null)
+                game.Add(tasks);
+            else
+                groups.Add(new("", new() { tasks }));
+        }
         if (game != null)
             groups.Add(new("Game", game));
         // The server's admin lists are with its moderation
@@ -76,7 +80,7 @@ public static class StaffMenu
         if (several)
         {
             var tabbed = new List<string>();
-            if (runsTasks ?? (a.CanManage || a.CanAdminister))
+            if (runsTasks ?? TaskKinds.AnyAllowed(a, s))
                 tabbed.Add("tasks");
             if (me.IsPanelAdmin)
                 tabbed.Add(Audit.Id);

@@ -263,7 +263,6 @@
   "Staff replied to your report.": "管理团队回复了你的举报。",
   "Staff replied to your appeal.": "管理团队回复了你的申诉。",
   "Notifications": "通知",
-  "Nothing new": "没有新消息",
   "{0} new": "{0} 条新消息",
   "Nothing yet. You'll see bans, mutes, roles and answers here.": "还没有内容。封禁、禁麦、禁言、身份和回复会显示在这里。",
   "You were banned ({0}).": "你已被封禁（{0}）。",
@@ -2090,5 +2089,10 @@
   "What staff write about you for each other. Only staff can read them. They're kept until whoever wrote them, or a panel admin, deletes them.": "管理团队成员之间关于你的备注。只有管理团队可以查看。会一直保留，直到撰写者或面板管理员将其删除。",
   "Bans, mutes and kicks given from the panel also go to staff's Discord, with the player's name and SteamID, the reason and who gave them.": "从面板执行的封禁、禁言和踢出也会发送到管理团队的 Discord，包含玩家的名称和 SteamID、原因以及执行者。",
   "Staff can close your reports, you can remove your Discord name yourself, and the panel's owner can delete your player history, your chat and the staff notes about you, and take your name, SteamID and IP address out of the audit log. Log files and backups can hold copies for longer. Bans are kept while they're in force.": "管理团队可以关闭你的举报，你可以自己删除 Discord 名称，面板所有者可以删除你的玩家记录、聊天和管理团队关于你的备注，并从操作日志中去除你的名称、SteamID 和 IP 地址。日志文件和备份中的副本可能会保留更久。封禁在有效期内会保留。",
-  "Discord posts about a server can show who's on and their scores.": "关于服务器的 Discord 消息可能会显示在线玩家及其得分。"
+  "Discord posts about a server can show who's on and their scores.": "关于服务器的 Discord 消息可能会显示在线玩家及其得分。",
+  "Done, but it couldn't be saved here. Check the disk.": "已完成，但无法在此保存。请检查磁盘。",
+  "Asked the admin, the ban stands": "已问过管理员，封禁维持不变",
+  "Nobody on": "没人在线",
+  "Last backup failed": "上次备份失败",
+  "Couldn't be saved. Try again in a minute.": "无法保存。请一分钟后重试。"
 }

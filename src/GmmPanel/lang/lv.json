@@ -267,7 +267,6 @@
   "Staff replied to your report.": "Administrācija atbildēja uz tavu ziņojumu.",
   "Staff replied to your appeal.": "Administrācija atbildēja uz tavu apelāciju.",
   "Notifications": "Paziņojumi",
-  "Nothing new": "Nekā jauna",
   "{0} new": "{0} jauni",
   "Nothing yet. You'll see bans, mutes, roles and answers here.": "Vēl nekā. Šeit redzēsi bloķēšanas, apklusināšanas, lomas un atbildes.",
   "You were banned ({0}).": "Tu tiki bloķēts ({0}).",
@@ -2169,5 +2168,10 @@
   "What staff write about you for each other. Only staff can read them. They're kept until whoever wrote them, or a panel admin, deletes them.": "Tas, ko administrācija par tevi pieraksta savā starpā. Tās var lasīt tikai administrācija. Tās glabājas, līdz tās izdzēš autors vai paneļa admins.",
   "Bans, mutes and kicks given from the panel also go to staff's Discord, with the player's name and SteamID, the reason and who gave them.": "Bloķēšanas, apklusināšanas un izmešanas no paneļa tiek nosūtītas arī uz administrācijas Discord, ar spēlētāja vārdu un SteamID, iemeslu un to, kas tās piešķīra.",
   "Staff can close your reports, you can remove your Discord name yourself, and the panel's owner can delete your player history, your chat and the staff notes about you, and take your name, SteamID and IP address out of the audit log. Log files and backups can hold copies for longer. Bans are kept while they're in force.": "Administrācija var slēgt tavus ziņojumus, savu Discord vārdu vari noņemt pats, un paneļa īpašnieks var izdzēst tavu spēlētāja vēsturi, čatu un administrācijas piezīmes par tevi, un izņemt tavu vārdu, SteamID un IP adresi no žurnāla. Žurnālfailos un rezerves kopijās dati var palikt ilgāk. Bloķēšanas paliek spēkā, kamēr tās ir derīgas.",
-  "Discord posts about a server can show who's on and their scores.": "Discord ziņas par serveri var rādīt, kas ir tiešsaistē un kāds ir viņu rezultāts."
+  "Discord posts about a server can show who's on and their scores.": "Discord ziņas par serveri var rādīt, kas ir tiešsaistē un kāds ir viņu rezultāts.",
+  "Done, but it couldn't be saved here. Check the disk.": "Izdarīts, bet šeit to neizdevās saglabāt. Pārbaudi disku.",
+  "Asked the admin, the ban stands": "Pajautāju adminam, bloķēšana paliek",
+  "Nobody on": "Neviena nav",
+  "Last backup failed": "Pēdējā kopija neizdevās",
+  "Couldn't be saved. Try again in a minute.": "Neizdevās saglabāt. Mēģini vēlreiz pēc minūtes."
 }
