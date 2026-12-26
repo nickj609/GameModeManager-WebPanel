@@ -9,7 +9,7 @@
     {
         bool on = loadout.Id == Model.Open;
         <a class="loadout @(on ? "on" : null)" href="@(open ? $"/u/{Model.SteamId}/loadout/{loadout.Id}" : $"/skins?group={SkinsModel.Loadout}&set={loadout.Id}")" aria-current="@(on ? "page" : null)">
-            <span>@foreach (string face in SkinsModel.Faces(loadout.Skins)) { <img src="@face" alt=""> }</span>
+            <span class="skin-pic">@foreach (string face in SkinsModel.Faces(loadout.Skins)) { <img src="@face" alt=""> }</span>
             <b>@loadout.Name</b>
             <small>@N(loadout.Skins.Count, "{0} item", "{0} items")</small>
         </a>

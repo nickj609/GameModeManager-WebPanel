@@ -7,7 +7,7 @@
     {
         var look = SkinsModel.LookOf(weapon, Model.Team);
         <a class="skin @(look.On ? "on" : weapon.Extra ? "unset" : null)" href="@(Model.Link ? $"/skins?weapon={weapon.Id}&team={Model.Team}" : null)">
-            @if ((look.On && look.Image.Length > 0 ? look.Image : weapon.Image) is { Length: > 0 } image) { <img src="@image" alt="" loading="lazy"> }
+            @if ((look.On && look.Image.Length > 0 ? look.Image : weapon.Image) is { Length: > 0 } image) { <span class="skin-pic"><img src="@image" alt="" loading="lazy"></span> }
             @if (look.On)
             {
                 <span class="skin-tags">

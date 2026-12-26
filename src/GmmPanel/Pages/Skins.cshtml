@@ -57,7 +57,7 @@ else if (picked == null)
             @foreach (var (id, name, skins, used) in new[] { ((string?)null, T("Current"), Model.Now, false) }.Concat(Model.Saved.Select(l => ((string?)l.Id, l.Name, l.Skins, l == using_))))
             {
                 <a class="loadout @(id == open?.Id ? "on" : null)" href="/skins?team=@Model.Side&amp;group=@SkinsModel.Loadout@(id != null ? $"&set={id}" : null)" aria-current="@(id == open?.Id ? "page" : null)">
-                    <span>@foreach (string face in SkinsModel.Faces(skins)) { <img src="@face" alt=""> }</span>
+                    <span class="skin-pic">@foreach (string face in SkinsModel.Faces(skins)) { <img src="@face" alt=""> }</span>
                     <b>@name</b>
                     <small>@(used ? T("In use") : N(skins.Count, "{0} item", "{0} items"))</small>
                 </a>
@@ -132,7 +132,7 @@ else if (picked == null)
                 var face = category.Weapons.FirstOrDefault(w => Model.SideLook(w).On) ?? category.Weapons.FirstOrDefault();
                 string image = face == null ? "" : Model.SideLook(face) is { On: true, Image.Length: > 0 } has ? has.Image : face.Image;
                 <a class="skin-group @(category == shown ? "on" : null)" href="@List(category.Id)" aria-current="@(category == shown ? "page" : null)">
-                    <span>@if (image.Length > 0) { <img src="@image" alt=""> }</span>
+                    <span class="skin-pic">@if (image.Length > 0) { <img src="@image" alt=""> }</span>
                     <b>@T(category.Title)</b>
                     <small>@category.Weapons.Count</small>
                 </a>
@@ -223,7 +223,8 @@ else
                 var (wearMin, wearMax) = GmmPanel.Data.SkinFloats.For(picked.Id, finish.Paint);
                 <label class="skin" data-name="@finish.Name.ToLowerInvariant()">
                     <input type="radio" name="paint" value="@finish.Paint" required checked="@(now.On && finish.Paint == now.Paint)" data-flags="@(mesh?.Paints.TryGetValue(finish.Paint.ToString(), out int flags) == true ? flags : null)" data-min="@(wearMin > 0 ? wearMin.ToString(System.Globalization.CultureInfo.InvariantCulture) : null)" data-max="@(wearMax < 1 ? wearMax.ToString(System.Globalization.CultureInfo.InvariantCulture) : null)">
-                    @if (finish.Image.Length > 0) { <img src="@finish.Image" alt="" loading="lazy"> }
+                    @if (finish.Image.Length > 0) { <span class="skin-pic"><img src="@finish.Image" alt="" loading="lazy"></span> }
+                    <span class="skin-tick"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-check"/></svg></span>
                     <b>@finish.Name</b>
                 </label>
             }
