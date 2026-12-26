@@ -3138,7 +3138,7 @@ a.stat-tile { text-decoration: none; }
 }
 /* A small picture in a banner (panel.js): whole and sharp in the middle, over a blurred, darkened copy that fills the rest */
 .small-pic > .banner-blur { position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: blur(24px) brightness(0.6) saturate(1.2); }
-.small-pic > img:not(.banner-blur) { position: relative; object-fit: contain; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
+.small-pic > img:not(.banner-blur) { position: absolute; inset: 0; width: auto; max-width: 100%; height: 100%; margin: 0 auto; object-fit: contain; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
 /* My profile: the public profile's banner across the top (the one others see), the picture over its bottom edge, as on the
    public page, so changing it shows at once */
 .me-banner { --pp-edge: 32px; height: 260px; margin-top: -24px; }
