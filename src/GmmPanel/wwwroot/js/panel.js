@@ -273,7 +273,8 @@
         });
         // The server card above (phones): not over a section that covers every server
         document.querySelectorAll(".staff-server[data-all]").forEach(function (card) { card.hidden = card.dataset.all.split(" ").indexOf(name) >= 0; });
-        if (location.hash !== "#" + name) window.history.replaceState(window.history.state, "", location.pathname + "#" + name);
+        // A server that hasn't reported has no sections yet: the address keeps the one asked for, to open once it has
+        if (location.hash !== "#" + name && tabBody().querySelector(".pane")) window.history.replaceState(window.history.state, "", location.pathname + "#" + name);
     }
 
     // A saved value with Change (My profile's Discord): Change swaps in its box, Cancel swaps back
@@ -2018,10 +2019,13 @@
 
     // ---------- Start, and after every refresh ----------
 
+    // A server's page drawn before its first report: only how to connect it, no sections
+    var unreported = !!document.getElementById("server-body") && !document.querySelector("#server-body .pane");
     document.addEventListener("htmx:afterSwap", function (event) {
+        // Its first report since the panel started: the sidebar was drawn without this server's sections, so draw the page again,
+        // on the section the address names. Only once the sections are here: any other answer (the bell's) changes nothing
+        if (unreported && document.querySelector("#server-body .pane")) { unreported = false; location.reload(); return; }
         if (document.getElementById("server-body")) showTab(openTab || loadTab() || "");
-        // Its first report since the panel started: the sidebar was drawn without this server's sections, so draw the page again
-        if (document.getElementById("server-body") && openTab && document.getElementById("staff-side") && !document.querySelector("#staff-side .side-link.on")) location.reload();
         restoreControls();   // After the section is shown again: a hidden control can't take the focus
         setButtons();        // For the value it kept
         apply();  // The map may have changed, which a server's page follows

@@ -37,6 +37,7 @@ public sealed partial class PanelHost : IAsyncLifetime
     private readonly StringBuilder _log = new();
     private readonly Dictionary<string, string> _signedIn = new();
     private readonly SemaphoreSlim _signInLock = new(1, 1);
+    private Dictionary<string, string> _environment = new();
     private string _data = "";
     private IPlaywright? _playwright;
     private IBrowser? _browser;
@@ -49,11 +50,9 @@ public sealed partial class PanelHost : IAsyncLifetime
     public async Task InitializeAsync()
     {
         Directory.CreateDirectory(Results);
-        string panel = Path.Combine(Build("src", "GmmPanel"), "gmmpanel.dll");
-        string agent = Path.Combine(Build("tools", "FakeAgent"), "FakeAgent.dll");
         _data = Directory.CreateTempSubdirectory("gmmpanel-browser-").FullName;
         BaseUrl = $"http://127.0.0.1:{FreePort()}";
-        var environment = new Dictionary<string, string>
+        _environment = new()
         {
             ["ASPNETCORE_ENVIRONMENT"] = "Development",
             ["DOTNET_ENVIRONMENT"] = "Development",
@@ -62,14 +61,10 @@ public sealed partial class PanelHost : IAsyncLifetime
             ["Urls"] = BaseUrl
         };
 
-        await RunAsync(panel, environment, "admin", "add", Owner, "admin", "Dev Owner");
+        await RunAsync(PanelDll, _environment, "admin", "add", Owner, "admin", "Dev Owner");
         var tokens = new Dictionary<string, string>();
         foreach (var server in Servers)
-        {
-            string output = await RunAsync(panel, environment, "token", "new", server.Name);
-            tokens[server.Name] = TokenLine().Matches(output).Select(m => m.Value.Trim()).LastOrDefault()
-                ?? throw new InvalidOperationException($"No token in the output of \"token new {server.Name}\":\n{output}");
-        }
+            tokens[server.Name] = await AddServerAsync(server.Name);
 
         // Ranks & missions, Store and VIP are off until the owner turns them on (Site settings, Features), and VIP needs its
         // perks written: the Missions, Store and VIP pages need them, and the header has all its links. Rules too, or /rules
@@ -84,12 +79,12 @@ public sealed partial class PanelHost : IAsyncLifetime
         stored["rules"] = "## General\nNo cheating, scripts or macros\nRespect other players\n## Voice\nNo mic spam";
         File.WriteAllText(settings, stored.ToJsonString());
 
-        Start("panel", panel, environment);
+        Start("panel", PanelDll, _environment);
         using var http = new HttpClient { BaseAddress = new Uri(BaseUrl), Timeout = TimeSpan.FromSeconds(5) };
         await WaitForAsync("the panel to answer /healthz", async () => (await http.GetAsync("/healthz")).IsSuccessStatusCode);
 
         foreach (var server in Servers)
-            Start(server.Name, agent, new(), BaseUrl.Replace("http://", "ws://") + "/agent", tokens[server.Name], server.Name, server.Mode, server.Map, server.Host, server.Max.ToString());
+            Connect(server.Name, tokens[server.Name], server.Mode, server.Map, server.Host, server.Max);
         await WaitForAsync("every FakeAgent to connect", async () =>
         {
             using JsonDocument status = JsonDocument.Parse(await http.GetStringAsync("/status.json"));
@@ -118,6 +113,30 @@ public sealed partial class PanelHost : IAsyncLifetime
         try { Directory.Delete(_data, recursive: true); }
         catch (IOException) { }   // A file still held on Windows: it's in the temp folder
     }
+
+    // A server on the panel's list, with its token for Connect. As "gmmpanel token new" adds one, which a running panel picks up
+    public async Task<string> AddServerAsync(string name)
+    {
+        string output = await RunAsync(PanelDll, _environment, "token", "new", name);
+        return TokenLine().Matches(output).Select(m => m.Value.Trim()).LastOrDefault()
+            ?? throw new InvalidOperationException($"No token in the output of \"token new {name}\":\n{output}");
+    }
+
+    // Off the list again, so the other tests find the two servers they know. Its FakeAgent, if it got one, is stopped
+    public async Task RemoveServerAsync(string name, Process? agent = null)
+    {
+        if (agent != null)
+        {
+            _processes.Remove(agent);
+            agent.Kill(entireProcessTree: true);
+            agent.Dispose();
+        }
+        await RunAsync(PanelDll, _environment, "server", "remove", name);
+    }
+
+    // A FakeAgent as one of the panel's servers
+    public Process Connect(string name, string token, string mode, string map, string host, int max) =>
+        Start(name, Path.Combine(Build("tools", "FakeAgent"), "FakeAgent.dll"), new(), BaseUrl.Replace("http://", "ws://") + "/agent", token, name, mode, map, host, max.ToString());
 
     // A browser tab signed in as steamId (null: signed out), in a language when one is given, at a size when one is given
     public async Task<IPage> OpenAsync(string? steamId = Owner, string? language = null, ViewportSize? size = null)
@@ -164,7 +183,7 @@ public sealed partial class PanelHost : IAsyncLifetime
             return _log.ToString();
     }
 
-    private void Start(string name, string dll, Dictionary<string, string> environment, params string[] args)
+    private Process Start(string name, string dll, Dictionary<string, string> environment, params string[] args)
     {
         Process process = new() { StartInfo = Info(dll, environment, args) };
         process.OutputDataReceived += (_, e) => { if (e.Data != null) lock (_log) _log.Append('[').Append(name).Append("] ").AppendLine(e.Data); };
@@ -173,6 +192,7 @@ public sealed partial class PanelHost : IAsyncLifetime
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
         _processes.Add(process);
+        return process;
     }
 
     private static async Task<string> RunAsync(string dll, Dictionary<string, string> environment, params string[] args)
@@ -228,6 +248,8 @@ public sealed partial class PanelHost : IAsyncLifetime
         }
         throw new TimeoutException($"Gave up waiting for {what}. {last?.Message}\n{PanelLog()}");
     }
+
+    private static string PanelDll => Path.Combine(Build("src", "GmmPanel"), "gmmpanel.dll");
 
     // The output folder of a project beside these tests, in this build's configuration
     private static string Build(params string[] project)
