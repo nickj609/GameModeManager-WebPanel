@@ -1670,7 +1670,8 @@
         var save = form.querySelector(".skin-bar .primary");
 
         function picked() { return form.querySelector("input[name='paint']:checked"); }
-        save.disabled = !picked();   // Nothing to save until a skin is picked
+        function canSave() { if (save) save.disabled = !picked(); }   // Nothing to save until a skin is picked
+        canSave();
 
         // The game's own steps between its names for wear, inside what the picked finish can have (its data-min, data-max:
         // SkinFloats.cs); a finish that can't be Factory New starts its slider at its own least wear
@@ -1701,7 +1702,7 @@
             var pick = picked(), card = pick && pick.closest(".skin"), picture = card && card.querySelector("img");
             if (card) name.textContent = card.querySelector("b").textContent;
             image.src = picture ? picture.src : plain;
-            save.disabled = !pick;
+            canSave();
             if (!mode) return;
             if (!deep) { flat(""); return; }
             var flags = pick ? pick.dataset.flags : "0";
