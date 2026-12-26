@@ -3763,13 +3763,14 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .command-groups > .command-group:only-child li.words { grid-column: 1 / -1; }
 .home-secs:has(> .sec:only-child) { grid-template-columns: minmax(0, 1fr); }   /* Top players or New this week without the other */
 /* The Game modes page (Modes.cshtml): a group's commands, and the modes they're for beside them */
-.mode-part { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px 40px; margin-top: 40px; }
-.mode-part > .mode-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; }
+.mode-part { display: grid; grid-template-columns: calc((100% - 80px) / 3) minmax(0, 1fr); gap: 16px 40px; margin-top: 40px; }   /* The commands as wide as one of three groups */
+.mode-part > .mode-cards { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-content: start; }
+.page-title + .command-groups { margin-top: 24px; }
 .mode-others { margin-top: 40px; }
 .page-title + :is(.mode-part, .mode-others) { margin-top: 0; }
 @media (max-width: 960px) {
 	.mode-part { grid-template-columns: minmax(0, 1fr); }
-	.mode-part > .mode-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.mode-part > .mode-cards { grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); }
 }
 /* What there is besides the servers (_HomeOffers): an icon, a name and one line; as many in a row as fit */
 .offer-cards { grid-template-columns: repeat(auto-fit, minmax(188px, 1fr)); }
