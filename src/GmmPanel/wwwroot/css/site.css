@@ -4568,9 +4568,15 @@ button.look-card { box-shadow: none; }
 :root[data-theme="light"] .frame-body > .crumbs:has(+ .sv > .sv-banner.plain) .crumb-back:hover { color: var(--title); background: var(--row); }
 /* Light theme, a map picture: the header sits on the same dark shade as on dark, at every width, so it takes dark's text and
  buttons (the accent's own shades are the site's, so the icon and links use the accent itself) */
-:root[data-theme="light"] .sv:has(> .sv-banner > img) > .sv-hero { --ink: 255 255 255; --text: #eceef1; --title: #f4f5f7; --bright: #fff; --muted: #9a9a9e; --soft: #c8c8cc; --icon: color-mix(in srgb, var(--accent) 85%, #fff); --accent-text: color-mix(in srgb, var(--accent) 70%, #fff); --ok: #5fbf6a; --bad: #e8554b; --off: #6f6f74; --button: #3a3a41; --button-hover: #4b4b53; --button-text: #fff; --shadow: 1; color: var(--text); text-shadow: 0 1px 3px rgb(0 0 0 / 0.6); }
+:root[data-theme="light"] :is(.sv:has(> .sv-banner > img) > .sv-hero, .featured:not(.plain) > .featured-who) { --ink: 255 255 255; --text: #eceef1; --title: #f4f5f7; --bright: #fff; --muted: #9a9a9e; --soft: #c8c8cc; --icon: color-mix(in srgb, var(--accent) 85%, #fff); --accent-text: color-mix(in srgb, var(--accent) 70%, #fff); --ok: #5fbf6a; --bad: #e8554b; --off: #6f6f74; --button: #3a3a41; --button-hover: #4b4b53; --button-text: #fff; --shadow: 1; color: var(--text); text-shadow: 0 1px 3px rgb(0 0 0 / 0.6); }
 /* The shade is softer here: a shadow keeps the text clear */
 :root[data-theme="light"] .sv:has(> .sv-banner > img) > .sv-hero .button { text-shadow: none; }   /* A button's words sit on its own fill */
+/* The home page's featured server, in light: the map right across, under a soft black that fades from the words, as the dark theme's
+   does from the page's own colour (from the left, or from the bottom on a phone) */
+:root[data-theme="light"] .featured:not(.plain) > img { inset: 0; width: 100%; }
+:root[data-theme="light"] .featured:not(.plain)::before { background: linear-gradient(90deg, rgb(0 0 0 / 0.68), rgb(0 0 0 / 0.55) 30%, transparent 75%); }
+:root[data-theme="light"] .featured:not(.plain) .featured-who > small:not(.off) { color: rgb(255 255 255 / 0.86); }
+@media (max-width: 640px) { :root[data-theme="light"] .featured:not(.plain)::before { background: linear-gradient(0deg, rgb(0 0 0 / 0.68), rgb(0 0 0 / 0.48)); } }
 /* ---------- Light theme, the icon buttons over a map picture (copy, Manage, Report), on the server page and the home page's
    featured server: a solid light grey with dark icons; light's see-through tint vanishes on a photo ---------- */
 :root[data-theme="light"] :is(.featured:not(.plain), .sv:has(> .sv-banner > img) > .sv-hero) .sv-acts .button.sv-icon { background: color-mix(in srgb, var(--page-panel) 86%, rgb(16 24 40)); box-shadow: none; color: #1e1e22; }
