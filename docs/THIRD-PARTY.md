@@ -32,7 +32,8 @@ textures, and `wear.json` with each weapon's scale for them, made by `tools/wear
 
 Nothing else in it is from the game. The icons carry the names CS2-SimpleAdmin's in-game menu uses (crosshair, random, trophy,
 check, timer, fast, refresh, star) so sections match, but they're Phosphor's drawings, not Valve's. The logo's crosshair is
-drawn from the owner's crosshair settings, not taken from the game.
+drawn from the owner's crosshair settings, not taken from the game. The tick and cross on messages (`wwwroot/img/notify_ok.png` and
+`notify_err.png`) are GameModeManager's own, drawn by its `tools/draw-notify-icons.ps1`.
 
 CS2's map screenshots, rank emblems and mission icons can be shown, but they come from the owner's own installed game: `tools/GameArt`
 copies them into the panel's data folder (not into git or a release). The tool itself uses these libraries. Only SkiaSharp is

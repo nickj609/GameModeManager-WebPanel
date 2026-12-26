@@ -16,7 +16,7 @@ The GameModeManager Panel gives your community a home page and your staff the in
 - **Skins, a store, VIP and ranks, if you want them:** players pick their [WeaponPaints](https://github.com/Nereziel/cs2-WeaponPaints) skins with a 3D view and saved loadouts, and spend their [cs2-store](https://github.com/schwarper/cs2-store) credits. Staff manage [VIPCore](https://github.com/partiusfabaa/cs2-VIPCore)'s VIPs, with a public VIP page for your tiers, and [K4-System](https://github.com/karola3vax/K4-System)'s ranks and missions show on Stats, profiles and a Missions page. Each is off until you switch it on.
 - **Steam sign-in and your own admin flags:** staff get exactly what their flags give them in game, on each server. Panel admins get everything.
 - **No open ports and no RCON over the internet:** GameModeManager connects *out* to the panel, so it works on hosts that only give you game ports, and with a Cloudflare Tunnel your home network opens no ports either.
-- **Your look:** your name, logo, colours, links and backgrounds, and each person can pick their own theme. Dark and light, desktop and phone, in 13 languages.
+- **Your look:** your name, logo, colors, links and backgrounds, and each person can pick their own theme. Dark and light, desktop and phone, in 13 languages.
 - **One small program:** for Windows or a Raspberry Pi, or a Docker image. No database, no Node, and an audit log of everything.
 
 ## Enjoying the panel?

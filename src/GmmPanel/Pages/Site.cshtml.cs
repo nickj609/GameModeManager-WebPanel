@@ -109,14 +109,14 @@ public partial class SiteModel : PanelPage
             // deleted logo can't be brought back (each picture has its own Remove it)
             SiteLook was = editing.Data.Site;
             editing.Data.Site = new SiteLook { Name = was.Name, Sub = was.Sub, Footer = was.Footer, Logo = was.Logo, FooterLogo = was.FooterLogo, Favicon = was.Favicon, Language = was.Language, TimeZone = was.TimeZone };
-            return Saved(editing.Data, Lang.T("Colours and background are back to the panel's own."), audit: "site look reset");
+            return Saved(editing.Data, Lang.T("Colors and background are back to the panel's own."), audit: "site look reset");
         }
         foreach (var (value, what, max) in new[] { (name, "The site name", 40), (sub, "The line under the logo", 40), (footer, "The footer text", 120) })
             if (CommandCatalog.TextProblem(value, max, what, allowEmpty: true) is string bad)
                 return Fail(bad);
         foreach (string? colour in new[] { accent, warn, bars, barslight, surface, page })
             if (!string.IsNullOrEmpty(colour) && !SiteLook.IsColour(colour))
-                return Fail(Lang.T("Colours look like #d83a30."));
+                return Fail(Lang.T("Colors look like #d83a30."));
         // Colours the light text wouldn't show on are refused, so the site can't be made unreadable
         foreach (var (field, colour) in new[] { ("accent", accent), ("warn", warn), ("bars", bars), ("barslight", barslight), ("surface", surface), ("page", page) })
             if (SiteLook.ColourProblem(field, colour) is string unreadable)
@@ -351,7 +351,7 @@ public partial class SiteModel : PanelPage
         if (index < 0 || index >= data.Links.Count)
             return Fail(Lang.T("That link isn't there any more."));
         if (accent == null && !SiteLook.IsColour(color))
-            return Fail(Lang.T("Pick a colour."));
+            return Fail(Lang.T("Pick a color."));
         LinkEntry link = data.Links[index];
         link.Color = accent != null ? "" : color!.ToLowerInvariant();
         return Saved(data, Lang.F("{0} is saved.", link.Label), $"link edit {link.Label}", "links");

@@ -153,7 +153,7 @@ cloudflared runs `latest` until you pin it. Once the tunnel works, set `CLOUDFLA
 To replace the program with a newer one, repeat step 1, then `sudo install -m 755 gmmpanel /opt/gmmpanel/gmmpanel` and `sudo systemctl restart gmmpanel`.
 </details>
 
-Open `https://panel.<your domain>/setup` and follow the wizard: the setup code, your name, Steam sign-in (you become the first panel admin), your first server's token and the settings to paste, and optionally your site's name, logo, colour and background.
+Open `https://panel.<your domain>/setup` and follow the wizard: the setup code, your name, Steam sign-in (you become the first panel admin), your first server's token and the settings to paste, and optionally your site's name, logo, color and background.
 
 > [!TIP]
 > Outside Development the panel only answers through the tunnel's https address: `http://127.0.0.1:5080` returns "400 Bad Request" on purpose. To see whether it's up, use `gmmpanel health` ([Commands](#commands)), or `docker compose ps` in Docker. Both ask `/healthz`: "ok", or 503 when the database or the `data` folder fails, with the reason in the log.

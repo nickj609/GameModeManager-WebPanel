@@ -91,7 +91,7 @@
 
     case "look":
         var look = Model.Look;
-        <p class="note">@Link(T("Your community's name, logo, colour and background. You can change all of it later in {0}."), ("/site", T("Site settings")))</p>
+        <p class="note">@Link(T("Your community's name, logo, color and background. You can change all of it later in {0}."), ("/site", T("Site settings")))</p>
         <form method="post" action="/site?handler=Site" enctype="multipart/form-data" class="setup-form">
             @Html.AntiForgeryToken()
             @* The same names and hints as Site settings, Appearance, where all of it can be changed later. The rest of that form

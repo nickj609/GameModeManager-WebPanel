@@ -1951,10 +1951,10 @@ img.face { border-radius: 50%; }
 .missions-part h3 { margin: 20px 0 8px; color: var(--title); font-size: 16px; font-weight: 600; }
 .own-note { margin: 0 0 12px; }
 /* Your own profile: the note first, then who you are (between 8, too tight, and 16, too loose) */
-.mission { display: flex; align-items: center; gap: 16px; min-height: 80px; padding: 12px 16px 12px 12px; border-radius: var(--r-row); background: var(--row); }
+.mission { display: flex; align-items: center; gap: 16px; min-height: 80px; padding: 12px 16px; border-radius: var(--r-row); background: var(--row); }
 .mission.done > :not(.mission-ring) { opacity: 0.7; }
 /* Done: the words fade, the ticked ring stays bright, its tick white */
-.mission-icon { display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: var(--r-row); background: var(--row-on); color: var(--icon); }
+.mission-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; color: var(--icon); }   /* On the card itself, no box of its own */
 .mission-icon img { width: 40px; height: 32px; object-fit: contain; }
 .mission-icon .ic { width: 28px; height: 28px; }
 :root[data-theme="light"] .mission-icon img { filter: grayscale(1) invert(1); }
@@ -3006,7 +3006,6 @@ a.stat-tile { text-decoration: none; }
 /* Unlocked achievements: badges, the icon over the name and when */
 .badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .badges li { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; border-radius: var(--r-card); background: rgb(var(--ink) / 0.035); text-align: center; }
-.badges .mission-icon { width: 44px; height: 44px; background: transparent; }
 .badges b { color: var(--title); font-size: 13px; font-weight: 600; line-height: 1.2; }
 .badges small { color: var(--muted); font-size: 12px; }
 /* The goal, points and day wrap as wholes, with no gap at a line's start; a long goal wraps in its place rather than running into the ring */
@@ -3040,11 +3039,10 @@ a.stat-tile { text-decoration: none; }
 /* Missions on a profile: rows on a lighter tint, no card of their own */
 .pf-main .missions, .pf-main .missions:has(> :nth-child(4):last-child) { grid-template-columns: minmax(0, 1fr); }
 .pf-main .mission { min-height: 0; padding: 12px; border-radius: var(--r-card); background: rgb(var(--ink) / 0.035); }
-.pf-main .mission-icon { width: 44px; height: 44px; background: transparent; }
 .pf-main .missions + .note { margin: 12px 0 0; font-size: 13px; }
 .pf-main .mission-list { gap: 0; }
 .pf-main .mission-list li { grid-template-columns: 32px minmax(0, 1fr) auto; grid-template-areas: "pic what pts" "pic when pts"; gap: 0 12px; padding: 8px 0; background: none; }
-.pf-main .mission-list .mission-icon { grid-area: pic; width: 32px; height: 32px; background: transparent; }
+.pf-main .mission-list .mission-icon { grid-area: pic; width: 32px; height: 32px; }
 .pf-main .mission-list b { grid-area: what; color: var(--text); }
 .pf-main .mission-list small { display: none; }
 .pf-main .mission-list .mission-points { grid-area: pts; color: var(--text); font-weight: 600; font-size: 14px; }
@@ -4137,7 +4135,7 @@ a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-t
 }
 @media (max-width: 640px) {
 	.mission { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; gap: 2px 12px; }
-	.mission > .mission-icon { grid-row: 1 / 3; width: 48px; height: 48px; }
+	.mission > .mission-icon { grid-row: 1 / 3; }
 	.mission > .mission-what { grid-column: 2; grid-row: 1 / 3; align-self: center; }
 	.mission:has(> .mission-when) > .mission-what { grid-row: 1; align-self: end; }
 	.mission > .mission-when { grid-column: 2; grid-row: 2; align-self: start; }

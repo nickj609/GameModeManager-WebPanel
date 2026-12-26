@@ -71,7 +71,7 @@ public partial class SiteModel
         foreach (var (field, colour) in new[] { ("accent", file.Accent), ("warn", file.Warn), ("surface", file.Surface), ("bars", file.Bars), ("barslight", file.BarsLight), ("page", file.Page) })
         {
             if (!string.IsNullOrEmpty(colour) && !SiteLook.IsColour(colour))
-                return Fail(Lang.T("That theme file has a colour that isn't like #d83a30."));
+                return Fail(Lang.T("That theme file has a color that isn't like #d83a30."));
             if (SiteLook.ColourProblem(field, colour) is string unreadable)
                 return Fail(Lang.F("That theme can't be used here. {0}", Lang.T(unreadable)));
         }

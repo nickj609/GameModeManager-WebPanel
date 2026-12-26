@@ -1,18 +1,25 @@
 name: Wiki
 
 # docs/wiki is the source of the GitHub wiki: edit the pages there, because this replaces what's on the wiki.
+# It runs after a release from main, so the wiki never describes what isn't out yet. A .NET patch release, made from the last
+# release's tag, leaves it alone. By hand (Run workflow) it publishes main's pages now, for a correction that can't wait.
 # The wiki has to exist first: create its first page once on GitHub (Wiki tab, "Create the first page").
 
 permissions: {}
 
 on:
-  push:
-    branches: [ main ]
-    paths: [ 'docs/wiki/**' ]
+  workflow_run:
+    workflows: [ Release ]
+    types: [ completed ]
   workflow_dispatch:
 
 jobs:
   wiki:
+    # Release also runs on pull requests, where it only builds
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_dispatch' &&
+       github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -20,11 +27,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}   # The commit that was released
           persist-credentials: false
 
       - name: Publish wiki
         env:
           GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.wiki.git" wiki
           # The old pages go first, so one renamed or removed here goes from the wiki too (its history keeps it). A sidebar or
@@ -39,5 +48,5 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update from ${{ github.sha }}"
+          git commit -m "Update from $COMMIT"
           git push

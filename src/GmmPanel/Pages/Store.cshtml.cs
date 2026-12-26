@@ -54,8 +54,8 @@ public partial class StoreModel : PanelPage
 
     public static string TypeName(string type) => type switch
     {
-        "trail" => "Trail", "grenadetrail" => "Grenade trail", "tracer" => "Bullet tracer", "smoke" => "Smoke colour", "coloredskin" => "Player colour", "equipment" => "Accessory",
-        "wings" => "Wings", "playerskin" => "Agent", "chatcolor" => "Chat colour", "namecolor" => "Name colour", "scoretag" => "Scoreboard tag", "chattag" => "Chat tag", _ => ""
+        "trail" => "Trail", "grenadetrail" => "Grenade trail", "tracer" => "Bullet tracer", "smoke" => "Smoke color", "coloredskin" => "Player color", "equipment" => "Accessory",
+        "wings" => "Wings", "playerskin" => "Agent", "chatcolor" => "Chat color", "namecolor" => "Name color", "scoretag" => "Scoreboard tag", "chattag" => "Chat tag", _ => ""
     };
 
     // A tag as the game draws it, in its colours: "{Red}[{Gold}Queen{Red}] " is a red "[", a gold "Queen" and a red "] ".

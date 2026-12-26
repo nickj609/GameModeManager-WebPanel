@@ -6,10 +6,10 @@ Site settings has one section at a time, picked in the menu on the left. A link 
 
 | Group | Section | What it sets |
 | --- | --- | --- |
-| Site | **Appearance** | The site's name, a logo (PNG, JPEG, WebP or SVG, up to 512 KB; see [SVG logos](#svg-logos)), an optional smaller logo for the footer, a favicon (the browser tab's icon: PNG, ICO or SVG; the default is a white crosshair; a square PNG of 192 px or more is also the icon when someone adds the panel to a phone's home screen, with the site's name and accent), the line under it, the footer text, the theme people start with, the corner rounding, the default language, the [time zone](#time-zone), and the [colours and background](#colours-and-background). |
+| Site | **Appearance** | The site's name, a logo (PNG, JPEG, WebP or SVG, up to 512 KB; see [SVG logos](#svg-logos)), an optional smaller logo for the footer, a favicon (the browser tab's icon: PNG, ICO or SVG; the default is a white crosshair; a square PNG of 192 px or more is also the icon when someone adds the panel to a phone's home screen, with the site's name and accent), the line under it, the footer text, the theme people start with, the corner rounding, the default language, the [time zone](#time-zone), and the [colors and background](#colors-and-background). |
 | Site | **Pages** | Each page's name, address, title and description, and whether it's linked in the header, the footer, both or neither, and whether those links open a new tab. Call Store "Shop" and it moves to `/shop`, unless you type another address; the built-in address keeps working and leads to yours. The title matches the name unless you write one. What you type is the same in every language. Bans (bans and mutes from CS2-SimpleAdmin) is linked in the header until you move it. Rules, Report and Staff are always in the footer, as [help links](#staff-page-and-help-links). Rules, VIP and Privacy have their text here too: see [Rules](#rules), [VIP page](#vip-page) and [Privacy](#privacy). |
 | Site | **Menu** | Up to 6 links of your own in the header, to other sites or a panel address. One or two show beside the pages; three or more, or a narrower window, go in one menu you name ("Community" by default). Each can open in a new tab and has an icon for the phone menu. A link to a page that's off, or already in the header, is left out. |
-| Site | **Social** | Icons in the footer and at the top of the phone menu (Discord, YouTube, Twitch ...). They open in a new tab and use the accent colour unless you give one its own. |
+| Site | **Social** | Icons in the footer and at the top of the phone menu (Discord, YouTube, Twitch ...). They open in a new tab and use the accent color unless you give one its own. |
 | Site | **Features** | Switch off parts of the panel you don't want. See [Features](#features). |
 | Pictures | **Backgrounds** | Upload pictures or short WebM/MP4 videos (up to 25 MB), and give each a display name. They're public: anyone can open them, visitors included. |
 | Pictures | **Map pictures** | The map squares on server pages, recent maps and the Admin overview: one picture per map (up to 2 MB), named after the map. |
@@ -24,9 +24,9 @@ Site settings has one section at a time, picked in the menu on the left. A link 
 ## SVG Logos
 An SVG logo is drawn inside the page instead of as a picture, so it follows the theme, in the header and the footer:
 
-- `fill="currentColor"` (or `stroke="currentColor"`) is the text colour: white in the dark theme, black in the light one.
-- `class="accent"` fills a shape with the accent colour, and `class="accent-stroke"` outlines it with it.
-- Any other colour stays as it is.
+- `fill="currentColor"` (or `stroke="currentColor"`) is the text color: white in the dark theme, black in the light one.
+- `class="accent"` fills a shape with the accent color, and `class="accent-stroke"` outlines it with it.
+- Any other color stays as it is.
 
 ```svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 26">
@@ -37,7 +37,7 @@ An SVG logo is drawn inside the page instead of as a picture, so it follows the 
 
 The panel keeps only the shapes and text: scripts, event handlers, styles, embedded pictures and links to other files are removed when you upload it. Text can use the panel's own fonts, Barlow and Barlow Condensed.
 
-# Colours and Background
+# Colors and Background
 **Site settings → Appearance** sets these for everyone:
 
 | Part | Setting | What it does |
@@ -45,7 +45,7 @@ The panel keeps only the shapes and text: scripts, event handlers, styles, embed
 | Theme | Theme | System, Dark or Light. Each person can pick their own with the switch in the header. |
 | Theme | Accent | Buttons, links, icons and the panel's side bars. Text on it turns black or white, whichever is easier to read. |
 | Theme | Notifications | Heads-up states: reports, notes, pauses. |
-| Theme | Surface | The page, in the dark theme: solid pages and the panel over a background alike (menus and pop-ups follow it, toned down). The light theme keeps its pale greys with a faint tint of its hue. |
+| Theme | Surface | The page, in the dark theme: solid pages and the panel over a background alike (menus and pop-ups follow it, toned down). The light theme keeps its pale grays with a faint tint of its hue. |
 | Theme | Title font | Barlow Condensed (the default), Barlow, the device's own font (titles and text) or a rounded one where the device has it. |
 | Theme | Corner rounding | 0 (square) to 16 px. |
 | Theme | Pattern, Pattern strength | None (the default), dots, grid or lines, on panels and on banners without a picture (profiles and server pages; pages with a banner have none below it). Players can pick one of the same patterns for their own banner. Not shown on phones. |
@@ -53,14 +53,14 @@ The panel keeps only the shapes and text: scripts, event handlers, styles, embed
 | Header and footer | Dark theme, Light theme | The header and footer in each theme. The light one must be pale, as its text is dark. |
 | Header and footer | Logo size | The header logo's height, 24 to 48 px (31 by default). |
 | Header and footer | Opacity | 100% is solid. Down to 70% lets the page show through, blurred, as it scrolls under the header. Pages with a background stay solid. |
-| Pages with a background | Background, Darken | The scene behind all these pages, and how dark it is. Default is a room lit in the accent colour; Smoke and Plain are calmer, drawn ones; the rest are your background pictures and videos. Each person can pick another. |
+| Pages with a background | Background, Darken | The scene behind all these pages, and how dark it is. Default is a room lit in the accent color; Smoke and Plain are calmer, drawn ones; the rest are your background pictures and videos. Each person can pick another. |
 | Pages with a background | Behind the picture | What shows before the scene loads. |
 | Pages with a background | Panel opacity | 100% is solid. Lower lets the background show faintly through the panel, blurred. 90% by default. |
 | Pages with a background | Background motion, Server pages show their map | Whether scenes move; and on (the default), a server's page shows its map, off, the same background as the rest. |
 
-The light theme follows the accent, but keeps its own greys (tinted by the surface): the other colours are for the dark theme. A colour that would make text hard to read isn't saved.
+The light theme follows the accent, but keeps its own grays (tinted by the surface): the other colors are for the dark theme. A color that would make text hard to read isn't saved.
 
-**Theme file:** Export theme saves the look as a `.json` file (colours, font, logo size, rounding, opacity, pattern, darken and motion; not the site's name, texts, logos, backgrounds or language), to keep a copy or share it. Import loads one, checked like the form. **Reset** puts the colours, pattern and background back to the panel's own and keeps the name and logos. A site set up before 2026-12 keeps its panel or page colour as the surface.
+**Theme file:** Export theme saves the look as a `.json` file (colors, font, logo size, rounding, opacity, pattern, darken and motion; not the site's name, texts, logos, backgrounds or language), to keep a copy or share it. Import loads one, checked like the form. **Reset** puts the colors, pattern and background back to the panel's own and keeps the name and logos. A site set up before 2026-12 keeps its panel or page color as the surface.
 
 # Time zone
 **Appearance → Time zone** is the panel's own clock: scheduled tasks and [scheduled backups](#scheduled-backups) run by it (a daily task at 04:00 is 04:00 there, through clock changes), and the dates the panel writes, the Tasks page and the home page's peak hours use it. The Tasks page shows it beside each daily or one-off task and under the time fields.
@@ -216,7 +216,7 @@ Some pages have a scene behind the panel, like CS2's main menu:
 
 The site background is the one set in **Appearance**: dust unless you choose a picture or video. Each person can pick another for themselves.
 
-**Default**: dust drifts through a room lit in the accent colour, grey in the light theme. A map with no picture shows the site background. Name a file after a map (`de_dust2.webm`) to show it while the server is on that map. Everyone sees the backgrounds, visitors included. Keep videos short and loop-friendly: every viewer's browser downloads them through the tunnel.
+**Default**: dust drifts through a room lit in the accent color, gray in the light theme. A map with no picture shows the site background. Name a file after a map (`de_dust2.webm`) to show it while the server is on that map. Everyone sees the backgrounds, visitors included. Keep videos short and loop-friendly: every viewer's browser downloads them through the tunnel.
 
 ## CS2's map screenshots
 CS2's backgrounds, map pictures, emblems and icons don't come with the panel. `tools/GameArt` takes them from an installed CS2 (your PC, or the game server's own install) and writes it into the data folder:
@@ -273,7 +273,7 @@ Paste a channel's webhook address (channel settings, Integrations, Webhooks) and
 - New ban appeals and player reports (a report's evidence link as a button), and players' replies to them.
 - Optionally, everything staff do through the panel.
 
-Posts use your site name, accent colour and logo (PNG, JPEG or WebP; Discord can't show an SVG). A map change shows the
+Posts use your site name, accent color and logo (PNG, JPEG or WebP; Discord can't show an SVG). A map change shows the
 map's picture, a mode change the picture of the map it goes to (GameModeManager 2.4.1 or newer), and a server's posts have
 **Connect** and **View server** buttons. Posts go out 2 seconds apart, and wait when Discord asks the panel to slow down.
 One that fails is tried again for half a minute. **Site settings → Discord** says when the last one couldn't be sent, or when

@@ -78,7 +78,7 @@
         }
         <div class="panes site-panes">
 <section class="pane" data-pane="look">@{ PaneHead("look"); }
-<p class="note">@T("Colours, fonts and logo, on every page.")</p>
+<p class="note">@T("Colors, fonts and logo, on every page.")</p>
 <form method="post" asp-page-handler="Site" enctype="multipart/form-data" class="site-form" id="look-form">
     @* Each part a section without a box: its title on a hairline, the fields under it *@
     <div class="sec">
@@ -113,7 +113,7 @@
                 }
                 else { <span class="note">@T("None, so the tab shows a white crosshair")</span> }
             </div>
-            <p class="note wide-note">@Code(T("An SVG takes the theme's colours. {0} is the text colour and {1} the accent."), "currentColor", "class=\"accent\"")</p>
+            <p class="note wide-note">@Code(T("An SVG takes the theme's colors. {0} is the text color and {1} the accent."), "currentColor", "class=\"accent\"")</p>
         </div>
     </div>
     </div>
@@ -128,7 +128,7 @@
     }
     <div class="sec">
     <div class="sec-head"><h3>@T("Theme")</h3></div>
-    <p class="sec-note">@T("Surface, header and background colours are for the dark theme, so keep them dark. Light has its own greys, tinted by the surface. Unreadable colours aren't saved.")</p>
+    <p class="sec-note">@T("Surface, header and background colors are for the dark theme, so keep them dark. Light has its own grays, tinted by the surface. Unreadable colors aren't saved.")</p>
     <div class="site-grid look-grid">
         <label>@T("Theme") <small>@T("Each person can pick their own")</small><select name="theme">
             @foreach (var (value, text) in new[] { ("auto", "System"), ("dark", "Dark"), ("light", "Light") })
@@ -195,16 +195,16 @@
 @* The look as a file: to keep a copy before trying things, or to share it with another panel (Site.Theme.cs) *@
 <div class="sec">
 <div class="sec-head"><h3>@T("Theme file")</h3></div>
-<p class="sec-note">@T("Colours, font, shape and background settings. Not your name, logos or pictures")</p>
+<p class="sec-note">@T("Colors, font, shape and background settings. Not your name, logos or pictures")</p>
 <form method="post" asp-page-handler="Theme" enctype="multipart/form-data" class="theme-file">
     <a class="button" href="?handler=Theme" download>@T("Export theme")</a>
     <input type="file" name="theme" accept=".json,application/json" required aria-label="@T("Theme file")">
-    <button type="submit" data-confirm="@T("The theme file's colours, font and settings replace the ones above. Export first to keep them.")" data-confirm-title="@T("Load this theme?")" data-confirm-yes="@T("Load")">@T("Import")</button>
+    <button type="submit" data-confirm="@T("The theme file's colors, font and settings replace the ones above. Export first to keep them.")" data-confirm-title="@T("Load this theme?")" data-confirm-yes="@T("Load")">@T("Import")</button>
 </form>
 </div>
 @* Save and Reset close the section, under the theme file: they belong to the settings form above (form="look-form") *@
     <div class="buttons look-buttons">
-        <button type="submit" form="look-form" name="reset" value="true" class="danger" data-confirm="@T("The theme, colours, pattern and background go back to the panel's own. Your name and logos stay.")" data-confirm-title="@T("Reset the colours?")" data-confirm-yes="@T("Reset")" data-confirm-danger="true">@T("Reset")</button>
+        <button type="submit" form="look-form" name="reset" value="true" class="danger" data-confirm="@T("The theme, colors, pattern and background go back to the panel's own. Your name and logos stay.")" data-confirm-title="@T("Reset the colors?")" data-confirm-yes="@T("Reset")" data-confirm-danger="true">@T("Reset")</button>
         <button type="submit" form="look-form" class="primary">@T("Save")</button>
     </div>
 
@@ -221,7 +221,7 @@
 @foreach (string room in new[] { "Default" }.Concat(GmmPanel.Data.Backgrounds.Rooms.Select(r => r.Name)))
 {
     <div class="row bg-row">
-        <span class="label"><span class="page-name">@T(room)<span class="role-tag page-tag">@T("Built in")</span></span><small class="meta">@T("Drawn by the panel in the theme's colours")</small></span>
+        <span class="label"><span class="page-name">@T(room)<span class="role-tag page-tag">@T("Built in")</span></span><small class="meta">@T("Drawn by the panel in the theme's colors")</small></span>
     </div>
 }
 @{ int bgIndex = 0; }
@@ -304,14 +304,14 @@
         <dialog class="dlg details-dlg ticket-dlg" id="link-dlg-@i" aria-labelledby="link-dlg-@i-title">
             <div class="dlg-head details-head"><span id="link-dlg-@i-title">@link.Label</span></div>
             <div class="ticket-section">
-                <h3 class="group-title">@T("Colour")</h3>
+                <h3 class="group-title">@T("Color")</h3>
                 <form method="post" asp-page-handler="LinkColor" class="inline-form" id="link-form-@i">
                     <input type="hidden" name="index" value="@i">
-                    <input type="color" name="color" value="@(link.Color.Length > 0 ? link.Color : Model.AccentColour)" aria-label="@T("Colour")" data-colour-code="link-code-@i">
+                    <input type="color" name="color" value="@(link.Color.Length > 0 ? link.Color : Model.AccentColour)" aria-label="@T("Color")" data-colour-code="link-code-@i">
                     <span class="colour-code" id="link-code-@i">@(link.Color.Length > 0 ? link.Color : Model.AccentColour)</span>
                     @if (link.Color.Length > 0) { <button type="submit" name="accent" value="1" class="small">@T("Use accent")</button> }
                 </form>
-                <p class="note">@T(link.Color.Length > 0 ? "Its own colour." : "Uses the accent.")</p>
+                <p class="note">@T(link.Color.Length > 0 ? "Its own color." : "Uses the accent.")</p>
             </div>
             @if (link.Icon == "discord")
             {

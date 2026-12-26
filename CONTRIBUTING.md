@@ -43,7 +43,7 @@ Changes to GameModeManager's agent need a real game server too.
 ## Code
 * **Pages are Razor Pages with htmx.** No Node, no build step for the browser side; scripts go in `wwwroot/js/panel.js`, and in `staff.js` when only staff pages use them.
 * **Comment freely in CSS and JavaScript.** A Release build leaves the comments and the indentation out of what it serves (`src/GmmPanel/Build/StripAssets.cs`). It leaves a file as it is when it can't tell a division from a regular expression, and a test fails then: put the expression in a variable.
-* **The Content Security Policy is strict:** no inline `<script>`, `<style>` or `style=` attributes. Colours are CSS variables in `wwwroot/css/site.css`.
+* **The Content Security Policy is strict:** no inline `<script>`, `<style>` or `style=` attributes. Colors are CSS variables in `wwwroot/css/site.css`.
 * **Every word people see is translated.** Add new strings to all 13 `lang/*.json` files with LangTool: `missing` lists them, `add rows.json` adds them.
 * **Keep labels short and plain**, and match the wording of GameModeManager's in-game menus.
 * **A protocol change touches both sides:** the panel, GameModeManager's agent, `docs/samples/status.json` and [the agent protocol](docs/wiki/Agent-Protocol.md).
@@ -52,7 +52,7 @@ Changes to GameModeManager's agent need a real game server too.
 * **Spacing** follows [.editorconfig](.editorconfig).
 
 ## Pull requests
-Branch from `main` (`feature/...` or `fix/...`) and open the pull request against `main` with the template: what changed (Features, Bug Fixes, Misc) and what you checked. `main` only takes pull requests, once their checks pass. When what people see or do changes, update [the wiki pages](docs/wiki) in the same pull request: they're published when it's merged. When updating to it needs something done (a newer GameModeManager first, a setting to change), say so under Upgrade notes.
+Branch from `main` (`feature/...` or `fix/...`) and open the pull request against `main` with the template: what changed (Features, Bug Fixes, Misc) and what you checked. `main` only takes pull requests, once their checks pass. When what people see or do changes, update [the wiki pages](docs/wiki) in the same pull request: they're published with the next release. When updating to it needs something done (a newer GameModeManager first, a setting to change), say so under Upgrade notes.
 
 ## Releases
 Versions follow [semantic versioning](https://semver.org): a patch only fixes, a minor adds features, and a major may need something done when updating. Release ([release.yml](.github/workflows/release.yml)) is run by hand from `main` with the version, which has to be higher than the last release's and not taken. It publishes nothing unless the tests pass and the image starts, and moves the image's `:1` and `:latest` last. If it fails halfway, choose **Re-run failed jobs**. Its notes come from the merged pull requests' sections, or from `docs/release-notes-<version>.md` for a big release (start from [the template](docs/release-notes-template.md)), with "Works with" from `AgentVersion.cs`. A new version also gets a row in the table under [Versions](docs/wiki/Installation.md#versions).
