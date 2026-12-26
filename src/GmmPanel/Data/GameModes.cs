@@ -3,13 +3,13 @@ using GmmPanel.Agents;
 namespace GmmPanel.Data;
 
 // Every game mode of the servers, for the Servers page and the Game modes page: how many maps it has, a picture of one of them
-// (each mode its own, while there are enough), how long it was played, and the busiest server that's playing it now. Those
+// (each mode its own, while there are enough; another mode's map when none of its own has one), how long it was played, and the busiest server that's playing it now. Those
 // come first, then the most played, then the servers' own order. Maps: how many different ones they have together. Switches:
 // a server has more than one mode
 public sealed record GameModes(List<GameModes.Mode> All, int Maps, bool Switches)
 {
-    // Maps: the picture's first. Played: in seconds (History.ModeTimes)
-    public sealed record Mode(string Label, List<string> Maps, string? Picture = null, ServerView? On = null, long Played = 0, Dictionary<string, string>? Rules = null);
+    // Maps: the picture's first. Shown: the map in the picture, which can be another mode's. Played: in seconds (History.ModeTimes)
+    public sealed record Mode(string Label, List<string> Maps, string? Picture = null, ServerView? On = null, long Played = 0, Dictionary<string, string>? Rules = null, string? Shown = null);
 
     public static GameModes Of(IEnumerable<ServerView> servers, MapPictures pictures, Dictionary<string, long> played)
     {
@@ -35,16 +35,29 @@ public sealed record GameModes(List<GameModes.Mode> All, int Maps, bool Switches
                 found[name] = (kept, all, on, set ?? rules);
             }
         }
-        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var used = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);   // How many modes show a map
         var list = found.Values.OrderByDescending(m => m.On?.Status?.Players ?? -1).ThenByDescending(m => played.GetValueOrDefault(m.Label)).Select(m =>
         {
-            string? map = m.Maps.FirstOrDefault(map => !used.Contains(map) && pictures.UrlFor(map) != null) ?? m.Maps.FirstOrDefault(map => pictures.UrlFor(map) != null);
+            string? map = m.Maps.FirstOrDefault(map => !used.ContainsKey(map) && pictures.UrlFor(map) != null) ?? m.Maps.FirstOrDefault(map => pictures.UrlFor(map) != null);
             if (map != null)
-                used.Add(map);
-            return new Mode(m.Label, m.Maps.OrderByDescending(other => other == map).ToList(), pictures.UrlFor(map), m.On, played.GetValueOrDefault(m.Label), m.Rules);
+                used[map] = used.GetValueOrDefault(map) + 1;
+            return new Mode(m.Label, m.Maps.OrderByDescending(other => other == map).ToList(), pictures.UrlFor(map), m.On, played.GetValueOrDefault(m.Label), m.Rules, map);
         }).ToList();
+        if (list.Any(m => m.Shown == null))
+        {
+            var spare = found.Values.SelectMany(m => m.Maps).Concat(WellKnown).Distinct(StringComparer.OrdinalIgnoreCase).Where(map => pictures.UrlFor(map) != null).ToList();
+            list = list.Select(m =>
+            {
+                if (m.Shown != null || spare.MinBy(map => used.GetValueOrDefault(map)) is not { } map)
+                    return m;
+                used[map] = used.GetValueOrDefault(map) + 1;
+                return m with { Picture = pictures.UrlFor(map), Shown = map };
+            }).ToList();
+        }
         return new(list, found.Values.SelectMany(m => m.Maps).Distinct(StringComparer.OrdinalIgnoreCase).Count(), switches);
     }
+
+    private static readonly string[] WellKnown = ["de_dust2", "de_mirage", "de_inferno", "de_nuke", "de_ancient", "de_anubis", "de_overpass", "de_vertigo"];
 
     // The modes a group of commands is for, by its title: "Surf, Bhop" has the modes Surf and Bhop, and Surf Easy too when no
     // group is called that. None for one that's for every mode, or that names none of them. Each mode is in one group

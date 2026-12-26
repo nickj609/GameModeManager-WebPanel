@@ -3,7 +3,7 @@ using System.Text;
 namespace GmmPanel.Data;
 
 // What a game mode is and what playing it trains, for the Game modes page. The owner's own words first (Site settings,
-// Appearance), a line for each mode with what it helps with after a second "|":
+// Appearance), a line for each mode with the skills it trains after a second "|":
 //   Battle Ball | Get the ball into the other team's goal | Teamwork, Movement | 5 minutes a half | Fall damage off
 // (what comes after that are its settings, in place of ModeRules'), else the panel's, for the modes many servers have. Found by name, so "Awp Only" is AWP and "Retakes (Valve)" is Retakes. Null
 // for a mode neither knows

@@ -5,9 +5,9 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace GmmPanel.Pages;
 
-// Every game mode the servers have, for everyone, each with what it is (ModeGuide) and the commands only it has (Site
-// settings, Appearance); those for every mode are on the Servers page. A list on top picks one (?mode=), as the Servers page's
-// pictures do. It's there while that page shows modes or commands
+// Every game mode the servers have, for everyone, each with what it is (ModeGuide). A list on top picks one (?mode=), as the
+// pictures do: its settings (ModeRules) and the commands only it has (Site settings, Appearance) too. Those for every mode are
+// on the Servers page. It's there while that page shows modes or commands
 [EnableRateLimiting("public")]
 public class ModesModel : PanelPage
 {
@@ -35,7 +35,7 @@ public class ModesModel : PanelPage
     public List<Row> Rows { get; private set; } = new();
     public List<CommandGroup> Others { get; private set; } = new();    // Named after none of the modes
     public Row? Picked { get; private set; }
-    public string? Banner { get; private set; }   // Its picture across the page, of any of its maps: as a server's banner, but never a small one stretched
+    public string? Banner { get; private set; }   // Its picture across the page, of any of its maps, else the one it borrows: as a server's banner, but never a small one stretched
     public List<ModeRules.Rule> Rules { get; private set; } = [];   // The owner's words, else what its cfgs set
     public string? Small { get; private set; }    // Without one: the best small picture
 
@@ -60,8 +60,9 @@ public class ModesModel : PanelPage
         {
             Rules = Picked.Guide.Rules?.Select(rule => new ModeRules.Rule("check", rule)).ToList() ?? ModeRules.Of(picked.Rules, picked.Maps.FirstOrDefault() ?? "");
             var scenes = _backgrounds.Pictures();
-            Banner = picked.Maps.Select(map => scenes.FirstOrDefault(b => b.Map.Equals(map, StringComparison.OrdinalIgnoreCase))?.Url ?? _maps.BannerFor(map)).FirstOrDefault(url => url != null);
-            Small = _maps.WideFor(picked.Maps.FirstOrDefault()) ?? picked.Picture;
+            string[] looks = [.. picked.Maps, picked.Shown ?? ""];
+            Banner = looks.Select(map => scenes.FirstOrDefault(b => b.Map.Equals(map, StringComparison.OrdinalIgnoreCase))?.Url ?? _maps.BannerFor(map)).FirstOrDefault(url => url != null);
+            Small = _maps.WideFor(picked.Shown) ?? picked.Picture;
         }
         return Page();
     }

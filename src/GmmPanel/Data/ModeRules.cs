@@ -29,7 +29,7 @@ public static class ModeRules
             Add("replay", Is("mp_match_can_clinch", 0) ? Lang.N(rounds, "{0} round", "{0} rounds") : Lang.N(rounds, "{0} round, first to {1}", "{0} rounds, first to {1}", rounds / 2 + 1));
         if (rounds == 0 && limit is > 0 and <= 120)
             Add("clock", Lang.N((int)limit, "{0} minute a map", "{0} minutes a map"));
-        else if (!endless && minutes is > 0 and <= 30)
+        else if (!endless && minutes is >= 0.5 and <= 30)   // Less is only the time before the bomb is planted (Retakes)
             Add("clock", Lang.F("{0} a round", TimeSpan.FromMinutes(minutes).ToString(@"m\:ss", CultureInfo.InvariantCulture)));
         else if (!endless && minutes > 120)
             Add("clock", Lang.T("No time limit"));
@@ -46,15 +46,17 @@ public static class ModeRules
         // 0: through each other, 1: solid, 2: only on top of each other
         if (Number("mp_solid_teammates") is { } solid)
             Add("players", Lang.T(solid == 1 ? "Team collision on" : "Team collision off"));
-        if (Is("mp_respawn_on_death_ct", 1) && Is("mp_respawn_on_death_t", 1))
+        // With rounds to win, a plugin has a say in it (1v1 arenas: not before the next duel)
+        if (rounds == 0 && Is("mp_respawn_on_death_ct", 1) && Is("mp_respawn_on_death_t", 1))
             Add("refresh", Lang.T("Respawn when you die"));
         if (Is("mp_randomspawn", 1))
             Add("random", Lang.T("Random spawns"));
 
-        bool anywhere = Is("mp_buy_anywhere", 1);
-        if (anywhere)
+        // Without money nothing is bought, except in deathmatch, where it's free
+        bool broke = Is("mp_startmoney", 0);
+        if (Is("mp_buy_anywhere", 1) && (!broke || Is("mp_respawn_on_death_ct", 1)))
             Add("store", Lang.T("Buy anywhere"));
-        else if (Is("mp_buytime", 0))
+        else if (broke || Is("mp_buytime", 0))
         {
             string guns = Only(convars);
             Add(guns.Length > 0 ? "crosshair" : "coin", guns.Length > 0 ? guns : Lang.T("No buying"));

@@ -1,6 +1,6 @@
 @model IndexModel
 @inject GmmPanel.Data.PanelStore Store
-@* What there is besides the servers (Site settings, Appearance): one card for each feature that's on, to its page *@
+@* What there is besides the servers (Site settings, Appearance): one tile for each feature that's on, to its page *@
 @{
     var data = Store.Current;
     string Name(string page) => SitePages.Label(data, page);
@@ -25,9 +25,9 @@
             @foreach (var c in cards)
             {
                 <li><a class="offer-card" href="@c.Url" target="@(c.Page.Length == 0 ? "_blank" : null)" rel="@(c.Page.Length == 0 ? "noopener noreferrer" : null)">
-                    <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@c.Icon"/></svg>
                     <b>@c.Name</b>
                     <small>@c.Text</small>
+                    <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@c.Icon"/></svg>
                 </a></li>
             }
         </ul>

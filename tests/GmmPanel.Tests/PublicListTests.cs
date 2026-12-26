@@ -154,11 +154,10 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
             store.Change(data => { data.Site.HomeCommands = true; data.Site.HomeCommandsText = "## Every mode\n!game Menu\n## Surf, Casual | Two of them\n!r Back"; });
             string all = await app.Visitor.ReadAsync("/modes");
             Assert.DoesNotContain("Every mode", Regex.Match(all, "<main.*</main>", RegexOptions.Singleline).Value);   // Those are on the Servers page
-            var rows = Regex.Split(Regex.Match(all, "<main.*</main>", RegexOptions.Singleline).Value, "class=\"mode-row\"").Skip(1).ToList();   // Each with only the commands of its own
+            var rows = Regex.Split(Regex.Match(all, "<main.*</main>", RegexOptions.Singleline).Value, "class=\"mode-row\"").Skip(1).ToList();
             Assert.Equal(42, rows.Count);
             string[] Typed(string part) => Regex.Matches(part, "<kbd>(.*?)</kbd>").Select(m => m.Groups[1].Value).ToArray();
-            Assert.All(rows.Take(2), row => Assert.Equal(["!r"], Typed(row)));
-            Assert.All(rows.Skip(2), row => Assert.Empty(Typed(row)));
+            Assert.All(rows, row => Assert.Empty(Typed(row)));   // Those are on each mode's own page
             Assert.Contains("Slide along the ramps", rows[0]);
             Assert.Matches("i-fast.*Movement.*i-feather.*Air control", Regex.Replace(rows[0], "\\s+", " "));
             Assert.Contains("href=\"/server/Alpha\"", rows[0]);
@@ -168,16 +167,31 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
             Assert.DoesNotContain("mode-row", one);
             Assert.Matches("mode-banner.*<h2>Surf</h2>.*<h2>Description</h2>.*Slide along the ramps.*<h2>Mode commands</h2>.*!r", Regex.Replace(one, "\\s+", " "));
             Assert.DoesNotContain("Every mode", one);
+            Assert.Equal(["!r"], Typed(one));
             Assert.Contains("mode-row", await app.Visitor.ReadAsync("/modes?mode=none"));
             // The Servers page has what works in every mode whole, since it's only there, and six lines of a mode's own
             store.Change(data => data.Site.HomeCommandsText = "## Every mode\n" + string.Join('\n', Enumerable.Range(1, 9).Select(n => $"!all{n} Text")) + "\n## Surf\n" + string.Join('\n', Enumerable.Range(1, 9).Select(n => $"!own{n} Text")));
             string commands = Regex.Match(await app.Visitor.ReadAsync("/"), "home-commands.*?</section>", RegexOptions.Singleline).Value;
             Assert.Equal((9, 6), (Typed(commands).Count(c => c.StartsWith("!all")), Typed(commands).Count(c => c.StartsWith("!own"))));
-            Assert.Contains("All commands", commands);
+            Assert.Contains("Commands by mode", commands);
             store.Change(data => { data.Site.HomeCommands = data.Site.HomeModes = false; data.Site.HomeCommandsText = ""; });
             Assert.Equal(System.Net.HttpStatusCode.NotFound, (await app.Visitor.GetAsync("/modes")).StatusCode);
             store.Change(data => data.Site.HomeModes = true);
             SilentPagesTests.SetStatus(app.Get<AgentRegistry>(), "Alpha", modes);
+
+            // A mode without a picture of its own borrows a map's that no other mode shows
+            var pictures = app.Get<MapPictures>();
+            string[] files = [Path.Combine(pictures.Folder, "de_dust2.jpg"), Path.Combine(pictures.Folder, "de_nuke.jpg")];
+            GameModes.Mode[] Shown() => GameModes.Of([app.Get<AgentRegistry>().Get("Alpha")], pictures, new()).All.OrderBy(m => m.Label).ToArray();
+            Assert.All(Shown(), m => Assert.Null(m.Picture));
+            Array.ForEach(files, file => File.WriteAllBytes(file, [1]));
+            try
+            {
+                Assert.Equal([("Casual", "de_dust2"), ("Surf", "de_nuke")], Shown().Select(m => (m.Label, m.Shown)));
+                Assert.Equal(["surf_example"], Shown()[1].Maps);   // Not one of its maps
+                Assert.Contains("/maps/de_nuke.jpg", await app.Visitor.ReadAsync("/modes?mode=surf"));
+            }
+            finally { Array.ForEach(files, File.Delete); }
 
             // With one server, its modes are right under it, before the carousel, and only there
             ServerEntry beta = store.Current.Servers.Single(s => s.Name == "Beta");
@@ -239,6 +253,11 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
     [InlineData("aim_map", "mp_buytime=0 mp_ct_default_primary=weapon_ak47 mp_t_default_primary=weapon_ak47 mp_ct_default_secondary=weapon_deagle mp_t_default_secondary=weapon_deagle mp_weapons_allow_map_placed=0", "AK-47 and Desert Eagle only")]
     [InlineData("aim_map", "mp_buytime=0 mp_ct_default_primary=weapon_ak47 mp_t_default_primary=weapon_m4a1 mp_ct_default_secondary= mp_t_default_secondary= mp_weapons_allow_map_placed=0", "No buying")]
     [InlineData("aim_map", "mp_maxrounds=x mp_solid_teammates=", "")]
+    // Retakes: the clock before the bomb is planted isn't the round's; Valve's has a buy zone everywhere and no money; 1v1: a plugin decides when you're back
+    [InlineData("de_nuke", "mp_maxrounds=30 mp_match_can_clinch=0 mp_roundtime=1.92 mp_roundtime_defuse=0.25 mp_friendlyfire=0 ff_damage_reduction_bullets=0.33 mp_buytime=10 mp_buy_anywhere=1 mp_startmoney=65535", "30 rounds|Friendly fire off|Buy anywhere")]
+    [InlineData("de_nuke", "mp_buytime=45 mp_buy_anywhere=1 mp_startmoney=0", "No buying")]
+    [InlineData("am_x", "mp_maxrounds=40 mp_match_can_clinch=0 mp_roundtime=1 mp_respawn_on_death_ct=1 mp_respawn_on_death_t=1", "40 rounds|1:00 a round")]
+    [InlineData("ar_x", "mp_maxrounds=0 mp_timelimit=10 mp_respawn_on_death_ct=1 mp_respawn_on_death_t=1 mp_buytime=0 mp_buy_anywhere=1 mp_startmoney=0", "10 minutes a map|Respawn when you die|Buy anywhere")]
     public void ModesSayHowTheyAreSetUp(string map, string set, string expected)
     {
         var rules = ModeRules.Of(set.Split(' ').Select(s => s.Split('=')).ToDictionary(s => s[0], s => s[1]), map);
