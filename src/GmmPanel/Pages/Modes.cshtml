@@ -25,7 +25,7 @@
 @if (Model.Picked is { } picked && list)
 {
     @* One mode: its picture, its commands and the ones for every mode *@
-    <div class="mode-one"><partial name="_ModeCards" model="new List<GameModes.Mode> { picked.Mode }" /></div>
+    <div class="mode-one @(picked.Mode.Wide == null ? "small" : null)"><partial name="_ModeCards" model="new List<GameModes.Mode> { picked.Mode }" /></div>
     <div class="command-groups">
         @if (picked.Own is { } own) { <partial name="_CommandGroup" model="(own with { Title = picked.Mode.Label }, true)" /> }
         @foreach (var group in Model.General) { <partial name="_CommandGroup" model="(group, true)" /> }
