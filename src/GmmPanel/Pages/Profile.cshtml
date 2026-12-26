@@ -378,7 +378,7 @@
                         <dialog class="dlg details-dlg ticket-dlg" id="tdlg-@t.Id" aria-labelledby="tdlg-@t.Id-title">
                             <div class="dlg-head ticket-head">
                                 <span id="tdlg-@t.Id-title">@title</span><span class="ind @ind">@state</span>
-                                <small class="meta">@if (t.Server.Length > 0) { <span><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-server"/></svg>@Label(t.Server)</span> }@if (t.Kind != "appeal" && t.Reason.Length > 0) { <span><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-flag"/></svg>@T(Tickets.ReasonLabel(t.Reason))</span> }<span><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-clock"/></svg>@Format.Time(t.Created)</span></small>
+                                <small class="meta">@if (t.Server.Length > 0) { <span><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-server"/></svg>@Label(t.Server)</span> }@if (t.Kind != "appeal" && t.Reason.Length > 0) { <span><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-flag"/></svg>@T(Tickets.ReasonLabel(t.Reason))</span> }<span><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-clock"/></svg>@Format.Short(t.Created)</span></small>
                             </div>
                             <div class="ticket-scroll">
                                 <div class="thread">
