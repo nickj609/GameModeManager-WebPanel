@@ -126,7 +126,7 @@
         </div>
         <div class="wide uploads">
             <div class="upload">
-                <label>@T("Banner picture") <small>@T("PNG, JPEG, WebP or SVG, up to 2 MB. Best at 1920 × 240, with your logo in the middle 800")</small><input type="file" name="bannerPicture" accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg"></label>
+                <label>@T("Banner picture") <small>@T("PNG, JPEG, WebP or SVG, up to 2 MB. Best at 1920 × 240, with your logo in the middle 500")</small><input type="file" name="bannerPicture" accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg"></label>
                 @if (Model.HomeBannerUrl != null)
                 {
                     <div class="logo-now">@if (Model.HomeBannerSvg is { } bannerNow) { <span class="logo-svg banner-now">@bannerNow</span> } else { <img class="banner-now" src="@Model.HomeBannerUrl" alt="@T("Your banner")"> }<label class="button pic-remove"><input type="checkbox" name="removeBannerPicture" value="true"><span class="pic-go">@T("Remove")</span><span class="pic-undo">@T("Undo")</span></label><span class="pic-gone">@T("Removed when you save")</span></div>

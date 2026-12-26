@@ -13,7 +13,7 @@
     string room = scene is { Kind: "room" } ? "room-" + scene.Map : "";
 }
 @* Edge to edge and as tall as the banner (Site settings, Appearance): who has played most, over a background that stays where it is
-   while the page scrolls past it (on phones it scrolls along: site.css), with the other pages' slow drift and dust (panel.js). It has
+   while the page scrolls past it, with the other pages' slow drift and dust (panel.js). It has
    the Discord button too *@
 <section class="home-band @(picture != null ? "pic" : null)" aria-labelledby="home-band-title">
     <div class="home-band-back @room" aria-hidden="true" data-motion="@(Theme.Look.Motion ? "on" : "off")">

@@ -3597,7 +3597,7 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 
 /* The banner across the top, when it's on (_HomeBanner): the logo, lit in the accent from below and from both
    sides. Its height follows the window, and all in it that height; the player of the week (below) is as tall */
-:root { --hb: clamp(112px, 12.5vw, 240px); }
+:root { --hb: clamp(160px, 12.5vw, 240px); }
 .home-banner { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--hb) * 0.11);
 	height: var(--hb); margin-top: var(--top-height); overflow: hidden; border-bottom: 1px solid var(--line);
 	background: radial-gradient(ellipse 42% 78% at 50% 100%, color-mix(in srgb, var(--accent) var(--hb-glow), transparent), transparent),
@@ -3627,7 +3627,8 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .home-banner.own > svg { color: var(--bright); }
 
 /* The player of the week (_HomePlayer): a band from edge to edge, as tall as the banner. What's behind is fixed to the window and
-   only shows inside the band (clip-path), so the page scrolls past it. Over a picture the words are white in both themes */
+   only shows inside the band (clip-path), so the page scrolls past it. It's as tall as the window without a phone's address bar
+   (100lvh), so it doesn't jump as that comes and goes. Over a picture the words are white in both themes */
 :root[data-scenery=""] .frame:has(.home-band) { overflow: visible; }   /* Out to the window's edges; a plain page has no corners to clip */
 /* It starts below the window, so the first screen is the servers alone; not on a very tall one, where that would leave a hole */
 .home-above:has(+ .home-band) { min-height: calc(min(100vh, 1400px) - var(--top-height) - 96px); }
@@ -3658,11 +3659,10 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .home-secs + .home-secs { margin-top: var(--gap-section); }
 @media (max-width: 640px) {
 	.home-band { justify-content: flex-start; gap: 12px; margin-block: 32px; padding: 12px 16px; }
-	.home-band-back { position: absolute; height: auto; }   /* On phones it scrolls along: one fixed to the window jumps as the address bar comes and goes */
 	.home-band-who { flex: 1; }
 	.home-band h2 { letter-spacing: 0.12em; }
 	.home-band p { font-size: 13px; }
-	.home-band > .button { width: 44px; height: 44px; margin-left: 0; padding: 0; }   /* Its icon alone, so the band is no taller than the banner */
+	.home-band > .button { width: 48px; height: 48px; margin-left: 0; padding: 0; }   /* Its icon alone, so a long name fits beside it */
 	.home-band > .button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) {
