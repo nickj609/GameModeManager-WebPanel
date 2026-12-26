@@ -54,16 +54,48 @@ public sealed class AuditLog
         }
     }
 
+    // Whether the last entry couldn't be saved (the disk is full, or the data folder can't be written to). Site settings →
+    // Status says so until one is saved again
+    public bool Failing { get { lock (_failure) return _failing; } }
+    private readonly object _failure = new();
+    private bool _failing;
+    private long _failureLogged;   // Environment.TickCount64
+    private static readonly TimeSpan LogFailureEvery = TimeSpan.FromMinutes(10);
+
+    // Never throws for a database that can't be written: the sign-in or the command it's about goes on (a command has been
+    // carried out by then), and the entry is still in the server log
     public void Write(string who, string what, string? server, bool ok, string detail)
     {
         var entry = new AuditEntry(DateTimeOffset.UtcNow, who, what, server, ok, detail);
         // One line each in the server log: a line break typed into a name or detail can't forge another entry
         _logger.LogInformation("Audit: {Who} {What} on {Server}: {Ok} {Detail}", OneLine(who), OneLine(what), OneLine(server ?? "-"), ok ? "ok" : "refused", OneLine(detail));
-        _db.Write((c, t) =>
+        try
         {
-            using SqliteCommand insert = Insert(c, t);
-            Add(insert, entry);
-        });
+            _db.Write((c, t) =>
+            {
+                using SqliteCommand insert = Insert(c, t);
+                Add(insert, entry);
+            });
+            lock (_failure)
+            {
+                if (_failing)
+                    _logger.LogInformation("Audit log: entries are saved again");
+                _failing = false;
+            }
+        }
+        catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException)
+        {
+            lock (_failure)
+            {
+                // Once, then every 10 minutes while it lasts
+                if (!_failing || Environment.TickCount64 - _failureLogged >= LogFailureEvery.TotalMilliseconds)
+                {
+                    _failureLogged = Environment.TickCount64;
+                    _logger.LogError("Audit log: entries can't be saved to the database, only to this log ({Error}). Check the disk's free space and the data folder's permissions", error.Message);
+                }
+                _failing = true;
+            }
+        }
     }
 
     private static string OneLine(string text) => text.Replace("\r", " ").Replace("\n", " ");

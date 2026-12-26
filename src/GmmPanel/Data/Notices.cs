@@ -152,7 +152,15 @@ public sealed class Notices
                 return;   // Only people who use the panel get notices
             Push(p, kind, text, value, link);
             p.Quiet = 0;   // More often follows (a kick, then a ban): the servers are read again soon
-            Save(steamId, p, state: false);
+            try
+            {
+                Save(steamId, p, state: false);
+            }
+            catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException)
+            {
+                // The command worked, and their bell has it until the panel restarts. The next save tries again
+                _logger.LogWarning("A notice couldn't be saved: {Error}", error.Message);
+            }
         }
     }
 

@@ -739,7 +739,7 @@
     }
     @if (PanelHealth.DatabaseBytes is long databaseBytes)
     {
-        <tr><th>@T("Database")</th><td>@Format.Bytes(databaseBytes)</td><td></td></tr>
+        <tr><th>@T("Database")</th><td>@Format.Bytes(databaseBytes)</td><td>@if (PanelHealth.CantSave) { <span class="ind bad">@T("Can't save, check the disk")</span> }</td></tr>
     }
     <tr><th>@T("Panel admins")</th><td>@PanelData.Current.Admins.Count</td><td>@if (PanelData.Current.Admins.Count > 3) { <span class="ind warn">@T("Keep panel admins few")</span> }</td></tr>
 </tbody></table></div>

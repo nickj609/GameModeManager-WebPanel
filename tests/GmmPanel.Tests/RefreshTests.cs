@@ -71,7 +71,7 @@ public sealed partial class RefreshTests(PanelApp app) : IClassFixture<PanelApp>
     {
         var time = new FakeTime();
         var github = new GitHub();
-        PanelStatus Page() => new(new HttpClient(github), app.Get<PanelStore>(), app.Get<IWebHostEnvironment>(), app.Get<Backup>());
+        PanelStatus Page() => new(new HttpClient(github), app.Get<PanelStore>(), app.Get<IWebHostEnvironment>(), app.Get<Backup>(), app.Get<AuditLog>());
         TimeSpan wait = PanelStatus.PageWait;
         Assert.InRange(wait, TimeSpan.Zero, TimeSpan.FromSeconds(1.5));
         PanelStatus.Forget();
