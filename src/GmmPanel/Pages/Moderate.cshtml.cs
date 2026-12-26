@@ -306,9 +306,10 @@ public class ModerateModel : PanelPage
             : await _commands.RunAsync(Admin, ServerFor(args.GetValueOrDefault("source")), "moderate", args, await StepUp.Proof.OfAsync(HttpContext));
         // A rule picked (RuleBook): what was done counts towards that player's next offence for it
         if (result.Ok && args.GetValueOrDefault("source") == "simpleadmin" && args.GetValueOrDefault("action") is { } done && RuleBook.Actions.Contains(done)
-            && args.GetValueOrDefault("steamid") is { } punished && Offences.Pick(_store.Current, Request.Form["rule"]) is { } broken)
-            _offences.Add(punished, broken, done, RuleBook.Timed(done) && int.TryParse(args.GetValueOrDefault("minutes"), out int minutes) ? minutes : -1,
-                Admin.SteamId, Admin.Name, ServerFor("simpleadmin"));
+            && args.GetValueOrDefault("steamid") is { } punished && Offences.Pick(_store.Current, Request.Form["rule"]) is { } broken
+            && !_offences.Add(punished, broken, done, RuleBook.Timed(done) && int.TryParse(args.GetValueOrDefault("minutes"), out int minutes) ? minutes : -1,
+                Admin.SteamId, Admin.Name, ServerFor("simpleadmin")))
+            result = DoneNotSaved;
         if (result.Ok)
             Response.Headers["HX-Trigger"] = JsonSerializer.Serialize(new { refreshList = true });
         return Partial("_Toast", result);

@@ -6,6 +6,7 @@ using GmmPanel.Commands;
 using GmmPanel.Data;
 using GmmPanel.Protocol;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.Sqlite;
 using static GmmPanel.Data.Lang;
 
 namespace GmmPanel.Pages;
@@ -184,17 +185,27 @@ public class TicketModel : PanelPage
         else
             return Toast(false, T("Choose what to do."));
 
-        if (comment.Length > 0)
-            _tickets.AddComment(Ticket.Id, new Tickets.Comment(Admin.Name, Admin.SteamId, DateTimeOffset.UtcNow, comment, show), answer: true);
-        if (!_tickets.SetStatus(Ticket.Id, status, Admin.Name, Admin.SteamId, outcome, outcomeMinutes, outcomeServer))
-            return Toast(false, T("Someone already answered it."));
-        // The same answer for their other open reports, when asked
-        if (Report && others)
+        try
         {
-            int closed = _tickets.CloseOthers(Ticket.TargetSteamId, Ticket.Id, Admin.Name, Admin.SteamId, $"Closed with the report from {(Ticket.Name.Length > 0 ? Ticket.Name : Ticket.SteamId)} ({Ticket.Id}).",
-                await ServersWithAsync(PanelPermissions.Need("reports")));
-            if (closed > 0)
-                done += " " + N(closed, "{0} other report on them is closed too.", "{0} other reports on them are closed too.");
+            if (comment.Length > 0)
+                _tickets.AddComment(Ticket.Id, new Tickets.Comment(Admin.Name, Admin.SteamId, DateTimeOffset.UtcNow, comment, show), answer: true);
+            if (!_tickets.SetStatus(Ticket.Id, status, Admin.Name, Admin.SteamId, outcome, outcomeMinutes, outcomeServer))
+                return Toast(false, T("Someone already answered it."));
+            // The same answer for their other open reports, when asked
+            if (Report && others)
+            {
+                int closed = _tickets.CloseOthers(Ticket.TargetSteamId, Ticket.Id, Admin.Name, Admin.SteamId, $"Closed with the report from {(Ticket.Name.Length > 0 ? Ticket.Name : Ticket.SteamId)} ({Ticket.Id}).",
+                    await ServersWithAsync(PanelPermissions.Need("reports")));
+                if (closed > 0)
+                    done += " " + N(closed, "{0} other report on them is closed too.", "{0} other reports on them are closed too.");
+            }
+        }
+        // The server has carried it out: an error here would have it sent again. Close and Reject only change what the panel
+        // keeps, so for those it is one
+        catch (Exception error) when (pick is not ("close" or "reject") && error is SqliteException or IOException or UnauthorizedAccessException)
+        {
+            Changed(pane);
+            return Partial("_Toast", DoneNotSaved);
         }
         Changed(pane);
         return Toast(true, done);

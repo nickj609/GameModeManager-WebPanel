@@ -180,8 +180,9 @@ public class PlayerModel : PanelPage
         }
         else
             result = new CommandResult(false, Lang.T("Choose what to do."));
-        if (result.Ok && broken != null && pick != null)
-            _offences.Add(SteamId, broken, pick == "kick" ? "kick" : pick[(pick.IndexOf(':') + 1)..], pick == "kick" ? -1 : minutes, Admin.SteamId, Admin.Name, server);
+        if (result.Ok && broken != null && pick != null
+            && !_offences.Add(SteamId, broken, pick == "kick" ? "kick" : pick[(pick.IndexOf(':') + 1)..], pick == "kick" ? -1 : minutes, Admin.SteamId, Admin.Name, server))
+            result = DoneNotSaved;
         // A message changes nothing on the page: only its box is emptied (panel.js)
         if (result.Ok && pick == "message")
             Response.Headers["HX-Trigger"] = "messageSent";
