@@ -84,6 +84,15 @@
         @if (Model.Report && t.Reason.Length > 0) { <div><dt>@T("Reason")</dt><dd>@T(Tickets.ReasonLabel(t.Reason))</dd></div> }
         @* The reporter's link (http or https only, Tickets.EvidenceLink), named by its site so staff see where it goes *@
         @if (Model.Report && t.Evidence.Length > 0) { <div><dt>@T("Evidence")</dt><dd><a href="@t.Evidence" target="_blank" rel="noopener noreferrer nofollow" title="@t.Evidence">@Tickets.EvidenceHost(t.Evidence)</a></dd></div> }
+        @* An appeal: the ban it's about, with its time as the way to it on the player's page *@
+        @if (Model.Ban is { } ban)
+        {
+            string ends = Format.Ends(ban.GetValueOrDefault("created"), ban.GetValueOrDefault("length"), ban.GetValueOrDefault("status"));
+            @if (ban.GetValueOrDefault("reason") is { Length: > 0 } why) { <div><dt>@T("Reason")</dt><dd>@why</dd></div> }
+            @if (ban.GetValueOrDefault("admin") is { Length: > 0 } by) { <div><dt>@T("Admin")</dt><dd>@by</dd></div> }
+            <div><dt>@T("Issued")</dt><dd><a href="/players/@t.TargetSteamId#bans" title="@ban.GetValueOrDefault("created")">@Format.Short(ban.GetValueOrDefault("created"))</a></dd></div>
+            @if (ends.Length > 0) { <div><dt>@T("Ends")</dt><dd>@ends</dd></div> }
+        }
         <div><dt>@T("Sent")</dt><dd title="@Format.Time(t.Created)">@Format.Ago(t.Created)</dd></div>
         @if (claimer != null)
         {
@@ -128,7 +137,7 @@
                     @if (pane) { <input type="hidden" name="pane" value="true"> }
                     <partial name="_Face" model="@((Model.Admin.SteamId, Model.Admin.Name))" />
                     <div class="msg-box">
-                        <textarea name="text" rows="3" maxlength="@Tickets.MaxComment" minlength="2" required aria-label="@T("Comment")" placeholder="@T("Checked the demo, nothing seen")"></textarea>
+                        <textarea name="text" rows="3" maxlength="@Tickets.MaxComment" minlength="2" required aria-label="@T("Comment")" placeholder="@(Model.Report ? T("Checked the demo, nothing seen") : T("Asked the admin, the ban stands"))"></textarea>
                         <div class="compose-foot">
                             <label class="check"><input type="checkbox" name="show" value="true"> @F("Show to {0}", writer)</label>
                             <button type="submit" class="small">@T("Add comment")</button>

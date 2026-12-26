@@ -19,6 +19,7 @@
     var saved = Model.Saved;
     // Appeals & reports: always while appeals are on, so the footer's Appeal (/profile?tab=tickets) lands on it, saying so when there's no ban
     bool tickets = Model.Mine.Count > 0 || Model.FeatureOn("appeals");
+    bool canAppeal = Model.Banned && Model.FeatureOn("appeals") && !Model.Mine.Any(t => t.Kind == "appeal" && t.Status == "OPEN");
 }
 @* My profile: who they are and their settings at the top, a line of numbers, then one section at a time (like Site
    settings): what they may do on the servers, their bans, mutes and warnings, and their appeals and reports *@
@@ -352,7 +353,8 @@
                     {
                         <div class="empty">@T("You have no active ban to appeal.")</div>
                     }
-                    @if (Model.Banned && Model.FeatureOn("appeals"))
+                    @* One at a time: while theirs waits for an answer, no empty form over it *@
+                    @if (canAppeal)
                     {
                         <h3 class="group-title">@T("Appeal your ban")</h3>
                         @* Sent to #tickets, so a refused one opens on this section again, with what was typed *@
@@ -410,7 +412,7 @@
                                 </div>
                             </div>
                             <div class="details-links">
-                                @if (t.Kind == "appeal" && t.Status != "OPEN" && Model.Banned && Model.FeatureOn("appeals"))
+                                @if (t.Kind == "appeal" && t.Status != "OPEN" && canAppeal)
                                 {
                                     <a class="button small" href="#appeal-form" data-dlg-close>@T("Appeal again")</a>
                                 }

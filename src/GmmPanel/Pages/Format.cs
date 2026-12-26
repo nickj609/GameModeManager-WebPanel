@@ -108,8 +108,8 @@ public static class Format
 
     // When a ban or mute ends, from its Issued time and Length as the agent writes them ("2026-12-17 22:52", "1 day", "3 hours",
     // "30 min", "Permanent"): the date and how long is left while it's on, "Never" for a permanent one, "Expired" once it's over.
-    // Brief, for a list's column: "in 3 hours", "Expired Dec 24" (the pop-up and the cell's tooltip have the time too). Nothing
-    // when it was lifted early (its status says so) or the values can't be read
+    // Brief, for a list's column beside the status: "in 3 hours", "Dec 24" once it's over (the pop-up and the cell's tooltip
+    // have the time too). Nothing when it was lifted early (its status says so) or the values can't be read
     public static string Ends(string? created, string? length, string? status, bool brief = false)
     {
         string state = (status ?? "").ToUpperInvariant();
@@ -124,7 +124,7 @@ public static class Format
             string wait = In(new DateTimeOffset(end, TimeSpan.Zero));
             return brief ? wait : $"{when} ({wait})";
         }
-        return F("Expired {0}", brief ? Day(DateOnly.FromDateTime(end)) : when);
+        return brief ? Day(DateOnly.FromDateTime(end)) : F("Expired {0}", when);
     }
 
     // A ban's, mute's or warning's status as it is now. SimpleAdmin keeps one ACTIVE until it next cleans up, so one whose end

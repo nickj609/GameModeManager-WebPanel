@@ -38,6 +38,9 @@ public abstract class PanelPage : PageModel
     // The same on several servers, asked at once: one slow server holds up none of the others
     public Task<Dictionary<string, Access>> AccessForAll(IEnumerable<string> servers) => Rights.ForAllAsync(Viewer, servers, Shows);
 
+    // A punishment the server carried out, when what the panel keeps of it couldn't be saved. Said as done, so nobody sends it again
+    protected static GmmPanel.Agents.CommandResult DoneNotSaved => new(true, GmmPanel.Data.Lang.T("Done, but it couldn't be saved here. Check the disk."));
+
     private AccessService Rights => HttpContext.RequestServices.GetRequiredService<AccessService>();
     private bool Shows => HttpMethods.IsGet(Request.Method) || HttpMethods.IsHead(Request.Method);
 

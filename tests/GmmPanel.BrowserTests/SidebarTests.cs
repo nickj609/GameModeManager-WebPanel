@@ -37,6 +37,24 @@ public class SidebarTests(PanelHost panel)
         await page.Context.CloseAsync();
     }
 
+    // The server at the top as it is now on every staff page, not only on its own
+    [Theory]
+    [InlineData("/tasks")]
+    [InlineData("/moderate#live")]
+    [InlineData("/overview")]
+    public async Task The_sidebars_server_is_kept_up_to_date(string address)
+    {
+        IPage page = await panel.OpenAsync();
+        var watch = new PageWatch(page, panel.BaseUrl);
+        await page.GotoAsync(address, new() { WaitUntil = WaitUntilState.NetworkIdle });
+        await page.EvaluateAsync("() => document.querySelectorAll('#staff-side .side-server, #staff-side .side-counts').forEach(line => line.textContent = 'Old')");
+
+        await Assertions.Expect(page.Locator("#staff-side .side-now .switcher-name")).ToHaveTextAsync("Production", new() { Timeout = 15000 });
+        await Assertions.Expect(page.Locator("#staff-side .side-counts b").First).ToHaveTextAsync(new System.Text.RegularExpressions.Regex(@"^\d+/\d+$"));
+        await watch.AssertCleanAsync("Sidebar refresh");
+        await page.Context.CloseAsync();
+    }
+
     // No scroll bar, the overview first, one link lit and wholly inside the sidebar
     private const string Sidebar = """
         () => {

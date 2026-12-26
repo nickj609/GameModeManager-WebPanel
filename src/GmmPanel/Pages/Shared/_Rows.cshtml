@@ -141,7 +141,7 @@
                             break;
                     }
                 }
-                @* Brief ("in 3 hours", "Expired Dec 24"), the date and time on hover *@
+                @* Brief ("in 3 hours", "Dec 24"), the date and time on hover *@
                 @if (ends) { <td class="time" title="@Format.Ends(row.GetValueOrDefault("created"), row.GetValueOrDefault("length"), row.GetValueOrDefault("status"))">@Format.Ends(row.GetValueOrDefault("created"), row.GetValueOrDefault("length"), row.GetValueOrDefault("status"), brief: true)</td> }
                 @* The whole row opens its Details pop-up (panel.js); the chevron is the button the keyboard reaches *@
                 @if (details)

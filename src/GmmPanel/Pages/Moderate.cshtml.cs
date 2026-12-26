@@ -306,9 +306,10 @@ public class ModerateModel : PanelPage
             : await _commands.RunAsync(Admin, ServerFor(args.GetValueOrDefault("source")), "moderate", args, await StepUp.Proof.OfAsync(HttpContext));
         // A rule picked (RuleBook): what was done counts towards that player's next offence for it
         if (result.Ok && args.GetValueOrDefault("source") == "simpleadmin" && args.GetValueOrDefault("action") is { } done && RuleBook.Actions.Contains(done)
-            && args.GetValueOrDefault("steamid") is { } punished && Offences.Pick(_store.Current, Request.Form["rule"]) is { } broken)
-            _offences.Add(punished, broken, done, RuleBook.Timed(done) && int.TryParse(args.GetValueOrDefault("minutes"), out int minutes) ? minutes : -1,
-                Admin.SteamId, Admin.Name, ServerFor("simpleadmin"));
+            && args.GetValueOrDefault("steamid") is { } punished && Offences.Pick(_store.Current, Request.Form["rule"]) is { } broken
+            && !_offences.Add(punished, broken, done, RuleBook.Timed(done) && int.TryParse(args.GetValueOrDefault("minutes"), out int minutes) ? minutes : -1,
+                Admin.SteamId, Admin.Name, ServerFor("simpleadmin")))
+            result = DoneNotSaved;
         if (result.Ok)
             Response.Headers["HX-Trigger"] = JsonSerializer.Serialize(new { refreshList = true });
         return Partial("_Toast", result);
@@ -372,7 +373,7 @@ public class ModerateModel : PanelPage
             : new CommandResult(false, F("Done for {0} of {1}.", done, ids.Count) + " " + problem, Partly: done > 0));
     }
 
-    // The panel's own lists' writes: only Kick and Message from Who's on (appeals and reports are answered on their own page, Pages/Ticket)
+    // The panel's own lists' writes: only Message, Kick and Ban from Who's on (appeals and reports are answered on their own page, Pages/Ticket)
     private async Task<CommandResult> AnswerAsync(Dictionary<string, string> args)
     {
         if (args.GetValueOrDefault("list") != "online")
@@ -383,6 +384,9 @@ public class ModerateModel : PanelPage
         var sent = new Dictionary<string, string> { ["source"] = "server", ["list"] = "players", ["action"] = "kick", ["steamid"] = args.GetValueOrDefault("steamid") ?? "" };
         if (args.GetValueOrDefault("action") == "message")
             (sent["action"], sent["text"]) = ("message", args.GetValueOrDefault("text") ?? "");
+        // Through CS2-SimpleAdmin on the server they're on, as the Bans form does
+        else if (args.GetValueOrDefault("action") == "ban")
+            sent = new() { ["source"] = "simpleadmin", ["list"] = "bans", ["action"] = "ban", ["steamid"] = args.GetValueOrDefault("steamid") ?? "", ["minutes"] = args.GetValueOrDefault("minutes") ?? "" };
         return await _commands.RunAsync(Admin, where, "moderate", sent);
     }
 

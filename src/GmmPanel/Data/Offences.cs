@@ -1,3 +1,5 @@
+using Microsoft.Data.Sqlite;
+
 namespace GmmPanel.Data;
 
 // Punishments staff gave from the panel for a rule (RuleBook), in data/panel.db (table offences): who, which rule (its words'
@@ -46,11 +48,23 @@ public sealed class Offences
             (int)row.Number("rule_number"), row.Text("action"), (int)row.Number("minutes"), row.Text("by_steam_id"), row.Text("by_name"), row.Text("server"), row.Time("at")),
         ("@steam_id", steamId)));
 
-    public void Add(string steamId, RuleBook.Rule rule, string action, int minutes, string bySteamId, string byName, string server) =>
-        _store.Db.Write((c, t) => PanelDb.Execute(c, t,
-            "INSERT INTO offences (steam_id, rule_key, rule_number, action, minutes, by_steam_id, by_name, server, at) VALUES (@steam_id, @rule_key, @rule_number, @action, @minutes, @by_steam_id, @by_name, @server, @at)",
-            ("@steam_id", steamId), ("@rule_key", rule.Key), ("@rule_number", rule.Number), ("@action", action), ("@minutes", minutes), ("@by_steam_id", bySteamId),
-            ("@by_name", byName), ("@server", server), ("@at", StoreRows.Ms(DateTimeOffset.UtcNow))));
+    // Whether it could be saved. The server has carried it out by now, so with a full disk the page says that and isn't an error:
+    // staff would send it again
+    public bool Add(string steamId, RuleBook.Rule rule, string action, int minutes, string bySteamId, string byName, string server)
+    {
+        try
+        {
+            _store.Db.Write((c, t) => PanelDb.Execute(c, t,
+                "INSERT INTO offences (steam_id, rule_key, rule_number, action, minutes, by_steam_id, by_name, server, at) VALUES (@steam_id, @rule_key, @rule_number, @action, @minutes, @by_steam_id, @by_name, @server, @at)",
+                ("@steam_id", steamId), ("@rule_key", rule.Key), ("@rule_number", rule.Number), ("@action", action), ("@minutes", minutes), ("@by_steam_id", bySteamId),
+                ("@by_name", byName), ("@server", server), ("@at", StoreRows.Ms(DateTimeOffset.UtcNow))));
+            return true;
+        }
+        catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
 
     // From before the players' retention, of players the panel no longer knows (DataCleanup). How many went
     public int Prune(DateTimeOffset cut) => _store.Db.DeleteInChunks("offences", "rowid", "at < @cut AND steam_id NOT IN (SELECT steamid FROM history_players)",

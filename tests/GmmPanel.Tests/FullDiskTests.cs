@@ -65,6 +65,40 @@ public sealed class FullDiskTests : IAsyncLifetime
         Assert.DoesNotContain(Said, await owner.ReadAsync("/site"));
     }
 
+    // The server has carried it out, so it isn't an error page: staff would send it again
+    [Fact]
+    public async Task APunishmentThatWorkedSaysSoAndIsSentOnce()
+    {
+        const string said = "Done, but it couldn't be saved here. Check the disk.";
+        _app.Get<PanelStore>().Change(data => data.Rules = "No cheats | ban 1d, permanent");
+        var tickets = _app.Get<Tickets>();
+        foreach (string text in new[] { "Aimbot on every round.", "Shoots through every wall." })
+            Assert.Null(tickets.Add(new Tickets.Ticket { Kind = "report", Server = "Alpha", SteamId = text.Length % 2 == 0 ? PanelApp.Player : PanelApp.ModBeta, Name = "Penny Player", TargetSteamId = PanelApp.OnAlpha, TargetName = "Alice of Alpha", Text = text }));
+        string[] reports = tickets.List("report", "all", "").Select(t => t.Id).ToArray();
+        PanelApp.Person owner = _app.As(PanelApp.Owner);
+        Fill(_app.Get<PanelStore>().Db);
+
+        foreach (var (address, form) in new[]
+        {
+            ($"/players/{PanelApp.OnAlpha}?server=Alpha&handler=Act", "pick=bans:ban&minutes=1440&rule=1&reason=x"),
+            ("/moderate?server=Alpha&handler=Moderate", $"source=simpleadmin&list=bans&action=ban&steamid={PanelApp.OnAlpha}&minutes=1440&rule=1&reason=x"),
+            ($"/tickets/{reports[0]}?server=Alpha&handler=Answer", "pick=bans:ban&minutes=1440&comment=Seen+it&others=true")
+        })
+        {
+            int before = _app.Alpha.Asked("moderate");
+            HttpResponseMessage answer = await owner.PostAsync(address, form);
+            Assert.Equal((address, HttpStatusCode.OK), (address, answer.StatusCode));
+            Assert.Contains(said, System.Net.WebUtility.HtmlDecode(await answer.Content.ReadAsStringAsync()));
+            Assert.Equal((address, before + 1), (address, _app.Alpha.Asked("moderate")));
+        }
+
+        // Nothing was done on a server: closing one that can't be saved doesn't say it worked
+        HttpResponseMessage closed = await owner.PostAsync($"/tickets/{reports[0]}?server=Alpha&handler=Answer", "pick=close");
+        Assert.DoesNotContain(said, System.Net.WebUtility.HtmlDecode(await closed.Content.ReadAsStringAsync()));
+        Assert.NotEqual(HttpStatusCode.OK, closed.StatusCode);
+        Assert.Equal("OPEN", tickets.Find(reports[0])!.Status);
+    }
+
     [Fact]
     public void TheLogSaysItOnceAndWhenItsOver()
     {

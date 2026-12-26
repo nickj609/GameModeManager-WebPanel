@@ -6,10 +6,6 @@
 @if (Model.Servers.Selected is { } picked)
 {
     ServerView? view = Registry.Find(picked);
-    @* All their servers, this one too: how many are connected (the others' names on hover), and who's playing on them *@
-    string[] on = T("{0} online").Split("{0}"), playing = T("{0} playing now").Split("{0}");   // Only the number is coloured, wherever the language puts it
-    var offline = Model.Servers.Servers.Select(server => server.Name).Where(name => Registry.Find(name)?.Online != true).ToList();
-    int players = Model.Servers.Servers.Sum(server => Registry.Find(server.Name) is { Online: true, Status: { } st } ? st.Players : 0);
     @if (Model.Servers.Servers.Count > 1)
     {
         <details class="switcher side-switcher" id="switcher">
@@ -19,10 +15,7 @@
             </summary>
             <div class="switcher-menu scroll"><partial name="_ServerChoices" model="Model.Servers" /></div>
         </details>
-        <div class="side-counts">
-            <span class="@(offline.Count > 0 ? "off" : "on")" title="@(offline.Count > 0 ? $"{T("Offline")} · {string.Join(", ", offline.Select(Label))}" : null)">@on[0]<b>@(Model.Servers.Servers.Count - offline.Count)/@Model.Servers.Servers.Count</b>@on[^1]</span>
-            <span>@playing[0]<b>@players</b>@playing[^1]</span>
-        </div>
+        <partial name="_SideCounts" model="(Model.Servers.Servers.Select(server => server.Name).ToList(), false)" />
     }
     else
     {
@@ -68,3 +61,8 @@
         foreach (var group in Model.Groups) { Group(group); }
     }
 </nav>
+@* The server at the top, the counts under it and the card on phones as they are now, on every staff page (_SideLive) *@
+@if (Model.Servers.Selected is { } shown)
+{
+    <div hidden hx-get="/overview?handler=Side&amp;server=@Uri.EscapeDataString(shown)" hx-trigger="every 10s" hx-swap="innerHTML" hx-include="find [name=rev]"><input type="hidden" name="rev" value=""></div>
+}

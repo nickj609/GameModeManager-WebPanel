@@ -42,14 +42,16 @@ public sealed class PanelLists
             {
                 Id = "reports", Label = "Reports", Search = true, Flag = PanelPermissions.Need("reports"), Filters = new() { "open", "all" }
             },
-            // Everyone on every server now (from their rosters), with Kick and Message sent to the row's server
+            // Everyone on every server now (from their rosters), with Message, Kick and Ban sent to the row's server
             new DataList
             {
                 Id = "online", Label = "Who's on", Search = true, Flag = PanelPermissions.Need("players"),
                 Actions = new()
                 {
                     new DataAction { Id = "message", Label = "Message", Row = true, Flag = PanelPermissions.Need("message"), Fields = new() { "steamid", "where", "text" }, When = new() { ["message"] = "yes" } },
-                    new DataAction { Id = "kick", Label = "Kick", Row = true, Flag = PanelPermissions.Need("kick"), Fields = new() { "steamid", "where" } }
+                    new DataAction { Id = "kick", Label = "Kick", Row = true, Flag = PanelPermissions.Need("kick"), Fields = new() { "steamid", "where" } },
+                    // CS2-SimpleAdmin's own (css_addban), where the row's server has it; the length is asked for
+                    new DataAction { Id = "ban", Label = "Ban", Row = true, Flag = "@css/ban", Fields = new() { "steamid", "where", "minutes" }, When = new() { ["ban"] = "yes" } }
                 }
             },
             new DataList { Id = "chat", Label = "Chat log", Search = true, Flag = PanelPermissions.Need("chat") },
@@ -179,7 +181,8 @@ public sealed class PanelLists
                 ["name"] = x.Player.Name,
                 ["steamid"] = x.Player.SteamId,
                 ["where"] = x.Server,
-                ["message"] = CommandCatalog.CanMessage(_registry.Find(x.Server)) ? "yes" : "no",   // Not a column: whether Message shows
+                ["message"] = CommandCatalog.CanMessage(_registry.Find(x.Server)) ? "yes" : "no",   // Not columns: whether Message and Ban show
+                ["ban"] = CommandCatalog.CanBan(_registry.Find(x.Server)) ? "yes" : "no",
                 ["team"] = x.Player.Team,
                 ["for"] = x.Since is { } since ? Format.Span(now - since) : ""
             }).ToList(),

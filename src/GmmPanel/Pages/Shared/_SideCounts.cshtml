@@ -1,0 +1,14 @@
+@using GmmPanel.Agents
+@inject AgentRegistry Registry
+@model (List<string> Servers, bool Swap)
+@* Under the sidebar's server: all of theirs, that one too. How many are connected (the others' names on hover), and who's
+   playing on them. Swap: sent with a refresh (_SideLive), into the one shown (_StaffSide) *@
+@{
+    string[] on = T("{0} online").Split("{0}"), playing = T("{0} playing now").Split("{0}");   // Only the number is coloured, wherever the language puts it
+    var offline = Model.Servers.Where(name => Registry.Find(name)?.Online != true).ToList();
+    int players = Model.Servers.Sum(name => Registry.Find(name) is { Online: true, Status: { } st } ? st.Players : 0);
+}
+<div class="side-counts" hx-swap-oob="@(Model.Swap ? "outerHTML:.side-counts" : null)">
+    <span class="@(offline.Count > 0 ? "off" : "on")" title="@(offline.Count > 0 ? $"{T("Offline")} · {string.Join(", ", offline.Select(Label))}" : null)">@on[0]<b>@(Model.Servers.Count - offline.Count)/@Model.Servers.Count</b>@on[^1]</span>
+    <span>@playing[0]<b>@players</b>@playing[^1]</span>
+</div>

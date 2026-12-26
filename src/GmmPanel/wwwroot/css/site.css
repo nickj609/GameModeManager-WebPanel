@@ -1200,8 +1200,12 @@ button.quiet.toast-close:hover, button.quiet.toast-close:focus-visible { color: 
 	.search-dlg { border: 1px solid CanvasText; }
 }
 
-/* ---------- Thin scrollbars, always shown so a touch screen sees there's more; brighter under the mouse ---------- */
+/* ---------- Thin scrollbars, brighter under the mouse ---------- */
 .scroll { max-height: min(62vh, 640px); overflow-y: auto; }
+/* Phones show no scrollbar until a finger moves it, so a list in a box looked as if it ended there: its page scrolls instead */
+@media (max-width: 640px) {
+	.scroll:is(.row-list, .table-wrap) { max-height: none; }
+}
 .scroll {
 	scrollbar-width: thin;
 	scrollbar-color: rgb(var(--ink) / 0.16) transparent;

@@ -44,7 +44,7 @@
     {
         <p class="note">@T(owner ? "Lasts until the server restarts. Harmony plugins (the PMM bridges) need a full restart." : "Needs @css/root.")</p>
         @ServerAllow.Open(pluginsRefused)
-        <div class="scroll">
+        <div class="row-list scroll">
         @foreach (PluginInfo plugin in s.Plugins.OrderByDescending(p => p.Protected).ThenBy(p => p.State switch { "loaded" => 0, "loading" => 1, "unloaded" => 2, "notloaded" => 3, _ => 4 })
             .ThenBy(p => p.Module.Length > 0 ? p.Module : p.Name, StringComparer.OrdinalIgnoreCase))
         {
