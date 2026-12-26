@@ -14,7 +14,7 @@
 }
 @* Edge to edge between the servers and the week (Site settings, Appearance): who has played most, over a picture that stays
    where it is while the page scrolls past it (on phones it scrolls along: site.css). It has the Discord button too *@
-<section class="home-band" aria-labelledby="home-band-title">
+<section class="home-band @(picture != null ? "pic" : null)" aria-labelledby="home-band-title">
     <div class="home-band-back @room" aria-hidden="true">
         @if (picture != null) { <img src="@picture" alt="" loading="lazy"> }
         else { <svg class="home-band-lines" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><path class="on" d="M500 0L35 1000M1100 0L1565 1000" /><path d="M540 0L75 1000M1060 0L1525 1000" /></svg> }

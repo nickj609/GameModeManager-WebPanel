@@ -95,6 +95,67 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
         }
     }
 
+    // The banner on the Servers page: drawn, then the owner's picture (never an SVG, never over 2 MB), then drawn again
+    [Fact]
+    public async Task TheBannerTakesAPictureAndGivesItBack()
+    {
+        Decorate();
+        app.Get<PanelStore>().Change(data => { data.Site.HomeBanner = true; data.Site.HomeBannerPicture = ""; });
+        Assert.Contains("class=\"hb-tagline\">Since 2020<", await app.As(null).ReadAsync("/"));
+
+        async Task<HttpResponseMessage> SendAsync(byte[]? picture, bool remove = false)
+        {
+            var form = new MultipartFormDataContent { { new StringContent("true"), "homeBanner" } };
+            if (picture != null) form.Add(new ByteArrayContent(picture), "bannerPicture", "mine.png");
+            if (remove) form.Add(new StringContent("true"), "removeBannerPicture");
+            return await Owner.PostAsync("/site?handler=Site", form);
+        }
+        byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0];
+        Assert.NotEqual(HttpStatusCode.Redirect, (await SendAsync("<svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0\"/></svg>"u8.ToArray())).StatusCode);
+        Assert.NotEqual(HttpStatusCode.Redirect, (await SendAsync([.. png, .. new byte[2 * 1024 * 1024]])).StatusCode);
+        Assert.Equal("", Look.HomeBannerPicture);
+
+        await SavedAsync(SendAsync(png));
+        Assert.Equal(("home-banner.png", "Since 2020"), (Look.HomeBannerPicture, Look.Tagline));
+        string page = await app.As(null).ReadAsync("/");
+        Assert.Contains("class=\"home-banner own\"><img src=\"/branding/home-banner.png?v=", page);
+        Assert.DoesNotContain("hb-tagline", page);
+        Assert.Equal(png, await (await app.As(null).GetAsync("/branding/home-banner.png")).Content.ReadAsByteArrayAsync());
+
+        await SavedAsync(SendAsync(null, remove: true));
+        Assert.Equal("", Look.HomeBannerPicture);
+        Assert.False(File.Exists(Path.Combine(app.Get<SiteTheme>().Folder, "home-banner.png")));
+        Assert.Contains("class=\"hb-tagline\"", await app.As(null).ReadAsync("/"));
+    }
+
+    // The player of the week: off as the panel comes, then a band with the owner's picture behind it and the only Discord button
+    [Fact]
+    public async Task TheServersPageShowsThePlayerOfTheWeek()
+    {
+        Decorate();
+        app.Get<PanelStore>().Change(data =>
+        {
+            (data.Site.HomeBanner, data.Site.HomePlayer) = (new SiteLook().HomeBanner, new SiteLook().HomePlayer);
+            data.Links = [new() { Label = "Discord", Url = "https://discord.gg/example", Icon = "discord" }];
+        });
+        string page = await app.As(null).ReadAsync("/");
+        Assert.DoesNotContain("home-banner", page);
+        Assert.DoesNotContain("home-band", page);
+
+        app.Get<PanelStore>().Change(data => data.Site.HomePlayer = true);
+        page = await app.As(null).ReadAsync("/");
+        Assert.Contains("class=\"home-band pic\"", page);
+        Assert.Contains("<img src=\"/media/harbour.png\"", page);
+        Assert.Contains("class=\"button primary\" href=\"https://discord.gg/example\"", page);
+        Assert.DoesNotContain("home-card discord", page);   // Its line at the end would say it twice
+
+        app.Get<PanelStore>().Change(data => data.Site.HomePlayerBackground = "own:gone.png");   // Deleted since: the site's own background
+        Assert.Contains("<img src=\"/media/harbour.png\"", await app.As(null).ReadAsync("/"));
+        app.Get<PanelStore>().Change(data => data.Site.HomePlayerBackground = "room:smoke");
+        Assert.Contains("home-band-back room-smoke", await app.As(null).ReadAsync("/"));
+        app.Get<PanelStore>().Change(data => { data.Site = new SiteLook(); data.Links = []; });
+    }
+
     // A new card picture replaces the map's old one and its small copy, not its banner: players have that on their profiles
     [Fact]
     public async Task AMapPictureLeavesTheMapsBanner()

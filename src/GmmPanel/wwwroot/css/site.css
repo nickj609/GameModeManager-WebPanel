@@ -3631,21 +3631,24 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .home-banner.own img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
 /* The player of the week (_HomePlayer): a band from edge to edge. What's behind is fixed to the window and only shows inside
-   the band (clip-path), so the page scrolls past it. Dark in both themes, as the words are over a picture */
+   the band (clip-path), so the page scrolls past it. Over a picture the words are white in both themes */
 :root[data-scenery=""] .frame:has(.home-band) { overflow: visible; }   /* Out to the window's edges; a plain page has no corners to clip */
-.home-band { position: relative; clip-path: inset(0); display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 48px calc(50% - 50vw); padding: 72px 24px; color: rgb(255 255 255 / 0.86); text-align: center; --focus: var(--accent); }
+.home-band { position: relative; clip-path: inset(0); display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 48px calc(50% - 50vw); padding: 72px 24px; color: var(--soft); text-align: center; }
+.home-band.pic { --bright: #fff; --soft: rgb(255 255 255 / 0.86); --focus: var(--accent); }
 .home-band-back { position: fixed; z-index: -1; inset: 0; height: 100vh; height: 100lvh; overflow: hidden;
 	--bg-glow: color-mix(in srgb, var(--accent) 50%, transparent); --bg-glow2: color-mix(in srgb, var(--accent) 22%, transparent); --bg-base: color-mix(in srgb, var(--accent) 14%, #17140f);
-	background: radial-gradient(circle at 22% 34%, rgb(255 255 255 / 0.4) 0 1px, transparent 2px) 0 0 / 310px 270px, radial-gradient(circle at 71% 62%, rgb(255 255 255 / 0.26) 0 1.5px, transparent 2.5px) 0 0 / 430px 390px,
-		radial-gradient(ellipse 60% 55% at 88% 10%, var(--bg-glow), transparent 75%), radial-gradient(ellipse 50% 50% at 8% 90%, var(--bg-glow2), transparent 75%), var(--bg-base); }
+	background: radial-gradient(ellipse 60% 55% at 88% 10%, var(--bg-glow), transparent 75%), radial-gradient(ellipse 50% 50% at 8% 90%, var(--bg-glow2), transparent 75%), var(--bg-base); }
+:root[data-theme="light"] .home-band-back { --bg-glow: color-mix(in srgb, var(--accent) 34%, transparent); --bg-base: var(--bar); }
 .home-band-back.room-smoke { --bg-glow: rgb(225 230 240 / 0.42); --bg-glow2: rgb(200 205 215 / 0.24); --bg-base: #1e1f23; }
 .home-band-back.room-plain { --bg-glow: transparent; --bg-glow2: transparent; --bg-base: #121315; }
+:root[data-theme="light"] .home-band-back.room-smoke { --bg-glow: rgb(255 255 255 / 0.85); --bg-glow2: rgb(255 255 255 / 0.5); --bg-base: #dfe3ea; }
+:root[data-theme="light"] .home-band-back.room-plain { --bg-base: var(--bar); }
 .home-band-back img { width: 100%; height: 100%; object-fit: cover; }
-.home-band-back:has(img)::after { content: ""; position: absolute; inset: 0; background: rgb(0 0 0 / 0.62); }   /* White words on any picture */
-.home-band-lines { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: rgb(255 255 255 / 0.16); stroke-width: 2; }   /* The banner's slanted lines */
+.home-band.pic > .home-band-back::after { content: ""; position: absolute; inset: 0; background: rgb(0 0 0 / 0.62); }   /* White words on any picture */
+.home-band-lines { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: rgb(var(--ink) / 0.16); stroke-width: 2; }   /* The banner's slanted lines */
 .home-band-lines .on { stroke: var(--accent); stroke-width: 8; opacity: 0.55; }
-.home-band h2 { margin: 0; color: #fff; font: 600 18px/1.2 var(--font-title); letter-spacing: 0.24em; text-transform: uppercase; }
-.home-band-who { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 100%; margin-top: 8px; color: #fff; text-decoration: none; }
+.home-band h2 { margin: 0; color: var(--bright); font: 600 18px/1.2 var(--font-title); letter-spacing: 0.24em; text-transform: uppercase; }
+.home-band-who { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 100%; margin-top: 8px; color: var(--bright); text-decoration: none; }
 .home-band-who .avatar { width: 96px; height: 96px; border: 2px solid var(--accent); border-radius: var(--r-card); font-size: 36px; }
 .home-band-who b { max-width: 100%; overflow-wrap: anywhere; font: 700 40px/1.1 var(--font-title); }
 .home-band-who:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }

@@ -78,6 +78,10 @@ public sealed partial class PanelHost : IAsyncLifetime
         stored["vipPerks"] = "## Gold | $5 a month | For regulars\nReserved slot | Join when it's full\n[chat] Chat tag | Gold before your name";
         stored["vipLink"] = "https://example.gg/vip";
         stored["rules"] = "## General\nNo cheating, scripts or macros\nRespect other players\n## Voice\nNo mic spam";
+        // The Servers page with its two extras, off as the panel comes: the banner and the player of the week
+        JsonNode look = stored["site"] ??= new JsonObject();
+        look["homeBanner"] = look["homePlayer"] = true;
+        stored["links"] = new JsonArray(new JsonObject { ["label"] = "Discord", ["url"] = "https://discord.gg/example", ["icon"] = "discord" });
         File.WriteAllText(settings, stored.ToJsonString());
 
         Start("panel", PanelDll, _environment);
