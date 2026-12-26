@@ -1,0 +1,108 @@
+using System.Net;
+using GmmPanel.Agents;
+using GmmPanel.Data;
+using GmmPanel.Protocol;
+
+namespace GmmPanel.Tests;
+
+// What staff read before they decide: when a ban ends in the list and in the appeal about it, and whether Who's on offers Ban
+[Collection(AloneCollection.Name)]
+public sealed class StaffListTests(PanelApp app) : IClassFixture<PanelApp>
+{
+    private static string Ago(TimeSpan before) => (DateTime.UtcNow - before).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static Dictionary<string, string?> Ban(string reason, TimeSpan before, string length, string status, string steamId = PanelApp.Player) => new()
+    {
+        ["name"] = "Penny Player", ["steamid"] = steamId, ["reason"] = reason, ["admin"] = "Example admin", ["created"] = Ago(before), ["length"] = length, ["status"] = status
+    };
+
+    // Alpha's bans while a test runs
+    private async Task WithBansAsync(Func<Task> test, params Dictionary<string, string?>[] bans)
+    {
+        var before = app.Alpha.Answers;
+        app.Alpha.Answers = command => command.Name != "query" || command.Args["list"] != "bans" ? before(command) : new ResultMessage
+        {
+            Ok = true,
+            Data = new DataPage
+            {
+                Columns =
+                {
+                    new DataColumn { Key = "name", Label = "Name" }, new DataColumn { Key = "steamid", Label = "SteamID", Kind = "steamid" }, new DataColumn { Key = "reason", Label = "Reason" },
+                    new DataColumn { Key = "admin", Label = "Admin" }, new DataColumn { Key = "created", Label = "Issued", Kind = "time" }, new DataColumn { Key = "length", Label = "Length" },
+                    new DataColumn { Key = "status", Label = "Status", Kind = "status" }
+                },
+                Rows = bans.ToList(), Page = 1, PageSize = 25, Total = bans.Length
+            }
+        };
+        try
+        {
+            await test();
+        }
+        finally
+        {
+            app.Alpha.Answers = before;
+        }
+    }
+
+    [Fact]
+    public Task TheBansListSaysWhenEachEnds() => WithBansAsync(async () =>
+    {
+        string list = await app.As(PanelApp.ModAlpha).ReadAsync("/moderate?server=Alpha&handler=List&source=simpleadmin&list=bans&filter=all");
+        Assert.Contains("Ends", list);
+        Assert.Matches(@"<td class=""time"" title=""[^""]+"">in 3 h", list);
+        // The status says Expired, so Ends is the day alone
+        string expired = list[list.IndexOf("Old one", StringComparison.Ordinal)..];
+        Assert.Contains(">Expired<", expired);
+        Assert.Matches(@"<td class=""time"" title=""Expired [^""]+"">\w{3} \d{1,2}</td>", expired);
+        Assert.DoesNotContain(">Expired ", expired);
+    }, Ban("New one", TimeSpan.FromMinutes(30), "4 hours", "ACTIVE"), Ban("Old one", TimeSpan.FromDays(3), "1 hour", "EXPIRED"));
+
+    [Fact]
+    public Task AnAppealShowsTheBanItIsAbout() => WithBansAsync(async () =>
+    {
+        var tickets = app.Get<Tickets>();
+        Assert.Null(tickets.Add(new Tickets.Ticket { Kind = "appeal", SteamId = PanelApp.Player, Name = "Penny Player", TargetSteamId = PanelApp.Player, TargetName = "Penny Player", Text = "Please lift it, it was my brother.", Servers = ["Alpha"] }));
+        string id = tickets.By(PanelApp.Player).Single(t => t.Kind == "appeal").Id;
+        PanelApp.Person moderator = app.As(PanelApp.ModAlpha);
+        foreach (string address in new[] { $"/tickets/{id}?server=Alpha", $"/tickets/{id}?server=Alpha&handler=Pane" })
+        {
+            string page = await moderator.ReadAsync(address);
+            Assert.Contains("<dd>Cheating</dd>", page);   // The one in force, not the newer one that's over
+            Assert.DoesNotContain("<dd>Chat spam</dd>", page);
+            Assert.Contains("<dd>Example admin</dd>", page);
+            Assert.Contains($"href=\"/players/{PanelApp.Player}#bans\"", page);
+            Assert.Matches(@"<dt>Ends</dt><dd>[^<]*\(in ", page);
+        }
+
+        // A server that doesn't answer: the appeal without it
+        app.Alpha.Hung = true;
+        HttpResponseMessage silent = await moderator.GetAsync($"/tickets/{id}?server=Alpha");
+        app.Alpha.Hung = false;
+        app.Alpha.Release();
+        Assert.Equal(HttpStatusCode.OK, silent.StatusCode);
+        Assert.Contains("it was my brother", await silent.Content.ReadAsStringAsync());
+
+        // Their own page: one appeal at a time, so no form over the one that waits
+        PanelApp.Person player = app.As(PanelApp.Player);
+        Assert.DoesNotContain("id=\"appeal-form\"", await player.ReadAsync("/profile"));
+        Assert.True(tickets.SetStatus(id, "REJECTED", "Owner", PanelApp.Owner, "", null, ""));
+        Assert.Contains("id=\"appeal-form\"", await player.ReadAsync("/profile"));
+    }, Ban("Chat spam", TimeSpan.FromHours(3), "1 hour", "EXPIRED"), Ban("Cheating", TimeSpan.FromDays(1), "7 days", "ACTIVE"));
+
+    // Only where CS2-SimpleAdmin bans, and for who may ban
+    [Fact]
+    public async Task BanOnWhosOnGoesToTheServerTheyAreOn()
+    {
+        const string address = "/moderate?server=Alpha&handler=List&source=panel&list=online";
+        const string ban = "name=\"action\" value=\"ban\"";
+        PanelApp.Person moderator = app.As(PanelApp.ModAlpha);
+        Assert.Contains(ban, await moderator.ReadAsync(address));
+
+        int before = app.Alpha.Asked("moderate");
+        string said = await (await moderator.PostAsync("/moderate?server=Alpha&handler=Moderate", $"source=panel&list=online&action=ban&where=Alpha&steamid={PanelApp.OnAlpha}&minutes=1440")).Content.ReadAsStringAsync();
+        Assert.Contains("Done.", said);
+        Assert.Equal(before + 1, app.Alpha.Asked("moderate"));
+        CommandMessage sent = app.Alpha.Last("moderate");
+        Assert.Equal(("simpleadmin", "bans", "ban", PanelApp.OnAlpha, "1440"), (sent.Args["source"], sent.Args["list"], sent.Args["action"], sent.Args["steamid"], sent.Args["minutes"]));
+    }
+}

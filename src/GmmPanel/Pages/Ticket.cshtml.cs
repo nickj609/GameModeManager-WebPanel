@@ -61,6 +61,10 @@ public class TicketModel : PanelPage
     public List<Tickets.Ticket> Others { get; private set; } = new();
     public string? KickOn { get; private set; }
 
+    // An appeal's ban, from CS2-SimpleAdmin: what was given, for what, by whom and until when. Null when the viewer may not read
+    // bans there, or the server doesn't say
+    public Dictionary<string, string?>? Ban { get; private set; }
+
     // Where the player it's about is now, as every player card shows it: the server they're on, else when they were last on
     public (string Server, DateTimeOffset Since)? TargetOnline { get; private set; }
     public DateTimeOffset? TargetLastSeen { get; private set; }
@@ -86,6 +90,8 @@ public class TicketModel : PanelPage
     // What the page shows besides the ticket: who it's about now, and for a report their chat and other reports
     private async Task LoadMoreAsync()
     {
+        Task<Dictionary<string, string?>?> ban = Report ? Task.FromResult<Dictionary<string, string?>?>(null) : BanAsync();
+        Task limit = Task.Delay(Waiting.Page);   // A server that doesn't answer doesn't hold up the rest of the page
         TargetAvatar = CommandCatalog.IsSteamId(Ticket.TargetSteamId) ? await _steam.AvatarAsync(Ticket.TargetSteamId) : null;
         // Only what they may read on the player's own page (Player.cshtml.cs): of servers where they have the history flag
         Func<string, bool>? historyFrom = await ServersWithAsync(PanelPermissions.Need("history"));
@@ -98,6 +104,20 @@ public class TicketModel : PanelPage
                 .Where(l => l.At <= Ticket.Created.AddMinutes(1)).Take(10).Reverse().ToList();
             Others = _tickets.ReportsAbout(Ticket.TargetSteamId, Ticket.Id, await ServersWithAsync(PanelPermissions.Need("reports")));
         }
+        Ban = await ban.Within(limit);
+    }
+
+    // The ban in force while the appeal is open; else the last one given before it was sent
+    private async Task<Dictionary<string, string?>?> BanAsync()
+    {
+        if (Server == null || !CommandCatalog.IsSteamId(Ticket.TargetSteamId)
+            || _registry.Find(Server)?.Status?.Data?.FirstOrDefault(d => d.Id == "simpleadmin" && d.Available)?.Lists.FirstOrDefault(l => l.Id == "bans") is not { } list
+            || !(await AccessAsync(Server)).Has(list.Flag))
+            return null;
+        CommandResult result = await _commands.RunAsync(Admin, Server, "query", new() { ["source"] = "simpleadmin", ["list"] = "bans", ["search"] = Ticket.TargetSteamId, ["filter"] = "all" });
+        var bans = result.Data?.Rows.Where(row => row.GetValueOrDefault("steamid") == Ticket.TargetSteamId).ToList() ?? new();   // Newest first
+        return (Open ? bans.FirstOrDefault(Format.InForce) : null)
+            ?? bans.FirstOrDefault(row => string.CompareOrdinal(row.GetValueOrDefault("created"), Ticket.Created.UtcDateTime.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)) <= 0);
     }
 
     // The punishment's reason when staff leave it empty: what it was reported for, in the site's language. Never the
