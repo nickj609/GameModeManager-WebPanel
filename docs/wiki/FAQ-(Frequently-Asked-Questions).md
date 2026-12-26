@@ -181,7 +181,7 @@ CS2's emblems don't come with the panel. Run `tools/GameArt` once to copy the em
 <summary>Where do the backgrounds and map pictures come from?</summary>
 <br>
 
-CS2's backgrounds and map pictures don't come with the panel. `tools/GameArt` takes CS2's menu scenery and map screenshots from an installed game into your data folder, and with `--workshop` your Workshop maps' pictures from Steam (sharper banners with a Steam Web API key). See [Workshop maps](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#workshop-maps). You can also upload your own pictures and short videos under **Site settings → Backgrounds** and **Maps**. See [Backgrounds](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#backgrounds).
+CS2's backgrounds and map pictures don't come with the panel. `tools/GameArt` takes CS2's menu scenery and map screenshots from an installed game into your data folder, and with `--workshop` your Workshop maps' pictures from Steam (sharper banners with a Steam Web API key). See [Workshop maps](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#workshop-maps). You can also upload your own pictures and short videos under **Site settings → Backgrounds** and **Map pictures**. See [Backgrounds](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#backgrounds).
 
 </details>
 
@@ -189,7 +189,7 @@ CS2's backgrounds and map pictures don't come with the panel. `tools/GameArt` ta
 <summary>Why do some players have no country flag?</summary>
 <br>
 
-GameModeManager looks each player's country up on the game server when they join, with the free [DB-IP Lite](https://db-ip.com) database, and sends only the country code. A player gets a flag the first time they join after the panel is set up, so a ban of someone who hasn't joined since has none. Players on a local network have none either. The panel never stores IP addresses for this. **Player countries** can be turned off under **Site settings → Features**.
+GameModeManager looks each player's country up on the game server when they join, with the free [DB-IP Lite](https://db-ip.com) database, and sends only the country code. A player gets a flag the first time they join after the panel is set up. A ban gets one from the IP CS2-SimpleAdmin keeps with it, so it has one even if the player never came back, and none if it was given without an IP. Players on a local network have none either. The panel never stores IP addresses for this. **Player countries** can be turned off under **Site settings → Features**.
 
 </details>
 

@@ -118,6 +118,11 @@ public sealed class PrivacyTests(PanelApp app) : IClassFixture<PanelApp>
 
             Assert.Contains("They're kept until whoever wrote them, or a panel admin, deletes them.", page);
             Assert.Contains("the panel's owner can delete your player history, your chat and the staff notes about you", page);
+            // The audit log's lines about players, and the copies of them
+            Assert.Contains("take your name, SteamID and IP address out of the audit log", page);
+            Assert.Contains("It also names the players these actions are about, and whoever sends a report, an appeal or a reply.", page);
+            Assert.Contains($"The panel's log files repeat it, and are kept {app.Get<PanelStore>().Current.Retention.LogDays} days.", page);
+            Assert.Contains("Log files and backups can hold copies for longer.", page);
         }
         finally
         {

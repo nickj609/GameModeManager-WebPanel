@@ -24,10 +24,10 @@
 @switch (Model.Step)
 {
     case "code":
-        <p class="note">@Code(T("The panel printed a setup code in its console when it started. On Docker, run {0}."), "docker compose logs panel")</p>
+        <p class="note">@Code(T("The setup code is in the panel's log, in {0}. On Docker, run {1}."), "data/logs", "docker compose logs panel")</p>
         <form method="post" asp-page-handler="Code" class="setup-form">
             <label>@T("Setup code")<input type="text" name="code" required autocomplete="off" spellcheck="false" maxlength="20" placeholder="@T("XXXXX-XXXXX")" autofocus></label>
-            <label>@T("Your name") <small>@T("Shown in the panel and its audit log")</small><input type="text" name="name" required maxlength="40"></label>
+            <label>@T("Your name") <small>@T("Shown in the panel and its audit log")</small><input type="text" name="name" required maxlength="40" value="@Model.AdminName"></label>
             <button type="submit" class="primary">@T("Next")</button>
         </form>
         break;
@@ -84,7 +84,7 @@
     case "wait":
         <p class="note">@T("It connects within a minute of a restart or reload.")</p>
         <div class="setup-wait" hx-get="/setup?handler=Wait&amp;server=@Uri.EscapeDataString(Model.Server ?? "")" hx-trigger="load, every 3s" hx-swap="innerHTML">
-            <span class="ind warn">@T("Waiting for the server to connect")</span>
+            <span class="ind caution">@T("Waiting for the server to connect")</span>
         </div>
         <p class="note">@Link(T("Not connecting? Check the agent address and the token, then {0}."), ("/setup", T("start this step again")))</p>
         break;

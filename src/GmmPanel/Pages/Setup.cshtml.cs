@@ -32,6 +32,9 @@ public class SetupModel : PanelPage
     public string? DevSteamId { get; private set; }
     public SiteLook Look => _store.Current.Site;
 
+    // What was typed as "Your name", back in the form when the code is refused
+    public string? AdminName { get; private set; }
+
     [BindProperty(SupportsGet = true)]
     public string? Server { get; set; }
 
@@ -65,16 +68,16 @@ public class SetupModel : PanelPage
         if (!_setup.Needed)
             return LocalRedirect("/setup");
         Step = "code";
+        AdminName = name = (name ?? "").Trim();
         if (!_setup.MayTry(HttpContext))
         {
             Problem = Lang.T("Too many requests. Wait a minute and try again.");
             return Page();
         }
-        name = (name ?? "").Trim();
         if (CommandCatalog.TextProblem(name, 40, "Your name", allowEmpty: false) is string bad)
             Problem = bad;
         else if (!_setup.CheckCode(code))
-            Problem = Lang.T("That isn't the setup code. It's in the panel's log (its console window, or docker logs), and changes each time the panel starts.");
+            Problem = Lang.T("That isn't the setup code. It changes each time the panel starts, so use the last one in the log.");
         if (Problem != null)
             return Page();
         _setup.Prove(HttpContext, name);
@@ -97,6 +100,7 @@ public class SetupModel : PanelPage
         name = GmmPanel.Data.ServerNames.NewId(label, _store.Current.Servers.Select(s => s.Name));
         AgentUrl = string.IsNullOrWhiteSpace(agentUrl) ? GmmSettings.AgentUrl(_store.Current, Request) : agentUrl.Trim();
         Step = "server";
+        Server = label;   // Back in the form when something is refused
         // Empty: what to type; too long or with quotes: TextProblem says which (in the visitor's language, as the rest)
         if (label.Length == 0)
             Problem = Lang.T("Give the server a name, like Production or Deathmatch #2.");
@@ -137,7 +141,7 @@ public class SetupModel : PanelPage
         static string Html(string text) => System.Net.WebUtility.HtmlEncode(text);
         return Content(view?.Online == true
             ? $"<span class=\"ind ok\">{Html(Lang.F("{0} is connected", GmmPanel.Data.ServerNames.Label(Server)))}</span> <a class=\"button primary\" href=\"/setup?step=look\">{Html(Lang.T("Make it yours"))}</a> <a class=\"button\" href=\"/overview\">{Html(Lang.T("Go to the dashboard"))}</a>"
-            : $"<span class=\"ind warn\">{Html(Lang.T("Waiting for the server to connect"))}</span>", "text/html");
+            : $"<span class=\"ind caution\">{Html(Lang.T("Waiting for the server to connect"))}</span>", "text/html");
     }
 
 }

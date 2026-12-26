@@ -288,6 +288,13 @@ public sealed partial class History : IDisposable
         return result;
     });
 
+    // When a server last counted its players: about when it went offline, for one that hasn't connected since the panel started
+    public DateTimeOffset? LastCount(string server) => _store.Db.Read<DateTimeOffset?>(c =>
+    {
+        using SqliteCommand command = PanelDb.Command(c, null, "SELECT MAX(at) FROM history_counts WHERE server = @server", ("@server", server));
+        return command.ExecuteScalar() is long at ? At(at) : null;
+    });
+
     public PlayerRecord? Player(string steamId)
     {
         lock (_lock)

@@ -7,7 +7,8 @@ using GmmPanel.Protocol;
 
 namespace GmmPanel.Agents;
 
-public sealed record CommandResult(bool Ok, string Message, FollowUp? FollowUp = null, string? Output = null, DataPage? Data = null);
+// Partly: done on some of the servers or players, not on all (its toast is amber, not red)
+public sealed record CommandResult(bool Ok, string Message, FollowUp? FollowUp = null, string? Output = null, DataPage? Data = null, bool Partly = false);
 
 // One game server's live link. Reading happens in AgentHub's loop; sending is locked so frames never interleave.
 public sealed class AgentConnection

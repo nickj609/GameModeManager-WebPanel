@@ -51,8 +51,8 @@ internal sealed class Razor
         "IP", "ID", "UTC", "CT", "T", "K", "D", "K/D", "HS%", "MVP", "2D", "3D", "px", "Ctrl"
     };
 
-    // Whole texts that stay: console commands as examples
-    private static readonly HashSet<string> Kept = new(StringComparer.Ordinal) { "status, css_plugins list, mp_restartgame 1 ..." };
+    // Whole texts that stay: console commands as examples, the bundled fonts' names, other sites'
+    private static readonly HashSet<string> Kept = new(StringComparer.Ordinal) { "status, css_plugins list, mp_restartgame 1 ...", "Barlow", "Barlow Condensed", "YouTube", "Twitch" };
 
     public static bool AsIs(string text) => Kept.Contains(text) || Regex.Matches(Regex.Replace(text, @"\S*://\S*", " "), @"[\p{L}\p{N}#@][\p{L}\p{N}_.%/+#@-]*").All(m =>
         Names.Contains(m.Value.TrimEnd('.')) || !m.Value.Any(char.IsLetter) || m.Value.Contains('_') || m.Value[0] is '#' or '@' || Regex.IsMatch(m.Value, @"\w\.\w"));
@@ -65,7 +65,8 @@ internal sealed class Razor
     }
 
     // Words that reach the page through a variable: string state = x switch { ... => "Loading" }, then <span>@state</span>, or
-    // @part in a foreach over it. A capital and small letters, as people read ("Off in Features", not a class or a key)
+    // @part in a foreach over it. The same from a helper of the page's own: string Applies(string x) => x switch { ... =>
+    // "Applies now" }, then @Applies(...). A capital and small letters, as people read ("Off in Features", not a class or a key)
     public static List<Found> Drawn(string page)
     {
         var words = new Dictionary<string, List<(int At, string Text)>>(StringComparer.Ordinal);
@@ -73,7 +74,7 @@ internal sealed class Razor
         {
             int from = m.Index + m.Length;
             string value = page[from..End(page, from)];
-            var shown = Strings(value).Where(s => Regex.IsMatch(s, @"^[A-Z][a-z]+(,? [\w'’]+)*[.?!]?$") && !AsIs(s)).ToList();
+            var shown = Strings(value).Where(Words).ToList();
             string name = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
             if (shown.Count > 0)
                 (words.TryGetValue(name, out var list) ? list : words[name] = new()).AddRange(shown.Select(s => (page.IndexOf($"\"{s}\"", from, StringComparison.Ordinal), s)));
@@ -85,7 +86,38 @@ internal sealed class Razor
             foreach (var (_, list) in words.Where(w => Regex.IsMatch(over, $@"(?<![\w.""]){w.Key}\b(?!\s*(\.|\(|==|!=|\?))")).ToList())
                 words[m.Groups[1].Value] = (words.TryGetValue(m.Groups[1].Value, out var own) ? own : new()).Concat(list).ToList();
         }
-        return words.Where(w => Regex.IsMatch(page, $@"(?<!@)@{w.Key}\b(?!\s*=|[.(\[])")).SelectMany(w => w.Value.Select(v => new Found(1 + page.AsSpan(0, Math.Max(0, v.At)).Count('\n'), "@" + w.Key, v.Text))).Distinct().ToList();
+        var found = words.Where(w => Regex.IsMatch(page, $@"(?<!@)@{w.Key}\b(?!\s*=|[.(\[])")).SelectMany(w => w.Value.Select(v => new Found(1 + page.AsSpan(0, Math.Max(0, v.At)).Count('\n'), "@" + w.Key, v.Text))).ToList();
+        foreach (Match m in Regex.Matches(page, @"\bstring\??\s+(\w+)\([^()]*\)\s*=>").Where(m => page.Contains($"@{m.Groups[1].Value}(", StringComparison.Ordinal)))
+        {
+            int from = m.Index + m.Length;
+            found.AddRange(Strings(page[from..End(page, from)]).Where(Words).Select(s => new Found(1 + page.AsSpan(0, Math.Max(0, page.IndexOf($"\"{s}\"", from, StringComparison.Ordinal))).Count('\n'), $"@{m.Groups[1].Value}()", s)));
+        }
+        return found.Distinct().ToList();
+
+        static bool Words(string s) => Regex.IsMatch(s, @"^[A-Z][a-z]+(,? [\w'’]+)*[.?!]?$") && !AsIs(s);
+    }
+
+    // Names from a list in the panel's code, which are English: foreach (var (id, name) in SiteLook.Fonts), then <b>@name</b>, a
+    // group's heading (@group.Key), or a key made into a word (@(char.ToUpperInvariant(icon[0]) + icon[1..])). What the page's
+    // model has (servers' and players' words) and the languages' own names stay
+    public static List<Found> Listed(string page)
+    {
+        var found = new List<Found>();
+        foreach (Match m in Regex.Matches(page, @"\bforeach\s*(?=\(\s*(?:var|string)\s+(\w+|\([^()]*\))\s+in\s+(?!Model\.|Lang\.Languages\b)([A-Z]\w*(?:\.[A-Z]\w*)+)\b(?!\())"))
+        {
+            var reader = new Razor(page) { _i = m.Index + m.Length };
+            reader.Balanced();
+            reader.SkipComments();
+            int from = reader._i;
+            if (from >= page.Length || page[from] != '{')
+                continue;
+            reader.Balanced();
+            string body = page[from..reader._i];
+            foreach (string name in Regex.Matches(m.Groups[1].Value, @"\w+").Select(part => part.Value).Where(part => part != "_"))
+                foreach (Match shown in Regex.Matches(body, $@"(?<=>\s*)@{name}(\.Key)?(?=\s*<)|@\(\s*char\.ToUpper(Invariant)?\({name}\[0\]"))
+                    found.Add(new(1 + page.AsSpan(0, from + shown.Index).Count('\n'), "@" + name, m.Groups[2].Value));
+        }
+        return found.Distinct().ToList();
     }
 
     // Where a value ends: its ; or the bracket that closes what it's in

@@ -21,7 +21,7 @@ Please don't open a public issue for a vulnerability.
 We appreciate your help in keeping the GameModeManager Panel secure!
 
 ## How the panel is built to be safe
-- **No open ports.** The panel and GameModeManager both connect *out* to Cloudflare. Nothing on your home network or the game host listens to the internet for the panel.
+- **No open ports with a Cloudflare Tunnel.** The panel and GameModeManager both connect *out* to Cloudflare. Nothing on your home network or the game host listens to the internet for the panel. With Caddy or nginx in front instead, that server has ports 80 and 443 open. The game host opens none either way.
 - **The web console is off by default.** It runs commands through the server's own RCON, and starting CS2 with `-usercon` makes it accept RCON on the game port over TCP, from anywhere. If you turn it on (`Panel.Console`), block TCP on the game port from the internet where your host allows (the console only connects from the server itself), and use a long, random `rcon_password`.
 - **Steam sign-in.** No passwords are stored. Panel admins are listed in `panel.json`; everyone else gets only what their admin flags allow on each server, which the panel asks that server for.
 - **The panel is trusted.** A game server checks that a command is valid, not who sent it, so anyone who takes over the panel controls every server connected to it. Keep it updated, keep panel admins few, and turn on `Panel.Console` only on servers that need the web console.
