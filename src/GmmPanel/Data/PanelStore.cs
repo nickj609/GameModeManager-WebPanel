@@ -145,6 +145,11 @@ public sealed class SiteLook
     // A main button under the mouse: away from its text, so it only gets easier to read
     public static string AccentHover(string accent, bool light) => Mix(accent, DarkOnAccent(accent, light) ? 255 : 0, 0.18);
 
+    // The accent as a line, a bar or a ring (3:1): as it is where it shows on that theme's page, else moved until it shows on
+    // a row under the mouse too. A fill with words on it stays the accent: those words are OnAccent
+    public static string Mark(string accent, bool light) =>
+        light && Contrast(accent, "#ffffff") >= 3 ? accent : Shade(accent, light ? LightSurface : DarkSurface, 3, lighter: !light, 0);
+
     // The colour lightened or darkened by start (0 to 1), then further until it has that contrast on the surface
     public static string Shade(string hex, string surface, double min, bool lighter, double start)
     {

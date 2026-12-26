@@ -181,12 +181,12 @@ public sealed class SiteTheme
         return css.ToString();
     }
 
-    // The accent as words, as an icon and as the keyboard's outline, readable on that theme's surfaces. On light the words get a
-    // little more, since tiles there are darker than the surface
+    // The accent as words, as an icon, as the keyboard's outline and as a mark (a bar, a line), readable on that theme's
+    // surfaces. On light the words get a little more, since tiles there are darker than the surface
     private static string Shades(string accent, string surface, bool lighter, double text, double icon) =>
         // Every icon: halfway between the accent's quieter shade and its text shade, so none look too dark or too light
         $"\t--accent-text: {SiteLook.Shade(accent, surface, lighter ? 4.5 : 5, lighter, text)};\n\t--icon: color-mix(in srgb, {SiteLook.Shade(accent, surface, lighter ? 3 : 3.5, lighter, icon)}, {SiteLook.Shade(accent, surface, lighter ? 4.5 : 5, lighter, text)});\n"
-        + $"\t--focus: {SiteLook.Shade(accent, surface, 3, lighter, 0)};\n"
+        + $"\t--focus: {SiteLook.Shade(accent, surface, 3, lighter, 0)};\n\t--mark: {SiteLook.Mark(accent, light: !lighter)};\n"
         + $"\t--on-accent: {SiteLook.OnAccent(accent, light: !lighter)};\n\t--accent-hover: {SiteLook.AccentHover(accent, light: !lighter)};\n";
 
     // "r g b" for rgb(), darkened by a factor (the panel's lower half)

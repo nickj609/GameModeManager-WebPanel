@@ -145,6 +145,49 @@ public class LayoutTests(PanelHost panel)
         await page.Context.CloseAsync();
     }
 
+    // A long server name ends in "..." before the players beside it (the phone's server card) and the row's buttons (Site settings)
+    [Theory]
+    [InlineData("/servers/Production", ".server-card .ind-name", ".server-card", ".server-count")]
+    [InlineData("/site?tab=servers", ".pane[data-pane=servers] .row .ind-name", ".row", ".plugin-acts")]
+    public async Task A_long_server_name_leaves_room_for_whats_beside_it(string path, string name, string box, string beside)
+    {
+        IPage page = await panel.OpenAsync(size: new() { Width = 390, Height = 844 });
+        await page.GotoAsync(path, new() { WaitUntil = WaitUntilState.NetworkIdle });
+
+        double[] at = await page.EvaluateAsync<double[]>("""
+            ([name, box, beside]) => {
+              const shown = [...document.querySelectorAll(name)].find(n => n.offsetWidth > 0);
+              shown.textContent = 'A long community server name, 24/7 and no lag at all';
+              return [shown.getBoundingClientRect().right, shown.closest(box).querySelector(beside).getBoundingClientRect().left, shown.getBoundingClientRect().width];
+            }
+            """, new[] { name, box, beside });
+        Assert.InRange(at[0], 1, at[1]);
+        Assert.True(at[2] > 100, $"Only {at[2]}px of the name");
+        await page.Context.CloseAsync();
+    }
+
+    // On a phone a board shows a rank's emblem alone, not its name, so the player's own has the room
+    [Theory]
+    [InlineData("en")]
+    [InlineData("de")]
+    public async Task A_boards_names_have_the_room_on_phones(string language)
+    {
+        IPage page = await panel.OpenAsync(null, language, new() { Width = 390, Height = 844 });
+        await page.GotoAsync("/stats?show=ranks", new() { WaitUntil = WaitUntilState.NetworkIdle });
+        await page.Locator(".data.board tbody .player-name").First.WaitForAsync();
+
+        double[] room = await page.EvaluateAsync<double[]>("""
+            () => {
+              const names = [...document.querySelectorAll('.data.board tbody .player-name')];
+              names.forEach(n => n.textContent = 'A player with a long name');
+              return names.map(n => n.getBoundingClientRect().width);
+            }
+            """);
+
+        Assert.All(room, px => Assert.True(px >= 100, $"Only {px}px for a name"));   // 47px beside "Legendary Eagle"
+        await page.Context.CloseAsync();
+    }
+
     // The header's own items (logo, pages, search, theme, bell, account), left to right: each inside the bar and clear of
     // the next, no page name or account line cut off, the logo and the last item 28px in from the edges, and every gap
     // between two items a multiple of 4px (more than 48px is the free space in the middle). fitHeader (panel.js) may have

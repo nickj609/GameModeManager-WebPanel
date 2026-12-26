@@ -202,4 +202,20 @@ public sealed class PanelStoreTests : IDisposable
         Assert.NotEqual(before, SiteModel.Stamp(look));
         Assert.Equal(16, before.Length);
     }
+
+    // A bar, a line or a ring in the accent (--mark) shows in both themes, however pale or dark the accent is; the default stays
+    // the owner's orange
+    [Theory]
+    [InlineData("#f4d58d")]
+    [InlineData("#7a1f1f")]
+    [InlineData("#ffffff")]
+    [InlineData("#1e3a8a")]
+    [InlineData(SiteLook.DefaultAccent)]
+    public void AnAccentsMarksShowInBothThemes(string accent)
+    {
+        Assert.True(SiteLook.Contrast(SiteLook.Mark(accent, light: true), "#ffffff") >= 3);
+        Assert.True(SiteLook.Contrast(SiteLook.Mark(accent, light: false), SiteLook.DarkSurface) >= 3);
+        if (accent == SiteLook.DefaultAccent)
+            Assert.Equal((accent, accent), (SiteLook.Mark(accent, light: true), SiteLook.Mark(accent, light: false)));
+    }
 }
