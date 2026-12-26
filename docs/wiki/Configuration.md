@@ -11,7 +11,6 @@ Site settings has one section at a time, picked in the menu on the left. A link 
 | Site | **Menu** | Up to 6 links of your own in the header, to other sites or a panel address. One or two show beside the pages; three or more, or a narrower window, go in one menu you name ("Community" by default). Each can open in a new tab and has an icon for the phone menu. A link to a page that's off, or already in the header, is left out. |
 | Site | **Social** | Icons in the footer and at the top of the phone menu (Discord, YouTube, Twitch ...). They open in a new tab and use the accent colour unless you give one its own. |
 | Site | **Features** | Switch off parts of the panel you don't want. See [Features](#features). |
-
 | Pictures | **Backgrounds** | Upload pictures or short WebM/MP4 videos (up to 25 MB), and give each a display name. They're public: anyone can open them, visitors included. |
 | Pictures | **Map pictures** | The map squares on server pages, recent maps and the Admin overview: one picture per map (up to 2 MB), named after the map. |
 | People | **Panel admins** | Who has full access. |

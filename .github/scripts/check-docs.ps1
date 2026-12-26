@@ -1,6 +1,6 @@
-# Checks the Markdown pages people read (README, CONTRIBUTING, docs/ ...): every table row has as many cells as its header,
-# every link to a file, a picture, another wiki page or a heading finds it, and every ```json example can be read. A "|" inside
-# a cell has to be written "\|", in `code` too: without it GitHub cuts the row there.
+# Checks the Markdown pages people read (README, CONTRIBUTING, docs/ ...): every table row has as many cells as its header and
+# no empty line cuts a table in two, every link to a file, a picture, another wiki page or a heading finds it, and every
+# ```json example can be read. A "|" inside a cell has to be written "\|", in `code` too: without it GitHub cuts the row there.
 # Links in the panel's own pages (src) to its wiki are checked too. Links to other sites aren't.
 # Run from anywhere:  .github/scripts/check-docs.ps1
 # Runs on Windows PowerShell 5.1 and PowerShell 7.
@@ -87,6 +87,8 @@ foreach ($page in $pages) {
         if ($line -match '^\s*\|') {
             if ($cells -eq 0 -and $i + 1 -lt $lines.Count -and $lines[$i + 1] -match '^\s*\|[\s:|-]+$') { $cells = Get-CellCount $line; $tables++ }
             elseif ($cells -gt 0 -and (Get-CellCount $line) -ne $cells) { $problems.Add("${name}:$($i + 1): $(Get-CellCount $line) cells, the table has $cells`: $($line.Substring(0, [Math]::Min(90, $line.Length)))") }
+            # No table above it: an empty line cut the table in two, and GitHub shows the rest as plain text. Said once
+            elseif ($cells -eq 0) { $problems.Add("${name}:$($i + 1): a table row without a table, is there an empty line above it? $($line.Substring(0, [Math]::Min(90, $line.Length)))"); $cells = Get-CellCount $line }
         }
         else { $cells = 0 }
 
