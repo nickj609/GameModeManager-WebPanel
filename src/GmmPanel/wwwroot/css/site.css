@@ -1113,8 +1113,10 @@ button.primary.yes-solid:hover { background: var(--ok-solid-hover); }
 
 /* Toasts: top right under the header (where the bell keeps them), newest first, floating over the page so nothing moves.
    On phones, full width under the header. They slide in; a done one stays 6 seconds (the clock stops while it's pointed
-   at) and slides out, a red one stays until closed. A tap or the × closes one early. */
-#toasts { position: fixed; top: calc(var(--top-height) + 12px); right: 16px; display: flex; flex-direction: column-reverse; gap: 8px; z-index: 70; max-width: calc(100vw - 32px); }
+   at) and slides out, a red one stays until closed. A tap or the × closes one early. While a pop-up is open they're a
+   popover in it (panel.js): the second line takes the browser's own box for one off */
+#toasts { position: fixed; inset: calc(var(--top-height) + 12px) 16px auto auto; display: flex; flex-direction: column-reverse; gap: 8px; z-index: 70; max-width: calc(100vw - 32px); }
+#toasts[popover] { width: auto; height: auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
 .toast {
 	display: flex;
 	align-items: center;
@@ -1144,7 +1146,7 @@ button.quiet.toast-close:hover, button.quiet.toast-close:focus-visible { color: 
 .toast.wait { cursor: default; }
 .toast.wait .toast-ic { width: 8px; height: 8px; margin: 0 4px; border-radius: 50%; -webkit-mask: none; mask: none; background: var(--muted); }
 @media (max-width: 640px) {
-	#toasts { left: 8px; right: 8px; top: calc(var(--top-height) + 8px); max-width: none; }
+	#toasts { inset: calc(var(--top-height) + 8px) 8px auto; max-width: none; }
 }
 .toast.ok .toast-ic { --toast-ic: url("/img/notify_ok.png"); background: var(--ok); }
 .toast.err .toast-ic { --toast-ic: url("/img/notify_err.png"); background: var(--bad); }

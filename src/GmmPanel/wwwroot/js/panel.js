@@ -2015,6 +2015,36 @@
             var toast = event.target.closest && event.target.closest(".toast:not(.wait)");
             if (toast && (event.target.closest(".toast-close") || !event.target.closest("a, button"))) toast.classList.add("dismiss");
         });
+
+        // An open pop-up makes the page behind it inert: a toast out there is blurred, can't be closed and is never read out.
+        // So the toasts are in the pop-up on top while one is open, and back on the page once it closes. There they're a
+        // popover, so the pop-up's own edges and scrolling can't cut them off. Watched instead of asked for, as pop-ups open
+        // and close in many places, and a refresh can take one away with the toasts in it
+        if (!window.MutationObserver) return;
+        var page = toasts.parentNode, open = [].slice.call(document.querySelectorAll("dialog[open]"));   // The last one is on top
+        function place() {
+            var into = open.length ? open[open.length - 1] : page, move = into.moveBefore && toasts.isConnected;
+            if (toasts.parentNode !== into)   // First in a pop-up, whose last part has the round corners. Moved, a toast's clock goes on; inserted, it starts again
+                into[move ? "moveBefore" : "insertBefore"](toasts, into === page ? null : into.firstChild);
+            if (!toasts.showPopover) return;   // An older browser: over the pop-up all the same, only not over its edges
+            toasts.removeAttribute("popover");   // Which hides it: shown again, it's over a pop-up that opened since
+            if (into === page) return;
+            toasts.setAttribute("popover", "manual");
+            toasts.showPopover();
+        }
+        new MutationObserver(function (changes) {
+            var moved = !toasts.isConnected;
+            changes.forEach(function (change) {
+                if (change.type !== "attributes" || change.target.tagName !== "DIALOG") return;
+                moved = true;
+                open = open.filter(function (one) { return one !== change.target; });
+                if (change.target.open) open.push(change.target);
+            });
+            if (!moved) return;
+            open = open.filter(function (one) { return one.open && one.isConnected; });
+            place();
+        }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["open"] });
+        if (open.length) place();
     })();
 
     // ---------- Start, and after every refresh ----------
