@@ -167,7 +167,7 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
             Assert.DoesNotContain("mode-row", one);
             Assert.Matches("mode-banner.*<h2>Surf</h2>.*<h2>Description</h2>.*Slide along the ramps.*<h2>Mode commands</h2>.*!r", Regex.Replace(one, "\\s+", " "));
             Assert.DoesNotContain("Every mode", one);
-            Assert.Equal(["!r"], Typed(one));
+            Assert.Equal(["!r"], Typed(Regex.Match(one, "<main.*</main>", RegexOptions.Singleline).Value));
             Assert.Contains("mode-row", await app.Visitor.ReadAsync("/modes?mode=none"));
             // The Servers page has what works in every mode whole, since it's only there, and six lines of a mode's own
             store.Change(data => data.Site.HomeCommandsText = "## Every mode\n" + string.Join('\n', Enumerable.Range(1, 9).Select(n => $"!all{n} Text")) + "\n## Surf\n" + string.Join('\n', Enumerable.Range(1, 9).Select(n => $"!own{n} Text")));

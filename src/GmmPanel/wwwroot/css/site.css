@@ -3783,7 +3783,7 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .mode-name h2 { margin: 0; overflow-wrap: anywhere; font: 700 24px/28px var(--font-title); }
 .mode-name h2 a { color: var(--title); }
 .mode-name .ind { font-size: 13px; }
-.mode-name > p { flex: 0 0 100%; margin: 4px 0 0; color: var(--soft); font-size: 15px; line-height: 20px; }
+.mode-name > p { flex: 0 0 100%; margin: 4px 0 0; color: var(--soft); font-size: 15px; line-height: 20px; text-wrap: balance; }
 .mode-name > small { display: flex; flex-wrap: wrap; flex: 0 0 100%; gap: 0 12px; margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 20px; }
 .mode-name > small > span:not(.sr) { display: inline-flex; align-items: center; gap: 4px; }
 .mode-name > small .ic { width: 14px; height: 14px; }
@@ -3828,7 +3828,7 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 	background: radial-gradient(ellipse 80% 160% at 100% 50%, color-mix(in srgb, var(--accent) var(--lamp), transparent), transparent), var(--row); color: var(--text); text-decoration: none; }
 .offer-card .ic { position: absolute; top: calc(50% - 36px); right: 28px; width: 72px; height: 72px; fill: var(--icon); transition: transform 0.4s; }
 .offer-card b { color: var(--title); font: 700 24px/28px var(--font-title); }
-.offer-card small { color: var(--soft); font-size: 15px; line-height: 20px; }
+.offer-card small { color: var(--soft); font-size: 15px; line-height: 20px; text-wrap: balance; }
 .offer-card:hover { --lamp: 40%; text-decoration: none; }
 .offer-card:hover .ic { transform: scale(1.08); }
 .no-motion .offer-card .ic { transition: none; }
