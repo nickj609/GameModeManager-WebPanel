@@ -3776,11 +3776,12 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .mode-name h2 a { color: var(--title); }
 .mode-name p { margin: 4px 0 0; color: var(--muted); font-size: 14px; line-height: 20px; }
 .mode-name small { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 20px; }
-.mode-commands { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 24px; margin: 0; padding: 0; list-style: none; }
-.mode-commands li { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: baseline; gap: 8px; min-height: 28px; color: var(--soft); font-size: 14px; line-height: 20px; }
-.mode-commands kbd { padding: 0; border: 0; background: none; color: var(--title); font: 700 17px/28px var(--font-title); letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.mode-commands { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 24px; margin: 0; padding: 0; list-style: none; }
+.mode-commands li { color: var(--muted); font-size: 14px; line-height: 20px; }
+.mode-commands li > * { display: block; }
+.mode-commands kbd { padding: 0; border: 0; background: none; color: var(--title); font: 700 18px/24px var(--font-title); letter-spacing: 0.02em; overflow-wrap: anywhere; }
 .mode-commands .own kbd { color: var(--accent-text); }
-.mode-commands .more { grid-template-columns: auto; line-height: 28px; }
+.mode-commands .more { align-self: center; }
 .mode-one { margin-bottom: 32px; }
 .mode-one .mode-cards { grid-template-columns: minmax(0, 1fr); }
 .mode-one .mode-card { min-height: 200px; padding: 24px; }

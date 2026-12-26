@@ -1346,7 +1346,7 @@
   "No server is sending its modes right now.": "目前没有服务器发送模式列表。",
   "{0} mode": "{0} 种模式",
   "{0} modes": "{0} 种模式",
-  "Our servers switch between them. Type !game in chat for the menu.": "我们的服务器会在这些模式之间切换。在聊天中输入 !game 打开菜单。",
+  "Type !game in chat for the menu.": "在聊天中输入 !game 打开菜单。",
   "Playing now": "正在进行",
   "Pick your own knife, gloves and skins.": "挑选你自己的刀、手套和皮肤。",
   "Earn points and climb the leaderboard.": "赚取积分，冲上排行榜。",

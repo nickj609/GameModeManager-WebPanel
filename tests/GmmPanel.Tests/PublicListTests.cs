@@ -182,11 +182,11 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
     [Fact]
     public void CommandsFindTheirModes()
     {
-        var modes = new[] { ("Surf", 60), ("Surf Easy", 0), ("KZ", 900), ("Retakes", 5000) }.Select(m => new GameModes.Mode(m.Item1, 1, Played: m.Item2)).ToList();
-        var groups = CommandGroup.Read("## VIP\n!v\n## surf, Bhop\n!b\n## Surf Easy / KZ\n!c\n## Alle Modi\n!a");
-        Assert.Equal(["", "Surf", "Surf Easy KZ", ""], GameModes.Grouped(groups, modes).Select(g => string.Join(' ', g.Modes.Select(m => m.Label))));
+        var modes = new[] { ("Surf", 60), ("Surf Easy", 0), ("KZ", 900), ("Retakes", 5000), ("Aim", 9000) }.Select(m => new GameModes.Mode(m.Item1, 1, Played: m.Item2)).ToList();
+        var groups = CommandGroup.Read("## VIP\n!v\n## surf, Bhop\n!b\n## Surf Easy / KZ\n!c\n## Aim\nOnly words\n## Alle Modi\n!a");
+        Assert.Equal(["", "Surf", "Surf Easy KZ", "Aim", ""], GameModes.Grouped(groups, modes).Select(g => string.Join(' ', g.Modes.Select(m => m.Label))));
         // The Servers page has room for a few: what works everywhere (in any language), then the most played modes' first
-        Assert.Equal(["Alle Modi", "Surf Easy / KZ", "surf, Bhop", "VIP"], GameModes.MostPlayed(groups, modes).Select(g => g.Title));
+        Assert.Equal(["Alle Modi", "Surf Easy / KZ", "surf, Bhop", "VIP", "Aim"], GameModes.MostPlayed(groups, modes).Select(g => g.Title));
     }
 
     // A public profile says while a ban is active, with a link to it; not once it's over, for someone else's, or on a hidden profile

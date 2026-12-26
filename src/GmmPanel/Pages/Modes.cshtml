@@ -3,8 +3,8 @@
 @{
     ViewData["Title"] = Model.Picked?.Mode.Label ?? SitePages.Title("modes", T("Game modes"));
     ViewData["Index"] = true;   // Listed by search engines when the owner lets them in (SearchEngines)
-    string about = SitePages.About("modes", Model.Modes.Switches ? T("Our servers switch between them. Type !game in chat for the menu.") : "");
-    const int Commands = 9;   // In a row of the list: three lines of three
+    string about = SitePages.About("modes", Model.Modes.Switches ? T("Type !game in chat for the menu.") : "");
+    const int Commands = 8;   // In a row of the list: two lines of four
     string Pick(GameModes.Mode mode) => "/modes?mode=" + Uri.EscapeDataString(mode.Label);
     bool list = Model.General.Count > 0 || Model.Rows.Any(r => r.Own != null);
 }

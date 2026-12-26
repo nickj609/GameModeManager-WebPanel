@@ -54,8 +54,9 @@ public sealed record GameModes(List<GameModes.Mode> All, int Maps, bool Switches
         return groups.Select((g, i) => (g, placed[i].ToList())).ToList();
     }
 
-    // For where only a few fit: what works in every mode, then the commands of the most played modes, then the rest
+    // For where only a few fit: what works in every mode, then the commands of the most played modes, then groups of no mode in
+    // particular, and last the ones that are only words
     public static List<CommandGroup> MostPlayed(List<CommandGroup> groups, List<Mode> modes) => Grouped(groups, modes)
-        .OrderBy(g => g.Group.ForAll ? 0 : g.Modes.Count > 0 ? 1 : 2).ThenByDescending(g => g.Modes.Select(m => m.Played).DefaultIfEmpty().Max())
+        .OrderBy(g => !g.Group.Lines.Any(l => l.Command.Length > 0) ? 3 : g.Group.ForAll ? 0 : g.Modes.Count > 0 ? 1 : 2).ThenByDescending(g => g.Modes.Select(m => m.Played).DefaultIfEmpty().Max())
         .Select(g => g.Group).ToList();
 }

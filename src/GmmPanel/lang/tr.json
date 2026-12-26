@@ -1353,7 +1353,7 @@
   "No server is sending its modes right now.": "Şu anda hiçbir sunucu modlarını göndermiyor.",
   "{0} mode": "{0} mod",
   "{0} modes": "{0} mod",
-  "Our servers switch between them. Type !game in chat for the menu.": "Sunucularımız bunlar arasında geçiş yapar. Menü için sohbete !game yaz.",
+  "Type !game in chat for the menu.": "Menü için sohbete !game yaz.",
   "Playing now": "Şu an oynanıyor",
   "Pick your own knife, gloves and skins.": "Kendi bıçağını, eldivenini ve kaplamalarını seç.",
   "Earn points and climb the leaderboard.": "Puan kazan ve sıralamada yüksel.",

@@ -9,7 +9,7 @@
 }
 <section class="sec home-modes">
     <div class="sec-head"><h2>@T("Game modes")</h2><small>@N(modes.Count, "{0} mode", "{0} modes"), @N(maps, "{0} map", "{0} maps")</small></div>
-    @if (switches) { <p class="note">@T("Our servers switch between them. Type !game in chat for the menu.")</p> }
+    @if (switches) { <p class="note">@T("Type !game in chat for the menu.")</p> }
     <partial name="_ModeCards" model="modes.Take(cards).ToList()" />
     @if (modes.Count > cards || (Theme.Look.HomeCommands && Theme.Look.HomeCommandsText.Length > 0)) { <p class="all-modes"><a class="button small" href="/modes">@T("All modes")</a></p> }
 </section>

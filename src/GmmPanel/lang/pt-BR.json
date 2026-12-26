@@ -1353,7 +1353,7 @@
   "No server is sending its modes right now.": "Nenhum servidor está enviando seus modos agora.",
   "{0} mode": "{0} modo",
   "{0} modes": "{0} modos",
-  "Our servers switch between them. Type !game in chat for the menu.": "Nossos servidores alternam entre eles. Digite !game no chat para abrir o menu.",
+  "Type !game in chat for the menu.": "Digite !game no chat para abrir o menu.",
   "Playing now": "Em jogo agora",
   "Pick your own knife, gloves and skins.": "Escolha sua faca, luvas e skins.",
   "Earn points and climb the leaderboard.": "Ganhe pontos e suba no ranking.",
