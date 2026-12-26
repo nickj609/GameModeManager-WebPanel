@@ -1020,6 +1020,10 @@ select[data-rule-pick] { white-space: nowrap; text-overflow: ellipsis; overflow:
 .site-panes .pane > .note + .set-rows { margin-top: 12px; }
 /* A section's line under its title: what it covers, 4px above its fields' 12px */
 .sec-note { margin: -4px 0 12px; color: var(--muted); font-size: 13px; }
+/* Why a form was refused, moved to it by staff.js: 16px from what's over it, and in a pop-up under the title, in line with the
+   fields and always in sight, as only the middle scrolls */
+.site-panes .banner[data-refused] { margin-top: 16px; }
+.ticket-dlg[open] > .banner[data-refused] { flex: none; margin: 16px 20px 0; }
 /* The pane's group (the rail's own heading) only where the rail is a picker of one group's sections: under it, as Manage's
    This server. Wider, the rail shows the group, so the title stands alone */
 @media (min-width: 861px) {

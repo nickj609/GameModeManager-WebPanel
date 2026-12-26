@@ -199,8 +199,8 @@ public partial class SiteModel : PanelPage
     }
 
     // A form's stamp: a short hash of the settings it shows, as they were when the page was made. A form posted after
-    // someone else saved that section would put back what they changed, so it's refused (no stamp, as from an older page:
-    // allowed)
+    // someone else saved that section would put back what they changed, so it's refused once: the form comes back as it was
+    // typed, with the new stamp, for them to decide (no stamp, as from an older page: allowed)
     private static readonly System.Text.Json.JsonSerializerOptions StampJson = new(System.Text.Json.JsonSerializerDefaults.Web);
 
     public static string Stamp(object section) =>
@@ -208,7 +208,7 @@ public partial class SiteModel : PanelPage
 
     private static bool Stale(object section, string? stamp) => !string.IsNullOrEmpty(stamp) && stamp != Stamp(section);
 
-    private static string StaleForm => Lang.T("Someone saved these settings since this page opened. Reload and try again.");
+    private static string StaleForm => Lang.T("Someone else saved these settings while this page was open. Saving again replaces theirs.");
 
     // A logo, footer logo or favicon into data/branding as <name>.<type>. PNG, JPEG or WebP as they are; an SVG only as its
     // cleaned shapes and text (no scripts or links), drawn in the page in the theme's colours; an .ico for the favicon.
@@ -583,13 +583,6 @@ public partial class SiteModel : PanelPage
         _audit.Write(Admin.Audit, audit ?? "site look", null, true, "");
         TempData["Saved"] = message;
         return RedirectToPage(null, null, null, section);
-    }
-
-    private IActionResult Fail(string message)
-    {
-        Message = message;
-        Failed = true;
-        return Page();
     }
 
     private void RemoveLogo(string file)

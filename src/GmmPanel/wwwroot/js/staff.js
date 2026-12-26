@@ -2,7 +2,8 @@
 // players never download it. It runs after panel.js (both deferred) and uses its helpers through window.GmmText (t, tn)
 // and window.GmmPanel (toast, copyText). Every text it shows is listed in Data/ScriptTexts.cs, as panel.js's are.
 //  1. The console: history with the arrow keys, the log kept scrolled to the bottom, each command's time, Copy and Clear.
-//  2. Site settings: the Appearance preview, the colour pickers, the sliders' values, Pages' icons, a missing map's picture.
+//  2. Site settings: the Appearance preview, the colour pickers, the sliders' values, Pages' icons, a missing map's picture,
+//     and a refused form filled in again.
 //  3. Tasks: the dropdown that takes several servers.
 //  4. A report or appeal's Answer pop-up, and the player page's Actions pop-up.
 //  5. The rule picker: a rule's punishment fills Actions and Moderate's ban forms.
@@ -162,6 +163,48 @@
             });
         });
     })();
+
+    // A form Site settings refused: the page came back as it's saved, with what was typed on the banner (Site.Refused.cs). It
+    // goes back into its form, which counts as changed again; its section and pop-up open, and the banner says why right there.
+    // Once panel.js has opened the section picked last (its DOMContentLoaded handler was added first)
+    document.addEventListener("DOMContentLoaded", function () {
+        var banner = document.querySelector(".banner[data-refused]");
+        if (!banner || !banner.dataset.typed) return;
+        var typed = JSON.parse(banner.dataset.typed);
+        // The form it came from: sent to that handler (by its own address or a button's), with every field that was sent, and
+        // the hidden ones alike (which page, link or server it's for)
+        var form = Array.prototype.find.call(document.querySelectorAll(".site-panes form[method='post']"), function (form) {
+            var parts = Array.prototype.slice.call(form.elements);
+            return parts.concat(form).some(function (part) { return ((part.getAttribute("action") || part.getAttribute("formaction") || "").split("handler=")[1] || "").toLowerCase() === banner.dataset.refused.toLowerCase(); })
+                && Object.keys(typed).every(function (name) { return form.elements[name]; })
+                && parts.every(function (part) { return part.type !== "hidden" || part.name === "stamp" || !typed[part.name] || typed[part.name].indexOf(part.value) >= 0; });
+        });
+        if (!form) return;
+        var fields = Array.prototype.filter.call(form.elements, function (field) { return field.name && !/^(hidden|file|submit|button)$/.test(field.type); });
+        if (fields[0]) fields[0].dispatchEvent(new Event("focusin", { bubbles: true }));   // "Leave page?" compares with what's saved
+        fields.forEach(function (field) {
+            var sent = typed[field.name];
+            if (field.type === "checkbox") {
+                // Unticked isn't sent, unless the form says it has the box (a hidden "false" beside it): then it's left alone
+                if (!sent && form.elements[field.name] !== field) return;
+                field.checked = !!sent && sent.indexOf(field.value) >= 0;
+            }
+            else if (sent) field.value = sent[0];
+            else return;
+            field.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        var pane = form.closest(".pane"), dialog = form.closest("dialog");
+        var tab = pane && !pane.classList.contains("on") && document.querySelector('.rail-item[data-tab="' + pane.dataset.pane + '"]');
+        if (tab) tab.click();
+        if (dialog) {
+            dialog.querySelector(".dlg-head").after(banner);
+            dialog.showModal();
+        } else {
+            form.before(banner);
+            banner.scrollIntoView({ block: "center" });
+            banner.focus({ preventScroll: true });
+        }
+    });
 
     // ---------- 3. A dropdown that takes several (Tasks' servers): the field says which, and "All" ticks or clears them ----------
     function multiPick(pick) {

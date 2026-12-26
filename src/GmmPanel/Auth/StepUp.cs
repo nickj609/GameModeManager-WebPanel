@@ -49,6 +49,13 @@ public static class StepUp
     }
 }
 
+// A page that draws a refused form again with what was typed in it (Site settings) does so for a stale sign-in too, and
+// says to sign in again in another tab: a trip to Steam and back would lose the text
+public interface IRedrawsForm
+{
+    IActionResult SignInFirst();
+}
+
 // On a page: its POSTs need a fresh sign-in; a stale one goes to Steam and back to the page (htmx follows HX-Redirect).
 // A GET that hands out what's guarded checks for itself (Site's backup download). Before the first panel admin there's no
 // session worth taking and the setup code guards the wizard, so its first steps (the code, Steam) go through
@@ -72,6 +79,6 @@ public sealed class StepUpAttribute : Attribute, IAsyncPageFilter
             context.Result = new NoContentResult();
         }
         else
-            context.Result = new LocalRedirectResult(signIn);
+            context.Result = context.HandlerInstance is IRedrawsForm page ? page.SignInFirst() : new LocalRedirectResult(signIn);
     }
 }

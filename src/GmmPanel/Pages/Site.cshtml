@@ -14,15 +14,18 @@
     <h1>@T("Site settings")</h1>
     <p>@T("What everyone sees, and how the panel runs.")</p>
 </div>
-@if (!await GmmPanel.Auth.StepUp.FreshAsync(HttpContext))
+@if (Model.Refused?.SignIn != true && !await GmmPanel.Auth.StepUp.FreshAsync(HttpContext))
 {
-    @* StepUp: a save from here first goes through Steam and back, so say so before anything is typed *@
+    @* StepUp: a save from here needs a new sign-in first, so say so before anything is typed *@
     <div class="banner warn"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-warning"/></svg><span>@T("Saving and backups need a sign-in from the last hour.")</span><a class="button small" href="/signin?ReturnUrl=%2Fsite">@T("Sign in again")</a></div>
 }
 @if (Model.Message != null && Model.NewToken == null && !Model.Failed) { ViewData["Toast"] = Model.Message; }
 @if (Model.Message != null && Model.NewToken == null && Model.Failed)
 {
-    <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-warning"/></svg><span>@Model.Message</span></div>
+    @* With what was typed, for staff.js to put back (Site.Refused.cs), which moves the banner to the form. The sign-in opens
+       in another tab, as this one holds what was typed *@
+    <div class="banner" role="alert" tabindex="-1" data-refused="@Model.Refused?.Form" data-typed="@Model.Refused?.Typed"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-warning"/></svg><span>@Model.Message</span>
+        @if (Model.Refused?.SignIn == true) { <a class="button small" href="/signin?ReturnUrl=%2Fsite" target="_blank" rel="noopener">@T("Sign in again")</a> }</div>
 }
 @if (Model.NewToken != null)
 {

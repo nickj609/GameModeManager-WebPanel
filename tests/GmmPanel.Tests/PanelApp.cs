@@ -101,6 +101,19 @@ public sealed partial class PanelApp : IAsyncLifetime
     }
     private int _address = 30;
 
+    // Someone who signed in that long ago, in a browser of their own (StepUp: Site settings asks for a newer one after an hour)
+    public Person SignedIn(string steamId, TimeSpan ago)
+    {
+        const string Scheme = Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme;
+        var options = Get<Microsoft.Extensions.Options.IOptionsMonitor<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions>>().Get(Scheme);
+        var properties = new Microsoft.AspNetCore.Authentication.AuthenticationProperties { IssuedUtc = DateTimeOffset.UtcNow, ExpiresUtc = DateTimeOffset.UtcNow.AddHours(1) };
+        StepUp.Stamp(properties, DateTimeOffset.UtcNow - ago);
+        properties.Items[Sessions.Key] = Get<Sessions>().Start(steamId, "Example browser");
+        string name = Get<PanelStore>().FindAdmin(steamId)?.Name ?? steamId;
+        var ticket = new Microsoft.AspNetCore.Authentication.AuthenticationTicket(PanelUser.Principal(steamId, name, Roles.Player, Scheme), properties, Scheme);
+        return new Person(this, steamId, _factory.Client($"127.0.0.{Interlocked.Increment(ref _address)}", $"{options.Cookie.Name}={options.TicketDataFormat.Protect(ticket)}"));
+    }
+
     // A game server connecting for real, with a new token of its own; the panel's welcome is read
     public async Task<System.Net.WebSockets.WebSocket> ConnectAsync(string server, string? says = null)
     {
@@ -210,10 +223,14 @@ public sealed partial class PanelApp : IAsyncLifetime
             });
         }
 
-        // A browser at an address: one of this machine's (127.0.0.x) where the Development sign-in is used
-        public HttpClient Client(string address)
+        // A browser at an address: one of this machine's (127.0.0.x) where the Development sign-in is used. cookie: one it
+        // has already
+        public HttpClient Client(string address, string? cookie = null)
         {
-            HttpClient client = CreateClient(new() { AllowAutoRedirect = false });
+            CookieContainer cookies = new();
+            if (cookie != null)
+                cookies.SetCookies(Server.BaseAddress, cookie);
+            HttpClient client = CreateDefaultClient(ClientOptions.BaseAddress, new Microsoft.AspNetCore.Mvc.Testing.Handlers.CookieContainerHandler(cookies));
             client.DefaultRequestHeaders.Add(FromAddress.Header, address);
             return client;
         }
