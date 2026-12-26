@@ -272,7 +272,7 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
         Assert.Contains("data-scenery=\"pick\"", await visitor.ReadAsync("/rules"));
         Assert.Contains("name=\"background\" value=\"true\" checked", Dialog(await Owner.ReadAsync("/site"), "rules"));
         Assert.DoesNotContain("name=\"background\"", Dialog(await Owner.ReadAsync("/site"), "vip"));
-        await SavedAsync(Owner.PostAsync("/site?handler=Page", new FormUrlEncodedContent(new Dictionary<string, string> { ["id"] = "vip", ["background"] = "true" })));
+        await SavedAsync(Owner.PostAsync("/site?handler=Page", new FormUrlEncodedContent(new Dictionary<string, string> { ["id"] = "vip", ["header"] = "true", ["background"] = "true" })));
         Assert.False(store.Current.Pages.ContainsKey("vip"));
         store.Change(data => { data.Rules = ""; data.Site = new SiteLook(); data.Pages.Remove("rules"); });
 
