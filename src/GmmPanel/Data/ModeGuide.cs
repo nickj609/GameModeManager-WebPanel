@@ -42,7 +42,7 @@ public sealed record ModeGuide(string Text, List<ModeGuide.Skill> Skills, string
             (["capture the flag", "ctf"], Lang.T("Grab the other team's flag and bring it home."), Lang.T("Attack, defend or escort whoever has the flag. The team that brings home the most wins."), [team, movement]),
             (["battle royale"], Lang.T("Find weapons and be the last one standing."), Lang.T("Everyone starts with next to nothing. Look for gear, choose your fights and outlast the rest."), [sense, aim]),
             (["soccer", "football"], Lang.T("Two teams, one ball and two goals."), Lang.T("Pass, shoot and save as on a real pitch. Speed and a good position beat aim here."), [team, movement]),
-            (["minigames", "mini games"], Lang.T("Quick games that change all the time."), Lang.T("One round might be a race, the next a fight or a puzzle. Easy to join and never serious."), [movement, reaction])
+            (["minigames", "mini games"], Lang.T("Quick games that change all the time."), Lang.T("One round might be a race, the next a fight or a puzzle. Easy to get into and never serious."), [movement, reaction])
         ];
     }
 
