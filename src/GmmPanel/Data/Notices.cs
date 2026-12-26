@@ -187,6 +187,7 @@ public sealed class Notices
             if (!_checks.TryGetValue(user.SteamId, out check!) || check.IsCompleted)
                 _checks[user.SteamId] = check = Task.Run(async () =>
                 {
+                    Visitor.Address = null;   // The bell's own look, not something they asked for
                     try
                     {
                         await CheckAsync(user, access);

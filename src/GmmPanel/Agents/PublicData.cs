@@ -85,6 +85,8 @@ public sealed class PublicData
 
         // The first page without a search is the same for everyone, so it always goes
         bool counted = own == null && (search.Length > 0 || page > 1);
+        if (counted && !_registry.TakeShare())
+            return new CommandResult(false, AgentConnection.TooMany);
         return await _asking.Ask(question, () => AskAsync(question, asks, counted, columns, own));
     }
 
@@ -93,7 +95,7 @@ public sealed class PublicData
         // Kept a minute for every visitor, so its own messages (a server that didn't answer) stay English: the page translates them
         CommandResult result = await Lang.English(() => Waiting.FirstAsync(asks.Select(ask => (Func<Task<CommandResult>>)(() =>
             ask.Connection.Quiet ? Task.FromResult(Waiting.Late)
-            : counted && !ask.Connection.Visitors.Take() ? Task.FromResult(new CommandResult(false, AgentConnection.TooMany))
+            : counted && !_registry.TakeVisitor(ask.Connection) ? Task.FromResult(new CommandResult(false, AgentConnection.TooMany))
             : ask.Connection.RunAsync("query", ask.Args, "", "Public page"))))) ?? Waiting.Late;
         if (result.Ok && result.Data != null)
         {

@@ -250,10 +250,14 @@ public sealed class Ranks
         string key = $"{list}|{filter}|{page}|{search}|{servers.FirstOrDefault()}|{min}";
         if (_cache.TryGetValue(key, out CommandResult? kept) && kept != null)
             return kept;
-        return await _asking.Ask(key, () => AskAsync(key, servers, list, search, page, filter, min));
+        // The first page without a search is the same for everyone, so it always goes
+        bool counted = search.Length > 0 || page > 1;
+        if (counted && !_registry.TakeShare())
+            return new CommandResult(false, AgentConnection.TooMany);
+        return await _asking.Ask(key, () => AskAsync(key, servers, counted, list, search, page, filter, min));
     }
 
-    private async Task<CommandResult> AskAsync(string key, List<string> servers, string list, string search, int page, string filter, int? min)
+    private async Task<CommandResult> AskAsync(string key, List<string> servers, bool counted, string list, string search, int page, string filter, int? min)
     {
         // In name order, the ones that may not answer last
         var views = servers.Select(server => _registry.Find(server)).OfType<ServerView>().OrderBy(ServerNote.MayNotAnswer);
@@ -269,10 +273,8 @@ public sealed class Ranks
                 args["filter"] = filter;
             if (min is int kills)
                 args["min"] = kills.ToString(CultureInfo.InvariantCulture);
-            // The first page without a search is the same for everyone, so it always goes
-            bool counted = search.Length > 0 || page > 1;
             asks.Add(() => connection.Quiet ? Task.FromResult(Waiting.Late)
-                : counted && !connection.Visitors.Take() ? Task.FromResult(new CommandResult(false, AgentConnection.TooMany))
+                : counted && !_registry.TakeVisitor(connection) ? Task.FromResult(new CommandResult(false, AgentConnection.TooMany))
                 : connection.RunAsync("query", args, "", "Ranks"));
         }
         // Kept for everyone, so its own messages stay English: the page translates them

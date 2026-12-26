@@ -94,9 +94,14 @@ public sealed class LimitTests(PanelApp app) : IClassFixture<PanelApp>
         var server = new FakeServer(registry, "Production");
         var time = new FakeTime();
         server.Connection.Visitors.Time = time;
+        registry.Shares.Time = time;
         var data = new PublicData(registry);
         for (int i = 0; i < AgentConnection.VisitorsPerMinute; i++)
+        {
+            Visitor.Address = $"203.0.113.{i / AgentRegistry.SharePerMinute}";   // As many as one address may ask, then the next one
             Assert.True((await data.PublicAsync("simpleadmin", "bans", 1, $"word {i}", "all")).Ok);
+        }
+        Visitor.Address = "203.0.113.200";
         CommandResult refused = await data.PublicAsync("simpleadmin", "bans", 1, "one more", "all");
         Assert.Equal((false, AgentConnection.TooMany), (refused.Ok, refused.Message));
         Assert.Equal(AgentConnection.VisitorsPerMinute, server.Asked("query"));   // Not even sent

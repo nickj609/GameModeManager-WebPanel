@@ -63,7 +63,7 @@ public sealed class AgentConnection
 
     // Searches, pages and players that visitors ask for (PublicData, Ranks): they choose the words, so what's kept for a
     // minute doesn't hold them back. All of them together get this many a minute from one server, more than a busy site
-    // needs and little for the server. Past it the page says to wait
+    // needs and little for the server, and one address a third of it (AgentRegistry.TakeShare). Past it the page says to wait
     internal const int VisitorsPerMinute = 300;
     public PerMinute Visitors { get; } = new(VisitorsPerMinute);
     public const string TooMany = "Too many requests. Wait a moment.";
