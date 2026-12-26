@@ -1,7 +1,7 @@
 @model SearchModel
 @if (Model.Query.Length == 0)
 {
-    <div class="search-hint">@T(Model.Viewer != null ? "Pages, servers, maps, modes, players" : "Pages, servers, maps, modes")</div>
+    <div class="search-hint">@T(Model.FindsPlayers ? "Pages, servers, maps, modes, players" : "Pages, servers, maps, modes")</div>
 }
 else if (Model.Hits.Count == 0)
 {

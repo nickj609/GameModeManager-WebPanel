@@ -31,7 +31,7 @@
         <div class="sv-who">
             @* The name, then whether it's up and its in-game name, unless that only repeats the name ("Example | Retakes") *@
             @{ string? host = s?.Server?.Hostname is { Length: > 0 } inGame && !inGame.Contains(Label(view.Name), StringComparison.OrdinalIgnoreCase) ? inGame : null; }
-            <h1 title="@s?.Server?.Hostname">@Label(view.Name)</h1>
+            <h1 lang="en" title="@s?.Server?.Hostname">@Label(view.Name)</h1>
             <div class="sv-host"><span class="ind @(view.Online ? "ok" : "bad")">@T(view.Online ? "Online" : "Offline")</span>@if (host != null) { <span class="host-name">@host</span> }</div>
             @if (s != null) { <div class="sv-map"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-random"/></svg>@s.Map.Label</div> }
         </div>

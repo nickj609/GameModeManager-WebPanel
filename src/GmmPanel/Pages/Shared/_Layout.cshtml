@@ -15,6 +15,8 @@
     // Where Sign in comes back to: this page as it is (its list, its search), but home from an error page, whose address is gone
     string back = path.StartsWith("/error", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/denied", StringComparison.OrdinalIgnoreCase)
         ? "/" : path + Context.Request.QueryString;
+    // Only staff who read player history find players by the search (Search.cshtml.cs)
+    bool findsPlayers = access.Has(PanelPermissions.Need("history"));
 }
 <!doctype html>
 @{ string siteTheme = Frame.ThemeName; }
@@ -183,7 +185,7 @@
             @* Search, as in the bar (which hides it below 1040 px) *@
             <div class="search drawer-search">
                 <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-search"/></svg>
-                <input type="search" name="q" placeholder="@T("Search pages, servers, players")" autocomplete="off" spellcheck="false" maxlength="64" aria-label="@T("Search")"
+                <input type="search" name="q" placeholder="@T(findsPlayers ? "Search pages, servers, players" : "Search pages and servers")" autocomplete="off" spellcheck="false" maxlength="64" aria-label="@T("Search")"
                        hx-get="/search" hx-trigger="input changed delay:250ms, focus" hx-target="#drawer-search-results" hx-swap="innerHTML">
                 <div class="search-results" id="drawer-search-results"></div>
                 <div id="drawer-said" class="sr" role="status"></div>
@@ -303,7 +305,7 @@
        site's pages, then the language *@
     <footer class="site-foot">
         @* The mark follows the header's logo: the owner's picture, else the built-in crosshair (a site name alone has no mark) *@
-        <span class="foot-text foot-brand">@if ((Theme.FooterLogoSvg("foot") ?? (Theme.FooterLogoUrl == null ? Theme.LogoSvg("foot") : null)) is { } footSvg) { <span class="logo-svg foot-logo-svg" aria-label="@Theme.Brand">@footSvg</span> } else if ((Theme.FooterLogoUrl ?? Theme.LogoUrl) is { } footLogo) { <img class="foot-logo" src="@footLogo" alt="@Theme.Name"> } else { @if (Theme.Look.Name.Length == 0) { <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-logo-cross"/></svg> }var (footName, footEnding) = GmmPanel.Data.SiteTheme.Domain(Theme.Brand); if (footEnding != null) { <b>@footName<span class="logo-io">@footEnding</span></b> } else { <b>@footName</b> } }@if (Theme.Look.Footer.Length > 0) { <small>@Theme.Look.Footer</small> } else { <small class="foot-year">© @GmmPanel.Data.PanelTime.Now.Year</small> }</span>
+        <span class="foot-text foot-brand">@if ((Theme.FooterLogoSvg("foot") ?? (Theme.FooterLogoUrl == null ? Theme.LogoSvg("foot") : null)) is { } footSvg) { <span class="logo-svg foot-logo-svg" aria-label="@Theme.Brand">@footSvg</span> } else if ((Theme.FooterLogoUrl ?? Theme.LogoUrl) is { } footLogo) { <img class="foot-logo" src="@footLogo" alt="@Theme.Name"> } else { @if (Theme.Look.Name.Length == 0) { <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-logo-cross"/></svg> }var (footName, footEnding) = GmmPanel.Data.SiteTheme.Domain(Theme.Brand); if (footEnding != null) { <b lang="en">@footName<span class="logo-io">@footEnding</span></b> } else { <b lang="en">@footName</b> } }@if (Theme.Look.Footer.Length > 0) { <small>@Theme.Look.Footer</small> } else { <small class="foot-year">© @GmmPanel.Data.PanelTime.Now.Year</small> }</span>
         @if (Frame.Links.Count > 0)
         {
             <nav class="foot-icons" aria-label="@T("Community")">
@@ -337,7 +339,7 @@
     <dialog class="search-dlg" id="search-dlg" aria-label="@T("Search")">
         <div class="palette-box">
             <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-search"/></svg>
-            <input type="search" name="q" id="palette-input" placeholder="@T("Search pages, servers, players")" autocomplete="off" spellcheck="false" maxlength="64" aria-label="@T("Search pages, servers and players")"
+            <input type="search" name="q" id="palette-input" placeholder="@T(findsPlayers ? "Search pages, servers, players" : "Search pages and servers")" autocomplete="off" spellcheck="false" maxlength="64" aria-label="@T(findsPlayers ? "Search pages, servers and players" : "Search pages and servers")"
                    role="combobox" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false"
                    hx-get="/search" hx-trigger="input changed delay:250ms, focus" hx-target="#search-results" hx-swap="innerHTML">
         </div>
