@@ -30,11 +30,11 @@ internal sealed class FakeServer : WebSocket
     public Func<CommandMessage, ResultMessage> Answers { get; set; }
 
     // players: "SteamID=name" for each one on
-    public FakeServer(AgentRegistry registry, string name, Func<CommandMessage, ResultMessage>? answers = null, string plugins = Plugins)
+    public FakeServer(AgentRegistry registry, string name, Func<CommandMessage, ResultMessage>? answers = null, string plugins = Plugins, string version = "")
     {
         (_registry, _name) = (registry, name);
         Answers = answers ?? (_ => Rows());
-        Connection = new AgentConnection(name, this, new HelloMessage { Protocol = 1, Server = name }, "hash");
+        Connection = new AgentConnection(name, this, new HelloMessage { Protocol = 1, Server = name, GmmVersion = version }, "hash");
         _registry.Claim(name, Connection);
         using JsonDocument document = JsonDocument.Parse($$"""{"players":0,"maxPlayers":10,"map":{"name":"de_dust2"},"roster":[],{{plugins}}}""");
         _registry.Get(name).SetStatus(document.Deserialize<StatusSnapshot>(AgentProtocol.Json)!, document.RootElement);

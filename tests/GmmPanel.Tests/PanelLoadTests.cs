@@ -95,13 +95,13 @@ public sealed class PanelLoadTests : IDisposable
         var servers = new[] { "Alpha", "Bravo", "Charlie" }.Select(_registry.Get).ToList();
         var questions = Enumerable.Range(1, 300).Select(page => $"public|simpleadmin|bans|{page}||active").ToList();
 
-        var first = questions.ToDictionary(q => q, q => data.Pick(servers, q)!.Name);
-        Assert.All(questions, q => Assert.Equal(first[q], data.Pick(servers, q)!.Name));
+        var first = questions.ToDictionary(q => q, q => data.Order(servers, q)[0].Name);
+        Assert.All(questions, q => Assert.Equal(first[q], data.Order(servers, q)[0].Name));
         Assert.All(servers, server => Assert.InRange(first.Values.Count(name => name == server.Name), 50, 150));
 
         var left = servers.Where(s => s.Name != "Alpha").ToList();
-        Assert.All(questions.Where(q => first[q] != "Alpha"), q => Assert.Equal(first[q], data.Pick(left, q)!.Name));
-        Assert.Null(data.Pick(new List<ServerView>(), "x"));
+        Assert.All(questions.Where(q => first[q] != "Alpha"), q => Assert.Equal(first[q], data.Order(left, q)[0].Name));
+        Assert.Empty(data.Order(new List<ServerView>(), "x"));
     }
 
     // ---------- Skins ----------

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using GmmPanel.Data;
 
 namespace GmmPanel.Agents;
 
@@ -16,6 +17,9 @@ public sealed class Asking<T>
             _ = AnswerAsync(key, ask, answer);
         return asking;
     }
+
+    // What's out now was asked before something changed (a skin saved, an item bought): the next one asks anew
+    public void Forget(string key) => _out.TryRemove(key, out _);
 
     private async Task AnswerAsync(string key, Func<Task<T>> ask, TaskCompletionSource<T> answer)
     {
@@ -39,6 +43,11 @@ public static class Waiting
     public static readonly TimeSpan Extras = TimeSpan.FromSeconds(1.5);
     // And for what it's about (My profile's records and stats): a server that hasn't answered by then is said not to
     public static readonly TimeSpan Page = TimeSpan.FromSeconds(3);
+    // How long a server has a question to itself where others can answer it too (FirstAsync)
+    internal static readonly TimeSpan Turn = TimeSpan.FromSeconds(1);
+
+    // What a page says past its limit, so what it couldn't read doesn't look like nothing there
+    public static CommandResult Late => new(false, Lang.T("The server isn't answering. Try again in a moment."));
 
     // The answer when it comes before the limit (one Task.Delay for all of a page's questions), else nothing. A late answer
     // still lands in the asker's cache, for the next page. A failure before the limit is thrown, one after it is let go
@@ -48,5 +57,39 @@ public static class Waiting
             return await answer;
         _ = answer.ContinueWith(done => done.Exception, TaskContinuationOptions.OnlyOnFaulted);
         return default;
+    }
+
+    // A question that several servers can answer, asked of them in this order until one does: the next when one refuses, or
+    // hasn't answered in its Turn (it may still, and then counts), so a page gets its answer with a hung server or two among
+    // them. When none does: the first refusal. Null: no servers
+    public static async Task<CommandResult?> FirstAsync(IEnumerable<Func<Task<CommandResult>>> servers)
+    {
+        var asked = new List<Task<CommandResult>>();
+        CommandResult? refused = null;
+
+        // The first good answer, or null once the latest refused or its turn is over
+        async Task<CommandResult?> AnswerAsync(Func<bool> waiting, Task turn)
+        {
+            while (waiting())
+            {
+                if (await Task.WhenAny([.. asked, turn]) is not Task<CommandResult> done)
+                    return null;
+                asked.Remove(done);
+                CommandResult result = await done;
+                if (result.Ok)
+                    return result;
+                refused ??= result;
+            }
+            return null;
+        }
+
+        foreach (Func<Task<CommandResult>> ask in servers)
+        {
+            Task<CommandResult> latest = ask();
+            asked.Add(latest);
+            if (await AnswerAsync(() => asked.Contains(latest), Task.Delay(Turn)) is { } answer)
+                return answer;
+        }
+        return await AnswerAsync(() => asked.Count > 0, Task.Delay(Timeout.Infinite)) ?? refused;
     }
 }

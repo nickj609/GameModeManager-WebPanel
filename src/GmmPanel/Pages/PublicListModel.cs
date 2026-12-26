@@ -43,7 +43,7 @@ public abstract class PublicListModel : PanelPage
     public virtual string? AppealFor => null;
 
     // What else the page shows (not when searching or paging)
-    protected virtual Task LoadPageAsync() => Task.CompletedTask;
+    protected virtual Task LoadPageAsync(Task limit) => Task.CompletedTask;
 
     [BindProperty(SupportsGet = true)]
     public string? Show { get; set; }
@@ -78,7 +78,7 @@ public abstract class PublicListModel : PanelPage
     protected virtual DataPage? PanelList(string list, string search, int page) => null;
 
     // A list with its own reader (Stats: K4-System's ranks), or null to read it as the rest
-    protected virtual Task<CommandResult?> OwnListAsync(string search, int page) => Task.FromResult<CommandResult?>(null);
+    protected virtual Task<CommandResult?> OwnListAsync(string search, int page, Task limit) => Task.FromResult<CommandResult?>(null);
 
     // Bans and mutes (the rest are the boards)
     public bool ShowsBans => Current.Source == "simpleadmin";
@@ -87,7 +87,7 @@ public abstract class PublicListModel : PanelPage
 
     // The signed-in player's own row on the board shown, pinned above it (null: not signed in, not on it, or not a ranking)
     public Dictionary<string, string?>? Mine { get; private set; }
-    protected virtual Task<Dictionary<string, string?>?> MineAsync(string steamId) => Task.FromResult<Dictionary<string, string?>?>(null);
+    protected virtual Task<Dictionary<string, string?>?> MineAsync(string steamId, Task limit) => Task.FromResult<Dictionary<string, string?>?>(null);
 
     // The row of a board searched by the player's SteamID (each row keeps its place on the whole board)
     protected static Dictionary<string, string?>? RowOf(DataPage? page, string steamId) =>
@@ -108,8 +108,9 @@ public abstract class PublicListModel : PanelPage
     {
         if (Instead() is { } other)
             return other;
-        await LoadAsync();
-        await LoadPageAsync();
+        Task limit = Task.Delay(Waiting.Page);   // For all the page asks of the servers
+        await LoadAsync(limit);
+        await LoadPageAsync(limit);
         return Page();
     }
 
@@ -117,7 +118,7 @@ public abstract class PublicListModel : PanelPage
     {
         if (Instead() is { } other)
             return other;
-        await LoadAsync();
+        await LoadAsync(Task.Delay(Waiting.Page));
         // The address follows the search and the page, so Back from a player, a reload and a shared link open the same list
         Response.Headers["HX-Replace-Url"] = ListUrl();
         return Partial("_PublicTable", this);
@@ -125,20 +126,22 @@ public abstract class PublicListModel : PanelPage
 
     public bool StaffLink { get; private set; }
 
-    private async Task LoadAsync()
+    private async Task LoadAsync(Task limit)
     {
+        // Asked for while the list loads: it waits by itself, for less (Access)
+        var rights = Viewer != null ? AccessAsync(Selection.Get(HttpContext, Viewer, HttpContext.RequestServices.GetRequiredService<GmmPanel.Data.PanelStore>())) : null;
         string search = (Search ?? "").Trim();
         if (search.Length > 64 || search.Any(c => c is '"' or ';' or '\\' || char.IsControl(c)))
             search = "";
         int number = Math.Clamp(PageNumber, 1, 10000);
-        Result = await OwnListAsync(search, number) is { } ranks ? ranks : Current.Source == PanelSource
+        Result = await OwnListAsync(search, number, limit) is { } ranks ? ranks : Current.Source == PanelSource
             ? PanelList(Current.List, search, number) is { } own ? new CommandResult(true, "", Data: own) : new CommandResult(false, "That list isn't offered.")
-            : await _data.PublicAsync(Current.Source, Current.List, number, search, Current.Source == "simpleadmin" ? "all" : "");
+            : await _data.PublicAsync(Current.Source, Current.List, number, search, Current.Source == "simpleadmin" ? "all" : "").Within(limit) ?? Waiting.Late;
         if (Viewer != null && Result is { Ok: true } && Offered(Current))
-            Mine = await MineAsync(Viewer.SteamId);
+            Mine = await MineAsync(Viewer.SteamId, limit);
         // Staff who can open player pages get the Admin view icon in the pop-up, as on a public profile
-        if (Viewer != null)
-            StaffLink = (await AccessAsync(Selection.Get(HttpContext, Viewer, HttpContext.RequestServices.GetRequiredService<GmmPanel.Data.PanelStore>()))).Has(GmmPanel.Auth.PanelPermissions.Need("history"));
+        if (rights != null)
+            StaffLink = (await rights).Has(GmmPanel.Auth.PanelPermissions.Need("history"));
         await PicturesAsync();
     }
 

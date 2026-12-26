@@ -275,7 +275,7 @@ public sealed class Notices
         // These read nothing while their feature is off
         var (vips, vipsKnown) = await _vips.KnownAsync(user);
         Ranks.Standing? rank = await _ranks.OfAsync(user.SteamId);
-        var missions = rank is { HasMissions: true } ? (await _ranks.MissionsAsync(user.SteamId)).Where(m => m.Done).ToList() : null;
+        var missions = rank is { HasMissions: true } ? (await _ranks.MissionsAsync(user.SteamId))?.Where(m => m.Done).ToList() : null;
         var expiring = await ExpiringAsync(user, p);
 
         lock (_lock)

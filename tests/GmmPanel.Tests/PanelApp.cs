@@ -147,7 +147,7 @@ public sealed partial class PanelApp : IAsyncLifetime
         ServerNames.Store = null;
         PanelTime.Store = null;
         PanelPermissions.Store = null;
-        TestFolder.Delete(_dir);
+        await Task.Run(() => TestFolder.Delete(_dir));   // On a thread of its own: this one may be the panel's, which lets go of its folder last
     }
 
     // Someone's browser: its cookies, its own address (the limits count by address), and no following of redirects

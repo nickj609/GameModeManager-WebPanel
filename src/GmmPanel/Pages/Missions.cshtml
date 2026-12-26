@@ -71,11 +71,11 @@
 {
     bool own = Model.Achievements.Any(a => a.Progress != null || a.Done);
     <section class="sec missions-sec">
-        <div class="sec-head"><h2>@(own ? T("Your achievements") : T("All achievements"))</h2><small>@(own ? F("{0} of {1}", Model.Achievements.Count(a => a.Done), Model.Achievements.Count) : F("{0} achievements", Model.Achievements.Count))</small></div>
+        <div class="sec-head"><h2>@(own ? T("Your achievements") : T("All achievements"))</h2>@if (!Model.Late) { <small>@(own ? F("{0} of {1}", Model.Achievements.Count(a => a.Done), Model.Achievements.Count) : F("{0} achievements", Model.Achievements.Count))</small> }</div>
         <p class="note">@T("Each one unlocks once, for good, and gives its points once.")</p>
         @if (Model.Achievements.Count == 0)
         {
-            <p class="empty">@T("No achievements yet.")</p>
+            <p class="empty">@(Model.Late ? T("The server isn't answering. Try again in a moment.") : T("No achievements yet."))</p>
         }
         else
         {
@@ -103,7 +103,7 @@
         <div class="sec-head"><h2>@T("Your missions")</h2></div>
         @if (Model.MyMissions == null)
         {
-            <div class="empty">@T("Connect to a server to get today's missions.")</div>
+            <div class="empty">@(Model.MineLate ? T("The server isn't answering. Try again in a moment.") : T("Connect to a server to get today's missions."))</div>
         }
         else
         {
@@ -133,4 +133,8 @@
             <partial name="_MissionCards" model="group.ToList()" />
         }
     </section>
+}
+else if (Model.Late && !Model.MineLate)   // Their own missions said it above
+{
+    <div class="empty">@T("The server isn't answering. Try again in a moment.")</div>
 }

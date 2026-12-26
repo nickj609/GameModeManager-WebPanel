@@ -348,11 +348,11 @@ public sealed class Seasons
     public sealed record Live(string Month, DateTimeOffset Starts, DateTimeOffset Ends, List<Winner> Ranks, bool RanksWait, List<Winner> Played, Winner? Mine);
     public const int LiveTop = 3;
 
-    public async Task<Live?> LiveAsync(DateTimeOffset now, string? viewer = null, CancellationToken stop = default)
+    public async Task<Live?> LiveAsync(DateTimeOffset now, string? viewer = null, Task? limit = null, CancellationToken stop = default)
     {
         if (!On || Counting() is not { } counting || now >= counting.Ends)
             return null;
-        RankRead ranks = await _ranks(LiveTop, stop);
+        RankRead ranks = (limit == null ? await _ranks(LiveTop, stop) : await _ranks(LiveTop, stop).Within(limit)) ?? new RankRead(null, true);
         List<Winner> played = PlayedSoFar(counting.Month, now);
         return new Live(counting.Month, counting.Starts, counting.Ends, ranks.Rows?.Select(w => w with { Month = counting.Month }).ToList() ?? new(), ranks.Rows == null && ranks.Retry,
             played.TakeWhile(w => w.Place <= LiveTop).ToList(), viewer == null ? null : played.FirstOrDefault(w => w.SteamId == viewer));

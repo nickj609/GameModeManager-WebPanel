@@ -53,11 +53,12 @@ public sealed class AgentConnection
     }
 
     // How long a command waits for its answer, and how long after a question went unanswered the next ones aren't asked: a
-    // page asks several things of a server, and a hung one would cost each its own 15 seconds. Reads only: a person's
-    // command is always sent. Any answer ends it early
+    // page asks several things of a server, and a hung one would cost each its own 15 seconds. Clearly longer than the wait,
+    // or a server that stays hung would cost it again and again. Reads only: a person's command is always sent. Any answer
+    // ends it early, a late one too, and a server that answered something meanwhile is slow with one question, not hung
     internal static TimeSpan AnswerWait { get; set; } = TimeSpan.FromSeconds(15);
-    internal static TimeSpan QuietFor { get; set; } = TimeSpan.FromSeconds(10);
-    private long _quietUntil;   // Environment.TickCount64
+    internal static TimeSpan QuietFor { get; set; } = TimeSpan.FromSeconds(60);
+    private long _quietUntil, _answeredAt;   // Environment.TickCount64
     public bool Quiet => Environment.TickCount64 < Interlocked.Read(ref _quietUntil);
 
     // Searches, pages and players that visitors ask for (PublicData, Ranks): they choose the words, so what's kept for a
@@ -80,9 +81,11 @@ public sealed class AgentConnection
         bool reads = name is "query" or "store" or "skins";
         if (reads && Quiet)
             return new CommandResult(false, Lang.T("The server isn't answering. Try again in a moment."));
+        long asked = Environment.TickCount64;
         CommandResult Late()
         {
-            Interlocked.Exchange(ref _quietUntil, Environment.TickCount64 + (long)QuietFor.TotalMilliseconds);
+            if (Interlocked.Read(ref _answeredAt) <= asked)
+                Interlocked.Exchange(ref _quietUntil, Environment.TickCount64 + (long)QuietFor.TotalMilliseconds);
             return new CommandResult(false, Lang.T(reads ? "The server isn't answering. Try again in a moment." : "The server didn't answer within 15 seconds. The command may still run, so check before trying again."));
         }
         string id = Guid.NewGuid().ToString("N");
@@ -115,6 +118,7 @@ public sealed class AgentConnection
 
     public void Complete(ResultMessage result)
     {
+        Interlocked.Exchange(ref _answeredAt, Environment.TickCount64);
         Interlocked.Exchange(ref _quietUntil, 0);
         if (_pending.TryRemove(result.Id, out var waiting))
             waiting.TrySetResult(new CommandResult(result.Ok, result.Message, result.FollowUp, result.Output, result.Data));

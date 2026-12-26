@@ -86,17 +86,27 @@ public sealed class Ranks
         ReadAsync(list, search, page, pick: pick, min: list is "kdboard" or "hsboard" ? Minimum : null);
 
     // Where a player stands, or null when they have no rank yet
-    public async Task<Standing?> OfAsync(string steamId) => await RowsAsync("player", steamId) is not [var row, ..] ? null
-        : new Standing(row.GetValueOrDefault("place") ?? "", row.GetValueOrDefault("rank") ?? "", row.GetValueOrDefault("rank.no"), row.GetValueOrDefault("points") ?? "0",
-            row.GetValueOrDefault("next"), row.GetValueOrDefault("togo"), row.GetValueOrDefault("streak") ?? "0", Offers("missions"), row.GetValueOrDefault("name") ?? "");
+    public async Task<Standing?> OfAsync(string steamId) => (await KnownAsync(steamId)).Standing;
+
+    // The same, and whether a server answered: without one, having no rank says nothing
+    public async Task<(Standing? Standing, bool Known)> KnownAsync(string steamId)
+    {
+        var rows = await RowsAsync("player", steamId);
+        return (rows is not [var row, ..] ? null
+            : new Standing(row.GetValueOrDefault("place") ?? "", row.GetValueOrDefault("rank") ?? "", row.GetValueOrDefault("rank.no"), row.GetValueOrDefault("points") ?? "0",
+                row.GetValueOrDefault("next"), row.GetValueOrDefault("togo"), row.GetValueOrDefault("streak") ?? "0", Offers("missions"), row.GetValueOrDefault("name") ?? ""),
+            rows != null);
+    }
+
+    // The lists below are null when no server answered, and empty when there's nothing in them
 
     // Today's missions and the week's, or the ones finished in the last two weeks (newest first), worded in the reader's
     // language by K4's own translations
-    public Task<List<Mission>> MissionsAsync(string steamId) => MissionsAsync("missions", steamId);
-    public Task<List<Mission>> CompletedAsync(string steamId) => MissionsAsync("completed", steamId);
+    public Task<List<Mission>?> MissionsAsync(string steamId) => MissionsAsync("missions", steamId);
+    public Task<List<Mission>?> CompletedAsync(string steamId) => MissionsAsync("completed", steamId);
 
-    private async Task<List<Mission>> MissionsAsync(string list, string steamId) =>
-        (await RowsAsync(list, steamId, Lang.Current)).Where(row => !string.IsNullOrEmpty(row.GetValueOrDefault("mission"))).Select(row => new Mission(
+    private async Task<List<Mission>?> MissionsAsync(string list, string steamId) =>
+        (await RowsAsync(list, steamId, Lang.Current))?.Where(row => !string.IsNullOrEmpty(row.GetValueOrDefault("mission"))).Select(row => new Mission(
             row.GetValueOrDefault("difficulty") ?? "", row["mission"]!, Number(row, "progress"), Math.Max(1, Number(row, "target")), Number(row, "reward"), row.GetValueOrDefault("done") == "yes",
             long.TryParse(row.GetValueOrDefault("ends.at"), NumberStyles.None, CultureInfo.InvariantCulture, out long ends) ? DateTimeOffset.FromUnixTimeSeconds(ends) : null,
             DateOnly.TryParseExact(row.GetValueOrDefault("day"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly day) ? day : null,
@@ -104,7 +114,7 @@ public sealed class Ranks
 
     // Every mission K4 can hand out, easiest first, in the reader's language (GameModeManager 2.5.0 or newer). Credits: what
     // the store also pays, when it does
-    public async Task<List<Mission>> PoolAsync()
+    public async Task<List<Mission>?> PoolAsync()
     {
         var missions = new List<Mission>();
         if (!On || !Offers("pool"))
@@ -112,7 +122,7 @@ public sealed class Ranks
         for (int page = 1; page <= 4; page++)
         {
             if ((await ReadAsync("pool", "", page, Lang.Current)).Data is not { } data)
-                break;
+                return page == 1 ? null : missions;
             missions.AddRange(data.Rows.Where(row => !string.IsNullOrEmpty(row.GetValueOrDefault("mission"))).Select(row => new Mission(
                 row.GetValueOrDefault("difficulty") ?? "", row["mission"]!, 0, Math.Max(1, Number(row, "target")), Number(row, "reward"), false,
                 long.TryParse(row.GetValueOrDefault("ends.at"), NumberStyles.None, CultureInfo.InvariantCulture, out long ends) ? DateTimeOffset.FromUnixTimeSeconds(ends) : null,
@@ -181,7 +191,7 @@ public sealed class Ranks
     }
 
     // Every achievement, in K4's order, in the reader's language
-    public async Task<List<Achievement>> AllAchievementsAsync()
+    public async Task<List<Achievement>?> AllAchievementsAsync()
     {
         var all = new List<Achievement>();
         if (!On || !Offers("allachievements"))
@@ -189,7 +199,7 @@ public sealed class Ranks
         for (int page = 1; page <= 4; page++)
         {
             if ((await ReadAsync("allachievements", "", page, Lang.Current)).Data is not { } data)
-                break;
+                return page == 1 ? null : all;
             all.AddRange(data.Rows.Where(row => !string.IsNullOrEmpty(row.GetValueOrDefault("name"))).Select(row => Achieve(row, false)));
             if (data.Rows.Count == 0 || page * data.PageSize >= data.Total)
                 break;
@@ -198,8 +208,8 @@ public sealed class Ranks
     }
 
     // One player's: every achievement with how far they are
-    public async Task<List<Achievement>> AchievementsAsync(string steamId) =>
-        (await RowsAsync("achievements", steamId, Lang.Current)).Where(row => !string.IsNullOrEmpty(row.GetValueOrDefault("name"))).Select(row => Achieve(row, true)).ToList();
+    public async Task<List<Achievement>?> AchievementsAsync(string steamId) =>
+        (await RowsAsync("achievements", steamId, Lang.Current))?.Where(row => !string.IsNullOrEmpty(row.GetValueOrDefault("name"))).Select(row => Achieve(row, true)).ToList();
 
     private static Achievement Achieve(Dictionary<string, string?> row, bool own) => new(row["name"]!, row.GetValueOrDefault("goal") ?? "", Math.Max(1, Number(row, "target")),
         Number(row, "points"), row.GetValueOrDefault("icon"), Number(row, "players"),
@@ -216,8 +226,8 @@ public sealed class Ranks
     private bool Offers(string list, List<string> servers) => servers.Any(s => _registry.Find(s) is { Online: true } view && Find(view)?.Lists.Any(l => l.Id == list) == true);
 
     // One player's rows: theirs only, whatever the server answered. Every page the server has, up to four (two weeks of
-    // missions are at most 45)
-    private async Task<List<Dictionary<string, string?>>> RowsAsync(string list, string steamId, string filter = "")
+    // missions are at most 45). Null when no server answered
+    private async Task<List<Dictionary<string, string?>>?> RowsAsync(string list, string steamId, string filter = "")
     {
         var rows = new List<Dictionary<string, string?>>();
         if (!On || !Offers(list))
@@ -225,7 +235,7 @@ public sealed class Ranks
         for (int page = 1; page <= 4; page++)
         {
             if ((await ReadAsync(list, steamId, page, filter)).Data is not { } data)
-                break;
+                return page == 1 ? null : rows;
             rows.AddRange(data.Rows.Where(r => r.GetValueOrDefault("steamid") == steamId));
             if (data.Rows.Count == 0 || page * data.PageSize >= data.Total)
                 break;
@@ -245,17 +255,13 @@ public sealed class Ranks
 
     private async Task<CommandResult> AskAsync(string key, List<string> servers, string list, string search, int page, string filter, int? min)
     {
-        var result = new CommandResult(false, "No connected server can show this right now.");
-        foreach (string server in servers)
+        // In name order, the ones that may not answer last
+        var views = servers.Select(server => _registry.Find(server)).OfType<ServerView>().OrderBy(ServerNote.MayNotAnswer);
+        var asks = new List<Func<Task<CommandResult>>>();
+        foreach (ServerView view in views)
         {
-            if (_registry.Find(server) is not { Connection: { } connection } view || Find(view)?.Lists.FirstOrDefault(l => l.Id == list) is not { } offered)
+            if (view.Connection is not { } connection || Find(view)?.Lists.FirstOrDefault(l => l.Id == list) is not { } offered)
                 continue;
-            // The first page without a search is the same for everyone, so it always goes
-            if ((search.Length > 0 || page > 1) && !connection.Visitors.Take())
-            {
-                result = new CommandResult(false, AgentConnection.TooMany);
-                continue;
-            }
             var args = new Dictionary<string, string> { ["source"] = Source, ["list"] = list, ["page"] = page.ToString(CultureInfo.InvariantCulture) };
             if (search.Length > 0)
                 args["search"] = search;
@@ -263,11 +269,17 @@ public sealed class Ranks
                 args["filter"] = filter;
             if (min is int kills)
                 args["min"] = kills.ToString(CultureInfo.InvariantCulture);
-            result = await Data.Lang.English(() => connection.RunAsync("query", args, "", "Ranks"));   // Kept for everyone: the page translates it
-            if (result.Ok)
-                break;
+            // The first page without a search is the same for everyone, so it always goes
+            bool counted = search.Length > 0 || page > 1;
+            asks.Add(() => connection.Quiet ? Task.FromResult(Waiting.Late)
+                : counted && !connection.Visitors.Take() ? Task.FromResult(new CommandResult(false, AgentConnection.TooMany))
+                : connection.RunAsync("query", args, "", "Ranks"));
         }
-        _cache.Set(key, result, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(result.Ok ? 60 : 10) });
+        // Kept for everyone, so its own messages stay English: the page translates them
+        CommandResult result = await Lang.English(() => Waiting.FirstAsync(asks)) ?? new CommandResult(false, "No connected server can show this right now.");
+        // Too many at once isn't kept: that's over when the minute is
+        if (result.Message != AgentConnection.TooMany)
+            _cache.Set(key, result, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(result.Ok ? 60 : 10) });
         return result;
     }
 }

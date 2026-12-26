@@ -146,7 +146,7 @@ public class SkinsModel : PanelPage
         if (!FeatureOn("skins"))
             return NotFound();
         Side = team == "ct" ? "ct" : "t";
-        await LoadAsync(null, Loadout);
+        await LoadAsync(null, Loadout, AgentConnection.AnswerWait);   // What they have on goes into what's saved: worth the whole wait
         if (!Offered || Problem != null)
             return Page();
         string me = Admin.SteamId;
@@ -244,12 +244,14 @@ public class SkinsModel : PanelPage
     public static List<string> Faces(List<Loadouts.Skin> skins) => skins.Where(s => Skins.Picture(s.Image).Length > 0)
         .DistinctBy(s => s.Weapon).OrderBy(s => s.Weapon switch { >= 5027 or 4725 => 1, >= 500 => 0, < 0 => 4, 7 or 16 or 60 or 9 => 2, _ => 3 }).Select(s => s.Image).Take(3).ToList();
 
-    private async Task LoadAsync(int? weapon, string? group)
+    private async Task LoadAsync(int? weapon, string? group, TimeSpan? wait = null)
     {
         Offered = _skins.Offered(Admin);
         if (!Offered)
             return;
-        CommandResult loadout = await _skins.LoadoutAsync(Admin);
+        Task limit = Task.Delay(wait ?? Waiting.Page);   // For all of it, asked at once
+        var finishes = weapon is int asked ? _skins.ItemsAsync(Admin, asked) : null;
+        CommandResult loadout = await _skins.LoadoutAsync(Admin).Within(limit) ?? Waiting.Late;
         if (!loadout.Ok || loadout.Data == null)
         {
             Problem ??= loadout.Message;
@@ -270,9 +272,9 @@ public class SkinsModel : PanelPage
             return;
         }
         Picked = weapons.FirstOrDefault(w => w.Id == weapon);
-        if (Picked == null)
+        if (Picked == null || finishes == null)
             return;
-        CommandResult items = await _skins.ItemsAsync(Admin, Picked.Id);
+        CommandResult items = await finishes.Within(limit) ?? Waiting.Late;
         if (!items.Ok || items.Data == null)
             Problem ??= items.Message;
         else
