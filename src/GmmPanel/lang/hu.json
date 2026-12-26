@@ -2240,5 +2240,6 @@
   "Nobody on": "Senki sincs fent",
   "Last backup failed": "Az utolsó mentés sikertelen",
   "Couldn't be saved. Try again in a minute.": "Nem sikerült menteni. Próbáld újra egy perc múlva.",
-  "Search pages and servers": "Oldalak és szerverek keresése"
+  "Search pages and servers": "Oldalak és szerverek keresése",
+  "The page is a panel over it, like Stats": "Az oldal egy panel előtte, mint a Statisztika"
 }

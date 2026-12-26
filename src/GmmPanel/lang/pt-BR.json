@@ -2240,5 +2240,6 @@
   "Nobody on": "Ninguém online",
   "Last backup failed": "O último backup falhou",
   "Couldn't be saved. Try again in a minute.": "Não foi possível salvar. Tente de novo em um minuto.",
-  "Search pages and servers": "Buscar páginas e servidores"
+  "Search pages and servers": "Buscar páginas e servidores",
+  "The page is a panel over it, like Stats": "A página é um painel sobre ele, como Estatísticas"
 }

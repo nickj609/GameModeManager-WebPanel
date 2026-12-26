@@ -2240,5 +2240,6 @@
   "Nobody on": "没人在线",
   "Last backup failed": "上次备份失败",
   "Couldn't be saved. Try again in a minute.": "无法保存。请一分钟后重试。",
-  "Search pages and servers": "搜索页面和服务器"
+  "Search pages and servers": "搜索页面和服务器",
+  "The page is a panel over it, like Stats": "页面是背景之上的面板，和“统计”页一样"
 }

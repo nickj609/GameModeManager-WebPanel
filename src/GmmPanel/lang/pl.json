@@ -2324,5 +2324,6 @@
   "Nobody on": "Nikogo nie ma",
   "Last backup failed": "Ostatnia kopia nie powiodła się",
   "Couldn't be saved. Try again in a minute.": "Nie udało się zapisać. Spróbuj ponownie za minutę.",
-  "Search pages and servers": "Szukaj stron i serwerów"
+  "Search pages and servers": "Szukaj stron i serwerów",
+  "The page is a panel over it, like Stats": "Strona jest panelem na nim, jak Statystyki"
 }

@@ -399,7 +399,7 @@ public partial class SiteModel : PanelPage
 
     // Pages: a page's own name, address, heading and description, where it's linked, and for some what's on it. An empty
     // address follows the name
-    public async Task<IActionResult> OnPostPageAsync(string? id, string? label, string? slug, string? title, string? about, bool header, bool footer, bool newTab, string? text, string? link, string? terms, string? banner, IFormFile? bannerFile)
+    public async Task<IActionResult> OnPostPageAsync(string? id, string? label, string? slug, string? title, string? about, bool header, bool footer, bool newTab, string? text, string? link, string? terms, string? banner, IFormFile? bannerFile, bool background)
     {
         if (!Owner)
             return LocalRedirect("/denied");
@@ -460,7 +460,7 @@ public partial class SiteModel : PanelPage
             return Refuse(wrong);
         if (SitePages.Help.Contains(page.Id))
             footer = page.Footer;   // A help link: always in the footer, so there's no box for it
-        var own = new PageName { Label = label, Slug = address, Title = title, About = about, Header = header == page.Header ? null : header, Footer = footer == page.Footer ? null : footer, NewTab = newTab };
+        var own = new PageName { Label = label, Slug = address, Title = title, About = about, Header = header == page.Header ? null : header, Footer = footer == page.Footer ? null : footer, NewTab = newTab, Background = background && SitePages.TakesBackground(page.Id) };
         // The picture just uploaded, else what was picked; its own picture goes once the page shows another or none
         var before = data.Pages.GetValueOrDefault(page.Id);
         own.BannerPicture = uploaded ?? before?.BannerPicture ?? "";
@@ -473,7 +473,7 @@ public partial class SiteModel : PanelPage
             RemoveLogo(own.BannerPicture);
             own.BannerPicture = "";
         }
-        if (label.Length + address.Length + title.Length + about.Length == 0 && own.Header == null && own.Footer == null && !newTab && own.Banner.Length == 0)
+        if (label.Length + address.Length + title.Length + about.Length == 0 && own.Header == null && own.Footer == null && !newTab && !own.Background && own.Banner.Length == 0)
             data.Pages.Remove(page.Id);
         else
             data.Pages[page.Id] = own;

@@ -265,7 +265,18 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
         await SavedAsync(Owner.PostAsync(form.Action, form.With("banner", "none").Body));
         Assert.DoesNotContain("home-banner", await visitor.ReadAsync("/rules"));
         Assert.False(File.Exists(Path.Combine(app.Get<SiteTheme>().Folder, picture)));
-        store.Change(data => { data.Rules = ""; data.Site = new SiteLook(); });
+
+        // A text page can be a panel over the site's background, with or without a banner. Other pages have no box for it
+        Assert.Contains("data-scenery=\"\"", await visitor.ReadAsync("/rules"));
+        await SavedAsync(Owner.PostAsync(form.Action, form.With("background", "true").Body));
+        Assert.Contains("data-scenery=\"pick\"", await visitor.ReadAsync("/rules"));
+        Assert.Contains("name=\"background\" value=\"true\" checked", Dialog(await Owner.ReadAsync("/site"), "rules"));
+        Assert.DoesNotContain("name=\"background\"", Dialog(await Owner.ReadAsync("/site"), "vip"));
+        await SavedAsync(Owner.PostAsync("/site?handler=Page", new FormUrlEncodedContent(new Dictionary<string, string> { ["id"] = "vip", ["background"] = "true" })));
+        Assert.False(store.Current.Pages.ContainsKey("vip"));
+        store.Change(data => { data.Rules = ""; data.Site = new SiteLook(); data.Pages.Remove("rules"); });
+
+        static string Dialog(string site, string page) => System.Text.RegularExpressions.Regex.Match(site, $"id=\"page-form-{page}\".*?</form>", System.Text.RegularExpressions.RegexOptions.Singleline).Value;
     }
 
     // A new card picture replaces the map's old one and its small copy, not its banner: players have that on their profiles

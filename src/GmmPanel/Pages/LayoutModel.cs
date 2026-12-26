@@ -134,7 +134,10 @@ public sealed class LayoutModel
         string path = Path = context.Request.Path.Value ?? "/";
         Title = view.ViewData["Title"] as string ?? "Servers";
         Narrow = view.ViewData["Narrow"] as bool? == true;
-        Scenery = view.ViewData["Scenery"] as string ?? (Narrow ? "pick" : null);   // A small card (sign in, setup, report) has the site's
+        SitePages.Entry? shown = SitePages.Of(data).FirstOrDefault(p => SitePages.Here(p, path));
+        PageName? named = shown == null ? null : data.Pages.GetValueOrDefault(shown.Id);
+        // A small card (sign in, setup, report) has the site's, and so has a text page the owner gave one (Site settings, Pages)
+        Scenery = view.ViewData["Scenery"] as string ?? (Narrow || (named is { Background: true } && SitePages.TakesBackground(shown!.Id)) ? "pick" : null);
         // CS2's menu scenes for everyone; the owner's other files for signed-in people, or everyone with Site settings' option
         var backgrounds = Scenery switch
         {
@@ -237,8 +240,7 @@ public sealed class LayoutModel
         ThemeName = SiteLook.ThemeOf(data.Site.Theme);
         Origin = $"{context.Request.Scheme}://{context.Request.Host}";
         var live = _registry.All().Where(v => v.Online && v.Status != null).ToList();
-        SitePages.Entry? shown = SitePages.Of(data).FirstOrDefault(p => SitePages.Here(p, path));
-        Banner = shown is { Path: not "/" } ? data.Pages.GetValueOrDefault(shown.Id) : null;
+        Banner = shown is { Path: not "/" } ? named : null;
         Description = (shown != null && SitePages.About(shown.Id) is { Length: > 0 } about ? about : null) ?? view.ViewData["Description"] as string
             ?? (live.Count > 0 ? N(live.Count, "{1} on {0} server right now.", "{1} on {0} servers right now.", N(live.Sum(v => v.Status!.Players), "{0} player", "{0} players")) : T("Our game servers, bans, stats and more."));
         Image = view.ViewData["Image"] as string ?? (_theme.LogoUrl is { } logo && !_theme.LogoIsSvg ? Origin + logo : null);

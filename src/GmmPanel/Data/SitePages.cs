@@ -15,6 +15,7 @@ public sealed class PageName
     public string About { get; set; } = "";  // The line under the heading and in link previews
     public string Banner { get; set; } = ""; // Across the top: "" none, "site" the Servers page's, "picture" its own (below), or a background picture's Id
     public string BannerPicture { get; set; } = "";   // data/branding/page-<id>-<random>.<type>
+    public bool Background { get; set; }     // A panel over the site's background, like Stats, not a plain page (SitePages.TakesBackground)
 }
 
 // The pages an owner can name: the header's, then the ones linked elsewhere (footer, account menu). A page keeps its built-in address whatever the owner calls it: the panel's links use that one, and
@@ -45,6 +46,9 @@ public static class SitePages
         : All.Concat(data.OwnPages.Select(p => new Entry(p.Id, data.Pages.GetValueOrDefault(p.Id)?.Label is { Length: > 0 } label ? label : p.Id, "/pages/" + p.Id, "list", null)));
 
     public static readonly Entry New = new("new", "", "/pages/new", "list", null);   // The one Site settings' Add makes
+
+    // The short text pages. The others either have a background already or fill the page with cards and pictures of their own
+    public static bool TakesBackground(string id) => id is "rules" or "staff" || IsOwn(id);
 
     public static bool IsOwn(string id) => id.StartsWith(OwnPage.Prefix, StringComparison.Ordinal);
 

@@ -85,7 +85,7 @@ Each person picks these for themselves, and their browser remembers them:
 | Theme | The sun / moon button in the header. Until they use it, it's the site's theme, which follows their system unless Appearance says dark or light. |
 | Motion | Whether backgrounds move: in the background button's menu (bottom-right corner), or the menu on phones. It starts on, unless Appearance turns it off or the person's system asks for less motion (on Windows: Settings → Accessibility → Visual effects → Animation effects). |
 
-The button in the bottom-right corner of Stats and Rules picks their own background for these pages. Players choose the background of their public profile on **My profile**.
+The button in the bottom-right corner of Stats, Bans and the other pages with a background picks their own background for these pages. Players choose the background of their public profile on **My profile**.
 
 # Features
 Turning a feature off hides its page, links, buttons and notifications. What's saved, like old reports or the rules, is kept. A feature that needs a newer GameModeManager than some servers run names them under it, with the version.
@@ -218,7 +218,7 @@ A line or two about it.
 `## ` starts a card, with a line about it after a `|` and an icon in front if you like. `- ` is a point, Markdown works in the text, and a line with only links shows them as buttons. For donations, link to the site that takes them: the panel takes no payments.
 
 # Page banners
-Every page under **Site settings → Pages** can have a banner across the top: the Servers page's, one of your background pictures, or one you upload for that page (PNG, JPEG, WebP or SVG, up to 2 MB, best at 1920 × 240 pixels). The Servers page's own is under **Appearance**.
+Every page under **Site settings → Pages** can have a banner across the top: the Servers page's, one of your background pictures, or one you upload for that page (PNG, JPEG, WebP or SVG, up to 2 MB, best at 1920 × 240 pixels). The Servers page's own is under **Appearance**. **Background** makes Rules, Staff or a page of your own a panel over the site's background, like Stats and Bans, with or without a banner. Off by default.
 
 # Privacy
 The Privacy page says what the panel keeps, from your own settings. **Site settings → Pages → Privacy** adds your own text above it.

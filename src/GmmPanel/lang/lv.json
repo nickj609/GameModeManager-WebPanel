@@ -2324,5 +2324,6 @@
   "Nobody on": "Neviena nav",
   "Last backup failed": "Pēdējā kopija neizdevās",
   "Couldn't be saved. Try again in a minute.": "Neizdevās saglabāt. Mēģini vēlreiz pēc minūtes.",
-  "Search pages and servers": "Meklēt lapas un serverus"
+  "Search pages and servers": "Meklēt lapas un serverus",
+  "The page is a panel over it, like Stats": "Lapa ir panelis virs tā, tāpat kā Statistika"
 }

@@ -2324,5 +2324,6 @@
   "Nobody on": "Никого нет",
   "Last backup failed": "Последняя копия не создана",
   "Couldn't be saved. Try again in a minute.": "Не удалось сохранить. Попробуйте снова через минуту.",
-  "Search pages and servers": "Поиск страниц и серверов"
+  "Search pages and servers": "Поиск страниц и серверов",
+  "The page is a panel over it, like Stats": "Страница выглядит как панель поверх него, как «Статистика»"
 }
