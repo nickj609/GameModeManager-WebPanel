@@ -174,6 +174,17 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
             store.Change(data => data.Site.HomeModes = true);
             SilentPagesTests.SetStatus(app.Get<AgentRegistry>(), "Alpha", modes);
 
+            // With one server, its modes are right under it, before the carousel, and only there
+            ServerEntry beta = store.Current.Servers.Single(s => s.Name == "Beta");
+            store.Change(data => data.Servers.RemoveAll(s => s.Name == "Beta"));
+            try
+            {
+                string solo = await app.Visitor.ReadAsync("/");
+                Assert.True(solo.IndexOf("id=\"servers\"") < solo.IndexOf("home-modes") && solo.IndexOf("home-modes") < solo.IndexOf("home-band"));
+                Assert.Single(Regex.Matches(solo, "class=\"sec home-modes\""));
+            }
+            finally { store.Change(data => data.Servers.Add(beta)); }
+
             string offers = Regex.Match(page, "home-offers.*?</section>", RegexOptions.Singleline).Value;
             Assert.Contains("href=\"/stats?show=ranks\"", offers);
             store.Change(data => data.Integrations["feature:ranks"] = false);
