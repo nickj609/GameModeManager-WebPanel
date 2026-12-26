@@ -228,6 +228,7 @@ public sealed class HistoryTests : IDisposable
         Put("players.json", JsonSerializer.Serialize(new[] { new History.PlayerRecord { SteamId = B, Name = "Restored" } }, Json));
         Put($"retake/chat/{Today}.jsonl", Chat(B, "restored", TimeSpan.FromMinutes(1)));
         Put($"retake/counts-{Month}.csv", Count(TimeSpan.FromMinutes(1), 7));
+        Expect();
 
         using History again = Start();
 
@@ -238,6 +239,37 @@ public sealed class HistoryTests : IDisposable
         Assert.Equal(7, Assert.Single(again.Counts("retake", _time.GetUtcNow().AddDays(-1))).Players);
         Assert.Equal(new[] { "de_mirage", "de_dust2" }, again.RecentMaps("main", 10).Select(m => m.Map));   // mirage ended as the panel stopped
         Assert.False(Directory.Exists(Old));
+    }
+
+    // As a restore says before the files go in (Backup)
+    private void Expect()
+    {
+        using var connection = new PanelStore(_dir).Db.Open();
+        PanelDb.Expect(connection, "history");
+    }
+
+    // Going back to a panel from before panel.db: it began empty and wrote a few players of its own. Updated again, the players
+    // and the chat here stay, and its folder is kept aside whole
+    [Fact]
+    public void AnOlderPanelsHistoryIsKeptAside()
+    {
+        using (History history = Start())
+        {
+            history.OnStatus("main", Status("de_dust2", A));
+            history.OnChat("main", new ChatMessage { SteamId = A, Name = "A", Text = "before" });
+        }
+        Put("players.json", JsonSerializer.Serialize(new[] { new History.PlayerRecord { SteamId = B, Name = "Meanwhile" } }, Json));
+        Put($"main/chat/{Today}.jsonl", Chat(B, "meanwhile", TimeSpan.FromMinutes(1)));
+
+        using History again = Start();
+
+        Assert.NotNull(again.Player(A));
+        Assert.Null(again.Player(B));
+        Assert.Equal("before", Assert.Single(again.Chat(null, null, "", 1, 25).Rows).Text);
+        Assert.False(Directory.Exists(Old));
+        string kept = Assert.Single(new PanelStore(_dir).Db.NotImported());
+        Assert.Contains("Meanwhile", File.ReadAllText(Path.Combine(kept, "history", "players.json")));
+        Assert.True(File.Exists(Path.Combine(kept, "history", "main", "chat", $"{Today}.jsonl")));
     }
 
     // An empty folder (nothing an older panel wrote) isn't a history to put in: what's here stays
@@ -284,6 +316,7 @@ public sealed class HistoryTests : IDisposable
             history.OnChat("main", new ChatMessage { SteamId = A, Name = "A", Text = "since" });
         }
         Put("players.json", "[");
+        Expect();
         using (History history = Start())
             Assert.Equal("P28", history.Player(A)?.Name);
         string kept = Assert.Single(JsonFile.Unreadable(Old)).Kept;

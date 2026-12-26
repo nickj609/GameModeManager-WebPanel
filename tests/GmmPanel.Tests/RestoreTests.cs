@@ -337,6 +337,33 @@ public sealed class RestoreTests : IDisposable
         Assert.Null(again.Player("76561197960265728"));
     }
 
+    // An old backup's files take the place of the records here (its stores', no other's); the same files with no restore are
+    // an older panel's, and don't (PanelDb.Import)
+    [Fact]
+    public async Task OnlyARestoredOldFileReplacesTheRecords()
+    {
+        const string old = "[{\"id\":\"old\",\"kind\":\"report\",\"status\":\"OPEN\",\"created\":\"2026-12-01T00:00:00Z\"}]";
+        Tickets Open() => new(_store, NullLogger<Tickets>.Instance);
+        AuditLog Audit() => new(_store, NullLogger<AuditLog>.Instance);
+        Put("panel.json", "{}");
+        string here = "76561197960265728";
+        Assert.Null(Open().Add(new Tickets.Ticket { Id = "here", Kind = "report", SteamId = here, TargetSteamId = "76561197960265729", Text = "Aimbot", Reason = "cheating", Server = "main" }));
+        Audit().Write("Ann (1)", "sign in", null, true, "");
+
+        Put("tickets.json", old);
+        Put("audit.jsonl", "{\"at\":\"2026-12-01T00:00:00Z\",\"who\":\"Bob (2)\",\"what\":\"permissions\",\"ok\":true,\"detail\":\"\"}\\n");
+        Assert.Null(Open().Find("old"));
+        Assert.Equal("sign in", Assert.Single(Audit().Since(DateTimeOffset.MinValue)).What);
+        Assert.Single(_store.Db.NotImported());
+
+        await _backup.StageAsync(Zip(("panel.json", "{}"), ("tickets.json", old)));
+        Start();
+        Tickets restored = Open();
+        Assert.NotNull(restored.Find("old"));
+        Assert.Equal(1L, _store.Db.Read(c => PanelDb.Scalar<long>(c, null, "SELECT COUNT(*) FROM tickets")));
+        Assert.Equal("sign in", Assert.Single(Audit().Since(DateTimeOffset.MinValue)).What);
+    }
+
     [Fact]
     public void UnreadableWaitingZipChangesNothing()
     {

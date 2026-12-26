@@ -726,6 +726,11 @@
     {
         <tr><th>@file</th><td>@Code(T("Kept as {0}"), kept)</td><td><span class="ind bad">@T(file == "panel.json" ? "Unreadable, old settings kept" : "Unreadable, started empty")</span></td></tr>
     }
+    @* Files an older panel wrote while panel.db had its records (going back a version, then updating again): kept a month *@
+    @foreach (string kept in PanelHealth.NotImported())
+    {
+        <tr><th>@T("Older panel's records")</th><td>@Code(T("Kept as {0}"), kept)</td><td><span class="ind warn">@T("Not imported")</span></td></tr>
+    }
     @if (PanelHealth.RestorePending)
     {
         <tr><th>@T("Restore")</th><td>@T("Waiting for a restart")</td><td><span class="ind warn">@T("Restart the panel")</span></td></tr>

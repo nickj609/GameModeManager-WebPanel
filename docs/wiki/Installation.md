@@ -330,15 +330,28 @@ Download a backup under **Site settings → Backup** before updating. Updating f
 New releases come out automatically when .NET ships a security fix.
 
 ## Going back a version
+To 1.4.1 or older, see [below](#going-back-to-141-or-older).
+
 An older panel doesn't start on a `panel.db` that a newer one has changed. Before an update changes it, the panel keeps a copy beside it, `before-update-<time>.db` (the newest 2, for 30 days). Everything recorded since the update is lost when you go back to it, so download a backup first.
 
 1. Stop the panel (`docker compose stop panel`).
 2. In the `data` folder (in Docker `/var/lib/docker/volumes/gmm-panel_panel-data/_data`), rename `panel.db` to `panel-new.db`, delete `panel.db-wal` and `panel.db-shm` if they're there, and rename the newest `before-update-<time>.db` to `panel.db`.
-3. Put the older version back. In Docker, set its number in `docker-compose.yml` (`image: ghcr.io/nickj609/gmm-webpanel:1.4.1`) and run `docker compose up -d`. Without Docker, replace `gmmpanel` / `gmmpanel.exe` with the one from that release and start it.
+3. Put the older version back. In Docker, set its number in `docker-compose.yml` (`image: ghcr.io/nickj609/gmm-webpanel:1.5.0`) and run `docker compose up -d`. Without Docker, replace `gmmpanel` / `gmmpanel.exe` with the one from that release and start it.
 
 No `before-update` copy from the day you updated means that update changed nothing in `panel.db`: skip step 2.
 
 To update again later, set the image back to `:1`. The panel updates the older `panel.db` as before.
+
+### Going back to 1.4.1 or older
+These kept the records as files and can't read `panel.db`, so they start with empty records. Only a backup from before you updated brings yours back.
+
+1. Stop the panel. In the `data` folder, rename `panel.db` to `panel-new.db`, and delete `panel.db-wal` and `panel.db-shm` if they're there.
+2. Unzip that backup into the `data` folder, over what's there. On Linux the files have to be the panel's own user's: `sudo chown -R gmmpanel: /opt/gmmpanel/data`, or UID 1654 in Docker.
+3. Put the older version back, as in step 3 above.
+
+When you update again, the panel moves the records it finds there into a new `panel.db`. To have the newer ones back instead, stop the panel and rename `panel-new.db` to `panel.db` before you update.
+
+If `panel.db` is still there when you update, its records stay. What the older panel wrote meanwhile isn't imported: it's kept in `not-imported-<time>/` for 30 days, and **Site settings → Status** shows it.
 
 ## When panel.db is damaged
 The panel doesn't start, and its log says `database disk image is malformed` or `file is not a database`. That's a failing disk or SD card more often than not, so check it too.

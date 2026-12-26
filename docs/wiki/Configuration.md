@@ -238,7 +238,8 @@ Everything is in the `data` folder next to the program. Keep it private (`chmod 
 | `logs/` | The panel's own log, one file a day | 14 days |
 | `backgrounds/`, `maps/`, `branding/`, `ranks/` | Your backgrounds, map pictures, logo and rank pictures | Always |
 | `backups/` | Scheduled backups, when no other folder is set. Never in a backup itself. | The newest 7, or as set |
-| `before-update-<time>.db` | `panel.db` as it was before an update changed it, for [going back a version](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Installation#going-back-a-version) | The newest 2, for 30 days |
+| `before-update-<time>.db` | `panel.db` as it was before an update or an old backup changed it, for [going back a version](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Installation#going-back-a-version) | The newest 2, for 30 days |
+| `not-imported-<time>/` | Records an older panel wrote while `panel.db` had its own, after [going back to 1.4.1 or older](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Installation#going-back-to-141-or-older) | 30 days |
 
 | In `panel.db` | What's in it | Kept (Retention) |
 | --- | --- | --- |
@@ -279,7 +280,7 @@ Without Docker, stop the panel and run `gmmpanel player forget 76561198000000000
 
 A panel admin has to be removed first (`gmmpanel admin remove`), and so do scheduled tasks they made. The audit log notes that a player's data was deleted, not whose.
 
-Not changed: backups and other copies of `panel.db`, files kept as `.corrupt-`, the log files (14 days), what other players wrote about them in chat, what staff typed about them in a reason or a note on someone else, posts in your Discord, and bans, ranks and skins, which belong to the servers' plugins. Restoring an older backup brings their data back. If they play again, the panel starts a new record of them. To forget everyone not seen for a while instead, set **Player history** under **Site settings → Retention**.
+Not changed: backups and other copies of `panel.db`, files kept as `.corrupt-` or in `not-imported-`, the log files (14 days), what other players wrote about them in chat, what staff typed about them in a reason or a note on someone else, posts in your Discord, and bans, ranks and skins, which belong to the servers' plugins. Restoring an older backup brings their data back. If they play again, the panel starts a new record of them. To forget everyone not seen for a while instead, set **Player history** under **Site settings → Retention**.
 
 ## Scheduled backups
 **Site settings → Backup → Scheduled backups** makes the **Download backup** zip by itself, every day or on one day a week, at a time in the panel's [time zone](#time-zone). Pick what goes in with the same three ticks; the Discord webhook stays out unless you tick it.

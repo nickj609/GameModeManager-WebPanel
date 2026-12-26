@@ -61,6 +61,9 @@ public sealed class PanelStatus
             .ToList();
     }
 
+    // An older panel's files that weren't imported (PanelDb.SetApart): each start's folder of them, for a month
+    public List<string> NotImported() => _store.Db.NotImported().Select(f => Path.GetFileName(f)).ToList();
+
     // data/panel.db with its -wal (changes not yet written into it), in bytes; null before it's made
     public long? DatabaseBytes
     {

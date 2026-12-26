@@ -101,10 +101,16 @@ public class SkinsModel : PanelPage
         return weapon != null && Picked == null && Problem == null && Offered ? NotFound() : Page();
     }
 
+    // Longer than anything the form sends (five stickers with their places are the longest). What's a little too long, like a name
+    // tag of 30, the server says so itself
+    private const int MaxField = 1000;
+
     public async Task<IActionResult> OnPostAsync(int weapon, string? team, string? paint, string? wear, string? seed, string? nametag, string? stattrak, string? remove, string? side, string? stickers, string? charm)
     {
         if (!FeatureOn("skins"))
             return NotFound();
+        if (new[] { team, paint, wear, seed, nametag, stickers, charm }.Any(field => field?.Length > MaxField))
+            return BadRequest();
         Side = (team is "t" or "ct" ? team : side) == "ct" ? "ct" : "t";
         var (result, missed) = await _skins.SaveAsync(Admin, new()
         {

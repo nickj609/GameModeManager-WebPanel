@@ -166,13 +166,20 @@ public sealed class NoticesTests : IDisposable
         Assert.Single(Start().For(A));
     }
 
-    // A backup from before panel.db, restored: its notices.json replaces what's there
+    // A notices.json that's waited for (one fixed and put back) replaces what's there
+    private void Expect()
+    {
+        using var connection = new PanelStore(_dir).Db.Open();
+        PanelDb.Expect(connection, "notices");
+    }
+
     [Fact]
     public void AnOldFileRestoredReplacesTheNotices()
     {
         OldFile();
         Start().Add(B, "kick", "You were kicked from {0}.", "Production", "/profile");
         OldFile();
+        Expect();
 
         Notices notices = Start();
         Assert.Empty(notices.For(B));
@@ -195,8 +202,11 @@ public sealed class NoticesTests : IDisposable
 
     private static readonly Access Player = new(true, false, new HashSet<string>(), new List<string>());
 
-    private void Stood(Notices.Person person) =>
+    private void Stood(Notices.Person person)
+    {
         File.WriteAllText(Path.Combine(_dir, "notices.json"), JsonSerializer.Serialize(new Dictionary<string, Notices.Person> { [A] = person }, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        Expect();
+    }
 
     // 2 minutes after news, then twice as long for each quiet check, up to 10
     [Fact]

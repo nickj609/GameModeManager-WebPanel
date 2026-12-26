@@ -254,6 +254,8 @@ public sealed class AuditLogTests : IDisposable
     {
         Start().Write("Ann (1)", "sign in", null, true, "");
         OldFile(Entry(1, "Bob (2)", "permissions"));
+        using (var connection = new PanelStore(_dir).Db.Open())
+            PanelDb.Expect(connection, "audit");   // As a restore says (Backup)
 
         Assert.Equal(new[] { "permissions" }, Start().Since(DateTimeOffset.MinValue).Select(e => e.What));
         Assert.False(File.Exists(Path.Combine(_dir, "audit.jsonl")));

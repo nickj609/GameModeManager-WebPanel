@@ -9,7 +9,8 @@ namespace GmmPanel.Data;
 // How a store uses it:
 //  - Ensure(store, steps) when it starts: creates its tables, or brings them up to date. Steps only ever get added at the end;
 //    one that ran is never changed. Each store keeps its version in the schema table under its own name.
-//  - Import(store, file, ...) right after: a store's old JSON file, when there is one, replaces its rows and is then deleted.
+//  - Import(store, file, ...) right after: a store's old JSON file, when there is one, goes in and is then deleted. Over rows
+//    already there only when it's expected (Expect); any other is an older panel's and is kept aside.
 //    The store's name is its old file's ("tickets" for tickets.json).
 //  - Write(...) for each change: the rows that changed, in one transaction, never the whole store.
 //  - Read(...) for queries. Connections come from a pool: open one per call, don't keep one.
@@ -90,9 +91,10 @@ public sealed class PanelDb
         transaction.Commit();
     }
 
-    // The database as it was before this start's update, for going back a version (Installation, "Going back a version"): once a
-    // start, whichever store changes first, as before-update-<time>.db. VACUUM INTO writes it whole and compact while others
-    // read; it gets its name only once it's on the disk.
+    // The database as it was before this start changes it, for going back a version (Installation, "Going back a version") or
+    // on an old file that took its rows' place (Import): once a start, whichever store changes first, as
+    // before-update-<time>.db. VACUUM INTO writes it whole and compact while others read; it gets its name only once it's on
+    // the disk.
     // One that can't be made (a full disk) is said in the log and the update goes on: the steps only add, and run in one
     // transaction that leaves everything as it was if one fails, while a panel that refused to start would have Docker
     // start it over and over with no page to say why
@@ -119,19 +121,20 @@ public sealed class PanelDb
                 using (var written = new FileStream(temp, FileMode.Open, FileAccess.ReadWrite))
                     written.Flush(flushToDisk: true);
                 File.Move(temp, file);
-                _logger()?.LogInformation("panel.db is copied to {File} before this version updates it, for going back to the one before", System.IO.Path.GetFileName(file));
+                _logger()?.LogInformation("panel.db is copied to {File} before this start changes it, for going back", System.IO.Path.GetFileName(file));
                 PruneCopies();
             }
             catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException)
             {
-                _logger()?.LogWarning("panel.db couldn't be copied before this version updates it ({Error}). The update goes on, but going back to the version before needs a backup", error.Message);
+                _logger()?.LogWarning("panel.db couldn't be copied before this start changes it ({Error}). The start goes on, but going back needs a backup", error.Message);
                 Quietly(() => File.Delete(temp));
             }
         }
     }
 
-    // The newest two copies stay, for a month: they hold chat and players that the panel itself has forgotten since. And what a
-    // copy cut short by a kill left (DataCleanup asks every 6 hours)
+    // The newest two copies stay, for a month: they hold chat and players that the panel itself has forgotten since. An older
+    // panel's files that weren't imported (SetApart) go after a month too, and what a copy cut short by a kill left at once
+    // (DataCleanup asks every 6 hours)
     internal void PruneCopies()
     {
         if (!Directory.Exists(CopiesIn))
@@ -140,6 +143,8 @@ public sealed class PanelDb
         var left = Directory.GetFiles(CopiesIn, CopyName + "*.db.tmp").Select(f => new FileInfo(f)).Where(f => f.LastWriteTimeUtc < DateTime.UtcNow.AddHours(-1));
         foreach (FileInfo old in copies.Skip(KeepCopies).Concat(copies.Take(KeepCopies).Where(f => f.LastWriteTimeUtc < DateTime.UtcNow - KeepCopiesFor)).Concat(left).ToList())
             Quietly(old.Delete);
+        foreach (string folder in NotImported().Where(f => Directory.GetLastWriteTimeUtc(f) < DateTime.UtcNow - KeepCopiesFor))
+            Quietly(() => Directory.Delete(folder, recursive: true));
     }
 
     private static void Quietly(Action delete)
@@ -156,6 +161,9 @@ public sealed class PanelDb
     // A store's JSON file (or folder) in the data folder: the old format, from before panel.db or from an old backup restored.
     // It replaces the store's records: import deletes the store's rows and writes the file's, in one transaction, and once that
     // is saved the file is deleted. Nothing to do when it isn't there; true when it went in.
+    // Rows already there are replaced only by a file that's expected (Expect), and the database is copied first (KeepCopy).
+    // Any other comes from an older panel started again on this folder: it can't read panel.db, so it began empty, and its
+    // few records must not take the place of all of these. It's kept in not-imported-<time> (SetApart).
     // A file import couldn't read is set aside by JsonFile as it reads (<name>.corrupt-<time>.json, listed under Status) and
     // stays: when nothing else came in, the store keeps the rows it had, and the file, fixed and renamed back, goes in on the
     // next start.
@@ -166,20 +174,38 @@ public sealed class PanelDb
     {
         string path = System.IO.Path.Combine(DataDirectory, file);
         Sweep(path);
-        if (!HasRecords(path))
-        {
-            RemoveEmptyFolders(path);
-            return false;
-        }
         bool imported = false;
         using (SqliteConnection connection = Open())
         {
-            if (Scalar<string?>(connection, null, "SELECT imported FROM schema WHERE store = @store", ("@store", store)) != Mark(path))
+            string? last = Scalar<string?>(connection, null, "SELECT imported FROM schema WHERE store = @store", ("@store", store));
+            if (!HasRecords(path))
             {
+                RemoveEmptyFolders(path);
+                // One set aside may be fixed and put back; with none, nothing is waited for any more
+                if (HasSetAside(path) != (last == Expected))
+                    Execute(connection, null, "UPDATE schema SET imported = @mark WHERE store = @store", ("@store", store), ("@mark", HasSetAside(path) ? Expected : null));
+                return false;
+            }
+            if (last != Mark(path))
+            {
+                if (HasRows(connection, store))
+                {
+                    if (last != Expected)
+                    {
+                        SetApart(path);
+                        return false;
+                    }
+                    KeepCopy(connection);
+                }
                 using SqliteTransaction transaction = connection.BeginTransaction();
                 import(connection, transaction);
                 if (!HasRecords(path))
-                    return false;   // All of it set aside as unreadable: rolled back
+                {
+                    // All of it set aside as unreadable: rolled back, and it may come back fixed
+                    transaction.Rollback();
+                    Expect(connection, store);
+                    return false;
+                }
                 Execute(connection, transaction, "INSERT INTO schema (store, version, imported) VALUES (@store, 0, @mark) ON CONFLICT (store) DO UPDATE SET imported = @mark",
                     ("@store", store), ("@mark", Mark(path)));
                 transaction.Commit();
@@ -187,9 +213,68 @@ public sealed class PanelDb
             }
         }
         if (Remove(path))
-            Write((c, t) => Execute(c, t, "UPDATE schema SET imported = @at WHERE store = @store", ("@store", store), ("@at", DateTimeOffset.UtcNow.ToString("O"))));
+            Write((c, t) => Execute(c, t, "UPDATE schema SET imported = @at WHERE store = @store", ("@store", store),
+                ("@at", HasSetAside(path) ? Expected : DateTimeOffset.UtcNow.ToString("O"))));
         return imported;
     }
+
+    // A store's old file may come and replace its rows: a backup from before panel.db going in (Backup), or one set aside as
+    // unreadable that the owner fixes and names back. Kept in schema until the file came, or there's nothing left to wait for
+    private const string Expected = "expected";
+
+    internal static void Expect(SqliteConnection connection, string store) =>
+        Execute(connection, null, "UPDATE schema SET imported = @mark WHERE store = @store", ("@store", store), ("@mark", Expected));
+
+    // Whether any of a store's tables has a row (they all start with its name)
+    private static bool HasRows(SqliteConnection connection, string store)
+    {
+        var tables = new List<string>();
+        using (SqliteCommand list = Command(connection, null, "SELECT name FROM sqlite_master WHERE type = 'table' AND substr(name, 1, length(@store)) = @store", ("@store", store)))
+        using (SqliteDataReader read = list.ExecuteReader())
+            while (read.Read())
+                tables.Add(read.GetString(0));
+        return tables.Any(table => Scalar<long>(connection, null, $"SELECT EXISTS (SELECT 1 FROM \"{table}\")") != 0);
+    }
+
+    // An older panel's file (or folder), out of the way: into not-imported-<time>, one folder a start, for a month (PruneCopies).
+    // To have its records after all: Installation, "Going back a version". One that can't be moved yet waits for the next start
+    private const string ApartName = "not-imported-";
+    private string? _apart;   // Under _setup
+
+    private void SetApart(string path)
+    {
+        lock (_setup)
+        {
+            string name = System.IO.Path.GetFileName(path);
+            try
+            {
+                if (_apart == null)
+                {
+                    string folder = System.IO.Path.Combine(DataDirectory, ApartName + PanelTime.Now.ToString("yyyyMMdd-HHmmss"));
+                    _apart = folder;
+                    for (int n = 2; Directory.Exists(_apart); n++)
+                        _apart = $"{folder}-{n}";
+                }
+                Directory.CreateDirectory(_apart);
+                string to = System.IO.Path.Combine(_apart, name);
+                if (File.Exists(path))
+                    File.Move(path, to);
+                else
+                    Directory.Move(path, to);
+                _logger()?.LogWarning("{File} is from an older panel, and panel.db already has its records, so it isn't imported. It's kept in {Folder} for {Days} days",
+                    name, System.IO.Path.GetFileName(_apart), (int)KeepCopiesFor.TotalDays);
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                _logger()?.LogWarning("{File} is from an older panel and isn't imported, but it couldn't be moved out of the way ({Error}); it's tried again at the next start", name, error.Message);
+            }
+        }
+    }
+
+    // The folders of an older panel's files, newest first (Site settings, Status)
+    internal List<string> NotImported() => Directory.Exists(DataDirectory)
+        ? Directory.GetDirectories(DataDirectory, ApartName + "*").OrderByDescending(f => f, StringComparer.Ordinal).ToList()
+        : new();
 
     public void Write(Action<SqliteConnection, SqliteTransaction> work)
     {
@@ -336,6 +421,11 @@ public sealed class PanelDb
         !System.IO.Path.GetFileName(file).Contains(JsonFile.Aside, StringComparison.Ordinal) && !file.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase);
 
     private static bool SetAside(string file) => System.IO.Path.GetFileName(file).Contains(JsonFile.Aside, StringComparison.Ordinal);
+
+    // Whether a store's file, or one in its folder, waits set aside as unreadable
+    private static bool HasSetAside(string path) =>
+        JsonFile.Unreadable(System.IO.Path.GetDirectoryName(path)!).Any(f => f.File == System.IO.Path.GetFileName(path))
+        || Directory.Exists(path) && Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories).Any(SetAside);
 
     // What's there to import: each file's name, size and time. The same mark at a later start means the same files
     private string Mark(string path)

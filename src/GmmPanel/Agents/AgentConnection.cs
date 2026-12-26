@@ -38,9 +38,10 @@ public sealed class AgentConnection
     public HelloMessage Hello { get; }
     public DateTimeOffset Since { get; } = DateTimeOffset.UtcNow;
 
-    public async Task SendAsync<T>(T message, CancellationToken cancel)
+    public Task SendAsync<T>(T message, CancellationToken cancel) => SendAsync(JsonSerializer.SerializeToUtf8Bytes(message, AgentProtocol.Json), cancel);
+
+    private async Task SendAsync(byte[] bytes, CancellationToken cancel)
     {
-        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(message, AgentProtocol.Json);
         await _sendLock.WaitAsync(cancel);
         try
         {
@@ -86,12 +87,17 @@ public sealed class AgentConnection
             return new CommandResult(false, Lang.T(reads ? "The server isn't answering. Try again in a moment." : "The server didn't answer within 15 seconds. The command may still run, so check before trying again."));
         }
         string id = Guid.NewGuid().ToString("N");
+        // GameModeManager ends the link over a message past the limit (its own is the same), so one is never sent: anyone
+        // signed in could keep their server off the panel with it
+        byte[] message = JsonSerializer.SerializeToUtf8Bytes(new CommandMessage { Id = id, Name = name, Args = args, AdminSteamId = adminSteamId, AdminName = adminName }, AgentProtocol.Json);
+        if (message.Length > AgentProtocol.MaxMessageBytes)
+            return new CommandResult(false, Lang.T("That's too long to send to the server."));
         var waiting = new TaskCompletionSource<CommandResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         _pending[id] = waiting;
         try
         {
             using var timeout = new CancellationTokenSource(AnswerWait);
-            await SendAsync(new CommandMessage { Id = id, Name = name, Args = args, AdminSteamId = adminSteamId, AdminName = adminName }, timeout.Token);
+            await SendAsync(message, timeout.Token);
             Task finished = await Task.WhenAny(waiting.Task, Task.Delay(Timeout.Infinite, timeout.Token));
             if (finished != waiting.Task)
                 return Late();

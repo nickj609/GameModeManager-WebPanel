@@ -27,6 +27,54 @@ public sealed class AgentLinkTests(PanelApp app) : IClassFixture<PanelApp>
         Assert.Equal(AgentConnection.ChatPerMinute, app.Get<History>().Chat(null, PanelApp.Player, "", 1, 25, null).Total);
     }
 
+    // GameModeManager ends the link over a message past the limit, so one is refused before it's sent, whoever asks for it: a
+    // signed-in player's name tag of a megabyte would keep the server off the panel. What comes after still arrives
+    [Fact]
+    public async Task ATooLongMessageIsNeverSent()
+    {
+        using WebSocket agent = await app.ConnectAsync("Alpha");
+        AgentConnection link = app.Get<AgentRegistry>().Find("Alpha")!.Connection!;
+        CommandResult refused = await link.RunAsync("skin_set", new() { ["nametag"] = new string('x', AgentProtocol.MaxMessageBytes) }, PanelApp.Player, "Penny");
+        Assert.Equal((false, "That's too long to send to the server."), (refused.Ok, refused.Message));
+        // Few characters, many bytes: what counts is what's sent
+        Assert.False((await link.RunAsync("skin_set", new() { ["nametag"] = new string('é', AgentProtocol.MaxMessageBytes / 4) }, PanelApp.Player, "Penny")).Ok);
+
+        Task<CommandResult> next = link.RunAsync("skin_set", new() { ["nametag"] = "Short" }, PanelApp.Player, "Penny");
+        string? sent = await AgentConnection.ReceiveTextAsync(agent, CancellationToken.None);
+        Assert.Contains("\"Short\"", sent);
+        string id = System.Text.Json.JsonDocument.Parse(sent!).RootElement.GetProperty("id").GetString()!;
+        await PanelApp.SendAsync(agent, $$"""{"type":"result","id":"{{id}}","ok":true,"message":"Saved."}""");
+        Assert.True((await next).Ok);
+        await agent.CloseAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None);
+    }
+
+    // The Skins form itself sends nothing near this
+    [Theory]
+    [InlineData("nametag")]
+    [InlineData("stickers")]
+    [InlineData("wear")]
+    public async Task SkinsRefusesAFieldNoFormSends(string field)
+    {
+        var refused = await app.As(PanelApp.Player).PostAsync("/skins", $"weapon=7&{field}={new string('1', 1001)}");
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, refused.StatusCode);
+        var taken = await app.As(PanelApp.Player).PostAsync("/skins", $"weapon=7&{field}={new string('1', 1000)}");
+        Assert.NotEqual(System.Net.HttpStatusCode.BadRequest, taken.StatusCode);
+    }
+
+    // What an older panel wrote and wasn't imported (PanelDb.SetApart) is under Status, for the owner to find
+    [Fact]
+    public async Task StatusShowsRecordsThatWerentImported()
+    {
+        const string row = "Older panel's records";
+        Assert.DoesNotContain(row, await app.As(PanelApp.Owner).ReadAsync("/site"));
+        string folder = Path.Combine(app.Get<PanelStore>().DataDirectory, "not-imported-20261225-120000");
+        Directory.CreateDirectory(folder);
+        string page = await app.As(PanelApp.Owner).ReadAsync("/site");
+        Directory.Delete(folder);
+        Assert.Contains(row, page);
+        Assert.Contains("not-imported-20261225-120000", page);
+    }
+
     // A game server with a wrong clock: its lines still go in the log when they were said, not years away where the log's
     // clean-up takes them or they stay on top for good
     [Fact]

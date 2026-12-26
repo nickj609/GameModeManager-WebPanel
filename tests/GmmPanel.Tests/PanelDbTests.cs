@@ -121,11 +121,85 @@ public sealed class PanelDbTests : IDisposable
         File.WriteAllText(Path.Combine(_dir, "things.json.tmp"), "half a save");
         Assert.True(db.Import("things", "things.json", Import));
         Assert.Empty(Directory.GetFileSystemEntries(_dir, "things*"));
-        // An old backup restored puts one back: it replaces what's there
+        // An old backup restored puts one back: it replaces what's there, which is copied first
         File.WriteAllText(Path.Combine(_dir, "things.json"), """["c"]""");
+        Expect(db, "things");
+        Assert.Empty(Copies());
         Assert.True(db.Import("things", "things.json", Import));
         Assert.False(File.Exists(Path.Combine(_dir, "things.json")));
         Assert.Equal("c", db.Read(c => PanelDb.Scalar<string>(c, null, "SELECT group_concat(id) FROM things")));
+        Assert.Equal(2L, new PanelDbFile(Assert.Single(Copies())).Count("things"));
+    }
+
+    private static void Expect(PanelDb db, string store)
+    {
+        using var connection = db.Open();
+        PanelDb.Expect(connection, store);
+    }
+
+    // Going back to a panel from before panel.db and updating again: that panel began empty and wrote its own files. They
+    // don't take the place of the records here, and are kept for a month, all of a start's in one folder
+    [Fact]
+    public void AnOlderPanelsFilesDontReplaceTheRows()
+    {
+        var log = new Lines();
+        var db = new PanelDb(_dir, () => log);
+        foreach (string store in new[] { "things", "others", "empty" })
+            db.Ensure(store, $"CREATE TABLE {store} (id TEXT PRIMARY KEY)", $"CREATE TABLE {store}_more (id TEXT)");
+        db.Write((c, t) => PanelDb.Execute(c, t, "INSERT INTO things (id) VALUES ('kept'); INSERT INTO others_more (id) VALUES ('kept too')"));
+        File.WriteAllText(Path.Combine(_dir, "things.json"), """["few"]""");
+        Directory.CreateDirectory(Path.Combine(_dir, "others"));
+        File.WriteAllText(Path.Combine(_dir, "others", "a.json"), "[]");
+        File.WriteAllText(Path.Combine(_dir, "empty.json"), "[]");
+        static void Never(Microsoft.Data.Sqlite.SqliteConnection c, Microsoft.Data.Sqlite.SqliteTransaction t) => Assert.Fail("It was imported");
+
+        Assert.False(db.Import("things", "things.json", Never));
+        Assert.False(db.Import("others", "others", Never));
+        Assert.True(db.Import("empty", "empty.json", (_, _) => { }));   // Nothing here to lose
+
+        Assert.Equal("kept", Ids(db));
+        string kept = Assert.Single(db.NotImported());
+        Assert.Equal("""["few"]""", File.ReadAllText(Path.Combine(kept, "things.json")));
+        Assert.True(File.Exists(Path.Combine(kept, "others", "a.json")));
+        Assert.Equal(new[] { "others", "things.json" }, Directory.GetFileSystemEntries(kept).Select(Path.GetFileName).Order());
+        Assert.Equal(2, log.All.Count(line => line.Contains("isn't imported") && line.Contains(Path.GetFileName(kept))));
+
+        // The next start finds nothing left, and a second time gets a folder of its own
+        db = new PanelDb(_dir);
+        Assert.False(db.Import("things", "things.json", Never));
+        File.WriteAllText(Path.Combine(_dir, "things.json"), """["again"]""");
+        Assert.False(db.Import("things", "things.json", Never));
+        Assert.Equal(2, db.NotImported().Count);
+
+        db.PruneCopies();
+        Assert.Equal(2, db.NotImported().Count);
+        Directory.SetLastWriteTimeUtc(kept, DateTime.UtcNow.AddDays(-31));
+        db.PruneCopies();
+        Assert.NotEqual(kept, Assert.Single(db.NotImported()));
+    }
+
+    // A file waited for that never comes (its set-aside copy was deleted): an older panel's file later on is no longer it
+    [Fact]
+    public void NothingIsExpectedOnceNothingIsSetAside()
+    {
+        var db = new PanelDb(_dir);
+        db.Ensure("things", "CREATE TABLE things (id TEXT PRIMARY KEY)");
+        db.Write((c, t) => PanelDb.Execute(c, t, "INSERT INTO things (id) VALUES ('kept')"));
+        string file = Path.Combine(_dir, "things.json"), aside = Path.Combine(_dir, $"things{JsonFile.Aside}20261225-120000.json");
+        File.WriteAllText(aside, "[");
+        Assert.False(db.Import("things", "things.json", (c, t) => Replace(c, t, file)));   // Seen, so waited for
+        File.Move(aside, file);
+        File.WriteAllText(file, """["fixed"]""");
+        Assert.True(db.Import("things", "things.json", (c, t) => Replace(c, t, file)));
+        Assert.Equal("fixed", Ids(db));
+
+        File.WriteAllText(aside, "[");
+        Assert.False(db.Import("things", "things.json", (c, t) => Replace(c, t, file)));
+        File.Delete(aside);
+        Assert.False(db.Import("things", "things.json", (c, t) => Replace(c, t, file)));
+        File.WriteAllText(file, """["older"]""");
+        Assert.False(db.Import("things", "things.json", (c, t) => Replace(c, t, file)));
+        Assert.Equal("fixed", Ids(db));
     }
 
     // A file the store can't read is set aside by JsonFile as it reads: it stays for the owner, and the rows stay as they were
@@ -135,6 +209,7 @@ public sealed class PanelDbTests : IDisposable
         var db = new PanelDb(_dir);
         db.Ensure("things", "CREATE TABLE things (id TEXT PRIMARY KEY)");
         db.Write((c, t) => PanelDb.Execute(c, t, "INSERT INTO things (id) VALUES ('kept')"));
+        Expect(db, "things");
         File.WriteAllText(Path.Combine(_dir, "things.json"), "[");
 
         Assert.False(db.Import("things", "things.json", (c, t) =>

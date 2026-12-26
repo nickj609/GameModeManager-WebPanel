@@ -340,6 +340,9 @@ public sealed class Backup
                     Did?.Invoke();
                 }
             }
+            // The stores whose old files come in read them in place of their rows at this start (PanelDb.Import)
+            if (Expect(unpacked.Contains(database) ? database + Unpacked : database, unpacked.Select(f => Path.GetRelativePath(root, f).Replace('\\', '/'))))
+                Did?.Invoke();
             // Nothing may hold panel.db open while it's replaced (Windows wouldn't let it go, and a pooled connection
             // would keep writing to the old one)
             PanelDb.Release();
@@ -478,6 +481,23 @@ public sealed class Backup
         if (File.Exists(current))
             Carry(connection, current);
         Execute(connection, "PRAGMA journal_mode = WAL");
+    }
+
+    // Marks the stores that a backup from before panel.db has files for (their names are the files'), in the database they'll
+    // start on. Before the swap, so a start after a power cut finds the mark with the files; a restore that's undone leaves
+    // marks with no file, which the stores then drop
+    private static bool Expect(string database, IEnumerable<string> files)
+    {
+        var stores = files.Where(f => OldFiles.Contains(f) || f.StartsWith(OldHistory, StringComparison.Ordinal))
+            .Select(f => f.StartsWith(OldHistory, StringComparison.Ordinal) ? HistoryStore : Path.GetFileNameWithoutExtension(f)).Distinct().ToList();
+        if (stores.Count == 0 || !File.Exists(database))
+            return false;
+        using SqliteConnection connection = OpenFile(database);
+        if (Scalar<long>(connection, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'schema'") == 0)
+            return false;
+        foreach (string store in stores)
+            PanelDb.Expect(connection, store);
+        return true;
     }
 
     private static void Carry(SqliteConnection connection, string current)
