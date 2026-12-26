@@ -868,6 +868,7 @@ a:hover { text-decoration: underline; }
 /* The phone picker's button (panel.js adds it to each rail; shown under 860px) */
 .pane { display: none; }
 .pane.on { display: block; }
+:root.opening :is(.panes, #server-body > :is(.page-tabs, .spot-banner)) { visibility: hidden; }   /* Until its section is picked (appearance.js) */
 .pane-head { margin: 0 0 12px; }
 .pane-head h1, .pane-head h2 { margin: 2px 0 0; font-family: var(--font-title); font-size: 26px; font-weight: 700; color: var(--title); }
 .group-title { font-size: 13px; color: var(--soft); font-weight: 600; margin: 16px 0 8px; }
@@ -1067,7 +1068,7 @@ button.primary.yes-solid:hover { background: var(--ok-solid-hover); }
 .good-price .ic.coin { vertical-align: -2px; margin-right: 4px; }
 
 /* ---------- Background picker, over the backdrop at bottom right ---------- */
-.bg-picker { position: fixed; right: 12px; bottom: calc(14px + var(--foot-lift, 0px)); z-index: 5; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }   /* --foot-lift (panel.js): how much of the footer is in view, so the button rides just above it rather than over it */
+.bg-picker { position: fixed; right: 12px; bottom: calc(14px + var(--foot-lift, 0px)); z-index: 5; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 8px; }   /* --foot-lift (panel.js): how much of the footer is in view, so the button rides just above it rather than over it */
 /* A small round button, like the main menu's corner icons: it sits in the margin beside the panel on wide screens */
 .bg-button {
 	width: 42px;
@@ -4172,6 +4173,13 @@ a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-t
 @media (max-width: 900px) {
 	.acts-menu:not(.single) .acts-list button { box-shadow: none; }
 	.acts-menu:not(.single) .acts-list button.danger:hover, .acts-menu:not(.single) .acts-list button.danger:focus-visible { background: var(--bad-solid); color: #fff; }
+}
+/* Forced colours: what's open or picked shows by its fill, bar or underline, which the browser drops, so those are drawn in
+   the system's own colour */
+@media (forced-colors: active) {
+	:is(.side-link, .rail-item, .drawer-link, .nav-menu-item, .switcher-item).on::before { forced-color-adjust: none; background: Highlight; }
+	:is(.page-tabs > .tab, .site-top nav a).on, .nav-menu.on summary { border-bottom: 3px solid Highlight; padding-top: 3px; }   /* As much above, so the words stay in line */
+	.seg a.on, .graph-range[aria-current], .choices :is(button, a).on, .choices input:checked + span { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
 /* Bare buttons and icons: a glyph or a word, never the grey button's fill, top highlight or hover, whatever page rule
    draws them (the highlight's selector lists sixteen :not()s) */

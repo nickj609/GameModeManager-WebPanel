@@ -550,7 +550,10 @@
                             @* StepUp: the console needs a Steam sign-in from the last hour *@
                             <div class="banner act"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-lock"/></svg><span>@T("The console needs a sign-in from the last hour.")</span><a class="button small" href="/signin?ReturnUrl=@Uri.EscapeDataString(Model.PagePath(true))">@T("Sign in again")</a></div>
                         }
-                        @{ bool canType = live && s.Console.Available && Model.Fresh; }
+                        @{
+                            bool canType = live && s.Console.Available && Model.Fresh;
+                            string hint = s.Console.Available ? "status, css_plugins list, mp_restartgame 1 ..." : T("Not available");
+                        }
                         <div class="console">
                             @* A header like a hosting dashboard's: which server it is and whether it's up, then copy and clear
                                (panel.js; clear only empties this screen) *@
@@ -564,11 +567,11 @@
                                 </span>
                             </div>
                             <div class="con-log" id="con-log-@view.Name" hx-preserve="true" aria-live="polite" data-empty="@T("Output appears here.")"></div>
-                            <form class="con-form" hx-post="/servers/@Uri.EscapeDataString(view.Name)?handler=Console" hx-target="#con-log-@view.Name" hx-swap="beforeend" hx-disabled-elt="find input">
+                            <form class="con-form" data-off="@(canType ? "false" : "true")" data-hint="@hint" hx-post="/servers/@Uri.EscapeDataString(view.Name)?handler=Console" hx-target="#con-log-@view.Name" hx-swap="beforeend" hx-disabled-elt="find input">
                                 <label class="con-field">
                                     <span class="con-prompt">&gt;</span>
                                     <input id="con-input-@view.Name" hx-preserve="true" name="line" autocomplete="off" spellcheck="false" maxlength="512"
-                                           placeholder="@(s.Console.Available ? "status, css_plugins list, mp_restartgame 1 ..." : T("Not available"))" aria-label="@T("Console command")" @(canType ? "" : "disabled")>
+                                           placeholder="@hint" aria-label="@T("Console command")" @(canType ? "" : "disabled")>
                                     <kbd class="con-key">Enter</kbd>
                                 </label>
                             </form>

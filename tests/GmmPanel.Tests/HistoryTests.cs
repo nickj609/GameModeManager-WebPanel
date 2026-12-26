@@ -415,6 +415,8 @@ public sealed class HistoryTests : IDisposable
             Assert.Equal(i == 1, back.First);
         }
         Assert.Equal(23, history.ChatPage(null, "", 4, older: forward[2].Older).Total);   // The count is the whole list's
+        foreach (int size in new[] { 3, 4, 10 })   // More than a page, just one, less than one
+            Assert.Equal(4, history.ChatPage(null, "line 2", size).Total);
     }
 
     // Anyone may search the boards: a former name finds nobody there. Staff, whose list shows the names, do find them by it

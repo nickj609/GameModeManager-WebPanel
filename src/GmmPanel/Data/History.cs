@@ -533,7 +533,7 @@ public sealed partial class History : IDisposable
             page = Math.Clamp(page, 1, PanelDb.CountCap / Math.Max(pageSize, 1) + 1);
         var filters = ChatFilters(c, server, steamId, search, allow, since);
         var rows = ChatRead(c, filters, null, true, page * pageSize).Skip((page - 1) * pageSize).Take(pageSize).Select(f => f.Line).ToList();
-        return (rows, ChatCount(c, filters, search));
+        return (rows, page == 1 && rows.Count < pageSize ? rows.Count : ChatCount(c, filters, search));   // All on one page: counted already
     });
 
     // The same newest first by Keyset (Moderate's chat log): the first page, or on from a line toward older or newer ones, so a
@@ -544,7 +544,7 @@ public sealed partial class History : IDisposable
         var filters = ChatFilters(c, null, steamId, search, allow, since);
         KeysetPage<ChatLine> page = KeysetPage<ChatLine>.Read((from, towardOlder, take) => ChatRead(c, filters, from, towardOlder, take)
             .Select(f => (f.Key, f.Line)).ToList(), newestFirst: true, pageSize, older, newer);
-        return (page, ChatCount(c, filters, search));
+        return (page, page.First && page.Older == null ? page.Rows.Count : ChatCount(c, filters, search));
     });
 
     // Each server's filter (its WHERE and values): the one asked for, those the viewer may see, or all at once (one filter)
