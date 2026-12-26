@@ -153,7 +153,7 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
             Assert.Contains("href=\"/modes\"", many);
             store.Change(data => { data.Site.HomeCommands = true; data.Site.HomeCommandsText = "## Every mode\n!game Menu\n## Surf, Casual | Two of them\n!r Back"; });
             string all = await app.Visitor.ReadAsync("/modes");
-            Assert.Matches("command-group\">.*<h2>Every mode</h2>.*!game.*mode-list", Regex.Replace(all, "\\s+", " "));
+            Assert.DoesNotContain("Every mode", Regex.Match(all, "<main.*</main>", RegexOptions.Singleline).Value);   // Those are on the Servers page
             var rows = Regex.Split(Regex.Match(all, "<main.*</main>", RegexOptions.Singleline).Value, "class=\"mode-row\"").Skip(1).ToList();   // Each with only the commands of its own
             Assert.Equal(42, rows.Count);
             string[] Typed(string part) => Regex.Matches(part, "<kbd>(.*?)</kbd>").Select(m => m.Groups[1].Value).ToArray();
@@ -197,7 +197,7 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
     [Fact]
     public void CommandsFindTheirModes()
     {
-        var modes = new[] { ("Surf", 60), ("Surf Easy", 0), ("KZ", 900), ("Retakes", 5000), ("Aim", 9000) }.Select(m => new GameModes.Mode(m.Item1, 1, Played: m.Item2)).ToList();
+        var modes = new[] { ("Surf", 60), ("Surf Easy", 0), ("KZ", 900), ("Retakes", 5000), ("Aim", 9000) }.Select(m => new GameModes.Mode(m.Item1, [], Played: m.Item2)).ToList();
         var groups = CommandGroup.Read("## VIP\n!v\n## surf, Bhop\n!b\n## Surf Easy / KZ\n!c\n## Aim\nOnly words\n## Alle Modi\n!a");
         Assert.Equal(["", "Surf", "Surf Easy KZ", "Aim", ""], GameModes.Grouped(groups, modes).Select(g => string.Join(' ', g.Modes.Select(m => m.Label))));
         // The Servers page has room for a few: what works everywhere (in any language), then the most played modes' first

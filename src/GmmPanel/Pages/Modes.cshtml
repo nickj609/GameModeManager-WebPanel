@@ -25,10 +25,11 @@
     @* One mode: its picture, what it is and what it trains, and the commands only it has *@
     var (mode, guide, own) = picked;
     var typed = own == null ? null : own with { Title = T("Chat commands") };
-    <div class="mode-banner @(mode.Wide == null ? "small" : null)">
-        @if ((mode.Wide ?? mode.Picture) is { } pic) { <img src="@pic" alt="" decoding="async"> }
+    <div class="mode-banner @(Model.Banner == null ? "small" : null)">
+        @if (Model.Banner == null && Model.Small != null) { <img class="fill" src="@Model.Small" alt="" decoding="async"> }
+        @if ((Model.Banner ?? Model.Small) is { } pic) { <img src="@pic" alt="" decoding="async"> }
         <h2>@mode.Label</h2>
-        <small>@if (mode.On != null) { <a class="ind ok" href="/server/@Uri.EscapeDataString(mode.On.Name)">@T("Playing now")</a> }<span>@N(mode.Maps, "{0} map", "{0} maps")</span></small>
+        <small>@if (mode.On != null) { <a class="ind ok" href="/server/@Uri.EscapeDataString(mode.On.Name)">@T("Playing now")</a> }<span>@N(mode.Maps.Count, "{0} map", "{0} maps")</span></small>
     </div>
     <div class="command-groups mode-parts">
         @if (guide.Text.Length > 0 || guide.Skills.Count > 0)
@@ -44,8 +45,7 @@
 }
 else
 {
-    @* What works in every mode once, then each mode with the commands only it has *@
-    @if (Model.General.Count > 0) { <div class="command-groups">@foreach (var group in Model.General) { <partial name="_CommandGroup" model="(group, true)" /> }</div> }
+    @* Each mode with the commands only it has; the ones for every mode are on the Servers page *@
     @if (Model.Rows.Count > 0)
     {
         <ul class="mode-list">

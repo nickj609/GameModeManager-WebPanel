@@ -1,18 +1,19 @@
 @model IndexModel
 @inject GmmPanel.Data.SiteTheme Theme
-@* What players can type, in the owner's words (Site settings, Appearance): one row of groups, for every mode and for the most
-   played ones, with their first lines. All of it is on the Game modes page *@
+@* What players can type, in the owner's words (Site settings, Appearance): one row of groups, those for every mode whole, since
+   they're only here, then the most played ones' with their first lines. The Game modes page has every mode's own *@
 @{
     const int Groups = 3, Lines = 6;
     var groups = GameModes.MostPlayed(CommandGroup.Read(Theme.Look.HomeCommandsText), Model.GameModes.All);
+    var shown = groups.Where((group, i) => i < Groups || group.ForAll).ToList();
 }
 @if (groups.Count > 0)
 {
     <section class="sec home-commands">
         <div class="sec-head"><h2>@T("Chat commands")</h2></div>
         <div class="command-groups">
-            @foreach (var group in groups.Take(Groups)) { <partial name="_CommandGroup" model="(group with { Lines = group.Lines.Take(Lines).ToList() }, false)" /> }
+            @foreach (var group in shown) { <partial name="_CommandGroup" model="(group.ForAll ? group : group with { Lines = group.Lines.Take(Lines).ToList() }, false)" /> }
         </div>
-        @if (groups.Count > Groups || groups.Any(g => g.Lines.Count > Lines)) { <p class="all-modes"><a class="button small" href="/modes">@T("All commands")</a></p> }
+        @if (groups.Count > shown.Count || groups.Any(g => !g.ForAll && g.Lines.Count > Lines)) { <p class="all-modes"><a class="button small" href="/modes">@T("All commands")</a></p> }
     </section>
 }

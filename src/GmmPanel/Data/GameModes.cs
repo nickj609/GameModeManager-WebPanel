@@ -8,8 +8,8 @@ namespace GmmPanel.Data;
 // a server has more than one mode
 public sealed record GameModes(List<GameModes.Mode> All, int Maps, bool Switches)
 {
-    // Wide: a large picture, of the same map if it has one. Played: in seconds (History.ModeTimes)
-    public sealed record Mode(string Label, int Maps, string? Picture = null, string? Wide = null, ServerView? On = null, long Played = 0);
+    // Maps: the picture's first. Played: in seconds (History.ModeTimes)
+    public sealed record Mode(string Label, List<string> Maps, string? Picture = null, ServerView? On = null, long Played = 0);
 
     public static GameModes Of(IEnumerable<ServerView> servers, MapPictures pictures, Dictionary<string, long> played)
     {
@@ -38,7 +38,7 @@ public sealed record GameModes(List<GameModes.Mode> All, int Maps, bool Switches
             string? map = m.Maps.FirstOrDefault(map => !used.Contains(map) && pictures.UrlFor(map) != null) ?? m.Maps.FirstOrDefault(map => pictures.UrlFor(map) != null);
             if (map != null)
                 used.Add(map);
-            return new Mode(m.Label, m.Maps.Count, pictures.UrlFor(map), m.Maps.Prepend(map ?? "").Select(pictures.WideFor).FirstOrDefault(wide => wide != null), m.On, played.GetValueOrDefault(m.Label));
+            return new Mode(m.Label, m.Maps.OrderByDescending(other => other == map).ToList(), pictures.UrlFor(map), m.On, played.GetValueOrDefault(m.Label));
         }).ToList();
         return new(list, found.Values.SelectMany(m => m.Maps).Distinct(StringComparer.OrdinalIgnoreCase).Count(), switches);
     }

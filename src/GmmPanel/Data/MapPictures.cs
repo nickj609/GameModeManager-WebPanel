@@ -1,3 +1,6 @@
+using System.Collections.Concurrent;
+using SkiaSharp;
+
 namespace GmmPanel.Data;
 
 // Map pictures for the dashboard cards and server pages: data/maps/<map>.png (or .jpg, .webp), <map>.wide.jpg for banners
@@ -92,6 +95,33 @@ public sealed class MapPictures
 
     // The map's wide copy for banners (<map>.wide.jpg, up to 1280x720, from tools/GameArt), or null
     public string? WideFor(string? map) => string.IsNullOrEmpty(map) ? null : UrlFor(map + ".wide");
+
+    // The same, when it's large enough for a banner as wide as the page. A Workshop map without a big screenshot has only its
+    // Steam preview there, about 640 wide, which would blur
+    public string? BannerFor(string? map)
+    {
+        if (string.IsNullOrEmpty(map) || FileFor(map + ".wide", Types.Keys) is not { } file)
+            return null;
+        return _widths.GetOrAdd(file.Name + Version(file), _ => WidthOf(file.FullName)) >= BannerWidth ? Address(file) : null;
+    }
+
+    private const int BannerWidth = 1200;
+    private readonly ConcurrentDictionary<string, int> _widths = new();   // By file and version
+
+    // From the file's first bytes; 0 for one that can't be read
+    private static int WidthOf(string path)
+    {
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var codec = SKCodec.Create(stream);
+            return codec?.Info.Width ?? 0;
+        }
+        catch (Exception)   // The disk, or no SkiaSharp for this system
+        {
+            return 0;
+        }
+    }
 
     public (string Path, string Type)? Find(string file)
     {

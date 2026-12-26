@@ -5,22 +5,24 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace GmmPanel.Pages;
 
-// Every game mode the servers have, for everyone: what works in all of them once, then each mode with what it is (ModeGuide)
-// and the commands only it has (Site settings, Appearance). A list on top picks one (?mode=), as the Servers page's pictures
-// do. It's there while that page shows modes or commands
+// Every game mode the servers have, for everyone, each with what it is (ModeGuide) and the commands only it has (Site
+// settings, Appearance); those for every mode are on the Servers page. A list on top picks one (?mode=), as the Servers page's
+// pictures do. It's there while that page shows modes or commands
 [EnableRateLimiting("public")]
 public class ModesModel : PanelPage
 {
     private readonly PanelStore _store;
     private readonly AgentRegistry _registry;
     private readonly MapPictures _maps;
+    private readonly Backgrounds _backgrounds;
     private readonly History _history;
 
-    public ModesModel(PanelStore store, AgentRegistry registry, MapPictures maps, History history)
+    public ModesModel(PanelStore store, AgentRegistry registry, MapPictures maps, Backgrounds backgrounds, History history)
     {
         _store = store;
         _registry = registry;
         _maps = maps;
+        _backgrounds = backgrounds;
         _history = history;
     }
 
@@ -31,9 +33,10 @@ public class ModesModel : PanelPage
 
     public GameModes Modes { get; private set; } = new(new(), 0, false);
     public List<Row> Rows { get; private set; } = new();
-    public List<CommandGroup> General { get; private set; } = new();   // For every mode
     public List<CommandGroup> Others { get; private set; } = new();    // Named after none of the modes
     public Row? Picked { get; private set; }
+    public string? Banner { get; private set; }   // Its picture across the page, of any of its maps: as a server's banner, but never a small one stretched
+    public string? Small { get; private set; }    // Without one: the best small picture
 
     public IActionResult OnGet(string? mode)
     {
@@ -43,7 +46,6 @@ public class ModesModel : PanelPage
         var servers = data.Servers.Where(s => Viewer == null || Viewer.CanUse(s.Name)).Select(s => _registry.Get(s.Name)).ToList();
         Modes = GameModes.Of(servers, _maps, _history.ModeTimes(servers.Select(s => s.Name)));
         var groups = GameModes.Grouped(data.Site.HomeCommands ? CommandGroup.Read(data.Site.HomeCommandsText) : new(), Modes.All);
-        General = groups.Where(g => g.Group.ForAll).Select(g => g.Group).ToList();
         Others = groups.Where(g => !g.Group.ForAll && g.Modes.Count == 0).Select(g => g.Group).ToList();
         var guides = ModeGuide.Reader(data.Site.HomeModesText);
         Rows = Modes.All.Select(m =>
@@ -53,6 +55,12 @@ public class ModesModel : PanelPage
             return own != null && !own.Typed ? new Row(m, guide with { Text = string.Join(' ', own.Lines.Select(l => l.Text).Prepend(guide.Text)).Trim() }, null) : new Row(m, guide, own);
         }).ToList();
         Picked = Rows.FirstOrDefault(r => r.Mode.Label.Equals(mode, StringComparison.OrdinalIgnoreCase));
+        if (Picked?.Mode is { } picked)
+        {
+            var scenes = _backgrounds.Pictures();
+            Banner = picked.Maps.Select(map => scenes.FirstOrDefault(b => b.Map.Equals(map, StringComparison.OrdinalIgnoreCase))?.Url ?? _maps.BannerFor(map)).FirstOrDefault(url => url != null);
+            Small = _maps.WideFor(picked.Maps.FirstOrDefault()) ?? picked.Picture;
+        }
         return Page();
     }
 }
