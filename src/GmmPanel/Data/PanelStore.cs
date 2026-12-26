@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -357,13 +358,50 @@ public sealed class PanelStore
         _problem = null;
     }
 
+    // A section or value written as null where one is needed: its default, as when it isn't in the file. Every page that read
+    // it failed, and nothing said why
+    private static void FillEmpty(object section)
+    {
+        if (section.GetType().GetConstructor(Type.EmptyTypes) == null)
+            return;
+        object defaults = Activator.CreateInstance(section.GetType())!;
+        var nullability = new NullabilityInfoContext();
+        foreach (PropertyInfo property in section.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (!property.CanWrite || !property.CanRead || property.PropertyType.IsValueType || property.GetIndexParameters().Length > 0)
+                continue;
+            object? value = property.GetValue(section);
+            if (value == null && nullability.Create(property).WriteState == NullabilityState.NotNull)
+                property.SetValue(section, property.GetValue(defaults));
+            else if (value is System.Collections.IDictionary named)
+                foreach (object? part in named.Values)
+                    FillPart(part);
+            else if (value is System.Collections.IEnumerable list and not string)
+                foreach (object? part in list)
+                    FillPart(part);
+            else
+                FillPart(value);
+        }
+    }
+
+    private static void FillPart(object? part)
+    {
+        if (part != null && part.GetType().Assembly == typeof(PanelData).Assembly && part.GetType().IsClass)
+            FillEmpty(part);
+    }
+
     // Unlike the other stores' files, panel.json never starts empty when it can't be read: that would drop every admin and
     // server token, and reopen the setup wizard to anyone with its code. The panel doesn't start, saying what to do
     private PanelData Read(string text)
     {
         try
         {
-            return JsonSerializer.Deserialize<PanelData>(text, Json) ?? throw new JsonException("There's nothing in it.");
+            PanelData data = JsonSerializer.Deserialize<PanelData>(text, Json) ?? throw new JsonException("There's nothing in it.");
+            // "admins": null isn't "no admins": that would open the setup wizard again. Any other section left empty has its defaults
+            if (data.Admins == null || data.Servers == null)
+                throw new JsonException($"\"{(data.Admins == null ? "admins" : "servers")}\" is null. Give it its list, or [] for none.");
+            FillEmpty(data);
+            return data;
         }
         catch (JsonException error)
         {

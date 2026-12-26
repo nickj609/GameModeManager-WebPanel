@@ -45,6 +45,40 @@ public class LayoutTests(PanelHost panel)
         await page.Context.CloseAsync();
     }
 
+    // The stat strip of a server's page is never cut: German's "unter einer Minute" (Online for) takes two lines
+    [Theory]
+    [InlineData(1000)]
+    [InlineData(930)]
+    [InlineData(390)]
+    public async Task Server_stats_are_never_cut(int width)
+    {
+        IPage page = await panel.OpenAsync(steamId: null, language: "de", size: new() { Width = width, Height = 900 });
+        await page.GotoAsync("/server/Production", new() { WaitUntil = WaitUntilState.NetworkIdle });
+
+        string[] cut = await page.EvaluateAsync<string[]>("() => [...document.querySelectorAll('#sv-stats b')].filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent + ' ' + b.clientWidth + '/' + b.scrollWidth + 'px')");
+
+        if (cut.Length > 0)
+            await PageWatch.FailAsync(page, $"Server stats {width}px", cut.Select(c => "cut: " + c).ToArray());
+        await page.Context.CloseAsync();
+    }
+
+    // Site settings has one title at every width: the page's own beside the section list, the section picker in its place on
+    // narrow windows
+    [Theory]
+    [InlineData(1000)]
+    [InlineData(861)]
+    [InlineData(860)]
+    public async Task Site_settings_always_has_a_title(int width)
+    {
+        IPage page = await panel.OpenAsync(size: new() { Width = width, Height = 800 });
+        await page.GotoAsync("/site", new() { WaitUntil = WaitUntilState.NetworkIdle });
+
+        int shown = await page.EvaluateAsync<int>("() => [...document.querySelectorAll('.frame-body > .page-title, .rail > .rail-pick')].filter(e => e.getBoundingClientRect().width > 1).length");
+
+        Assert.Equal(1, shown);
+        await page.Context.CloseAsync();
+    }
+
     // Bans' Mutes & gags has seven columns: signed out on a wide screen (staff.css isn't loaded) each record is still one row,
     // its cells side by side rather than stacked, so every column count a public list can have is in site.css
     [Theory]

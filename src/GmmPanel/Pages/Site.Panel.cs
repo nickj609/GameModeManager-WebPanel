@@ -355,7 +355,7 @@ public partial class SiteModel
         _store.Save(data);
         _audit.Write(Admin.Audit, $"agent address {(url.Length > 0 ? url : "the panel's own")}", null, true, "");
         return Done(T(url.Length > 0
-            ? "Saved. Paste each server's new Settings into its GameModeManager.json."
+            ? "Saved. Set it in each server's GameModeManager.json too."
             : "Saved. Servers connect to the panel's own address."));
     }
 

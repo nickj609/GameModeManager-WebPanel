@@ -8,7 +8,8 @@ Work from the game server towards the panel:
 2. **`Panel.Enabled`** is `true`, and **`Panel.Url`** is your panel's address with `wss://` in front and `/agent` at the end, like `wss://panel.example.com/agent`.
 3. **`panel-secrets.json`** is next to `GameModeManager.json`, with the server's `Token` (and, if Cloudflare Access is in front of the address, the service token's `AccessClientId` and `AccessClientSecret`).
 4. **cloudflared** is running next to the panel, and the tunnel's public hostname points at the panel.
-5. **The token** is still the server's: making a new one under **Site settings → Servers** replaces the old one.
+5. **The token** is still the server's: making a new one under **Site settings → Servers** replaces the old one. Each server needs its own: a copied server folder brings its `panel-secrets.json` along, and two servers with one token keep throwing each other out.
+6. **The address** in `Panel.Url` is one the panel answers to. A "400" in the log means it isn't: add it to `AllowedHosts` in the panel's `appsettings.json` (`PANEL_HOSTNAME` or `AGENT_HOSTNAME` in Docker's `.env`) and restart the panel.
 
 GameModeManager reads both files only as it loads, so after editing one, restart the server or run `css_plugins reload GameModeManager` in its console. A map change isn't enough.
 

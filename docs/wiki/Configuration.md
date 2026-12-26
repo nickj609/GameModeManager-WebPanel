@@ -11,13 +11,13 @@ Site settings has one section at a time, picked in the menu on the left. A link 
 | Site | **Menu** | Up to 6 links of your own in the header, to other sites or a panel address. One or two show beside the pages; three or more, or a narrower window, go in one menu you name ("Community" by default). Each can open in a new tab and has an icon for the phone menu. A link to a page that's off, or already in the header, is left out. |
 | Site | **Social** | Icons in the footer and at the top of the phone menu (Discord, YouTube, Twitch ...). They open in a new tab and use the accent colour unless you give one its own. |
 | Site | **Features** | Switch off parts of the panel you don't want. See [Features](#features). |
-| Site | **Widget** | An embeddable server card for your website, and `/status.json` for bots. |
+
 | Pictures | **Backgrounds** | Upload pictures or short WebM/MP4 videos (up to 25 MB), and give each a display name. They're public: anyone can open them, visitors included. |
-| Pictures | **Maps** | The map squares on server pages, recent maps and the Admin overview: one picture per map (up to 2 MB), named after the map. |
+| Pictures | **Map pictures** | The map squares on server pages, recent maps and the Admin overview: one picture per map (up to 2 MB), named after the map. |
 | People | **Panel admins** | Who has full access. |
 | People | **Permissions** | The admin flag each part of the panel needs. See [Permissions](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Permissions). |
-| Servers | **Servers** | Add and remove game servers, make a new token for one, see the `Panel` settings for its `GameModeManager.json`, and change the address game servers connect to. |
-| Servers | **Discord** | A channel's webhook, and what to post there. See [Discord](#discord). |
+| Connections | **Servers** | Add and remove game servers, make a new token for one, copy its card for your website, see the `Panel` settings for its `GameModeManager.json`, and change the address game servers connect to. |
+| Connections | **Discord** | A channel's webhook, and what to post there. See [Discord](#discord). |
 | Data | **Status** | The panel's version and whether a newer one is out, whether it runs in Development, whether others can read its data folder (Linux), a restore waiting for a restart (or how the last one went), old data files it couldn't read, the database's size, and each server's GameModeManager and CounterStrikeSharp versions and console. |
 | Data | **Retention** | How long records are kept. See [What the panel keeps](#what-the-panel-keeps). |
 | Data | **Backup** | Download the settings and records as one zip (`panel.json` and `panel.db`), and restore it on a new machine. A restore goes in when the panel next starts: restart it to finish, or **Cancel restore** before then. Restore only backups from your own panel: a `panel.db` with triggers or views the panel doesn't make is refused. What was there is kept as `data/before-restore-<time>.zip`; if the restore fails, nothing changes and the zip is kept as `data/restore-failed-<time>.zip` (the newest 3 of each are kept). Sign-ins are never in a backup, and a restore keeps the ones there. Backups from before `panel.db` still restore. **Scheduled backups** make the same zip every day or week, kept in `data/backups` or a folder you mount. See [Scheduled backups](#scheduled-backups). |
@@ -218,7 +218,8 @@ map's picture, a mode change the picture of the map it goes to (GameModeManager 
 **Connect** and **View server** buttons. Posts go out 2 seconds apart, and wait when Discord asks the panel to slow down.
 One that fails is tried again for half a minute. **Site settings → Discord** says when the last one couldn't be sent, or when
 the webhook was deleted in Discord.
-CS2-SimpleAdmin posts its own bans and mutes with its own webhook settings.
+CS2-SimpleAdmin posts its own bans and mutes with its own webhook settings. Posts are in English, whatever language the
+panel is in.
 
 > [!NOTE]
 > Pictures, the logo and the buttons need the panel's public address. The panel learns it when a panel admin opens it
@@ -278,7 +279,7 @@ Without Docker, stop the panel and run `gmmpanel player forget 76561198000000000
 | Reports about them | The writer still sees how it was answered. Who it was about, the text and the comments are gone, and an open one is closed. |
 | Reports they wrote | Stay for the player they're about, without who wrote them and their evidence link. Answer open ones first if you need the link. |
 | What they did as staff: answers, comments, staff notes on others, punishments | Stays, without their name |
-| Audit log | Stays as long as Retention says, with "deleted player" in place of their name and SteamID |
+| Audit log | Stays as long as Retention says, with "deleted player" in place of their name and SteamID. What staff typed in a line, such as a ban's reason or a name they searched for, stays as it is. |
 
 A panel admin has to be removed first (`gmmpanel admin remove`), and so do scheduled tasks they made. The audit log notes that a player's data was deleted, not whose.
 

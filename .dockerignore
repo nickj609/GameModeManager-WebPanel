@@ -11,7 +11,8 @@ publish
 out
 .git
 .github
-docs
+docs/*
+!docs/THIRD-PARTY.md
 tests
 tools
 deploy

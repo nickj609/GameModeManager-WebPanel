@@ -86,8 +86,10 @@ public class TicketModel : PanelPage
     private async Task LoadMoreAsync()
     {
         TargetAvatar = CommandCatalog.IsSteamId(Ticket.TargetSteamId) ? await _steam.AvatarAsync(Ticket.TargetSteamId) : null;
-        TargetOnline = _history.OnlineNow(Ticket.TargetSteamId);
-        TargetLastSeen = _history.Player(Ticket.TargetSteamId)?.LastSeen;
+        // Only what they may read on the player's own page (Player.cshtml.cs): of servers where they have the history flag
+        Func<string, bool>? historyFrom = await ServersWithAsync(PanelPermissions.Need("history"));
+        TargetOnline = _history.OnlineNow(Ticket.TargetSteamId) is { } on && (historyFrom == null || historyFrom(on.Server)) ? on : null;
+        TargetLastSeen = _history.Player(Ticket.TargetSteamId) is { } seen && PlayerModel.SeenOn(seen, historyFrom) ? seen.LastSeen : null;
         WriterAvatar = Report && CommandCatalog.IsSteamId(Ticket.SteamId) ? _steam.KnownAvatar(Ticket.SteamId) : null;
         if (Report)
         {
@@ -116,7 +118,8 @@ public class TicketModel : PanelPage
         string outcome = "", outcomeServer = "";
         int? outcomeMinutes = null;
         using IDisposable? hold = _tickets.Answering(Ticket.Id);
-        if (hold == null)
+        // Read again: someone else's answer may have finished between this page's read and the hold, and theirs punished already
+        if (hold == null || _tickets.Find(Ticket.Id) is not { Status: "OPEN" })
             return Toast(false, T("Someone already answered it."));
 
         if (Report && pick == "kick")
@@ -182,7 +185,7 @@ public class TicketModel : PanelPage
             return Toast(false, T("Choose what to do."));
 
         if (comment.Length > 0)
-            _tickets.AddComment(Ticket.Id, new Tickets.Comment(Admin.Name, Admin.SteamId, DateTimeOffset.UtcNow, comment, show));
+            _tickets.AddComment(Ticket.Id, new Tickets.Comment(Admin.Name, Admin.SteamId, DateTimeOffset.UtcNow, comment, show), answer: true);
         if (!_tickets.SetStatus(Ticket.Id, status, Admin.Name, Admin.SteamId, outcome, outcomeMinutes, outcomeServer))
             return Toast(false, T("Someone already answered it."));
         // The same answer for their other open reports, when asked

@@ -50,8 +50,31 @@ public sealed class Health
     {
         try
         {
-            if (_store.Db.Read(connection => PanelDb.Scalar<long>(connection, null, "SELECT 1")) != 1)
-                return "the database didn't answer SELECT 1";
+            // A row of every table: "SELECT 1" reads none, so it passed with most of the file damaged
+            _store.Db.Read(connection =>
+            {
+                var tables = new List<string>();
+                using (var list = PanelDb.Command(connection, null, "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite%'"))
+                using (var row = list.ExecuteReader())
+                    while (row.Read())
+                        tables.Add(row.GetString(0));
+                foreach (string table in tables)
+                    using (var first = PanelDb.Command(connection, null, $"SELECT * FROM \"{table.Replace("\"", "\"\"")}\" LIMIT 1"))
+                    using (var row = first.ExecuteReader())
+                        row.Read();
+                // And that it takes a write, undone again. One already writing (a cleanup) isn't a fault, so it isn't waited for
+                PanelDb.Execute(connection, null, "PRAGMA busy_timeout = 1000");
+                try
+                {
+                    using var undone = connection.BeginTransaction();
+                    PanelDb.Execute(connection, undone, "UPDATE schema SET store = store");
+                    undone.Rollback();
+                }
+                catch (Microsoft.Data.Sqlite.SqliteException error) when (error.SqliteErrorCode is 5 or 6)
+                {
+                }
+                return tables.Count;
+            });
         }
         catch (Exception error)
         {

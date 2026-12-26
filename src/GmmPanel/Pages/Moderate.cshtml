@@ -154,7 +154,7 @@
                                     </select>
                                 }
                             </form>
-                            <div id="@target" data-list hx-get="@listUrl" hx-trigger="load-list" hx-include="previous .mod-tools" hx-swap="innerHTML">
+                            <div id="@target" data-list hx-get="@listUrl" hx-trigger="load-list" hx-include="previous .mod-tools, find .list-at" hx-swap="innerHTML">
                                 @* Placeholder rows until the list arrives (as GitHub's lists load); the words for screen readers *@
                                 <div class="list-skeleton" aria-busy="true"><span class="sr">@T("Loading…")</span>@for (int i = 0; i < 5; i++) { <div class="skel-row"></div> }</div>
                             </div>

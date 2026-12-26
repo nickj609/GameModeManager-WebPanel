@@ -189,14 +189,18 @@ public sealed class Tickets
     public sealed record Comment(string Name, string SteamId, DateTimeOffset At, string Text, bool Public);
 
     public const int MaxComment = 500;
+    public const int MaxComments = 50, MaxReplies = 20;
 
-    // A staff comment on an appeal or report, open or answered (50 at most)
-    public bool AddComment(string id, Comment comment)
+    // A comment on an appeal or report, open or answered: 50 at most, 20 of them the writer's own replies, so they can't fill
+    // it and leave staff without a word. Staff's comment with their answer is always kept: it's what the writer waits for
+    public bool AddComment(string id, Comment comment, bool answer = false)
     {
         lock (_lock)
         {
             Ticket? ticket = _tickets.FirstOrDefault(t => t.Id == id);
-            if (ticket == null || ticket.Comments.Count >= 50)
+            if (ticket == null || !answer && ticket.Comments.Count >= MaxComments)
+                return false;
+            if (!answer && comment.SteamId == ticket.SteamId && ticket.Comments.Count(c => c.SteamId == ticket.SteamId) >= MaxReplies)
                 return false;
             Ticket changed = ticket.Clone();
             changed.Comments.Add(comment);

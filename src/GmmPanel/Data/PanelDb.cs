@@ -399,8 +399,14 @@ public sealed class PanelDb
     }
 
     // After a cleanup: gives back the space its deletes freed (otherwise kept for what's written next), so the size Status
-    // shows is what's held. Does nothing on a file made before auto_vacuum was set.
-    public void Shrink() => Write((c, t) => Execute(c, t, "PRAGMA incremental_vacuum"));
+    // shows is what's held. Does nothing on a file made before auto_vacuum was set. The moved pages go through panel.db-wal,
+    // which SQLite keeps at its largest until it's told to empty it: tried for a second, as a page being read holds it up
+    // (the next cleanup empties it then).
+    public void Shrink()
+    {
+        Write((c, t) => Execute(c, t, "PRAGMA incremental_vacuum"));
+        Read(c => Execute(c, null, "PRAGMA busy_timeout = 1000; PRAGMA wal_checkpoint(TRUNCATE);"));
+    }
 
     // Lets go of the file (pooled connections keep it open): before a restore replaces it
     public static void Release() => SqliteConnection.ClearAllPools();

@@ -64,7 +64,14 @@ Pick one. Each keeps the panel running and starts it again with the computer.
 
 5. Install cloudflared as a service: `winget install --id Cloudflare.cloudflared`, then in a new PowerShell as administrator `cloudflared service install <tunnel token>`.
 
-The panel now starts with Windows, whether anyone signs in or not, and again within 5 minutes if it ever stops. `Stop-ScheduledTask GmmPanel` stops it, before you replace `gmmpanel.exe` for example, and `Start-ScheduledTask GmmPanel` starts it. To see it run in a window, stop the task, then `cd C:\GmmPanel` and `.\gmmpanel`.
+The panel now starts with Windows, whether anyone signs in or not, and again within 5 minutes if it ever stops. That goes for stopping it yourself too, so to replace `gmmpanel.exe` or restore an older `panel.db`, turn the task off first and on again after:
+
+```powershell
+Disable-ScheduledTask GmmPanel; Stop-ScheduledTask GmmPanel
+Enable-ScheduledTask GmmPanel; Start-ScheduledTask GmmPanel
+```
+
+To see it run in a window, turn the task off, then `cd C:\GmmPanel` and `.\gmmpanel`.
 </details>
 
 <details>
@@ -304,6 +311,28 @@ Use the image `ghcr.io/nickj609/gmm-webpanel:1`, with:
 
 The setup code is in the container's log. For [commands](#commands), the image takes them as its arguments.
 </details>
+
+# Checking a download
+Each release has a `SHA256SUMS.txt` with every zip's checksum. In the folder with the zip:
+
+```bash
+sha256sum --check --ignore-missing SHA256SUMS.txt   # Linux
+```
+
+```powershell
+Get-FileHash .\gmmpanel-*.zip   # Windows: the same as its line in SHA256SUMS.txt
+```
+
+The zips and the Docker image are also signed with where they were built. With [GitHub's CLI](https://cli.github.com), `gh attestation verify <the zip> --repo nickj609/GameModeManager-WebPanel` checks that they came from this repository.
+
+# Removing the panel
+Download a backup first if you may come back. Then, where it runs:
+
+- **Docker:** `docker compose down --volumes` in the `gmm-panel` folder. `--volumes` deletes the panel's data too.
+- **Windows,** in PowerShell as administrator: `Disable-ScheduledTask GmmPanel; Stop-ScheduledTask GmmPanel; Unregister-ScheduledTask GmmPanel`, then delete `C:\GmmPanel`, and `cloudflared service uninstall`.
+- **Linux without Docker:** `sudo systemctl disable --now gmmpanel`, delete `/etc/systemd/system/gmmpanel.service` and `/opt/gmmpanel`, then `sudo userdel gmmpanel` and `sudo cloudflared service uninstall`.
+
+On each game server, set `Panel.Enabled` to `false` in `GameModeManager.json`, delete `panel-secrets.json` and restart it. In Cloudflare, delete the tunnel, its address and any Access application you made. In Discord, delete the webhook.
 
 # Security Contact
 Set `Panel:SecurityContact` in `appsettings.json` (or `Panel__SecurityContact` as an environment variable) to a `mailto:` or `https:` address, and the panel answers `/.well-known/security.txt` with it, so whoever finds a problem knows where to report it. Left empty, that address isn't served.

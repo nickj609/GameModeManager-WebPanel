@@ -49,8 +49,9 @@
    headline numbers with where each puts them here), their most played maps as pictures, then where and when they play beside
    their missions and achievements. Little data stays short: the sections without any don't show *@
 <div class="pp @(main ? null : "pp-no-main")">
-    @* Their banner, else the site's, else the map they play most (when their play time shows), else the gradient, shorter *@
-    <div class="pp-banner @(Model.BannerPattern != null ? "pattern-" + Model.BannerPattern : null)">@if (Model.Banner != null) { <img src="@Model.Banner.Url" alt="" fetchpriority="high"> } else if (Model.BannerMap != null) { <img class="map-banner" src="@Model.BannerMap" alt="" fetchpriority="high"> } else if (Model.BannerUnset && time && MapPics.MainMapFor(PlayHistory, Model.SteamId) is { } mainMap) { <img class="map-banner" src="@mainMap" alt="" fetchpriority="high"> }</div>
+    @* Their banner, else the site's, else the map they play most (when their play time and servers show: a map can tell the
+       server), else the gradient, shorter *@
+    <div class="pp-banner @(Model.BannerPattern != null ? "pattern-" + Model.BannerPattern : null)">@if (Model.Banner != null) { <img src="@Model.Banner.Url" alt="" fetchpriority="high"> } else if (Model.BannerMap != null) { <img class="map-banner" src="@Model.BannerMap" alt="" fetchpriority="high"> } else if (Model.BannerUnset && time && Model.Shows("servers") && MapPics.MainMapFor(PlayHistory, Model.SteamId) is { } mainMap) { <img class="map-banner" src="@mainMap" alt="" fetchpriority="high"> }</div>
     <div class="pp-top">
         @if (Model.Avatar != null) { <img class="pp-avatar" src="@SteamProfile.Full(Model.Avatar)" alt="" width="128" height="128" referrerpolicy="no-referrer"> }
         else { <span class="pp-avatar letter @(Model.Hidden ? null : Avatar.Tone(Model.SteamId))" aria-hidden="true">@Avatar.Letter(Model.Name)</span> }

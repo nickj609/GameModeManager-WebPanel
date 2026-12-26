@@ -21,7 +21,11 @@ Names that come from the servers, like map, mode and setting names, are shown as
 ## Changing or Adding a Translation
 The texts are in `src/GmmPanel/lang/<code>.json`: each key is the English text, and its value is the translation.
 
-1. Edit the file, or copy `en.json` to a new `<code>.json` for a new language and add it to `Lang.Languages` in `src/GmmPanel/Data/Lang.cs`.
+1. Edit the file, or copy `en.json` to a new `<code>.json` for a new language and add it to `Lang.Languages` in `src/GmmPanel/Data/Lang.cs`. A new language also needs these, or it gets English's:
+   - The order of a date: `Lang.Date` in the same file, and the short one in `Format.Short` in `src/GmmPanel/Pages/Format.cs`.
+   - Its number marks: `Marks` in `Lang.cs` (see [Numbers](#numbers)).
+   - Its plural forms: `Category` and `Needed` in `src/GmmPanel/Data/Plurals.cs` (see [Counts](#counts)).
+   - Its words for the checks below: `tools/LangTool/Words.cs`.
 2. Check that every file has every key:
    ```bash
    dotnet run --project tools/LangTool -- check

@@ -23,6 +23,8 @@ public static class ServerNote
             return null;
         if (Another(view.Name, connection.Hello, servers) is { } other)
             return Lang.F("Its ServerName is {0}. Check that it has its own token.", other);
+        if (view.KeepsChangingAt(now))
+            return Lang.T("It keeps reconnecting. Check that no other server uses its token.");
         DateTimeOffset heard = Heard(view, connection);
         if (now - heard < Silent)
             return null;

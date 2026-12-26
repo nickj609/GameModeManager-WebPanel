@@ -254,9 +254,34 @@
         claim(true);
         if (dialog.dataset.claimBound) return;
         dialog.dataset.claimBound = "1";
-        dialog.querySelector("form.act-form").addEventListener("htmx:beforeRequest", function () { dialog.dataset.sent = "1"; });
+        var answer = dialog.querySelector("form.act-form");
+        answer.addEventListener("htmx:beforeRequest", function () { dialog.dataset.sent = "1"; });
+        // Refused, or it never got there: nothing reloads, so closing it lets go after all
+        answer.addEventListener("htmx:afterRequest", function (event) {
+            var xhr = event.detail.xhr;
+            if (event.detail.successful && (xhr.getResponseHeader("HX-Refresh") || xhr.getResponseHeader("HX-Trigger"))) return;
+            dialog.dataset.sent = "";
+            if (!dialog.open) claim(false);
+        });
         dialog.addEventListener("close", function () { if (!dialog.dataset.sent) claim(false); });
     });
+    // A comment being typed stays when Claim or an answer draws the ticket again: kept for the page's reload, or put back in
+    // the side panel (below). Sent itself, it isn't kept
+    var typed = function (root) { return root.querySelector("form.compose textarea[name='text']"); };
+    document.body.addEventListener("htmx:beforeOnLoad", function (event) {
+        var form = event.detail.elt, box = document.getElementById("ticket-peek") ? null : typed(document);
+        if (!box || !box.value || form.classList.contains("compose") || event.detail.xhr.getResponseHeader("HX-Refresh") !== "true") return;
+        try { sessionStorage.setItem("gmm.comment", JSON.stringify([location.pathname, box.value])); } catch (e) { }
+    });
+    (function () {
+        var box = typed(document);
+        if (!box) return;
+        try {
+            var kept = JSON.parse(sessionStorage.getItem("gmm.comment") || "null");
+            sessionStorage.removeItem("gmm.comment");
+            if (kept && kept[0] === location.pathname && !box.value) box.value = kept[1];
+        } catch (e) { }
+    })();
     // The player page's Actions pop-up closes once what was picked is sent (its toast says how it went)
     document.body.addEventListener("htmx:afterRequest", function (event) {
         var form = event.target.closest && event.target.closest("#act-dlg form.act-form");
@@ -433,6 +458,7 @@
         peek.setAttribute("aria-busy", "true");
         return window.htmx.ajax("GET", "/tickets/" + encodeURIComponent(id) + "?handler=Pane", { target: peek, swap: "innerHTML" }).then(function () {
             peek.removeAttribute("aria-busy");
+            if (!peek.querySelector(".tk")) { close(); return; }   // It couldn't be read (a message says so): no empty panel without a way out
             var title = peek.querySelector(".tk [id^='tk-title-']");
             if (title) peek.setAttribute("aria-labelledby", title.id); else peek.removeAttribute("aria-labelledby");
             if (focus) peek.focus({ preventScroll: true });
@@ -498,8 +524,13 @@
         var id = event.detail && event.detail.value;
         if (!peek || peek.hidden || current === null || (id && id !== current)) return;
         peek.querySelectorAll("dialog[open]").forEach(function (dialog) { dialog.dataset.sent = "1"; dialog.close(); });
-        var scroll = peek.scrollTop;
-        load(current, false).then(function () { peek.scrollTop = scroll; });
+        var scroll = peek.scrollTop, box = peek.querySelector("form.compose textarea[name='text']");
+        var text = box && !(event.target.closest && event.target.closest("form.compose")) ? box.value : "";
+        load(current, false).then(function () {
+            var again = peek.querySelector("form.compose textarea[name='text']");
+            if (text && again && !again.value) again.value = text;
+            peek.scrollTop = scroll;
+        });
     });
     document.addEventListener("htmx:afterSettle", mark);
 })();

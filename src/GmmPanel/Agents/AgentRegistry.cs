@@ -70,11 +70,31 @@ public sealed partial class ServerView
     private static readonly TimeSpan SameSession = TimeSpan.FromSeconds(60);
     private DateTimeOffset? _lastOnlineSince;
 
+    // When new links took over from one still up, the last 3. A cut link does that now and then; 3 times in 5 minutes is two
+    // servers with one token, each throwing the other out
+    private const int Changes = 3;
+    private static readonly TimeSpan ChangesWithin = TimeSpan.FromMinutes(5);
+    private readonly Queue<DateTimeOffset> _changes = new();
+
+    public bool KeepsChanging => KeepsChangingAt(DateTimeOffset.UtcNow);
+
+    internal bool KeepsChangingAt(DateTimeOffset now)
+    {
+        lock (_lock)
+            return _changes.Count == Changes && now - _changes.Peek() < ChangesWithin;
+    }
+
     public void SetConnection(AgentConnection? connection)
     {
         lock (_lock)
         {
             DateTimeOffset now = DateTimeOffset.UtcNow;
+            if (connection != null && Connection != null)
+            {
+                _changes.Enqueue(now);
+                if (_changes.Count > Changes)
+                    _changes.Dequeue();
+            }
             if (connection == null)
             {
                 _lastOnlineSince = OnlineSince ?? _lastOnlineSince;

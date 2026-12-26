@@ -138,7 +138,7 @@
                     {
                         <partial name="_Message" model="@(new Message(n.BySteamId, n.ByName, n.At, n.Text) { Delete = n.BySteamId == Model.Admin.SteamId || Model.PanelAdmin ? ($"{self}?handler=DeleteNote", n.Id) : null })" />
                     }
-                    <form class="msg compose" hx-post="@self?handler=Note" hx-target="#toasts" hx-swap="beforeend">
+                    <form class="msg compose" hx-post="@self?handler=Note" hx-target="#toasts" hx-swap="beforeend" hx-disabled-elt="find button[type=submit]">
                         <partial name="_Face" model="@((Model.Admin.SteamId, Model.Admin.Name))" />
                         <div class="msg-box">
                             <textarea name="text" rows="3" maxlength="@GmmPanel.Data.PlayerNotes.MaxText" minlength="2" required aria-label="@T("Note")" placeholder="@T("Warned about mic spam, 13 Nov")"></textarea>

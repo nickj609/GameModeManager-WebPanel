@@ -40,9 +40,20 @@ public sealed class AgentConnection
 
     public Task SendAsync<T>(T message, CancellationToken cancel) => SendAsync(JsonSerializer.SerializeToUtf8Bytes(message, AgentProtocol.Json), cancel);
 
+    // The welcome goes first: GameModeManager takes any other first message for a refusal and stays away for 5 minutes. Held
+    // before pages can see the link, so what one asks meanwhile waits behind it
+    public void HoldForWelcome() => _sendLock.Wait();
+
+    public Task WelcomeAsync(WelcomeMessage welcome, CancellationToken cancel) => SendHeldAsync(JsonSerializer.SerializeToUtf8Bytes(welcome, AgentProtocol.Json), cancel);
+
     private async Task SendAsync(byte[] bytes, CancellationToken cancel)
     {
         await _sendLock.WaitAsync(cancel);
+        await SendHeldAsync(bytes, cancel);
+    }
+
+    private async Task SendHeldAsync(byte[] bytes, CancellationToken cancel)
+    {
         try
         {
             await _socket.SendAsync(bytes, WebSocketMessageType.Text, true, cancel);

@@ -6,6 +6,9 @@
     @* The busiest server over its map, as its own page's header: a dark side for the words, Connect beside them *@
     string? fsPic = Model.BannerFor(fs.Map.Name);
     string? fsAddress = featured.Online ? featured.ConnectAddress : null;
+    @* The buttons' ids name the server: when another one becomes the busiest, the keyboard's place is let go, rather than
+       left on a Connect that now joins that one *@
+    int fsNumber = Model.Number(featured);
     string fsWhy = Model.FeaturedWhy switch { "week" => T("Most played this week"), "featured" => T("Featured"), "online" => T("Online"), "offline" => T("Offline"), _ => T("Busiest now") };
     <div class="featured @(fsPic == null ? "plain" : null)" translate="no">
         @* Most likely the page's largest picture: fetched first, never lazily *@
@@ -17,10 +20,10 @@
         </div>
         @* As its own page's header: Connect, then copy the address and the staff link as icons *@
         <div class="sv-acts">
-            @if (fsAddress != null) { <a class="button primary" id="srv-top-go" href="steam://connect/@fsAddress" title="@F("Opens CS2 and connects to {0}", fsAddress)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-play"/></svg>@T("Connect")</a> }
+            @if (fsAddress != null) { <a class="button primary" id="srv-top-go-@fsNumber" href="steam://connect/@fsAddress" title="@F("Opens CS2 and connects to {0}", fsAddress)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-play"/></svg>@T("Connect")</a> }
             else { <span class="button primary disabled" title="@T(featured.Online ? "The server didn't report its public address" : "The server is offline")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-play"/></svg>@T("Connect")</span> }
-            @if (fsAddress != null) { <button type="button" class="button sv-icon" id="srv-top-copy" data-copy-text="@fsAddress" title="@F("Copy {0}. Paste it after connect in the game's console", fsAddress)" aria-label="@F("Copy {0}. Paste it after connect in the game's console", fsAddress)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-copy"/></svg></button> }
-            @if (Model.StaffLinks.TryGetValue(featured.Name, out var fsStaff)) { <a class="button sv-icon" id="srv-top-staff" href="@fsStaff.Url" title="@T(fsStaff.Label)" aria-label="@T(fsStaff.Label)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl@(fsStaff.Label == "Manage" ? "#i-settings" : "#i-shield")"/></svg></a> }
+            @if (fsAddress != null) { <button type="button" class="button sv-icon" id="srv-top-copy-@fsNumber" data-copy-text="@fsAddress" title="@F("Copy {0}. Paste it after connect in the game's console", fsAddress)" aria-label="@F("Copy {0}. Paste it after connect in the game's console", fsAddress)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-copy"/></svg></button> }
+            @if (Model.StaffLinks.TryGetValue(featured.Name, out var fsStaff)) { <a class="button sv-icon" id="srv-top-staff-@fsNumber" href="@fsStaff.Url" title="@T(fsStaff.Label)" aria-label="@T(fsStaff.Label)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl@(fsStaff.Label == "Manage" ? "#i-settings" : "#i-shield")"/></svg></a> }
         </div>
     </div>
 }

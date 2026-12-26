@@ -30,7 +30,10 @@ public sealed class Backup
     private const string OldHistory = "history/";
     private static readonly string[] Media = { "branding/", "maps/", "ranks/", "backgrounds/" };
     private const string Secret = "discord.json";
+    // Player history, and the hall of fame counted from it: left out together, and kept together by a restore of a backup
+    // without them. A month's start from the zip with the play time from here would record a month nobody played
     private const string HistoryStore = "history";
+    private static readonly string[] HistoryStores = { HistoryStore, "seasons" };
     // Never backed up nor restored: each device's sign-in (its id works as a password for that browser), and the scheduled
     // backups' runs (they name files on this machine). A restore keeps the ones here, so it neither signs anyone out nor
     // brings back a sign-in someone has since ended. The scheduled zips themselves (data/backups) are never in a backup:
@@ -188,9 +191,9 @@ public sealed class Backup
     private static readonly HashSet<string> Packed = new(StringComparer.OrdinalIgnoreCase) { ".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif", ".ico", ".mp4", ".webm", ".m4v", ".mov" };
 
     // panel.db as a copy SQLite makes (the file itself may be mid-write, its last changes still in panel.db-wal), without
-    // the stores a backup doesn't hold, as one file beside it: added to the zip, then deleted (DeleteCopy). It's written once:
-    // the dropped tables' rows are overwritten where they were (secure_delete) and their space cut off the end, not by a
-    // VACUUM, which would write it all again into the temp folder (in Docker that's memory)
+    // the stores a backup doesn't hold, as one file beside it: added to the zip, then deleted (DeleteCopy). The dropped
+    // tables' space is cut off the end, not by a VACUUM, which would write it all again into the temp folder (in Docker that's
+    // memory). No journal of it either: a copy that fails is deleted, and a journal would write all of the history once more
     private static string CopyDatabase(PanelDb db, bool history)
     {
         string copy = $"{db.Path}.backup-{Guid.NewGuid():N}";
@@ -198,9 +201,12 @@ public sealed class Backup
         {
             db.CopyTo(copy);
             using SqliteConnection connection = OpenFile(copy);
-            Execute(connection, "PRAGMA journal_mode = DELETE; PRAGMA secure_delete = ON;");   // No -wal beside it, in the zip or once unpacked
+            Execute(connection, "PRAGMA journal_mode = DELETE;");   // No -wal beside it, in the zip or once unpacked
+            Execute(connection, "PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;");
+            // The dropped rows leave with their pages. A file from before auto_vacuum keeps those, so there they're overwritten
+            Execute(connection, $"PRAGMA secure_delete = {(Scalar<long>(connection, "PRAGMA auto_vacuum") == 2 ? "FAST" : "ON")}");
             bool dropped = false;
-            foreach (string store in history ? LocalStores : LocalStores.Append(HistoryStore))
+            foreach (string store in history ? LocalStores : LocalStores.Concat(HistoryStores))
                 dropped |= Drop(connection, store);
             if (dropped)
                 Execute(connection, "PRAGMA incremental_vacuum");
@@ -478,6 +484,10 @@ public sealed class Backup
         using SqliteConnection connection = OpenFile(file);
         foreach (string store in LocalStores)
             Drop(connection, store);
+        // One from before 2.7.0 without history still has the hall of fame
+        if (File.Exists(current) && Scalar<long>(connection, $"SELECT COUNT(*) FROM schema WHERE store = '{HistoryStore}'") == 0)
+            foreach (string store in HistoryStores)
+                Drop(connection, store);
         if (File.Exists(current))
             Carry(connection, current);
         Execute(connection, "PRAGMA journal_mode = WAL");

@@ -104,7 +104,7 @@ jobs:
             dotnet publish src/GmmPanel/GmmPanel.csproj -c Release -r $rid --self-contained true \
               -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none \
               -p:Version=$VERSION -o publish/$rid
-            cp src/GmmPanel/appsettings.json publish/$rid/
+            cp src/GmmPanel/appsettings.json LICENSE docs/THIRD-PARTY.md publish/$rid/
             (cd publish/$rid && zip -q -r ../../out/gmmpanel-$VERSION-$rid.zip .)
           done
           (cd out && sha256sum *.zip > SHA256SUMS.txt)

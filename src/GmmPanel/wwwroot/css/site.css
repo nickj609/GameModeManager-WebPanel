@@ -600,7 +600,7 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 	.me-head:has(+ .me-body) > .me-settings > .discord-name:not(.set) { align-items: flex-end; }
 }
 /* Narrow windows, Site settings: the section picker is the title, as on the other Admin pages; the page's own for screen readers */
-@media (max-width: 1000px) {
+@media (max-width: 860px) {
 	.frame-body:has(.manage > .rail > .rail-pick) > .page-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
 
@@ -1778,9 +1778,13 @@ label.tick input:focus-visible + span { outline: 2px solid var(--focus); outline
 .me-name { font-size: 17px; font-weight: 700; color: var(--title); margin-right: 8px; }
 
 /* The dashboard's numbers: plain text (no bubble), the parts split by thin bars */
-.stats-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 0; margin: 0 0 16px; color: var(--soft); font-size: 14px; }
-.stats-line .ic { width: 18px; height: 18px; flex: 0 0 auto; color: var(--icon); margin-right: 8px; }
-.stats-line > span + span::before { content: ""; display: inline-block; width: 1px; height: 13px; margin: 0 12px; vertical-align: -2px; background: var(--line); background: rgb(var(--ink) / 0.2); }
+.stats-line { display: flex; margin: 0 0 16px; color: var(--soft); font-size: 14px; }
+.stats-line .ic { width: 18px; height: 18px; flex: 0 0 auto; color: var(--icon); margin: 1px 8px 0 0; }
+/* Each part brings the divider before it, and the first of every line has its own cut off at the left, so a line that wraps
+   never starts with one */
+.stats-parts { display: flex; flex-wrap: wrap; gap: 4px 0; min-width: 0; margin-left: -13px; clip-path: inset(0 0 0 13px); }
+.stats-parts > span { padding-right: 12px; }
+.stats-parts > span::before { content: ""; display: inline-block; width: 1px; height: 13px; margin-right: 12px; vertical-align: -2px; background: var(--line); background: rgb(var(--ink) / 0.2); }
 @supports (appearance: base-select) {
 	select option:checked { color: var(--accent-text); font-weight: 600; background: var(--row-on); }
 }
@@ -2421,6 +2425,7 @@ a.live-name, a.server-name { line-height: 24px; }
 .side-switcher { margin: 0; }
 .side-switcher summary { display: flex; align-items: center; gap: 12px; width: 100%; height: auto; padding: 8px 12px 8px 8px; border-radius: var(--r-card); background: var(--row); }
 .side-switcher.one { display: flex; align-items: center; gap: 12px; width: 100%; height: auto; padding: 8px 12px 8px 8px; border-radius: var(--r-card); background: var(--row); }
+.side-now { display: contents; }   /* One piece for the refresh (_SideNow), its picture and text laid out as the switcher's own */
 .side-switcher .spot-thumb.card-art { width: 40px; height: 40px; border-radius: var(--r-row); }
 /* Four servers, then the list scrolls; the groups below fold to make room (panel.js), so only one scrollbar shows */
 .staff-side:has(.side-switcher[open]) { scrollbar-color: transparent transparent; }
@@ -2906,12 +2911,7 @@ a.stat-tile { text-decoration: none; }
 .drawer-who .drawer-name-row .role-tag { margin-top: 0; flex: none; }
 .drawer-me-link { margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--accent-text); }
 .drawer-me:hover .drawer-me-link { text-decoration: underline; }
-/* Phones: the server list's summary without dividers, a wrapped item lined up with the text above (not under the icon) */
-@media (max-width: 640px) {
-	.stats-line { position: relative; padding-left: 28px; gap: 4px 16px; }
-	.stats-line .ic { position: absolute; left: 0; top: 1px; margin: 0; }
-	.stats-line > span + span::before { content: none; }
-}
+
 /* Phone menu: the same rows in the top card, under who you are */
 .drawer-head:has(.account-rows) { flex-wrap: wrap; row-gap: 8px; }
 .drawer-head .account-rows { flex: 0 0 calc(100% - 48px); margin: 0 4px -8px -8px; }
@@ -3433,7 +3433,8 @@ a.rule-cite:is(:hover, :focus-visible) { color: var(--accent-text); }
 .sv-fill::-webkit-progress-bar { background: transparent; }
 .sv-fill::-webkit-progress-value { border-radius: 999px; background: var(--icon); }
 .sv-fill::-moz-progress-bar { border-radius: 999px; background: var(--icon); }
-@media (max-width: 900px) {   /* Four beside each other cut the mode and the map */
+.sv-stats .sv-tile:last-child b { white-space: normal; }   /* How long it's been up: words ("2 Tage 14 Stunden"), on two lines when they need it */
+@media (max-width: 960px) {   /* Four beside each other cut the mode and the map */
 	.sv-tiles.sv-stats { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.sv-stats .sv-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }   /* Three cells: the last takes the row, so no empty corner shows */
 }

@@ -3,8 +3,8 @@ using GmmPanel.Protocol;
 namespace GmmPanel.Data;
 
 // What goes in a game server's GameModeManager.json for the panel: the setup page and Site settings, Servers show it. The
-// token isn't part of it (it's in panel-secrets.json and doesn't depend on the address), so changing the address only
-// means pasting this block again.
+// token isn't part of it (it's in panel-secrets.json and doesn't depend on the address), so a changed address only means
+// changing Url there: the whole block again would put back what the owner set in it.
 public static class GmmSettings
 {
     // The address game servers connect to: the one saved in Site settings, else this panel's own address
@@ -22,6 +22,17 @@ public static class GmmSettings
             : !parsed.AbsolutePath.TrimEnd('/').EndsWith("/agent", StringComparison.OrdinalIgnoreCase)
                 ? "The agent address ends with /agent, like wss://panel.example.com/agent."
                 : null;
+
+    // The agent address's host name when AllowedHosts leaves it out: the panel answers "400" there, to GameModeManager too.
+    // Null when it's in it, or when any name is let in
+    public static string? RefusedHost(string agentUrl, string? allowedHosts)
+    {
+        string[] allowed = (allowedHosts ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (allowed.Length == 0 || !Uri.TryCreate(agentUrl, UriKind.Absolute, out Uri? url))
+            return null;
+        return allowed.Any(name => name is "*" or "[::]" or "0.0.0.0" || name.Equals(url.Host, StringComparison.OrdinalIgnoreCase)
+            || (name.StartsWith("*.", StringComparison.Ordinal) && url.Host.EndsWith(name[1..], StringComparison.OrdinalIgnoreCase))) ? null : url.Host;
+    }
 
     // GameModeManager.json's Panel block for one server. The web console is off, as in GameModeManager, unless the server has
     // it on now: pasting the block again (a new address or token) keeps what it had. So does a Panel.Allow that leaves

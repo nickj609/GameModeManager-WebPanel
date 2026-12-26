@@ -581,4 +581,4 @@
     }
 </div>
 @* The card above the title (_StaffPick) is outside this, so the open list stays open: its live part comes along with a refresh *@
-@if (Context.Request.Headers.ContainsKey("HX-Request")) { <partial name="_ServerCard" model="(view, true)" /> }
+@if (Context.Request.Headers.ContainsKey("HX-Request")) { <partial name="_ServerCard" model="(view, true)" /><partial name="_SideNow" model="(view, view.Name, true)" /> }

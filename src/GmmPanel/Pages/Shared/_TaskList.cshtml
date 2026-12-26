@@ -1,6 +1,7 @@
 @model TasksModel
 @* The schedule: what, where (not with one server), when it runs next, and what happened last time. Pause, resume or delete your own (panel
    admins: any). *@
+@* The buttons' ids keep the keyboard's place when the list is drawn again *@
 @* Every task, the finished ones too: a section of its own under the form, with how many there are *@
 <section class="sec task-sec">
 <div class="sec-head"><h2>@T("Tasks")</h2>@if (Model.List.Count > 0) { <small>@N(Model.List.Count, "{0} task", "{0} tasks")</small> }</div>
@@ -37,9 +38,9 @@ else
                                 <input type="hidden" name="id" value="@job.Id">
                                 @if (job.Next != null || job.Paused)
                                 {
-                                    <button type="submit" class="plugin-act" name="act" value="@(job.Paused ? "resume" : "pause")" title="@T(job.Paused ? "Resume" : "Pause")" aria-label="@T(job.Paused ? "Resume" : "Pause")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@(job.Paused ? "play" : "pause")"/></svg></button>
+                                    <button type="submit" class="plugin-act" id="job-@job.Id-pause" name="act" value="@(job.Paused ? "resume" : "pause")" title="@T(job.Paused ? "Resume" : "Pause")" aria-label="@T(job.Paused ? "Resume" : "Pause")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@(job.Paused ? "play" : "pause")"/></svg></button>
                                 }
-                                <button type="submit" class="plugin-act unload" name="act" value="delete" title="@T("Delete")" aria-label="@T("Delete")" data-confirm="@T("It won't run again.")" data-confirm-title="@T("Delete this task?")" data-confirm-yes="@T("Delete")" data-confirm-danger="true"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-clear"/></svg></button>
+                                <button type="submit" class="plugin-act unload" id="job-@job.Id-delete" name="act" value="delete" title="@T("Delete")" aria-label="@T("Delete")" data-confirm="@T("It won't run again.")" data-confirm-title="@T("Delete this task?")" data-confirm-yes="@T("Delete")" data-confirm-danger="true"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-clear"/></svg></button>
                             </form>
                         }
                     </td>

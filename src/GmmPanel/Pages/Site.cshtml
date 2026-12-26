@@ -4,6 +4,7 @@
 @inject GmmPanel.Data.PanelStatus PanelHealth
 @inject GmmPanel.Data.PanelStore PanelData
 @inject GmmPanel.Agents.AgentRegistry Registry
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     ViewData["Title"] = "Site settings";
     var look = Model.Look;
@@ -527,7 +528,7 @@
 {
     <div class="row">
         @* Their Steam picture and name, linking to their player page (the SteamID is copied there), then which servers *@
-        <span class="label admin-who">@{ var face = Steam.KnownAvatar(admin.SteamId); }@if (face != null) { <img class="avatar admin-face" src="@face" alt="" width="40" height="40" referrerpolicy="no-referrer"> } else { <span class="avatar admin-face letter @Avatar.Tone(admin.SteamId)">@Avatar.Letter(admin.Name)</span> }<span class="page-name"><a class="admin-name" href="/players/@admin.SteamId">@admin.Name</a>@if (admin.Servers.Count == 0) { <span class="role-tag page-tag power-tag">@T("All servers")</span> } else { foreach (string sv in admin.Servers) { <span class="role-tag page-tag">@sv</span> } }</span></span>
+        <span class="label admin-who">@{ var face = Steam.KnownAvatar(admin.SteamId); }@if (face != null) { <img class="avatar admin-face" src="@face" alt="" width="40" height="40" referrerpolicy="no-referrer"> } else { <span class="avatar admin-face letter @Avatar.Tone(admin.SteamId)">@Avatar.Letter(admin.Name)</span> }<span class="page-name"><a class="admin-name" href="/players/@admin.SteamId">@admin.Name</a>@if (admin.Servers.Count == 0) { <span class="role-tag page-tag power-tag">@T("All servers")</span> } else { foreach (string sv in admin.Servers) { <span class="role-tag page-tag">@Label(sv)</span> } }</span></span>
         @if (admin.SteamId == Model.Admin.SteamId)
         {
             <span class="state on">@T("You")</span>
@@ -621,7 +622,7 @@
                     <label>@T("Tags") <small>@F("Up to {0}, split by commas", Num(GmmPanel.Data.ServerPlaces.MaxTags))</small><input type="text" name="tags" form="srv-form-@server.Name" maxlength="120" value="@string.Join(", ", server.Tags)" placeholder="@T("Competitive, 128 tick")"></label>
                 </div>
                 <h3 class="group-title">GameModeManager.json</h3>
-                <p class="note">@Code(T("Replace the {0} block in its {1}, then restart the server or run {2} in its console. Its token stays the same."), "Panel", "GameModeManager.json", "css_plugins reload GameModeManager")</p>
+                <p class="note">@Code(T("For a new address, change only {0} in its {1}, then restart the server or run {2} in its console. Its token stays the same."), "Url", "GameModeManager.json", "css_plugins reload GameModeManager")</p>
                 <div class="snippet"><pre id="gmm-block-@server.Name">@GmmSettings.PanelBlock(Model.AgentUrl, server.Name, GmmSettings.ConsoleOn(Model.Find(server.Name)?.Status), ServerAllow.Limited(Model.Find(server.Name)?.Connection?.Hello))</pre><button type="button" class="small" data-copy="gmm-block-@server.Name">@T("Copy")</button></div>
             </div>
             <div class="details-links">
@@ -651,7 +652,7 @@
 <form method="post" asp-page-handler="AgentUrl" class="set-rows set-wide">
     <div class="set-row">
         <label class="set-name" for="agent-url">@T("Agent address")</label>
-        <small class="set-hint" id="agent-url-hint">@T("Where game servers connect. After a change, paste each server's new Settings")</small>
+        <small class="set-hint" id="agent-url-hint">@T("Where game servers connect. After a change, set it in each server's GameModeManager.json too")@if (GmmSettings.RefusedHost(Model.AgentUrl, Configuration["AllowedHosts"]) is { } refusedHost) { <span class="version-warn">@F("{0} isn't in AllowedHosts, so the panel refuses servers there.", refusedHost)</span> }</small>
         <span class="set-control"><input type="text" id="agent-url" name="url" maxlength="200" value="@Model.Data.AgentUrl" placeholder="@Model.AgentUrl" spellcheck="false" autocapitalize="off" aria-describedby="agent-url-hint"><button type="submit">@T("Save")</button></span>
     </div>
 </form>
@@ -750,6 +751,11 @@
             @if (restore.Problem == null) { <td>@Format.Ago(restore.At)</td><td><span class="ind ok">@T("Restored")</span></td> }
             else { <td>@T(restore.Problem)</td><td><span class="ind bad">@T("Failed, nothing changed")</span></td> }
         </tr>
+    }
+    @* The last scheduled backup, when it failed: a full or unplugged drive fails every night without a word *@
+    @if (Model.Scheduled.Last is { Ok: false } failedRun)
+    {
+        <tr><th><a href="#backup">@T("Last backup")</a></th><td>@Format.Ago(failedRun.At)</td><td><span class="ind bad">@T(failedRun.Problem)</span></td></tr>
     }
     @if (PanelHealth.DatabaseBytes is long databaseBytes)
     {

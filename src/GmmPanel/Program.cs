@@ -270,7 +270,9 @@ if (app.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(panel["DevSign
     app.Logger.LogWarning("Development sign-in is on for {SteamId} and the demo accounts. It only answers requests from this machine, addressed to localhost or 127.0.0.1, that didn't come through Cloudflare. Never run Development behind the tunnel.", panel["DevSignInAs"]);
 
 // Steam sends people back to the address they came on, so only the panel's own names should be answered
-if (!app.Environment.IsDevelopment() && builder.Configuration["AllowedHosts"] is null or "" or "*")
+// (names left empty in Docker's .env make it ";", which allows any too)
+string[] allowedHosts = (builder.Configuration["AllowedHosts"] ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+if (!app.Environment.IsDevelopment() && (allowedHosts.Length == 0 || allowedHosts.Contains("*")))
     app.Logger.LogWarning("AllowedHosts isn't set: the panel answers to any host name. Set it to the panel's own (and the agents') host names, like panel.example.com;agent.example.com.");
 
 app.UseForwardedHeaders();

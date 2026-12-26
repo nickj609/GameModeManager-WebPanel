@@ -346,7 +346,8 @@ public sealed class StorageTests : IDisposable
         Put("jobs.json", new[]
         {
             new Jobs.Job { Id = "map", Kind = "map", Fields = new() { ["map"] = "de_dust2" }, Servers = new() { "Surf" }, When = "once", At = at, Next = at, BySteamId = Player, ByName = "Mod", Created = now },
-            new Jobs.Job { Id = "done", Kind = "restart", When = "once", Created = now.AddDays(-9), LastRun = now.AddDays(-8), LastResult = "1 of 1 done" }
+            new Jobs.Job { Id = "done", Kind = "restart", When = "once", Created = now.AddDays(-9), LastRun = now.AddDays(-8), LastResult = "1 of 1 done" },
+            new Jobs.Job { Id = "missed", Kind = "restart", When = "once", At = now.AddDays(-1), Created = now.AddDays(-9) }   // Made long ago, for yesterday
         });
         Jobs jobs = NewJobs();
         AssertImported("jobs.json");
@@ -358,6 +359,7 @@ public sealed class StorageTests : IDisposable
 
         Jobs again = NewJobs();
         Assert.Null(again.Find("done"));
+        Assert.NotNull(again.Find("missed"));   // Its week starts at its time, so whoever made it sees it was missed
         Jobs.Job map = again.Find("map")!;
         Assert.True(map.Paused);
         Assert.Equal(("de_dust2", "Surf", "Mod"), (map.Fields["map"], Assert.Single(map.Servers), map.ByName));
@@ -369,6 +371,7 @@ public sealed class StorageTests : IDisposable
         Assert.NotNull(d.Next);
 
         again.Remove("map");
+        again.Remove("missed");
         Assert.Equal(daily.Id, Assert.Single(NewJobs().List()).Id);
     }
 

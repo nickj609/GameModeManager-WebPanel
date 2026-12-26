@@ -62,6 +62,38 @@ public class HealthCheckTests
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
+    // Most of panel.db damaged: "SELECT 1" still answers then, reading the tables doesn't
+    [Fact]
+    public void UnhealthyWhenTheDatabaseIsDamaged()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "gmmpanel-tests-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var clock = new Clock();
+            var store = new Data.PanelStore(folder);
+            store.Db.Ensure("things", "CREATE TABLE things (id TEXT PRIMARY KEY)");
+            store.Db.Write((c, t) => Data.PanelDb.Execute(c, t, "INSERT INTO things (id) VALUES ('kept')"));
+            var health = new Health(store, Microsoft.Extensions.Logging.Abstractions.NullLogger<Health>.Instance, clock);
+            Assert.Null(health.Problem());
+            Assert.Equal(1L, store.Db.Read(c => Data.PanelDb.Scalar<long>(c, null, "SELECT COUNT(*) FROM things")));   // Its write is undone
+
+            store.Db.Read(c => Data.PanelDb.Execute(c, null, "PRAGMA wal_checkpoint(TRUNCATE)"));
+            Data.PanelDb.Release(folder);
+            using (var file = new FileStream(Path.Combine(folder, Data.PanelDb.FileName), FileMode.Open, FileAccess.Write))
+            {
+                file.Position = 4096;
+                file.Write(Enumerable.Repeat((byte)0xFF, (int)file.Length - 4096).ToArray());
+            }
+            clock.Now += Health.Kept;
+            Assert.StartsWith("the database", health.Problem());
+        }
+        finally
+        {
+            TestFolder.Delete(folder);
+        }
+    }
+
     // /healthz itself: the database answers and the data folder takes a write, asked at most once a minute
     [Fact]
     public void HealthyWhenTheDatabaseAndFolderWork()

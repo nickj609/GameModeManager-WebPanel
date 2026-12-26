@@ -430,11 +430,14 @@ public sealed class RestoreTests : IDisposable
     {
         Put("panel.json", "{}");
         Rows("things", "things", "a");
-        Rows("history", "history_players", "p1");
+        Rows("history", "history_players", "p1", new string('x', 9000) + "left-behind");
+        Rows("seasons", "seasons_start", "s1");   // The hall of fame, counted from it
 
         string copy = Unzip(Download(history: false), "panel.db");
-        Assert.Equal(0L, InFile<long>(copy, "SELECT COUNT(*) FROM sqlite_master WHERE name LIKE 'history%'"));
-        Assert.Equal(0L, InFile<long>(copy, "SELECT COUNT(*) FROM schema WHERE store = 'history'"));
+        Assert.Equal(0L, InFile<long>(copy, "SELECT COUNT(*) FROM sqlite_master WHERE name LIKE 'history%' OR name LIKE 'seasons%'"));
+        Assert.Equal(0L, InFile<long>(copy, "SELECT COUNT(*) FROM schema WHERE store IN ('history', 'seasons')"));
+        Assert.DoesNotContain("left-behind", Encoding.Latin1.GetString(File.ReadAllBytes(copy)));   // Nor in its free space
+        Rows("history", "history_players", "p1");
         Assert.Equal(1L, InFile<long>(copy, "SELECT COUNT(*) FROM things"));
         Assert.Equal("p1", Here("history_players"));
 
@@ -504,6 +507,7 @@ public sealed class RestoreTests : IDisposable
         MemoryStream backup = Download(history: false);
         Rows("things", "things", "b");
         Rows("history", "history_players", "p1", "p2");
+        Rows("seasons", "seasons_start", "s2");
 
         await _backup.StageAsync(backup);
         Start();
@@ -511,8 +515,27 @@ public sealed class RestoreTests : IDisposable
         Assert.Null(Backup.LastRestore?.Problem);
         Assert.Equal("a", Here("things"));
         Assert.Equal("p1,p2", Here("history_players"));
+        Assert.Equal("s2", Here("seasons_start"));
         Assert.Equal(2L, _store.Db.Read(c => PanelDb.Scalar<long>(c, null, "SELECT version FROM schema WHERE store = 'history'")));
         Assert.Equal(1L, _store.Db.Read(c => PanelDb.Scalar<long>(c, null, "SELECT COUNT(*) FROM sqlite_master WHERE name = 'history_players_id'")));
+    }
+
+    // A backup without history from a panel that still put the hall of fame in it: the one here stays with the history here,
+    // or a month's start from the zip would be counted with play time it never saw
+    [Fact]
+    public async Task TheHallOfFameStaysWithTheHistoryItsCountedFrom()
+    {
+        Put("panel.json", "{}");
+        Rows("history", "history_players", "p1");
+        Rows("seasons", "seasons_start", "here");
+        byte[] theirs = OtherPanel(db => Rows(db, "seasons", "seasons_start", "theirs"));
+
+        var (problem, _) = await _backup.StageAsync(ZipBytes(("panel.json", Encoding.UTF8.GetBytes("{}")), ("panel.db", theirs)));
+        Assert.Null(problem);
+        Start();
+
+        Assert.Null(Backup.LastRestore?.Problem);
+        Assert.Equal(("p1", "here"), (Here("history_players"), Here("seasons_start")));
     }
 
     [Fact]
