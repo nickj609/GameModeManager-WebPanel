@@ -151,7 +151,7 @@ public sealed class PlayerForgetTests : IDisposable
         List<AuditEntry> entries = audit.Find(new AuditSearch(_now.AddDays(-1)));
         Assert.Equal(new[] { "Signed in", "Banned deleted player", "Gagged deleted player", $"Report {about} closed (deleted player)", "Reported deleted player", "Note added on deleted player", "Panel admin remove deleted player", "Updated the rules" },
             entries.Select(e => AuditText.Describe(e.What).Title));
-        Assert.Equal("Deleted player", entries[0].Who);
+        Assert.Equal(("Deleted player", "panel admin"), (entries[0].Who, entries[0].Detail));   // Not the address they signed in from
         Assert.Equal("", entries[1].Detail);
         Assert.Equal("moderate source=simpleadmin list=mutes action=gag steamid=deleted player minutes=60", entries[2].What);
         Assert.Equal(1, audit.Count(new AuditSearch(_now.AddDays(-1), "banned deleted")));

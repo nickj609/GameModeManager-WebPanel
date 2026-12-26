@@ -113,7 +113,7 @@ public static class PlayerData
     }
 
     // The audit log keeps what was done, for as long as Retention says, without who they were: "Name (SteamID)" wherever an
-    // entry has it, a command's steamid and name, and a server's answer that names them
+    // entry has it, a command's steamid and name, a server's answer that names them, and the address they signed in from
     private static int Audit(SqliteConnection c, SqliteTransaction t, string steamId, HashSet<string> names)
     {
         var entries = new List<(long Id, string Who, string What, string Detail)>();
@@ -135,6 +135,8 @@ public static class PlayerData
                 did = Regex.Replace(did, $" name=.*?{Next}", "").Replace(steamId, Gone);
             }
             string told = detail.Contains(steamId) || (did != what && names.Any(n => detail.Contains(n, StringComparison.OrdinalIgnoreCase))) ? "" : detail;
+            if (by != who && what == "sign in")
+                told = Regex.Replace(told, ", from .*$", "");   // StaffSignIn's and Program.cs's "staff, from 192.0.2.1"
             PanelDb.Execute(c, t, "UPDATE audit SET who = @who, what = @what, detail = @detail, find = @find WHERE id = @id",
                 ("@who", by), ("@what", did), ("@detail", told), ("@find", AuditLog.Folded(by, did, told)), ("@id", id));
         }

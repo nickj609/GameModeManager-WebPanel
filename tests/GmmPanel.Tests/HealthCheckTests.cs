@@ -94,6 +94,32 @@ public class HealthCheckTests
         }
     }
 
+    // Another writer (a big cleanup) is no fault, and isn't waited for longer than a second or so: Docker gives the check 5
+    [Fact]
+    public void ItDoesntWaitForAnotherWriter()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "gmmpanel-tests-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var store = new Data.PanelStore(folder);
+            var health = new Health(store, Microsoft.Extensions.Logging.Abstractions.NullLogger<Health>.Instance);
+            var clock = new System.Diagnostics.Stopwatch();
+            store.Db.Write((c, t) =>
+            {
+                Data.PanelDb.Execute(c, t, "UPDATE schema SET store = store");
+                clock.Start();
+                Assert.Null(health.Problem());
+                clock.Stop();
+            });
+            Assert.InRange(clock.ElapsedMilliseconds, 0, 4000);
+        }
+        finally
+        {
+            TestFolder.Delete(folder);
+        }
+    }
+
     // /healthz itself: the database answers and the data folder takes a write, asked at most once a minute
     [Fact]
     public void HealthyWhenTheDatabaseAndFolderWork()

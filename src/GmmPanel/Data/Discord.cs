@@ -436,7 +436,8 @@ public sealed class Discord : IAsyncDisposable, IDisposable
     // and the loop goes on to the next: it only ends with the panel
     private static readonly TimeSpan MaxWait = TimeSpan.FromMinutes(1);
     // Discord can't be reached, or has trouble of its own (5xx): the post is tried again after each of these. Half a minute in
-    // all, so the ones after it aren't held up for long
+    // all, so the ones after it aren't held up for long. One that Discord didn't answer in time may be there all the same, so
+    // it's tried once more only, else a slow Discord shows it four times
     private static readonly TimeSpan[] Again = { TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(20) };
 
     private async Task SendLoopAsync()
@@ -458,7 +459,7 @@ public sealed class Discord : IAsyncDisposable, IDisposable
     private async Task SendAsync(Message message)
     {
         string card = JsonSerializer.Serialize(message.Card, Skip);
-        for (int slowed = 0, failed = 0; ;)
+        for (int slowed = 0, failed = 0, unanswered = 0; ;)
         {
             string url = Settings.Url;   // Each time: a new webhook may be there by now
             if (url.Length == 0)
@@ -502,9 +503,11 @@ public sealed class Discord : IAsyncDisposable, IDisposable
             catch (Exception error) when (error is HttpRequestException or TaskCanceledException)
             {
                 problem = error.Message;
+                if (error is TaskCanceledException)
+                    unanswered++;
             }
             // The panel is stopping: the rest that's waiting gets its try instead
-            if (failed == Again.Length || _stopping.IsCancellationRequested)
+            if (failed == Again.Length || unanswered > 1 || _stopping.IsCancellationRequested)
             {
                 _logger.LogWarning("Discord post failed: {Error}", problem);
                 Ended(url, new Failure(_time.GetUtcNow(), false));

@@ -62,8 +62,10 @@ public sealed class Health
                     using (var first = PanelDb.Command(connection, null, $"SELECT * FROM \"{table.Replace("\"", "\"\"")}\" LIMIT 1"))
                     using (var row = first.ExecuteReader())
                         row.Read();
-                // And that it takes a write, undone again. One already writing (a cleanup) isn't a fault, so it isn't waited for
+                // And that it takes a write, undone again. One already writing (a cleanup) isn't a fault, so it isn't waited for:
+                // SQLite's own wait, and the library's, which tries again for 30 seconds
                 PanelDb.Execute(connection, null, "PRAGMA busy_timeout = 1000");
+                connection.DefaultTimeout = 1;
                 try
                 {
                     using var undone = connection.BeginTransaction();
