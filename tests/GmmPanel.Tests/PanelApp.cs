@@ -168,12 +168,13 @@ public sealed partial class PanelApp : IAsyncLifetime
         public async Task<string> ReadAsync(string url) => WebUtility.HtmlDecode(await (await GetAsync(url)).Content.ReadAsStringAsync());
 
         // form: "a=1&b=2". With the page's own antiforgery token, unless token says not to
-        public async Task<HttpResponseMessage> PostAsync(string url, string form = "", bool token = true)
+        public Task<HttpResponseMessage> PostAsync(string url, string form = "", bool token = true) =>
+            PostAsync(url, new StringContent(form, System.Text.Encoding.UTF8, "application/x-www-form-urlencoded"), token);
+
+        // With files: a MultipartFormDataContent
+        public async Task<HttpResponseMessage> PostAsync(string url, HttpContent form, bool token = true)
         {
-            var request = new HttpRequestMessage(HttpMethod.Post, url)
-            {
-                Content = new StringContent(form, System.Text.Encoding.UTF8, "application/x-www-form-urlencoded")
-            };
+            var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = form };
             if (token)
                 request.Headers.Add("RequestVerificationToken", await TokenAsync());
             HttpResponseMessage answer = await http.SendAsync(request);

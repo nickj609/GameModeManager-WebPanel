@@ -165,8 +165,9 @@
         @{ Colour("page", "Behind the picture", look.Page, "#111113", "Shows while it loads"); }
         <label>@T("Panel opacity") <small>@T("Below 100% shows the background through, blurred")</small><span class="range-row"><input type="range" name="pageOpacity" min="70" max="100" step="5" value="@look.PageOpacity" data-percent="page-opacity-out"><output id="page-opacity-out">@look.PageOpacity%</output></span></label>
         <div class="checks look-checks">
-            <label class="check"><input type="checkbox" name="motion" value="true" checked="@look.Motion"> @T("Background motion")</label>
-            <label class="check"><input type="checkbox" name="serverMaps" value="true" checked="@look.ServerMaps"> @T("Server pages show their map")</label>
+            @* An unticked box isn't sent, so a hidden "false" says this form has it (OnPostSiteAsync leaves alone what a form hasn't) *@
+            <label class="check"><input type="checkbox" name="motion" value="true" checked="@look.Motion"> @T("Background motion")</label><input type="hidden" name="motion" value="false">
+            <label class="check"><input type="checkbox" name="serverMaps" value="true" checked="@look.ServerMaps"> @T("Server pages show their map")</label><input type="hidden" name="serverMaps" value="false">
         </div>
     </div>
     </div>
@@ -179,7 +180,8 @@
         </select></label>
         <label>@T("Time zone") <small>@T("For tasks, dates and peak hours")</small><select name="timeZone">
             <option value="" selected="@(look.TimeZone.Length == 0)">@F("Server default ({0})", TimeZoneInfo.Local.Id)</option>
-            @foreach (string zone in PanelTime.Choices()) { <option value="@zone" selected="@(look.TimeZone == zone)">@zone</option> }
+            @* The one set is always there: a backup from Linux names zones as Windows' own list doesn't *@
+            @foreach (string zone in PanelTime.Choices().Prepend(look.TimeZone).Where(z => z.Length > 0).Distinct()) { <option value="@zone" selected="@(look.TimeZone == zone)">@zone</option> }
         </select></label>
     </div>
     </div>

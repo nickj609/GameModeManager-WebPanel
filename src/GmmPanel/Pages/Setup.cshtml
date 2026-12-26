@@ -89,7 +89,8 @@
         <p class="note">@Link(T("Your community's name, logo, colour and background. You can change all of it later in {0}."), ("/site", T("Site settings")))</p>
         <form method="post" action="/site?handler=Site" enctype="multipart/form-data" class="setup-form">
             @Html.AntiForgeryToken()
-            @* The same names and hints as Site settings, Appearance, where all of it can be changed later *@
+            @* The same names and hints as Site settings, Appearance, where all of it can be changed later. The rest of that form
+               isn't here, and what isn't sent stays as it is *@
             <label>@T("Site name") <small>@T("The tab title, and the logo when there's no picture")</small><input type="text" name="name" maxlength="40" value="@look.Name" placeholder="Example.gg"></label>
             <label>@T("Header logo") <small>@T("PNG, JPEG, WebP or SVG, up to 512 KB. About 200 × 48")</small><input type="file" name="logo" accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg"></label>
             <label>@T("Accent")<input type="color" name="accent" value="@(look.Accent.Length > 0 ? look.Accent : "#d4801a")"></label>
@@ -97,10 +98,6 @@
                 <option value="" selected="@(look.Language.Length == 0)">@T("Auto")</option>
                 @foreach (var (code, langName) in Lang.Languages) { <option value="@code" selected="@(look.Language == code)">@langName</option> }
             </select></label>
-            @foreach (var (field, value) in new[] { ("sub", look.Sub), ("footer", look.Footer), ("warn", look.Warn), ("bars", look.Bars), ("barslight", look.BarsLight), ("surface", look.SurfaceColour), ("page", look.Page), ("theme", look.Theme), ("barsOpacity", look.BarsOpacity.ToString()), ("pageOpacity", look.PageOpacity.ToString()), ("font", look.Font), ("logoHeight", look.LogoSize.ToString()), ("pattern", look.Pattern), ("patternStrength", look.PatternStrength.ToString()), ("radius", look.Radius.ToString()), ("background", look.Background), ("dim", look.Dim.ToString()), ("motion", look.Motion ? "true" : ""), ("serverMaps", look.ServerMaps ? "true" : "") })
-            {
-                <input type="hidden" name="@field" value="@value">
-            }
             <button type="submit" class="primary">@T("Save")</button>
         </form>
         <form method="post" action="/site?handler=Upload" enctype="multipart/form-data" class="setup-form">

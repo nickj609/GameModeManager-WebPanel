@@ -92,8 +92,9 @@ public partial class SiteModel : PanelPage
             Message = saved;
     }
 
-    public async Task<IActionResult> OnPostSiteAsync(string? name, string? sub, string? footer, string? accent, string? warn, string? bars, string? barslight, string? surface, string? page,
-        string? pattern, int patternStrength, int radius, IFormFile? logo, bool removeLogo, IFormFile? footerLogo, bool removeFooterLogo,
+    // page from the form only: without the attribute, a form that has no such field gets the page's own route ("/Site") for it
+    public async Task<IActionResult> OnPostSiteAsync(string? name, string? sub, string? footer, string? accent, string? warn, string? bars, string? barslight, string? surface,
+        [FromForm] string? page, IFormFile? logo, bool removeLogo, IFormFile? footerLogo, bool removeFooterLogo,
         IFormFile? favicon, bool removeFavicon, bool reset, string? stamp)
     {
         if (!Owner)
@@ -137,36 +138,36 @@ public partial class SiteModel : PanelPage
         if (Stale(data.Site, stamp))
             return Fail(StaleForm);
         SiteLook site = data.Site;
-        site.Name = (name ?? "").Trim();
-        site.Sub = (sub ?? "").Trim();
-        site.Footer = (footer ?? "").Trim();
-        site.Accent = accent ?? "";
-        site.Warn = warn ?? "";
-        site.Bars = bars ?? "";
-        site.BarsLight = barslight ?? "";
-        site.BarsOpacity = int.TryParse(Request.Form["barsOpacity"], out int opacity) ? Math.Clamp(opacity, 70, 100) : 100;
-        site.PageOpacity = int.TryParse(Request.Form["pageOpacity"], out int pageOpacity) ? Math.Clamp(pageOpacity, 70, 100) : 90;
-        site.Surface = surface ?? "";
-        site.Solid = site.Panel = site.Notify = "";   // Replaced by Surface and the theme's own pop-ups
-        site.Page = page ?? "";
-        site.Font = SiteLook.FontOf(Request.Form["font"].ToString());
-        site.LogoHeight = int.TryParse(Request.Form["logoHeight"], out int logoHeight) ? Math.Clamp(logoHeight, 24, 48) : 31;
-        site.Pattern = SiteLook.Patterns.Contains(pattern) ? pattern! : "none";
-        site.PatternStrength = Math.Clamp(patternStrength, 1, 20);
-        site.Radius = Math.Clamp(radius, 0, 16);
-        site.Theme = SiteLook.ThemeOf(Request.Form["theme"].ToString());
-        string background = Request.Form["background"].ToString();
-        site.Background = Backgrounds.IsRoom(background ?? "") || OwnBackgrounds.Any(b => b.Id == background) ? background ?? "" : "";
-        string banner = Request.Form["banner"].ToString();
-        site.Banner = OwnBackgrounds.Any(b => b.Id == banner && b.Kind == "still") ? banner : "";
-        site.Motion = Request.Form["motion"] == "true";
-        site.ServerMaps = Request.Form["serverMaps"] == "true";
-        site.Dim = int.TryParse(Request.Form["dim"], out int dim) ? Math.Clamp(dim, 0, 100) : 5;
-        string language = Request.Form["language"].ToString();
-        site.Language = Lang.Languages.Any(l => l.Code == language) ? language : "";
+        string zoneBefore = site.TimeZone;
+        // Only what the form has: Setup's "Make it yours" asks for four of these, and the rest stays as it is
+        void Set(string field, Action<string> to) { if (Request.Form.TryGetValue(field, out var sent)) to(sent.ToString().Trim()); }
+        void Number(string field, int min, int max, Action<int> to) => Set(field, v => { if (int.TryParse(v, out int n)) to(Math.Clamp(n, min, max)); });
+        void Tick(string field, Action<bool> to) { if (Request.Form.TryGetValue(field, out var sent)) to(sent.Contains("true")); }   // Its box and the hidden "false" beside it
+        Set("name", v => site.Name = v);
+        Set("sub", v => site.Sub = v);
+        Set("footer", v => site.Footer = v);
+        Set("accent", v => site.Accent = v);
+        Set("warn", v => site.Warn = v);
+        Set("bars", v => site.Bars = v);
+        Set("barslight", v => site.BarsLight = v);
+        Number("barsOpacity", 70, 100, n => site.BarsOpacity = n);
+        Number("pageOpacity", 70, 100, n => site.PageOpacity = n);
+        Set("surface", v => { site.Surface = v; site.Solid = site.Panel = site.Notify = ""; });   // The other three: replaced by Surface and the theme's own pop-ups
+        Set("page", v => site.Page = v);
+        Set("font", v => site.Font = SiteLook.FontOf(v));
+        Number("logoHeight", 24, 48, n => site.LogoHeight = n);
+        Set("pattern", v => site.Pattern = SiteLook.Patterns.Contains(v) ? v : "none");
+        Number("patternStrength", 1, 20, n => site.PatternStrength = n);
+        Number("radius", 0, 16, n => site.Radius = n);
+        Set("theme", v => site.Theme = SiteLook.ThemeOf(v));
+        Set("background", v => site.Background = Backgrounds.IsRoom(v) || OwnBackgrounds.Any(b => b.Id == v) ? v : "");
+        Set("banner", v => site.Banner = OwnBackgrounds.Any(b => b.Id == v && b.Kind == "still") ? v : "");
+        Tick("motion", on => site.Motion = on);
+        Tick("serverMaps", on => site.ServerMaps = on);
+        Number("dim", 0, 100, n => site.Dim = n);
+        Set("language", v => site.Language = Lang.Languages.Any(l => l.Code == v) ? v : "");
         // A zone this machine has (as the list offers), else the host's own. A new one moves the daily tasks' next runs
-        string zone = Request.Form["timeZone"].ToString().Trim(), zoneBefore = site.TimeZone;
-        site.TimeZone = PanelTime.Find(zone) is { } found ? found.Id : "";
+        Set("timeZone", v => site.TimeZone = PanelTime.Find(v) is { } found ? found.Id : "");
 
         foreach (var (_, remove, name_, _, _) in pictures)
         {
@@ -253,7 +254,7 @@ public partial class SiteModel : PanelPage
         await PictureFile.WriteAsync(Path.Combine(folder, name + ext), bytes);
         foreach (string old in Directory.GetFiles(folder, name + ".*").Where(f => !Path.GetFileName(f).Equals(name + ext, StringComparison.OrdinalIgnoreCase)))
             System.IO.File.Delete(old);
-        if (!mapPicture)
+        if (!mapPicture && Request.Form.ContainsKey("title"))   // Setup's upload has no such field: a name it already has stays
             SetDisplayName(name + ext, title);
         _audit.Write(Admin.Audit, mapPicture ? $"map picture {name}" : $"background {name}{ext}", null, true, "");
         TempData["Saved"] = mapPicture ? Lang.F("Picture for {0} saved. Its cards show it.", name) : Lang.F("{0} is in the background picker. Named after a map, Auto plays it on that map.", name + ext);
