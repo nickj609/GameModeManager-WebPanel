@@ -143,7 +143,8 @@
         return (question && question.open) || Array.prototype.some.call(part.querySelectorAll("form.htmx-request, button.htmx-request"), function (one) { return one !== asker; });
     }
     document.addEventListener("htmx:beforeSwap", function (event) {
-        var part = event.detail.target, asker = event.detail.elt;
+        // This event's own elt is the part it's sent to. A list's Next, taken for another button that's busy, drew nothing
+        var part = event.detail.target, asker = (event.detail.requestConfig || {}).elt || part;
         if (!event.detail.shouldSwap || !(background(event.detail) || part.matches("[data-list]")) || !busy(part, asker)) return;
         event.detail.shouldSwap = false;
         if (asker.getAttribute("hx-get")) waiting.set(asker, part);
@@ -209,6 +210,18 @@
         try { said = JSON.parse(sessionStorage.getItem("gmm.said")); sessionStorage.removeItem("gmm.said"); } catch (e) { }
         if (said) toast(said[0], said[1]);
     });
+    // A list drawn again without the row the keyboard was on (Unban): the list itself has it
+    var held = null;
+    document.addEventListener("htmx:beforeSwap", function (event) {
+        var list = event.detail.target;
+        if (event.detail.shouldSwap && list.matches("[data-list]")) held = list.contains(document.activeElement) ? list : null;
+    });
+    document.addEventListener("htmx:afterSettle", function (event) {
+        if (!held || event.detail.target !== held) return;
+        if (lostFocus()) { held.tabIndex = -1; held.focus({ preventScroll: true }); }
+        held = null;
+    });
+
     // A message the page opens with ("Report sent.") is there before a screen reader listens, and only a change is read out:
     // said again, unseen, once the page is up
     window.addEventListener("load", function () {
@@ -1210,7 +1223,7 @@
         var form = event.target;
         if (!event.defaultPrevented && form === sending) event.preventDefault();
         leaving = event.defaultPrevented ? null : form;
-        if (leaving && form.method === "post" && !form.matches("[data-no-guard]")) {
+        if (leaving && form.method === "post" && (!form.matches("[data-no-guard]") || form.enctype === "multipart/form-data")) {   // Restore too, an upload
             sending = form;
             window.setTimeout(function () { if (sending === form) sending = null; }, 10000);
         }
@@ -1907,7 +1920,7 @@
             }
         });
         var shown = "", enter = false;   // What the results are for
-        box.addEventListener("input", function () { enter = false; });
+        box.addEventListener("input", function () { enter = false; mark([], -1); });   // A result picked for the words before isn't picked any more
         document.addEventListener("htmx:beforeRequest", function (event) { if (event.detail.elt === box) box.dataset.asked = box.value; });
         // The mouse takes over from the arrow keys, so two results are never marked at once
         dialog.addEventListener("mousemove", function (event) {

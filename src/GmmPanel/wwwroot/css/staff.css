@@ -862,6 +862,9 @@ button.quiet.peek-icon:is(:hover, :focus-visible) { color: var(--bad); }
 /* Appeals and reports: the row open in the side panel lit, a bar of the accent at its start */
 .data.ticket-list tr.peek-on, .data.ticket-list tr.peek-on:hover { background: var(--row-on); }
 .data.ticket-list tr.peek-on > td:first-child { box-shadow: inset 3px 0 0 var(--mark); }
+@media (forced-colors: active) {   /* Shadows and fills are dropped there */
+	.data.ticket-list tr.peek-on { outline: 2px solid Highlight; outline-offset: -2px; }
+}
 /* Too narrow for the columns (phones, or beside the side panel): each one a short block, as an inbox, instead of a table to
    scroll or squeeze: who and its status, then why, where, when and who has it, then what they wrote. By place, as
    PanelLists lists the columns (the SteamID is in the player's cell) */

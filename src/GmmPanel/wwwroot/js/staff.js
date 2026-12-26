@@ -536,7 +536,7 @@
         if (at && at !== document.body && !peek.contains(at) && !(at.closest && at.closest("#mod-body"))) return;
         close();
     });
-    window.addEventListener("hashchange", close);
+    window.addEventListener("hashchange", function () { if (location.hash !== "#main") close(); });   // Not for Skip to content
     // Narrower than the panel and the list side by side: it would cover the list, so it shuts (rows open the page then)
     if (wide.addEventListener) wide.addEventListener("change", function (event) { if (!event.matches) close(); });
     // An answer, comment or claim sent from the panel: it shows the ticket as it is now (the list reloads through refreshList)

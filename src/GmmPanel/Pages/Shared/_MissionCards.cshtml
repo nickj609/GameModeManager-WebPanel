@@ -21,7 +21,7 @@
                 <span class="mission-ring @(m.Done ? "on" : null)" role="img" aria-label="@(m.Done ? T("Completed") : count)" title="@(m.Done ? T("Completed") : count)">
                     <svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16"/>@if (!m.Done) { <circle class="fill" cx="18" cy="18" r="16" pathLength="100" stroke-dasharray="@share 100"/> }</svg>
                     @if (m.Done) { <svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> }
-                    else { <span>@(count.Length <= 7 ? count : share + "%")</span> }
+                    else { <span>@(count.Length <= 6 ? count : share + "%")</span> }
                 </span>
             }
         </div>

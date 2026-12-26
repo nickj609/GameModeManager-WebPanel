@@ -87,10 +87,11 @@
         @* An appeal: the ban it's about, with its time as the way to it on the player's page *@
         @if (Model.Ban is { } ban)
         {
+            DateTimeOffset? issued = Format.Moment(ban, "created");
             string ends = Format.Ends(ban.GetValueOrDefault("created"), ban.GetValueOrDefault("length"), ban.GetValueOrDefault("status"));
             @if (ban.GetValueOrDefault("reason") is { Length: > 0 } why) { <div><dt>@T("Reason")</dt><dd>@why</dd></div> }
             @if (ban.GetValueOrDefault("admin") is { Length: > 0 } by) { <div><dt>@T("Admin")</dt><dd>@by</dd></div> }
-            <div><dt>@T("Issued")</dt><dd><a href="/players/@t.TargetSteamId#bans" title="@ban.GetValueOrDefault("created")">@Format.Short(ban.GetValueOrDefault("created"))</a></dd></div>
+            <div><dt>@T("Issued")</dt><dd><a href="/players/@t.TargetSteamId#bans" title="@(issued is { } at ? Format.Time(at) : null)">@(issued is { } on ? Format.Short(on) : ban.GetValueOrDefault("created"))</a></dd></div>
             @if (ends.Length > 0) { <div><dt>@T("Ends")</dt><dd>@ends</dd></div> }
         }
         <div><dt>@T("Sent")</dt><dd title="@Format.Time(t.Created)">@Format.Ago(t.Created)</dd></div>

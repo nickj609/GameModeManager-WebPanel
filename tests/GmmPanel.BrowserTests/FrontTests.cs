@@ -8,6 +8,44 @@ namespace GmmPanel.BrowserTests;
 [Collection(PanelCollection.Name)]
 public class FrontTests(PanelHost panel)
 {
+    // Unban by keyboard: the row goes, and the keyboard is on the list, not at the top of the page
+    [Fact]
+    public async Task A_row_that_goes_leaves_the_keyboard_on_its_list()
+    {
+        IPage page = await panel.OpenAsync();
+        await page.RouteAsync("**/moderate?handler=Moderate**", route => route.FulfillAsync(new() { Status = 200, ContentType = "text/html", Headers = new Dictionary<string, string> { ["HX-Trigger"] = "{\"refreshList\":true}" }, Body = "" }));
+        await page.GotoAsync("/moderate#bans", new() { WaitUntil = WaitUntilState.NetworkIdle });
+        ILocator list = page.Locator("#mod-body .pane.on [data-list]");
+        await list.Locator("form.row-act button[type=submit]").First.FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        ILocator yes = page.Locator("#dlg-actions button").Last;
+        await Expect(yes).ToBeVisibleAsync();
+        await yes.FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.WaitForTimeoutAsync(300);
+        Assert.True(await list.EvaluateAsync<bool>("list => list.contains(document.activeElement)"));
+        await page.Context.CloseAsync();
+    }
+
+    // Down picks the first result, more is typed, Enter: not the one picked for the words before
+    [Fact]
+    public async Task Typing_on_unpicks_the_result()
+    {
+        IPage page = await panel.OpenAsync();
+        await page.GotoAsync("/", new() { WaitUntil = WaitUntilState.NetworkIdle });
+        await page.Keyboard.PressAsync("Control+k");
+        ILocator box = page.Locator("#palette-input");
+        await box.FillAsync("st");
+        await Expect(page.Locator("#search-results .search-hit").First).ToBeVisibleAsync();
+        await page.Keyboard.PressAsync("ArrowDown");
+        await Expect(page.Locator("#search-results .search-hit.on")).ToHaveCountAsync(1);
+        await page.RouteAsync("**/search**", async route => { await Task.Delay(1500); await route.ContinueAsync(); });
+        await box.PressSequentiallyAsync("ore");
+        await Expect(page.Locator("#search-results .search-hit.on")).ToHaveCountAsync(0);
+        await page.Context.CloseAsync();
+    }
+
     // Unban someone, open the next one's question before the answer is back: the list waits for it, and Yes still sends
     [Theory]
     [InlineData(true)]

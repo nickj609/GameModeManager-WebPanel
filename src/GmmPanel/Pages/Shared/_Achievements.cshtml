@@ -29,7 +29,7 @@
                 <span class="mission-ring @(a.Done ? "on" : null)" role="img" aria-label="@(a.Done ? T("Unlocked") : done)" title="@(a.Done ? T("Unlocked") : done)">
                     <svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16"/>@if (!a.Done) { <circle class="fill" cx="18" cy="18" r="16" pathLength="100" stroke-dasharray="@share 100"/> }</svg>
                     @if (a.Done) { <svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> }
-                    else { <span>@(done.Length <= 7 ? done : share + "%")</span> }
+                    else { <span>@(done.Length <= 6 ? done : share + "%")</span> }
                 </span>
             }
         </div>

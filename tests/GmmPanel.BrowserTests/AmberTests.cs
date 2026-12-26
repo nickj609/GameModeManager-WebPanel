@@ -30,7 +30,7 @@ public class AmberTests(PanelHost panel)
             await Expect(toast).ToHaveCSSAsync("border-left-color", caution);
             await Expect(toast.Locator(".toast-ic svg")).ToHaveCSSAsync("color", caution);
             LocatorBoundingBoxResult icon = (await toast.Locator(".toast-ic svg").BoundingBoxAsync())!;
-            Assert.Equal((16, 16), ((int)icon.Width, (int)icon.Height));
+            Assert.Equal((16, 16), ((int)Math.Round(icon.Width), (int)Math.Round(icon.Height)));
             // It stays until it's closed: its only animation is the one that brings it in
             await Expect(toast).ToHaveCSSAsync("animation-name", "toast-in");
 

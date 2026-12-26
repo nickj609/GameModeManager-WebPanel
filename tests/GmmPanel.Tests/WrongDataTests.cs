@@ -31,6 +31,7 @@ public sealed class WrongDataTests(PanelApp app) : IClassFixture<PanelApp>
     [InlineData("99999999999999", null)]
     [InlineData("9223372036854775807", null)]
     [InlineData("-1", null)]
+    [InlineData("0", null)]
     [InlineData("", null)]
     [InlineData(null, null)]
     public void ATimeNoDateHasIsNone(string? sent, int? year) => Assert.Equal(year, GmmPanel.Protocol.UnixTime.Read(sent)?.Year);
