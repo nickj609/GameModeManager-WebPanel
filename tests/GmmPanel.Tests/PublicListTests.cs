@@ -145,7 +145,7 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
             Assert.Equal(["Surf", "Casual"], Regex.Matches(cards, "<b>(.*?)</b>").Select(m => m.Groups[1].Value));
             Assert.Contains("2 modes, 4 maps", cards);   // Beta plays Casual too, on a map of its own
             Assert.Contains("href=\"/modes?mode=Surf\"", cards);
-            Assert.True(page.IndexOf("home-modes") > page.IndexOf("home-band"));   // After the carousel, and the whole week before it; not with one server
+            Assert.True(page.IndexOf("home-modes") > page.IndexOf("home-band"));   // After the carousel, and the whole week before it
             Assert.InRange(page.IndexOf("Top players this week"), page.IndexOf("home-week"), page.IndexOf("class=\"home-band"));
 
             SilentPagesTests.SetStatus(app.Get<AgentRegistry>(), "Alpha", modes.Replace("{\"name\":\"Casual\"", string.Concat(Enumerable.Range(1, 40).Select(n => $"{{\"name\":\"M{n}\",\"label\":\"Mode {n}\",\"maps\":[\"de_dust2\"]}},")) + "{\"name\":\"Casual\""));
@@ -196,13 +196,13 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
             }
             finally { Array.ForEach(files, File.Delete); }
 
-            // With one server, its modes and their commands are under its week, before the carousel, and the week's players after it
+            // The same order with one server
             ServerEntry beta = store.Current.Servers.Single(s => s.Name == "Beta");
             store.Change(data => { data.Servers.RemoveAll(s => s.Name == "Beta"); data.Site.HomeCommands = true; data.Site.HomeCommandsText = "## Surf\n!r Back to the start"; });
             try
             {
                 string solo = await app.Visitor.ReadAsync("/");
-                int[] order = new[] { "id=\"servers\"", "home-week", "sec home-modes", "sec home-commands", "class=\"home-band", "Top players this week", "home-offers" }.Select(part => solo.IndexOf(part, StringComparison.Ordinal)).ToArray();
+                int[] order = new[] { "id=\"servers\"", "home-week", "Top players this week", "class=\"home-band", "sec home-modes", "sec home-commands", "home-offers" }.Select(part => solo.IndexOf(part, StringComparison.Ordinal)).ToArray();
                 Assert.DoesNotContain(-1, order);
                 Assert.Equal(order.Order(), order);
                 Assert.Single(Regex.Matches(solo, "class=\"sec home-modes\""));

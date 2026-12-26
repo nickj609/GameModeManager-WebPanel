@@ -3640,9 +3640,10 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
    only shows inside the band (clip-path), so the page scrolls past it. It's as tall as the window without a phone's address bar
    (100lvh), so it doesn't jump as that comes and goes. Over a picture the words are white in both themes */
 :root[data-scenery=""] .frame:has(.home-band) { overflow: visible; }   /* Out to the window's edges; a plain page has no corners to clip */
-/* It starts below the window, so the first screen is the servers alone; not on a very tall one, where that would leave a hole */
-.home-above:has(+ .home-band) { min-height: calc(min(100vh, 1400px) - var(--top-height) - 48px - var(--gap-home)); }
-:root:has(.home-banner) .home-above:has(+ .home-band) { min-height: calc(min(100vh, 1400px) - var(--top-height) - var(--hb) - 24px - var(--gap-home)); }
+/* It starts below the window, so the first screen is the servers alone; not on a very tall one, where that would leave a hole
+   (one server and its week end at 1160px) */
+.home-above:has(+ .home-band) { min-height: calc(min(100vh, 1160px) - var(--top-height) - 48px - var(--gap-home)); }
+:root:has(.home-banner) .home-above:has(+ .home-band) { min-height: calc(min(100vh, 1160px) - var(--top-height) - var(--hb) - 24px - var(--gap-home)); }
 .home-band { position: relative; clip-path: inset(0); display: grid; align-items: center; min-height: var(--hb); margin: var(--gap-home) calc(50% - 50vw); padding: 12px 24px; color: var(--soft); }
 .home-band.pic { --bright: #fff; --soft: rgb(255 255 255 / 0.86); --focus: var(--accent); }
 .home-band-back { position: fixed; z-index: -1; inset: 0; height: 100vh; height: 100lvh; overflow: hidden; background: var(--bg-base);

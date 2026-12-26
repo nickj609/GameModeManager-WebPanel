@@ -144,9 +144,9 @@
 @{
     bool week = Model.Everyone.Any(e => e.Players > 0) || Model.TopMaps.Count > 0 || Model.Regulars.Count > 0 || Model.NewFaces.Count > 0;
     bool modes = Theme.Look.HomeModes && Model.GameModes.All.Count > 1;
-    // The week stays together, before the carousel. With one server its modes and commands fill the page above that, so its players
-    // come after it
-    bool carousel = Model.Slides.Count > 0, between = carousel && week && Model.Solo && modes;
+    // The week stays together before the carousel, and the modes and their commands come after it. A single server that has no week
+    // yet has those before it, or there'd be little above it
+    bool modesFirst = Model.Solo && !week;
 }
 @{
     async Task Modes()
@@ -233,14 +233,12 @@
             }
         </section>
     </div>
-    if (!between) { People(); }
+    People();
 }
-@* With one server its modes and their commands come before the carousel, under how busy it's been. With more, after it *@
-@if (Model.Solo) { await Modes(); }
+@if (modesFirst) { await Modes(); }
 </div>
-@if (carousel) { <partial name="_HomeCarousel" /> }
-@if (between) { People(); }
-@if (!Model.Solo) { await Modes(); }
+@if (Model.Slides.Count > 0) { <partial name="_HomeCarousel" /> }
+@if (!modesFirst) { await Modes(); }
 @if (Theme.Look.HomeOffers) { <partial name="_HomeOffers" /> }
 
 @* The owner's Discord, for everyone: a slim line at the end *@
