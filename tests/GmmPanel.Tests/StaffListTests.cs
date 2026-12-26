@@ -16,11 +16,11 @@ public sealed class StaffListTests(PanelApp app) : IClassFixture<PanelApp>
         ["name"] = "Penny Player", ["steamid"] = steamId, ["reason"] = reason, ["admin"] = "Example admin", ["created"] = Ago(before), ["length"] = length, ["status"] = status
     };
 
-    // Alpha's bans while a test runs
+    // The bans while a test runs. Both servers have them, one database: a player's own page may ask either
     private async Task WithBansAsync(Func<Task> test, params Dictionary<string, string?>[] bans)
     {
-        var before = app.Alpha.Answers;
-        app.Alpha.Answers = command => command.Name != "query" || command.Args["list"] != "bans" ? before(command) : new ResultMessage
+        var (alpha, beta) = (app.Alpha.Answers, app.Beta.Answers);
+        ResultMessage? Bans(CommandMessage command) => command.Name != "query" || command.Args["list"] != "bans" ? null : new ResultMessage
         {
             Ok = true,
             Data = new DataPage
@@ -34,13 +34,15 @@ public sealed class StaffListTests(PanelApp app) : IClassFixture<PanelApp>
                 Rows = bans.ToList(), Page = 1, PageSize = 25, Total = bans.Length
             }
         };
+        app.Alpha.Answers = command => Bans(command) ?? alpha(command);
+        app.Beta.Answers = command => Bans(command) ?? beta(command);
         try
         {
             await test();
         }
         finally
         {
-            app.Alpha.Answers = before;
+            (app.Alpha.Answers, app.Beta.Answers) = (alpha, beta);
         }
     }
 
