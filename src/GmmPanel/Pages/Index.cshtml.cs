@@ -107,7 +107,7 @@ public class IndexModel : PanelPage
         if (Look.HomeModes || Look.HomeCommands)
         {
             var names = Servers.Select(s => s.Name).ToList();
-            GameModes = GameModes.Of(Servers, _maps, Kept("home:modes:" + string.Join('|', names).ToLowerInvariant(), () => _history.ModeTimes(names)));
+            GameModes = GameModes.Of(Servers, _maps, Kept("home:modes:" + string.Join('|', names).ToLowerInvariant(), () => _history.ModeTimes(names)), _backgrounds);
         }
     }
 

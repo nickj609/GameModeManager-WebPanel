@@ -45,7 +45,7 @@ public class ModesModel : PanelPage
         if (!SitePages.On(data, SitePages.Find("modes")))
             return NotFound();
         var servers = data.Servers.Where(s => Viewer == null || Viewer.CanUse(s.Name)).Select(s => _registry.Get(s.Name)).ToList();
-        Modes = GameModes.Of(servers, _maps, _history.ModeTimes(servers.Select(s => s.Name)));
+        Modes = GameModes.Of(servers, _maps, _history.ModeTimes(servers.Select(s => s.Name)), _backgrounds);
         var groups = GameModes.Grouped(data.Site.HomeCommands ? CommandGroup.Read(data.Site.HomeCommandsText) : new(), Modes.All);
         Others = groups.Where(g => !g.Group.ForAll && g.Modes.Count == 0).Select(g => g.Group).ToList();
         var guides = ModeGuide.Reader(data.Site.HomeModesText);

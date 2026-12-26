@@ -3812,11 +3812,14 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 	.mode-pick select { flex: 1; width: auto; }
 	.mode-row { grid-template-columns: 112px minmax(0, 1fr); gap: 8px 16px; }
 	.mode-banner { min-height: 144px; padding: 16px; }
-	/* One under another, the orange lines would be heavy: the site's own headings, with a hairline beside them */
+	/* One under another, the orange lines would be heavy: the site's own headings, with a hairline beside them. On the Servers
+	   page that's the section's, over the groups' smaller names */
+	.home-commands > .sec-head::after { content: ""; }
 	.command-group { padding-top: 0; }
 	.command-group::before { content: none; }
-	.command-group > :is(h2, h3):first-child { display: flex; align-items: center; gap: 12px; font-size: 20px; line-height: 24px; }
-	.command-group > :is(h2, h3):first-child::after { content: ""; flex: 1; min-width: 16px; height: 1px; background: var(--line-soft); }
+	.command-group > h3:first-child { font-size: 18px; line-height: 24px; }
+	.command-group > h2:first-child { display: flex; align-items: center; gap: 12px; font-size: 20px; line-height: 24px; }
+	.command-group > h2:first-child::after { content: ""; flex: 1; min-width: 16px; height: 1px; background: var(--line-soft); }
 	.mode-banner h2 { font-size: 28px; }
 }
 /* What there is besides the servers (_HomeOffers): a name and one line, and a big icon in the accent's light, as a skin's card

@@ -11,7 +11,7 @@ public sealed record GameModes(List<GameModes.Mode> All, int Maps, bool Switches
     // Maps: the picture's first. Shown: the map in the picture, which can be another mode's. Played: in seconds (History.ModeTimes)
     public sealed record Mode(string Label, List<string> Maps, string? Picture = null, ServerView? On = null, long Played = 0, Dictionary<string, string>? Rules = null, string? Shown = null);
 
-    public static GameModes Of(IEnumerable<ServerView> servers, MapPictures pictures, Dictionary<string, long> played)
+    public static GameModes Of(IEnumerable<ServerView> servers, MapPictures pictures, Dictionary<string, long> played, Backgrounds? scenes = null)
     {
         bool switches = false;
         var found = new Dictionary<string, (string Label, List<string> Maps, ServerView? On, Dictionary<string, string>? Rules)>(StringComparer.OrdinalIgnoreCase);
@@ -45,11 +45,15 @@ public sealed record GameModes(List<GameModes.Mode> All, int Maps, bool Switches
         }).ToList();
         if (list.Any(m => m.Shown == null))
         {
-            var spare = found.Values.SelectMany(m => m.Maps).Concat(WellKnown).Distinct(StringComparer.OrdinalIgnoreCase).Where(map => pictures.UrlFor(map) != null).ToList();
+            // One that fills the mode's banner before one that's only small, then the one the fewest modes show
+            var scenic = (scenes?.Pictures() ?? []).Select(b => b.Map).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var spare = found.Values.SelectMany(m => m.Maps).Concat(WellKnown).Distinct(StringComparer.OrdinalIgnoreCase).Where(map => pictures.UrlFor(map) != null)
+                .Select(map => (Map: map, Small: !scenic.Contains(map) && pictures.BannerFor(map) == null)).ToList();
             list = list.Select(m =>
             {
-                if (m.Shown != null || spare.MinBy(map => used.GetValueOrDefault(map)) is not { } map)
+                if (m.Shown != null || spare.Count == 0)
                     return m;
+                string map = spare.MinBy(s => (s.Small, used.GetValueOrDefault(s.Map))).Map;
                 used[map] = used.GetValueOrDefault(map) + 1;
                 return m with { Picture = pictures.UrlFor(map), Shown = map };
             }).ToList();
