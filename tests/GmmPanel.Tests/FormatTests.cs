@@ -155,7 +155,7 @@ public class FormatTests
         Assert.Equal("EXPIRED", Format.StatusNow(ended));
         Assert.False(Format.InForce(ended));
         Assert.StartsWith("Expired ", Format.Ends(ended["created"], ended["length"], ended["status"]));
-        Assert.Matches(@"^Expired \w{3} \d{1,2}$", Format.Ends(ended["created"], ended["length"], ended["status"], brief: true));
+        Assert.Matches(@"^\w{3} \d{1,2}$", Format.Ends(ended["created"], ended["length"], ended["status"], brief: true));
     }
 
     [Theory]

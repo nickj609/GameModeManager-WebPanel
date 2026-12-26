@@ -209,6 +209,10 @@ public static class CommandCatalog
     public static bool CanMessage(ServerView? server) => server is { Online: true } && server.Status?.Data?.FirstOrDefault(d => d.Id == "server" && d.Available)?
         .Lists.FirstOrDefault(l => l.Id == "players")?.Actions.Any(a => a.Id == "message") == true;
 
+    // The same for Ban: CS2-SimpleAdmin's
+    public static bool CanBan(ServerView? server) => server is { Online: true } && server.Status?.Data?.FirstOrDefault(d => d.Id == "simpleadmin" && d.Available)?
+        .Lists.FirstOrDefault(l => l.Id == "bans")?.Actions.Any(a => a.Id == "ban") == true;
+
     private static string Outdated => T("This server's GameModeManager is older than the panel. Update it for this.");
 
 

@@ -150,6 +150,7 @@ public sealed class AccessTests(PanelApp app) : IClassFixture<PanelApp>
     [InlineData("moderate", "POST /moderate?server=Alpha&handler=Moderate source=server&list=players&action=kick&steamid={alice}",             false, false, true,  false, true, true)]
     [InlineData("moderate", "POST /moderate?server=Alpha&handler=Moderate source=panel&list=online&action=kick&where=Alpha&steamid={alice}",    false, false, true,  false, true, true)]
     [InlineData("moderate", "POST /moderate?server=Beta&handler=Moderate source=panel&list=online&action=kick&where=Alpha&steamid={alice}",     false, false, false, false, true, true)]
+    [InlineData("moderate", "POST /moderate?server=Alpha&handler=Moderate source=panel&list=online&action=ban&where=Alpha&steamid={alice}&minutes=60", false, false, true, false, true, true)]
     [InlineData("moderate", "POST /moderate?server=Alpha&handler=Moderate source=simpleadmin&list=bans&action=ban&steamid={alice}&minutes=60&reason=x", false, false, true, false, true, true)]
     [InlineData("moderate", "POST /moderate?server=Alpha&handler=Bulk source=simpleadmin&list=bans&action=unban&steamid={alice}",               false, false, true,  false, true, true)]
     [InlineData("moderate", "POST /players/{alice}?server=Alpha&handler=Act pick=bans:ban&minutes=60&reason=x",                                 false, false, true,  false, true, true)]
