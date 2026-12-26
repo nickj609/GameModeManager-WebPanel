@@ -1,8 +1,7 @@
 @model IndexModel
-@inject GmmPanel.Data.SiteTheme Theme
-@* Every game mode the servers have, with a picture of one of its maps (Site settings, Appearance): the ones being played first,
-   to that server's page. With more than three rows of them it's two, and all of them are on the Game modes page, which also
-   has their commands *@
+@* Every game mode the servers have, its name over a picture of one of its maps (Site settings, Appearance), to its own page:
+   the ones being played first, then the most played. With more than three rows of them it's two, and all of them are on the
+   Game modes page *@
 @{
     var (modes, maps, switches) = Model.GameModes;
     int cards = modes.Count <= 12 ? 12 : 8;
@@ -10,6 +9,15 @@
 <section class="sec home-modes">
     <div class="sec-head"><h2>@T("Game modes")</h2><small>@N(modes.Count, "{0} mode", "{0} modes"), @N(maps, "{0} map", "{0} maps")</small></div>
     @if (switches) { <p class="note">@T("Type !game in chat for the menu.")</p> }
-    <partial name="_ModeCards" model="modes.Take(cards).ToList()" />
-    @if (modes.Count > cards || (Theme.Look.HomeCommands && Theme.Look.HomeCommandsText.Length > 0)) { <p class="all-modes"><a class="button small" href="/modes">@T("All modes")</a></p> }
+    <ul class="mode-cards">
+        @foreach (var mode in modes.Take(cards))
+        {
+            <li><a class="mode-card" href="@ModesModel.PageOf(mode)">
+                @if (mode.Picture != null) { <img src="@mode.Picture" alt="" loading="lazy" decoding="async"> }
+                <b>@mode.Label</b>
+                <small>@if (mode.On != null) { <span class="ind ok">@T("Playing now")</span> } else { @N(mode.Maps, "{0} map", "{0} maps") }</small>
+            </a></li>
+        }
+    </ul>
+    <p class="all-modes"><a class="button small" href="/modes">@T("All modes")</a></p>
 </section>

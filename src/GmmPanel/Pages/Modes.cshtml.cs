@@ -5,8 +5,9 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace GmmPanel.Pages;
 
-// Every game mode the servers have, with what players can type in it (Site settings, Appearance), for everyone; a list on top
-// picks one (?mode=). It's there while the Servers page shows modes or commands: "All modes" on those opens it
+// Every game mode the servers have, for everyone: what works in all of them once, then each mode with what it is (ModeGuide)
+// and the commands only it has (Site settings, Appearance). A list on top picks one (?mode=), as the Servers page's pictures
+// do. It's there while that page shows modes or commands
 [EnableRateLimiting("public")]
 public class ModesModel : PanelPage
 {
@@ -23,8 +24,10 @@ public class ModesModel : PanelPage
         _history = history;
     }
 
-    // A mode in the list, with the commands of its own group first and then those that work in every mode
-    public sealed record Row(GameModes.Mode Mode, CommandGroup? Own, List<(string Command, string Text, bool Own)> Commands);
+    // Own: its group of commands. A group of only words says more about the mode, so its words go with the guide's
+    public sealed record Row(GameModes.Mode Mode, ModeGuide Guide, CommandGroup? Own);
+
+    public static string PageOf(GameModes.Mode mode) => "/modes?mode=" + Uri.EscapeDataString(mode.Label);
 
     public GameModes Modes { get; private set; } = new(new(), 0, false);
     public List<Row> Rows { get; private set; } = new();
@@ -42,13 +45,12 @@ public class ModesModel : PanelPage
         var groups = GameModes.Grouped(data.Site.HomeCommands ? CommandGroup.Read(data.Site.HomeCommandsText) : new(), Modes.All);
         General = groups.Where(g => g.Group.ForAll).Select(g => g.Group).ToList();
         Others = groups.Where(g => !g.Group.ForAll && g.Modes.Count == 0).Select(g => g.Group).ToList();
-        var everywhere = General.SelectMany(g => g.Lines).Where(l => l.Command.Length > 0).ToList();
+        var guides = ModeGuide.Reader(data.Site.HomeModesText);
         Rows = Modes.All.Select(m =>
         {
             CommandGroup? own = groups.FirstOrDefault(g => g.Modes.Contains(m)).Group;
-            var commands = (own?.Lines ?? new()).Where(l => l.Command.Length > 0).Select(l => (l.Command, l.Text, Own: true)).ToList();
-            commands.AddRange(everywhere.Where(l => !commands.Any(c => c.Command.Equals(l.Command, StringComparison.OrdinalIgnoreCase))).Select(l => (l.Command, l.Text, false)).ToList());
-            return new Row(m, own, commands);
+            ModeGuide guide = guides(m.Label) ?? new(own?.About ?? "", new());
+            return own != null && !own.Typed ? new Row(m, guide with { Text = string.Join(' ', own.Lines.Select(l => l.Text).Prepend(guide.Text)).Trim() }, null) : new Row(m, guide, own);
         }).ToList();
         Picked = Rows.FirstOrDefault(r => r.Mode.Label.Equals(mode, StringComparison.OrdinalIgnoreCase));
         return Page();

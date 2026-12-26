@@ -139,6 +139,10 @@
     </div>
 }
 
+@* One server: its modes are the list, where the others have theirs. With more they come after the carousel *@
+@{ bool modes = Theme.Look.HomeModes && Model.GameModes.All.Count > 1; }
+@if (modes && Model.Solo) { <partial name="_HomeModes" /> }
+
 @* The last week on all the servers, once anyone has played: how many were playing, the maps and players with the most
    time, and who's new. Each keeps its place with a line while it has nothing *@
 @{
@@ -231,7 +235,7 @@
 </div>
 @if (carousel) { <partial name="_HomeCarousel" /> }
 @if (between) { People(); }
-@if (Theme.Look.HomeModes && Model.GameModes.All.Count > 1) { <partial name="_HomeModes" /> }
+@if (modes && !Model.Solo) { <partial name="_HomeModes" /> }
 @if (Theme.Look.HomeCommands) { <partial name="_HomeCommands" /> }
 @if (Theme.Look.HomeOffers) { <partial name="_HomeOffers" /> }
 

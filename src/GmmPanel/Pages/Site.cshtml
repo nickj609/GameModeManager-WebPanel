@@ -150,6 +150,8 @@
         </div>
         <label class="wide">@T("Chat commands") <small>@Code(T("{0} starts a group, then a command per line ({1}). A group is for the modes it names, and {2} is for all of them"), "## Surf, Bhop | description", "!r explanation", "## " + T("Every mode"))</small>
             <textarea name="homeCommandsText" rows="6" maxlength="@GmmPanel.Data.CommandGroup.MaxText" spellcheck="true" placeholder="@T("## Surf, Bhop | Timers and records\n!r Back to the start\n!maptop Best times\n## Retakes\n!guns Pick your weapons")">@look.HomeCommandsText</textarea></label>
+        <label class="wide">@T("Mode descriptions") <small>@Code(T("One per line ({0}). The usual modes have one already"), T("Mode | what it is | what it helps with"))</small>
+            <textarea name="homeModesText" rows="3" maxlength="@GmmPanel.Data.CommandGroup.MaxText" spellcheck="true" placeholder="@T("Surf | Slide along the ramps and keep your speed | Movement, Air control")">@look.HomeModesText</textarea></label>
         <label>@T("Behind the carousel") <small>@T("Stays still while the page scrolls over it")</small><select name="homePlayerBackground">
             <option value="" selected="@(look.HomePlayerBackground.Length == 0)">@T("Default")</option>
             @foreach (var room in Backgrounds.Drawn(n => T(n))) { <option value="@room.Id" selected="@(look.HomePlayerBackground == room.Id)">@room.Name</option> }

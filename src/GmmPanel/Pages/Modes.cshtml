@@ -4,14 +4,12 @@
     ViewData["Title"] = Model.Picked?.Mode.Label ?? SitePages.Title("modes", T("Game modes"));
     ViewData["Index"] = true;   // Listed by search engines when the owner lets them in (SearchEngines)
     string about = SitePages.About("modes", Model.Modes.Switches ? T("Type !game in chat for the menu.") : "");
-    const int Commands = 8;   // In a row of the list: two lines of four
-    string Pick(GameModes.Mode mode) => "/modes?mode=" + Uri.EscapeDataString(mode.Label);
-    bool list = Model.General.Count > 0 || Model.Rows.Any(r => r.Own != null);
+    const int Commands = 6;   // Of a mode in the list; its own page has them all
 }
 <div class="page-title mode-title">
     <h1>@SitePages.Title("modes", T("Game modes"))</h1>
     @if (about.Length > 0) { <p>@about</p> }
-    @if (list && Model.Rows.Count > 1)
+    @if (Model.Rows.Count > 1)
     {
         <form class="mode-pick" method="get" action="/modes">
             <select name="mode" aria-label="@T("Mode")" data-autosubmit>
@@ -22,38 +20,57 @@
         </form>
     }
 </div>
-@if (Model.Picked is { } picked && list)
+@if (Model.Picked is { } picked)
 {
-    @* One mode: its picture, its commands and the ones for every mode *@
-    <div class="mode-one @(picked.Mode.Wide == null ? "small" : null)"><partial name="_ModeCards" model="new List<GameModes.Mode> { picked.Mode }" /></div>
-    <div class="command-groups">
-        @if (picked.Own is { } own) { <partial name="_CommandGroup" model="(own with { Title = picked.Mode.Label }, true)" /> }
-        @foreach (var group in Model.General) { <partial name="_CommandGroup" model="(group, true)" /> }
+    @* One mode: its picture, what it is and what it trains, and the commands only it has *@
+    var (mode, guide, own) = picked;
+    var typed = own == null ? null : own with { Title = T("Chat commands") };
+    <div class="mode-banner @(mode.Wide == null ? "small" : null)">
+        @if ((mode.Wide ?? mode.Picture) is { } pic) { <img src="@pic" alt="" decoding="async"> }
+        <h2>@mode.Label</h2>
+        <small>@if (mode.On != null) { <a class="ind ok" href="/server/@Uri.EscapeDataString(mode.On.Name)">@T("Playing now")</a> }<span>@N(mode.Maps, "{0} map", "{0} maps")</span></small>
+    </div>
+    <div class="command-groups mode-parts">
+        @if (guide.Text.Length > 0 || guide.Skills.Count > 0)
+        {
+            <div class="command-group mode-about">
+                <h2>@T("About")</h2>
+                @if (guide.Text.Length > 0) { <p>@guide.Text</p> }
+                @if (guide.Skills.Count > 0) { <h3>@T("Helps with")</h3><p>@string.Join(" · ", guide.Skills)</p> }
+            </div>
+        }
+        @if (typed != null) { <partial name="_CommandGroup" model="(typed, true)" /> }
     </div>
 }
-else if (list)
+else
 {
-    @* Every mode with what works in it: its own commands first. Phones show the commands alone, and a mode's own page explains them *@
-    <ul class="mode-list">
-        @foreach (var (mode, group, commands) in Model.Rows)
-        {
-            string text = group == null ? "" : group.About.Length > 0 ? group.About : group.Lines.FirstOrDefault(l => l.Command.Length == 0).Text ?? "";
-            <li class="mode-row">
-                <span class="mode-pic">@if (mode.Picture != null) { <img src="@mode.Picture" alt="" loading="lazy" decoding="async"> }</span>
-                <div class="mode-name">
-                    <h2><a href="@Pick(mode)">@mode.Label</a></h2>
-                    @if (text.Length > 0) { <p>@text</p> }
-                    <small>@if (mode.On != null) { <a class="ind ok" href="/server/@Uri.EscapeDataString(mode.On.Name)">@T("Playing now")</a> }<span>@N(mode.Maps, "{0} map", "{0} maps")</span></small>
-                </div>
-                <ul class="mode-commands">
-                    @foreach (var (command, what, own) in commands.Take(commands.Count > Commands ? Commands - 1 : Commands)) { <li class="@(own ? "own" : null)"><kbd>@command</kbd><span>@what</span></li> }
-                    @if (commands.Count > Commands) { <li class="more"><a href="@Pick(mode)">@F("+{0} more", commands.Count - Commands + 1)</a></li> }
-                </ul>
-            </li>
-        }
-    </ul>
+    @* What works in every mode once, then each mode with the commands only it has *@
+    @if (Model.General.Count > 0) { <div class="command-groups">@foreach (var group in Model.General) { <partial name="_CommandGroup" model="(group, true)" /> }</div> }
+    @if (Model.Rows.Count > 0)
+    {
+        <ul class="mode-list">
+            @foreach (var (mode, guide, own) in Model.Rows)
+            {
+                var commands = own == null ? new() : own.Lines.Where(l => l.Command.Length > 0).ToList();
+                <li class="mode-row">
+                    <a class="mode-pic" href="@ModesModel.PageOf(mode)" tabindex="-1" aria-hidden="true">@if (mode.Picture != null) { <img src="@mode.Picture" alt="" loading="lazy" decoding="async"> }</a>
+                    <div class="mode-name">
+                        <h2><a href="@ModesModel.PageOf(mode)">@mode.Label</a></h2>
+                        @if (mode.On != null) { <a class="ind ok" href="/server/@Uri.EscapeDataString(mode.On.Name)">@T("Playing now")</a> }
+                        @if (guide.Text.Length > 0) { <p>@guide.Text</p> }
+                        @if (guide.Skills.Count > 0) { <small><span class="sr">@T("Helps with") </span>@string.Join(" · ", guide.Skills)</small> }
+                    </div>
+                    @if (commands.Count > 0)
+                    {
+                        <ul class="mode-commands">
+                            @foreach (var (command, what) in commands.Take(commands.Count > Commands ? Commands - 1 : Commands)) { <li><kbd>@command</kbd> <span>@what</span></li> }
+                            @if (commands.Count > Commands) { <li><a href="@ModesModel.PageOf(mode)">@F("+{0} more", commands.Count - Commands + 1)</a></li> }
+                        </ul>
+                    }
+                </li>
+            }
+        </ul>
+    }
+    else { <p class="note">@T("No server is sending its modes right now.")</p> }
+    @if (Model.Others.Count > 0) { <div class="command-groups mode-others">@foreach (var group in Model.Others) { <partial name="_CommandGroup" model="(group, true)" /> }</div> }
 }
-else if (Model.Rows.Count > 0) { <partial name="_ModeCards" model="Model.Modes.All" /> }
-else { <p class="note">@T("No server is sending its modes right now.")</p> }
-@if (Model.Rows.Count == 0 && Model.General.Count > 0) { <div class="command-groups">@foreach (var group in Model.General) { <partial name="_CommandGroup" model="(group, true)" /> }</div> }
-@if (Model.Picked == null && Model.Others.Count > 0) { <div class="command-groups mode-others">@foreach (var group in Model.Others) { <partial name="_CommandGroup" model="(group, true)" /> }</div> }

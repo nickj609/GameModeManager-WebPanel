@@ -18,6 +18,8 @@ public sealed partial record CommandGroup(string Title, string About, List<(stri
 
     public bool ForAll => Title.Length == 0 || EveryMode.Value.Contains(Title);   // In whichever language the owner writes
 
+    public bool Typed => Lines.Any(l => l.Command.Length > 0);   // Has a command, not only words
+
     [GeneratedRegex(@"^(?:`([!/][^`]+)`|([!/][^\s|`]+))\s*\|?\s*(.*)$")]
     private static partial Regex Command();
 

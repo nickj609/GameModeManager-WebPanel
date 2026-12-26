@@ -18,7 +18,7 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
         File.WriteAllBytes(Path.Combine(pictures, "harbour.png"), [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0]);
         app.Get<PanelStore>().Change(data => data.Site = new SiteLook
         {
-            Name = "Example.gg", Sub = "Community servers", Footer = "Example.gg since 2020", HomeBanner = true, HomeBannerPicture = "home-banner.png", Tagline = "Since 2020", HomePlayer = true, HomeBoard = true, HomeMissions = true, HomeModes = true, HomeCommands = true, HomeCommandsText = "## Surf | Timers\n!r Restart", HomeOffers = true, HomePlayerBackground = "own:harbour.png", Accent = "#c0392b", Warn = "#e0a030", Bars = "#101014",
+            Name = "Example.gg", Sub = "Community servers", Footer = "Example.gg since 2020", HomeBanner = true, HomeBannerPicture = "home-banner.png", Tagline = "Since 2020", HomePlayer = true, HomeBoard = true, HomeMissions = true, HomeModes = true, HomeModesText = "Surf | Ours | Aim", HomeCommands = true, HomeCommandsText = "## Surf | Timers\n!r Restart", HomeOffers = true, HomePlayerBackground = "own:harbour.png", Accent = "#c0392b", Warn = "#e0a030", Bars = "#101014",
             BarsLight = "#f0f0f0", BarsOpacity = 85, PageOpacity = 75, Surface = "#1a1a20", Page = "#121216", Font = "barlow", LogoHeight = 40,
             Pattern = "grid", PatternStrength = 9, Radius = 4, Background = "own:harbour.png", Banner = "own:harbour.png", ServerMaps = false,
             Motion = false, Dim = 30, Language = "de", TimeZone = "Europe/Berlin", Theme = "dark"

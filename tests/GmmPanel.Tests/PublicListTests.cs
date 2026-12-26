@@ -144,26 +144,30 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
             string cards = Regex.Match(page, "home-modes.*?</section>", RegexOptions.Singleline).Value;
             Assert.Equal(["Surf", "Casual"], Regex.Matches(cards, "<b>(.*?)</b>").Select(m => m.Groups[1].Value));
             Assert.Contains("2 modes, 4 maps", cards);   // Beta plays Casual too, on a map of its own
-            Assert.Contains("href=\"/server/Alpha\"", cards);
-            Assert.Contains("href=\"/server/Beta\"", cards);
+            Assert.Contains("href=\"/modes?mode=Surf\"", cards);
+            Assert.True(page.IndexOf("home-modes") > page.IndexOf("home-band"));   // After the carousel; in the list's place with one server
 
-            Assert.DoesNotContain("all-modes", page);
             SilentPagesTests.SetStatus(app.Get<AgentRegistry>(), "Alpha", modes.Replace("{\"name\":\"Casual\"", string.Concat(Enumerable.Range(1, 40).Select(n => $"{{\"name\":\"M{n}\",\"label\":\"Mode {n}\",\"maps\":[\"de_dust2\"]}},")) + "{\"name\":\"Casual\""));
             string many = Regex.Match(await app.Visitor.ReadAsync("/"), "home-modes.*?</section>", RegexOptions.Singleline).Value;
             Assert.Equal(8, Regex.Matches(many, "class=\"mode-card\"").Count);   // Two rows, and every one of them on their page
             Assert.Contains("href=\"/modes\"", many);
             store.Change(data => { data.Site.HomeCommands = true; data.Site.HomeCommandsText = "## Every mode\n!game Menu\n## Surf, Casual | Two of them\n!r Back"; });
             string all = await app.Visitor.ReadAsync("/modes");
-            var rows = Regex.Split(Regex.Match(all, "<main.*</main>", RegexOptions.Singleline).Value, "class=\"mode-row\"").Skip(1).ToList();   // Each with what works in it, its own commands first
+            Assert.Matches("command-group\">.*<h2>Every mode</h2>.*!game.*mode-list", Regex.Replace(all, "\\s+", " "));
+            var rows = Regex.Split(Regex.Match(all, "<main.*</main>", RegexOptions.Singleline).Value, "class=\"mode-row\"").Skip(1).ToList();   // Each with only the commands of its own
             Assert.Equal(42, rows.Count);
             string[] Typed(string part) => Regex.Matches(part, "<kbd>(.*?)</kbd>").Select(m => m.Groups[1].Value).ToArray();
-            Assert.All(rows.Take(2), row => Assert.Equal(["!r", "!game"], Typed(row)));
-            Assert.All(rows.Skip(2), row => Assert.Equal(["!game"], Typed(row)));
+            Assert.All(rows.Take(2), row => Assert.Equal(["!r"], Typed(row)));
+            Assert.All(rows.Skip(2), row => Assert.Empty(Typed(row)));
+            Assert.Contains("Slide along the ramps", rows[0]);
+            Assert.Contains("Movement · Air control", System.Net.WebUtility.HtmlDecode(rows[0]));
+            Assert.Contains("href=\"/server/Alpha\"", rows[0]);
             Assert.Equal(43, Regex.Matches(all, "<option value=\"[^\"]*\"[^>]*>(All modes|Surf|Casual|M\\d+)</option>").Count);
 
             string one = await app.Visitor.ReadAsync("/modes?mode=surf");   // The one picked, explained
             Assert.DoesNotContain("mode-row", one);
-            Assert.Matches("mode-one.*<b>Surf</b>.*<h2>Surf</h2>.*!r.*<h2>Every mode</h2>.*!game", Regex.Replace(one, "\\s+", " "));
+            Assert.Matches("mode-banner.*<h2>Surf</h2>.*<h2>About</h2>.*Slide along the ramps.*<h2>Chat commands</h2>.*!r", Regex.Replace(one, "\\s+", " "));
+            Assert.DoesNotContain("Every mode", one);
             Assert.Contains("mode-row", await app.Visitor.ReadAsync("/modes?mode=none"));
             store.Change(data => { data.Site.HomeCommands = data.Site.HomeModes = false; data.Site.HomeCommandsText = ""; });
             Assert.Equal(System.Net.HttpStatusCode.NotFound, (await app.Visitor.GetAsync("/modes")).StatusCode);
@@ -187,6 +191,19 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
         Assert.Equal(["", "Surf", "Surf Easy KZ", "Aim", ""], GameModes.Grouped(groups, modes).Select(g => string.Join(' ', g.Modes.Select(m => m.Label))));
         // The Servers page has room for a few: what works everywhere (in any language), then the most played modes' first
         Assert.Equal(["Alle Modi", "Surf Easy / KZ", "surf, Bhop", "VIP", "Aim"], GameModes.MostPlayed(groups, modes).Select(g => g.Title));
+    }
+
+    // What a mode is: the panel's words for the usual ones, whatever a server adds to the name, and the owner's before those
+    [Fact]
+    public void ModesSayWhatTheyAre()
+    {
+        var guide = ModeGuide.Reader("Battle Ball | Get the ball in | Teamwork, Aim\nSurf, KZ | Ours\nCasual |\n| nothing");
+        Assert.Equal(("Get the ball in", 2), (guide("battle  ball")!.Text, guide("Battle Ball")!.Skills.Count));
+        Assert.Equal(("Ours", "Ours", ""), (guide("Surf")!.Text, guide("KZ (Easy)")!.Text, guide("Casual (1.6)")!.Text));
+        Assert.Null(guide("Aimless"));
+        foreach (string mode in new[] { "Gun Game", "Deathmatch FFA (Valve)", "Competitive 45°", "Wingman", "Practice Mode", "Prefire", "Retakes (Valve)", "Executes", "Awp Only", "1v1 Arenas", "Aim", "Bhop",
+            "Kreedz Climbing", "Capture The Flag", "Hide N Seek", "Soccer", "Course", "Deathrun", "Minigames", "ScoutzKnivez", "One In The Chamber", "Battle Royale", "Arms Race (Valve)", "Rush" })
+            Assert.True(guide(mode) is { Text.Length: > 0 }, mode);
     }
 
     // A public profile says while a ban is active, with a link to it; not once it's over, for someone else's, or on a hidden profile

@@ -77,6 +77,7 @@ public sealed class SiteLook
     public bool HomeTop { get; set; } = true;       // Top players this week, and who was new
     public bool HomeNew { get; set; } = true;
     public bool HomeModes { get; set; }             // Under its players: every game mode, with pictures of their maps (_HomeModes)
+    public string HomeModesText { get; set; } = ""; // What each mode is, in the owner's words; the usual ones have the panel's (ModeGuide)
     public bool HomeCommands { get; set; }          // Then what players can type in each kind of mode, in the owner's words (_HomeCommands)
     public string HomeCommandsText { get; set; } = "";
     public bool HomeOffers { get; set; }            // Then what there is besides the servers: skins, ranks, the store ... (_HomeOffers)
