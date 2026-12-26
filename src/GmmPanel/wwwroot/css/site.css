@@ -2518,13 +2518,13 @@ a.stat-tile:hover { background: var(--row-on); }
 }
 
 /* Where a skin stands: lit from above in the accent, the sides and floor falling away. No site pattern: the light is its texture.
-   On a card it's a box of its own around the picture, 12px in, with the name under it on the plain card, in line with it */
+   On a card it's a box of its own around the picture, 8px in, with the name under it on the plain card, in line with it */
 .skin-stage, .skin-pic { --lamp: 30%; --lamp-low: 10%; --stage: color-mix(in srgb, var(--page-solid) 98%, white); }
 .skin-stage, .skin-pic, .loadout img {
 	background: radial-gradient(ellipse 150% 110% at 50% 0%, color-mix(in srgb, var(--accent) var(--lamp), transparent), color-mix(in srgb, var(--accent) var(--lamp-low), transparent) 60%, transparent 95%), var(--stage); }
 :root[data-theme="light"] :is(.skin-stage, .skin-pic) { --stage: #f0f1f5; }
 .skin-pic { --lamp: 14%; --lamp-low: 5%; display: block; border-radius: max(var(--r-row), var(--r-card) - 4px); }
-.skin, .skin-group, .loadout { padding: 12px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--page-solid); color: var(--text); transition: border-color 0.15s; }
+.skin, .skin-group, .loadout { padding: 8px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--page-solid); color: var(--text); transition: border-color 0.15s; }
 :is(a.skin[href], label.skin, .skin-group, .loadout):hover { border-color: rgb(var(--ink) / 0.22); text-decoration: none; }
 :is(a.skin[href], label.skin, .skin-group, .loadout):hover > .skin-pic { --lamp: 30%; --lamp-low: 12%; }
 :is(.skin-group.on, .loadout.on, .skin:has(input:checked)), :is(.skin-group.on, .loadout.on, label.skin:has(input:checked)):hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--page-solid)); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -2538,7 +2538,6 @@ a.stat-tile:hover { background: var(--row-on); }
 .skin-group { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .skin-group > .skin-pic { width: 100%; aspect-ratio: 4 / 3; margin-bottom: 8px; }   /* The skin cards' shape, however wide the page */
 .skin-group img { width: 100%; height: 100%; padding: 4px; object-fit: contain; }
-.skin-group > :not(.skin-pic) { margin-inline: -4px; }   /* Longer kinds stay on one line */
 .skin-group b { font-size: 14px; font-weight: 600; }
 .skin-group small { color: var(--muted); font-size: 13px; }
 .skin-grid.skin-weapons { grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); }
@@ -2581,7 +2580,7 @@ a.stat-tile:hover { background: var(--row-on); }
 .skin.on small { color: var(--accent-text); }
 .skin input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 /* The picked one's tick, in the corner of its box */
-.skin-tick { position: absolute; top: 16px; right: 16px; display: none; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
+.skin-tick { position: absolute; top: 12px; right: 12px; display: none; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
 .skin-tick .ic { width: 14px; height: 14px; }
 .skin:has(input:checked) > .skin-tick { display: grid; }
 .skin:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
