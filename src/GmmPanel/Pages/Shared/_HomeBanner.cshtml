@@ -1,0 +1,33 @@
+@inject GmmPanel.Data.SiteTheme Theme
+@{
+    var (main, ending) = GmmPanel.Data.SiteTheme.Domain(Theme.Brand);
+    string tagline = Theme.Look.Tagline.Length > 0 ? Theme.Look.Tagline : T("Counter-Strike 2 community");
+    // One end of the banner, drawn for the left; the other is the same, mirrored (site.css)
+    void End(string side)
+    {
+        <svg class="hb-end @side" viewBox="0 0 450 290" aria-hidden="true">
+            <defs><pattern id="hb-hatch-@side" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(25)"><path class="hb-hatch" d="M0 0V12" /></pattern></defs>
+            <path class="hb-edge" d="M-200 0H210L75 290H-200Z" />
+            <path fill="url(#hb-hatch-@side)" d="M-200 0H210L75 290H-200Z" />
+            <path class="hb-line" d="M240 0L105 290" />
+            <path class="hb-thin" d="M263 0L128 290" />
+            <g class="hb-sight">
+                <circle cx="318" cy="145" r="113" /><circle cx="318" cy="145" r="57" />
+                <path d="M318 48V17M318 242V273M221 145H190M415 145H446" />
+                <path class="hb-arc" d="M286.5 67.1A84 84 0 0 1 349.5 67.1M286.5 222.9A84 84 0 0 0 349.5 222.9M240.1 113.5A84 84 0 0 0 240.1 176.5M395.9 113.5A84 84 0 0 1 395.9 176.5" />
+            </g>
+        </svg>
+    }
+}
+@* Across the top of the Servers page (Site settings, Appearance): the site's own logo between two sights, in the accent colour.
+   Drawn, not a picture, so it fits every width and both themes. The logo is the header's, which already names the site and is
+   the link home: here it's for the eye only *@
+<div class="home-banner">
+    @{ End("left"); End("right"); }
+    <div class="hb-logo" aria-hidden="true">
+        @if (Theme.LogoSvg("banner") is { } svg) { <span class="logo-svg">@svg</span> }
+        else if (Theme.LogoUrl is { } picture) { <img src="@picture" alt=""> }
+        else { <span class="hb-name">@main@if (ending != null) { <span class="logo-io">@ending</span> }</span> }
+    </div>
+    <p class="hb-tagline">@tagline</p>
+</div>

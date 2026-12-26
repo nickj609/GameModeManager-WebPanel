@@ -266,6 +266,8 @@
     </dialog>
 
 
+    @* Edge to edge under the header, over the page: the Servers page's banner *@
+    @await RenderSectionAsync("Banner", required: false)
     <div class="shell">
         @if (side != null && Frame.StaffPage) { <aside class="staff-side scroll" id="staff-side"><partial name="_StaffSide" model="side" /></aside> }
         <main class="frame @(Frame.Narrow ? "narrow" : "")" id="main" tabindex="-1">

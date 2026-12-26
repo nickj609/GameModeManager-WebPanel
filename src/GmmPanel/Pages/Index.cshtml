@@ -15,6 +15,7 @@
 }
 @* No notices here: those are the bell's. Top to bottom: the community's numbers beside your own card, every server, then
    the week across them all. A server's own page has who's on, its graphs and its map behind it. *@
+@section Banner { @if (GmmPanel.Data.PanelData.Current.Site.HomeBanner) { <partial name="_HomeBanner" /> } }
 <div class="home-head">
     <div class="home-intro">
         <div class="page-title">

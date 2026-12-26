@@ -3589,6 +3589,41 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 /* Home's cards, one spec: the featured server (a hero, 12px), your card and the slim lines (8px), each with a card's edge */
 .home-card { border: 1px solid var(--card-line); border-radius: var(--r-card); background: var(--row); }
 
+/* The banner across the top, when it's on (_HomeBanner): the logo between two sights, lit in the accent from below and from both
+   ends. Its height follows the window (--hb), and all in it that height. On narrow windows the sights would be under the logo */
+.home-banner { --hb: clamp(112px, 12.5vw, 240px); position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--hb) * 0.11);
+	height: var(--hb); margin-top: var(--top-height); overflow: hidden; border-bottom: 1px solid var(--line);
+	background: radial-gradient(ellipse 42% 78% at 50% 100%, color-mix(in srgb, var(--accent) var(--hb-glow), transparent), transparent),
+		linear-gradient(90deg, color-mix(in srgb, var(--accent) var(--hb-glow), transparent), transparent 14%, transparent 86%, color-mix(in srgb, var(--accent) var(--hb-glow), transparent)), var(--hb-base);
+	--hb-base: color-mix(in srgb, var(--accent) 3%, var(--page-solid)); --hb-glow: 30%; }
+:root[data-theme="light"] .home-banner { --hb-base: var(--bar); --hb-glow: 22%; }
+.home-banner::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 25%, transparent), var(--accent), color-mix(in srgb, var(--accent) 25%, transparent)); }
+.home-banner + .shell { padding-top: 0; }
+.hb-end { position: absolute; top: 0; left: 0; width: auto; height: 100%; overflow: visible; fill: none; }
+.hb-end.right { right: 0; left: auto; transform: scaleX(-1); }
+.hb-edge { fill: color-mix(in srgb, var(--accent) 9%, transparent); }
+.hb-hatch { stroke: rgb(var(--ink) / 0.05); stroke-width: 2; }
+.hb-line { stroke: var(--accent); stroke-width: 7; opacity: 0.8; }
+.hb-thin { stroke: rgb(var(--ink) / 0.24); stroke-width: 2; }
+.hb-sight { stroke: rgb(var(--ink) / 0.14); stroke-width: 1.5; }
+.hb-sight path { stroke: rgb(var(--ink) / 0.32); }
+.hb-sight .hb-arc { stroke: var(--accent); stroke-width: 2; opacity: 0.6; }
+.hb-logo { position: relative; line-height: 1; }
+.hb-logo .logo-svg svg { height: calc(var(--hb) * 0.3); max-width: min(76vw, 720px); }
+.hb-logo img { display: block; max-width: min(76vw, 720px); max-height: calc(var(--hb) * 0.36); object-fit: contain; }
+.hb-name { color: var(--bright); font: 700 calc(var(--hb) * 0.34)/1 var(--font-title); letter-spacing: 0.08em; white-space: nowrap; }
+.hb-tagline { position: relative; display: flex; align-items: center; gap: 24px; margin: 0; color: var(--soft); font: 600 clamp(12px, calc(var(--hb) * 0.1), 24px)/1.2 var(--font-title); letter-spacing: 0.24em; text-align: center; text-transform: uppercase; }
+.hb-tagline::before, .hb-tagline::after { content: ""; width: calc(var(--hb) * 0.44); height: 2px; background: linear-gradient(90deg, transparent, var(--accent)); }
+.hb-tagline::after { background: linear-gradient(90deg, var(--accent), transparent); }
+@media (min-width: 1280px) { .home-banner { padding-left: calc(100vw - 100%); } }   /* In the middle of the page under it, with or without a scrollbar (.shell) */
+@media (max-width: 1100px) { .hb-sight { display: none; } }
+@media (max-width: 640px) {
+	.hb-end { left: -44px; }
+	.hb-end.right { right: -44px; }
+	.hb-tagline { padding: 0 16px; letter-spacing: 0.16em; }
+	.hb-tagline::before, .hb-tagline::after { display: none; }
+}
+
 /* The top: the title and the community's numbers, your card beside them */
 .home-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--gap-card) 32px; margin: 0 0 var(--gap-card); }
 .home-head:has(.home-me) { margin-bottom: var(--gap-section); }   /* The card is taller than the title: a section's gap from its bottom to the search */
@@ -4317,7 +4352,7 @@ button.look-card { box-shadow: none; }
 @media print {
 	:root, :root[data-theme] { color-scheme: only light; --ink: 0 0 0; --text: #111; --title: #000; --bright: #000; --soft: #222; --muted: #444; --warm: #222; --line: #bbb; --line-soft: #ddd; --icon: #444 !important; --accent-text: #000 !important; }
 	html, body, .frame, .frame-body { background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-	.site-top, .site-foot, #bg, .bg-picker, #toasts, .skip-link, .staff-side, .copy-id, [data-copy-text], .public-tools, .pager { display: none !important; }
+	.site-top, .site-foot, .home-banner, #bg, .bg-picker, #toasts, .skip-link, .staff-side, .copy-id, [data-copy-text], .public-tools, .pager { display: none !important; }
 	.sec, .rule-list > li { break-inside: avoid; }
 	.sec-head { break-after: avoid; }
 }

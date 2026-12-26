@@ -18,7 +18,7 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
         File.WriteAllBytes(Path.Combine(pictures, "harbour.png"), [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0]);
         app.Get<PanelStore>().Change(data => data.Site = new SiteLook
         {
-            Name = "Example.gg", Sub = "Community servers", Footer = "Example.gg since 2020", Accent = "#c0392b", Warn = "#e0a030", Bars = "#101014",
+            Name = "Example.gg", Sub = "Community servers", Footer = "Example.gg since 2020", HomeBanner = true, Tagline = "Since 2020", Accent = "#c0392b", Warn = "#e0a030", Bars = "#101014",
             BarsLight = "#f0f0f0", BarsOpacity = 85, PageOpacity = 75, Surface = "#1a1a20", Page = "#121216", Font = "barlow", LogoHeight = 40,
             Pattern = "grid", PatternStrength = 9, Radius = 4, Background = "own:harbour.png", Banner = "own:harbour.png", ServerMaps = false,
             Motion = false, Dim = 30, Language = "de", TimeZone = "Europe/Berlin", Theme = "dark"
@@ -77,7 +77,7 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
         Assert.Equal("", Look.TimeZone);
     }
 
-    // Its two boxes: unticked is off, although a browser doesn't send an unticked box
+    // Its three boxes: unticked is off, although a browser doesn't send an unticked box
     [Fact]
     public async Task AppearancesBoxesGoOnAndOff()
     {
@@ -87,9 +87,10 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
             var form = new PageForm(await Owner.ReadAsync("/site"), "look-form");
             form.With("motion", null).With("serverMaps", null);   // As drawn: the box when it's ticked, or its hidden "false"
             form.With("motion", null).With("serverMaps", null);
-            string boxes = on ? "&motion=true&motion=false&serverMaps=true&serverMaps=false" : "&motion=false&serverMaps=false";
+            form.With("homeBanner", null).With("homeBanner", null);
+            string boxes = on ? "&motion=true&motion=false&serverMaps=true&serverMaps=false&homeBanner=true&homeBanner=false" : "&motion=false&serverMaps=false&homeBanner=false";
             await SavedAsync(Owner.PostAsync(form.Action, form.Body + boxes));
-            Assert.Equal((on, on), (Look.Motion, Look.ServerMaps));
+            Assert.Equal((on, on, on), (Look.Motion, Look.ServerMaps, Look.HomeBanner));
         }
     }
 

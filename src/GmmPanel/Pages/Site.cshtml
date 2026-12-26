@@ -87,6 +87,8 @@
         <label>@T("Site name") <small>@T("The tab title, and the logo when there's no picture")</small><input type="text" name="name" maxlength="40" value="@look.Name" placeholder="@T("GameModeManager Panel")"></label>
         <label>@T("Subtitle") <small>@T("Under the logo")</small><input type="text" name="sub" maxlength="40" value="@look.Sub" placeholder="@T("GameModeManager")"></label>
         <label class="wide">@T("Footer text")<input type="text" name="footer" maxlength="120" value="@look.Footer" placeholder="@T("© and the year, after your site name")"></label>
+        <label>@T("Tagline") <small>@T("Under the logo in the banner")</small><input type="text" name="tagline" maxlength="40" value="@look.Tagline" placeholder="@T("Counter-Strike 2 community")"></label>
+        <div class="checks look-checks"><label class="check"><input type="checkbox" name="homeBanner" value="true" checked="@look.HomeBanner"> @T("Banner on the Servers page")</label><input type="hidden" name="homeBanner" value="false"></div>
         @* The three pictures side by side, each with what's there now under its picker *@
         <div class="wide uploads">
             <div class="upload">

@@ -94,7 +94,7 @@ public partial class SiteModel : PanelPage
     }
 
     // page from the form only: without the attribute, a form that has no such field gets the page's own route ("/Site") for it
-    public async Task<IActionResult> OnPostSiteAsync(string? name, string? sub, string? footer, string? accent, string? warn, string? bars, string? barslight, string? surface,
+    public async Task<IActionResult> OnPostSiteAsync(string? name, string? sub, string? footer, string? tagline, string? accent, string? warn, string? bars, string? barslight, string? surface,
         [FromForm] string? page, IFormFile? logo, bool removeLogo, IFormFile? footerLogo, bool removeFooterLogo,
         IFormFile? favicon, bool removeFavicon, bool reset, string? stamp)
     {
@@ -108,10 +108,10 @@ public partial class SiteModel : PanelPage
             // Colours, pattern and backgrounds only: the name, texts, language, time zone and pictures are the community's own, and a
             // deleted logo can't be brought back (each picture has its own Remove it)
             SiteLook was = editing.Data.Site;
-            editing.Data.Site = new SiteLook { Name = was.Name, Sub = was.Sub, Footer = was.Footer, Logo = was.Logo, FooterLogo = was.FooterLogo, Favicon = was.Favicon, Language = was.Language, TimeZone = was.TimeZone };
+            editing.Data.Site = new SiteLook { Name = was.Name, Sub = was.Sub, Footer = was.Footer, HomeBanner = was.HomeBanner, Tagline = was.Tagline, Logo = was.Logo, FooterLogo = was.FooterLogo, Favicon = was.Favicon, Language = was.Language, TimeZone = was.TimeZone };
             return Saved(editing.Data, Lang.T("Colors and background are back to the panel's own."), audit: "site look reset");
         }
-        foreach (var (value, what, max) in new[] { (name, "The site name", 40), (sub, "The line under the logo", 40), (footer, "The footer text", 120) })
+        foreach (var (value, what, max) in new[] { (name, "The site name", 40), (sub, "The line under the logo", 40), (footer, "The footer text", 120), (tagline, "The tagline", 40) })
             if (CommandCatalog.TextProblem(value, max, what, allowEmpty: true) is string bad)
                 return Fail(bad);
         foreach (string? colour in new[] { accent, warn, bars, barslight, surface, page })
@@ -147,6 +147,8 @@ public partial class SiteModel : PanelPage
         Set("name", v => site.Name = v);
         Set("sub", v => site.Sub = v);
         Set("footer", v => site.Footer = v);
+        Set("tagline", v => site.Tagline = v);
+        Tick("homeBanner", on => site.HomeBanner = on);
         Set("accent", v => site.Accent = v);
         Set("warn", v => site.Warn = v);
         Set("bars", v => site.Bars = v);

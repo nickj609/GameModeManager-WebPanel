@@ -42,6 +42,7 @@ The panel keeps only the shapes and text: scripts, event handlers, styles, embed
 
 | Part | Setting | What it does |
 | --- | --- | --- |
+| Branding | Banner on the Servers page, Tagline | A wide banner across the top of the Servers page: the logo with the tagline under it, drawn in the accent color for both themes. Off by default. An empty tagline says "Counter-Strike 2 community" in each reader's language. An SVG logo stays sharp at that size. |
 | Theme | Theme | System, Dark or Light. Each person can pick their own with the switch in the header. |
 | Theme | Accent | Buttons, links, icons and the panel's side bars. Text on it turns black or white, whichever is easier to read. |
 | Theme | Notifications | Heads-up states: reports, notes, pauses. |
