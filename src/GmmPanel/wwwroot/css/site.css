@@ -3595,12 +3595,12 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 /* Home's cards, one spec: the featured server (a hero, 12px), your card and the slim lines (8px), each with a card's edge */
 .home-card { border: 1px solid var(--card-line); border-radius: var(--r-card); background: var(--row); }
 
-/* The banner across the top, when it's on (_HomeBanner): the logo over the site's pattern, lit in the accent from below and from both
+/* The banner across the top, when it's on (_HomeBanner): the logo, lit in the accent from below and from both
    sides. Its height follows the window, and all in it that height; the player of the week (below) is as tall */
 :root { --hb: clamp(112px, 12.5vw, 240px); }
 .home-banner { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--hb) * 0.11);
 	height: var(--hb); margin-top: var(--top-height); overflow: hidden; border-bottom: 1px solid var(--line);
-	background: var(--pattern, ) radial-gradient(ellipse 42% 78% at 50% 100%, color-mix(in srgb, var(--accent) var(--hb-glow), transparent), transparent),
+	background: radial-gradient(ellipse 42% 78% at 50% 100%, color-mix(in srgb, var(--accent) var(--hb-glow), transparent), transparent),
 		linear-gradient(90deg, color-mix(in srgb, var(--accent) var(--hb-glow), transparent), transparent 14%, transparent 86%, color-mix(in srgb, var(--accent) var(--hb-glow), transparent)), var(--hb-base);
 	--hb-base: color-mix(in srgb, var(--accent) 3%, var(--page-solid)); --hb-glow: 30%; }
 :root[data-theme="light"] .home-banner { --hb-base: var(--bar); --hb-glow: 22%; }
@@ -3634,7 +3634,7 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 :root:has(.home-banner) .home-above:has(+ .home-band) { min-height: calc(min(100vh, 1400px) - var(--top-height) - var(--hb) - 72px); }
 .home-band { position: relative; clip-path: inset(0); display: flex; align-items: center; justify-content: center; gap: calc(var(--hb) * 0.12); min-height: var(--hb); margin: 48px calc(50% - 50vw); padding: 12px 24px; color: var(--soft); }
 .home-band.pic { --bright: #fff; --soft: rgb(255 255 255 / 0.86); --focus: var(--accent); }
-.home-band-back { position: fixed; z-index: -1; inset: 0; height: 100vh; height: 100lvh; overflow: hidden; background: var(--pattern, ) var(--bg-base);
+.home-band-back { position: fixed; z-index: -1; inset: 0; height: 100vh; height: 100lvh; overflow: hidden; background: var(--bg-base);
 	--bg-glow: color-mix(in srgb, var(--accent) 50%, transparent); --bg-glow2: color-mix(in srgb, var(--accent) 22%, transparent); --bg-base: color-mix(in srgb, var(--accent) 14%, #17140f); }
 :root[data-theme="light"] .home-band-back { --bg-glow: color-mix(in srgb, var(--accent) 34%, transparent); --bg-base: color-mix(in srgb, var(--accent) 5%, #e6e9ee); }
 .home-band-back.room-smoke { --bg-glow: rgb(225 230 240 / 0.42); --bg-glow2: rgb(200 205 215 / 0.24); --bg-base: #1e1f23; }
