@@ -9,7 +9,7 @@
 <div class="server-card" hx-swap-oob="@(Model.Swap ? "outerHTML:.staff-server .server-card" : null)" translate="no">
     <partial name="_MapSquare" model="@((s == null ? null : MapArt.UrlFor(s.Map.Name), s?.Map.Label))" />
     <div class="server-what">
-        <b class="server-name"><span class="ind @(view.Online ? "ok" : "bad")" title="@T(view.Online ? "Online" : "Offline")">@Label(view.Name)</span></b>
+        <b class="server-name"><span class="ind @(view.Online ? "ok" : "bad")" title="@T(view.Online ? "Online" : "Offline")"><span class="ind-name" title="@Label(view.Name)">@Label(view.Name)</span></span></b>
         @if (!view.Online) { <small class="meta"><span>@T("Offline")</span>@if (view.OfflineSince is { } off) { <span>@Format.Ago(off)</span> }</small> }
         else if (s != null)
         {

@@ -145,16 +145,6 @@ public abstract class PublicListModel : PanelPage
         await PicturesAsync();
     }
 
-    // A K4-System board without the players who hide their profile; the places stay K4's own
-    protected static CommandResult WithoutHidden(CommandResult result, Data.UserPrefs prefs) => result.Data is not { } data ? result : result with
-    {
-        Data = new DataPage
-        {
-            Columns = data.Columns, Page = data.Page, PageSize = data.PageSize, Total = data.Total,
-            Rows = data.Rows.Where(r => !prefs.IsHidden(r.GetValueOrDefault("steamid") ?? "")).ToList()
-        }
-    };
-
     // The page's players' Steam pictures (and names, for a ban made by SteamID alone): the ones not known yet are asked for,
     // and the page waits at most 1.5 s for them; the rest show next time (Steam's answers are kept 6 hours)
     private async Task PicturesAsync()

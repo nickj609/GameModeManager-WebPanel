@@ -142,6 +142,23 @@ public class FormatTests
         finally { Lang.Current = before; }
     }
 
+    // ---------- Times in a plugin's list ----------
+
+    // The moment sent with it, else the plugin's own time as UTC; no time ("Never") is none
+    [Fact]
+    public void APluginsTimeIsTheMomentItWas()
+    {
+        static DateTimeOffset? Moment(string? value, string? at = null) => Format.Moment(new Dictionary<string, string?> { ["created"] = value, ["created.at"] = at }, "created");
+        var evening = new DateTimeOffset(2027, 3, 9, 23, 30, 0, TimeSpan.Zero);
+        Assert.Equal(evening, Moment("2027-03-09 23:30"));
+        Assert.Equal(evening.AddSeconds(5), Moment("2027-03-09 23:30:05"));
+        Assert.Equal(evening, Moment("2027-03-10 08:30", evening.ToUnixTimeSeconds().ToString()));   // Sent with the server's own clock beside it
+        Assert.Null(Moment("Never"));
+        Assert.Null(Moment(""));
+        Assert.Null(Moment(null, "0"));
+        Assert.Equal(Format.Short(PanelTime.Local(evening).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)), Format.Short(evening));
+    }
+
     // ---------- Bans and mutes: Ends, and the status as it is now ----------
 
     // Issued as SimpleAdmin writes it (UTC), a span before now

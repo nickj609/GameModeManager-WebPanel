@@ -34,7 +34,7 @@ public sealed class NoticesTests : IDisposable
         var registry = new AgentRegistry();
         var history = new History(store, NullLogger<History>.Instance);
         _histories.Add(history);
-        return new Notices(store, new PublicData(registry), new Tickets(store, NullLogger<Tickets>.Instance), new Vips(registry, store), new Ranks(registry, store),
+        return new Notices(store, new PublicData(registry), new Tickets(store, NullLogger<Tickets>.Instance), new Vips(registry, store), new Ranks(registry, store, new UserPrefs(store, NullLogger<UserPrefs>.Instance)),
             new Stores(registry, history), NullLogger<Notices>.Instance);
     }
 
@@ -195,7 +195,7 @@ public sealed class NoticesTests : IDisposable
         var registry = new AgentRegistry();
         var history = new History(store, NullLogger<History>.Instance);
         _histories.Add(history);
-        return new Notices(store, new PublicData(registry), tickets, new Vips(registry, store), new Ranks(registry, store), new Stores(registry, history), NullLogger<Notices>.Instance);
+        return new Notices(store, new PublicData(registry), tickets, new Vips(registry, store), new Ranks(registry, store, new UserPrefs(store, NullLogger<UserPrefs>.Instance)), new Stores(registry, history), NullLogger<Notices>.Instance);
     }
 
     private Tickets NewTickets() => new(new PanelStore(_dir), NullLogger<Tickets>.Instance);

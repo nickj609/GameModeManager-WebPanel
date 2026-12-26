@@ -2094,5 +2094,6 @@
   "Asked the admin, the ban stands": "Admin consulté, le ban est maintenu",
   "Nobody on": "Personne en ligne",
   "Last backup failed": "La dernière sauvegarde a échoué",
-  "Couldn't be saved. Try again in a minute.": "Impossible d'enregistrer. Réessayez dans une minute."
+  "Couldn't be saved. Try again in a minute.": "Impossible d'enregistrer. Réessayez dans une minute.",
+  "Search pages and servers": "Rechercher des pages et serveurs"
 }

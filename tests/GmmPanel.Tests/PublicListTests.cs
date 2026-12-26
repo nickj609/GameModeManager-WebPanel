@@ -1,0 +1,147 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using GmmPanel.Agents;
+using GmmPanel.Data;
+using GmmPanel.Protocol;
+
+namespace GmmPanel.Tests;
+
+// The public lists: a K4 board without the players who hide their profile, a plugin's times on the panel's clock, what the
+// search box promises, and names in capitals
+[Collection(AloneCollection.Name)]
+public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
+{
+    private const string Lists = """
+        {"players":1,"maxPlayers":10,"map":{"name":"de_dust2"},"roster":[],"data":[
+          {"id":"k4system","name":"K4-System","available":true,"database":"0A1B2C3D4E5F","lists":[
+            {"id":"ranks","label":"Ranks","search":true},{"id":"player","label":"Rank","search":true}]},
+          {"id":"simpleadmin","name":"CS2-SimpleAdmin","available":true,"lists":[
+            {"id":"bans","label":"Bans","search":true,"flag":"@css/ban","filters":["active","all"],"actions":[]}]}]}
+        """;
+
+    // Thirty players, P1 with the most points
+    private const int Everyone = 30;
+    private static string Id(int n) => (76561198000001000 + n).ToString(CultureInfo.InvariantCulture);
+    private static Dictionary<string, string?> Ranked(int n) => new()
+    {
+        ["place"] = n.ToString(CultureInfo.InvariantCulture), ["name"] = $"P{n}", ["steamid"] = Id(n), ["rank"] = "Gold", ["points"] = ((Everyone + 1 - n) * 100).ToString("N0", CultureInfo.InvariantCulture)
+    };
+
+    private static ResultMessage Ranks(CommandMessage command)
+    {
+        int page = int.TryParse(command.Args.GetValueOrDefault("page"), out int asked) ? asked : 1;
+        string search = command.Args.GetValueOrDefault("search") ?? "";
+        var found = Enumerable.Range(1, Everyone).Where(n => search.Length == 0 || Id(n) == search || $"P{n}".StartsWith(search, StringComparison.Ordinal)).ToList();
+        return new()
+        {
+            Ok = true, Message = "",
+            Data = new DataPage
+            {
+                Columns = new() { new() { Key = "place", Label = "#", Kind = "number" }, new() { Key = "name", Label = "Player" }, new() { Key = "steamid", Label = "SteamID", Kind = "steamid" }, new() { Key = "rank", Label = "Rank" }, new() { Key = "points", Label = "Points", Kind = "number" } },
+                Rows = found.Skip((page - 1) * 25).Take(25).Select(Ranked).ToList(), Page = page, PageSize = 25, Total = found.Count
+            }
+        };
+    }
+
+    private static IEnumerable<string> Places(string page) => Regex.Matches(page, @"place-col[^""]*"">([\d,]+)<").Select(m => m.Groups[1].Value);
+    private static IEnumerable<string> Counted(int from, int to) => Enumerable.Range(from, to - from + 1).Select(n => n.ToString(CultureInfo.InvariantCulture));
+
+    [Fact]
+    public async Task APlayerWhoHidesLeavesNoGapOnABoard()
+    {
+        SilentPagesTests.SetStatus(app.Get<AgentRegistry>(), "Alpha", Lists);
+        app.Alpha.Answers = Ranks;
+        var prefs = app.Get<UserPrefs>();
+        try
+        {
+            prefs.SetHidden(Id(1), true);   // The leader
+            prefs.SetHidden(Id(4), true);
+            string board = await app.Visitor.ReadAsync("/stats?show=ranks");
+
+            // The podium: the best three shown, each on the step and in the medal of the place it says
+            Assert.Equal(new[] { ("1", "gold", "1", "P2"), ("2", "silver", "2", "P3"), ("3", "bronze", "3", "P5") },
+                Regex.Matches(board, @"<li class=""pod pod-(\d) medal (\w+)"">.*?</svg>(\d+)</span>.*?<b class=""pod-name"">(\w+)</b>", RegexOptions.Singleline).Select(m => (m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value, m.Groups[4].Value)));
+            // Nothing says someone's missing: places in a row, the bars against the best shown, the count of who's shown
+            Assert.Equal(Counted(1, 23), Places(board));
+            Assert.Contains("""<rect width="100" height="3"/>""", board);
+            Assert.Contains("28 in all", board);
+            Assert.DoesNotContain(Id(1), board);
+            Assert.DoesNotContain(Id(4), board);
+
+            string next = await app.Visitor.ReadAsync("/stats?show=ranks&p=2");
+            Assert.Equal(Counted(24, 28), Places(next));
+            Assert.Contains("28 in all", next);
+            string found = await app.Visitor.ReadAsync("/stats?show=ranks&q=P5");
+            Assert.Equal("3", Assert.Single(Places(found)));
+            Assert.Contains("1 in all", found);
+            Assert.Contains("Nothing matches", await app.Visitor.ReadAsync("/stats?show=ranks&q=" + Id(1)));
+
+            // Their profile says the same place
+            Assert.Equal("3", (await app.Get<Ranks>().OfAsync(Id(5)))?.Place);
+        }
+        finally
+        {
+            prefs.SetHidden(Id(1), false);
+            prefs.SetHidden(Id(4), false);
+        }
+        Assert.Equal("5", (await app.Get<Ranks>().OfAsync(Id(5)))?.Place);   // Nobody hides: K4's own
+    }
+
+    // A ban made at 23:30 UTC on 9 March, a panel in Tokyo (nine hours on, all year)
+    [Fact]
+    public async Task APluginsTimesAreOnThePanelsClock()
+    {
+        string tokyo = new[] { "Asia/Tokyo", "Tokyo Standard Time" }.First(id => PanelTime.Find(id) != null);
+        SilentPagesTests.SetStatus(app.Get<AgentRegistry>(), "Alpha", Lists);
+        app.Alpha.Answers = _ => new()
+        {
+            Ok = true, Message = "",
+            Data = new DataPage
+            {
+                Columns = new() { new() { Key = "name", Label = "Player" }, new() { Key = "steamid", Label = "SteamID", Kind = "steamid" }, new() { Key = "created", Label = "Issued", Kind = "time" }, new() { Key = "length", Label = "Length" }, new() { Key = "status", Label = "Status", Kind = "status" } },
+                Rows = new() { new() { ["name"] = "Casey", ["steamid"] = Id(1), ["created"] = "2025-03-09 23:30", ["length"] = "1 hour", ["status"] = "ACTIVE" } }, Page = 1, PageSize = 25, Total = 1
+            }
+        };
+        var store = app.Get<PanelStore>();
+        string before = store.Current.Site.TimeZone;
+        store.Change(data => data.Site.TimeZone = tokyo);
+        try
+        {
+            string bans = await app.Visitor.ReadAsync("/bans");
+            // The exact time on hover, on the panel's clock as every other time; what a script reads says it's UTC
+            Assert.Matches(@"<td class=""time"" title=""[^""]*08:30[^""]*""><time datetime=""2025-03-09T23:30:00Z"">", bans);
+            // The pop-up: issued and ended, both on that clock
+            Assert.Contains("Mar 10 2025, 08:30", bans);
+            Assert.Contains("Mar 10 2025, 09:30", bans);
+            Assert.DoesNotContain("23:30\"", bans);
+            // Staff's file of the list too
+            string file = await app.As(PanelApp.Owner).ReadAsync("/moderate?server=Alpha&handler=Export&source=simpleadmin&list=bans&format=csv");
+            Assert.Contains("08:30", file);
+            Assert.DoesNotContain("23:30", file);
+        }
+        finally { store.Change(data => data.Site.TimeZone = before); }
+    }
+
+    // The search box promises players only to who it finds them for
+    [Fact]
+    public async Task SearchPromisesPlayersToStaffOnly()
+    {
+        foreach (PanelApp.Person person in new[] { app.Visitor, app.As(PanelApp.Player) })
+        {
+            string page = await person.ReadAsync("/");
+            Assert.Contains("placeholder=\"Search pages and servers\"", page);
+            Assert.DoesNotContain("Search pages, servers, players", page);
+        }
+        Assert.Contains("placeholder=\"Search pages, servers, players\"", await app.As(PanelApp.Owner).ReadAsync("/"));
+    }
+
+    // CSS capitals follow the element's language: by Turkish rules "Production" is "PRODUCT\u0130ON"
+    [Fact]
+    public async Task AServersNameIsInCapitalsByItsOwnRules()
+    {
+        string page = await app.Visitor.ReadAsync("/server/Alpha");
+        Assert.Matches(@"<h1 lang=""en""[^>]*>Alpha</h1>", page);
+        Assert.Matches(@"<b lang=""en"">", page);   // The footer's site name
+        Assert.Contains("<span class=\"logo-sub\" lang=\"en\">", page);
+    }
+}

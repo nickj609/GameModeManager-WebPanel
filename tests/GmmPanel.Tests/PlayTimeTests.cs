@@ -254,6 +254,19 @@ public sealed class PlayTimeTests : IDisposable
         Assert.Equal(new[] { ("Main", 340L), ("Surf", 90L) }, history.ServersByTime(history.Player(A)!));
     }
 
+    // Stats' Maps board: a server standing empty plays nothing
+    [Fact]
+    public void AnEmptyServersMapIsntPlayed()
+    {
+        using History history = Start();
+        Play(history, "Main", TimeSpan.FromHours(20), "de_nuke");
+        Play(history, "Main", Min(20), "de_dust2", A);
+        Play(history, "Main", TimeSpan.FromHours(3), "de_nuke");
+        History.MapTotal played = Assert.Single(history.MapTotals());
+        Assert.Equal(("de_dust2", 1), (played.Map, played.Plays));
+        Assert.InRange(played.Seconds, 1200, 1230);
+    }
+
     // ---------- A server that goes, or hangs ----------
 
     // Its map ends with its last status, not when it's back hours later

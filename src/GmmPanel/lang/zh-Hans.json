@@ -2094,5 +2094,6 @@
   "Asked the admin, the ban stands": "已问过管理员，封禁维持不变",
   "Nobody on": "没人在线",
   "Last backup failed": "上次备份失败",
-  "Couldn't be saved. Try again in a minute.": "无法保存。请一分钟后重试。"
+  "Couldn't be saved. Try again in a minute.": "无法保存。请一分钟后重试。",
+  "Search pages and servers": "搜索页面和服务器"
 }

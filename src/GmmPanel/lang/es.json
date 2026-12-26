@@ -2094,5 +2094,6 @@
   "Asked the admin, the ban stands": "Pregunté al admin, el ban se mantiene",
   "Nobody on": "No hay nadie",
   "Last backup failed": "La última copia falló",
-  "Couldn't be saved. Try again in a minute.": "No se pudo guardar. Vuelve a intentarlo en un minuto."
+  "Couldn't be saved. Try again in a minute.": "No se pudo guardar. Vuelve a intentarlo en un minuto.",
+  "Search pages and servers": "Buscar páginas y servidores"
 }

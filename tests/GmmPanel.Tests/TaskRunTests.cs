@@ -38,7 +38,7 @@ public sealed class TaskRunTests : IDisposable
         var history = new History(_store, NullLogger<History>.Instance);
         var http = new HttpClient();
         _opened.AddRange(new IDisposable[] { history, http });
-        var notices = new Notices(_store, new PublicData(_registry), new Tickets(_store, NullLogger<Tickets>.Instance), vips, new Ranks(_registry, _store), new Stores(_registry, history), NullLogger<Notices>.Instance);
+        var notices = new Notices(_store, new PublicData(_registry), new Tickets(_store, NullLogger<Tickets>.Instance), vips, new Ranks(_registry, _store, new UserPrefs(_store, NullLogger<UserPrefs>.Instance)), new Stores(_registry, history), NullLogger<Notices>.Instance);
         var commands = new CommandService(_registry, new AuditLog(_store, NullLogger<AuditLog>.Instance), new AccessService(_registry, new MemoryCache(new MemoryCacheOptions()), vips),
             new Discord(_store, http, NullLogger<Discord>.Instance, new ServiceCollection().BuildServiceProvider()), notices, vips);
         return new TaskRunner(commands, _registry, _store);

@@ -217,12 +217,15 @@ public class ModerateModel : PanelPage
         string name = $"{List.Id}-{stamp}{(cut ? $"-first-{rows.Count}" : "")}";
         if (format == "csv")
         {
-            return File(Csv.File(columns.Select(c => c.Label), rows.Select(row => columns.Select(c => row.GetValueOrDefault(c.Key) ?? ""))), Csv.Type, $"{name}.csv");
+            return File(Csv.File(columns.Select(c => c.Label), rows.Select(row => columns.Select(c => Cell(row, c)))), Csv.Type, $"{name}.csv");
         }
-        var json = rows.Select(row => columns.ToDictionary(c => c.Label, c => row.GetValueOrDefault(c.Key) ?? "")).ToList();
+        var json = rows.Select(row => columns.ToDictionary(c => c.Label, c => Cell(row, c))).ToList();
         return File(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(json, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }), "application/json", $"{name}.json");
     }
 
+    // A value in an export: a time in the panel's time zone, as the list shows it
+    private static string Cell(Dictionary<string, string?> row, DataColumn column) =>
+        column.Kind == "time" && Format.Moment(row, column.Key) is { } at ? Format.Time(at) : row.GetValueOrDefault(column.Key) ?? "";
 
     // One page of the list the query names, with its filters: the panel's own, or through the agent. older, newer: a panel
     // list read by time goes on from that line (the chat log's Older and Newer)

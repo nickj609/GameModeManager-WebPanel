@@ -334,7 +334,7 @@ public sealed class SeasonsTests : IDisposable
             using var document = JsonDocument.Parse(json);
             registry.Get(name).SetStatus(JsonSerializer.Deserialize<StatusSnapshot>(document.RootElement, AgentProtocol.Json)!, document.RootElement);
         }
-        var ranks = new Ranks(registry, store);
+        var ranks = new Ranks(registry, store, new UserPrefs(store, NullLogger<UserPrefs>.Instance));
 
         Add("Deathmatch", "one", "ranks", "statboard", "kdboard", "hsboard");
         Add("Casual", "one", "ranks", "statboard", "kdboard", "hsboard");

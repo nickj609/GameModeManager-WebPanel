@@ -2094,5 +2094,6 @@
   "Asked the admin, the ban stands": "Admine sordum, yasak sürüyor",
   "Nobody on": "Kimse yok",
   "Last backup failed": "Son yedek başarısız",
-  "Couldn't be saved. Try again in a minute.": "Kaydedilemedi. Bir dakika sonra tekrar dene."
+  "Couldn't be saved. Try again in a minute.": "Kaydedilemedi. Bir dakika sonra tekrar dene.",
+  "Search pages and servers": "Sayfa ve sunucu ara"
 }

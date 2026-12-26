@@ -28,7 +28,7 @@ else
     @if (stats?.Goal is { } goal) { <partial name="_BoardGoal" model="goal" /> }
     <partial name="_Rows" model="data" />
     <div class="pager">
-        <span class="meta pager-count"><span>@F("{0} in all", Num(data.Total))</span>@if (pages > 1) { <span>@F("Page {0} of {1}", Num(data.Page), Num(pages))</span> }</span>
+        <span class="meta pager-count"><span>@F("{0} in all", Num(data.Listed))</span>@if (pages > 1) { <span>@F("Page {0} of {1}", Num(data.Page), Num(pages))</span> }</span>
         @* Links, so they work without the script and open in a new tab; the script swaps the list in place *@
         @if (pages > 1)
         {

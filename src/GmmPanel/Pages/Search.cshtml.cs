@@ -37,6 +37,7 @@ public class SearchModel : PanelPage
 
     public List<Hit> Hits { get; } = new();
     public string Query { get; private set; } = "";
+    public bool FindsPlayers { get; private set; }   // Staff with the player history flag: the players the panel has seen
 
     // How many pages and sections show at most, before the servers and players
     private const int MaxPlaces = 6;
@@ -46,13 +47,13 @@ public class SearchModel : PanelPage
         Query = (q ?? "").Trim();
         if (Query.Length > 64)
             Query = Query[..64];
-        if (Query.Length == 0)
-            return Partial("_SearchResults", this);
-        bool Match(string? text) => text != null && text.Contains(Query, StringComparison.OrdinalIgnoreCase);
-
         PanelData data = _store.Current;
         string? server = Viewer == null ? null : Selection.Get(HttpContext, Viewer, _store);
         Access access = await AccessAsync(server);
+        FindsPlayers = Viewer != null && access.Has(PanelPermissions.Need("history"));
+        if (Query.Length == 0)
+            return Partial("_SearchResults", this);
+        bool Match(string? text) => text != null && text.Contains(Query, StringComparison.OrdinalIgnoreCase);
         bool staff = access.IsStaff;
 
         // Pages and sections, each with the words it's found by: its name, also in English (people often type that), the
@@ -131,8 +132,8 @@ public class SearchModel : PanelPage
                     s == null ? T("No status yet") : $"{s.Mode.Label} · {s.Map.Label} · {(view.Online ? s.Players : 0)}/{s.MaxPlayers}", "server"));
         }
 
-        // Players the panel has seen: staff with the player history flag
-        if (Viewer != null && access.Has(PanelPermissions.Need("history")) && Query.Length >= 2)
+        // Players the panel has seen
+        if (FindsPlayers && Query.Length >= 2)
             foreach (var player in _history.Players(Query, 1, 6, await ServersWithAsync(PanelPermissions.Need("history"))).Rows)
                 Hits.Add(new($"/players/{player.SteamId}", player.Name, $"{T("Player")} · {player.SteamId}", "teamplayer"));
 

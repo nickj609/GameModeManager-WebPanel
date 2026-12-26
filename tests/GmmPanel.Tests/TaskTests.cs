@@ -140,7 +140,7 @@ public sealed class TaskTests : IDisposable
         var surf = new FakeServer(registry, "Surf");
         var vips = new Vips(registry, store);
         using var history = new History(store, NullLogger<History>.Instance);
-        var notices = new Notices(store, new PublicData(registry), new Tickets(store, NullLogger<Tickets>.Instance), vips, new Ranks(registry, store), new Stores(registry, history), NullLogger<Notices>.Instance);
+        var notices = new Notices(store, new PublicData(registry), new Tickets(store, NullLogger<Tickets>.Instance), vips, new Ranks(registry, store, new UserPrefs(store, NullLogger<UserPrefs>.Instance)), new Stores(registry, history), NullLogger<Notices>.Instance);
         using var http = new HttpClient();
         var commands = new CommandService(registry, new AuditLog(store, NullLogger<AuditLog>.Instance), new AccessService(registry, new MemoryCache(new MemoryCacheOptions()), vips),
             new Discord(store, http, NullLogger<Discord>.Instance, new ServiceCollection().BuildServiceProvider()), notices, vips);

@@ -16,14 +16,16 @@ public sealed class Ranks
 
     private readonly AgentRegistry _registry;
     private readonly PanelStore _store;
+    private readonly UserPrefs _prefs;
     // Visitors choose the search words, so it has a limit
     private readonly MemoryCache _cache = new(new MemoryCacheOptions { SizeLimit = 5000 });
     private readonly Asking<CommandResult> _asking = new();
 
-    public Ranks(AgentRegistry registry, PanelStore store)
+    public Ranks(AgentRegistry registry, PanelStore store, UserPrefs prefs)
     {
         _registry = registry;
         _store = store;
+        _prefs = prefs;
     }
 
     public sealed record Standing(string Place, string Rank, string? Number, string Points, string? Next, string? ToGo, string Streak, bool HasMissions, string Name = "");   // Name: the one K4 last saw
@@ -81,9 +83,47 @@ public sealed class Ranks
     }
 
     // A board of everyone: "ranks" by points, "top" by missions finished, "statboard" by kills, "kdboard" and "hsboard" by
-    // their rate (of those with Minimum kills); the site's, or the set of a server picked on Stats
-    public Task<CommandResult> BoardAsync(string list, string search, int page, string? pick = null) =>
-        ReadAsync(list, search, page, pick: pick, min: list is "kdboard" or "hsboard" ? Minimum : null);
+    // their rate (of those with Minimum kills); the site's, or the set of a server picked on Stats. Players who hide their
+    // profile are left off, and the places counted without them, as on the panel's own boards: a place missing from the list
+    // would say that someone's hidden there
+    public async Task<CommandResult> BoardAsync(string list, string search, int page, string? pick = null)
+    {
+        int? min = list is "kdboard" or "hsboard" ? Minimum : null;
+        bool whole = search.Length == 0;
+        var asked = ReadAsync(list, search, page, pick: pick, min: min);
+        var top = (whole && page == 1) || !_prefs.AnyHidden ? asked : ReadAsync(list, "", 1, pick: pick, min: min);
+        CommandResult result = await asked;
+        if (result.Data is not { Rows.Count: > 0 } data || !_prefs.AnyHidden)
+            return result;
+        var hidden = Hidden((await top.Within(Task.Delay(TopWait)))?.Data, data);
+        if (hidden.Count == 0)
+            return result;
+        // The rows are copies: the answer is kept for everyone
+        return result with
+        {
+            Data = new DataPage
+            {
+                Columns = data.Columns, Page = data.Page, PageSize = data.PageSize, Total = data.Total, LeftOff = whole ? hidden.Count : data.Rows.Count(IsHidden),
+                Rows = data.Rows.Where(r => !IsHidden(r)).Select(r => r.ContainsKey("place") ? new Dictionary<string, string?>(r) { ["place"] = Without(hidden, r["place"]) } : r).ToList()
+            }
+        };
+    }
+
+    // How long a place waits for the board's first page once its own answer is in. Without it, the place stays K4's
+    private static readonly TimeSpan TopWait = TimeSpan.FromSeconds(1);
+
+    private bool IsHidden(Dictionary<string, string?> row) => _prefs.IsHidden(row.GetValueOrDefault("steamid") ?? "");
+
+    // The places of a board's hidden players: those on its first page and on the page shown. Others further down aren't known, so
+    // there K4's numbers can still skip one
+    private List<int> Hidden(params DataPage?[] pages) => pages.OfType<DataPage>().SelectMany(p => p.Rows).Where(IsHidden)
+        .DistinctBy(r => r.GetValueOrDefault("steamid")).Select(r => PlaceOf(r.GetValueOrDefault("place"))).ToList();
+
+    // A place counted without the hidden players above it (K4's: one more than everyone with a better score)
+    private static string? Without(List<int> hidden, string? place) => PlaceOf(place) is > 0 and var at && hidden.Count(p => p > 0 && p < at) is > 0 and var above
+        ? (at - above).ToString("N0", CultureInfo.InvariantCulture) : place;
+
+    private static int PlaceOf(string? place) => int.TryParse(place, NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out int at) ? at : 0;
 
     // Where a player stands, or null when they have no rank yet
     public async Task<Standing?> OfAsync(string steamId) => (await KnownAsync(steamId)).Standing;
@@ -92,8 +132,10 @@ public sealed class Ranks
     public async Task<(Standing? Standing, bool Known)> KnownAsync(string steamId)
     {
         var rows = await RowsAsync("player", steamId);
+        // Their place as the board counts it
+        var hidden = rows is { Count: > 0 } && _prefs.AnyHidden && Offers("ranks") ? Hidden((await ReadAsync("ranks", "", 1).Within(Task.Delay(TopWait)))?.Data) : new();
         return (rows is not [var row, ..] ? null
-            : new Standing(row.GetValueOrDefault("place") ?? "", row.GetValueOrDefault("rank") ?? "", row.GetValueOrDefault("rank.no"), row.GetValueOrDefault("points") ?? "0",
+            : new Standing(Without(hidden, row.GetValueOrDefault("place")) ?? "", row.GetValueOrDefault("rank") ?? "", row.GetValueOrDefault("rank.no"), row.GetValueOrDefault("points") ?? "0",
                 row.GetValueOrDefault("next"), row.GetValueOrDefault("togo"), row.GetValueOrDefault("streak") ?? "0", Offers("missions"), row.GetValueOrDefault("name") ?? ""),
             rows != null);
     }
@@ -172,7 +214,7 @@ public sealed class Ranks
             };
             return copy;
         }).ToList();
-        return result with { Data = new DataPage { Columns = columns, Rows = rows, Page = data.Page, PageSize = data.PageSize, Total = data.Total } };
+        return result with { Data = new DataPage { Columns = columns, Rows = rows, Page = data.Page, PageSize = data.PageSize, Total = data.Total, LeftOff = data.LeftOff } };
     }
     public bool HasAchievements => On && Offers("allachievements");
 

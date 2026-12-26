@@ -2094,5 +2094,6 @@
   "Asked the admin, the ban stands": "Megkérdeztem az admint, a kitiltás marad",
   "Nobody on": "Senki sincs fent",
   "Last backup failed": "Az utolsó mentés sikertelen",
-  "Couldn't be saved. Try again in a minute.": "Nem sikerült menteni. Próbáld újra egy perc múlva."
+  "Couldn't be saved. Try again in a minute.": "Nem sikerült menteni. Próbáld újra egy perc múlva.",
+  "Search pages and servers": "Oldalak és szerverek keresése"
 }

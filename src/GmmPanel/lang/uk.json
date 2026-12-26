@@ -2173,5 +2173,6 @@
   "Asked the admin, the ban stands": "Запитав адміна, бан лишається",
   "Nobody on": "Нікого немає",
   "Last backup failed": "Останню копію не створено",
-  "Couldn't be saved. Try again in a minute.": "Не вдалося зберегти. Спробуйте знову за хвилину."
+  "Couldn't be saved. Try again in a minute.": "Не вдалося зберегти. Спробуйте знову за хвилину.",
+  "Search pages and servers": "Пошук сторінок і серверів"
 }

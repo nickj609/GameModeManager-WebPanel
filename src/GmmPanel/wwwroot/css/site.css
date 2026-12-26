@@ -68,6 +68,7 @@
 	--accent-text: #e2a963;     /* Lighter, for small labels and links on dark */
 	--icon: #dd9c4c;            /* Every icon: halfway between the quieter accent shade and accent text (SiteTheme makes it from the accent) */
 	--focus: #d4801a;           /* The keyboard's outline */
+	--mark: var(--accent);      /* The accent as a line, a bar or a ring: moved until it shows, where a pale one would vanish on light or a dark one on dark */
 	--dim: 0.05;                /* How dark the backdrop is: 0 the scene as it is, 1 darkest (Site settings) */
 	--page-panel: var(--page-solid);   /* The panel over a background: the same, unless the site gives it its own (Panel) */
 	--page-solid: #17171a;      /* Pages without a background (Site settings: Solid pages) */
@@ -311,7 +312,7 @@ select option, select optgroup { background: var(--option); color: var(--text); 
 	select option::checkmark { display: none; }
 	select option:hover, select option:focus-visible { background: rgb(var(--ink) / 0.07); }
 	select option:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-	select option:checked::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: var(--r-row) 0 0 var(--r-row); background: var(--accent); }
+	select option:checked::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: var(--r-row) 0 0 var(--r-row); background: var(--mark); }
 }
 main:focus { outline: none; }
 input[type="file"]::file-selector-button { height: 28px; margin: 0 12px 0 0; padding: 0 12px; vertical-align: top; border: 0; border-radius: var(--r-row); background: var(--button); color: var(--button-text); font: 600 13px var(--font); cursor: pointer; }
@@ -481,7 +482,7 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 	font-size: 24px;
 	font-weight: 700;
 }
-.rail-item.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: var(--r-row); background: var(--accent); }
+.rail-item.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: var(--r-row); background: var(--mark); }
 .row select { flex: 1; }
 .row.stack select { flex: 1 1 200px; }
 
@@ -518,7 +519,7 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 .top-nav { min-width: 0; }
 .top-nav a { flex: none; }
 .nav-menu summary::-webkit-details-marker { display: none; }
-.nav-menu-item.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: var(--r-row) 0 0 var(--r-row); background: var(--accent); }
+.nav-menu-item.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: var(--r-row) 0 0 var(--r-row); background: var(--mark); }
 
 /* ---------- Admin page ---------- */
 .row input[type="text"] { flex: 1 1 220px; }
@@ -532,7 +533,7 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 @starting-style { .drawer[open] { transform: translateX(100%); } }
 .drawer::backdrop { background: rgba(0, 0, 0, 0.3); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
 .drawer-who small { font-size: 12px; }
-.drawer-link.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: var(--r-row) 0 0 var(--r-row); background: var(--accent); }
+.drawer-link.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: var(--r-row) 0 0 var(--r-row); background: var(--mark); }
 
 .account { position: relative; margin-left: auto; }
 .account summary::-webkit-details-marker { display: none; }
@@ -580,7 +581,7 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 	.seg a, .logo { min-height: 40px; }
 }
 .title-pick:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 4px; }
-.side-link.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: var(--r-row); background: var(--accent); }
+.side-link.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: var(--r-row); background: var(--mark); }
 /* The theme button: the moon in the dark theme, the sun in the light one */
 .theme-button { flex: 0 0 auto; margin-left: -8px; }
 /* With the menu button, the theme takes all the free space to its left; a visitor has no bell between the two */
@@ -611,6 +612,9 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 .ic { width: 20px; height: 20px; fill: currentColor; flex: none; }
 
 /* ---------- Statuses: a coloured dot and plain text, no boxes ---------- */
+/* A server's name beside its dot, where there's little room: shortened ("…"), the whole of it on hover */
+.ind:has(> .ind-name) { max-width: 100%; }
+.ind-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ind { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; }
 .ind::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--off); flex: none; }
 .ind.ok::before { background: var(--ok); box-shadow: 0 0 8px color-mix(in srgb, var(--ok) 50%, transparent); }
@@ -643,7 +647,7 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 .dlg-actions .dlg-cancel + .dlg-cancel { margin-left: 0; }
 /* The new balance as the store page shows it: the coin pill */
 .receipt > div:last-child dd .ic.coin { width: 18px; height: 18px; }
-.bg-option[aria-selected="true"]::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: var(--r-row) 0 0 var(--r-row); background: var(--accent); }
+.bg-option[aria-selected="true"]::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: var(--r-row) 0 0 var(--r-row); background: var(--mark); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-10px); } }
 @media (prefers-reduced-motion: reduce) {
 	@keyframes toast-in { from { opacity: 0; } }
@@ -826,7 +830,7 @@ a:hover { text-decoration: underline; }
 :root[data-theme="light"] .site-top nav a:not(.on) { color: rgb(var(--ink) / 0.62); }
 /* A mid grey, not near-black */
 .site-top nav a:hover { color: var(--bright); text-decoration: none; background: rgb(var(--ink) / 0.039); }
-.site-top nav a.on { color: var(--bright); font-weight: 600; box-shadow: inset 0 -3px 0 var(--accent); text-decoration: none; }
+.site-top nav a.on { color: var(--bright); font-weight: 600; box-shadow: inset 0 -3px 0 var(--mark); text-decoration: none; }
 :root[data-scenery=""] body { background: var(--page-solid); }
 :root[data-scenery=""] .shell { padding-bottom: 0; }
 /* Plain pages put their title where a panel's is (above); the staff pages, with their sidebar, start under the header */
@@ -1250,7 +1254,7 @@ button.quiet.toast-close:hover, button.quiet.toast-close:focus-visible { color: 
 	box-shadow: 0 16px 40px rgb(0 0 0 / calc(0.5 * var(--shadow))); z-index: 8; display: flex; flex-direction: column; gap: 2px; }
 .nav-menu-item { position: relative; display: block; padding: 8px 12px; border-radius: var(--r-row); color: var(--soft);
  font-size: 14px; font-weight: 500; white-space: nowrap; }
-.nav-menu.on summary { color: var(--bright); box-shadow: inset 0 -3px 0 var(--accent); }
+.nav-menu.on summary { color: var(--bright); box-shadow: inset 0 -3px 0 var(--mark); }
 .nav-menu-item.on { color: var(--bright); background: var(--row-on); }
 .nav-menu-item:hover { color: var(--bright); background: var(--row-on); text-decoration: none; }
 
@@ -1302,8 +1306,8 @@ button.quiet.toast-close:hover, button.quiet.toast-close:focus-visible { color: 
 /* A board's signed-in player, pinned first: the accent's tint and bar */
 .data tbody tr.you, .data tbody tr.you:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 /* On the row: wide windows lay a board out as a grid, where cells are only as tall as what's in them */
-.data tr.you td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.you-tag { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: var(--r-row); background: color-mix(in srgb, var(--accent) 38%, transparent); color: var(--accent-text); font-size: 12px; font-weight: 600; line-height: 20px; vertical-align: middle; }
+.data tr.you td:first-child { box-shadow: inset 3px 0 0 var(--mark); }
+.you-tag { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: var(--r-row); background: color-mix(in srgb, var(--accent) 24%, transparent); color: var(--accent-text); font-size: 12px; font-weight: 600; line-height: 20px; vertical-align: middle; }
 :root[data-theme="light"] .you-tag { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--title); }
 /* Light: a paler tint with dark words, 4.5:1 whatever the accent */
 @media (max-width: 640px) {
@@ -1323,6 +1327,13 @@ button.quiet.toast-close:hover, button.quiet.toast-close:focus-visible { color: 
 @media (max-width: 860px) {
 	.data.board th.place-col { width: 30px; }
 	.data.board th.col-number:not(.place-col) { width: 14%; }
+}
+/* The boards by time played (players, maps) on tablets: "123 days 14 hours" whole in its column, each column as wide as
+   what's in it, the name taking the rest */
+@media (min-width: 641px) and (max-width: 1240px) {
+	.data.board:has(th:is(.col-key-visits, .col-key-plays)) { table-layout: auto; }
+	.data.board:has(th:is(.col-key-visits, .col-key-plays)) tr > :nth-child(n + 3) { width: 1%; white-space: nowrap; }
+	.data.board:has(th:is(.col-key-visits, .col-key-plays)) tr > :nth-child(2) { width: 100%; max-width: 0; }
 }
 /* Row buttons: in a row when wide; under 900px several fold into an Actions menu (panel.js): a pop-up like the account
    menu, with plain rows lit under the mouse and a risky one in red */
@@ -1532,7 +1543,7 @@ button.quiet.drawer-close:hover, button.quiet.drawer-close:focus-visible { color
 .card[hidden] { display: none; }
 a.card-art { display: block; color: inherit; text-decoration: none; }
 svg.graph { display: block; width: 100%; height: 90px; margin: 4px 0 16px; overflow: visible; border-bottom: 1px solid var(--line-soft); }
-svg.graph .line { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+svg.graph .line { fill: none; stroke: var(--mark); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 svg.graph .area { stroke: none; }   /* Filled with the gradient Graph.cs draws (.fill-top, .fill-end) */
 /* The graph's marks (panel.js): a faint line at each midnight, every 6 hours or each Monday, its label underneath */
 .graph-wrap { position: relative; margin: 4px 0 16px; }
@@ -1730,7 +1741,7 @@ label.tick input:focus-visible + span { outline: 2px solid var(--focus); outline
 /* Notifications: one row each; unread ones marked on the left */
 .notice { display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: var(--gap-row); border-radius: var(--r-row); background: var(--row); color: var(--text); text-decoration: none; border-left: 3px solid transparent; }
 .notice:hover { background: var(--row-on); }
-.notice.new { border-left-color: var(--accent); }
+.notice.new { border-left-color: var(--mark); }
 .notice .ic { width: 20px; height: 20px; flex: 0 0 auto; color: var(--soft); }
 .notice.bad .ic { color: var(--bad); }
 .notice .time { color: var(--muted); font-size: 12px; white-space: nowrap; }
@@ -1901,9 +1912,10 @@ img.face { border-radius: 50%; }
 .rank { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .rank img { flex: none; width: 60px; height: 24px; object-fit: contain; }
 .rank .ic { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--icon); stroke-width: 2.5; }
-/* On a phone the board shows the emblem alone, so the points fit; the name is still read out */
+/* On a phone the board shows the emblem (or the chevrons standing in for it) alone, so the player's name and the points fit;
+   the rank's name is still read out */
 @media (max-width: 640px) {
-	table.board .rank img + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+	table.board .rank :is(img, .ic) + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 /* The rank across a profile, above its number tiles */
 .rank-bar { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px 48px; margin: 20px 0 12px; padding: 16px; }
@@ -1923,8 +1935,8 @@ img.face { border-radius: 50%; }
 .rank-points > small { color: var(--muted); font-weight: 500; }
 :is(.rank-points, .mission, .account-row, .home-me) progress { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 8px; border: 0; border-radius: var(--r-row); overflow: hidden; background: rgb(var(--ink) / 0.12); }
 :is(.rank-points, .mission, .account-row, .home-me) progress::-webkit-progress-bar { background: transparent; }
-:is(.rank-points, .mission, .account-row, .home-me) progress::-webkit-progress-value { background: var(--accent); }
-:is(.rank-points, .mission, .account-row, .home-me) progress::-moz-progress-bar { background: var(--accent); }
+:is(.rank-points, .mission, .account-row, .home-me) progress::-webkit-progress-value { background: var(--mark); }
+:is(.rank-points, .mission, .account-row, .home-me) progress::-moz-progress-bar { background: var(--mark); }
 /* Missions as cards (My profile, public profiles) */
 .missions-part { margin-top: 32px; }
 .page-tabs + :is(.mission-hero, .missions-part, .missions-sec) { margin-top: 16px; }
@@ -1971,7 +1983,7 @@ img.face { border-radius: 50%; }
 		var(--row);
 	overflow: hidden;
 }
-.mission-hero::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); }
+.mission-hero::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--mark); }
 .hero-copy h2 { margin: 0; font-family: var(--font-title); font-size: 40px; font-weight: 700; line-height: 1.05; color: var(--title); }
 .hero-copy p { margin: 8px 0 0; color: var(--soft); }
 .hero-copy .hero-more { margin-top: 4px; font-family: var(--font-title); font-size: 22px; font-weight: 600; color: var(--accent-text); }
@@ -1986,7 +1998,7 @@ img.face { border-radius: 50%; }
 .hero-card.weekly b { font-size: 36px; color: var(--accent-text); }
 .pips { display: flex; gap: 4px; margin-bottom: auto; }
 .pips i { width: 16px; height: 4px; border-radius: var(--r-row); background: var(--line); }
-.pips i.on { background: var(--accent); }
+.pips i.on { background: var(--mark); }
 .hero-when { grid-column: 1 / 4; color: var(--muted); font-size: 13px; }
 .hero-when.weekly { grid-column: 4; }
 @media (max-width: 900px) {
@@ -2045,7 +2057,7 @@ img.face { border-radius: 50%; }
 :root[data-theme="light"] .account-role.admin { color: #ab2a23; }
 :root[data-theme="light"] .account-role.moderator { color: #8f4d0b; }
 :root[data-theme="light"] .account-role.player { color: #235f9c; }
-:root[data-theme="light"] .account-role.vip { color: #7247d1; }
+:root[data-theme="light"] .account-role.vip { color: #6a3fc8; }
 
 /* Phones and small tablets: two centred rows, the name and the community's links, then the pages and the language. The links scroll
    sideways when there are more than fit */
@@ -2151,8 +2163,8 @@ img.foot-logo { height: 22px; max-width: 160px; object-fit: contain; display: bl
 .country-list b { text-align: right; font-variant-numeric: tabular-nums; color: var(--soft); font-weight: 600; }
 .country-list progress { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border: 0; border-radius: var(--r-row); background: rgb(var(--ink) / 0.1); overflow: hidden; }
 .country-list progress::-webkit-progress-bar { background: rgb(var(--ink) / 0.1); border-radius: var(--r-row); }
-.country-list progress::-webkit-progress-value { background: var(--accent); border-radius: var(--r-row); }
-.country-list progress::-moz-progress-bar { background: var(--accent); border-radius: var(--r-row); }
+.country-list progress::-webkit-progress-value { background: var(--mark); border-radius: var(--r-row); }
+.country-list progress::-moz-progress-bar { background: var(--mark); border-radius: var(--r-row); }
 .country-list .other progress::-webkit-progress-value { background: rgb(var(--ink) / 0.3); }
 .country-list .other progress::-moz-progress-bar { background: rgb(var(--ink) / 0.3); }
 .countries-credit { margin-top: 8px; font-size: 12px; }
@@ -2372,7 +2384,7 @@ button.addr-copy:hover .ic, button.addr-copy:focus-visible .ic { opacity: 1; }
 .servers-table td.acts .button { margin-left: 4px; }
 .players-cell { display: flex; align-items: center; gap: 8px; }
 .players-track { flex: 1; max-width: 80px; height: 4px; border-radius: var(--r-row); background: rgb(var(--ink) / 0.12); overflow: hidden; }
-.players-fill { display: block; height: 100%; width: 0; background: var(--accent); }
+.players-fill { display: block; height: 100%; width: 0; background: var(--mark); }
 .players-cell .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* ---------- Big enough to tap ---------- */
@@ -2444,7 +2456,7 @@ a.live-name, a.server-name { line-height: 24px; }
 .page-tabs { display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid var(--line-soft); overflow-x: auto; scrollbar-width: none; }
 .page-tabs > .tab { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: 0; border-radius: var(--r-row) var(--r-row) 0 0; background: none; box-shadow: none; color: var(--soft); font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .page-tabs > .tab:hover { background: var(--row); color: var(--title); }
-.page-tabs > .tab.on { color: var(--bright); box-shadow: inset 0 -3px 0 var(--accent); }
+.page-tabs > .tab.on { color: var(--bright); box-shadow: inset 0 -3px 0 var(--mark); }
 .page-tabs > .tab:focus-visible { outline-offset: -2px; }
 .page-tabs .count { min-width: 22px; padding: 1px 8px; border-radius: 999px; background: var(--warn); color: #111; font-size: 12px; font-weight: 700; text-align: center; }
 .server-tag { display: inline-flex; align-items: center; }
@@ -2625,6 +2637,9 @@ button.extra:hover { background: var(--row-on); }
 .choices label:hover span, .choices button:hover, .choices a:hover { text-decoration: none; background: var(--row-on); color: var(--bright); }
 .choices input:checked + span { background: var(--accent); color: var(--on-accent); }
 .choices button.on, .choices a.on { background: var(--accent); color: var(--on-accent); }
+/* A weapon's page: its switches a raised grey, as .seg's, so Save is the one main button there */
+.skin-form .choices :is(input:checked + span, button.on, a.on) { background: var(--button); color: var(--bright); box-shadow: inset 0 1px 0 rgb(var(--ink) / 0.102), 0 1px 2px rgb(0 0 0 / calc(0.4 * var(--shadow))); }
+:root[data-theme="light"] .skin-form .choices :is(input:checked + span, button.on, a.on) { background: #fff; box-shadow: 0 1px 2px rgb(16 24 40 / 0.16), inset 0 0 0 1px rgb(16 24 40 / 0.08); }
 .choices input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
 .skin-options > .choices, .skin-wear { flex: 1 0 100%; }
 .skin-wear { display: grid; grid-template-columns: auto 1fr 96px; align-items: center; gap: 4px 12px; }
@@ -2832,7 +2847,7 @@ a.credits-way:hover { color: var(--accent-text); text-decoration: none; }
 /* The amounts in the coin's gold: deeper on light, so they read on its pale card */
 .credits-way b { min-width: 64px; color: #e0b041; font-variant-numeric: tabular-nums; }
 :root[data-theme="light"] .credits-way b { color: #8a6200; }
-:is(.mod-form, .mod-tools, .theme-file, .row, .site-grid, .act-form) button:is(:not([class]), .primary, .danger) { height: 36px; box-sizing: border-box; }
+:is(.mod-form, .mod-tools, .theme-file, .row, .site-grid, .act-form, .audit-export, .backup-plan) button:is(:not([class]), .primary, .danger, .dlg-close) { height: 36px; box-sizing: border-box; }
 .stat-tile.bad, .stat-tile.warn { border-left: 0; }
 .stat-tile.bad b { color: var(--bad-text, var(--warn-text)); }
 .stat-tile.warn b { color: var(--warn-text); }
@@ -3049,11 +3064,12 @@ a.stat-tile { text-decoration: none; }
 .mission-ring { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; }
 .mission-ring .ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: 3.5; }
 .mission-ring .ring circle { stroke: rgb(var(--ink) / 0.1); }
-.mission-ring .ring .fill { stroke: var(--accent); stroke-linecap: round; }
+.mission-ring .ring .fill { stroke: var(--mark); stroke-linecap: round; }
 /* The accent itself, as the done ring: its text shade is a dark brown on light */
 .mission-ring > span { position: relative; color: var(--text); font: 600 12px/1 var(--font-title); }   /* Condensed: "71/300" clear of the ring */
-.mission-ring.on .ring circle { fill: var(--accent); stroke: var(--accent); }
-.mission-ring .tick { position: relative; width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.mission-ring.on .ring circle { fill: var(--mark); stroke: var(--mark); }
+.mission-ring .tick { position: relative; width: 20px; height: 20px; fill: none; stroke: var(--on-accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-theme="light"] .mission-ring .tick { stroke: #fff; }   /* The ring is never pale there (--mark) */
 .level-easy { color: var(--ok); }
 .level-medium { color: var(--caution-text); }
 .level-hard { color: var(--bad); }
@@ -3146,7 +3162,7 @@ a.stat-tile { text-decoration: none; }
 }
 /* A small picture in a banner (panel.js): whole and sharp in the middle, over a blurred, darkened copy that fills the rest */
 .small-pic > .banner-blur { position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: blur(24px) brightness(0.6) saturate(1.2); }
-.small-pic > img:not(.banner-blur) { position: relative; object-fit: contain; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
+.small-pic > img:not(.banner-blur) { position: absolute; inset: 0; width: auto; max-width: 100%; height: 100%; margin: 0 auto; object-fit: contain; -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
 /* My profile: the public profile's banner across the top (the one others see), the picture over its bottom edge, as on the
    public page, so changing it shows at once */
 .me-banner { --pp-edge: 32px; height: 260px; margin-top: -24px; }
@@ -3497,7 +3513,7 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .graph-plot[role="slider"] { cursor: crosshair; }
 .graph-plot:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: var(--r-row); }
 .graph-guide { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid rgb(var(--ink) / 0.32); pointer-events: none; }
-.graph-dot { position: absolute; width: 10px; height: 10px; margin: 0 0 -5px -5px; border: 2px solid var(--page-panel); border-radius: 50%; background: var(--accent); pointer-events: none; }
+.graph-dot { position: absolute; width: 10px; height: 10px; margin: 0 0 -5px -5px; border: 2px solid var(--page-panel); border-radius: 50%; background: var(--mark); pointer-events: none; }
 .graph-tip { position: absolute; top: 0; left: 0; display: flex; gap: 8px; padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--r-row); background: var(--menu-card);
 	box-shadow: 0 4px 12px rgb(0 0 0 / calc(0.3 * var(--shadow, 1))); color: var(--title); font-size: 12px; font-weight: 600; line-height: 16px; white-space: nowrap; pointer-events: none; }
 .graph-tip > span { color: var(--muted); font-weight: 500; }
@@ -3548,8 +3564,8 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 /* How close each is to the first: a thin bar under the name */
 .sv-hours { display: block; width: 100%; height: 3px; border: 0; border-radius: var(--r-row); background: rgb(var(--ink) / 0.08); overflow: hidden; appearance: none; }
 .sv-hours::-webkit-progress-bar { background: transparent; }
-.sv-hours::-webkit-progress-value { border-radius: var(--r-row); background: var(--accent); }
-.sv-hours::-moz-progress-bar { border-radius: var(--r-row); background: var(--accent); }
+.sv-hours::-webkit-progress-value { border-radius: var(--r-row); background: var(--mark); }
+.sv-hours::-moz-progress-bar { border-radius: var(--r-row); background: var(--mark); }
 .sv-side { flex: none; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sv-side b { color: var(--accent-text); font-weight: 600; }   /* The map on now */
 .sv-maps .map-log-pic { flex: none; }
@@ -3709,7 +3725,7 @@ a.home-line:is(:hover, :focus-visible) .home-line-go { color: var(--icon); trans
 	border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: var(--r-row);
 	background: radial-gradient(ellipse 70% 90% at 100% 0%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
 		linear-gradient(120deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%), linear-gradient(var(--row), var(--row)), var(--page-panel); }
-.pf-rank::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 4px; background: var(--accent); }
+.pf-rank::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 4px; background: var(--mark); }
 .pf-rank-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .pf-rank-top .rank { gap: 12px; color: var(--title); font: 700 24px/1.1 var(--font-title); }
 .pf-rank-top .rank img { width: 100px; height: 40px; }
@@ -3726,8 +3742,8 @@ a:is(.pf-place, .pf-bench).medal:hover { background: color-mix(in srgb, currentC
 .pf-points small { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
 .pf-bar { display: block; width: 100%; height: 8px; margin-top: 12px; border: 0; border-radius: var(--r-row); background: rgb(var(--ink) / 0.1); overflow: hidden; appearance: none; }
 .pf-bar::-webkit-progress-bar { background: transparent; }
-.pf-bar::-webkit-progress-value { border-radius: var(--r-row); background: linear-gradient(90deg, var(--accent), var(--accent-text)); }
-.pf-bar::-moz-progress-bar { border-radius: var(--r-row); background: linear-gradient(90deg, var(--accent), var(--accent-text)); }
+.pf-bar::-webkit-progress-value { border-radius: var(--r-row); background: linear-gradient(90deg, var(--mark), var(--accent-text)); }
+.pf-bar::-moz-progress-bar { border-radius: var(--r-row); background: linear-gradient(90deg, var(--mark), var(--accent-text)); }
 .pf-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-top: 8px; }
 .pf-next small { color: var(--muted); font-size: 13px; }
 .pf-next .pf-bench { align-self: auto; }
@@ -3759,8 +3775,8 @@ a:is(.pf-place, .pf-bench).medal:hover { background: color-mix(in srgb, currentC
 .map-card-text small { color: rgb(255 255 255 / 0.85); font-size: 13px; font-variant-numeric: tabular-nums; }
 .map-card progress { position: absolute; right: 0; bottom: 0; left: 0; display: block; width: 100%; height: 3px; border: 0; background: rgb(255 255 255 / 0.16); appearance: none; }
 .map-card progress::-webkit-progress-bar { background: transparent; }
-.map-card progress::-webkit-progress-value { background: var(--accent); }
-.map-card progress::-moz-progress-bar { background: var(--accent); }
+.map-card progress::-webkit-progress-value { background: var(--mark); }
+.map-card progress::-moz-progress-bar { background: var(--mark); }
 /* Where and when they play beside missions and achievements; with only one of them, it takes the width, its sections side by side */
 .pf-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap-section) 32px; align-items: start; margin-top: var(--gap-section); }
 .pf-body:has(> .pf-side + .pf-main) { grid-template-columns: 360px minmax(0, 1fr); }
@@ -3803,7 +3819,7 @@ a:is(.pf-place, .pf-bench).medal:hover { background: color-mix(in srgb, currentC
 .data.board th.sorted { color: var(--title); }
 .data.board td.sorted { color: var(--title); font-weight: 600; }
 .sort-bar { display: block; width: 0; min-width: 100%; height: 3px; margin-top: 4px; border-radius: var(--r-row); }
-.sort-bar rect, .goal-bar rect { fill: var(--accent); }
+.sort-bar rect, .goal-bar rect { fill: var(--mark); }
 .sort-bar rect.track, .goal-bar rect.track { fill: rgb(var(--ink) / 0.1); }
 
 /* Page 1 opens with the top 3 as cards (_Podium), 2-1-3 with the first raised, as a podium: the picture ringed and the place
@@ -3887,8 +3903,8 @@ a.pod-who[href]:hover .pod-name { text-decoration: underline; }
 /* The month gone so far, as a profile's rank bar: thin, the accent fading to its text shade */
 .live-bar { display: block; width: 100%; max-width: 280px; height: 4px; margin-top: 12px; border: 0; border-radius: 999px; background: rgb(var(--ink) / 0.12); overflow: hidden; appearance: none; }
 .live-bar::-webkit-progress-bar { background: transparent; }
-.live-bar::-webkit-progress-value { border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-text)); }
-.live-bar::-moz-progress-bar { border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-text)); }
+.live-bar::-webkit-progress-value { border-radius: 999px; background: linear-gradient(90deg, var(--mark), var(--accent-text)); }
+.live-bar::-moz-progress-bar { border-radius: 999px; background: linear-gradient(90deg, var(--mark), var(--accent-text)); }
 .live-bar + p { margin-top: 12px; }
 .fame-live + .sec { margin-top: var(--gap-section); }
 .live-tag::before { animation: live-pulse 2s ease-in-out infinite; }
@@ -3906,7 +3922,7 @@ a.pod-who[href]:hover .pod-name { text-decoration: underline; }
 .live-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; min-height: 52px; padding: 8px 16px 8px 12px;
 	border-radius: var(--r-row); background: var(--row-on); color: var(--muted); }
 .live-row.medal { background: linear-gradient(90deg, color-mix(in srgb, currentColor 20%, transparent), transparent 65%), var(--row-on); box-shadow: inset 3px 0 0 currentColor; }
-.live-row.you:not(.medal) { background: color-mix(in srgb, var(--accent) 14%, var(--row-on)); box-shadow: inset 3px 0 0 var(--accent); }
+.live-row.you:not(.medal) { background: color-mix(in srgb, var(--accent) 14%, var(--row-on)); box-shadow: inset 3px 0 0 var(--mark); }
 /* The place in the title colour over the medal's tint (readable whatever the medal), its trophy in the medal's colour */
 .live-place { display: inline-flex; align-items: center; gap: 4px; font: 700 20px/1 var(--font-title); font-variant-numeric: tabular-nums; }
 .live-row.medal .live-place { color: var(--title); }
@@ -3946,8 +3962,6 @@ a.pod-who[href]:hover .pod-name { text-decoration: underline; }
 	.live-who .player { gap: 8px; }
 	.live-place { font-size: 18px; }
 	.live-val { font-size: 16px; }
-	/* A rank without its emblem yet (chevrons): the chevrons alone, as the boards show an emblem alone here */
-	.fame-board table.board .rank .ic + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
 /* ---------- Lists: bans and mutes, the rules and the staff roster ---------- */
@@ -4084,6 +4098,7 @@ a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-t
 /* Missions: sections without a box. Signed in, their own missions first and the banner after them as one strip: what a day
    and a week pay, a small card per level, and the links to Stats at the end */
 .missions-sec > .sec-head + .note { margin: -4px 0 0; }
+.missions-sec > .sec-head + .note + .missions { margin-top: 12px; }
 .missions-sec > .rank-bar { margin: 0 0 12px; }
 .missions-sec > .rank-bar + .note { margin: 0 0 12px; }
 .missions-sec h3 { margin: 20px 0 8px; color: var(--title); font-size: 16px; font-weight: 600; }
@@ -4112,6 +4127,14 @@ a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-t
 }
 /* A mission card: on phones the day goes under the title, and points and credits never break */
 .mission-points { white-space: nowrap; }
+/* A weekly mission under way says when it ends under its points at every width: beside them it left them no room, and they
+   broke onto a line of their own in longer languages */
+@media (min-width: 641px) {
+	.missions:not(.achievements) > .mission:has(> .mission-when):has(> .mission-ring) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; gap: 0 16px; }
+	.missions:not(.achievements) > .mission:has(> .mission-ring) > :is(.mission-icon, .mission-ring) { grid-row: 1 / 3; }
+	.missions:not(.achievements) > .mission:has(> .mission-ring) > .mission-ring { grid-column: 3; }
+	.missions:not(.achievements) > .mission:has(> .mission-ring) > .mission-when { grid-column: 2; grid-row: 2; }
+}
 @media (max-width: 640px) {
 	.mission { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; gap: 2px 12px; }
 	.mission > .mission-icon { grid-row: 1 / 3; width: 48px; height: 48px; }

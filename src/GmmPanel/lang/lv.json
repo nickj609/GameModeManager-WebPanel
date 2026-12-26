@@ -2173,5 +2173,6 @@
   "Asked the admin, the ban stands": "Pajautāju adminam, bloķēšana paliek",
   "Nobody on": "Neviena nav",
   "Last backup failed": "Pēdējā kopija neizdevās",
-  "Couldn't be saved. Try again in a minute.": "Neizdevās saglabāt. Mēģini vēlreiz pēc minūtes."
+  "Couldn't be saved. Try again in a minute.": "Neizdevās saglabāt. Mēģini vēlreiz pēc minūtes.",
+  "Search pages and servers": "Meklēt lapas un serverus"
 }

@@ -574,7 +574,7 @@
     string? versionProblem = AgentVersion.Problem(view);
     <div class="row">
         @* The status dot with the name (as on the server tabs); everything else is in its Settings pop-up *@
-        <span class="label"><span class="ind @(view?.Online == true ? "ok" : "bad")" title="@T(view?.Online == true ? "Online" : "Offline")">@GmmPanel.Data.ServerNames.Label(server.Name)</span>
+        <span class="label"><span class="ind @(view?.Online == true ? "ok" : "bad")" title="@T(view?.Online == true ? "Online" : "Offline")"><span class="ind-name" title="@GmmPanel.Data.ServerNames.Label(server.Name)">@GmmPanel.Data.ServerNames.Label(server.Name)</span></span>
             <small class="meta">@if (view?.Connection?.Hello is { } hello) { @if (Ver(hello.GmmVersion) != usualGmm) { <span class="ver-odd">GameModeManager @Ver(hello.GmmVersion)</span> }@if (hello.CssVersion.Length > 0 && Ver(hello.CssVersion) != usualCss) { <span class="ver-odd">CounterStrikeSharp @Ver(hello.CssVersion)</span> } } else if ((view?.OfflineSince ?? Played.LastCount(server.Name)) is { } off) { <span>@T("Offline")</span><span>@Format.Ago(off)</span> } else { <span>@T("Not connected yet")</span> }@if (server.DisplayName.Length > 0) { <span class="role-tag page-tag server-id">ID @server.Name</span> }</small>
             @if (versionProblem != null) { <small class="version-warn">@versionProblem</small> }
             @if (ServerNote.Of(view, Model.Data.Servers) is { } serverNote) { <small class="version-warn">@serverNote</small> }

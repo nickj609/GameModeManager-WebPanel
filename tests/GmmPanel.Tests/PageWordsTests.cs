@@ -75,7 +75,7 @@ public sealed class PageWordsTests(PanelApp app) : IClassFixture<PanelApp>
             string page = await Owner.ReadAsync("/site");
             string Row(string name)
             {
-                int at = page.IndexOf($"title=\"Offline\">{name}</span>", StringComparison.Ordinal);
+                int at = page.IndexOf($"title=\"{name}\">{name}</span>", StringComparison.Ordinal);
                 Assert.True(at > 0, name);
                 return page[at..page.IndexOf("</small>", at, StringComparison.Ordinal)];
             }

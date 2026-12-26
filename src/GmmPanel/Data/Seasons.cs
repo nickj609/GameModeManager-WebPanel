@@ -298,7 +298,7 @@ public sealed class Seasons
 
     private T Read<T>(Func<SqliteConnection, T> read) => _store.Db.Read(read);
 
-    // K4-System's Rank board, the site's: its first page, the top places only, without hidden profiles (their places stay K4's).
+    // K4-System's Rank board, the site's: its first page, the top places only, without hidden profiles, as Stats shows it.
     // While Ranks & missions is on and no server can read it (servers still connecting after a restart), it's tried again
     private static async Task<RankRead> ReadRanksAsync(Ranks ranks, UserPrefs prefs, int top)
     {

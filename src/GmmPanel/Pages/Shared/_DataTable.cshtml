@@ -62,7 +62,7 @@
         rows = (data?.Columns ?? new()).Where(c => c.Key != "name" && c.Key != steamKey).OrderByDescending(c => c.Kind == "status")
             .Select(c => (c, value: c.Key == "status" ? Format.StatusNow(row) : row.GetValueOrDefault(c.Key)))
             .Select(x => new[] { Heading(x.c), x.c.Kind == "status" && x.value is { Length: > 0 } v ? Status(v)
-                : x.c.Kind == "time" ? Format.Short(x.value) : x.c.Key == "type" ? Format.Sanction(x.value) : x.value ?? "",
+                : x.c.Kind == "time" ? (Format.Moment(row, x.c.Key) is { } when ? Format.Short(when) : x.value ?? "") : x.c.Key == "type" ? Format.Sanction(x.value) : x.value ?? "",
                 x.c.Kind == "status" ? StatusClass(x.value) : "" })
             // Then when it ends, worked out from Issued and Length (bans and mutes; a list with its own Ends column has no Length)
             .Append(new[] { T("Ends"), row.ContainsKey("ends") ? "" : Format.Ends(row.GetValueOrDefault("created"), row.GetValueOrDefault("length"), row.GetValueOrDefault("status")), "" })
@@ -192,15 +192,14 @@ else
                                 <td class="time" title="@Format.Ends(row.GetValueOrDefault("created"), row.GetValueOrDefault("length"), row.GetValueOrDefault("status"))">@Format.Ends(row.GetValueOrDefault("created"), row.GetValueOrDefault("length"), row.GetValueOrDefault("status"), brief: true)</td>
                                 break;
                             case "time":
-                                @* The panel's own rows carry the moment (<key>.at): "8 days ago". A plugin's database time has no
-                                   known time zone, so only shortened. The exact time on hover either way *@
-                                if (UnixTime.Read(row.GetValueOrDefault(column.Key + ".at")) is { } at)
+                                @* "8 days ago", the exact time on hover *@
+                                if (Format.Moment(row, column.Key) is { } at)
                                 {
-                                    <td class="time" title="@value"><time datetime="@(at.ToString("yyyy-MM-ddTHH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture))">@(at > DateTimeOffset.UtcNow ? Format.In(at) : Format.Ago(at))</time></td>
+                                    <td class="time" title="@Format.Time(at)"><time datetime="@(at.ToString("yyyy-MM-ddTHH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture))">@(at > DateTimeOffset.UtcNow ? Format.In(at) : Format.Ago(at))</time></td>
                                 }
                                 else
                                 {
-                                    <td class="time" title="@value">@if (DateTime.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out DateTime local)) { <time datetime="@(local.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture))">@Format.Short(value)</time> } else { @Format.Short(value) }</td>
+                                    <td class="time" title="@value">@value</td>
                                 }
                                 break;
                             case "number":

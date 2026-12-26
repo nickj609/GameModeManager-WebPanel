@@ -34,7 +34,7 @@
         : History.Player(id)?.Name is { Length: > 0 } seen ? seen
         : Steam.KnownName(id) ?? id;
     string Status(string? value) => string.IsNullOrEmpty(value) ? "" : T(value[..1].ToUpperInvariant() + value[1..].ToLowerInvariant());
-    string Shown(DataColumn c, string? value) => c.Kind == "status" ? Status(value) : c.Kind == "time" ? Format.Short(value) : c.Key == "type" ? Format.Sanction(value) : c.Key == "length" ? Format.Length(value) : value ?? "";
+    string Shown(DataColumn c, string? value) => c.Kind == "status" ? Status(value) : c.Key == "type" ? Format.Sanction(value) : c.Key == "length" ? Format.Length(value) : value ?? "";
     string Record(Dictionary<string, string?> row) => System.Text.Json.JsonSerializer.Serialize(new
     {
         title = Title(row.GetValueOrDefault("name"), steamKey.Length > 0 ? row.GetValueOrDefault(steamKey) : null),
@@ -43,7 +43,7 @@
         avatar = steamKey.Length > 0 && row.GetValueOrDefault(steamKey) is { } face && CommandCatalog.IsSteamId(face) ? Steam.KnownAvatar(face) : null,
         rows = Model.Columns.Where(c => c.Key != "name" && c.Key != steamKey).OrderByDescending(c => c.Kind == "status")   // The status first, as it is now
             .Select(c => (c, value: c.Kind == "status" ? Format.StatusNow(row) : row.GetValueOrDefault(c.Key)))
-            .Select(x => new[] { T(x.c.Label), Shown(x.c, x.value), x.c.Kind == "status" ? StatusClass(x.value) : "" })
+            .Select(x => new[] { T(x.c.Label), x.c.Kind == "time" && Format.Moment(row, x.c.Key) is { } at ? Format.Short(at) : Shown(x.c, x.value), x.c.Kind == "status" ? StatusClass(x.value) : "" })
             // Then when it ends, worked out from Issued and Length (bans and mutes)
             .Append(new[] { T("Ends"), Format.Ends(row.GetValueOrDefault("created"), row.GetValueOrDefault("length"), row.GetValueOrDefault("status")), "" })
     });
@@ -105,14 +105,14 @@
                             @if (string.IsNullOrEmpty(value)) { <td></td> } else { <td><span class="ind @StatusClass(value)">@Status(value)</span></td> }
                             break;
                         case "time":
-                            @* As on Moderate (_DataTable): "8 days ago" when the moment is known, else a short date; exact on hover *@
-                            if (UnixTime.Read(row.GetValueOrDefault(column.Key + ".at")) is { } at)
+                            @* As on Moderate (_DataTable): "8 days ago", exact on hover *@
+                            if (Format.Moment(row, column.Key) is { } at)
                             {
-                                <td class="time" title="@value"><time datetime="@(at.ToString("yyyy-MM-ddTHH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture))">@Format.Ago(at)</time></td>
+                                <td class="time" title="@Format.Time(at)"><time datetime="@(at.ToString("yyyy-MM-ddTHH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture))">@Format.Ago(at)</time></td>
                             }
                             else
                             {
-                                <td class="time" title="@value">@if (DateTime.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out DateTime local)) { <time datetime="@(local.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture))">@Format.Short(value)</time> } else { @Format.Short(value) }</td>
+                                <td class="time" title="@value">@value</td>
                             }
                             break;
                         case "map":

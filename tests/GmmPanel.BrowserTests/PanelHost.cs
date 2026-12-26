@@ -43,6 +43,7 @@ public sealed partial class PanelHost : IAsyncLifetime
     private IBrowser? _browser;
 
     public string BaseUrl { get; private set; } = "";
+    public string DataDirectory => _data;   // Map pictures and the like, put there as the owner would
 
     // Screenshots of failed checks and the panel's own output, for CI to keep
     public static string Results { get; } = Path.Combine(AppContext.BaseDirectory, "browser-results");

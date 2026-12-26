@@ -28,7 +28,7 @@
     };
 
     // The month being counted: each board's top 3, and the viewer's own row when they're further down (their place on the
-    // Rank board is K4's, as the boards show it)
+    // Rank board as the boards show it)
     var live = stats.Live;
     string? me = Model.Viewer?.SteamId;
     static long Number(string? text) => long.TryParse(text, System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture, out long n) ? n : 0;

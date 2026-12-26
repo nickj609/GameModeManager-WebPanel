@@ -46,7 +46,7 @@ public sealed class CleanupTests : IDisposable
         var registry = new AgentRegistry();
         _history = new History(store, NullLogger<History>.Instance);
         var tickets = new Tickets(store, NullLogger<Tickets>.Instance);
-        var ranks = new Ranks(registry, store);
+        var ranks = new Ranks(registry, store, new UserPrefs(store, NullLogger<UserPrefs>.Instance));
         var notices = new Notices(store, new PublicData(registry), tickets, new Vips(registry, store), ranks, new Stores(registry, _history), NullLogger<Notices>.Instance);
         var offences = new Offences(store);
         var seasons = new Seasons(store, _history, ranks, new UserPrefs(store, NullLogger<UserPrefs>.Instance), NullLogger<Seasons>.Instance);

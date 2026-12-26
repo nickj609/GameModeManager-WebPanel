@@ -46,12 +46,23 @@ public static class Format
     // CS2-SimpleAdmin's MUTE (voice), GAG (chat) and SILENCE (both) as words
     public static string Sanction(string? type) => type?.ToUpperInvariant() switch { "MUTE" => T("Mute"), "GAG" => T("Gag"), "SILENCE" => T("Mute and gag"), _ => type ?? "" };
 
-    // A time from a plugin's own database ("yyyy-MM-dd HH:mm", in a time zone the panel can't know, so never "ago"):
-    // short, as "Nov 13, 18:38" in the page's language, with the year when it isn't this year. Anything else as it came.
+    // How a plugin's list writes a time
+    private static readonly string[] Written = { "yyyy-MM-dd HH:mm", "yyyy-MM-dd HH:mm:ss" };
+
+    // When a list's time was, or null when there's none ("Never"): the moment sent with it ("<key>.at"), else the plugin's own
+    // time, which GameModeManager writes in UTC. Pages show it as every other time (Ago, Short), in the panel's time zone
+    public static DateTimeOffset? Moment(IReadOnlyDictionary<string, string?> row, string key) =>
+        GmmPanel.Protocol.UnixTime.Read(row.GetValueOrDefault(key + ".at"))
+        ?? (DateTimeOffset.TryParseExact(row.GetValueOrDefault(key), Written, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out DateTimeOffset at) ? at : null);
+
+    // A moment on the panel's clock, short: "Nov 13, 18:38"
+    public static string Short(DateTimeOffset at) => Short(GmmPanel.Data.PanelTime.Local(at).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture));
+
+    // A date and time as written on the panel's clock ("yyyy-MM-dd HH:mm"): short, as "Nov 13, 18:38" in the page's language,
+    // with the year when it isn't this year. Anything else as it came.
     public static string Short(string? value)
     {
-        if (!DateTime.TryParseExact(value, new[] { "yyyy-MM-dd HH:mm", "yyyy-MM-dd HH:mm:ss" }, System.Globalization.CultureInfo.InvariantCulture,
-                System.Globalization.DateTimeStyles.None, out DateTime at))
+        if (!DateTime.TryParseExact(value, Written, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out DateTime at))
             return value ?? "";
         // The panel runs in invariant-globalization mode (no culture data), so the day's order is written out per language,
         // like Lang.Date; only English gets a month name
@@ -116,15 +127,16 @@ public static class Format
         if (state is "UNBANNED" or "UNMUTED" or "REMOVED") return "";
         if (string.Equals(length, "Permanent", StringComparison.OrdinalIgnoreCase)) return state is "" or "ACTIVE" ? T("Never") : "";
         if (EndOf(created, length) is not { } end) return "";
-        string when = Short(end.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture));
+        var ends = new DateTimeOffset(end, TimeSpan.Zero);
+        string when = Short(ends);
         TimeSpan left = end - DateTime.UtcNow;
         if (state is "" or "ACTIVE" && left > TimeSpan.Zero)
         {
             // Whole phrases ("in 3 days"): a length put after "in" has the wrong ending in German, Latvian, Polish and Russian
-            string wait = In(new DateTimeOffset(end, TimeSpan.Zero));
+            string wait = In(ends);
             return brief ? wait : $"{when} ({wait})";
         }
-        return brief ? Day(DateOnly.FromDateTime(end)) : F("Expired {0}", when);
+        return brief ? Day(GmmPanel.Data.PanelTime.Day(ends)) : F("Expired {0}", when);
     }
 
     // A ban's, mute's or warning's status as it is now. SimpleAdmin keeps one ACTIVE until it next cleans up, so one whose end
@@ -176,7 +188,7 @@ public static class Format
     private static DateTime? EndOf(string? created, string? length)
     {
         var match = LengthWords.Match(length ?? "");
-        if (!match.Success || !long.TryParse(match.Groups[1].Value, out long count) || !DateTime.TryParseExact(created, new[] { "yyyy-MM-dd HH:mm", "yyyy-MM-dd HH:mm:ss" },
+        if (!match.Success || !long.TryParse(match.Groups[1].Value, out long count) || !DateTime.TryParseExact(created, Written,
                 System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out DateTime from))
             return null;
         long minutes = count * (match.Groups[2].Value.StartsWith("day") ? 1440 : match.Groups[2].Value.StartsWith("hour") ? 60 : 1);

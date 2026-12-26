@@ -10,7 +10,7 @@
 .danger-zone { margin-top: 16px; padding-top: 4px; border-top: 1px solid color-mix(in srgb, var(--bad) 30%, transparent); }
 .switcher-name { font-family: var(--font-title); font-size: 17px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--bright); max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
 .switcher-item { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; margin-bottom: 3px; border-radius: var(--r-row); background: var(--row); color: var(--text); }
-.switcher-item.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: var(--r-row) 0 0 var(--r-row); background: var(--accent); }
+.switcher-item.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: var(--r-row) 0 0 var(--r-row); background: var(--mark); }
 .plugin-row.idle .label { color: var(--muted); }
 .me-body .pane-head .crumb { display: block; margin-top: 2px; }
 /* It's the title, so the page's own is for screen readers only */
@@ -337,6 +337,7 @@ button.map-thumb.map-empty:hover, button.map-thumb.map-empty:focus-visible { out
 .task-form .w-later-btn { display: none; }
 .task-form:not(:has(select[name="when"] option[value="now"]:checked)) .w-later-btn { display: inline-flex; }
 .task-form:not(:has(select[name="when"] option[value="now"]:checked)) .w-now-btn { display: none; }
+#task-results > :first-child { margin-top: 12px; }
 .task-results { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 16px; }
 .data td.task-last { max-width: 340px; color: var(--soft); font-size: 13px; }
 /* Phones: each task is a short card, not a table cut off at the side: the task with its status at the right, what it sets
@@ -860,7 +861,7 @@ button.quiet.peek-icon:is(:hover, :focus-visible) { color: var(--bad); }
 
 /* Appeals and reports: the row open in the side panel lit, a bar of the accent at its start */
 .data.ticket-list tr.peek-on, .data.ticket-list tr.peek-on:hover { background: var(--row-on); }
-.data.ticket-list tr.peek-on > td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.data.ticket-list tr.peek-on > td:first-child { box-shadow: inset 3px 0 0 var(--mark); }
 /* Too narrow for the columns (phones, or beside the side panel): each one a short block, as an inbox, instead of a table to
    scroll or squeeze: who and its status, then why, where, when and who has it, then what they wrote. By place, as
    PanelLists lists the columns (the SteamID is in the player's cell) */
@@ -872,7 +873,7 @@ button.quiet.peek-icon:is(:hover, :focus-visible) { color: var(--bad); }
 	.data.ticket-list tr.row-link:hover td { background: none; }
 	.data.ticket-list tr.row-link:hover { background: var(--row); }
 	.data.ticket-list tr.peek-on > td:first-child { box-shadow: none; }
-	.data.ticket-list tr.peek-on { box-shadow: inset 3px 0 0 var(--accent); }
+	.data.ticket-list tr.peek-on { box-shadow: inset 3px 0 0 var(--mark); }
 	.data.ticket-list td { display: block; min-width: 0; max-width: none; padding: 0; border: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.data.ticket-list tr > :first-child { grid-column: 1 / 4; grid-row: 1; width: auto; max-width: none; }
 	.data.ticket-list td.ticket-cell.one { grid-column: 1 / -1; grid-row: 3; max-width: none; white-space: normal; }
@@ -1001,6 +1002,8 @@ select[data-rule-pick] { white-space: nowrap; text-overflow: ellipsis; overflow:
    4px, the box 36px tall as they are */
 :is(.mod-form, .site-grid) { --field-top: calc(13px * 1.4 + 4px); }
 :is(.mod-form, .site-grid) > button { align-self: start; margin-top: var(--field-top); }
+/* Four fields or more fill the row, so the button goes under them at the form's gap, as on phones */
+.mod-form:has(> label:nth-of-type(4)) > button { grid-column: 1 / -1; margin-top: 0; }
 .mod-form > label.check { flex-direction: row; align-items: center; gap: 8px; height: 36px; margin-top: var(--field-top); color: var(--soft); font-size: 14px; font-weight: 500; }
 /* Phones: one field a row, the button under the last at the form's gap */
 @media (max-width: 640px) {
