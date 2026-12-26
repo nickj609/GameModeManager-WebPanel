@@ -1,4 +1,5 @@
 @page "/error"
+@model ErrorModel
 @{
     // The status codes' page (Program.cs): what went wrong as the title, one line on what to do, and the ways on
     string? code = Request.Query["code"];
@@ -6,7 +7,9 @@
     {
         "404" => ("Page not found", T("There's nothing at that address.")),
         "429" => ("Too many requests", T("Wait a minute and try again.")),
-        "400" => ("Something went wrong", T("Reload the page and try again.")),
+        // A form whose token is out of date: from before signing in or out in another tab, or before the panel's keys changed
+        "400" => ("Page expired", T("It was open too long. Go back, copy what you typed, reload the page and try again.")),
+        "413" => ("File too large", F("Backups can be up to {0} MB here.", Backup.MaxRestoreBytes / (1024 * 1024))),
         _ => ("Something went wrong", T("It's been logged. Try again in a minute."))
     };
     ViewData["Title"] = title;
@@ -19,6 +22,7 @@
 </div>
 <div class="error-ways">
     <a class="button primary" href="/">@T("Back to the servers")</a>
+    @if (code == "413") { <a class="button" href="https://github.com/nickj609/GameModeManager-WebPanel/wiki/Installation#restoring-a-big-backup" target="_blank" rel="noopener">@T("Restore it by hand")</a> }
     @* Search, as the header's (Ctrl K): an address that's gone is often a server or player under another name *@
     @if (code == "404") { <button type="button" class="error-search" data-open-search><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-search"/></svg>@T("Search")</button> }
 </div>

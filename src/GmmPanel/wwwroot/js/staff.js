@@ -134,6 +134,13 @@
             var out = document.getElementById(range.dataset.percent);
             if (out) range.addEventListener("input", function () { out.textContent = range.value + (range.dataset.unit != null ? range.dataset.unit : "%"); });
         });
+        // A file bigger than the panel takes (a backup) says so as it's picked, and its form isn't sent
+        document.querySelectorAll("input[type='file'][data-max-bytes]").forEach(function (box) {
+            box.addEventListener("change", function () {
+                box.setCustomValidity(box.files.length && box.files[0].size > Number(box.dataset.maxBytes) ? box.dataset.tooBig : "");
+                box.reportValidity();
+            });
+        });
         // An icon for the line being written (Site settings, Pages): "[heart] " at its start, after "## "; another one replaces it
         document.querySelectorAll("[data-insert-icon]").forEach(function (button) {
             button.addEventListener("click", function () {

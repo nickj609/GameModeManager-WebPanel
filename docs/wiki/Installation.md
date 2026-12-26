@@ -92,7 +92,7 @@ The panel now starts with Windows, whether anyone signs in or not, and again wit
 
 cloudflared runs beside the panel already: there's nothing else to install.
 
-The compose file caps the panel at 1 GB of memory with a 512 MB `/tmp` (backups and restores pass through it), and cloudflared at 256 MB. With a backup of pictures and videos bigger than 512 MB, raise `PANEL_TMP_SIZE` and `PANEL_MEMORY` in `.env` together (for example `1g` and `2g`). If Docker warns that the kernel has no memory limit support, the caps are skipped; on Raspberry Pi OS add `cgroup_enable=memory` to `/boot/firmware/cmdline.txt` and reboot.
+The compose file caps the panel at 1 GB of memory with a 512 MB `/tmp` (a backup waits there while it's uploaded to be restored), and cloudflared at 256 MB. `PANEL_MEMORY` and `PANEL_TMP_SIZE` in `.env` change them. If Docker warns that the kernel has no memory limit support, the caps are skipped; on Raspberry Pi OS add `cgroup_enable=memory` to `/boot/firmware/cmdline.txt` and reboot.
 
 cloudflared runs `latest` until you pin it. Once the tunnel works, set `CLOUDFLARED_VERSION` in `.env` to the version `docker compose exec cloudflared cloudflared --version` shows, and raise it when you update: Cloudflare supports each release for a year.
 </details>
@@ -405,6 +405,23 @@ ASPNETCORE_ENVIRONMENT=Development ./gmmpanel       # http://127.0.0.1:5080: the
 ```
 
 Then delete that copy. To move the panel for good, restore a **Site settings → Backup** download instead (see the [FAQ](https://github.com/nickj609/GameModeManager-WebPanel/wiki/FAQ-(Frequently-Asked-Questions))).
+
+# Restoring a big backup
+**Site settings → Backup** takes backups of up to 300 MB, and Cloudflare's Free plan uploads of up to 100 MB. A bigger one goes straight into the `data` folder, where the panel restores it as it starts:
+
+1. Copy the backup's zip to the computer the panel runs on, and stop the panel (`docker compose stop panel`, or `sudo systemctl stop gmmpanel`).
+2. Put the zip in the `data` folder, still zipped, named `restore-pending.zip`. On Linux it has to be the panel's own user's:
+
+   ```bash
+   # Docker
+   sudo install -o 1654 -g 1654 -m 600 gmmpanel-backup.zip /var/lib/docker/volumes/gmm-panel_panel-data/_data/restore-pending.zip
+   # Without Docker
+   sudo install -o gmmpanel -g gmmpanel -m 600 gmmpanel-backup.zip /opt/gmmpanel/data/restore-pending.zip
+   ```
+
+3. Start the panel (`docker compose start panel`, or `sudo systemctl start gmmpanel`). `restore-pending.zip` is gone when it's done.
+
+It's the same restore as in Site settings. The backup's settings, records and pictures replace the panel's. What the backup doesn't have stays, and so do the sign-in keys, the logs and the scheduled backups. What was there before is kept in the `data` folder as `before-restore-<time>.zip` (the newest 3), so leave room for both. A zip the panel can't restore changes nothing: **Site settings → Status** says why. Unpacked, a backup can be up to 4 GB.
 
 # Trying it without a game server
 From the source code, `tools/FakeAgent` stands in for a game server. With the panel started by `dotnet run --project src/GmmPanel` (Development, port 5085):

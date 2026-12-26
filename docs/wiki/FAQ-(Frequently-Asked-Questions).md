@@ -198,7 +198,7 @@ GameModeManager looks each player's country up on the game server when they join
 
 Download a backup under **Site settings → Backup**, set up the panel on the new computer, restore it there and restart the panel. Then run cloudflared on the new computer with the same tunnel token, and stop it on the old one. Game servers don't need any change, because their address and tokens stay the same.
 
-Cloudflare's Free plan takes uploads of up to 100 MB. For a bigger backup, stop the new panel, empty its `data` folder, unzip the backup into it, and start the panel. On Linux the files have to be the panel's own user's: `sudo chown -R gmmpanel: /opt/gmmpanel/data`, or UID 1654 in Docker.
+Cloudflare's Free plan takes uploads of up to 100 MB, and the panel backups of up to 300 MB. For a bigger one, see [Restoring a big backup](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Installation#restoring-a-big-backup).
 
 </details>
 

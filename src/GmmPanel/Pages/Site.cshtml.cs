@@ -9,6 +9,7 @@ namespace GmmPanel.Pages;
 // backgrounds, map pictures, the community links and features; and (Site.Panel.cs) the panel admins, permissions,
 // servers, Discord, retention and backups. Each person's own theme and motion are in the account menu.
 // Restoring a backup can be big (pictures, backgrounds): up to Backup.MaxRestoreBytes on this page
+[UploadLimit(Backup.MaxRestoreBytes)]
 [RequestSizeLimit(Backup.MaxRestoreBytes)]
 [RequestFormLimits(MultipartBodyLengthLimit = Backup.MaxRestoreBytes)]
 [GmmPanel.Auth.StepUp]   // Saving needs a Steam sign-in from the last hour
