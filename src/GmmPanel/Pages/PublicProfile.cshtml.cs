@@ -101,11 +101,11 @@ public class PublicProfileModel : PanelPage
         // hidden profile shows neither the name (staff who read their history see it, as there) nor the picture
         Task limit = Task.Delay(Waiting.Page);
         var avatar = Hidden ? Task.FromResult<string?>(null) : _steam.AvatarAsync(SteamId);
-        var ban = BanAsync();
         var rank = Hidden ? Task.FromResult<Ranks.Standing?>(null) : _ranks.OfAsync(SteamId);   // Boards leave a hidden profile off, so its K4 name stays off too
         // Someone the panel has never seen may be a made-up SteamID: the rest is asked only once K4-System knows them
         if (Record == null && !Own)
             Rank = await rank.Within(limit);
+        var ban = Record != null || Own || Rank != null ? BanAsync() : Task.FromResult<string?>(null);
         bool ranks = !Hidden && Shows("ranks") && (Record != null || Own || Rank != null);
         var completed = ranks ? _ranks.CompletedAsync(SteamId) : Task.FromResult<List<Ranks.Mission>?>(null);
         var missions = ranks && Own ? _ranks.MissionsAsync(SteamId) : Task.FromResult<List<Ranks.Mission>?>(null);

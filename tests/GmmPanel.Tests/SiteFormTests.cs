@@ -246,15 +246,25 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
             { new StringContent("rules"), "id" }, { new StringContent("Be nice"), "text" }, { new StringContent("site"), "banner" }, { new ByteArrayContent(png), "bannerFile", "mine.png" }
         };
         await SavedAsync(Owner.PostAsync("/site?handler=Page", upload));
-        Assert.Contains("class=\"home-banner own\"><img src=\"/branding/page-rules.png?v=", await visitor.ReadAsync("/rules"));
-        Assert.Equal(png, await (await visitor.GetAsync("/branding/page-rules.png")).Content.ReadAsByteArrayAsync());
+        string picture = store.Current.Pages["rules"].BannerPicture;
+        Assert.Contains($"class=\"home-banner own\"><img src=\"/branding/{picture}?v=", await visitor.ReadAsync("/rules"));
+        Assert.Equal(png, await (await visitor.GetAsync("/branding/" + picture)).Content.ReadAsByteArrayAsync());
+
+        // Refused for its address: the picture it has stays, and the new one isn't kept
+        using var refused = new MultipartFormDataContent
+        {
+            { new StringContent("rules"), "id" }, { new StringContent("Be nice"), "text" }, { new StringContent("not an address"), "slug" }, { new ByteArrayContent([.. png, 1]), "bannerFile", "other.png" }
+        };
+        Assert.NotEqual(HttpStatusCode.Redirect, (await Owner.PostAsync("/site?handler=Page", refused)).StatusCode);
+        Assert.Equal(picture, Path.GetFileName(Assert.Single(Directory.GetFiles(app.Get<SiteTheme>().Folder, "page-rules*"))));
+        Assert.Equal(png, await (await visitor.GetAsync("/branding/" + picture)).Content.ReadAsByteArrayAsync());
 
         form = new PageForm(await Owner.ReadAsync("/site"), "id=\"page-form-rules\"");   // Saved as it is: the picture stays
         await SavedAsync(Owner.PostAsync(form.Action, form.Body));
-        Assert.Equal(("picture", "page-rules.png"), (store.Current.Pages["rules"].Banner, store.Current.Pages["rules"].BannerPicture));
+        Assert.Equal(("picture", picture), (store.Current.Pages["rules"].Banner, store.Current.Pages["rules"].BannerPicture));
         await SavedAsync(Owner.PostAsync(form.Action, form.With("banner", "none").Body));
         Assert.DoesNotContain("home-banner", await visitor.ReadAsync("/rules"));
-        Assert.False(File.Exists(Path.Combine(app.Get<SiteTheme>().Folder, "page-rules.png")));
+        Assert.False(File.Exists(Path.Combine(app.Get<SiteTheme>().Folder, picture)));
         store.Change(data => { data.Rules = ""; data.Site = new SiteLook(); });
     }
 

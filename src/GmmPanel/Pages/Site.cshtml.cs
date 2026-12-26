@@ -416,19 +416,19 @@ public partial class SiteModel : PanelPage
             return Fail(unnamed);   // The panel has no name of its own for it
         if (adding && _store.Current.OwnPages.Count >= OwnPage.Max)
             return Fail(Lang.N(OwnPage.Max, "Up to {0} page. Delete one first.", "Up to {0} pages. Delete one first."));
-        // Its own banner picture first (an upload is awaited)
+        // Its own banner picture first (an upload is awaited), under a new name: the one it has stays until this is saved
         string? uploaded = null;
         if (bannerFile is { Length: > 0 })
         {
-            var (stored, problem) = await StorePictureAsync(bannerFile, "page-" + page.Id, "The banner picture", false);
+            var (stored, problem) = await StorePictureAsync(bannerFile, $"page-{page.Id}-{Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(3))}", "The banner picture", false);
             if (problem != null)
                 return Fail(problem);
             uploaded = stored;
         }
-        // Refused after all: a picture no page shows doesn't stay
+        // Refused after all: the new picture goes
         IActionResult Refuse(string why)
         {
-            if (uploaded != null && _store.Current.Pages.Values.All(p => p.BannerPicture != uploaded))
+            if (uploaded != null)
                 RemoveLogo(uploaded);
             return Fail(why);
         }

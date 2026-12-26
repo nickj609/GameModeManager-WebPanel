@@ -278,7 +278,7 @@ public sealed class AccessTests(PanelApp app) : IClassFixture<PanelApp>
     [Fact]
     public async Task OnlyTheseAreOpenToVisitors()
     {
-        string[] pages = ["/Bans", "/Denied", "/Error", "/Index", "/Missions", "/Privacy", "/PublicLoadout", "/PublicProfile", "/Rules", "/Search", "/ServerInfo", "/Setup", "/SignIn", "/Staff", "/Stats", "/Vip", "/Widget"];
+        string[] pages = ["/Bans", "/Denied", "/Error", "/Index", "/Missions", "/Modes", "/Own", "/Privacy", "/PublicLoadout", "/PublicProfile", "/Rules", "/Search", "/ServerInfo", "/Setup", "/SignIn", "/Staff", "/Stats", "/Vip", "/Widget"];
         string[] addresses = ["/agent", "/appearance", "/branding/{name}", "/connect/{name}", "/healthz", "/icons/{name}", "/lang", "/manifest.webmanifest", "/maps/{name}", "/media/{name}", "/ranks/{name}",
             "/robots.txt", "/servers", "/sitemap.xml", "/status.json", "/theme.css", "{*path}"];
         Assert.Equal(pages, (await PagesAsync()).Where(p => p.Metadata.OfType<IAllowAnonymous>().Any()).Select(p => p.Page.ViewEnginePath).Distinct().Order(StringComparer.Ordinal));

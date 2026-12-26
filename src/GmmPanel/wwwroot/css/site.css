@@ -3746,7 +3746,7 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 /* What players can type (_CommandGroup): no boxes, a column for each group under a line that fades like the banner's, which is
    all the lines the section needs. The commands of a group line up, whatever their length */
 .home-commands > .sec-head::after { content: none; }
-.command-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 32px 40px; }
+.command-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 32px 40px; }
 .command-group { position: relative; min-width: 0; padding-top: 16px; }
 .command-group::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 12%, transparent)); }
 .command-group > :is(h2, h3) { margin: 0; color: var(--title); font: 700 24px/28px var(--font-title); }

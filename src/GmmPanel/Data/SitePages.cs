@@ -14,7 +14,7 @@ public sealed class PageName
     public bool NewTab { get; set; }         // Those links open it in a new tab
     public string About { get; set; } = "";  // The line under the heading and in link previews
     public string Banner { get; set; } = ""; // Across the top: "" none, "site" the Servers page's, "picture" its own (below), or a background picture's Id
-    public string BannerPicture { get; set; } = "";   // data/branding/page-<id>.<type>
+    public string BannerPicture { get; set; } = "";   // data/branding/page-<id>-<random>.<type>
 }
 
 // The pages an owner can name: the header's, then the ones linked elsewhere (footer, account menu). A page keeps its built-in address whatever the owner calls it: the panel's links use that one, and
