@@ -3341,8 +3341,8 @@ a.stat-tile { text-decoration: none; }
 /* Bans: the Appeal button on the viewer's own ban, before Details */
 .data td.acts .button + button { margin-left: 8px; }
 /* VIP: their SteamID in the first step, with its copy button; the owner's terms line under the tiers */
-.vip-copy { margin-left: 4px; vertical-align: middle; }
-@media (max-width: 640px) { .vip-copy { margin-left: 0; } }   /* It starts a line of its own */
+.vip-copy { margin-left: 0; }
+.vip-copy .ic { width: 18px; height: 18px; }   /* As tall as the step's words */
 .vip-terms { margin: 0 0 24px; color: var(--muted); font-size: 13px; }
 /* Profiles: the recent maps card, as the home page's week list (no row colour on the card's own); an achievement's rarity */
 .pp-maps .map-log-row { grid-template-columns: 44px minmax(0, 1fr) auto; padding: 2px 0; background: none; }
