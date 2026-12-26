@@ -7,7 +7,7 @@ namespace GmmPanel.Data;
 // servers' own order. Maps: how many different ones they have together. Switches: a server has more than one mode
 public sealed record GameModes(List<GameModes.Mode> All, int Maps, bool Switches)
 {
-    public sealed record Mode(string Label, int Maps, string? Picture, ServerView? On);
+    public sealed record Mode(string Label, int Maps, string? Picture, string? Wide, ServerView? On);   // Wide: the same picture at full size, when there is one
 
     public static GameModes Of(IEnumerable<ServerView> servers, MapPictures pictures)
     {
@@ -36,7 +36,7 @@ public sealed record GameModes(List<GameModes.Mode> All, int Maps, bool Switches
             string? map = m.Maps.FirstOrDefault(map => !used.Contains(map) && pictures.UrlFor(map) != null) ?? m.Maps.FirstOrDefault(map => pictures.UrlFor(map) != null);
             if (map != null)
                 used.Add(map);
-            return new Mode(m.Label, m.Maps.Count, pictures.UrlFor(map), m.On);
+            return new Mode(m.Label, m.Maps.Count, pictures.UrlFor(map), map == null ? null : pictures.WideFor(map), m.On);
         }).ToList();
         return new(list, found.Values.SelectMany(m => m.Maps).Distinct(StringComparer.OrdinalIgnoreCase).Count(), switches);
     }

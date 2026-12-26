@@ -173,7 +173,7 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
     [Fact]
     public void CommandsFindTheirModes()
     {
-        var modes = new[] { "Surf", "Surf Easy", "KZ", "Retakes" }.Select(m => new GameModes.Mode(m, 1, null, null)).ToList();
+        var modes = new[] { "Surf", "Surf Easy", "KZ", "Retakes" }.Select(m => new GameModes.Mode(m, 1, null, null, null)).ToList();
         var found = GameModes.Grouped(CommandGroup.Read("## Every mode\n!a\n## surf, Bhop\n!b\n## Surf Easy / KZ\n!c"), modes, out var others);
         Assert.Equal(["", "Surf", "Surf Easy KZ"], found.Select(g => string.Join(' ', g.Modes.Select(m => m.Label))));
         Assert.Equal("Retakes", Assert.Single(others).Label);

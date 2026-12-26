@@ -1,10 +1,11 @@
 @model List<GameModes.Mode>
-@* Game modes, each its name over a picture of one of its maps, linked to the server that's playing it *@
+@* Game modes, each its name over a picture of one of its maps, linked to the server that's playing it. One alone can be
+   as wide as the page, so it's the large picture *@
 <ul class="mode-cards">
     @foreach (var mode in Model)
     {
         <li><a class="mode-card" href="@(mode.On != null ? "/server/" + Uri.EscapeDataString(mode.On.Name) : null)">
-            @if (mode.Picture != null) { <img src="@mode.Picture" alt="" loading="lazy" decoding="async"> }
+            @if (mode.Picture != null) { <img src="@(Model.Count == 1 ? mode.Wide ?? mode.Picture : mode.Picture)" alt="" loading="lazy" decoding="async"> }
             <b>@mode.Label</b>
             <small>@if (mode.On != null) { <span class="ind ok">@T("Playing now")</span> } else { @N(mode.Maps, "{0} map", "{0} maps") }</small>
         </a></li>

@@ -4184,7 +4184,7 @@ a.pod-who[href]:hover .pod-name { text-decoration: underline; }
 .own-text { max-width: 760px; margin-bottom: 24px; }
 .own-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: var(--gap-card); }
 .own-card { padding: 24px; border: 1px solid var(--card-line); border-radius: var(--r-card); background: var(--row); }
-.own-card:only-child { padding: 0; border: 0; background: none; }   /* One across the whole page would be a mostly empty box */
+.own-card:only-child { margin-top: 12px; padding: 0; border: 0; background: none; }   /* One across the whole page would be a mostly empty box */
 .own-card h2 { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--title); font: 700 24px/1.2 var(--font-title); }
 .own-card h2 .ic { flex: none; width: 24px; height: 24px; color: var(--icon); }
 .own-text p, .own-card p { margin: 0; }
