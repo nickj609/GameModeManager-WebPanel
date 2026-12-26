@@ -27,7 +27,8 @@ hasn't answered for 75 s, the agent (2.7.0+) one that hasn't for 45 s. The agent
 `welcome`, after 15 s. It connects again after 1 s, doubling to 60 s, each 20 % shorter or longer at random, and starts from
 1 s again only after a link that lasted 30 s. After an `error` it waits 5 minutes: one side needs an update first. A server
 that connects again while the panel still holds its old link (a network cut with no close) replaces that link; a reconnect
-within 60 s keeps its "online for" running.
+within 60 s keeps its "online for" running. A panel that stops closes every link with 1000 first, and drops one that doesn't
+answer within 2 s.
 
 ## Messages
 
