@@ -3954,6 +3954,7 @@ a.home-line:is(:hover, :focus-visible) .home-line-go { color: var(--icon); trans
 .home-faces .avatar.letter { font-size: 16px; }
 @media (max-width: 860px) {
 	.home-secs { grid-template-columns: minmax(0, 1fr); }
+	.home-secs svg.graph { margin-bottom: -8px; }   /* Its own room under the days would add to the gap */
 }
 @media (max-width: 560px) {
 	.home-maps > .map-log-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
