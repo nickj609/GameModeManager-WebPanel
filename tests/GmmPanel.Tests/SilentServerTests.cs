@@ -114,10 +114,10 @@ public sealed class SilentServerTests : IDisposable
         async Task<int> AskAsync(int found, int seconds)
         {
             var answer = new TaskCompletionSource<int>();
-            Task<int> asking_ = asking.Ask("store", () => { asked++; return answer.Task; });
+            Task<int> given = asking.Ask("store", () => { asked++; return answer.Task; });
             _time.Advance(TimeSpan.FromSeconds(seconds));
             answer.TrySetResult(found);
-            return await asking_;
+            return await given;
         }
 
         Assert.Equal(1, await AskAsync(1, 4));

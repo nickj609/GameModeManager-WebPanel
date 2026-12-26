@@ -255,10 +255,11 @@ public class TasksModel : PanelPage
         {
             Access access = await AccessAsync(entry.Name);
             ServerView view = _registry.Get(entry.Name);
-            if (!TaskKinds.AnyAllowed(access, view.Status))
+            StatusSnapshot status = view.Status ?? new();   // Read once: a new one may come in between
+            if (!TaskKinds.AnyAllowed(access, status))
                 continue;
             Servers.Add(view);
-            rights.Add((access, view.Status ?? new()));
+            rights.Add((access, status));
         }
         if (Servers.Count == 0)
             return false;

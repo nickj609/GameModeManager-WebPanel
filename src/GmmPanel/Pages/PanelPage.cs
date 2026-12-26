@@ -63,6 +63,7 @@ public abstract class PanelPage : PageModel
     // page, which loses it. A page whose forms take text says how; null: the error page
     protected virtual Task<IActionResult?> NotSavedAsync(string problem) => Task.FromResult<IActionResult?>(null);
 
+    [NonHandler]   // By its name an override would be a handler of its own, open to whoever asks for it
     public override async Task OnPageHandlerExecutionAsync(PageHandlerExecutingContext context, PageHandlerExecutionDelegate next)
     {
         PageHandlerExecutedContext done = await next();
