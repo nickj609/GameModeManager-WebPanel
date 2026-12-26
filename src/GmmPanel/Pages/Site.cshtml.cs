@@ -234,7 +234,7 @@ public partial class SiteModel : PanelPage
     // cleaned shapes and text (no scripts or links), drawn in the page in the theme's colours; an .ico for the favicon.
     private async Task<(string? File, string? Problem)> StorePictureAsync(IFormFile upload, string name, string what, bool icon)
     {
-        bool banner = name == "home-banner";
+        bool banner = name == "home-banner" || name.StartsWith("page-", StringComparison.Ordinal);
         if (upload.Length > (banner ? 2 * 1024 * 1024 : SiteTheme.MaxLogoBytes))
             return (null, Lang.F(banner ? "{0} can be up to 2 MB." : "{0} can be up to 512 KB.", Lang.T(what)));
         using var memory = new MemoryStream();
@@ -395,11 +395,14 @@ public partial class SiteModel : PanelPage
 
     // Pages: a page's own name, address, heading and description, where it's linked, and for some what's on it. An empty
     // address follows the name
-    public IActionResult OnPostPage(string? id, string? label, string? slug, string? title, string? about, bool header, bool footer, bool newTab, string? text, string? link, string? terms)
+    public async Task<IActionResult> OnPostPageAsync(string? id, string? label, string? slug, string? title, string? about, bool header, bool footer, bool newTab, string? text, string? link, string? terms, string? banner, IFormFile? bannerFile)
     {
         if (!Owner)
             return LocalRedirect("/denied");
-        if (SitePages.All.FirstOrDefault(p => p.Id == id) is not { } page)
+        bool adding = id == SitePages.New.Id;
+        SitePages.Entry? page = adding ? SitePages.New with { Id = OwnPage.Prefix + Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(4)) }
+            : SitePages.Of(_store.Current).FirstOrDefault(p => p.Id == id);
+        if (page == null)
             return Fail(Lang.T("That page isn't there any more."));
         label = (label ?? "").Trim();
         title = (title ?? "").Trim();
@@ -407,8 +410,30 @@ public partial class SiteModel : PanelPage
         foreach (var (value, max, what) in new[] { (label, 20, "The name"), (title, 60, "The title"), (about, 300, "The description") })
             if (value.Length > 0 && CommandCatalog.TextProblem(value, max, what, allowEmpty: false) is string bad)
                 return Fail(bad);
+        if (SitePages.IsOwn(page.Id) && CommandCatalog.TextProblem(label, 20, "The name", allowEmpty: false) is string unnamed)
+            return Fail(unnamed);   // The panel has no name of its own for it
+        if (adding && _store.Current.OwnPages.Count >= OwnPage.Max)
+            return Fail(Lang.N(OwnPage.Max, "Up to {0} page. Delete one first.", "Up to {0} pages. Delete one first."));
+        // Its own banner picture first (an upload is awaited)
+        string? uploaded = null;
+        if (bannerFile is { Length: > 0 })
+        {
+            var (stored, problem) = await StorePictureAsync(bannerFile, "page-" + page.Id, "The banner picture", false);
+            if (problem != null)
+                return Fail(problem);
+            uploaded = stored;
+        }
+        // Refused after all: a picture no page shows doesn't stay
+        IActionResult Refuse(string why)
+        {
+            if (uploaded != null && _store.Current.Pages.Values.All(p => p.BannerPicture != uploaded))
+                RemoveLogo(uploaded);
+            return Fail(why);
+        }
         using PanelStore.Editing edit = _store.Edit();
         PanelData data = edit.Data;
+        if (adding)
+            data.OwnPages.Add(new OwnPage { Id = page.Id });
         var routes = HttpContext.RequestServices.GetRequiredService<EndpointDataSource>();
         string address = (slug ?? "").Trim().Trim('/').ToLowerInvariant();
         if (page.Path == "/" || "/" + address == page.Path)
@@ -416,9 +441,9 @@ public partial class SiteModel : PanelPage
         else if (address.Length > 0)
         {
             if (!SitePages.IsSlug(address))
-                return Fail(Lang.F("The address takes letters a to z, digits and dashes, up to {0}.", SitePages.MaxSlug));
+                return Refuse(Lang.F("The address takes letters a to z, digits and dashes, up to {0}.", SitePages.MaxSlug));
             if (SitePages.Taken(data, page.Id, address, routes))
-                return Fail(Lang.F("/{0} is already a page here. Pick another address.", address));
+                return Refuse(Lang.F("/{0} is already a page here. Pick another address.", address));
         }
         else
         {
@@ -428,16 +453,45 @@ public partial class SiteModel : PanelPage
                 address = "";
         }
         if (Write(page.Id, data, text, link, terms) is { } wrong)
-            return Fail(wrong);
+            return Refuse(wrong);
         if (SitePages.Help.Contains(page.Id))
             footer = page.Footer;   // A help link: always in the footer, so there's no box for it
         var own = new PageName { Label = label, Slug = address, Title = title, About = about, Header = header == page.Header ? null : header, Footer = footer == page.Footer ? null : footer, NewTab = newTab };
-        if (label.Length + address.Length + title.Length + about.Length == 0 && own.Header == null && own.Footer == null && !newTab)
+        // The picture just uploaded, else what was picked; its own picture goes once the page shows another or none
+        var before = data.Pages.GetValueOrDefault(page.Id);
+        own.BannerPicture = uploaded ?? before?.BannerPicture ?? "";
+        own.Banner = uploaded != null ? "picture" : banner == null ? before?.Banner ?? "" : banner == "site" || (banner == "picture" && own.BannerPicture.Length > 0)
+            || OwnBackgrounds.Any(b => b.Id == banner && b.Kind == "still") ? banner : "";
+        if (before is { BannerPicture.Length: > 0 } && before.BannerPicture != own.BannerPicture)
+            RemoveLogo(before.BannerPicture);
+        if (own.Banner != "picture" && own.BannerPicture.Length > 0)
+        {
+            RemoveLogo(own.BannerPicture);
+            own.BannerPicture = "";
+        }
+        if (label.Length + address.Length + title.Length + about.Length == 0 && own.Header == null && own.Footer == null && !newTab && own.Banner.Length == 0)
             data.Pages.Remove(page.Id);
         else
             data.Pages[page.Id] = own;
         string hidden = page.Feature != null && !Features.On(data, page.Feature) ? " " + Lang.T("It shows once it's on in Features.") : !SitePages.On(data, page) ? " " + Lang.T("It's empty, so it's hidden.") : "";
         return Saved(data, Lang.F("{0} is saved at {1}.", label.Length > 0 ? label : Lang.T(page.Label), SitePages.Href(data, page.Id)) + hidden, $"page {page.Id} {label} {SitePages.Href(data, page.Id)}", "pages");
+    }
+
+    // One of the owner's own pages, with its text and banner picture
+    public IActionResult OnPostDeletePage(string? id)
+    {
+        if (!Owner)
+            return LocalRedirect("/denied");
+        using PanelStore.Editing edit = _store.Edit();
+        PanelData data = edit.Data;
+        if (data.OwnPages.FirstOrDefault(p => p.Id == id) is not { } page)
+            return Fail(Lang.T("That page isn't there any more."));
+        string label = SitePages.Label(data, page.Id);
+        if (data.Pages.GetValueOrDefault(page.Id)?.BannerPicture is { Length: > 0 } picture)
+            RemoveLogo(picture);
+        data.OwnPages.Remove(page);
+        data.Pages.Remove(page.Id);
+        return Saved(data, Lang.F("{0} is deleted.", label), $"page {page.Id} deleted {label}", "pages");
     }
 
     public const int MaxRules = 8000;
@@ -447,14 +501,21 @@ public partial class SiteModel : PanelPage
     // Privacy. Plain text, "## " starts a section. Returns what's wrong with it
     private static string? Write(string page, PanelData data, string? text, string? link, string? terms = null)
     {
-        if (page is not ("rules" or "vip" or "privacy"))
+        bool own = SitePages.IsOwn(page);
+        if (!own && page is not ("rules" or "vip" or "privacy"))
             return null;
         string clean = (text ?? "").Replace("\r\n", "\n").Trim();
         if (clean.Length > MaxRules)
             return Lang.N(MaxRules, "{1} can be up to {0} character.", "{1} can be up to {0} characters.", Lang.T("The text"));
         if (clean.Any(c => char.IsControl(c) && c != '\n'))
             return Lang.F("{0} can't contain control characters.", Lang.T("The text"));
-        if (page == "rules")
+        if (own)
+        {
+            if (data.OwnPages.FirstOrDefault(p => p.Id == page) is not { } mine)
+                return Lang.T("That page isn't there any more.");
+            mine.Text = clean;
+        }
+        else if (page == "rules")
         {
             // A rule's punishments after "|" (RuleBook) must read as steps, or staff would be offered the wrong ones
             if (RuleBook.Problem(clean) is string badPreset)

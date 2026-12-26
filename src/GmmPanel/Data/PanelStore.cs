@@ -17,6 +17,7 @@ public sealed class PanelData
     public List<LinkEntry> Links { get; set; } = new();   // Icons in the header: the community's Discord, website, store ...
     public List<MenuLink> MenuLinks { get; set; } = new();   // Text links in the header: other web panels (skins, VIP, store) or pages
     public Dictionary<string, PageName> Pages { get; set; } = new();   // Site settings, Menu: the owner's own names and addresses for the header's pages (SitePages)
+    public List<OwnPage> OwnPages { get; set; } = new();   // Site settings, Pages: pages the owner wrote (OwnPage.cs)
     public string MenuName { get; set; } = "";           // The header menu holding them when there are 3 or more; "" = "Community"
     public SiteLook Site { get; set; } = new();          // How the panel looks for everyone (Site settings, panel admins)
     public Retention Retention { get; set; } = new();    // How long the panel keeps its own records (Panel page)

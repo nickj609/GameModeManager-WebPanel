@@ -43,6 +43,16 @@ public static partial class Markdown
         return new HtmlString(html);
     }
 
+    // A line that's only links, "[Get it](https://...) [Read more](/rules)": each one's words and address; null for any other
+    public static List<(string Text, string Href)>? OnlyLinks(string line)
+    {
+        var found = LinkSpan().Matches(line);
+        if (found.Count == 0 || LinkSpan().Replace(line, "").Trim().Length > 0)
+            return null;
+        var links = found.Select(m => (m.Groups[1].Value, SafeHref(m.Groups[2].Value))).ToList();
+        return links.Any(l => l.Item2 == null) ? null : links.Select(l => (l.Item1, l.Item2!)).ToList();
+    }
+
     // Emphasis on already-encoded text
     private static string Format(string encoded)
     {

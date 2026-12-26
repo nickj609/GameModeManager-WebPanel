@@ -386,28 +386,23 @@
 </section>
 <section class="pane" data-pane="pages">@{ PaneHead("pages"); }
 <p class="note">@T("Each page's name, address, title and text, and where it's linked. What you type shows as it is in every language. Empty keeps the panel's own words.")</p>
-@foreach (var entry in SitePages.All)
-{
-    var own = Model.Data.Pages.GetValueOrDefault(entry.Id) ?? new PageName();
-    bool off = entry.Feature != null && !Model.FeatureOn(entry.Feature);
-    bool header = SitePages.InHeader(Model.Data, entry), footer = SitePages.InFooter(Model.Data, entry);
-    @* Where it's linked as small tags by the name (or why it isn't shown), its address under it in the code font *@
-    var tags = off ? new[] { T("Off in Features") } : !SitePages.On(Model.Data, entry) ? new[] { T("Hidden, empty") }
-        : new[] { header ? T("Header") : null, footer ? T("Footer") : null, !header && !footer ? T("Not linked") : null, own.NewTab ? T("New tab") : null }.OfType<string>().ToArray();
-    string name = T(entry.Label);   // The panel's own name for it, as its visitors read it
-    <div class="row">
-        <span class="label"><span class="page-name">@(own.Label.Length > 0 ? own.Label : name)@foreach (string tag in tags) { <span class="role-tag page-tag">@tag</span> }</span>
-            <small><code class="page-path">@SitePages.Href(Model.Data, entry.Id)</code>@if (own.Label.Length > 0 && own.Label != name) { <span class="page-was">@name</span> }</small></span>
-        @if (SitePages.On(Model.Data, entry)) { <a class="button plugin-act" href="@SitePages.Href(Model.Data, entry.Id)" target="_blank" rel="noopener" title="@T("Open in a new tab")" aria-label="@F("Open {0} in a new tab", name)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-open"/></svg></a> }
-        <button type="button" class="plugin-act" data-dlg="page-dlg-@entry.Id" title="@T("Edit")" aria-label="@F("Edit {0}", name)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-edit"/></svg></button>
+@{
+    // A page's dialog, for one in the list and for Add: its name, address, title, where it's linked, its banner and, for some, its text
+    async Task PageDialog(SitePages.Entry entry)
+    {
+        bool adding = entry.Id == SitePages.New.Id, mine = adding || SitePages.IsOwn(entry.Id);
+        var own = Model.Data.Pages.GetValueOrDefault(entry.Id) ?? new PageName();
+        bool header = SitePages.InHeader(Model.Data, entry), footer = SitePages.InFooter(Model.Data, entry);
+        string name = mine ? entry.Label : T(entry.Label);
         <dialog class="dlg details-dlg ticket-dlg page-dlg" id="page-dlg-@entry.Id" aria-labelledby="page-dlg-@entry.Id-title">
-            <div class="dlg-head details-head"><span id="page-dlg-@entry.Id-title">@name</span></div>
-            <form method="post" asp-page-handler="Page" class="ticket-section site-grid menu-link-form" id="page-form-@entry.Id">
+            <div class="dlg-head details-head"><span id="page-dlg-@entry.Id-title">@(adding ? T("Add page") : name)</span></div>
+            <form method="post" asp-page-handler="Page" enctype="multipart/form-data" class="ticket-section site-grid menu-link-form" id="page-form-@entry.Id">
                 <input type="hidden" name="id" value="@entry.Id">
-                <label>@T("Name") <small>@F("Empty for {0}", name)</small><input type="text" name="label" maxlength="20" value="@own.Label" placeholder="@name"></label>
+                @if (mine) { <label>@T("Name")<input type="text" name="label" maxlength="20" required value="@own.Label"></label> }
+                else { <label>@T("Name") <small>@F("Empty for {0}", name)</small><input type="text" name="label" maxlength="20" value="@own.Label" placeholder="@name"></label> }
                 @if (entry.Path != "/")
                 {
-                    <label>@T("Address") <small>@T("Empty to match the name")</small><input type="text" name="slug" maxlength="@(SitePages.MaxSlug + 1)" value="@(own.Slug == SitePages.SlugOf(own.Label) ? "" : own.Slug)" placeholder="@SitePages.Href(Model.Data, entry.Id)" spellcheck="false" autocapitalize="off"></label>
+                    <label>@T("Address") <small>@T("Empty to match the name")</small><input type="text" name="slug" maxlength="@(SitePages.MaxSlug + 1)" value="@(own.Slug == SitePages.SlugOf(own.Label) ? "" : own.Slug)" placeholder="@(adding ? "" : SitePages.Href(Model.Data, entry.Id))" spellcheck="false" autocapitalize="off"></label>
                 }
                 <label class="wide">@T("Title") <small>@T("At the top of the page. Empty to match the name")</small><input type="text" name="title" maxlength="60" value="@own.Title" placeholder="@own.Label"></label>
                 <label class="wide">@T("Description") <small>@T("Under the title and in link previews")</small><textarea name="about" rows="2" maxlength="300">@own.About</textarea></label>
@@ -417,6 +412,18 @@
                     @if (!SitePages.Help.Contains(entry.Id)) { <label class="check"><input type="checkbox" name="footer" value="true" checked="@footer"> @T("Footer")</label> }
                     <label class="check"><input type="checkbox" name="newTab" value="true" checked="@own.NewTab"> @T("Open in a new tab")</label>
                 </div>
+                @* A banner across the top: the site's, one of the owner's pictures, or one uploaded for this page. The Servers page's
+                   is under Appearance *@
+                @if (entry.Path != "/")
+                {
+                    <label>@T("Banner") <small>@T("Across the top of the page")</small><select name="banner">
+                        <option value="none" selected="@(own.Banner.Length == 0)">@T("None")</option>
+                        <option value="site" selected="@(own.Banner == "site")">@T("The Servers page's banner")</option>
+                        @if (own.BannerPicture.Length > 0) { <option value="picture" selected="@(own.Banner == "picture")">@T("Its own picture")</option> }
+                        @foreach (var b in Model.OwnBackgrounds.Where(b => b.Kind == "still")) { <option value="@b.Id" selected="@(own.Banner == b.Id)">@(b.Scene ? b.Name : F("{0} (yours)", b.Name))</option> }
+                    </select></label>
+                    <label>@T("Or upload one") <small>@T("PNG, JPEG, WebP or SVG, up to 2 MB. Best at 1920 × 240, with your logo in the middle 500")</small><input type="file" name="bannerFile" accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg"></label>
+                }
                 @if (entry.Id == "rules")
                 {
                     <label class="wide">@T("Rules") <small>@Code(T("One per line. {0} starts a section, {1} a warning. Empty hides the page"), "## ", "! ")</small>
@@ -438,7 +445,12 @@
                     <label class="wide">@T("Your own text") <small>@Code(T("{0} starts a section. It goes above what the panel writes from your settings"), "## ")</small>
                         <textarea name="text" id="privacy-text" rows="8" maxlength="@SiteModel.MaxRules" spellcheck="true">@Model.Store.PrivacyText</textarea></label>
                 }
-                @if (entry.Id is "rules" or "vip")
+                @if (mine)
+                {
+                    <label class="wide">@T("Text") <small>@Code(T("{0} starts a card, {1} a point. A line with only links shows them as buttons. Empty hides the page"), "## Name | description", "- ")</small>
+                        <textarea name="text" id="@(entry.Id)-text" rows="14" maxlength="@SiteModel.MaxRules" spellcheck="true" placeholder="@T("## [star] Our plugin | What it does in a few words\nA line or two about it.\n- Something it does well\n[Download](https://example.gg/plugin) [Read more](https://example.gg/docs)")">@Model.Data.OwnPages.FirstOrDefault(p => p.Id == entry.Id)?.Text</textarea></label>
+                }
+                @if (mine || entry.Id is "rules" or "vip")
                 {
                     <div class="wide icon-picks" role="group" aria-label="@T("Icons")"><small>@T("Icon for the line you're on")</small>
                         @foreach (string icon in VipModel.Icons) { <button type="button" class="quiet" data-insert-icon="@icon" data-into="@(entry.Id)-text" title="@icon" aria-label="@icon"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@icon"/></svg></button> }
@@ -452,15 +464,45 @@
                         <input type="text" name="terms" value="@Model.Store.VipTerms" maxlength="@SiteModel.MaxVipTerms" placeholder="@T("Payments are final. [Terms](https://example.gg/terms)")"></label>
                     <p class="wide note">@Bold(T("List tiers from lowest to highest and name them as VIPCore's groups. VIPs see which is theirs, and Upgrade or Downgrade on the others. Any payment site works. The panel takes no payments. Buyers include their SteamID, and you add them under {0}."), T("Admin → VIPs"))</p>
                 }
-                @if (entry.Id is "rules" or "vip" or "privacy") { <p class="wide note">@Code(T("Markdown works ({0}, {1}, {2})."), "**bold**", "*italic*", "[text](https://link)")</p> }
+                @if (mine || entry.Id is "rules" or "vip" or "privacy") { <p class="wide note">@Code(T("Markdown works ({0}, {1}, {2})."), "**bold**", "*italic*", "[text](https://link)")</p> }
             </form>
             <div class="details-links">
-                @if (SitePages.On(Model.Data, entry)) { <a class="button small" href="@SitePages.Href(Model.Data, entry.Id)" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-open"/></svg>@T("Open page")</a> }
+                @if (!adding && SitePages.On(Model.Data, entry)) { <a class="button small" href="@SitePages.Href(Model.Data, entry.Id)" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-open"/></svg>@T("Open page")</a> }
+                @if (mine && !adding)
+                {
+                    <form method="post" asp-page-handler="DeletePage">
+                        <input type="hidden" name="id" value="@entry.Id">
+                        <button type="submit" class="small danger" data-confirm="@T("The page and its text are deleted. This can't be undone.")" data-confirm-title="@F("Delete {0}?", name)" data-confirm-yes="@T("Delete")" data-confirm-danger="true">@T("Delete")</button>
+                    </form>
+                }
                 <button type="button" class="small dlg-cancel" data-dlg-close>@T("Cancel")</button>
-                <button type="submit" class="small primary" form="page-form-@entry.Id">@T("Save")</button>
+                <button type="submit" class="small primary" form="page-form-@entry.Id">@(adding ? T("Add", "item") : T("Save"))</button>
             </div>
         </dialog>
+    }
+}
+@foreach (var entry in SitePages.Of(Model.Data))
+{
+    bool mine = SitePages.IsOwn(entry.Id);   // One the owner wrote: its name is its own, and it can be deleted
+    var own = Model.Data.Pages.GetValueOrDefault(entry.Id) ?? new PageName();
+    bool off = entry.Feature != null && !Model.FeatureOn(entry.Feature);
+    bool header = SitePages.InHeader(Model.Data, entry), footer = SitePages.InFooter(Model.Data, entry);
+    @* Where it's linked as small tags by the name (or why it isn't shown), its address under it in the code font *@
+    var tags = off ? new[] { T("Off in Features") } : !SitePages.On(Model.Data, entry) ? new[] { T("Hidden, empty") }
+        : new[] { header ? T("Header") : null, footer ? T("Footer") : null, !header && !footer ? T("Not linked") : null, own.NewTab ? T("New tab") : null }.OfType<string>().ToArray();
+    string name = mine ? entry.Label : T(entry.Label);   // The panel's own name for it, as its visitors read it
+    <div class="row">
+        <span class="label"><span class="page-name">@(own.Label.Length > 0 ? own.Label : name)@foreach (string tag in tags) { <span class="role-tag page-tag">@tag</span> }</span>
+            <small><code class="page-path">@SitePages.Href(Model.Data, entry.Id)</code>@if (own.Label.Length > 0 && own.Label != name) { <span class="page-was">@name</span> }</small></span>
+        @if (SitePages.On(Model.Data, entry)) { <a class="button plugin-act" href="@SitePages.Href(Model.Data, entry.Id)" target="_blank" rel="noopener" title="@T("Open in a new tab")" aria-label="@F("Open {0} in a new tab", name)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-open"/></svg></a> }
+        <button type="button" class="plugin-act" data-dlg="page-dlg-@entry.Id" title="@T("Edit")" aria-label="@F("Edit {0}", name)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-edit"/></svg></button>
+        @{ await PageDialog(entry); }
     </div>
+}
+@if (Model.Data.OwnPages.Count < OwnPage.Max)
+{
+    <p class="page-add"><button type="button" class="small" data-dlg="page-dlg-new">@T("Add page")</button></p>
+    await PageDialog(SitePages.New);
 }
 </section>
 <section class="pane" data-pane="menu">@{ PaneHead("menu"); }

@@ -1,5 +1,6 @@
 @inject LayoutModel Frame
 @inject SiteTheme Theme
+@inject Backgrounds Backgrounds
 @{
     // What the bar, the menus, the sidebar and the footer show (LayoutModel): gathered once, their servers asked at once
     await Frame.LoadAsync(ViewContext);
@@ -267,7 +268,13 @@
 
 
     @* Edge to edge under the header, over the page: the Servers page's banner *@
-    @await RenderSectionAsync("Banner", required: false)
+    @if (IsSectionDefined("Banner")) { @await RenderSectionAsync("Banner", required: false) }
+    else if (Frame.Banner is { Banner: "site" }) { <partial name="_HomeBanner" /> }
+    else if (Frame.Banner is { Banner.Length: > 0 } top)
+    {
+        @if (Theme.PageBannerSvg(top, "own") is { } drawn) { <div class="home-banner own">@drawn</div> }
+        else if ((Theme.PageBannerUrl(top) ?? (Backgrounds.Get(top.Banner) is { Kind: "still" } scene ? scene.Url : null)) is { } url) { <div class="home-banner own"><img src="@url" alt=""></div> }
+    }
     <div class="shell">
         @if (side != null && Frame.StaffPage) { <aside class="staff-side scroll" id="staff-side"><partial name="_StaffSide" model="side" /></aside> }
         <main class="frame @(Frame.Narrow ? "narrow" : "")" id="main" tabindex="-1">

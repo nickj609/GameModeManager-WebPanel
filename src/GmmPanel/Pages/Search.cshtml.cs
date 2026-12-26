@@ -68,7 +68,7 @@ public class SearchModel : PanelPage
 
         // The header's pages, by the header's rules (LayoutModel): Report is for players, as staff answer reports on Moderate
         bool stats = (data.Servers.Count > 0 && Features.On(data, "playtime")) || _ranks.Ready;
-        foreach (SitePages.Entry entry in SitePages.All.Where(p => p.Id switch
+        foreach (SitePages.Entry entry in SitePages.Of(data).Where(p => p.Id switch
                  {
                      "stats" => stats, "bans" => _data.Offers("simpleadmin", "bans"), "report" => !staff && SitePages.On(data, p),
                      "skins" or "store" => Viewer != null && SitePages.On(data, p), _ => SitePages.On(data, p)

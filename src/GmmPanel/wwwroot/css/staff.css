@@ -776,6 +776,7 @@ a.admin-name:hover { text-decoration: underline; }
 .pane > .note + .allow-off > .group-title:first-child, .pane > .note + .allow-off > form:first-child > .group-title:first-child { margin-top: 0; }
 /* ---------- Public features, the staff side: the rule picker's note in Act and Moderate (the rule a punishment comes from,
    and the player's offence for it) ---------- */
+.page-add { margin: 12px 0 0; }
 .rule-note { display: block; color: var(--muted); font-size: 13px; }
 .rule-note[hidden] { display: none; }
 .rule-note.away { color: var(--warn-text); }

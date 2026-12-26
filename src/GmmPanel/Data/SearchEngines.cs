@@ -40,7 +40,7 @@ public static class SearchEngines
     {
         if (!On(data))
             return null;
-        string shown = SitePages.All.FirstOrDefault(p => p.Path.Equals(path, StringComparison.OrdinalIgnoreCase)) is { } page ? SitePages.Href(data, page.Id) : path;
+        string shown = SitePages.Of(data).FirstOrDefault(p => p.Path.Equals(path, StringComparison.OrdinalIgnoreCase)) is { } page ? SitePages.Href(data, page.Id) : path;
         if (path.Equals("/stats", StringComparison.OrdinalIgnoreCase))
             shown += show is { Length: > 0 and <= 20 } board && board.All(c => char.IsAsciiLetterLower(c)) ? "?show=" + board : "";
         return PublicUrl(data) + shown;
@@ -56,6 +56,7 @@ public static class SearchEngines
         foreach (string id in new[] { "rules", "vip", "missions" })
             if (SitePages.On(data, SitePages.Find(id)))
                 paths.Add(SitePages.Href(data, id));
+        paths.AddRange(SitePages.Of(data).Where(p => SitePages.IsOwn(p.Id) && SitePages.On(data, p)).Select(p => SitePages.Href(data, p.Id)));
         paths.AddRange(data.Servers.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).Select(s => "/server/" + Uri.EscapeDataString(s.Name)));
         return paths;
     }

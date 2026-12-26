@@ -192,6 +192,72 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
         app.Get<PanelStore>().Change(data => data.Site = new SiteLook());
     }
 
+    // A page of the owner's own: added by the same form as the panel's pages, at its own address and in the header, then gone
+    [Fact]
+    public async Task TheOwnerAddsAPageOfTheirOwn()
+    {
+        const string text = "Made <i>here</i>.\r\n## [star] First | In a few words\r\nIt does **this**.\r\n- One\r\n- Two\r\n[Download](https://example.gg/get) [Rules](/rules)\r\n## Second\r\nNo [link](https://example.gg) alone";
+        var form = new PageForm(await Owner.ReadAsync("/site"), "id=\"page-form-new\"");
+        Assert.NotEqual(HttpStatusCode.Redirect, (await Owner.PostAsync(form.Action, form.With("text", text).Body)).StatusCode);   // No name
+        await SavedAsync(Owner.PostAsync(form.Action, form.With("label", "Our plugins").With("text", text).Body));
+
+        OwnPage mine = Assert.Single(app.Get<PanelStore>().Current.OwnPages);
+        var visitor = app.As(null);
+        HttpResponseMessage answer = await visitor.GetAsync("/our-plugins");
+        string page = await answer.Content.ReadAsStringAsync();   // As sent, not decoded
+        Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
+        Assert.Contains("Made &lt;i&gt;here&lt;/i&gt;.", page);
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(page, "class=\"own-card\"").Count);
+        Assert.Contains("<strong>this</strong>", page);
+        Assert.Matches("<li>One</li> *<li>Two</li>", page);
+        Assert.Matches("class=\"button *\" href=\"https://example.gg/get\" target=\"_blank\" rel=\"noopener noreferrer\">Download<", page);
+        Assert.Matches("class=\"button *\" href=\"/rules\">Rules<", page);
+        Assert.Contains("href=\"/our-plugins\"", await visitor.ReadAsync("/bans"));   // In the header of every page
+        Assert.Equal("/our-plugins", (await visitor.GetAsync("/pages/" + mine.Id)).Headers.Location?.ToString());
+
+        // Emptied it's hidden, deleted it's gone with its name and address
+        form = new PageForm(await Owner.ReadAsync("/site"), $"id=\"page-form-{mine.Id}\"");
+        await SavedAsync(Owner.PostAsync(form.Action, form.With("text", "").Body));
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync("/our-plugins")).StatusCode);
+        Assert.DoesNotContain("href=\"/our-plugins\"", await visitor.ReadAsync("/bans"));
+        form = new PageForm(await Owner.ReadAsync("/site"), "handler=DeletePage", mine.Id);
+        await SavedAsync(Owner.PostAsync(form.Action, form.Body));
+        Assert.Empty(app.Get<PanelStore>().Current.OwnPages);
+        Assert.DoesNotContain(mine.Id, app.Get<PanelStore>().Current.Pages.Keys);
+    }
+
+    // A banner on any page: the site's, or one of its own that's only kept while the page shows it
+    [Fact]
+    public async Task APageTakesABanner()
+    {
+        var store = app.Get<PanelStore>();
+        store.Change(data => { data.Rules = "Be nice"; data.Site = new SiteLook { Tagline = "Since 2020" }; });
+        var visitor = app.As(null);
+        Assert.DoesNotContain("home-banner", await visitor.ReadAsync("/rules"));
+
+        var form = new PageForm(await Owner.ReadAsync("/site"), "id=\"page-form-rules\"");
+        await SavedAsync(Owner.PostAsync(form.Action, form.With("banner", "site").Body));
+        Assert.Contains("class=\"hb-tagline\">Since 2020<", await visitor.ReadAsync("/rules"));
+        Assert.DoesNotContain("home-banner", await visitor.ReadAsync("/bans"));
+
+        byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0];
+        using var upload = new MultipartFormDataContent
+        {
+            { new StringContent("rules"), "id" }, { new StringContent("Be nice"), "text" }, { new StringContent("site"), "banner" }, { new ByteArrayContent(png), "bannerFile", "mine.png" }
+        };
+        await SavedAsync(Owner.PostAsync("/site?handler=Page", upload));
+        Assert.Contains("class=\"home-banner own\"><img src=\"/branding/page-rules.png?v=", await visitor.ReadAsync("/rules"));
+        Assert.Equal(png, await (await visitor.GetAsync("/branding/page-rules.png")).Content.ReadAsByteArrayAsync());
+
+        form = new PageForm(await Owner.ReadAsync("/site"), "id=\"page-form-rules\"");   // Saved as it is: the picture stays
+        await SavedAsync(Owner.PostAsync(form.Action, form.Body));
+        Assert.Equal(("picture", "page-rules.png"), (store.Current.Pages["rules"].Banner, store.Current.Pages["rules"].BannerPicture));
+        await SavedAsync(Owner.PostAsync(form.Action, form.With("banner", "none").Body));
+        Assert.DoesNotContain("home-banner", await visitor.ReadAsync("/rules"));
+        Assert.False(File.Exists(Path.Combine(app.Get<SiteTheme>().Folder, "page-rules.png")));
+        store.Change(data => { data.Rules = ""; data.Site = new SiteLook(); });
+    }
+
     // A new card picture replaces the map's old one and its small copy, not its banner: players have that on their profiles
     [Fact]
     public async Task AMapPictureLeavesTheMapsBanner()

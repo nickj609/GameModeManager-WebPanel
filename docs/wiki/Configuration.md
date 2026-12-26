@@ -202,6 +202,22 @@ Staff who act on a player in the panel pick the rule: **Act** on a player's page
 
 This is the panel's only: GameModeManager and CS2-SimpleAdmin don't know the presets, and in-game commands take whatever staff type. On the public Bans list, a reason that names a rule (`Rule 4`, `rule #4`, or the same in any of the panel's languages) links to it on the Rules page.
 
+# Your own pages
+**Site settings → Pages → Add page** makes a page of your own, like one for your plugins, your team or donations. It has a name and an address, and it's linked in the header, the footer or neither, like the panel's pages. Up to 10, and an empty one is hidden.
+
+```
+We make plugins for Counter-Strike 2.
+## [star] Our plugin | What it does in a few words
+A line or two about it.
+- Something it does well
+[Download](https://example.gg/plugin) [Read more](https://example.gg/docs)
+```
+
+`## ` starts a card, with a line about it after a `|` and an icon in front if you like. `- ` is a point, Markdown works in the text, and a line with only links shows them as buttons. For donations, link to the site that takes them: the panel takes no payments.
+
+# Page banners
+Every page under **Site settings → Pages** can have a banner across the top: the Servers page's, one of your background pictures, or one you upload for that page (PNG, JPEG, WebP or SVG, up to 2 MB, best at 1920 × 240 pixels). The Servers page's own is under **Appearance**.
+
 # Privacy
 The Privacy page says what the panel keeps, from your own settings. **Site settings → Pages → Privacy** adds your own text above it.
 

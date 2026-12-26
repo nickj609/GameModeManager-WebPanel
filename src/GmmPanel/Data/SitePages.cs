@@ -13,6 +13,8 @@ public sealed class PageName
     public bool? Footer { get; set; }
     public bool NewTab { get; set; }         // Those links open it in a new tab
     public string About { get; set; } = "";  // The line under the heading and in link previews
+    public string Banner { get; set; } = ""; // Across the top: "" none, "site" the Servers page's, "picture" its own (below), or a background picture's Id
+    public string BannerPicture { get; set; } = "";   // data/branding/page-<id>.<type>
 }
 
 // The pages an owner can name: the header's, then the ones linked elsewhere (footer, account menu). A page keeps its built-in address whatever the owner calls it: the panel's links use that one, and
@@ -38,8 +40,16 @@ public static class SitePages
 
     public static Entry Find(string id) => All.First(p => p.Id == id);
 
+    // The panel's pages and then the owner's own (OwnPage), which are named like them and start in the header
+    public static IEnumerable<Entry> Of(PanelData data) => data.OwnPages.Count == 0 ? All
+        : All.Concat(data.OwnPages.Select(p => new Entry(p.Id, data.Pages.GetValueOrDefault(p.Id)?.Label is { Length: > 0 } label ? label : p.Id, "/pages/" + p.Id, "list", null)));
+
+    public static readonly Entry New = new("new", "", "/pages/new", "list", null);   // The one Site settings' Add makes
+
+    public static bool IsOwn(string id) => id.StartsWith(OwnPage.Prefix, StringComparison.Ordinal);
+
     // In the reader's language, unless the owner named it
-    public static string Label(PanelData data, string id, string? usual = null) => data.Pages.GetValueOrDefault(id)?.Label is { Length: > 0 } own ? own : Lang.T(usual ?? Find(id).Label);
+    public static string Label(PanelData data, string id, string? usual = null) => data.Pages.GetValueOrDefault(id)?.Label is { Length: > 0 } own ? own : IsOwn(id) ? id : Lang.T(usual ?? Find(id).Label);
 
     // The page's heading: the owner's, else the name they gave it, else the page's usual one (already translated)
     public static string Title(string id, string usual) => Own(id) is not { } own ? usual : own.Title.Length > 0 ? own.Title : own.Label.Length > 0 ? own.Label : usual;
@@ -55,7 +65,8 @@ public static class SitePages
     public static Entry? At(PanelData data, string url)
     {
         string first = url.StartsWith('/') ? "/" + url[1..].Split('/', '?', '#')[0].ToLowerInvariant() : "";
-        return first.Length == 0 ? null : All.FirstOrDefault(p => p.Path == first || Href(data, p.Id) == first);
+        string whole = url.Split('?', '#')[0].TrimEnd('/').ToLowerInvariant();   // An own page without an address of its own is at /pages/<id>
+        return first.Length == 0 ? null : Of(data).FirstOrDefault(p => p.Path == first || Href(data, p.Id) == first || (IsOwn(p.Id) && p.Path == whole));
     }
 
     public static bool Here(Entry entry, string path) => path.Equals(entry.Path, StringComparison.OrdinalIgnoreCase)
@@ -73,7 +84,7 @@ public static class SitePages
 
     // Whether a page is there to open: its feature is on and it has something to show
     public static bool On(PanelData data, Entry entry) => (entry.Feature == null || Features.On(data, entry.Feature))
-        && entry.Id switch { "vip" => Pages.VipModel.Offered(data), "rules" => data.Rules.Length > 0, _ => true };
+        && entry.Id switch { "vip" => Pages.VipModel.Offered(data), "rules" => data.Rules.Length > 0, _ => !IsOwn(entry.Id) || data.OwnPages.Any(p => p.Id == entry.Id && p.Text.Length > 0) };
 
     // The same for an address, by either of a page's names; other sites and other addresses always are
     public static bool Offered(PanelData data, string url) => At(data, url) is not { } entry || On(data, entry);
@@ -81,7 +92,7 @@ public static class SitePages
     // A link to a page that's in the header already: no need for it twice
     public static bool Doubled(PanelData data, string url) => url.IndexOfAny(new[] { '?', '#' }) < 0 && url.LastIndexOf('/') == 0 && At(data, url) is { } entry && InHeader(data, entry);
 
-    public static string Href(PanelData data, string id) => data.Pages.GetValueOrDefault(id)?.Slug is { Length: > 0 } slug ? "/" + slug : Find(id).Path;
+    public static string Href(PanelData data, string id) => data.Pages.GetValueOrDefault(id)?.Slug is { Length: > 0 } slug ? "/" + slug : IsOwn(id) ? "/pages/" + id : Find(id).Path;
 
     public static bool IsSlug(string slug) => slug.Length is > 0 and <= MaxSlug && slug[0] != '-' && slug[^1] != '-' && slug.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-');
 
@@ -119,7 +130,7 @@ public static class SitePages
         PanelData data = context.RequestServices.GetRequiredService<PanelStore>().Current;
         foreach (var (id, page) in data.Pages)
         {
-            if (page.Slug.Length == 0 || All.FirstOrDefault(p => p.Id == id) is not { Path.Length: > 1 } entry)
+            if (page.Slug.Length == 0 || Of(data).FirstOrDefault(p => p.Id == id) is not { Path.Length: > 1 } entry)
                 continue;
             if (context.Request.Path.StartsWithSegments("/" + page.Slug, out PathString rest))
             {

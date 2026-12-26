@@ -64,6 +64,9 @@ public sealed class SiteTheme
     public string? FaviconUrl => Url(Look.Favicon);
     public string? HomeBannerUrl => Url(Look.HomeBannerPicture);
     public Microsoft.AspNetCore.Html.HtmlString? HomeBannerSvg(string prefix) => Svg(Look.HomeBannerPicture, prefix);
+    // A page's own banner picture (Site settings, Pages), when that's what it shows
+    public string? PageBannerUrl(PageName page) => page.Banner == "picture" ? Url(page.BannerPicture) : null;
+    public Microsoft.AspNetCore.Html.HtmlString? PageBannerSvg(PageName page, string prefix) => page.Banner == "picture" ? Svg(page.BannerPicture, prefix) : null;
     public bool LogoIsSvg => IsSvg(Look.Logo);
     public bool FooterLogoIsSvg => IsSvg(Look.FooterLogo);
 
@@ -73,7 +76,7 @@ public sealed class SiteTheme
     public Microsoft.AspNetCore.Html.HtmlString? FooterLogoSvg(string prefix) => Svg(Look.FooterLogo, prefix);
 
     // The files a request may fetch from /branding
-    public bool Serves(string file) => file.Length > 0 && (file == Look.Logo || file == Look.FooterLogo || file == Look.Favicon || file == Look.HomeBannerPicture);
+    public bool Serves(string file) => file.Length > 0 && (file == Look.Logo || file == Look.FooterLogo || file == Look.Favicon || file == Look.HomeBannerPicture || _store.Current.Pages.Values.Any(p => p.BannerPicture == file));
 
     // theme.css's own: by its contents, as browsers keep it for a year and live reload changes it without a new build
     public string CssVersion => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Css())))[..10].ToLowerInvariant();
@@ -96,7 +99,7 @@ public sealed class SiteTheme
         }
     }
 
-    private string LogoStamp() => string.Concat(new[] { Look.Logo, Look.FooterLogo, Look.Favicon, Look.HomeBannerPicture }.Where(Exists)
+    private string LogoStamp() => string.Concat(new[] { Look.Logo, Look.FooterLogo, Look.Favicon, Look.HomeBannerPicture }.Concat(_store.Current.Pages.Values.Select(p => p.BannerPicture)).Where(Exists)
         .Select(f => File.GetLastWriteTimeUtc(Path.Combine(Folder, f)).Ticks.ToString()));
 
     public string Css()

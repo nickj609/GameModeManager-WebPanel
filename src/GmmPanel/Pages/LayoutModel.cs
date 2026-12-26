@@ -50,6 +50,7 @@ public sealed class LayoutModel
     public PanelUser? Me { get; private set; }
     public string Token { get; private set; } = "";
     public string Path { get; private set; } = "/";
+    public PageName? Banner { get; private set; }   // The page whose banner goes across the top (its Banner may be none); the Servers page draws its own
     public string Title { get; private set; } = "Servers";
     public bool Narrow { get; private set; }
     // The background, for pages that ask for one: "map" (the server's map), "pick" (the viewer's own, else the site's), "site" (the site's, whatever the viewer picked: a profile without its own) or "player" (the one a player picked for their profile). Others are plain
@@ -186,7 +187,7 @@ public sealed class LayoutModel
         bool There(SitePages.Entry page) => page.Id switch { "stats" => stats, "bans" => bans, "report" => !staff && SitePages.On(data, page), "skins" or "store" => me != null && SitePages.On(data, page), _ => SitePages.On(data, page) };
         (string Href, string Label, string Icon, bool On) PageLink(SitePages.Entry page) => (SitePages.Href(data, page.Id),
             SitePages.Label(data, page.Id), page.Icon, SitePages.Here(page, path));
-        var pages = SitePages.All.Where(There).ToList();
+        var pages = SitePages.Of(data).Where(There).ToList();
         var inHeader = pages.Where(p => SitePages.InHeader(data, p)).ToList();
         Main.AddRange(inHeader.Where(p => p.Id == "servers").Select(PageLink));
         if (staff && selected != null)
@@ -236,7 +237,9 @@ public sealed class LayoutModel
         ThemeName = SiteLook.ThemeOf(data.Site.Theme);
         Origin = $"{context.Request.Scheme}://{context.Request.Host}";
         var live = _registry.All().Where(v => v.Online && v.Status != null).ToList();
-        Description = (SitePages.All.FirstOrDefault(p => SitePages.Here(p, path)) is { } shown && SitePages.About(shown.Id) is { Length: > 0 } about ? about : null) ?? view.ViewData["Description"] as string
+        SitePages.Entry? shown = SitePages.Of(data).FirstOrDefault(p => SitePages.Here(p, path));
+        Banner = shown is { Path: not "/" } ? data.Pages.GetValueOrDefault(shown.Id) : null;
+        Description = (shown != null && SitePages.About(shown.Id) is { Length: > 0 } about ? about : null) ?? view.ViewData["Description"] as string
             ?? (live.Count > 0 ? N(live.Count, "{1} on {0} server right now.", "{1} on {0} servers right now.", N(live.Sum(v => v.Status!.Players), "{0} player", "{0} players")) : T("Our game servers, bans, stats and more."));
         Image = view.ViewData["Image"] as string ?? (_theme.LogoUrl is { } logo && !_theme.LogoIsSvg ? Origin + logo : null);
         Accent = SiteLook.IsColour(data.Site.Accent) ? data.Site.Accent : "#d4801a";

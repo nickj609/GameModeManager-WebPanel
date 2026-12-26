@@ -17,7 +17,7 @@
                     @if (group.Lines.Count > 0)
                     {
                         <ul>
-                            @foreach (var (command, text) in group.Lines) { <li>@if (command.Length > 0) { <kbd>@command</kbd> }<span>@text</span></li> }
+                            @foreach (var (command, text) in group.Lines) { <li class="@(command.Length == 0 ? "words" : null)">@if (command.Length > 0) { <kbd>@command</kbd> }<span>@text</span></li> }
                         </ul>
                     }
                 </div>
