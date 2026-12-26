@@ -118,7 +118,7 @@ full example; `tools/FakeAgent` sends it. GameModeManager's tests hold a copy, s
 | `mode`, `map` | `{ name, displayName }` |
 | `nextMap` | As players see it, or null |
 | `voteInProgress` | A GameModeManager or GG1MapChooser vote |
-| `votes` | `{ canStart, unavailable }`: whether an admin can start a vote now, and why not |
+| `votes` | `{ canStart, unavailable, canStartRandom, randomUnavailable }`: whether an admin can start a yes/no vote now, and why not, then the same for the random map vote, which `Votes.Enabled` and `AllowInWarmup` don't hold back. Without the last two (before 2.7.0), the first two count for both |
 | `modes` | `[{ name, displayName, maps: [map names], defaultMap }]`. `defaultMap` is the map a change to the mode goes to (its `DefaultMap`), or null; Discord posts show its picture for a mode change |
 | `maps` | `[{ name, displayName }]` |
 | `settings` | `[{ name, displayName, state: On / Off / Mixed / Unknown, applies: now / round / restart / map, cheats, flag, group }]`. `flag`: the admin flag it needs; `cheats`: turning it on leaves sv_cheats on; `group`: the cfg's `// group:` (its menu page), "" for none |

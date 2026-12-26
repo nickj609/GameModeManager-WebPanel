@@ -49,10 +49,10 @@ public static class CommandCatalog
         ["set_next_map"] = new((s, a) => Has(s.Maps, a, "map")),
         ["random_map"] = new((s, a) => s.Modes.FirstOrDefault(m => m.Name == s.Mode.Name)?.Maps.Count > 1 ? null : T("This mode only has one map.")),
         // As the in-game Start vote pages: GG1MapChooser's random map vote, or yes/no on one map or mode
-        ["start_vote"] = new((s, a) => !s.Votes.CanStart ? s.Votes.Unavailable ?? T("A vote can't start now.")
+        ["start_vote"] = new((s, a) => a.GetValueOrDefault("kind") == "random" ? (s.Votes.Random ? null : s.Votes.WhyNotRandom ?? T("A vote can't start now."))
+            : !s.Votes.CanStart ? s.Votes.Unavailable ?? T("A vote can't start now.")
             : a.GetValueOrDefault("kind") switch
             {
-                "random" => null,
                 "map" => Has(s.Maps, a, "map") ?? (a["map"] == s.Map.Name ? T("That's the current map.") : null),
                 "mode" => Has(s.Modes, a, "mode") ?? (a["mode"] == s.Mode.Name ? T("That's the current mode.") : null),
                 _ => T("Choose a random map vote, or a map or mode to vote on.")

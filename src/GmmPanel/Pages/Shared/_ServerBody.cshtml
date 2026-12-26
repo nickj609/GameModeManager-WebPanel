@@ -147,10 +147,10 @@
                         </form>
                     </div>
                     <div class="row">
-                        <span class="label">@T("Random vote") <small>@(s.Votes.CanStart ? T("GG1MapChooser's vote across several maps") : s.Votes.Unavailable ?? T("A vote can't start now"))</small></span>
+                        <span class="label">@T("Random vote") <small>@(s.Votes.Random ? T("GG1MapChooser's vote across several maps") : s.Votes.WhyNotRandom ?? T("A vote can't start now"))</small></span>
                         <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
                             <input type="hidden" name="kind" value="random">
-                            <button type="submit" name="command" value="start_vote" @(live && s.Votes.CanStart ? "" : "disabled")>@T("Random vote")</button>
+                            <button type="submit" name="command" value="start_vote" @(live && s.Votes.Random ? "" : "disabled")>@T("Random vote")</button>
                         </form>
                     </div>
                     @ServerAllow.Close(Refused("maps"))

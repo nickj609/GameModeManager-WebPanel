@@ -296,6 +296,13 @@ public sealed class VotesInfo
 {
     public bool CanStart { get; set; }                // No vote running and the next map isn't picked yet
     public string? Unavailable { get; set; }          // Why not, for people
+    // GG1MapChooser's random map vote, which the config's rules for player votes don't hold back. Null from a GameModeManager before
+    // 2.7.0: the two above count for it too
+    public bool? CanStartRandom { get; set; }
+    public string? RandomUnavailable { get; set; }
+
+    [JsonIgnore] public bool Random => CanStartRandom ?? CanStart;
+    [JsonIgnore] public string? WhyNotRandom => CanStartRandom == null ? Unavailable : RandomUnavailable;
 }
 
 public sealed class WarmupInfo

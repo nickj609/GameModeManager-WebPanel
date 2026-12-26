@@ -350,6 +350,8 @@ object? FollowUpFor(JsonNode setting)
     status["voteInProgress"] = true;
     status["votes"]!["canStart"] = false;
     status["votes"]!["unavailable"] = "A vote is running.";
+    status["votes"]!["canStartRandom"] = false;
+    status["votes"]!["randomUnavailable"] = "A vote is running.";
     return (true, $"A {kind} vote started.", null);   // The event comes when a vote ends, and this one never does
 }
 
