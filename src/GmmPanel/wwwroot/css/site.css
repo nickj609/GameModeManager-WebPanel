@@ -926,7 +926,7 @@ a:hover { text-decoration: underline; }
 button:hover { background: var(--button-hover); text-decoration: none; }
 .button:hover { background: var(--button-hover); text-decoration: none; }
 /* A faint top highlight, so grey buttons stand off the glass without an outline */
-button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.tab):not(.scene-pick):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick) { box-shadow: inset 0 1px 0 rgb(var(--ink) / 0.102), 0 1px 2px rgb(0 0 0 / calc(0.4 * var(--shadow))); }
+button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.tab):not(.scene-pick):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick):not(.band-arrow) { box-shadow: inset 0 1px 0 rgb(var(--ink) / 0.102), 0 1px 2px rgb(0 0 0 / calc(0.4 * var(--shadow))); }
 a.button:not(.primary):not(.danger) { box-shadow: inset 0 1px 0 rgb(var(--ink) / 0.102), 0 1px 2px rgb(0 0 0 / calc(0.4 * var(--shadow))); }
 button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible, summary:focus-visible,
 [tabindex]:not(main):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -2047,7 +2047,7 @@ img.face { border-radius: 50%; }
 :root[data-theme="light"] .console { color-scheme: only light; background: var(--tier-card); border-color: rgb(16 24 40 / 0.12);
 	--ink: 16 24 40; --text: #1e1e22; --title: #111114; --muted: #55555d; --soft: #3d3d44; --line: rgb(16 24 40 / 0.09); }
 /* Grey buttons: a soft shadow instead of the dark look's top highlight */
-:root[data-theme="light"] button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.tab):not(.scene-pick):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick) { box-shadow: 0 1px 2px rgb(0 0 0 / 0.16), inset 0 0 0 1px rgb(16 24 40 / 0.08); }
+:root[data-theme="light"] button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.tab):not(.scene-pick):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick):not(.band-arrow) { box-shadow: 0 1px 2px rgb(0 0 0 / 0.16), inset 0 0 0 1px rgb(16 24 40 / 0.08); }
 :root[data-theme="light"] a.button:not(.primary):not(.danger), :root[data-theme="light"] button.danger { box-shadow: 0 1px 2px rgb(0 0 0 / 0.16), inset 0 0 0 1px rgb(16 24 40 / 0.08); }
 /* Off: a grey track 3:1 against the row, so the switch can be seen where the white knob alone can't */
 :root[data-theme="light"] .switch:not(.on) { background: rgb(var(--ink) / 0.5); }
@@ -3664,7 +3664,7 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .home-band-who > a[href]:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .home-band p { margin: 0; }
 .home-band .button { flex: none; margin-left: 24px; }
-.home-band.turns { padding-bottom: 36px; }   /* Room for the dots */
+.home-band.turns { padding-inline: 72px; }   /* Room for the arrows */
 /* The leaderboard and the missions: the heading over a row of three or four */
 .band-list { flex-direction: column; gap: calc(var(--hb) * 0.1); }
 .band-list h2 a { color: inherit; text-decoration: none; }
@@ -3686,21 +3686,21 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .band-list ul .ic { width: 20px; height: 20px; margin: -8px 0; fill: var(--accent); }
 .band-list li.done b { opacity: 0.7; }
 /* The dots and the pause: 24px to press, 8px to look at; the slide that's on is the long one */
-.band-dots { position: absolute; inset: auto 0 8px; display: flex; align-items: center; justify-content: center; }
-.band-dots[hidden] { display: none; }
-.band-dots button { display: grid; place-items: center; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--soft); }
-.band-dot::before { content: ""; width: 8px; height: 8px; border-radius: 4px; background: currentColor; opacity: 0.45; transition: width 0.2s, opacity 0.2s; }
-.band-dot:hover::before { opacity: 0.8; }
-.band-dot[aria-current]::before { width: 20px; background: var(--accent); opacity: 1; }
-.band-dots .band-pause { margin-left: 4px; }
-.band-pause .ic { grid-area: 1 / 1; width: 12px; height: 12px; fill: currentColor; opacity: 0.7; }
-.band-pause:hover .ic { opacity: 1; }
-.band-pause[aria-pressed="false"] .ic + .ic, .band-pause[aria-pressed="true"] .ic:first-child { display: none; }
+/* Previous and next, at the ends of the page's width */
+.band-arrow { position: absolute; top: 50%; left: max(16px, calc(50% - var(--page-w) / 2)); display: grid; place-items: center; width: 40px; height: 40px; margin: -20px 0 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--soft); }
+.band-arrow[hidden] { display: none; }
+.band-arrow + .band-arrow { right: max(16px, calc(50% - var(--page-w) / 2)); left: auto; }
+.band-arrow .ic { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.band-arrow:hover { background: color-mix(in srgb, var(--soft) 14%, transparent); color: var(--bright); }
 .home-band + .home-secs { margin-top: 0; }
 .home-secs + .home-secs { margin-top: var(--gap-section); }
 @media (max-width: 640px) {
 	.home-band { margin-block: 32px; padding: 12px 16px; }
-	.home-band.turns { padding-bottom: 32px; }
+	.home-band.turns { padding-inline: 36px; }
+	.band-arrow, .band-arrow + .band-arrow { width: 36px; height: 64px; margin-top: -32px; border-radius: 0; }
+	.band-arrow { left: 0; }
+	.band-arrow + .band-arrow { right: 0; left: auto; }
+	.band-arrow .ic { width: 24px; height: 24px; }
 	.band-slide { gap: 12px; }
 	.band-player { justify-content: flex-start; }
 	.home-band-who { flex: 1; }
@@ -3728,7 +3728,7 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 }
 
 /* Every game mode (_HomeModes): its name over a picture of one of its maps, in white in both themes; four in a row, two on a phone */
-.home-modes, .home-offers { margin-top: 40px; }
+.home-modes, .home-commands, .home-offers { margin-top: 40px; }
 .home-modes .note { margin: -4px 0 12px; }
 .mode-cards, .offer-cards { display: grid; gap: var(--gap-card); margin: 0; padding: 0; list-style: none; }
 .mode-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -3738,9 +3738,19 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .mode-card > :not(img) { position: relative; z-index: 2; }
 .mode-card b { overflow: hidden; font: 700 22px/1.15 var(--font-title); text-overflow: ellipsis; white-space: nowrap; }
 .mode-card small, .mode-card small .ind { color: rgb(255 255 255 / 0.86); font-size: 13px; font-weight: 600; }
+.mode-card .ind.ok::before { background: #5fbf6a; }   /* The dark theme's green, on a dark picture in both */
 .mode-card[href]:hover > img { transform: scale(1.05); }
 .no-motion .mode-card > img { transition: none; }
 .mode-rest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; color: var(--muted); font-size: 13px; font-weight: 600; }
+/* What players can type (_HomeCommands): a card for each group, its commands in as many columns as fit */
+.command-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--gap-card); }
+.command-group { padding: 16px; border: 1px solid var(--card-line); border-radius: var(--r-card); background: var(--row); }
+.command-group h3 { margin: 0; color: var(--title); font: 700 20px/1.2 var(--font-title); }
+.command-group p { margin: 4px 0 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
+.command-group ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px 16px; margin: 12px 0 0; padding: 0; list-style: none; }
+.command-group ul:first-child { margin-top: 0; }
+.command-group li { display: flex; align-items: baseline; gap: 12px; min-width: 0; color: var(--soft); font-size: 14px; line-height: 1.4; }
+.command-group kbd { flex: none; min-width: 72px; padding: 4px 8px; border: 1px solid var(--card-line); border-radius: var(--r-row); background: var(--page-solid); color: var(--accent-text); font: 600 13px/1.2 var(--font); text-align: center; }
 /* What there is besides the servers (_HomeOffers): an icon, a name and one line; as many in a row as fit */
 .offer-cards { grid-template-columns: repeat(auto-fit, minmax(188px, 1fr)); }
 .offer-card { display: flex; flex-direction: column; gap: 4px; height: 100%; padding: 20px 16px; border: 1px solid var(--card-line); border-radius: var(--r-card); background: var(--row); color: var(--text); text-decoration: none; }
@@ -4160,6 +4170,12 @@ a.pod-who[href]:hover .pod-name { text-decoration: underline; }
 .rule-link .ic { width: 16px; height: 16px; }
 .rule-list > li:hover .rule-link, .rule-link:focus-visible { opacity: 1; }
 .rule-link:hover { color: var(--accent-text); }
+/* The owner's warning, in red as on MOTDManager's rules page */
+.rule-warn { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 16px; border-left: 3px solid var(--bad); border-radius: var(--r-row); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+.rule-warn .ic { flex: none; width: 24px; height: 24px; color: var(--bad); }
+.rule-warn p { display: grid; gap: 4px; margin: 0; }
+.rule-warn b { color: var(--title); font-size: 16px; line-height: 24px; }
+.rule-warn span { color: var(--soft); font-size: 14px; }
 .rule-list > li:target::after { content: ""; position: absolute; inset: 0 -12px; z-index: -1; border-radius: var(--r-row); background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: inset 3px 0 0 var(--accent); pointer-events: none; }
 @media (hover: none) {
 	.rule-link { opacity: 1; }

@@ -18,7 +18,7 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
         File.WriteAllBytes(Path.Combine(pictures, "harbour.png"), [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0]);
         app.Get<PanelStore>().Change(data => data.Site = new SiteLook
         {
-            Name = "Example.gg", Sub = "Community servers", Footer = "Example.gg since 2020", HomeBanner = true, HomeBannerPicture = "home-banner.png", Tagline = "Since 2020", HomePlayer = true, HomePlayerBackground = "own:harbour.png", Accent = "#c0392b", Warn = "#e0a030", Bars = "#101014",
+            Name = "Example.gg", Sub = "Community servers", Footer = "Example.gg since 2020", HomeBanner = true, HomeBannerPicture = "home-banner.png", Tagline = "Since 2020", HomePlayer = true, HomeBoard = true, HomeMissions = true, HomeModes = true, HomeCommands = true, HomeCommandsText = "## Surf | Timers\n!r Restart", HomeOffers = true, HomePlayerBackground = "own:harbour.png", Accent = "#c0392b", Warn = "#e0a030", Bars = "#101014",
             BarsLight = "#f0f0f0", BarsOpacity = 85, PageOpacity = 75, Surface = "#1a1a20", Page = "#121216", Font = "barlow", LogoHeight = 40,
             Pattern = "grid", PatternStrength = 9, Radius = 4, Background = "own:harbour.png", Banner = "own:harbour.png", ServerMaps = false,
             Motion = false, Dim = 30, Language = "de", TimeZone = "Europe/Berlin", Theme = "dark"
@@ -77,21 +77,19 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
         Assert.Equal("", Look.TimeZone);
     }
 
-    // Its four boxes: unticked is off, although a browser doesn't send an unticked box
+    // Its boxes: unticked is off, although a browser doesn't send an unticked box
     [Fact]
     public async Task AppearancesBoxesGoOnAndOff()
     {
         Decorate();
         foreach (bool on in new[] { true, false })
         {
+            string[] boxes = ["motion", "serverMaps", "homeBanner", "homeModes", "homeCommands", "homeOffers", "homePlayer", "homeBoard", "homeMissions"];
             var form = new PageForm(await Owner.ReadAsync("/site"), "look-form");
-            form.With("motion", null).With("serverMaps", null);   // As drawn: the box when it's ticked, or its hidden "false"
-            form.With("motion", null).With("serverMaps", null);
-            foreach (string box in new[] { "homeBanner", "homeBanner", "homePlayer", "homePlayer" })
-                form.With(box, null);
-            string boxes = on ? "&motion=true&motion=false&serverMaps=true&serverMaps=false&homeBanner=true&homeBanner=false&homePlayer=true&homePlayer=false" : "&motion=false&serverMaps=false&homeBanner=false&homePlayer=false";
-            await SavedAsync(Owner.PostAsync(form.Action, form.Body + boxes));
-            Assert.Equal((on, on, on, on), (Look.Motion, Look.ServerMaps, Look.HomeBanner, Look.HomePlayer));
+            foreach (string box in boxes)
+                form.With(box, null).With(box, null);   // As drawn: the box when it's ticked, and its hidden "false"
+            await SavedAsync(Owner.PostAsync(form.Action, form.Body + string.Concat(boxes.Select(box => on ? $"&{box}=true&{box}=false" : $"&{box}=false"))));
+            Assert.All([Look.Motion, Look.ServerMaps, Look.HomeBanner, Look.HomeModes, Look.HomeCommands, Look.HomeOffers, Look.HomePlayer, Look.HomeBoard, Look.HomeMissions], set => Assert.Equal(on, set));
         }
     }
 
@@ -143,16 +141,22 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
         Decorate();
         app.Get<PanelStore>().Change(data =>
         {
-            (data.Site.HomeBanner, data.Site.HomePlayer) = (new SiteLook().HomeBanner, new SiteLook().HomePlayer);
+            var plain = new SiteLook();
+            (data.Site.HomeBanner, data.Site.HomePlayer, data.Site.HomeBoard, data.Site.HomeMissions, data.Site.HomeModes, data.Site.HomeCommands, data.Site.HomeOffers) =
+                (plain.HomeBanner, plain.HomePlayer, plain.HomeBoard, plain.HomeMissions, plain.HomeModes, plain.HomeCommands, plain.HomeOffers);
             data.Links = [new() { Label = "Discord", Url = "https://discord.gg/example", Icon = "discord" }];
         });
         string page = await app.As(null).ReadAsync("/");
         Assert.DoesNotContain("home-banner", page);
         Assert.DoesNotContain("home-band", page);
+        Assert.DoesNotContain("home-modes", page);
+        Assert.DoesNotContain("home-commands", page);
+        Assert.DoesNotContain("home-offers", page);
 
         app.Get<PanelStore>().Change(data => data.Site.HomePlayer = true);
         page = await app.As(null).ReadAsync("/");
-        Assert.Contains("class=\"home-band pic\"", page);
+        Assert.Matches("class=\"home-band pic *\"", page);
+        Assert.DoesNotContain("band-arrow", page);   // One slide: nothing to turn
         Assert.Contains("<img class=\"home-band-drift\" src=\"/media/harbour.png\"", page);
         Assert.Contains("class=\"button primary\" href=\"https://discord.gg/example\"", page);
         Assert.DoesNotContain("home-card discord", page);   // Its line at the end would say it twice
@@ -162,6 +166,30 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
         app.Get<PanelStore>().Change(data => data.Site.HomePlayerBackground = "room:smoke");
         Assert.Contains("home-band-back room-smoke", await app.As(null).ReadAsync("/"));
         app.Get<PanelStore>().Change(data => { data.Site = new SiteLook(); data.Links = []; });
+    }
+
+    // The Servers page's chat commands: the owner's groups, each with its line, commands and words, never as HTML
+    [Fact]
+    public async Task TheServersPageShowsTheOwnersCommands()
+    {
+        app.Get<PanelStore>().Change(data => data.Site = new SiteLook());
+        var form = new PageForm(await Owner.ReadAsync("/site"), "look-form");
+        const string text = "!game Menu\r\n## Surf, Bhop | Timers and records\r\n!r | Back to the start\r\n- `!top 10` Best <b>times</b>\r\nTimes are saved";
+        await SavedAsync(Owner.PostAsync(form.Action, form.With("homeCommandsText", text).Body + "&homeCommands=true"));
+
+        var groups = CommandGroup.Read(Look.HomeCommandsText);
+        Assert.Equal(("", ("!game", "Menu")), (groups[0].Title, Assert.Single(groups[0].Lines)));
+        Assert.Equal(("Surf, Bhop", "Timers and records"), (groups[1].Title, groups[1].About));
+        Assert.Equal([("!r", "Back to the start"), ("!top 10", "Best <b>times</b>"), ("", "Times are saved")], groups[1].Lines);
+        string page = await (await app.As(null).GetAsync("/")).Content.ReadAsStringAsync();   // As sent, not decoded
+        Assert.Matches("<kbd>!r</kbd> *<span>Back to the start</span>", page);
+        Assert.Contains("Best &lt;b&gt;times&lt;/b&gt;", page);
+
+        form = new PageForm(await Owner.ReadAsync("/site"), "look-form");
+        Assert.NotEqual(HttpStatusCode.Redirect, (await Owner.PostAsync(form.Action, form.With("homeCommandsText", new string('x', CommandGroup.MaxText + 1)).Body)).StatusCode);
+        app.Get<PanelStore>().Change(data => data.Site.HomeCommandsText = "");   // On, with nothing to show
+        Assert.DoesNotContain("home-commands", await app.As(null).ReadAsync("/"));
+        app.Get<PanelStore>().Change(data => data.Site = new SiteLook());
     }
 
     // A new card picture replaces the map's old one and its small copy, not its banner: players have that on their profiles

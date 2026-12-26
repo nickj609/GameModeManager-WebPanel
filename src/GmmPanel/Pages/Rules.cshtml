@@ -30,6 +30,10 @@
                     <li id="rule-@number"><span class="rule-no">@Num(number)</span><span class="rule-text">@if (icon != null) { <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@icon"/></svg> }@Markdown.Inline(text)</span><a class="rule-link" href="#rule-@number" data-copy-text="@($"{here}#rule-{number}")" title="@T("Copy link")" aria-label="@T("Copy link")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-link"/></svg></a></li>
                 }
             </ol>
+            @if (part.Warnings.Count > 0)
+            {
+                <div class="rule-warn"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-warning"/></svg><p>@for (int i = 0; i < part.Warnings.Count; i++) { if (i == 0) { <b>@Markdown.Inline(part.Warnings[i])</b> } else { <span>@Markdown.Inline(part.Warnings[i])</span> } }</p></div>
+            }
         </section>
     }
 </div>

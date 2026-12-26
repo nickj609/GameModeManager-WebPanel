@@ -28,7 +28,7 @@ public static partial class RuleBook
     public static List<Rule> Read(string? text)
     {
         var rules = new List<Rule>();
-        foreach (var section in RulesModel.Parse(text ?? ""))
+        foreach (var section in RulesModel.ParseRules(text ?? ""))
             foreach (string line in section.Rules)
             {
                 var (shown, steps, _) = Split(line);
@@ -102,7 +102,7 @@ public static partial class RuleBook
     public static string? Problem(string? text)
     {
         int number = 0;
-        foreach (var section in RulesModel.Parse(text ?? ""))
+        foreach (var section in RulesModel.ParseRules(text ?? ""))
             foreach (string line in section.Rules)
             {
                 number++;

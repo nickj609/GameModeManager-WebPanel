@@ -134,6 +134,18 @@ public sealed class PublicFeaturesTests : IDisposable
         Assert.Equal(2, rules[1].Number);
     }
 
+    // MOTDManager's rules.md pasted in: its own numbers go, and a "! " line is a warning, not a rule to cite
+    [Fact]
+    public void AWarningIsntARule()
+    {
+        const string text = "## [shield] Rules\n1. No cheats | ban 1w\n2) No spam\n! You can be banned.\n! Admins decide.\n## More\n3 strikes and you're out";
+        Assert.Equal(new[] { "No cheats", "No spam", "3 strikes and you're out" }, RuleBook.Read(text).Select(r => r.Text));
+        var parts = RulesModel.ParseRules(text);
+        Assert.Equal(new[] { "You can be banned.", "Admins decide." }, parts[0].Warnings);
+        Assert.Empty(parts[1].Warnings);
+        Assert.Equal(new[] { "1. Pay", "! Now" }, RulesModel.Parse("1. Pay\n! Now")[0].Rules);   // The VIP and Privacy pages: only words
+    }
+
     // The Rules page never shows a rule's punishments, even ones staff mistyped; words after a bar stay
     [Theory]
     [InlineData("No cheats. | ban 1w, 30d, permanent", "No cheats.")]

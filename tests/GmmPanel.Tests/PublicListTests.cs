@@ -122,6 +122,64 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
         finally { store.Change(data => data.Site.TimeZone = before); }
     }
 
+    // The Servers page's other parts: the board's first three beside the player of the week, with arrows; the modes with
+    // the one being played first; and a card for each feature that's on
+    [Fact]
+    public async Task TheServersPageShowsTheBoardTheModesAndTheOffers()
+    {
+        string modes = Lists.Replace("\"roster\":[]", """ "roster":[],"mode":{"name":"Surf","label":"Surf"},"modes":[{"name":"Casual","label":"Casual","maps":["de_dust2","de_nuke"]},{"name":"Surf","label":"Surf","maps":["surf_example"]}] """);
+        SilentPagesTests.SetStatus(app.Get<AgentRegistry>(), "Alpha", modes);
+        app.Alpha.Answers = Ranks;
+        var store = app.Get<PanelStore>();
+        store.Change(data => { data.Site.HomePlayer = data.Site.HomeBoard = data.Site.HomeModes = data.Site.HomeOffers = true; });
+        try
+        {
+            string page = await app.Visitor.ReadAsync("/");
+            string board = Regex.Match(page, "band-slide band-list.*?</ol>", RegexOptions.Singleline).Value;
+            Assert.Equal(["P1", "P2", "P3"], Regex.Matches(board, "<b>(.*?)</b>").Select(m => m.Groups[1].Value));
+            Assert.Contains("3,000 points", board);
+            Assert.DoesNotContain("band-arrow", page);   // Nobody has played this week: one slide, nothing to turn
+            Assert.Single(Regex.Matches(page, "class=\"band-slide [a-z-]+ on\""));
+
+            string cards = Regex.Match(page, "home-modes.*?</section>", RegexOptions.Singleline).Value;
+            Assert.Equal(["Surf", "Casual"], Regex.Matches(cards, "<b>(.*?)</b>").Select(m => m.Groups[1].Value));
+            Assert.Contains("2 modes, 4 maps", cards);   // Beta plays Casual too, on a map of its own
+            Assert.Contains("href=\"/server/Alpha\"", cards);
+            Assert.Contains("href=\"/server/Beta\"", cards);
+
+            string offers = Regex.Match(page, "home-offers.*?</section>", RegexOptions.Singleline).Value;
+            Assert.Contains("href=\"/stats?show=ranks\"", offers);
+            store.Change(data => data.Integrations["feature:ranks"] = false);
+            Assert.DoesNotContain("href=\"/missions\"", Regex.Match(await app.Visitor.ReadAsync("/"), "home-offers.*?</section>", RegexOptions.Singleline).Value);
+        }
+        finally { store.Change(data => { data.Integrations.Remove("feature:ranks"); data.Site.HomePlayer = data.Site.HomeBoard = data.Site.HomeModes = data.Site.HomeOffers = false; }); }
+    }
+
+    // A public profile says while a ban is active, with a link to it; not once it's over, for someone else's, or on a hidden profile
+    [Fact]
+    public async Task AProfileSaysWhileABanIsActive()
+    {
+        SilentPagesTests.SetStatus(app.Get<AgentRegistry>(), "Alpha", Lists);
+        ResultMessage Bans(CommandMessage command)
+        {
+            if (command.Args.GetValueOrDefault("list") != "bans")
+                return Ranks(command);
+            string id = command.Args.GetValueOrDefault("search") ?? "";
+            var ban = new Dictionary<string, string?> { ["name"] = "Someone", ["steamid"] = id == Id(4) ? Id(9) : id, ["created"] = id == Id(3) ? "2025-03-09 23:30" : DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), ["length"] = id == Id(2) ? "Permanent" : "1 hour", ["status"] = "ACTIVE" };
+            return FakeServer.Rows(ban);
+        }
+        app.Alpha.Answers = Bans;
+
+        string page = await app.Visitor.ReadAsync("/u/" + Id(1));
+        Assert.Matches($"<a class=\"role-tag banned-tag\" href=\"/bans\\?q={Id(1)}\"", page);
+        Assert.Contains("banned-tag", await app.Visitor.ReadAsync("/u/" + Id(2)));
+        Assert.DoesNotContain("banned-tag", await app.Visitor.ReadAsync("/u/" + Id(3)));
+        Assert.DoesNotContain("banned-tag", await app.Visitor.ReadAsync("/u/" + Id(4)));
+        app.Get<UserPrefs>().SetHidden(Id(1), true);
+        try { Assert.DoesNotContain("banned-tag", await app.Visitor.ReadAsync("/u/" + Id(1))); }
+        finally { app.Get<UserPrefs>().SetHidden(Id(1), false); }
+    }
+
     // The search box promises players only to who it finds them for
     [Fact]
     public async Task SearchPromisesPlayersToStaffOnly()

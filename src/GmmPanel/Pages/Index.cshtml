@@ -226,6 +226,7 @@
 @if (carousel) { <partial name="_HomeCarousel" /> }
 @if (between) { People(); }
 @if (Model.GameModes.Count > 1) { <partial name="_HomeModes" /> }
+@if (Theme.Look.HomeCommands) { <partial name="_HomeCommands" /> }
 @if (Theme.Look.HomeOffers) { <partial name="_HomeOffers" /> }
 
 @* The owner's Discord, for everyone: a slim line at the end *@

@@ -101,13 +101,11 @@
             </div>
         }
     </div>
-    @* A dot for each slide, and a pause (WCAG 2.2.2); shown once panel.js turns them *@
+    @* Shown once panel.js turns the slides *@
     @if (slides.Count > 1)
     {
-        <div class="band-dots" hidden>
-            @foreach (string slide in slides) { <button type="button" class="band-dot" aria-label="@Title(slide)" aria-current="@(slide == slides[0] ? "true" : null)"></button> }
-            <button type="button" class="band-pause" aria-label="@T("Pause")" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-pause"/></svg><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-play"/></svg></button>
-        </div>
+        <button type="button" class="band-arrow" aria-label="@T("Previous")" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" class="band-arrow" aria-label="@T("Next")" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     }
 </section>
 @{

@@ -110,12 +110,17 @@ public partial class SiteModel : PanelPage
             // Colours, pattern and backgrounds only: the name, texts, language, time zone and pictures are the community's own, and a
             // deleted logo can't be brought back (each picture has its own Remove it)
             SiteLook was = editing.Data.Site;
-            editing.Data.Site = new SiteLook { Name = was.Name, Sub = was.Sub, Footer = was.Footer, HomeBanner = was.HomeBanner, HomeBannerPicture = was.HomeBannerPicture, Tagline = was.Tagline, HomePlayer = was.HomePlayer, HomeBoard = was.HomeBoard, HomeMissions = was.HomeMissions, HomeModes = was.HomeModes, HomeOffers = was.HomeOffers, Logo = was.Logo, FooterLogo = was.FooterLogo, Favicon = was.Favicon, Language = was.Language, TimeZone = was.TimeZone };
+            editing.Data.Site = new SiteLook { Name = was.Name, Sub = was.Sub, Footer = was.Footer, HomeBanner = was.HomeBanner, HomeBannerPicture = was.HomeBannerPicture, Tagline = was.Tagline, HomePlayer = was.HomePlayer, HomeBoard = was.HomeBoard, HomeMissions = was.HomeMissions, HomeModes = was.HomeModes, HomeCommands = was.HomeCommands, HomeCommandsText = was.HomeCommandsText, HomeOffers = was.HomeOffers, Logo = was.Logo, FooterLogo = was.FooterLogo, Favicon = was.Favicon, Language = was.Language, TimeZone = was.TimeZone };
             return Saved(editing.Data, Lang.T("Colors and background are back to the panel's own."), audit: "site look reset");
         }
         foreach (var (value, what, max) in new[] { (name, "The site name", 40), (sub, "The line under the logo", 40), (footer, "The footer text", 120), (tagline, "The tagline", 40) })
             if (CommandCatalog.TextProblem(value, max, what, allowEmpty: true) is string bad)
                 return Fail(bad);
+        string commands = Request.Form["homeCommandsText"].ToString().Replace("\r\n", "\n").Trim();
+        if (commands.Length > CommandGroup.MaxText)
+            return Fail(Lang.N(CommandGroup.MaxText, "{1} can be up to {0} character.", "{1} can be up to {0} characters.", Lang.T("The text")));
+        if (commands.Any(c => char.IsControl(c) && c != '\n'))
+            return Fail(Lang.F("{0} can't contain control characters.", Lang.T("The text")));
         foreach (string? colour in new[] { accent, warn, bars, barslight, surface, page })
             if (!string.IsNullOrEmpty(colour) && !SiteLook.IsColour(colour))
                 return Fail(Lang.T("Colors look like #d83a30."));
@@ -155,6 +160,8 @@ public partial class SiteModel : PanelPage
         Tick("homeBoard", on => site.HomeBoard = on);
         Tick("homeMissions", on => site.HomeMissions = on);
         Tick("homeModes", on => site.HomeModes = on);
+        Tick("homeCommands", on => site.HomeCommands = on);
+        Set("homeCommandsText", _ => site.HomeCommandsText = commands);
         Tick("homeOffers", on => site.HomeOffers = on);
         Set("homePlayerBackground", v => site.HomePlayerBackground = Backgrounds.IsRoom(v) || OwnBackgrounds.Any(b => b.Id == v && b.Kind == "still") ? v : "");
         Set("accent", v => site.Accent = v);

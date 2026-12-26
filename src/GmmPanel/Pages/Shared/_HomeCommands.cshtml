@@ -1,0 +1,27 @@
+@model IndexModel
+@inject GmmPanel.Data.SiteTheme Theme
+@* What players can type in each kind of game mode, in the owner's words (Site settings, Appearance): a card for each group *@
+@{
+    var groups = CommandGroup.Read(Theme.Look.HomeCommandsText);
+}
+@if (groups.Count > 0)
+{
+    <section class="sec home-commands">
+        <div class="sec-head"><h2>@T("Chat commands")</h2></div>
+        <div class="command-groups">
+            @foreach (var group in groups)
+            {
+                <div class="command-group">
+                    @if (group.Title.Length > 0) { <h3>@group.Title</h3> }
+                    @if (group.About.Length > 0) { <p>@group.About</p> }
+                    @if (group.Lines.Count > 0)
+                    {
+                        <ul>
+                            @foreach (var (command, text) in group.Lines) { <li>@if (command.Length > 0) { <kbd>@command</kbd> }<span>@text</span></li> }
+                        </ul>
+                    }
+                </div>
+            }
+        </div>
+    </section>
+}

@@ -74,6 +74,8 @@ public sealed class SiteLook
     public bool HomeMissions { get; set; }
     public string HomePlayerBackground { get; set; } = "";
     public bool HomeModes { get; set; }             // Under its players: every game mode, with pictures of their maps (_HomeModes)
+    public bool HomeCommands { get; set; }          // Then what players can type in each kind of mode, in the owner's words (_HomeCommands)
+    public string HomeCommandsText { get; set; } = "";
     public bool HomeOffers { get; set; }            // Then what there is besides the servers: skins, ranks, the store ... (_HomeOffers)
     public string Logo { get; set; } = "";          // data/branding/<file>, or "" for the built-in logo
     public string FooterLogo { get; set; } = "";    // data/branding/<file>: the footer's own logo, or "" for the logo above
