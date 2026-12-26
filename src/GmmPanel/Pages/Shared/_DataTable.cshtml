@@ -142,7 +142,7 @@ else
                     }
                     else if (bulkActions.Count > 0 && column.Key == "name")
                     {
-                        <th class="col-@column.Kind col-key-@column.Key"><input type="checkbox" class="pick-all" aria-label="@T("Select all")">@Heading(column)</th>
+                        <th class="col-@column.Kind col-key-@column.Key"><label class="pick"><input type="checkbox" class="pick-all" aria-label="@T("Select all")"></label>@Heading(column)</th>
                     }
                     else
                     {
@@ -170,7 +170,7 @@ else
                             ViewData["Country"] = row.GetValueOrDefault("country");
                             string? pickId = row.GetValueOrDefault(steamKey);
                             string acts = bulkActions.Count > 0 && pickId != null && CommandCatalog.IsSteamId(pickId) ? BulkActs(row) : "";
-                            <td class="@(bulkActions.Count > 0 ? "pick-cell" : null)">@if (acts.Length > 0) { <input type="checkbox" class="pick-row" value="@pickId" data-acts="@acts" aria-label="@F("Select {0}", value ?? pickId ?? "")"> } else if (bulkActions.Count > 0) { <span class="pick-none"></span> }<partial name="_Player" model="@((value, pickId))" /></td>
+                            <td class="@(bulkActions.Count > 0 ? "pick-cell" : null)">@if (acts.Length > 0) { <label class="pick"><input type="checkbox" class="pick-row" value="@pickId" data-acts="@acts" aria-label="@F("Select {0}", value ?? pickId ?? "")"></label> } else if (bulkActions.Count > 0) { <span class="pick-none"></span> }<partial name="_Player" model="@((value, pickId))" />@if (list?.Id == "online") { <small class="cell-under">@Label(row.GetValueOrDefault("where") ?? "")</small> }</td>   @* Phones: the server under the name, its column has no room (staff.css) *@
                             ViewData.Remove("Country");
                             continue;
                         }

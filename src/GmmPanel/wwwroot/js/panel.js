@@ -604,6 +604,13 @@
         document.querySelectorAll("#mod-body .pane:not(.on)[data-loaded]").forEach(function (pane) { delete pane.dataset.loaded; });
     });
 
+    // Back to a searched or filtered list: the browser fills in the search again once the list has loaded without it
+    window.addEventListener("pageshow", function (event) {
+        var pane = !event.persisted && document.querySelector("#mod-body .pane.on[data-loaded]");
+        var kept = pane && [].some.call(pane.querySelectorAll(".mod-tools input, .mod-tools select"), function (field) { return field.options ? field.selectedIndex > 0 : field.value; });
+        if (kept && window.htmx) window.htmx.trigger(pane.querySelector("[data-list]"), "load-list");
+    });
+
     // The dashboard's map pictures: the address is in data-art, set through CSSOM (the CSP forbids style= attributes)
     function showArt() {
         document.querySelectorAll(".card-art[data-art]").forEach(function (art) {

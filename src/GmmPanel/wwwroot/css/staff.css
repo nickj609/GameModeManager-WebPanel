@@ -213,7 +213,14 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .bulk-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .bulk-bar[hidden], .bulk-bar button[hidden] { display: none; }
 .pick-cell { white-space: nowrap; }
-.pick-cell > :is(.pick-row, .pick-none), th > .pick-all { display: inline-block; width: 16px; height: 16px; margin: 0 8px 0 0; vertical-align: middle; }
+.pick > input, .pick-none { display: block; width: 16px; height: 16px; margin: 0; }
+.pick, .pick-none { display: inline-block; margin-right: 8px; vertical-align: middle; }
+/* The tick keeps its size, with a larger invisible area to press */
+.pick { position: relative; }
+.pick::before { content: ""; position: absolute; inset: -4px; }
+@media (max-width: 640px), (pointer: coarse) {
+	.pick::before { inset: -12px; }
+}
 .mod-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--gap-field); align-items: start; padding: 12px 16px; border-radius: var(--r-card); background: var(--row); margin-bottom: 16px; }
 .mod-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--soft); font-weight: 600; }
 /* A field and its button on one line (a server's display name in its Settings pop-up) */
@@ -456,7 +463,12 @@ label.check.feature-check small.version-warn { color: var(--warn-text); }
 
 /* A list's export links, beside its count */
 .list-export { margin-right: auto; color: var(--muted); font-size: 13px; }
-.list-export a { margin-left: 8px; font-weight: 600; }
+.list-export a { position: relative; margin-left: 8px; font-weight: 600; }
+.list-export a::before { content: ""; position: absolute; left: -4px; right: -4px; top: 50%; height: 24px; transform: translateY(-50%); }
+@media (max-width: 640px), (pointer: coarse) {
+	.list-export a { margin-left: 16px; }
+	.list-export a::before { left: -8px; right: -8px; height: 40px; }
+}
 @media (max-width: 640px), (pointer: coarse) {
 	body .multi-pick summary { min-height: 36px; }
 	/* Fields and buttons 36 px, as on desktop */
@@ -553,10 +565,21 @@ a.server-bar { margin: 0; color: var(--soft); text-decoration: none; }
 }
 
 /* Admin lists on a phone: a Details button per row instead of the actions (the pop-up has them, as buttons under the record) */
-.acts-details, th.phone-only, td.phone-only { display: none; }
+.acts-details, th.phone-only, td.phone-only, .cell-under { display: none; }
 @media (max-width: 640px) {
 	td.acts .acts-details { display: inline-flex; }
 	th.phone-only, td.phone-only { display: table-cell; }
+	/* The chat log reads as a conversation: who, on which server and when, then all of what they said. Nothing's left for Details */
+	.data.list-chat, .data.list-chat tbody { display: block; }
+	.data.list-chat.fit-cols :is(thead, tr > td.acts) { display: none; }
+	.data.list-chat tr { display: grid; grid-template-columns: fit-content(55%) minmax(0, 1fr) max-content; align-items: center; gap: 0 12px; padding: 4px 12px 8px; border-bottom: 1px solid var(--line-soft); }
+	.data.list-chat.fit-cols tr > td { display: block; grid-row: 1; width: auto; min-width: 0; max-width: none; padding: 0; border: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.data.list-chat.fit-cols tr > td:nth-child(1) { grid-column: 3; color: var(--muted); font-size: 13px; }
+	.data.list-chat.fit-cols tr > td:nth-child(2) { grid-column: 2; color: var(--muted); font-size: 13px; }
+	.data.list-chat.fit-cols tr > td:nth-child(3) { grid-column: 1; }
+	.data.list-chat.fit-cols tr > td.one.col-long { grid-column: 1 / -1; grid-row: 2; max-width: none; overflow-wrap: anywhere; white-space: normal; }
+	/* Who's on: the server, level with the name */
+	.cell-under { display: block; margin: -4px 0 0 36px; color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
 /* Site settings → Pages: a page's name with tags for where it's linked, its address under it in the code font */
