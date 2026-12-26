@@ -28,6 +28,7 @@ public sealed partial class RefreshTests(PanelApp app) : IClassFixture<PanelApp>
     [InlineData("/", "/?q=&mode=&p=1&handler=List", PanelApp.Owner)]
     [InlineData("/overview", "/overview?handler=Live", PanelApp.Owner)]
     [InlineData("/overview", "/overview?handler=Counts", PanelApp.Owner)]
+    [InlineData("/tasks", "/overview?handler=Side&server=Alpha", PanelApp.Owner)]
     public async Task ARefreshIsSentOnlyWhenSomethingChanged(string page, string refresh, string? who)
     {
         PanelApp.Person person = app.As(who);

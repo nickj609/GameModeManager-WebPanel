@@ -65,6 +65,7 @@ public sealed class AccessTests(PanelApp app) : IClassFixture<PanelApp>
     [InlineData("GET /overview",                                                 SignIn, Denied, "to /servers/Alpha", "to /servers/Beta", "to /servers/Alpha", Open)]
     [InlineData("GET /overview?handler=Live",                                    SignIn, Denied, Open,        Open,       Open,          Open)]
     [InlineData("GET /overview?handler=Counts",                                  SignIn, Denied, Open,        Open,       Open,          Open)]
+    [InlineData("GET /overview?handler=Side&server=Alpha",                       SignIn, Denied, Open,        Open,       Open,          Open)]
     [InlineData("GET /tasks",                                                    SignIn, Denied, Open,        Open,       Open,          Open)]
     [InlineData("GET /tasks?handler=Fields&kind=map",                            SignIn, Denied, Open,        Open,       Open,          Open)]
     [InlineData("GET /tasks?handler=Jobs",                                       SignIn, Denied, Open,        Open,       Open,          Open)]

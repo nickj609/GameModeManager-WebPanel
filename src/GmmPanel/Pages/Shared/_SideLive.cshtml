@@ -1,0 +1,6 @@
+@model OverviewModel
+@* The sidebar's own refresh (_StaffSide): its server, the counts under it, and the server's card on phones, each into its place.
+   Manage sends the server with its own as well, every 5 seconds (_ServerBody) *@
+<partial name="_SideNow" model="(Model.Beside, Model.Beside!.Name, true)" />
+<partial name="_ServerCard" model="(Model.Beside!, true)" />
+@if (Model.All.Servers.Count > 1) { <partial name="_SideCounts" model="(Model.All.Servers.Select(server => server.View.Name).ToList(), true)" /> }
