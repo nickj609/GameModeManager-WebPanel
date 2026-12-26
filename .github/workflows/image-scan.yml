@@ -2,7 +2,8 @@ name: Image scan
 
 # Every Thursday, the released Docker image (:latest) against the newest list of known vulnerabilities: what's found goes to
 # Security → Code scanning, and a high or critical one with a fix out fails the run (GitHub emails the owner). Run Release
-# to fix it: a new image picks up Microsoft's patched base image. Checks.yml scans each pull request's image the same way.
+# from the last release's tag to fix it: the patch picks up Microsoft's patched base image, and nothing that waits on main.
+# Checks.yml scans each pull request's image the same way.
 
 permissions: {}
 

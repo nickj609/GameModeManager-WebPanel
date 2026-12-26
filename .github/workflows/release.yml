@@ -1,8 +1,10 @@
 name: Release
 
 # Builds the single files (win-x64, linux-arm64, linux-x64) and the multi-arch Docker image, and publishes a release.
-# Run by hand with a version, or by dotnet-patch-watch.yml when a new .NET 10 runtime is out. Pull requests only build.
-# Nothing is published before the tests pass on the SDK it's built with, and the Linux file and the image have started.
+# Run by hand from main with a version, or by dotnet-patch-watch.yml from the last release's tag when a new .NET 10 runtime
+# is out: a patch of that release, without what waits on main. By hand it's "Use workflow from", Tags. Pull requests only build.
+# Nothing is published before the tests pass on the SDK it's built with, and the Linux file and the image have started. The
+# image's :1 and :latest, which people's docker compose pull takes, move last: a run that fails before that changes nothing for them.
 
 permissions: {}
 
@@ -19,6 +21,11 @@ on:
   pull_request:
     branches: [main]
 
+# One release at a time: the next one checks its version when this one is out. A new push to a pull request stops its old run
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -26,12 +33,37 @@ jobs:
       contents: read
     outputs:
       version: ${{ steps.version.outputs.version }}
-      major: ${{ steps.version.outputs.major }}
-      runtime: ${{ steps.version.outputs.runtime }}
+      newest: ${{ steps.version.outputs.newest }}
+      runtime: ${{ steps.dotnet.outputs.runtime }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+
+      # First, so a version that's out already or another branch builds nothing (.github/scripts/release-version.sh has the
+      # rules). A pull request gets the version main would give it. The image's versions come from the registry: a failed
+      # run can leave one behind without a release. An answer that doesn't come stops the run
+      - name: Version
+        id: version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ github.repository_owner }}/gmm-webpanel
+          REF: ${{ github.event_name == 'pull_request' && 'refs/heads/main' || github.ref }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          releases=$(gh release list --limit 1000 --json tagName,isLatest)
+          newest=$(jq -r '.[] | select(.isLatest) | .tagName' <<< "$releases")
+          taken=$(git tag -l; jq -r '.[].tagName' <<< "$releases")
+          if [ -n "$newest" ]; then   # Before the first release there's no image to ask about
+            token=$(curl -sSf "https://ghcr.io/token?scope=repository:$IMAGE:pull" | jq -r .token)
+            images=$(curl -sSf -H "Authorization: Bearer $token" "https://ghcr.io/v2/$IMAGE/tags/list?n=1000" | jq -r '.tags[]')
+            taken+=$'\n'"$images"
+          fi
+          version=$(bash .github/scripts/release-version.sh "$REF" "$newest" "$INPUT_VERSION" <<< "$taken")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "newest=$newest" >> "$GITHUB_OUTPUT"
+          echo "Panel $version from $REF, after ${newest:-no release yet}"
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
@@ -40,31 +72,16 @@ jobs:
       # GitHub's machines have newer .NET versions too, and the newest is used unless told otherwise: build with .NET 10's
       # own SDK, so the files carry its newest runtime
       - name: Use .NET 10
+        id: dotnet
         run: |
           sdk=$(dotnet --list-sdks | awk '{print $1}' | grep '^10\.' | sort -V | tail -1)
           if [ -z "$sdk" ]; then echo "No .NET 10 SDK here"; exit 1; fi
           echo "{\"sdk\":{\"version\":\"$sdk\",\"rollForward\":\"disable\"}}" > global.json
           dotnet --version
-
-      - name: Version
-        id: version
-        env:
-          GH_TOKEN: ${{ github.token }}
-          INPUT_VERSION: ${{ inputs.version }}
-        run: |
-          version="$INPUT_VERSION"
-          if [ -z "$version" ]; then
-            last=$(gh release view --json tagName -q .tagName 2>/dev/null || echo "v0.0.0")
-            IFS=. read -r major minor patch <<< "${last#v}"
-            version="$major.$minor.$((patch + 1))"
-          fi
-          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "Bad version: $version"; exit 1; fi
           runtime=$(dotnet --list-runtimes | awk '$1 == "Microsoft.AspNetCore.App" && $2 ~ /^10\./ {print $2}' | sort -V | tail -1)
           if [ -z "$runtime" ]; then echo "No ASP.NET Core 10 runtime here"; exit 1; fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "major=${version%%.*}" >> "$GITHUB_OUTPUT"
           echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
-          echo "Panel $version on ASP.NET Core $runtime"
+          echo "On ASP.NET Core $runtime"
 
       # Here too, not only in checks.yml: publishing waits for this job, not for that workflow, and a .NET patch release
       # (dotnet-patch-watch.yml) has a newer SDK and runtime than the last pull request was tested on
@@ -121,6 +138,8 @@ jobs:
       packages: write
       id-token: write        # With attestations: signs where the files and the image were built (gh attestation verify)
       attestations: write
+    outputs:
+      digest: ${{ steps.image.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -151,11 +170,36 @@ jobs:
       - name: Start the image
         run: bash .github/scripts/start-image.sh gmm-webpanel:check
 
+      # The tag, on the commit all of this was built from, before anything else is published: a patch of the last release is
+      # behind main, and GitHub can refuse a workflow a tag on a commit whose workflows aren't main's. It's there already when
+      # this job runs again after failing further on. That can be days later, so a release since then stops it
+      - name: Tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          TAG: v${{ needs.build.outputs.version }}
+          NEWEST: ${{ needs.build.outputs.newest }}
+        run: |
+          newest=$(gh release list --repo "$REPO" --limit 1000 --json tagName,isLatest -q '.[] | select(.isLatest) | .tagName')
+          if [ "$newest" != "$NEWEST" ]; then echo "::error::$newest is out since this run checked its version. Start a new run."; exit 1; fi
+          tagged=$(gh api "repos/$REPO/git/matching-refs/tags/$TAG" -q '.[] | select(.ref == "refs/tags/" + env.TAG) | .object.sha')
+          if [ -z "$tagged" ]; then
+            if ! gh api "repos/$REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$SHA" > /dev/null; then
+              echo "::error::GitHub didn't let this run make the tag, so nothing is published. Make it yourself (git push origin $SHA:refs/tags/$TAG), then choose Re-run failed jobs."
+              exit 1
+            fi
+          elif [ "$tagged" != "$SHA" ]; then
+            echo "::error::$TAG is on another commit: $tagged"
+            exit 1
+          fi
+
       - name: Attest the files
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-path: out/*.zip
 
+      # Under its own version only: :1 and :latest move in the last job
       - name: Docker image
         id: image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
@@ -165,10 +209,7 @@ jobs:
           push: true
           sbom: true   # A list of what's in the image beside it (docker buildx imagetools inspect --format '{{json .SBOM}}')
           build-args: VERSION=${{ needs.build.outputs.version }}
-          tags: |
-            ghcr.io/${{ github.repository_owner }}/gmm-webpanel:${{ needs.build.outputs.version }}
-            ghcr.io/${{ github.repository_owner }}/gmm-webpanel:${{ needs.build.outputs.major }}
-            ghcr.io/${{ github.repository_owner }}/gmm-webpanel:latest
+          tags: ghcr.io/${{ github.repository_owner }}/gmm-webpanel:${{ needs.build.outputs.version }}
 
       - name: Attest the image
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
@@ -179,12 +220,14 @@ jobs:
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          IMAGE: ghcr.io/${{ github.repository_owner }}/gmm-webpanel
           VERSION: ${{ needs.build.outputs.version }}
           RUNTIME: ${{ needs.build.outputs.runtime }}
           REASON: ${{ inputs.reason }}
         run: |
           # What changed: the merged pull requests' sections (or docs/release-notes-<version>.md), as GameModeManager's notes
-          pwsh -NoProfile -File .github/scripts/release-notes.ps1 -Version "$VERSION" -Repo "${{ github.repository }}" -OutFile changes.md
+          pwsh -NoProfile -File .github/scripts/release-notes.ps1 -Version "$VERSION" -Repo "$REPO" -OutFile changes.md
           {
             [ -n "$REASON" ] && echo "$REASON" && echo
             cat changes.md
@@ -193,12 +236,42 @@ jobs:
             echo "Built with ASP.NET Core runtime $RUNTIME."
             echo
             echo "- Windows: \`gmmpanel-$VERSION-win-x64.zip\`"
-            echo "- Raspberry Pi 4/5 (64-bit OS): \`gmmpanel-$VERSION-linux-arm64.zip\`, or Docker: \`ghcr.io/${{ github.repository_owner }}/gmm-webpanel:$VERSION\`"
+            echo "- Raspberry Pi 4/5 (64-bit OS): \`gmmpanel-$VERSION-linux-arm64.zip\`, or Docker: \`$IMAGE:$VERSION\`"
             echo "- Other Linux: \`gmmpanel-$VERSION-linux-x64.zip\`"
             echo
-            echo "Setup: [Installation](https://github.com/${{ github.repository }}/wiki/Installation)"
+            echo "Setup: [Installation](https://github.com/$REPO/wiki/Installation)"
             echo
             echo "<!-- runtime:$RUNTIME -->"
           } > notes.md
-          gh release create "v$VERSION" out/* --title "v$VERSION" --notes-file notes.md --target "${{ github.sha }}"
+          # Published once every file is there (gh makes a draft first)
+          gh release create "v$VERSION" out/* --repo "$REPO" --verify-tag --latest --title "v$VERSION" --notes-file notes.md
           cat notes.md >> "$GITHUB_STEP_SUMMARY"   # For the Discord post, pasted by hand
+
+  # Last, once the release and its files are out: what docker compose pull takes. The same image (its digest), not a new build,
+  # so what was signed above counts for these names too. A job of its own, so it can run again without the rest. When it runs
+  # again after a newer release, it leaves the names where they are
+  latest:
+    needs: [build, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Move :1 and :latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          IMAGE: ghcr.io/${{ github.repository_owner }}/gmm-webpanel
+          VERSION: ${{ needs.build.outputs.version }}
+          DIGEST: ${{ needs.release.outputs.digest }}
+        run: |
+          newest=$(gh release view --repo "$REPO" --json tagName -q .tagName)
+          if [ "$newest" != "v$VERSION" ]; then echo "::error::The newest release is $newest, not v$VERSION."; exit 1; fi
+          docker buildx imagetools create --tag "$IMAGE:${VERSION%%.*}" --tag "$IMAGE:latest" "$IMAGE@$DIGEST"
+          docker buildx imagetools inspect "$IMAGE:latest"

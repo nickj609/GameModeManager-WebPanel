@@ -49,19 +49,34 @@ if ($LASTEXITCODE -ne 0) { throw "Can't sign in to $Pi with an SSH key. Set one 
 Write-Lap 'Signing in'
 
 $mode = if ($Rollback) { 'rollback' } elseif ($Release) { 'release' } else { 'build' }
-# The last release's tag (v1.4.0 → 1.4.0): the project file's version is never raised, as the release run sets its own
-$version = (git describe --tags --abbrev=0 --match 'v*' 2>$null) -replace '^v', ''
+# The last release's tag (v1.4.0 gives 1.4.0): the project file's version is never raised, as the release run sets its own. The
+# highest one, as a .NET patch has its tag on the same commit as the release it patches
+$version = (git tag --merged HEAD --list 'v*' --sort=-version:refname 2>$null | Select-Object -First 1) -replace '^v', ''
 if (-not $version) { $version = ([xml](Get-Content 'src\GmmPanel\GmmPanel.csproj')).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1 }
 $stamp = Get-Date -Format 'yyyyMMdd-HHmm'
 
 # Runs on the Pi. It finds the panel's container, its compose folder and the image name it runs, so nothing is assumed
-# about where the compose file lives.
+# about where the compose file lives. It fails when the panel it leaves running doesn't answer or isn't the version it should
+# be, and ends with that version for the message below.
 $remote = @'
 set -e
-mode="$1"; version="$2"
+mode="$1"; want="$2"   # The version that should run in the end; -Release and -Rollback find out here
 t=$(date +%s.%N)
 lap() { n=$(date +%s.%N); echo "  $1: $(awk "BEGIN { printf \"%.1f\", $n - $t }") s"; t=$n; }
-id=$(docker ps -a --filter "label=com.docker.compose.service=panel" --format '{{.ID}}' | head -n1)
+panel() { docker ps -a --filter "label=com.docker.compose.service=panel" --format '{{.ID}}' | head -n1; }
+# The whole version, like 1.4.1-local.20261225-0905, from the list .NET keeps beside the files: the panel's log only says
+# 1.4.1.0. The image has no shell, so the list is copied out of the container
+read_version() { grep -o '"gmmpanel/[^"]*"' | head -n1 | sed 's|.*/||; s|"||'; }
+container_version() { docker cp "$1:/app/gmmpanel.deps.json" - | tar -xOf - | read_version; }
+image_version() { c=$(docker create "$1") && container_version "$c" && docker rm -v "$c" >/dev/null; }
+# Up when it answers its own health check. Images up to 1.4.1 have none, and "health" would start a second panel there: for
+# those it's the site itself, which is asked after this
+answers() {
+  [ "$(docker inspect -f '{{.State.Status}}' "$id")" = running ] || return 1
+  [ "$(docker inspect -f '{{if .Config.Healthcheck}}yes{{end}}' "$id")" = yes ] || return 0
+  docker exec "$id" dotnet gmmpanel.dll health >/dev/null 2>&1
+}
+id=$(panel)
 [ -n "$id" ] || { echo "No panel container found (a compose service named panel)."; exit 1; }
 dir=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$id")
 image=$(docker inspect -f '{{.Config.Image}}' "$id")
@@ -74,15 +89,18 @@ case "$mode" in
     [ "$image" = "$runtime" ] || docker tag "$image" gmm-webpanel:previous
     docker compose -f docker-compose.yml pull -q panel
     docker compose -f docker-compose.yml up -d panel
+    want=$(image_version "$(docker inspect -f '{{.Config.Image}}' "$(panel)")")
     lap 'Pi: release image'
     docker image prune -f >/dev/null ;;
   rollback)
     if [ "$image" = "$runtime" ]; then
       [ -d app.prev ] || { echo "No earlier build kept."; exit 1; }
+      want=$(read_version < app.prev/gmmpanel.deps.json)
       rm -rf app.next && mv app app.next && mv app.prev app && mv app.next app.prev
       docker compose $both restart panel
     else
       docker image inspect gmm-webpanel:previous >/dev/null 2>&1 || { echo "No previous image kept."; exit 1; }
+      want=$(image_version gmm-webpanel:previous)
       docker tag gmm-webpanel:previous "$image"
       docker compose -f docker-compose.yml up -d panel
     fi ;;
@@ -103,7 +121,23 @@ case "$mode" in
     docker image rm gmm-webpanel:next >/dev/null 2>&1 || true
     docker builder prune -af >/dev/null 2>&1 || true ;;
 esac
+# Compose is content once the container has started, also when the panel stops at once and Docker starts it over and over
+id=$(panel)
+up=
+for try in $(seq 30); do
+  if answers; then up=yes; break; fi
+  sleep 2
+done
+if [ -z "$up" ]; then
+  echo "The panel doesn't answer ($(docker inspect -f '{{.State.Status}}, started again {{.RestartCount}} times' "$id")). Its last lines:"
+  docker logs --tail 20 "$id" 2>&1
+  exit 1
+fi
+now=$(container_version "$id")
+if [ -z "$now" ] || [ "$now" != "$want" ]; then echo "The panel runs ${now:-an unknown version}, not ${want:-the one it should}."; exit 1; fi
+lap 'Pi: waiting for the panel'
 df -h / | tail -n1 | awk '{print "SD card: " $4 " free"}'
+echo "version=$now"
 '@
 
 $temp = Join-Path $env:TEMP 'gmmpanel-pi'
@@ -130,8 +164,12 @@ if ($mode -eq 'build') {
     Write-Lap 'Copying to the Pi'
 }
 scp -q -o BatchMode=yes $script "${Pi}:/tmp/gmmpanel-update.sh"
+if ($LASTEXITCODE -ne 0) { throw 'Copying to the Pi failed: nothing was changed.' }
 Write-Host "Updating the Pi ($mode)..."
-ssh -o BatchMode=yes $Pi "bash /tmp/gmmpanel-update.sh $mode $version-local.$stamp; rm -f /tmp/gmmpanel-update.sh"
+# The exit code is the update's own, not that of removing its file
+$running = ''
+ssh -o BatchMode=yes $Pi "bash /tmp/gmmpanel-update.sh $mode $version-local.$stamp; code=`$?; rm -f /tmp/gmmpanel-update.sh; exit `$code" |
+    ForEach-Object { if ($_ -match '^version=(.+)$') { $running = $Matches[1] } else { Write-Host $_ } }
 if ($LASTEXITCODE -ne 0) { throw 'The update failed on the Pi. The running panel is unchanged unless the restart was reached; -Rollback puts the previous build back.' }
 Write-Lap 'Updating the Pi (all of it)'
 
@@ -141,7 +179,7 @@ for ($i = 0; $i -lt 15; $i++) {
     try {
         $code = (Invoke-WebRequest -UseBasicParsing "$Url/" -TimeoutSec 10).StatusCode
         Write-Lap 'Waiting for the live site'
-        Write-Host ("Live panel is up: $Url answered $code. Took {0:N0} s in all." -f $total.Elapsed.TotalSeconds)
+        Write-Host ("Live panel is up on ${running}: $Url answered $code. Took {0:N0} s in all." -f $total.Elapsed.TotalSeconds)
         exit 0
     } catch { }
 }

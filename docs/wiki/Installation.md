@@ -369,8 +369,8 @@ Every panel connects to GameModeManager 2.4.0 or newer. On an older one than its
 
 | Panel | GameModeManager for everything |
 | --- | --- |
-| Newer than 1.4.1 | 2.7.0 |
-| 1.4.0 – 1.4.1 | 2.6.0 |
+| Newer than 1.4.x | 2.7.0 |
+| 1.4.x | 2.6.0 |
 | 1.3.0 – 1.3.1 | 2.5.0 |
 | 1.2.0 | 2.4.1 |
 | 1.0.0 – 1.1.1 | 2.4.0 |
