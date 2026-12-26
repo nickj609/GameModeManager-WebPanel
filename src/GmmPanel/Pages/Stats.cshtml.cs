@@ -91,7 +91,7 @@ public class StatsModel : PublicListModel
     public Seasons.Live? Live { get; private set; }
     public Ranks.Standing? MyRank { get; private set; }
 
-    protected override async Task LoadPageAsync()
+    protected override async Task LoadPageAsync(Task limit)
     {
         if (Current.Id != "fame")
             return;
@@ -99,9 +99,13 @@ public class StatsModel : PublicListModel
         SeasonEnds = _seasons.Ends;
         RanksDue = _seasons.RanksDue;
         string? me = Viewer != null && !_prefs.IsHidden(Viewer.SteamId) ? Viewer.SteamId : null;
-        if (PageNumber <= 1 && (Live = await _seasons.LiveAsync(DateTimeOffset.UtcNow, me)) != null && me != null && FeatureOn("ranks") && _ranks.Ready
-            && !Live.Ranks.Any(w => w.SteamId == me))
-            MyRank = await _ranks.OfAsync(me).Within(Task.Delay(Waiting.Extras));
+        if (PageNumber > 1)
+            return;
+        // Asked with the board, though only one below its top places needs it
+        var mine = me != null && FeatureOn("ranks") && _ranks.Ready ? _ranks.OfAsync(me) : null;
+        Live = await _seasons.LiveAsync(DateTimeOffset.UtcNow, me, limit);
+        if (mine != null && Live != null && !Live.Ranks.Any(w => w.SteamId == me))
+            MyRank = await mine.Within(limit);
     }
 
     // Old links: the bans boards moved to their own page. Nothing to show (no ranks, play time off): no page
@@ -111,27 +115,36 @@ public class StatsModel : PublicListModel
         _ => Lists.Any(Offered) ? null : NotFound()
     };
 
-    protected override async Task<CommandResult?> OwnListAsync(string search, int page)
+    protected override async Task<CommandResult?> OwnListAsync(string search, int page, Task limit)
     {
         if (!ShowsRanks)
             return Current.Id == "fame" ? new CommandResult(true, "") : null;   // The hall of fame: its own view (LoadPageAsync)
-        CommandResult board = await _ranks.BoardAsync(Current.List, search, page, Pick);
+        string? pick = Pick;
+        var board = _ranks.BoardAsync(Current.List, search, page, pick);
         // The bars measure against the leader: page 1's best, read again only for a later page or a search (kept a minute)
-        CommandResult top = page == 1 && search.Length == 0 ? board : await _ranks.BoardAsync(Current.List, "", 1, Pick);
-        _lead = top.Data?.Rows.Select(r => Raw(Current.Id, r)).DefaultIfEmpty(0).Max() ?? 0;
-        return Shown(WithoutHidden(board, _prefs));
+        var top = page == 1 && search.Length == 0 ? board : _ranks.BoardAsync(Current.List, "", 1, pick);
+        // Their own row, asked for with them (MineAsync)
+        _mine = Viewer != null && !_prefs.IsHidden(Viewer.SteamId) ? _ranks.BoardAsync(Current.List, Viewer.SteamId, 1, pick) : null;
+        if (await board.Within(limit) is not { } found)
+            return Waiting.Late;
+        _lead = (await top.Within(limit))?.Data?.Rows.Select(r => Raw(Current.Id, r)).DefaultIfEmpty(0).Max() ?? 0;   // None: no bars
+        return Shown(WithoutHidden(found, _prefs));
     }
+
+    private Task<CommandResult>? _mine;
 
     // Their own row: on the ranks and the play-time boards (Newest and Maps rank no one), unless they hide their profile. Not
     // on the K/D or HS% board yet: how many kills they have of the ones it needs, from the Kills board of the same servers
-    protected override async Task<Dictionary<string, string?>?> MineAsync(string steamId)
+    protected override async Task<Dictionary<string, string?>?> MineAsync(string steamId, Task limit)
     {
         if (_prefs.IsHidden(steamId))
             return null;
         if (!ShowsRanks)
             return Current.List is "played" or "week" ? RowOf(PanelList(Current.List, steamId, 1), steamId) : null;
-        var own = RowOf(Shown(await _ranks.BoardAsync(Current.List, steamId, 1, Pick)).Data, steamId);
-        if (own == null && Current.Id is "kd" or "hs" && RowOf((await _ranks.BoardAsync("statboard", steamId, 1, Pick)).Data, steamId) is { } kills
+        if (_mine == null || await _mine.Within(limit) is not { } found)
+            return null;
+        var own = RowOf(Shown(found).Data, steamId);
+        if (own == null && Current.Id is "kd" or "hs" && RowOf((await _ranks.BoardAsync("statboard", steamId, 1, Pick).Within(limit))?.Data, steamId) is { } kills
             && Count(kills, "kills") is var count && count < _ranks.Minimum)
             Goal = (count, _ranks.Minimum);
         return own;

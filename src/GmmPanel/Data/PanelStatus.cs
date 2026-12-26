@@ -6,7 +6,7 @@ namespace GmmPanel.Data;
 // Site settings → Status: how the panel itself is doing, for panel admins. Its version against the newest release on GitHub
 // (asked at most every 6 hours, nothing about the panel is sent), whether it runs as it should behind the tunnel, whether
 // its data folder is open to other users on the machine, a backup restore waiting for a restart (or how the last one went),
-// data files that couldn't be read and were set aside, and how big the database is.
+// data files that couldn't be read and were set aside, how big the database is, and whether it can be saved to.
 public sealed class PanelStatus
 {
     private const string Releases = "https://api.github.com/repos/nickj609/GameModeManager-WebPanel/releases/latest";
@@ -16,6 +16,7 @@ public sealed class PanelStatus
     private readonly PanelStore _store;
     private readonly IWebHostEnvironment _environment;
     private readonly Backup _backup;
+    private readonly AuditLog _audit;
     // Kept across instances: a typed HttpClient's service is made new for each page
     private static readonly object _gate = new();
     private static (string? Version, string? Url, DateTimeOffset Until)? _latest;
@@ -25,8 +26,9 @@ public sealed class PanelStatus
     internal static bool Waiting { get { lock (_gate) return _asking != null; } }
     internal static void Forget() { lock (_gate) (_latest, _asking) = (null, null); }
 
-    public PanelStatus(HttpClient http, PanelStore store, IWebHostEnvironment environment, Backup backup)
+    public PanelStatus(HttpClient http, PanelStore store, IWebHostEnvironment environment, Backup backup, AuditLog audit)
     {
+        _audit = audit;
         _http = http;
         _http.Timeout = TimeSpan.FromSeconds(8);
         _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("GmmPanel", Version));
@@ -63,6 +65,9 @@ public sealed class PanelStatus
 
     // An older panel's files that weren't imported (PanelDb.SetApart): each start's folder of them, for a month
     public List<string> NotImported() => _store.Db.NotImported().Select(f => Path.GetFileName(f)).ToList();
+
+    // panel.db can't be written (a full disk), as the audit log found: every sign-in and command writes to it
+    public bool CantSave => _audit.Failing;
 
     // data/panel.db with its -wal (changes not yet written into it), in bytes; null before it's made
     public long? DatabaseBytes

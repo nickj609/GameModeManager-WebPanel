@@ -315,6 +315,13 @@ if (sourceWwwroot != null)
 
 app.UseRouting();
 
+// The request's address, for the limit on what one visitor may ask the game servers
+app.Use((context, next) =>
+{
+    GmmPanel.Agents.Visitor.Address = LimitKey.Of(context.Connection.RemoteIpAddress);
+    return next(context);
+});
+
 // The request's language, for T("...") in pages and Format (Lang.cs)
 app.Use((context, next) =>
 {

@@ -161,12 +161,33 @@ public sealed class AgentRegistry
     private static readonly TimeSpan SweepEvery = TimeSpan.FromMinutes(1);
     private readonly ConcurrentDictionary<string, ServerView> _servers = new(StringComparer.OrdinalIgnoreCase);
     private readonly PanelStore? _store;
+    private readonly ILogger<AgentRegistry>? _logger;
     private long _sweptAt;   // Environment.TickCount64 of the last sweep
 
     // store: panel.json's servers, so a server removed there (Site settings or the command line) doesn't stay here
-    public AgentRegistry(PanelStore? store = null)
+    public AgentRegistry(PanelStore? store = null, ILogger<AgentRegistry>? logger = null)
     {
         _store = store;
+        _logger = logger;
+    }
+
+    // What visitors choose the words of (a search, a page further on, a player) goes to a game server's database, so it's
+    // limited twice. Each address has its share, over all servers: a third of what one server takes from everyone together
+    // (AgentConnection.VisitorsPerMinute), so one visitor can't use that up. It's enough for a dozen players' profiles a minute
+    public const int SharePerMinute = AgentConnection.VisitorsPerMinute / 3;
+    internal PerMinuteEach Shares { get; } = new(SharePerMinute);
+
+    // For a question, once, whichever servers it goes to
+    public bool TakeShare() => Visitor.Address is not { } address || Shares.Take(address);
+
+    // For each server it's asked of
+    public bool TakeVisitor(AgentConnection connection)
+    {
+        if (Visitor.Address == null || connection.Visitors.Take(out bool first))
+            return true;
+        if (first)
+            _logger?.LogWarning("Visitors' searches and profiles asked {Server} more than {Limit} questions this minute, so new ones have to wait for the next minute", connection.Server, AgentConnection.VisitorsPerMinute);
+        return false;
     }
 
     public ServerView Get(string name) => _servers.GetOrAdd(name, key => new ServerView(key));

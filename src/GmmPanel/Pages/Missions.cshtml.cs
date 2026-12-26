@@ -31,6 +31,10 @@ public class MissionsModel : PanelPage
     public bool Ready => _ranks.Ready;                              // A server can show them
     public List<Ranks.Achievement> Achievements { get; private set; } = new();   // Every one, with the viewer's progress when signed in
 
+    // No server answered in time, so nothing here says there are none: for their own missions, and for the rest of the page
+    public bool MineLate { get; private set; }
+    public bool Late { get; private set; }
+
     // Daily ones are three a day (easy, medium, hard), plus one a week
     public static readonly string[] Levels = { "easy", "medium", "hard", "weekly" };
     public DateTimeOffset? NextDay => Pool.FirstOrDefault(m => !m.Weekly)?.Ends;
@@ -55,18 +59,29 @@ public class MissionsModel : PanelPage
             return LocalRedirect("/stats?show=missions"
                 + (int.TryParse(Request.Query["p"], out int page) && page > 1 ? $"&p={page}" : "")
                 + (Request.Query["q"].ToString() is { Length: > 0 } search ? "&q=" + Uri.EscapeDataString(search) : ""));
+        Task limit = Task.Delay(Waiting.Page);   // For all of it, asked at once
         if (ShowsAchievements)
         {
             // Theirs when they have any (everyone's count isn't in it), else everyone's
-            if (Viewer != null && await _ranks.AchievementsAsync(Viewer.SteamId) is { Count: > 0 } mine)
-                Achievements = mine;
-            else
-                Achievements = await _ranks.AllAchievementsAsync();
+            var own = Viewer != null ? _ranks.AchievementsAsync(Viewer.SteamId) : null;
+            var all = _ranks.AllAchievementsAsync();
+            var found = own != null && await own.Within(limit) is { Count: > 0 } mine ? mine : await all.Within(limit);
+            Late = found == null;
+            Achievements = found ?? new();
             return Page();
         }
-        Pool = await _ranks.PoolAsync();
-        if (Viewer != null && (MyRank = await _ranks.OfAsync(Viewer.SteamId)) is { HasMissions: true })
-            MyMissions = await _ranks.MissionsAsync(Viewer.SteamId);
+        var pool = _ranks.PoolAsync();
+        if (Viewer != null)
+        {
+            var rank = _ranks.KnownAsync(Viewer.SteamId);
+            var missions = _ranks.MissionsAsync(Viewer.SteamId);
+            (MyRank, bool known) = await rank.Within(limit);
+            MyMissions = MyRank is { HasMissions: true } ? await missions.Within(limit) : null;
+            MineLate = Ready && (!known || MyRank is { HasMissions: true } && MyMissions == null);
+        }
+        var every = await pool.Within(limit);
+        Late = every == null;
+        Pool = every ?? new();
         return Page();
     }
 }

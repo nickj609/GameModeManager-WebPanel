@@ -140,7 +140,8 @@ public partial class StoreModel : PanelPage
         if (Servers.Count == 0)
             return Page();
         Server = Servers.FirstOrDefault(s => s.Equals(server, StringComparison.OrdinalIgnoreCase)) ?? Servers[0];
-        CommandResult result = await _stores.ReadAsync(Admin, Server);
+        var rights = AccessAsync(Server);   // Asked at once. It waits by itself, for less (Access)
+        CommandResult result = await _stores.ReadAsync(Admin, Server).Within(Task.Delay(Waiting.Page)) ?? Waiting.Late;
         if (!result.Ok || result.Data is not { Rows.Count: > 0 } data)
         {
             Problem ??= result.Message;
@@ -151,7 +152,7 @@ public partial class StoreModel : PanelPage
         Credits = Number(me, "credits") ?? 0;
         Here = me.GetValueOrDefault("here") == "yes";
         Address = _registry.Find(Server) is { Online: true } view ? view.ConnectAddress : null;
-        Staff = (await AccessAsync(Server)).IsStaff;
+        Staff = (await rights).IsStaff;
         Vip = me.GetValueOrDefault("vip") switch { "yes" => true, "no" => false, _ => null };
         string? missions = me.GetValueOrDefault("earn.missions") is { } paid && System.Text.RegularExpressions.Regex.IsMatch(paid, @"^\d{1,7}(-\d{1,7})?$") ? paid.Replace('-', '–') : null;
         if (Number(me, "earn.every") is > 0 and <= 86400 and var every)

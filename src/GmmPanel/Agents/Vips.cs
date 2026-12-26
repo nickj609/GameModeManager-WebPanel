@@ -17,6 +17,7 @@ public sealed class Vips
     private readonly PanelStore _store;
     private readonly MemoryCache _cache = new(new MemoryCacheOptions { SizeLimit = 5000 });
     private readonly Asking<Answer> _asking = new();
+    private readonly Asking<Dictionary<string, int>?> _counting = new();
 
     // What a server said about someone: their VIP there (null: none), and whether it answered at all
     private sealed record Answer(bool Told, Vip? Vip);
@@ -49,6 +50,9 @@ public sealed class Vips
     private static bool Offers(ServerView? view) => view?.Connection != null
         && view.Status?.Data?.Any(d => d.Id == Source && d.Available && d.Lists.Any(l => l.Id == ListId)) == true;
 
+    // Whether a connected server can say who's a VIP
+    public bool Ready => On && _registry.All().Any(Offers);
+
     // On one server, kept a minute. Null: not a VIP there, or it can't say
     public async Task<Vip?> ForAsync(ServerView? view, string steamId) => (await AskAsync(view, steamId)).Vip;
 
@@ -74,14 +78,21 @@ public sealed class Vips
     public async Task<List<(Vip Vip, List<string> Servers)>> OfAsync(PanelUser user) => (await KnownAsync(user)).Vips;
 
     // The same, and whether that's all of it: every connected server with VIPCore answered, and there is one (the bell, which
-    // mustn't take a server that's away for news)
-    public async Task<(List<(Vip Vip, List<string> Servers)> Vips, bool Known)> KnownAsync(PanelUser user)
+    // mustn't take a server that's away for news). limit: the page's, and the servers that are late are left out
+    public async Task<(List<(Vip Vip, List<string> Servers)> Vips, bool Known)> KnownAsync(PanelUser user, Task? limit = null)
     {
         var asked = On ? _registry.All().Where(v => v.Online && user.CanUse(v.Name) && Offers(v)).OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase)
             .Select(v => (Server: v.Name, Answer: AskAsync(v, user.SteamId))).ToList() : new();
-        await Task.WhenAll(asked.Select(a => a.Answer));   // All at once
-        var found = asked.Where(a => a.Answer.Result.Vip != null).Select(a => (a.Server, Vip: a.Answer.Result.Vip!)).ToList();
-        return (Tiles(found), asked.Count > 0 && asked.All(a => a.Answer.Result.Told));
+        var found = new List<(string Server, Vip Vip)>();
+        bool known = asked.Count > 0;
+        foreach (var (server, asking) in asked)   // All at once
+        {
+            Answer? answer = limit == null ? await asking : await asking.Within(limit);
+            known &= answer is { Told: true };
+            if (answer?.Vip is { } vip)
+                found.Add((server, vip));
+        }
+        return (Tiles(found), known);
     }
 
     private static List<(Vip Vip, List<string> Servers)> Tiles(List<(string Server, Vip Vip)> found)
@@ -101,12 +112,15 @@ public sealed class Vips
             return null;
         if (_cache.TryGetValue(CountsKey, out Dictionary<string, int>? kept))
             return kept;
-        AgentConnection? connection = _registry.All()
-            .Where(v => v.Online && v.Status?.Data?.Any(d => d.Id == Source && d.Available && d.Lists.Any(l => l.Id == ListId)) == true)
-            .OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase).Select(v => v.Connection).FirstOrDefault(c => c != null);
-        Dictionary<string, int>? counts = connection == null ? null : await CountAsync(connection);
-        _cache.Set(CountsKey, counts, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(counts == null ? 1 : 10) });
-        return counts;
+        return await _counting.Ask(CountsKey, async () =>
+        {
+            AgentConnection? connection = _registry.All().Where(Offers)
+                .OrderBy(v => v.Connection?.Quiet == true || ServerNote.MayNotAnswer(v)).ThenBy(v => v.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(v => v.Connection).FirstOrDefault(c => c != null);
+            Dictionary<string, int>? counts = connection == null ? null : await CountAsync(connection);
+            _cache.Set(CountsKey, counts, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(counts == null ? 1 : 10) });
+            return counts;
+        });
     }
 
     private static async Task<Dictionary<string, int>?> CountAsync(AgentConnection connection)

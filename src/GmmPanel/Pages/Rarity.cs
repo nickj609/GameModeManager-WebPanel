@@ -22,8 +22,12 @@ public sealed class Rarity
     {
         if (!ranks.HasAchievements)
             return None;
-        var all = await ranks.AllAchievementsAsync();
-        int total = ranks.Ready && (await ranks.BoardAsync("ranks", "", 1)).Data is { } board ? board.Total : 0;
+        // The page can do without: a server that's late leaves it out
+        Task limit = Task.Delay(Waiting.Extras);
+        var asked = ranks.AllAchievementsAsync();
+        var board = ranks.Ready ? ranks.BoardAsync("ranks", "", 1) : null;
+        var all = await asked.Within(limit) ?? new();
+        int total = board != null ? (await board.Within(limit))?.Data?.Total ?? 0 : 0;
         return new(all.GroupBy(a => a.Name).ToDictionary(g => g.Key, g => g.First().Players), total);
     }
 

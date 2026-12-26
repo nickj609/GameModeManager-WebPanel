@@ -649,7 +649,7 @@ public sealed class RestoreTests : IDisposable
         string[] before = Directory.GetFiles(_dir, "before-restore-*.zip").Select(Path.GetFileName).Order().ToArray()!;
         Assert.Equal(3, before.Length);
         Assert.Equal(new[] { "before-restore-20200103-120000.zip", "before-restore-20200104-120000.zip" }, before[..2]);
-        Assert.DoesNotContain("2020", before[2]);   // The one this restore made
+        Assert.DoesNotContain("before-restore-2020", before[2]);   // The one this restore made
         Assert.Equal(new[] { "restore-failed-20200102-120000.zip", "restore-failed-20200103-120000.zip", "restore-failed-20200104-120000.zip" },
             Directory.GetFiles(_dir, "restore-failed-*.zip").Select(Path.GetFileName).Order());
 

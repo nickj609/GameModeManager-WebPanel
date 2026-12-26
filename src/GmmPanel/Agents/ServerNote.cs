@@ -23,13 +23,23 @@ public static class ServerNote
             return null;
         if (Another(view.Name, connection.Hello, servers) is { } other)
             return Lang.F("Its ServerName is {0}. Check that it has its own token.", other);
-        DateTimeOffset heard = view.StatusAt is { } at && at > connection.Since ? at : connection.Since;
+        DateTimeOffset heard = Heard(view, connection);
         if (now - heard < Silent)
             return null;
         return AgentVersion.Parse(connection.Hello.GmmVersion) < Awake
             ? Lang.F("Last heard from {0}. An empty server may be asleep.", Format.Ago(heard))
             : Lang.F("Last heard from {0}. The server may be frozen. Check its log.", Format.Ago(heard));
     }
+
+    // Whether a question to this server may well go unanswered: nothing has come from it for as long as that, or it's an older
+    // GameModeManager with nobody on. Another server is asked before it (PublicData, Ranks)
+    public static bool MayNotAnswer(ServerView view) => MayNotAnswer(view, DateTimeOffset.UtcNow);
+
+    internal static bool MayNotAnswer(ServerView view, DateTimeOffset now) => view.Connection is not { } connection
+        || now - Heard(view, connection) >= Silent || AgentVersion.Parse(connection.Hello.GmmVersion) < Awake && view.Status is not { Players: > 0 };
+
+    private static DateTimeOffset Heard(ServerView view, AgentConnection connection) =>
+        view.StatusAt is { } at && at > connection.Since ? at : connection.Since;
 
     // The other server on the panel that this one's Panel.ServerName names, or null. Its token may be that one's too, and then
     // each shows as the other. Any other name says nothing: the token decides which server it is

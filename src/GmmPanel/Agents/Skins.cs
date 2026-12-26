@@ -20,6 +20,7 @@ public sealed class Skins
 
     private readonly AgentRegistry _registry;
     private readonly MemoryCache _items = new(new MemoryCacheOptions { SizeLimit = 500 });
+    private readonly Asking<CommandResult> _asking = new();
     private readonly PartitionedRateLimiter<string> _limiter = PartitionedRateLimiter.Create<string, string>(user =>
         RateLimitPartition.GetFixedWindowLimiter(user, _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 
@@ -52,8 +53,9 @@ public sealed class Skins
         static DataSource? Find(ServerView? view) => view?.Status?.Data?.FirstOrDefault(d => d.Id == Source);
     }
 
-    // Every weapon, knife and pair of gloves, with what the player has on it
-    public Task<CommandResult> LoadoutAsync(PanelUser user) => ReadAsync(user, new() { ["view"] = "loadout" });
+    // Every weapon, knife and pair of gloves, with what the player has on it. It isn't kept, but a page opened again while the
+    // answer is still on its way (Waiting.Page was over first) waits for that one, so a slow server gets there too
+    public Task<CommandResult> LoadoutAsync(PanelUser user) => _asking.Ask(user.SteamId, () => ReadAsync(user, new() { ["view"] = "loadout" }));
 
     // One weapon's finishes: the same for everyone, so kept ten minutes
     public async Task<CommandResult> ItemsAsync(PanelUser user, int weapon)
@@ -116,6 +118,7 @@ public sealed class Skins
 
         Task all = Task.WhenAll(databases.Select(servers => InTurnAsync(servers, each: false)).Append(InTurnAsync(unknown, each: true)));
         await Task.WhenAny(all, Task.Delay(Deadline));
+        _asking.Forget(user.SteamId);   // A loadout asked for before this
 
         var every = databases.SelectMany(servers => servers).Concat(unknown).OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToList();
         CommandResult? answer = every.Select(server => saved.GetValueOrDefault(server)).FirstOrDefault(r => r != null)
@@ -158,15 +161,8 @@ public sealed class Skins
     {
         if (Allowed(user) is { } busy)
             return busy;
-        CommandResult? refused = null;
-        foreach (string server in Servers(user))
-        {
-            CommandResult result = await SendAsync(user, server, "skins", args);
-            if (result.Ok)
-                return result;
-            refused ??= result;
-        }
-        return refused ?? new CommandResult(false, Unavailable);
+        return await Waiting.FirstAsync(Servers(user).OrderBy(server => _registry.Find(server) is not { } view || ServerNote.MayNotAnswer(view))
+            .Select(server => (Func<Task<CommandResult>>)(() => SendAsync(user, server, "skins", args)))) ?? new CommandResult(false, Unavailable);
     }
 
     private CommandResult? Allowed(PanelUser user)

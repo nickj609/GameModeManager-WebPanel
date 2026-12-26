@@ -119,18 +119,116 @@ public sealed class DiscordPostTests : IDisposable
     {
         _answers.Next.Enqueue(() => new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent("no") });
         _answers.Next.Enqueue(() => new HttpResponseMessage(HttpStatusCode.NoContent));
-        _answers.Next.Enqueue(() => throw new HttpRequestException("no route"));
+        for (int i = 0; i < 4; i++)
+            _answers.Next.Enqueue(() => throw new HttpRequestException("no route"));
         foreach (string text in new[] { "first", "second", "third" })
             Report(text);
         await UntilAsync(() => _answers.Count == 2 && _time.Waiting == 1);
         Assert.Contains("\"components\"", _answers.Posts[0]);
         Assert.Contains("\"content\":\"**New report**", _answers.Posts[1]);
+        Assert.Null(_discord.LastFailure);
         _time.Advance(TimeSpan.FromSeconds(2));
-        await UntilAsync(() => _answers.Count == 3 && _time.Waiting == 1);
+        int tried = 3;
+        foreach (int pause in new[] { 2, 8, 20 })   // The same post again, after longer each time
+        {
+            await UntilAsync(() => _answers.Count == tried && _time.Waiting == 1);
+            _time.Advance(TimeSpan.FromSeconds(pause - 0.1));
+            Assert.Equal(tried++, _answers.Count);
+            _time.Advance(TimeSpan.FromSeconds(0.1));
+        }
+        await UntilAsync(() => _answers.Count == 6 && _discord.LastFailure != null && _time.Waiting == 1);
+        Assert.All(_answers.Posts.Skip(2), p => Assert.Contains("second", p));
+        Assert.Equal(new Discord.Failure(_time.GetUtcNow(), false), _discord.LastFailure);
         _time.Advance(TimeSpan.FromSeconds(2));
-        await UntilAsync(() => _answers.Count == 4);
-        Assert.Contains("third", _answers.Posts[3]);
+        await UntilAsync(() => _answers.Count == 7 && _discord.LastFailure == null);   // The next one went out: over
+        Assert.Contains("third", _answers.Posts[6]);
         lock (_log.All)
+        {
             Assert.Contains(_log.All, line => line.Contains("no route"));
+            Assert.DoesNotContain(_log.All, line => line.Contains("webhooks/"));   // The address is a secret
+        }
+    }
+
+    // Discord's own trouble, or a network that was away for a moment, costs no post
+    [Fact]
+    public async Task APostThatFailedGoesOutLater()
+    {
+        _answers.Next.Enqueue(() => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+        _answers.Next.Enqueue(() => throw new TaskCanceledException("timed out"));
+        Report("first");
+        await UntilAsync(() => _answers.Count == 1 && _time.Waiting == 1);
+        _time.Advance(TimeSpan.FromSeconds(2));
+        await UntilAsync(() => _answers.Count == 2 && _time.Waiting == 1);
+        _time.Advance(TimeSpan.FromSeconds(8));
+        await UntilAsync(() => _answers.Count == 3 && _time.Waiting == 1);
+        Assert.All(_answers.Posts, p => Assert.Contains("first", p));
+        Assert.Null(_discord.LastFailure);
+        _time.Advance(TimeSpan.FromSeconds(60));
+        Assert.Equal(3, _answers.Count);
+    }
+
+    // The panel stops while Discord can't be reached: the post that waits for its next try gets it now, and no more
+    [Fact]
+    public async Task AStopDoesntWaitForTheNextTry()
+    {
+        for (int i = 0; i < 10; i++)
+            _answers.Next.Enqueue(() => throw new HttpRequestException("no route"));
+        Report("first");
+        Report("second");
+        await UntilAsync(() => _answers.Count == 1 && _time.Waiting == 1);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        await _discord.DisposeAsync();
+        Assert.InRange(clock.ElapsedMilliseconds, 0, 2000);
+        Assert.Equal(3, _answers.Count);
+        Assert.Contains("second", _answers.Posts[2]);
+    }
+
+    // The webhook was deleted in Discord: no more tries, and it's remembered until there's a new one
+    [Theory]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    [InlineData(HttpStatusCode.Forbidden)]
+    [InlineData(HttpStatusCode.NotFound)]
+    public async Task ADeletedWebhookIsntTriedAgain(HttpStatusCode answer)
+    {
+        _answers.Next.Enqueue(() => new HttpResponseMessage(answer));
+        DateTimeOffset at = _time.GetUtcNow();
+        Report("first");
+        await UntilAsync(() => _discord.LastFailure != null && _time.Waiting == 1);
+        Assert.Equal(new Discord.Failure(at, true), _discord.LastFailure);
+        _time.Advance(TimeSpan.FromMinutes(1));
+        Assert.Equal(1, _answers.Count);
+
+        Discord.DiscordSettings settings = _discord.Settings;
+        settings.Tickets = false;
+        _discord.Save(settings);   // The same webhook
+        Assert.NotNull(_discord.LastFailure);
+        settings = _discord.Settings;
+        settings.Url = "https://discord.com/api/webhooks/2/y";
+        _discord.Save(settings);
+        Assert.Null(_discord.LastFailure);
+    }
+}
+
+// Where the webhook is set says when it stopped working, and not the address
+[Collection(AloneCollection.Name)]
+public sealed class DiscordFailureTests(PanelApp app) : IClassFixture<PanelApp>
+{
+    [Fact]
+    public async Task TheSettingsSayTheWebhookNoLongerWorks()
+    {
+        const string said = "Webhook no longer works, paste a new one";
+        var discord = app.Get<Discord>();
+        PanelApp.Person owner = app.As(PanelApp.Owner);
+        Assert.DoesNotContain(said, await owner.ReadAsync("/site"));
+        discord.Save(new Discord.DiscordSettings { Url = "https://discord.com/api/webhooks/1/secret" });
+        discord.Test();   // The tests' internet answers 404 to everything
+        for (int i = 0; i < 500 && discord.LastFailure == null; i++)
+            await Task.Delay(10);
+        string page = await owner.ReadAsync("/site");
+        Assert.Contains(said, page);
+        Assert.DoesNotContain("webhooks/1", page);
+        await owner.PostAsync("/site?handler=Discord", "url=https://discord.com/api/webhooks/2/other");
+        Assert.EndsWith("/2/other", discord.Settings.Url);
+        Assert.DoesNotContain(said, await owner.ReadAsync("/site"));
     }
 }

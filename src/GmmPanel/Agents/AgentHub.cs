@@ -16,8 +16,9 @@ public sealed class AgentHub
     private readonly ILogger<AgentHub> _logger;
     private readonly History _history;
     private readonly Discord _discord;
+    private readonly CancellationToken _panelStops;
 
-    public AgentHub(PanelStore store, AgentRegistry registry, AuditLog audit, History history, Discord discord, ILogger<AgentHub> logger)
+    public AgentHub(PanelStore store, AgentRegistry registry, AuditLog audit, History history, Discord discord, ILogger<AgentHub> logger, IHostApplicationLifetime? lifetime = null)
     {
         _history = history;
         _discord = discord;
@@ -27,6 +28,24 @@ public sealed class AgentHub
         _logger = logger;
         // A removed server, or one with a new token: its link ends now, not at its next connect
         _store.Changed += CloseRevoked;
+        _panelStops = lifetime?.ApplicationStopping ?? default;
+        _panelStops.Register(CloseAll);
+    }
+
+    // The panel is stopping: every link ends now, with a normal close, so GameModeManager connects again as soon as there's a
+    // panel. A web request that never ends would hold up the stop for the host's 30 seconds, and Docker ends the panel after 10,
+    // before what's stopped last (Discord's posts, panel.db) had its turn
+    private void CloseAll()
+    {
+        foreach (ServerView view in _registry.All())
+            if (view.Connection is { } connection)
+                _ = EndAsync(connection);
+    }
+
+    private static async Task EndAsync(AgentConnection connection)
+    {
+        await connection.CloseAsync(WebSocketCloseStatus.NormalClosure, "the panel is stopping");
+        connection.Abort();   // One that doesn't answer the close
     }
 
     private void CloseRevoked()
@@ -72,7 +91,8 @@ public sealed class AgentHub
         });
 
         CancellationToken stopping = context.RequestAborted;
-        HelloMessage? hello = await ReadHelloAsync(socket, stopping);
+        using var greeting = CancellationTokenSource.CreateLinkedTokenSource(stopping, _panelStops);
+        HelloMessage? hello = await ReadHelloAsync(socket, greeting.Token);
         if (hello == null)
         {
             await SendErrorAsync(socket, "Expected hello first.", stopping);
@@ -99,6 +119,8 @@ public sealed class AgentHub
         // The token may have been replaced while this link was saying hello
         if (!StillValid(connection))
             connection.Abort();
+        if (_panelStops.IsCancellationRequested)   // Too late for CloseAll
+            _ = EndAsync(connection);
 
         _logger.LogInformation("Agent {Server} connected from {From}: GameModeManager {Gmm}, CounterStrikeSharp {Css}",
             server.Name, from, hello.GmmVersion, hello.CssVersion);
@@ -122,8 +144,9 @@ public sealed class AgentHub
         finally
         {
             connection.FailAll();
-            // A link replaced by a newer one leaves the server online: no offline note, no Discord post
-            if (_registry.Release(server.Name, connection))
+            // A link replaced by a newer one leaves the server online: no offline note, no Discord post. One that ends because
+            // the panel stops says nothing about the server either (History ends what's running by itself)
+            if (_registry.Release(server.Name, connection) && !_panelStops.IsCancellationRequested)
             {
                 _history.OnOffline(server.Name);
                 _ = ReportIfStillOfflineAsync(server.Name);

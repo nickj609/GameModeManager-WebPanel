@@ -25,6 +25,7 @@ public partial class SiteModel
     public ServerView? Find(string server) => _registry.Find(server);
 
     public Discord.DiscordSettings DiscordSettings => _discord.Settings;
+    public Discord.Failure? DiscordFailure => _discord.LastFailure;
 
     // Permissions: one select per area; the default is stored as "no override"
     public IActionResult OnPostPermissions()

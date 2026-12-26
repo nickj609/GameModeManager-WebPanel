@@ -29,6 +29,7 @@ public class VipModel : PanelPage
     public List<(Vips.Vip Vip, List<string> Servers)> Mine { get; private set; } = new();
     public Auth.Access? Staff { get; private set; }   // Their highest role, when it ranks above VIP: nothing to buy
     public bool HasVip { get; private set; }          // From VIPCore, or only by @css/vip, which says no tier
+    public bool Late { get; private set; }            // A server that could say so didn't answer, and no other knows them as VIP
     private int Now { get; set; } = -1;               // The highest of the tiers they have (the owner lists them lowest first)
 
     // The tier they came back for (Get Gold signs them in, then returns to /vip?tier=Gold), the one most VIPs have, and the
@@ -152,15 +153,19 @@ public class VipModel : PanelPage
         (Intro, Tiers) = Parse(data.VipPerks, LinkOf(data.VipLink));
         Terms = data.VipTerms;
         Picked = Tiers.FirstOrDefault(t => t.Name.Equals(tier, StringComparison.OrdinalIgnoreCase));
-        Featured = Tiers.Count > 1 ? MostPicked(Tiers, await _vips.CountsAsync()) : null;
+        Task limit = Task.Delay(Waiting.Page);   // For all of it, asked at once
+        var counts = Tiers.Count > 1 ? _vips.CountsAsync() : null;
         if (Viewer != null)
         {
-            Mine = await _vips.OfAsync(Viewer).Within(Task.Delay(Waiting.Page)) ?? new();
+            var highest = BellModel.HighestAsync(this, _store);   // It waits by itself, for less (Access)
+            (Mine, bool known) = await _vips.KnownAsync(Viewer, limit);
             Now = Tiers.FindLastIndex(IsMine);
-            Auth.Access best = await BellModel.HighestAsync(this, _store);
+            Auth.Access best = await highest;
             HasVip = Mine.Count > 0 || best.IsVip;
+            Late = !HasVip && !known && _vips.Ready;
             Staff = best.IsStaff ? best : Viewer.IsPanelAdmin ? new Auth.Access(true, true, new HashSet<string>(), new List<string>()) : null;
         }
+        Featured = counts != null ? MostPicked(Tiers, await counts.Within(limit)) : null;
         bool renewing = Mine.Any(m => m.Vip.Ends is { } end && end - DateTimeOffset.UtcNow < TimeSpan.FromDays(7) && Tiers.Any(t => t.Link != null && t.Name.Equals(m.Vip.Group, StringComparison.OrdinalIgnoreCase)));
         Primary = renewing ? null : new[] { Picked, Featured }.FirstOrDefault(t => t?.Link != null && (Viewer == null || ActFor(t) != null));
         return Page();

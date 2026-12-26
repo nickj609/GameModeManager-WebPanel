@@ -9,9 +9,10 @@ namespace GmmPanel.Agents;
 
 // What visitors and players may read: a fixed set of lists with fewer columns (no admin names), and a player's own rows.
 // Read through a connected server that has the plugin (their databases are shared), and kept a minute, so visitors can't
-// make the game servers busy. Each question goes to one of those servers, picked by the question (Pick): the same one
+// make the game servers busy. Each question goes to one of those servers, picked by the question (Order): the same one
 // while they stay up, so a player's own rows come from one place, and spread over all of them, so no server's main thread
-// answers every visitor and no server, whatever it's named, decides the public lists alone.
+// answers every visitor and no server, whatever it's named, decides the public lists alone. Only when that one can't answer
+// does the next in the question's order.
 public sealed class PublicData
 {
     // Public lists and the columns they show
@@ -34,7 +35,7 @@ public sealed class PublicData
     // Its own cache with a limit: visitors choose the search words, so it mustn't grow with them
     private readonly MemoryCache _cache = new(new MemoryCacheOptions { SizeLimit = 1000 });
     private readonly Asking<CommandResult> _asking = new();
-    // Mixed into Pick, new each start: nobody can choose a server name that wins a given question
+    // Mixed into Order, new each start: nobody can choose a server name that wins a given question
     private readonly byte[] _salt = RandomNumberGenerator.GetBytes(16);
 
     public PublicData(AgentRegistry registry)
@@ -55,34 +56,47 @@ public sealed class PublicData
     {
         if (!allowed.TryGetValue($"{source}/{list}", out string[]? columns))
             return new CommandResult(false, Lang.T("That list isn't public."));
-        ServerView? view = Pick(Servers(source, list).ToList(), $"{(own != null ? "own" : "public")}|{source}|{list}|{page}|{search}|{filter}");
-        if (view?.Status == null || view.Connection == null)
+        string question = $"{(own != null ? "own" : "public")}|{source}|{list}|{page}|{search}|{filter}";
+        List<ServerView> servers = Order(Servers(source, list), question);
+        if (servers.Count == 0)
             return new CommandResult(false, Lang.T("No connected server can show this right now."));
-
-        var args = new Dictionary<string, string> { ["source"] = source, ["list"] = list, ["page"] = page.ToString() };
-        if (search.Length > 0)
-            args["search"] = search;
-        // Only lists with filters (bans: active or all) take one
-        bool filters = view.Status.Data!.First(d => d.Id == source).Lists.First(l => l.Id == list).Filters.Contains(filter);
-        if (filter.Length > 0 && filters)
-            args["filter"] = filter;
-
-        string key = $"{(own != null ? "own" : "public")}:{string.Join('|', args.OrderBy(a => a.Key).Select(a => a.Key + "=" + a.Value))}";
-        if (_cache.TryGetValue(key, out CommandResult? cached) && cached != null)
+        if (_cache.TryGetValue(question, out CommandResult? cached) && cached != null)
             return cached;
-        if (CommandCatalog.Check("query", view.Status, args) is string refused)
-            return new CommandResult(false, refused);
 
-        // The first page without a search is the same for everyone, so it always goes. A refusal isn't kept
+        // Each server's own question: only lists with filters (bans: active or all) take one
+        string? refused = null;
+        var asks = new List<(AgentConnection Connection, Dictionary<string, string> Args)>();
+        foreach (ServerView view in servers)
+        {
+            if (view.Connection is not { } connection || view.Status is not { } status || Offered(status, source, list) is not { } offered)
+                continue;   // Gone or changed since
+            var args = new Dictionary<string, string> { ["source"] = source, ["list"] = list, ["page"] = page.ToString() };
+            if (search.Length > 0)
+                args["search"] = search;
+            if (filter.Length > 0 && offered.Filters.Contains(filter))
+                args["filter"] = filter;
+            if (CommandCatalog.Check("query", status, args) is { } problem)
+                refused ??= problem;
+            else
+                asks.Add((connection, args));
+        }
+        if (asks.Count == 0)
+            return new CommandResult(false, refused ?? Lang.T("No connected server can show this right now."));
+
+        // The first page without a search is the same for everyone, so it always goes
         bool counted = own == null && (search.Length > 0 || page > 1);
-        return await _asking.Ask(key, () => counted && !view.Connection.Visitors.Take() ? Task.FromResult(new CommandResult(false, AgentConnection.TooMany))
-            : AskAsync(key, view.Connection, args, columns, own));
+        if (counted && !_registry.TakeShare())
+            return new CommandResult(false, AgentConnection.TooMany);
+        return await _asking.Ask(question, () => AskAsync(question, asks, counted, columns, own));
     }
 
-    private async Task<CommandResult> AskAsync(string key, AgentConnection connection, Dictionary<string, string> args, string[] columns, string? own)
+    private async Task<CommandResult> AskAsync(string question, List<(AgentConnection Connection, Dictionary<string, string> Args)> asks, bool counted, string[] columns, string? own)
     {
         // Kept a minute for every visitor, so its own messages (a server that didn't answer) stay English: the page translates them
-        CommandResult result = await Lang.English(() => connection.RunAsync("query", args, "", "Public page"));
+        CommandResult result = await Lang.English(() => Waiting.FirstAsync(asks.Select(ask => (Func<Task<CommandResult>>)(() =>
+            ask.Connection.Quiet ? Task.FromResult(Waiting.Late)
+            : counted && !_registry.TakeVisitor(ask.Connection) ? Task.FromResult(new CommandResult(false, AgentConnection.TooMany))
+            : ask.Connection.RunAsync("query", ask.Args, "", "Public page"))))) ?? Waiting.Late;
         if (result.Ok && result.Data != null)
         {
             DataPage data = result.Data;
@@ -99,28 +113,25 @@ public sealed class PublicData
                 }
             };
         }
-        _cache.Set(key, result, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(result.Ok ? 60 : 10) });
+        // Too many at once isn't kept: that's over when the minute is
+        if (result.Message != AgentConnection.TooMany)
+            _cache.Set(question, result, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(result.Ok ? 60 : 10) });
         return result;
     }
 
     // The connected servers that can show this list now
-    private IEnumerable<ServerView> Servers(string source, string list) => _registry.All()
-        .Where(v => v.Online && v.Status?.Data?.Any(d => d.Id == source && d.Available && d.Lists.Any(l => l.Id == list)) == true);
+    private IEnumerable<ServerView> Servers(string source, string list) => _registry.All().Where(v => v.Online && Offered(v.Status, source, list) != null);
 
-    // The server for a question: the one whose name, mixed with the question and the salt, hashes highest (rendezvous
-    // hashing). Each question keeps its server while that server stays up, and a server going away moves only its own
-    internal ServerView? Pick(IReadOnlyList<ServerView> servers, string question)
-    {
-        ServerView? best = null;
-        ulong top = 0;
-        foreach (ServerView view in servers)
-        {
-            ulong score = Score(view.Name, question);
-            if (best == null || score > top || score == top && string.Compare(view.Name, best.Name, StringComparison.OrdinalIgnoreCase) < 0)
-                (best, top) = (view, score);
-        }
-        return best;
-    }
+    private static DataList? Offered(StatusSnapshot? status, string source, string list) =>
+        status?.Data?.FirstOrDefault(d => d.Id == source && d.Available)?.Lists.FirstOrDefault(l => l.Id == list);
+
+    // The servers for a question, in the order they're asked: by their name, mixed with the question and the salt, highest
+    // first (rendezvous hashing). Each question keeps its server while that server stays up, a server going away moves only its
+    // own, and each has a next one of its own, so no server gets all of another's. The ones that may not answer come last
+    internal List<ServerView> Order(IEnumerable<ServerView> servers, string question) => servers
+        .Select(view => (View: view, Last: view.Connection?.Quiet == true || ServerNote.MayNotAnswer(view), Score: Score(view.Name, question)))
+        .OrderBy(s => s.Last).ThenByDescending(s => s.Score).ThenBy(s => s.View.Name, StringComparer.OrdinalIgnoreCase)
+        .Select(s => s.View).ToList();
 
     private ulong Score(string server, string question)
     {

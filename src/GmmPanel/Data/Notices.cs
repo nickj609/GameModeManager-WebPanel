@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
@@ -152,7 +153,15 @@ public sealed class Notices
                 return;   // Only people who use the panel get notices
             Push(p, kind, text, value, link);
             p.Quiet = 0;   // More often follows (a kick, then a ban): the servers are read again soon
-            Save(steamId, p, state: false);
+            try
+            {
+                Save(steamId, p, state: false);
+            }
+            catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException)
+            {
+                // The command worked, and their bell has it until the panel restarts. The next save tries again
+                _logger.LogWarning("A notice couldn't be saved: {Error}", error.Message);
+            }
         }
     }
 
@@ -187,6 +196,7 @@ public sealed class Notices
             if (!_checks.TryGetValue(user.SteamId, out check!) || check.IsCompleted)
                 _checks[user.SteamId] = check = Task.Run(async () =>
                 {
+                    Visitor.Address = null;   // The bell's own look, not something they asked for
                     try
                     {
                         await CheckAsync(user, access);
@@ -235,6 +245,37 @@ public sealed class Notices
     // was written by a clock that has been put back since, and counts as long ago rather than hold the next look up until then
     private bool Within(TimeSpan gap, DateTimeOffset? at) => at is { } then && _time.GetUtcNow() - then is var ago && ago >= TimeSpan.Zero && ago < gap;
 
+    // GameModeManager says when a ban or mute was made in UTC, and before that in the game server's own time zone. After such
+    // an update each record comes with another time, the rest of its key the same, and none of them is news. Which one each is
+    // now (its key before, its key now), or null when none moved: the difference that the most of them share goes first (a
+    // time zone moves them all alike, so several for one reason on one day still find their own), then the next, as summer
+    // time's differs by an hour. What a zone can be apart: whole quarters of an hour, up to 14 hours
+    internal static Dictionary<string, string>? Moved(IReadOnlyCollection<string> known, IReadOnlyCollection<string> now)
+    {
+        if (known.All(now.Contains) || now.All(known.Contains))
+            return null;
+        var left = known.Select(Made).OfType<(string Record, DateTime At, string Key)>().ToList();
+        var open = now.Select(Made).OfType<(string Record, DateTime At, string Key)>().ToDictionary(r => (r.Record, r.At), r => r.Key);
+        var same = new Dictionary<string, string>();
+        while (left.SelectMany(old => open.Keys.Where(r => r.Record == old.Record).Select(r => r.At - old.At))
+            .Where(apart => apart.Duration() <= TimeSpan.FromHours(14) && apart.Ticks % TimeSpan.FromMinutes(15).Ticks == 0)
+            .GroupBy(apart => apart).OrderByDescending(g => g.Count()).ThenBy(g => g.Key.Duration()).ThenBy(g => g.Key).FirstOrDefault() is { Key: var shift })
+            left.RemoveAll(old =>
+            {
+                if (!open.Remove((old.Record, old.At + shift), out string? key))
+                    return false;
+                same[old.Key] = key;
+                return true;
+            });
+        return same.Any(r => r.Key != r.Value) ? same : null;
+    }
+
+    // A record's key ("bans|MUTE|<created>|<reason>") without its time, and that time
+    private static (string Record, DateTime At, string Key)? Made(string key) =>
+        key.Split('|', 4) is [var list, var type, var created, var reason]
+        && DateTime.TryParseExact(created, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime at)
+            ? ($"{list}|{type}|{reason}", at, key) : null;
+
     // What's new for this person: their answered appeals and reports at every look, and what the servers say once it's due
     private async Task CheckAsync(PanelUser user, Access? access)
     {
@@ -275,7 +316,7 @@ public sealed class Notices
         // These read nothing while their feature is off
         var (vips, vipsKnown) = await _vips.KnownAsync(user);
         Ranks.Standing? rank = await _ranks.OfAsync(user.SteamId);
-        var missions = rank is { HasMissions: true } ? (await _ranks.MissionsAsync(user.SteamId)).Where(m => m.Done).ToList() : null;
+        var missions = rank is { HasMissions: true } ? (await _ranks.MissionsAsync(user.SteamId))?.Where(m => m.Done).ToList() : null;
         var expiring = await ExpiringAsync(user, p);
 
         lock (_lock)
@@ -303,6 +344,13 @@ public sealed class Notices
                 if (p.Expiring.Add(key))
                     Push(p, "store", "{0} from the store runs out soon.", name, "/store?show=mine");
 
+            if (Moved(p.Records.Keys.Where(key => read.Contains(key[..Math.Max(0, key.IndexOf('|'))])).ToList(), records.Keys) is { } moved)
+            {
+                var now = moved.ToDictionary(m => m.Value, m => p.Records[m.Key]);
+                foreach (var (key, status) in p.Records.Where(r => !moved.ContainsKey(r.Key)))
+                    now.TryAdd(key, status);
+                p.Records = now;
+            }
             HashSet<string> seen = p.Lists ??= new();
             foreach (var (key, r) in records.Where(r => seen.Contains(r.Value.List)))
             {
