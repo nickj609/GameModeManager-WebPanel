@@ -90,16 +90,77 @@ Turning a feature off hides its page, links, buttons and notifications. What's s
 | Rules page | The rules from **Pages → Rules**, linked in the footer and on the report form. Each rule has its own address (`/rules#rule-4`), which its link icon copies. |
 | Play-time leaderboards | Play time on Stats (all time, this week, newest players), and the maps played. |
 | Player countries | A world map and the top countries on each server's page and on Stats. GameModeManager sends each player's country, never their IP. |
-| Linked accounts | For staff with `@css/ban`: a Linked accounts tab on each player's page (other accounts that used one of their IPs, with a warning when one is banned) and under Moderation (players with no ban who used a banned player's IP after the ban, in the last 30 days). Needs CS2-SimpleAdmin with `CheckMultiAccountsByIp` on (its default) and GameModeManager 2.6.0. GameModeManager compares the IPs on the game server and sends only which accounts match, never an IP. A shared home or LAN looks the same as an alt, so check before banning. |
+| Linked accounts | For staff with `@css/ban`: other accounts that shared a player's IP. Needs GameModeManager 2.6.0. See [Linked accounts](#linked-accounts). |
 | Status widget | The embeddable server card and `/status.json`. |
-| Hall of fame | **On when Ranks & missions is**, unless you switch it yourself. A Hall of fame tab on Stats: at the end of each month (in the panel's time zone) the panel keeps the top players of K4-System's Ranks board and of that month's play time (top 10, **Players kept from each board every month** under **Stats** below the switches), for good. The month being counted leads the tab, as it stands: its top 3 on each board if it ended now, and a signed-in player's own place under them. A player who placed gets a badge on their public profile for each month. A month the panel was off at the end of is kept once, when it starts again, with the boards as they are then. Players who hide their profile aren't shown. |
+| Hall of fame | **On when Ranks & missions is**, unless you switch it yourself. A tab on Stats with each month's top players. See [Hall of fame](#hall-of-fame). |
 | Rank badge | **Off by default.** A signed-in player's K4-System rank in their account menu, with Ranks & missions on. |
 | Search engines | **Off by default.** Lets search engines list the public pages, once **Public address** under the switches is set. See [Search engines](#search-engines). |
 | Staff page | **Off by default.** A public `/staff` page with the panel admins and moderators who chose to be listed. See [Staff page and help links](#staff-page-and-help-links). |
-| Skins | **Off by default.** Needs GameModeManager 2.5.0. Signed-in players pick their own [WeaponPaints](https://github.com/Nereziel/cs2-WeaponPaints) skins, knife, gloves, stickers, charms, agents, music kits and pins, for all servers at once, with a 3D view of most of them, and keep up to 10 named loadouts that go on in one click. Saved loadouts show on their public profile, unless they hide it. Every server with WeaponPaints loaded takes part, using the database login in its own `WeaponPaints.json`, which the panel never sees. **Admin → Plugins** shows on WeaponPaints' row whether its database answers and whether it's the same one as on the other servers; load or unload it there. Use one database for all of them. Valve can ban the login tokens (GSLT) of servers that show items players don't own. |
-| Store | **Off by default.** Needs GameModeManager 2.5.0. Signed-in players see their [cs2-store](https://github.com/schwarper/cs2-store) credits and items, and buy, equip and sell while they're on a server. Under the title it shows how they earn credits: cs2-store's rates from its `config.toml` (theirs, and the VIP rate when that's more) and GameModeManager's mission credits, as their server reports them. It offers trails, bullet tracers, smoke and player colors, accessories, wings, agents, chat colors and tags, each with its type's icon in its color; an agent shows WeaponPaints' picture of its model when WeaponPaints is installed (agents need GameModeManager 2.7.0). Weapon models and items that change the game (weapons, health, speed ...) stay in the in-game menu. Items with a `flag` show only to players with it, for free, as in game; add `"viponly": "true"` to an item to sell it to VIPs and staff only. Finished K4-System missions can give credits too: see `Store` in [GameModeManager's Configuration](https://github.com/nickj609/GameModeManager/wiki/Configuration). |
-| VIP | **Off by default.** Needs GameModeManager 2.5.0. For servers with [VIPCore](https://github.com/partiusfabaa/cs2-VIPCore) and its MySQL or MariaDB database. **Admin → VIPs** lists them for all servers. Adding, changing or removing one does it on every server with VIPCore, also while the player is offline; it needs `@css/root`, as VIPCore's own commands do. A length is a number and a unit (minutes to years) or Permanent; for a VIP with time left, **Length** adds the new length to it (**Add**) or starts it from now (**Replace**). **Change tier** lists the tiers in the VIP page's order, each marked **Upgrade**, **Downgrade** or **Current**, with its price. What a group gives is each server's own: use the same group names in every `vip.json`, with different perks where you like. Use one database and the same `ServerId` in every `vip_core.json`, so a server that's offline doesn't miss a change. Players see their group and when it ends on My profile, with a VIP tag. |
-| Ranks & missions | **Off by default.** Needs GameModeManager 2.5.0 (2.6.0 for the Kills board, stats and achievements, 2.7.0 for the K/D and HS% boards). For servers with [K4-System](https://github.com/karola3vax/K4-System) 8 and its MySQL or MariaDB storage (its default, SQLite, can't be read). Adds Ranks and Missions (who finished the most) boards to Stats, and a Kills board (K/D, HS%) while K4's stats module is on, with K/D and HS% boards beside it that rank only players with enough kills (100 by default, **Kills before a player is ranked** under **Stats** below the switches; older servers show the Kills board only); a Missions page with what a day and a week of missions pay, the player's own and every mission K4 can hand out (needs GameModeManager 2.5.0 or newer), and an Achievements tab with your progress while K4's achievements module is on (each says how rare it is, as a share of the players on the Ranks board); each player's rank, points, completed missions (K4 keeps two weeks), K/D, HS%, rounds won and unlocked achievements to their public profile; and today's missions to My profile. Read only. Servers that share K4's database and `table-prefix` share one set of ranks and missions, which suits most: set each server's points preset in K4 so no mode earns faster. A server with its own `table-prefix` or database has its own boards: Stats then picks the server beside the search, each set of servers that share once (K4 doesn't keep the mode a kill was in, so there's no mode filter). Profiles, missions and achievements read the first set. For CS2's rank emblems and mission icons, run [tools/GameArt](#cs2s-map-screenshots); ranks without one get chevrons, and missions the panel's own icons. Use the same missions time zone, `ranks.jsonc` and `missions.jsonc` on servers that share. **Admin → Plugins** shows on K4-System's row whether its ranks can be read. |
+| Skins | **Off by default.** Needs GameModeManager 2.5.0. Players pick their own WeaponPaints skins. See [Skins](#skins). |
+| Store | **Off by default.** Needs GameModeManager 2.5.0. Players buy, equip and sell their cs2-store items. See [Store](#store). |
+| VIP | **Off by default.** Needs GameModeManager 2.5.0. VIPCore's VIPs for all servers, under **Admin → VIPs**. See [VIP](#vip). |
+| Ranks & missions | **Off by default.** Needs GameModeManager 2.5.0. K4-System's ranks, stats, missions and achievements. See [Ranks and missions](#ranks-and-missions). |
+
+## Linked accounts
+Two places show them:
+
+- A **Linked accounts** tab on each player's page: other accounts that used one of their IPs, with a warning when one is banned.
+- **Linked accounts** under Moderation: players with no ban who used a banned player's IP after the ban, in the last 30 days.
+
+It needs CS2-SimpleAdmin with `CheckMultiAccountsByIp` on, which is its default. GameModeManager compares the IPs on the game server and sends only which accounts match, never an IP. People in one home or on one LAN share an IP too, so check before banning.
+
+## Hall of fame
+At the end of each month, in the panel's time zone, the panel keeps the top 10 of K4-System's Ranks board and of that month's play time. They're kept for good. Change the number with **Players kept from each board every month** under **Stats**, below the switches.
+
+- The current month leads the tab: the top 3 on each board if it ended now, and a signed-in player's own place under them.
+- A player who placed gets a badge on their public profile for each month. Players who hide their profile aren't shown.
+- If the panel is off when a month ends, that month is kept when the panel starts again, with the boards as they are then.
+
+## Skins
+Signed-in players pick their own [WeaponPaints](https://github.com/Nereziel/cs2-WeaponPaints) skins, knife, gloves, stickers, charms, agents, music kits and pins, for all servers at once. Most of them have a 3D view. Players can keep up to 10 named loadouts and put one on in one click. Saved loadouts show on their public profile, unless they hide them.
+
+Every server with WeaponPaints loaded takes part, using the database login in its own `WeaponPaints.json`. The panel never sees that login. Use one database for all of them. WeaponPaints' row under **Admin → Plugins** shows whether its database answers and whether it's the same one as on the other servers. Load or unload the plugin there.
+
+Valve can ban the login tokens (GSLT) of servers that show items players don't own.
+
+## Store
+Signed-in players see their [cs2-store](https://github.com/schwarper/cs2-store) credits and items. While they're on a server, they can buy, equip and sell.
+
+- **What it offers:** trails, bullet tracers, smoke and player colors, accessories, wings, agents, chat colors and tags. Agents need GameModeManager 2.7.0, and show their picture when WeaponPaints is installed.
+- **What stays in the in-game menu:** weapon models, and items that change the game (weapons, health, speed ...).
+- **How to earn credits:** the page shows the player's rates from cs2-store's `config.toml`, the VIP rate beside them when it's higher, and GameModeManager's mission credits.
+- **Items for some players:** an item with a `flag` shows only to players with that flag, for free, as in game. Add `"viponly": "true"` to an item to sell it to VIPs and staff only.
+
+Finished K4-System missions can give credits too: see `Store` in [GameModeManager's Configuration](https://github.com/nickj609/GameModeManager/wiki/Configuration).
+
+## VIP
+For servers with [VIPCore](https://github.com/partiusfabaa/cs2-VIPCore) and its MySQL or MariaDB database. **Admin → VIPs** lists the VIPs of all servers. Adding, changing or removing one does it on every server with VIPCore, also while the player is offline. It needs `@css/root`, as VIPCore's own commands do.
+
+- **Length** is a number and a unit (minutes to years), or Permanent. For a VIP with time left, **Add** adds the new length to it, and **Replace** starts it from now.
+- **Change tier** lists the tiers in the VIP page's order, with their prices. Each is marked **Upgrade**, **Downgrade** or **Current**.
+- Players see their group and when it ends on My profile, with a VIP tag.
+
+What a group gives is each server's own. Use the same group names in every `vip.json`, with different perks where you like. Use one database and the same `ServerId` in every `vip_core.json`, so a server that's offline doesn't miss a change.
+
+## Ranks and missions
+For servers with [K4-System](https://github.com/karola3vax/K4-System) 8 and its MySQL or MariaDB storage. Its default storage, SQLite, can't be read. The panel only reads: it changes nothing in K4-System.
+
+| Where | What it adds | GameModeManager |
+| --- | --- | --- |
+| Stats | Ranks and Missions (who finished the most) boards | 2.5.0 |
+| Stats | A Kills board, while K4's stats module is on | 2.6.0 |
+| Stats | K/D and HS% boards, for players with enough kills: 100, or as set in **Kills before a player is ranked** under **Stats**, below the switches | 2.7.0 |
+| Missions | What a day and a week of missions pay, the player's own missions, and every mission K4 can hand out | 2.5.0 |
+| Missions | An **Achievements** tab with the player's progress and how rare each one is among ranked players, while K4's achievements module is on | 2.6.0 |
+| Public profile | Rank, points and completed missions (K4 keeps two weeks) | 2.5.0 |
+| Public profile | K/D, HS%, rounds won and unlocked achievements | 2.6.0 |
+| My profile | Today's missions | 2.5.0 |
+
+**Several servers.** Servers with the same K4 database and `table-prefix` share one set of ranks and missions, which suits most. Set each server's points preset in K4 so no mode earns faster, and use the same missions time zone, `ranks.jsonc` and `missions.jsonc` on all of them. A server with its own database or `table-prefix` has its own boards, and Stats then has a server list beside the search. Profiles, missions and achievements read the first set. K4 doesn't keep the mode a kill was in, so there's no mode filter.
+
+**Pictures.** For CS2's rank emblems and mission icons, run [tools/GameArt](#cs2s-map-screenshots). Without it, ranks get chevrons and missions the panel's own icons.
+
+K4-System's row under **Admin → Plugins** shows whether its ranks can be read.
 
 # Search engines
 Every page tells search engines not to list it (`noindex`) until you turn on **Search engines** in **Site settings → Features** and type the panel's **Public address** under the switches: its `https://` address alone, like `https://panel.example.gg`. Then:
@@ -278,7 +339,7 @@ Without Docker, stop the panel and run `gmmpanel player forget 76561198000000000
 | Reports about them | The writer still sees how it was answered. Who it was about, the text and the comments are gone, and an open one is closed. |
 | Reports they wrote | Stay for the player they're about, without who wrote them and their evidence link. Answer open ones first if you need the link. |
 | What they did as staff: answers, comments, staff notes on others, punishments | Stays, without their name |
-| Audit log | Stays as long as Retention says, with "deleted player" in place of their name and SteamID. What staff typed in a line, such as a ban's reason or a name they searched for, stays as it is. |
+| Audit log | Stays as long as Retention says, with "deleted player" in place of their name and SteamID, and without the IP addresses of their sign-ins. What staff typed in a line, such as a ban's reason or a name they searched for, stays as it is. |
 
 A panel admin has to be removed first (`gmmpanel admin remove`), and so do scheduled tasks they made. The audit log notes that a player's data was deleted, not whose.
 

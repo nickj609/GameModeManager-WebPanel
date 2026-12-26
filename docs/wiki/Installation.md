@@ -56,7 +56,7 @@ Pick one. Each keeps the panel running and starts it again with the computer.
    Start-ScheduledTask GmmPanel
    ```
 
-4. The setup code is in the panel's log:
+4. The setup code is in the panel's log. It changes each time the panel starts, so use the last one:
 
    ```powershell
    Select-String "setup code" C:\GmmPanel\data\logs\*.log
@@ -64,10 +64,15 @@ Pick one. Each keeps the panel running and starts it again with the computer.
 
 5. Install cloudflared as a service: `winget install --id Cloudflare.cloudflared`, then in a new PowerShell as administrator `cloudflared service install <tunnel token>`.
 
-The panel now starts with Windows, whether anyone signs in or not, and again within 5 minutes if it ever stops. That goes for stopping it yourself too, so to replace `gmmpanel.exe` or restore an older `panel.db`, turn the task off first and on again after:
+The panel now starts with Windows, whether anyone signs in or not, and again within 5 minutes if it ever stops. That goes for stopping it yourself too, so to replace `gmmpanel.exe` or restore an older `panel.db`, turn the task off first:
 
 ```powershell
 Disable-ScheduledTask GmmPanel; Stop-ScheduledTask GmmPanel
+```
+
+And on again after:
+
+```powershell
 Enable-ScheduledTask GmmPanel; Start-ScheduledTask GmmPanel
 ```
 
@@ -351,6 +356,8 @@ Everyone else signs in with Steam and gets what their admin flags give them on e
 Your SteamID64 is the 17-digit number in your Steam profile's address, or at [steamid.io](https://steamid.io).
 
 # Updating
+Update GameModeManager on your servers first, then the panel. A new panel can need a newer GameModeManager ([Versions](#versions)), and a newer GameModeManager works with the panel you have.
+
 - **Docker:** `docker compose pull && docker compose up -d`.
 - **Single file:** download the new zip and replace `gmmpanel` / `gmmpanel.exe`. The `data` folder stays.
 
@@ -372,13 +379,13 @@ No `before-update` copy from the day you updated means that update changed nothi
 To update again later, set the image back to `:1`. The panel updates the older `panel.db` as before.
 
 ### Going back to 1.4.1 or older
-These kept the records as files and can't read `panel.db`, so they start with empty records. Only a backup from before you updated brings yours back.
+These kept the records as files and can't read `panel.db`, so they start with empty records. Only a backup from before you updated brings yours back. Your servers, admins and Site settings are in `panel.json`: the backup puts the old ones back, and an older panel drops the settings it doesn't know the next time it saves. So keep both files:
 
-1. Stop the panel. In the `data` folder, rename `panel.db` to `panel-new.db`, and delete `panel.db-wal` and `panel.db-shm` if they're there.
+1. Stop the panel. In the `data` folder, rename `panel.db` to `panel-new.db`, copy `panel.json` to `panel-new.json`, and delete `panel.db-wal` and `panel.db-shm` if they're there.
 2. Unzip that backup into the `data` folder, over what's there. On Linux the files have to be the panel's own user's: `sudo chown -R gmmpanel: /opt/gmmpanel/data`, or UID 1654 in Docker.
 3. Put the older version back, as in step 3 above.
 
-When you update again, the panel moves the records it finds there into a new `panel.db`. To have the newer ones back instead, stop the panel and rename `panel-new.db` to `panel.db` before you update.
+When you update again, the panel moves the records it finds there into a new `panel.db`. To have the newer records and settings back instead, stop the panel before you update, rename `panel-new.db` to `panel.db`, and rename `panel-new.json` to `panel.json` in place of the one there.
 
 If `panel.db` is still there when you update, its records stay. What the older panel wrote meanwhile isn't imported: it's kept in `not-imported-<time>/` for 30 days, and **Site settings → Status** shows it.
 

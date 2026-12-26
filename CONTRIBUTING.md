@@ -57,6 +57,8 @@ Branch from `main` (`feature/...` or `fix/...`) and open the pull request agains
 ## Releases
 Versions follow [semantic versioning](https://semver.org): a patch only fixes, a minor adds features, and a major may need something done when updating. Release ([release.yml](.github/workflows/release.yml)) is run by hand from `main` with the version, which has to be higher than the last release's and not taken. It publishes nothing unless the tests pass and the image starts, and moves the image's `:1` and `:latest` last. If it fails halfway, choose **Re-run failed jobs**. Its notes come from the merged pull requests' sections, or from `docs/release-notes-<version>.md` for a big release (start from [the template](docs/release-notes-template.md)), with "Works with" from `AgentVersion.cs`. A new version also gets a row in the table under [Versions](docs/wiki/Installation.md#versions).
 
+GameModeManager goes first: release the version `AgentVersion.cs` asks for before the panel that asks for it, or the panel tells people to update to something they can't download.
+
 When a new .NET 10 runtime is out, [dotnet-patch-watch.yml](.github/workflows/dotnet-patch-watch.yml) runs Release on the last release's tag: the next patch is that release on the newer .NET, and what waits on `main` isn't in it. To do that by hand, for a fix in the Docker image's base, run Release with the last release's tag under **Use workflow from** and no version.
 
 ## Security reviews

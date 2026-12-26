@@ -1,5 +1,5 @@
 > [!NOTE]
-> The panel uses the same admin flags as the game, so staff get the same powers in the browser as in the in-game menus, and nothing more. Changes count on the next click; no restart is needed.
+> The panel uses the same admin flags as the game, so staff get the same powers in the browser as in the in-game menus, and nothing more. Changes count within 2 minutes; no restart is needed.
 
 # Who Can Do What
 | Who | How they get it | What they see |
@@ -12,7 +12,7 @@
 
 Anyone who can read a list in Admin can also export it (CSV or JSON, up to 2,000 rows); each export is in the audit log.
 
-Admin flags come from each server: CounterStrikeSharp's `admins.json` and `admin_groups.json`, and CS2-SimpleAdmin's admins. GameModeManager tells the panel the flags of whoever signs in, and the panel checks them before each command. As in game, staff can't kick, ban, mute or warn an admin with a higher immunity, or change or remove one. On the admin lists they can't give an immunity above their own or a group with a higher one, and only panel admins give `@css/root` or `@css/rcon` (named or through a group). They also can't lift their own punishment, or open their own appeal or a report about themselves. While a server is offline, its last answer counts for up to 12 hours.
+Admin flags come from each server: CounterStrikeSharp's `admins.json` and `admin_groups.json`, and CS2-SimpleAdmin's admins. GameModeManager tells the panel the flags of whoever signs in, and the panel checks them before each command. It asks the server again after 2 minutes, so staff whose flags you take away can keep them on the panel that long. As in game, staff can't kick, ban, mute or warn an admin with a higher immunity, or change or remove one. On the admin lists they can't give an immunity above their own or a group with a higher one, and only panel admins give `@css/root` or `@css/rcon` (named or through a group). They also can't lift their own punishment, or open their own appeal or a report about themselves. While a server is offline, its last answer counts for up to 12 hours.
 
 A server's owner can limit the panel there, for everyone, panel admins too, with GameModeManager's [`Panel.Allow`](https://github.com/nickj609/GameModeManager/wiki/Configuration#panel-settings) (2.7.0+). What it leaves out is turned off on that server's pages, with the reason on hover, and **Site settings → Servers** names what it allows.
 
