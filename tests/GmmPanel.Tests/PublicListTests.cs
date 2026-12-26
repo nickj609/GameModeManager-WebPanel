@@ -211,10 +211,12 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
 
             string offers = Regex.Match(page, "home-offers.*?</section>", RegexOptions.Singleline).Value;
             Assert.Contains("href=\"/stats?show=ranks\"", offers);
-            store.Change(data => data.Integrations["feature:ranks"] = false);
-            Assert.DoesNotContain("href=\"/missions\"", Regex.Match(await app.Visitor.ReadAsync("/"), "home-offers.*?</section>", RegexOptions.Singleline).Value);
+            store.Change(data => { data.Integrations["feature:ranks"] = false; data.Integrations["feature:vip"] = true; data.VipPerks = "## Silver | $5\nReserved slot\n## Gold | $10\nChat tag"; });
+            offers = Regex.Match(await app.Visitor.ReadAsync("/"), "home-offers.*?</section>", RegexOptions.Singleline).Value;
+            Assert.DoesNotContain("href=\"/missions\"", offers);
+            Assert.Contains("Silver, Gold", offers);   // What the owner sells, not only what VIP is
         }
-        finally { store.Change(data => { data.Integrations.Remove("feature:ranks"); data.Site.HomePlayer = data.Site.HomeBoard = data.Site.HomeModes = data.Site.HomeOffers = false; }); }
+        finally { store.Change(data => { data.Integrations.Remove("feature:ranks"); data.Integrations.Remove("feature:vip"); data.VipPerks = ""; data.Site.HomePlayer = data.Site.HomeBoard = data.Site.HomeModes = data.Site.HomeOffers = false; }); }
     }
 
     // A group of commands goes with the modes its title names, the exact name first; one that names none is for every mode

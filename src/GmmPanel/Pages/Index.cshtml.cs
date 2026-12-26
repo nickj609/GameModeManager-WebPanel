@@ -258,7 +258,8 @@ public class IndexModel : PanelPage
 
     public SiteLook Look => _store.Current.Site;
 
-    // The ranks' top 3 (someone hidden has no place, Ranks), and the most points a mission of each level gives
+    // The ranks' top 3 (someone hidden has no place, Ranks), and the most points a mission of each level gives. For the carousel and
+    // Explore's tiles
     public List<(string Place, string SteamId, string Name, int Points)> Leaders { get; private set; } = new();
     public List<(string Level, int Points)> Rewards { get; private set; } = new();
 
@@ -282,11 +283,11 @@ public class IndexModel : PanelPage
 
     private async Task CarouselAsync()
     {
-        if (!_ranks.Ready || !Look.HomeBoard && !Look.HomeMissions)
+        if (!_ranks.Ready || !Look.HomeBoard && !Look.HomeMissions && !Look.HomeOffers)
             return;
         Task limit = Task.Delay(Waiting.Extras);   // The page goes without what a server is late with
-        var board = Look.HomeBoard ? _ranks.BoardAsync("ranks", "", 1) : Task.FromResult(new CommandResult(false, ""));
-        var pool = Look.HomeMissions ? _ranks.PoolAsync() : Task.FromResult<List<Ranks.Mission>?>(null);
+        var board = Look.HomeBoard || Look.HomeOffers ? _ranks.BoardAsync("ranks", "", 1) : Task.FromResult(new CommandResult(false, ""));
+        var pool = Look.HomeMissions || Look.HomeOffers ? _ranks.PoolAsync() : Task.FromResult<List<Ranks.Mission>?>(null);
         if ((await board.Within(limit))?.Data is { } top)
             Leaders = top.Rows.Where(row => Format.Medal(row.GetValueOrDefault("place")) != null && row.GetValueOrDefault("steamid") is { Length: > 0 }).Take(3).Select(row =>
             {

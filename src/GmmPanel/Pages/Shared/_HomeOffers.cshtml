@@ -1,6 +1,7 @@
 @model IndexModel
 @inject GmmPanel.Data.PanelStore Store
-@* What there is besides the servers (Site settings, Appearance): one tile for each feature that's on, to its page *@
+@* What there is besides the servers (Site settings, Appearance): one tile for each feature that's on, to its page. Under its name
+   is something real when the panel knows it (who's first, their missions and credits, the VIP tiers), else what it's for *@
 @{
     var data = Store.Current;
     string Name(string page) => SitePages.Label(data, page);
@@ -17,6 +18,19 @@
         cards.Add(("", "discord", "Discord", T("Chat, events, and help from staff."), Model.Discord));
     }
 }
+@{
+    void Line(string tile, string about)
+    {
+        int day = Model.Rewards.Where(r => r.Level != "weekly").Sum(r => r.Points);
+        var tiers = tile == "trophy" ? VipModel.Parse(data.VipPerks, null).Tiers : new();
+        if (tile == "ranking" && Model.Leaders.Count > 0) { <small class="now"><span>#@Model.Leaders[0].Place @Model.Leaders[0].Name</span> <span>@N(Model.Leaders[0].Points, "{0} point", "{0} points")</span></small> }
+        else if (tile == "check" && Model.MyToday is { Count: > 0 } today) { <small class="now">@F("{0} of {1} done", today.Count(m => m.Done), today.Count)</small> }
+        else if (tile == "check" && day > 0) { <small class="now">@N(day, "Up to {0} point a day", "Up to {0} points a day")</small> }
+        else if (tile == "store" && Model.MyCredits is { } credits) { <small class="now"><span>@T("Credits")</span> <span><svg class="ic coin" aria-hidden="true"><use href="@IconsUrl#i-coin"/></svg>@Num(credits)</span></small> }
+        else if (tiers.Count > 1) { <small class="now">@string.Join(", ", tiers.Select(t => t.Name))</small> }
+        else { <small>@about</small> }
+    }
+}
 @if (cards.Count > 0)
 {
     <section class="sec home-offers">
@@ -26,7 +40,7 @@
             {
                 <li><a class="offer-card" href="@c.Url" target="@(c.Page.Length == 0 ? "_blank" : null)" rel="@(c.Page.Length == 0 ? "noopener noreferrer" : null)">
                     <b>@c.Name</b>
-                    <small>@c.Text</small>
+                    @{ Line(c.Icon, c.Text); }
                     <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@c.Icon"/></svg>
                 </a></li>
             }

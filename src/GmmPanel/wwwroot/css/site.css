@@ -3835,12 +3835,14 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .offer-cards:has(> :nth-child(4):last-child) > li { flex-basis: calc((100% - var(--gap-card)) / 2 - 1px); }
 .offer-card { --lamp: 26%; position: relative; display: flex; flex-direction: column; justify-content: center; gap: 4px; height: 100%; min-height: 120px; padding: 16px 128px 16px 24px; overflow: hidden; border-radius: var(--r-card);
 	background: radial-gradient(ellipse 80% 160% at 100% 50%, color-mix(in srgb, var(--accent) var(--lamp), transparent), transparent), var(--row); color: var(--text); text-decoration: none; }
-.offer-card .ic { position: absolute; top: calc(50% - 36px); right: 28px; width: 72px; height: 72px; fill: var(--icon); transition: transform 0.4s; }
+.offer-card > .ic { position: absolute; top: calc(50% - 36px); right: 28px; width: 72px; height: 72px; fill: var(--icon); transition: transform 0.4s; }
 .offer-card b { color: var(--title); font: 700 24px/28px var(--font-title); }
 .offer-card small { color: var(--soft); font-size: 15px; line-height: 20px; text-wrap: balance; }
+.offer-card .now { display: flex; flex-wrap: wrap; gap: 0 12px; color: var(--title); font-weight: 600; }
+.offer-card .now span { display: inline-flex; align-items: center; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
 .offer-card:hover { --lamp: 40%; text-decoration: none; }
-.offer-card:hover .ic { transform: scale(1.08); }
-.no-motion .offer-card .ic { transition: none; }
+.offer-card:hover > .ic { transform: scale(1.08); }
+.no-motion .offer-card > .ic { transition: none; }
 @media (max-width: 960px) {
 	.mode-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.offer-cards > li { flex-basis: calc((100% - var(--gap-card)) / 2 - 1px); }
@@ -3851,7 +3853,7 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 	.offer-cards { gap: 8px; }
 	.offer-cards > li, .offer-cards:has(> :nth-child(4):last-child) > li { flex-basis: 100%; }
 	.offer-card { min-height: 80px; padding: 12px 88px 12px 16px; }
-	.offer-card .ic { top: calc(50% - 24px); right: 20px; width: 48px; height: 48px; }
+	.offer-card > .ic { top: calc(50% - 24px); right: 20px; width: 48px; height: 48px; }
 	.offer-card b { font-size: 20px; line-height: 24px; }
 }
 
