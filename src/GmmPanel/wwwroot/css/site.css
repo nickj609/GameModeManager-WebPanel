@@ -3742,8 +3742,12 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .mode-card { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 132px; padding: 16px; overflow: hidden; border-radius: var(--r-card); background: #26272c; color: #fff; text-decoration: none; }
 .mode-card > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; }
 /* In the light theme the picture keeps its own colors, darker only in the corner the words are in (a mode's banner too) */
-.mode-card::before, .mode-banner::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(180deg, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.82) 78%); }
-:root[data-theme="light"] :is(.mode-card, .mode-banner)::before { background: radial-gradient(ellipse var(--shade, 320px 144px) at 0 100%, rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.42) 50%, transparent), linear-gradient(to top, rgb(0 0 0 / 0.36), transparent 60%); }
+/* The shade is the picture itself letting the black behind it through (a mask). Laid over the picture instead, its rounded corners and
+   the picture's don't quite cover each other, and a light edge shows on dark. --lit: how much of the picture is left */
+:is(.mode-card, .mode-banner):has(> img) { background: #000; }
+:is(.mode-card, .mode-banner) { --lit: linear-gradient(180deg, rgb(0 0 0 / 0.9), rgb(0 0 0 / 0.18) 78%); --lit-end: var(--lit); }
+:root[data-theme="light"] :is(.mode-card, .mode-banner) { --lit-end: linear-gradient(to top, rgb(0 0 0 / 0.64), #000 60%); --lit: radial-gradient(ellipse var(--shade, 320px 144px) at 0 100%, rgb(0 0 0 / 0.38), rgb(0 0 0 / 0.58) 50%, #000), var(--lit-end); }
+:is(.mode-card, .mode-banner) > img { -webkit-mask-image: var(--lit); mask-image: var(--lit); -webkit-mask-composite: source-in; mask-composite: intersect; }
 :root[data-theme="light"] :is(.mode-card, .mode-banner) :is(b, h2, small) { text-shadow: 0 1px 3px rgb(0 0 0 / 0.7); }
 .mode-card > :not(img) { position: relative; z-index: 2; }
 .mode-card b { overflow: hidden; font: 700 22px/1.15 var(--font-title); text-overflow: ellipsis; white-space: nowrap; }
@@ -3797,7 +3801,7 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .mode-banner { --shade: 560px 200px; position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 200px; margin-bottom: 32px; padding: 24px; overflow: hidden; border-radius: var(--r-card); background: #26272c; color: #fff; }
 .mode-banner > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .mode-banner > .fill { filter: blur(24px); transform: scale(1.15); }
-.mode-banner.small > img:not(.fill) { left: auto; width: min(100%, 560px); mask-image: linear-gradient(90deg, transparent, #000 60%); }   /* Only a small picture: its own size at the end, over a blurred copy that fills the rest */
+.mode-banner.small > img:not(.fill) { left: auto; width: min(100%, 560px); -webkit-mask-image: var(--lit-end), linear-gradient(90deg, transparent, #000 60%); mask-image: var(--lit-end), linear-gradient(90deg, transparent, #000 60%); }   /* Only a small picture: its own size at the end, over a blurred copy that fills the rest */
 .mode-banner > :not(img) { position: relative; z-index: 2; }
 .mode-banner h2 { margin: 0; color: #fff; font: 700 34px/1.15 var(--font-title); }
 .mode-banner small { display: flex; gap: 12px; }
