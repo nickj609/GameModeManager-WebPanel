@@ -167,6 +167,7 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
             Assert.DoesNotContain("mode-row", one);
             Assert.Matches("mode-banner.*<h2>Surf</h2>.*<h2>Description</h2>.*Slide along the ramps.*<h2>Mode commands</h2>.*!r", Regex.Replace(one, "\\s+", " "));
             Assert.DoesNotContain("Every mode", one);
+            Assert.Contains("<a class=\"sv-tile\" href=\"/modes?mode=Surf\"", await app.Visitor.ReadAsync("/server/Alpha"));   // Its server leads there too
             Assert.Equal(["!r"], Typed(Regex.Match(one, "<main.*</main>", RegexOptions.Singleline).Value));
             Assert.Contains("mode-row", await app.Visitor.ReadAsync("/modes?mode=none"));
             // The Servers page has what works in every mode whole, since it's only there, and six lines of a mode's own
@@ -176,6 +177,7 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
             Assert.Contains("Commands by mode", commands);
             store.Change(data => { data.Site.HomeCommands = data.Site.HomeModes = false; data.Site.HomeCommandsText = ""; });
             Assert.Equal(System.Net.HttpStatusCode.NotFound, (await app.Visitor.GetAsync("/modes")).StatusCode);
+            Assert.DoesNotContain("/modes", await app.Visitor.ReadAsync("/server/Alpha"));   // No page to lead to
             store.Change(data => data.Site.HomeModes = true);
             SilentPagesTests.SetStatus(app.Get<AgentRegistry>(), "Alpha", modes);
 

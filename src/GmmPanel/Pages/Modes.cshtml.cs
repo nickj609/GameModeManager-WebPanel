@@ -29,7 +29,8 @@ public class ModesModel : PanelPage
     // Own: its group of commands. A group of only words says more about the mode, so its words go with the guide's
     public sealed record Row(GameModes.Mode Mode, ModeGuide Guide, CommandGroup? Own);
 
-    public static string PageOf(GameModes.Mode mode) => "/modes?mode=" + Uri.EscapeDataString(mode.Label);
+    public static string PageOf(GameModes.Mode mode) => PageOf(mode.Label);
+    public static string PageOf(string mode) => "/modes?mode=" + Uri.EscapeDataString(mode);
 
     public GameModes Modes { get; private set; } = new(new(), 0, false);
     public List<Row> Rows { get; private set; } = new();
