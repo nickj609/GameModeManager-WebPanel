@@ -868,6 +868,7 @@ a:hover { text-decoration: underline; }
 /* The phone picker's button (panel.js adds it to each rail; shown under 860px) */
 .pane { display: none; }
 .pane.on { display: block; }
+:root.opening :is(.panes, #server-body > :is(.page-tabs, .spot-banner)) { visibility: hidden; }   /* Until its section is picked (appearance.js) */
 .pane-head { margin: 0 0 12px; }
 .pane-head h1, .pane-head h2 { margin: 2px 0 0; font-family: var(--font-title); font-size: 26px; font-weight: 700; color: var(--title); }
 .group-title { font-size: 13px; color: var(--soft); font-weight: 600; margin: 16px 0 8px; }

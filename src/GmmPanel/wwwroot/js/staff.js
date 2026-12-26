@@ -54,6 +54,17 @@
         if (log) log.scrollTop = log.scrollHeight;
     });
 
+    // The command box stays over a refresh, with what's typed in it (hx-preserve), so whether it's on comes with the form
+    // around it: off while the server's away, on again with its return. Never switched off under someone's keys: a line
+    // that can't be sent says so
+    document.addEventListener("htmx:afterSwap", function () {
+        var form = document.querySelector(".con-form[data-off]"), input = form && form.querySelector("input");
+        if (!input) return;
+        var off = form.dataset.off === "true";
+        if (!off || document.activeElement !== input) input.disabled = off;
+        input.placeholder = form.dataset.hint;
+    });
+
     // Each command's time, in the viewer's own time zone (the server sends it as a moment, data-at)
     function consoleTimes(root) {
         Array.prototype.forEach.call((root || document).querySelectorAll(".con-time[data-at]:empty"), function (span) {

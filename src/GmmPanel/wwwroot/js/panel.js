@@ -135,13 +135,27 @@
         if (background(event.detail) && (signedOut || refused.has(event.detail.elt))) event.preventDefault();
     });
 
-    // The page's own refreshes wait while a question is open or a form in that part is on its way: drawn again, the part
-    // would lose the form, and with it the yes or the answer. The next refresh brings what this one had
-    document.addEventListener("htmx:beforeSwap", function (event) {
-        if (!event.detail.shouldSwap || !background(event.detail)) return;
+    // The page's own refreshes, and any list, wait while a question is open or a form in that part is on its way: drawn
+    // again, the part would lose the form, and with it the yes or the answer. What waited is asked for again right after
+    var waiting = new Map();   // What asked -> the part it draws
+    function busy(part, asker) {
         var question = document.getElementById("dlg");
-        if ((question && question.open) || event.detail.target.querySelector("form.htmx-request, button.htmx-request")) event.detail.shouldSwap = false;
+        return (question && question.open) || Array.prototype.some.call(part.querySelectorAll("form.htmx-request, button.htmx-request"), function (one) { return one !== asker; });
+    }
+    document.addEventListener("htmx:beforeSwap", function (event) {
+        var part = event.detail.target, asker = event.detail.elt;
+        if (!event.detail.shouldSwap || !(background(event.detail) || part.matches("[data-list]")) || !busy(part, asker)) return;
+        event.detail.shouldSwap = false;
+        if (asker.getAttribute("hx-get")) waiting.set(asker, part);
     });
+    function drawWaiting() {
+        waiting.forEach(function (part, asker) {
+            if (busy(part, asker)) return;
+            waiting.delete(asker);
+            if (document.body.contains(asker)) window.htmx.ajax("GET", asker.getAttribute("hx-get"), { source: asker });
+        });
+    }
+    document.addEventListener("htmx:afterRequest", drawWaiting);
 
     // What a search or another page of a list found, for screen readers: the list's own count line, or that nothing matches.
     // Not for the page's own refreshes
@@ -600,7 +614,7 @@
     // After a ban, unban, mute ...: reload the list that's open (the others load fresh when they're opened)
     document.body.addEventListener("refreshList", function () {
         var list = document.querySelector("#mod-body .pane.on [data-list]");
-        if (list && window.htmx) window.htmx.trigger(list, "load-list");
+        if (list && window.htmx && !Array.from(waiting.values()).includes(list)) window.htmx.trigger(list, "load-list");   // One that waits is asked for anyway
         document.querySelectorAll("#mod-body .pane:not(.on)[data-loaded]").forEach(function (pane) { delete pane.dataset.loaded; });
     });
 
@@ -716,6 +730,7 @@
     // then the form goes with it (a loadout's name, a message to a player)
     document.addEventListener("submit", function (event) {
         var form = event.target, submitter = event.submitter;
+        dialog.addEventListener("close", drawWaiting);
         if (form.hasAttribute("hx-post") || !submitter || !submitter.dataset.ask || !dialog || !dialog.showModal) return;
         if (form.dataset.asked) { delete form.dataset.asked; return; }
         event.preventDefault();
@@ -1101,14 +1116,17 @@
     // the older select-and-copy then
     function copyText(text) {
         function fallback() {
-            var area = document.createElement("textarea");
+            // Beside the toasts, so in the pop-up on top when one is open: behind it nothing can be selected, and the
+            // browser says it copied all the same
+            var area = document.createElement("textarea"), from = document.activeElement;
             area.value = text;
             area.setAttribute("readonly", "");
             area.className = "sr-copy";
-            document.body.appendChild(area);
+            document.getElementById("toasts").parentNode.appendChild(area);
+            area.focus({ preventScroll: true });
             area.select();
             var ok = false;
-            try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+            try { ok = document.activeElement === area && document.execCommand("copy"); } catch (e) { ok = false; }
             area.remove();
             toast(ok ? t("Copied") : t("Couldn't copy."), ok);
         }
@@ -1116,6 +1134,7 @@
         navigator.clipboard.writeText(text).then(function () { toast(t("Copied"), true); }, fallback);
     }
 
+            if (from) from.focus({ preventScroll: true });
     // A file dragged over a file picker lights it up (dropping it is the browser's own)
     ["dragenter", "dragover"].forEach(function (type) {
         document.addEventListener(type, function (event) { if (event.target.matches && event.target.matches('input[type="file"]')) event.target.classList.add("drop"); });
@@ -1171,7 +1190,7 @@
     window.addEventListener("beforeunload", function (event) {
         var sent = leaving, left = false;
         leaving = null;
-        if (sent && sent.matches("[data-no-guard]")) return;   // A download: the page stays, and so does what was typed
+        if (sent && sent.method === "get" && sent.matches("[data-no-guard]")) return;   // A download: the page stays, and so does what was typed
         unsaved.forEach(function (form) { if (form !== sent && document.contains(form) && values(form) !== before.get(form)) left = true; });
         if (!left) return;
         event.preventDefault();
@@ -1180,6 +1199,7 @@
 
     // ---------- 2d. The look: each person's theme, and Site settings' preview ----------
 
+        sending = null;   // They may stay, and press Save again
     // The theme button in the header
     (function () {
         var picks = document.querySelectorAll("[data-look-theme]");
@@ -1869,7 +1889,11 @@
             var hint = results.querySelector(".search-hint");
             if (count) count.textContent = hits.length ? tn(hits.length, "{0} result", "{0} results").replace("{0}", hits.length) : hint ? hint.textContent : "";
         });
-        dialog.addEventListener("close", function () { box.setAttribute("aria-expanded", "false"); box.removeAttribute("aria-activedescendant"); });
+        dialog.addEventListener("close", function () {
+            enter = false;   // Closed before the results came: nothing opens
+            box.setAttribute("aria-expanded", "false");
+            box.removeAttribute("aria-activedescendant");
+        });
     })();
 
     // Site settings: filter the map pictures by name; a missing map's chip fills the upload form's map name
@@ -2179,7 +2203,10 @@
         if (wanted && body && body.querySelector('.pane[data-pane="' + CSS.escape(wanted) + '"]')) { saveTab(wanted); return wanted; }
         return loadTab() || "";
     }
-    document.addEventListener("DOMContentLoaded", function () { showTab(startTab()); });
+    document.addEventListener("DOMContentLoaded", function () {
+        showTab(startTab());
+        document.documentElement.classList.remove("opening");   // Set in appearance.js: the section is picked
+    });
     // A #section link on the same page (the bell, a note) switches the section without a reload
     window.addEventListener("hashchange", function () {
         var t = startTab();
@@ -2211,6 +2238,8 @@
                 if (x < 2 || x > 98) continue;
                 var mark = document.createElement("span");
                 mark.className = "graph-mark";
+        // Skip to content's #main is no section: the open one stays, and so does its name in the address
+        if (location.hash === "#main") { sideLinks(openTab); return; }
                 mark.style.setProperty("left", x + "%");
                 plot.appendChild(mark);
                 var text = document.createElement("span");
