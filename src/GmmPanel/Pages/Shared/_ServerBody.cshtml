@@ -24,13 +24,13 @@
     string Facts(string icon, string what, string value, string? more = null) =>
         $"server|{T("Server")}|{Label(view.Name)}\n{icon}|{what}|{value}\n{more}\nteamplayer|{T("Players")}|{s?.Players}";
 
-    string Applies(string applies) => applies switch
+    string Applies(string applies) => T(applies switch
     {
         "round" => "Applies next round",
         "restart" => "Applies after a match restart",
         "map" => "Applies on the next map",
         _ => "Applies now"
-    };
+    });
 }
 @* One panel, like the admin menu: the sections are in the sidebar (_StaffSide), the chosen one here. panel.js keeps the section across the 5-second refresh; the console's log and input are kept by hx-preserve. *@
 @* translate="no": map, mode, cfg and cvar names read as another language to the browser, which then offers to translate
@@ -569,7 +569,7 @@
                                     <span class="con-prompt">&gt;</span>
                                     <input id="con-input-@view.Name" hx-preserve="true" name="line" autocomplete="off" spellcheck="false" maxlength="512"
                                            placeholder="@(s.Console.Available ? "status, css_plugins list, mp_restartgame 1 ..." : T("Not available"))" aria-label="@T("Console command")" @(canType ? "" : "disabled")>
-                                    <kbd class="con-key">@T("Enter")</kbd>
+                                    <kbd class="con-key">Enter</kbd>
                                 </label>
                             </form>
                         </div>

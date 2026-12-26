@@ -369,7 +369,7 @@ public class ModerateModel : PanelPage
             Response.Headers["HX-Trigger"] = JsonSerializer.Serialize(new { refreshList = true });
         return Partial("_Toast", done == ids.Count
             ? new CommandResult(true, N(done, "Done for {0} player.", "Done for {0} players."))
-            : new CommandResult(false, F("Done for {0} of {1}.", done, ids.Count) + " " + problem));
+            : new CommandResult(false, F("Done for {0} of {1}.", done, ids.Count) + " " + problem, Partly: done > 0));
     }
 
     // The panel's own lists' writes: only Kick and Message from Who's on (appeals and reports are answered on their own page, Pages/Ticket)

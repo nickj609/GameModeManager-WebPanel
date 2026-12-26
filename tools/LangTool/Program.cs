@@ -21,13 +21,15 @@ using GmmPanel.Data;
 // What it finds: T("..."), F("...") and N(n, "...", "...") in the app's .cshtml and .cs files, the strings inside
 // T(x ? "a" : "b") or T(x switch { ... => "a" }); lists' column, list and action labels (Col("key", "Label"),
 // Label = "...", and for the agent's lists FakeAgent's and docs/samples/status.json's); the features' names and hints
-// (Features.All); the sidebar's, the section rails' and the header's labels (Places below); and panel.js's and staff.js's t("...") and tn(n, "...", "..."). Strings passed through a
+// (Features.All), the fonts' (SiteLook.Fonts) and the icons' (IconNames.All); the sidebar's, the section rails' and the header's
+// labels (Places below); and panel.js's and staff.js's t("...") and tn(n, "...", "..."). Strings passed through another
 // variable (T(Model.Note)) still need adding by hand.
 //
 // What check also flags, as each would show in English or cut short:
 //   - a page's words outside T(), F() and N() (Razor.cs): text between tags, title, aria-label, placeholder, alt and the
 //     confirm pop-up's attributes, strings an @( ) expression shows, sentences in @{ } code. Names and code stay (AsIs)
-//   - words a page puts in a variable and draws from it (string state = "Loading", then @state)
+//   - words a page puts in a variable or a helper of its own and draws from it (string state = "Loading", then @state)
+//   - names a page draws from a list in the panel's code (foreach (var (id, name) in SiteLook.Fonts), then @name)
 //   - CSS content with words (it can't be translated: a data- attribute and attr() can)
 //   - F() with a count before a plural ("{0} days"): every count gets the plural's words, so Russian can't say 2 дня and
 //     5 дней. N() picks the form
@@ -119,12 +121,21 @@ switch (args.FirstOrDefault())
     // The sidebar's, the section rails' and the header's labels, which go through a variable (T(item.Label))
     keys.UnionWith(Fit.Places.SelectMany(place => Fit.Labels(app, place)));
 
-    // The features' names and hints (Features.All), which Site settings shows through a variable: ("id", "Name", "Hint")
-    var features = Regex.Match(File.ReadAllText(Path.Combine(app, "Data", "PanelStore.cs")), @"string Label, string What\)\[\] All =\s*\{(.*?)\n\s*\};", RegexOptions.Singleline);
-    if (!features.Success)
-        problems.Add("Data/PanelStore.cs: Features.All isn't where LangTool reads the features' names from");
-    foreach (Match row in Regex.Matches(features.Groups[1].Value, @"\(""\w+"", (""[^""]*""), (""[^""]*"")\)"))
-        keys.UnionWith(new[] { Only(row.Groups[1].Value), Only(row.Groups[2].Value) }.OfType<string>());
+    // Lists whose names Site settings shows through a variable (T(label)): the features with their hints, the title fonts and
+    // the icons. Each one's place in PanelStore.cs, and the texts in its rows
+    string store = File.ReadAllText(Path.Combine(app, "Data", "PanelStore.cs"));
+    foreach (var (name, place, texts) in new[]
+             {
+                 ("Features.All", @"string Label, string What\)\[\] All =\s*\{(.*?)\n\s*\};", @"\(""\w+"", (""[^""]*""), (""[^""]*"")\)"),
+                 ("SiteLook.Fonts", @"string Name\)\[\] Fonts =\s*\{(.*?)\};", @"\(""\w+"", (""[^""]*"")\)"),
+                 ("IconNames.All", @"class IconNames\b.*?\bAll = new\(\)\s*\{(.*?)\n\s*\};", @"\[""\w+""\] = (""[^""]*"")")
+             })
+    {
+        var rows = Regex.Matches(Regex.Match(store, place, RegexOptions.Singleline).Groups[1].Value, texts);
+        if (rows.Count == 0)
+            problems.Add($"Data/PanelStore.cs: {name} isn't where LangTool reads its names from");
+        keys.UnionWith(rows.SelectMany(row => row.Groups.Values.Skip(1)).Select(text => Only(text.Value)).OfType<string>().Where(text => !Razor.AsIs(text)));
+    }
 
     // The agent's lists, as FakeAgent and the sample status send them (GameModeManager's agent sends the same labels)
     string fake = Path.Combine(root, "tools", "FakeAgent", "Program.cs");
@@ -363,7 +374,7 @@ List<string> Untranslated(JsonObject en)
             lines.Add($"{Path.GetRelativePath(root, file)}:{found.Line}: {what} \"{found.Text}\" isn't translated: T(\"...\")");
         }
     foreach (string file in Directory.EnumerateFiles(Path.Combine(app, "Pages"), "*.cshtml", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
-        lines.AddRange(Razor.Drawn(File.ReadAllText(file)).Select(found => $"{Path.GetRelativePath(root, file)}:{found.Line}: \"{found.Text}\" is drawn by {found.Where} without T()"));
+        lines.AddRange(Razor.Drawn(File.ReadAllText(file)).Concat(Razor.Listed(File.ReadAllText(file))).Select(found => $"{Path.GetRelativePath(root, file)}:{found.Line}: \"{found.Text}\" is drawn by {found.Where} without T()"));
     foreach (string file in Directory.EnumerateFiles(Path.Combine(app, "wwwroot", "css"), "*.css").Order(StringComparer.Ordinal))
     {
         // Comments out, keeping the lines' count
@@ -448,7 +459,7 @@ int Add(string rowsFile, string? after)
             }
             else
             {
-                file.Insert(at++, english, code == "en" ? english : row![code]!.GetValue<string>());
+                file.Insert(at++, english, code == "en" ? english.Split(Plurals.Mark)[0] : row![code]!.GetValue<string>());
                 if (code == "en")
                     added++;
             }

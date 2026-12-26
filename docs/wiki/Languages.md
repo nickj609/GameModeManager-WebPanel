@@ -98,6 +98,7 @@ Besides missing keys and plural forms, `check` reads the pages for text that wou
 
 - Text between tags, and `title`, `aria-label`, `placeholder`, `alt` and confirm texts, not given to `T()`.
 - Sentences left in a page's code, and words in CSS `content` (put them in the page and use `content: attr(data-...)`).
+- Words a page's own helper returns (`@Applies(...)`), and names drawn from a list in the panel's code (`foreach (var (id, name) in SiteLook.Fonts)`, then `@name`).
 - `F()` with a count before a plural noun (`F("{0} days", n)`): use `N(n, "{0} day", "{0} days")`.
 - A colon or semicolon in a translation whose English has none. The panel's texts use neither, in any language: say it
   the way the language does (Hungarian `a(z) {0} szerveren`, Russian `{0} в игре`), or with a dash.

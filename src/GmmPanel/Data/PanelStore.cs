@@ -228,6 +228,19 @@ public sealed class MenuLink
     public static readonly string[] Icons = { "link", "crosshair", "star", "store", "trophy", "heart", "shield", "chat", "globe", "players", "stats" };
 }
 
+// What Site settings calls the icons of the two lists above, in English (LangTool reads the names here)
+public static class IconNames
+{
+    public static readonly Dictionary<string, string> All = new()
+    {
+        ["discord"] = "Discord", ["globe"] = "Globe", ["steam"] = "Steam", ["youtube"] = "YouTube", ["twitch"] = "Twitch", ["store"] = "Store",
+        ["heart"] = "Heart", ["chat"] = "Chat", ["link"] = "Link", ["crosshair"] = "Crosshair", ["star"] = "Star", ["trophy"] = "Trophy",
+        ["shield"] = "Shield", ["players"] = "Players", ["stats"] = "Stats"
+    };
+
+    public static string Of(string icon) => All.GetValueOrDefault(icon, icon);
+}
+
 public sealed class ServerEntry
 {
     public string Name { get; set; } = "";          // The ID: its token, history, links and logs go by it, so it never changes

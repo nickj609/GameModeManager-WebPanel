@@ -4,6 +4,7 @@
 @inject GmmPanel.Data.PanelStatus PanelHealth
 @inject GmmPanel.Data.PanelStore PanelData
 @inject GmmPanel.Agents.AgentRegistry Registry
+@inject History Played
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     ViewData["Title"] = "Site settings";
@@ -135,7 +136,7 @@
         </select></label>
         @{ Colour("accent", "Accent", look.Accent, "#d4801a"); Colour("warn", "Notifications", look.Warn, "#ef5350"); Colour("surface", "Surface", look.SurfaceColour, "#17171a", "The page, dark theme. Light gets a faint tint of it"); }
         <label>@T("Title font")<select name="font">
-            @foreach (var (id, fontName) in SiteLook.Fonts) { <option value="@id" selected="@(SiteLook.FontOf(look.Font) == id)">@fontName</option> }
+            @foreach (var (id, fontName) in SiteLook.Fonts) { <option value="@id" selected="@(SiteLook.FontOf(look.Font) == id)">@T(fontName)</option> }
         </select></label>
         <label>@T("Corner rounding") <small>@T("0 is square")</small><span class="range-row"><input type="range" name="radius" min="0" max="16" value="@look.Radius" data-percent="radius-out" data-unit=" px"><output id="radius-out">@look.Radius px</output></span></label>
         <label>@T("Pattern") <small>@T("Panels and plain banners")</small><select name="pattern">
@@ -339,8 +340,8 @@
 <form method="post" asp-page-handler="AddLink" class="mod-form">
     <label>@T("Label")<input type="text" name="label" maxlength="24" required placeholder="@T("Discord")"></label>
     <label>@T("Address")<input type="url" name="url" maxlength="300" required placeholder="https://discord.gg/..."></label>
-    <label>@T("Icon")<select name="icon">@foreach (string icon in LinkEntry.Icons) { <option value="@icon">@(char.ToUpperInvariant(icon[0]) + icon[1..])</option> }</select></label>
-    <button type="submit" class="primary">@T("Add")</button>
+    <label>@T("Icon")<select name="icon">@foreach (string icon in LinkEntry.Icons) { <option value="@icon">@T(IconNames.Of(icon))</option> }</select></label>
+    <button type="submit" class="primary">@T("Add", "item")</button>
 </form>
 
 @* The status widget and the JSON, for the community's website or a Discord bot *@
@@ -438,7 +439,7 @@
                 <input type="hidden" name="index" value="@m">
                 <label>@T("Label")<input type="text" name="label" maxlength="20" required value="@item.Label"></label>
                 <label>@T("Address")<input type="text" name="url" maxlength="300" required value="@item.Url" spellcheck="false"></label>
-                <label>@T("Icon") <small>@T("In the phone menu")</small><select name="icon">@foreach (string ic in MenuLink.Icons) { <option value="@ic" selected="@(item.Icon == ic)">@(char.ToUpperInvariant(ic[0]) + ic[1..])</option> }</select></label>
+                <label>@T("Icon") <small>@T("In the phone menu")</small><select name="icon">@foreach (string ic in MenuLink.Icons) { <option value="@ic" selected="@(item.Icon == ic)">@T(IconNames.Of(ic))</option> }</select></label>
                 <label class="check wide"><input type="checkbox" name="newTab" value="true" checked="@item.NewTab"> @T("Open in a new tab")</label>
             </form>
             <div class="details-links">
@@ -458,9 +459,9 @@
         <input type="hidden" name="index" value="-1">
         <label>@T("Label")<input type="text" name="label" maxlength="20" required placeholder="@T("Skins")"></label>
         <label>@T("Address")<input type="text" name="url" maxlength="300" required placeholder="https://skins.example.gg" spellcheck="false"></label>
-        <label>@T("Icon")<select name="icon">@foreach (string ic in MenuLink.Icons) { <option value="@ic">@(char.ToUpperInvariant(ic[0]) + ic[1..])</option> }</select></label>
+        <label>@T("Icon")<select name="icon">@foreach (string ic in MenuLink.Icons) { <option value="@ic">@T(IconNames.Of(ic))</option> }</select></label>
         <label class="check"><input type="checkbox" name="newTab" value="true" checked> @T("Open in a new tab")</label>
-        <button type="submit" class="primary">@T("Add")</button>
+        <button type="submit" class="primary">@T("Add", "item")</button>
     </form>
 }
 @* A setting row: its name and hint, the field and its Save in the control column *@
@@ -546,7 +547,7 @@
     <label>@T("SteamID64")<input type="text" name="steamId" inputmode="numeric" pattern="7656119[0-9]{10}" maxlength="17" required placeholder="7656119..."></label>
     <label>@T("Name")<input type="text" name="name" maxlength="40" required></label>
     <label>@T("Servers")<input type="text" name="servers" maxlength="200" placeholder="@T("Empty for every server")"></label>
-    <button type="submit" class="primary">@T("Add")</button>
+    <button type="submit" class="primary">@T("Add", "item")</button>
 </form>
 
 @{ int outdated = Model.Data.Servers.Count(s => AgentVersion.Problem(Model.Find(s.Name)) != null); }
@@ -574,7 +575,7 @@
     <div class="row">
         @* The status dot with the name (as on the server tabs); everything else is in its Settings pop-up *@
         <span class="label"><span class="ind @(view?.Online == true ? "ok" : "bad")" title="@T(view?.Online == true ? "Online" : "Offline")">@GmmPanel.Data.ServerNames.Label(server.Name)</span>
-            <small class="meta">@if (view?.Connection?.Hello is { } hello) { @if (Ver(hello.GmmVersion) != usualGmm) { <span class="ver-odd">GameModeManager @Ver(hello.GmmVersion)</span> }@if (hello.CssVersion.Length > 0 && Ver(hello.CssVersion) != usualCss) { <span class="ver-odd">CounterStrikeSharp @Ver(hello.CssVersion)</span> } } else { <span>@T(view?.Online == true ? "Online" : "Not connected yet")</span> }@if (server.DisplayName.Length > 0) { <span class="role-tag page-tag server-id">ID @server.Name</span> }</small>
+            <small class="meta">@if (view?.Connection?.Hello is { } hello) { @if (Ver(hello.GmmVersion) != usualGmm) { <span class="ver-odd">GameModeManager @Ver(hello.GmmVersion)</span> }@if (hello.CssVersion.Length > 0 && Ver(hello.CssVersion) != usualCss) { <span class="ver-odd">CounterStrikeSharp @Ver(hello.CssVersion)</span> } } else if ((view?.OfflineSince ?? Played.LastCount(server.Name)) is { } off) { <span>@T("Offline")</span><span>@Format.Ago(off)</span> } else { <span>@T("Not connected yet")</span> }@if (server.DisplayName.Length > 0) { <span class="role-tag page-tag server-id">ID @server.Name</span> }</small>
             @if (versionProblem != null) { <small class="version-warn">@versionProblem</small> }
             @if (ServerNote.Of(view, Model.Data.Servers) is { } serverNote) { <small class="version-warn">@serverNote</small> }
             @* GameModeManager's Panel.Allow, only when it leaves something out: what the panel may do there *@
