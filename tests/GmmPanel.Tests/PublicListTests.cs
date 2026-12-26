@@ -154,8 +154,17 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
             Assert.Contains("href=\"/modes\"", many);
             store.Change(data => { data.Site.HomeCommands = true; data.Site.HomeCommandsText = "## Every mode\n!game Menu\n## Surf, Casual | Two of them\n!r Back"; });
             string all = await app.Visitor.ReadAsync("/modes");
-            Assert.Equal(42, Regex.Matches(all, "class=\"mode-card\"").Count);
-            Assert.Matches("class=\"command-groups\">.*!game.*class=\"mode-part\">.*!r.*<b>Surf</b>.*<b>Casual</b>.*mode-others.*<b>M1</b>", Regex.Replace(all, "\\s+", " "));
+            var rows = Regex.Split(Regex.Match(all, "<main.*</main>", RegexOptions.Singleline).Value, "class=\"mode-row\"").Skip(1).ToList();   // Each with what works in it, its own commands first
+            Assert.Equal(42, rows.Count);
+            string[] Typed(string part) => Regex.Matches(part, "<kbd>(.*?)</kbd>").Select(m => m.Groups[1].Value).ToArray();
+            Assert.All(rows.Take(2), row => Assert.Equal(["!r", "!game"], Typed(row)));
+            Assert.All(rows.Skip(2), row => Assert.Equal(["!game"], Typed(row)));
+            Assert.Equal(43, Regex.Matches(all, "<option value=\"[^\"]*\"[^>]*>(All modes|Surf|Casual|M\\d+)</option>").Count);
+
+            string one = await app.Visitor.ReadAsync("/modes?mode=surf");   // The one picked, explained
+            Assert.DoesNotContain("mode-row", one);
+            Assert.Matches("mode-one.*<b>Surf</b>.*<h2>Surf</h2>.*!r.*<h2>Every mode</h2>.*!game", Regex.Replace(one, "\\s+", " "));
+            Assert.Contains("mode-row", await app.Visitor.ReadAsync("/modes?mode=none"));
             store.Change(data => { data.Site.HomeCommands = data.Site.HomeModes = false; data.Site.HomeCommandsText = ""; });
             Assert.Equal(System.Net.HttpStatusCode.NotFound, (await app.Visitor.GetAsync("/modes")).StatusCode);
             store.Change(data => data.Site.HomeModes = true);
@@ -173,10 +182,11 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
     [Fact]
     public void CommandsFindTheirModes()
     {
-        var modes = new[] { "Surf", "Surf Easy", "KZ", "Retakes" }.Select(m => new GameModes.Mode(m, 1, null, null, null)).ToList();
-        var found = GameModes.Grouped(CommandGroup.Read("## Every mode\n!a\n## surf, Bhop\n!b\n## Surf Easy / KZ\n!c"), modes, out var others);
-        Assert.Equal(["", "Surf", "Surf Easy KZ"], found.Select(g => string.Join(' ', g.Modes.Select(m => m.Label))));
-        Assert.Equal("Retakes", Assert.Single(others).Label);
+        var modes = new[] { ("Surf", 60), ("Surf Easy", 0), ("KZ", 900), ("Retakes", 5000) }.Select(m => new GameModes.Mode(m.Item1, 1, Played: m.Item2)).ToList();
+        var groups = CommandGroup.Read("## VIP\n!v\n## surf, Bhop\n!b\n## Surf Easy / KZ\n!c\n## Alle Modi\n!a");
+        Assert.Equal(["", "Surf", "Surf Easy KZ", ""], GameModes.Grouped(groups, modes).Select(g => string.Join(' ', g.Modes.Select(m => m.Label))));
+        // The Servers page has room for a few: what works everywhere (in any language), then the most played modes' first
+        Assert.Equal(["Alle Modi", "Surf Easy / KZ", "surf, Bhop", "VIP"], GameModes.MostPlayed(groups, modes).Select(g => g.Title));
     }
 
     // A public profile says while a ban is active, with a link to it; not once it's over, for someone else's, or on a hidden profile

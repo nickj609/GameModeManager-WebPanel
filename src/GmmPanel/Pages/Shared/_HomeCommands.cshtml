@@ -1,10 +1,10 @@
 @model IndexModel
 @inject GmmPanel.Data.SiteTheme Theme
-@* What players can type in each kind of game mode, in the owner's words (Site settings, Appearance): a column for each group.
-   Two rows of them at most, with their first lines; all of it is on the Game modes page *@
+@* What players can type, in the owner's words (Site settings, Appearance): one row of groups, for every mode and for the most
+   played ones, with their first lines. All of it is on the Game modes page *@
 @{
-    const int Groups = 6, Lines = 6;
-    var groups = CommandGroup.Read(Theme.Look.HomeCommandsText);
+    const int Groups = 3, Lines = 6;
+    var groups = GameModes.MostPlayed(CommandGroup.Read(Theme.Look.HomeCommandsText), Model.GameModes.All);
 }
 @if (groups.Count > 0)
 {

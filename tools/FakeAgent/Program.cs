@@ -51,6 +51,21 @@ Version gmm = Version.Parse(gmmVersion);
 // Whether the GameModeManager it plays has what came in that version
 bool Has(int major, int minor, int build) => OlderAgent.Has(gmm, major, minor, build);
 if (fakeMode != null) { status["mode"] = new JsonObject { ["name"] = fakeMode, ["displayName"] = fakeMode }; }
+if (fakeMode != null)
+{
+    // A server like a real one has many modes, whichever it plays: name, then its maps. Not in the sample, which stays short
+    string[] modes =
+    [
+        "1v1 Arena|aim_map", "Aim|aim_map,de_palacio", "Arms Race|ar_shoots,ar_baggage,ar_pool_day", "AWP|de_vertigo,aim_map", "Battle Ball|battleball", "Bhop|bhop_example,bhop_colors",
+        "Casual|de_dust2,de_mirage,de_inferno,cs_office", "Competitive|de_golden,de_mirage,de_inferno,de_nuke,de_ancient,de_anubis", "Course|course_example", "Deathmatch|de_palacio,de_dust2,ar_pool_day",
+        "Executes|de_mirage,de_overpass", "GunGame|ar_baggage,ar_shoots", "Hide N Seek|cs_italy,cs_office", "Kreedz Climbing|kz_example,kz_garden", "Minigames|mg_example", "Prefire|de_inferno,de_nuke,de_ancient",
+        "Retakes|cs_alpine,de_anubis,de_nuke,de_train", "Scoutzknivez|de_edin", "Soccer|cs_agency", "Surf|surf_kitsune,surf_example,surf_beginner", "Wingman|de_overpass,de_basalt"
+    ];
+    status["modes"] = new JsonArray(modes.Select(m => m.Split('|')).Select(m => (JsonNode)new JsonObject
+    {
+        ["name"] = m[0], ["displayName"] = m[0], ["maps"] = new JsonArray(m[1].Split(',').Select(map => (JsonNode)map).ToArray()), ["defaultMap"] = m[1].Split(',')[0]
+    }).ToArray());
+}
 if (fakeMap != null) { status["map"] = new JsonObject { ["name"] = fakeMap, ["displayName"] = fakeMap }; }
 // Each stand-in server gets its own example address (documentation range), so Connect and the address show in dev
 static string AddressOf(string server) => $"203.0.113.10:{27015 + server.Sum(c => c) % 40}";

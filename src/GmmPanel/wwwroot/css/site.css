@@ -3762,15 +3762,44 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .command-groups > .command-group:only-child li { grid-template-columns: 112px minmax(0, 1fr); grid-column: auto; column-gap: 16px; border-bottom: 1px solid var(--line-soft); }
 .command-groups > .command-group:only-child li.words { grid-column: 1 / -1; }
 .home-secs:has(> .sec:only-child) { grid-template-columns: minmax(0, 1fr); }   /* Top players or New this week without the other */
-/* The Game modes page (Modes.cshtml): a group's commands, and the modes they're for beside them */
-.mode-part { display: grid; grid-template-columns: calc((100% - 80px) / 3) minmax(0, 1fr); gap: 16px 40px; margin-top: 40px; }   /* The commands as wide as one of three groups */
-.mode-part > .mode-cards { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-content: start; }
-.page-title + .command-groups { margin-top: 24px; }
+/* The Game modes page (Modes.cshtml): the list that picks one, beside the title; a row for each mode with its picture, its name
+   and what players can type, its own commands in the accent; or one mode alone, its picture as wide as the page */
+.mode-title { position: relative; }
+.mode-title:has(.mode-pick) > :is(h1, p) { padding-right: 256px; }
+.mode-pick { position: absolute; right: 0; bottom: 0; display: flex; gap: 8px; }
+.mode-pick select { width: 232px; height: 40px; margin: 0; }
+.mode-list { margin: 0; padding: 0; border-top: 1px solid var(--line-soft); list-style: none; }
+.mode-row { display: grid; grid-template-columns: 176px 208px minmax(0, 1fr); align-items: center; gap: 24px; padding: 16px 0; border-bottom: 1px solid var(--line-soft); }
+.mode-pic { display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-row); background: #26272c; }
+.mode-pic > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mode-name h2 { margin: 0; overflow-wrap: anywhere; font: 700 24px/28px var(--font-title); }
+.mode-name h2 a { color: var(--title); }
+.mode-name p { margin: 4px 0 0; color: var(--muted); font-size: 14px; line-height: 20px; }
+.mode-name small { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 20px; }
+.mode-commands { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 24px; margin: 0; padding: 0; list-style: none; }
+.mode-commands li { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: baseline; gap: 8px; min-height: 28px; color: var(--soft); font-size: 14px; line-height: 20px; }
+.mode-commands kbd { padding: 0; border: 0; background: none; color: var(--title); font: 700 17px/28px var(--font-title); letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.mode-commands .own kbd { color: var(--accent-text); }
+.mode-commands .more { grid-template-columns: auto; line-height: 28px; }
+.mode-one { margin-bottom: 32px; }
+.mode-one .mode-cards { grid-template-columns: minmax(0, 1fr); }
+.mode-one .mode-card { min-height: 200px; padding: 24px; }
+.mode-one .mode-card b { font-size: 34px; }
 .mode-others { margin-top: 40px; }
-.page-title + :is(.mode-part, .mode-others) { margin-top: 0; }
-@media (max-width: 960px) {
-	.mode-part { grid-template-columns: minmax(0, 1fr); }
-	.mode-part > .mode-cards { grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); }
+@media (max-width: 1100px) { .mode-commands { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 860px) {
+	.mode-row { grid-template-columns: 128px minmax(0, 1fr); gap: 12px 16px; }
+	.mode-commands { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+	.mode-title:has(.mode-pick) > :is(h1, p) { padding-right: 0; }
+	.mode-pick { position: static; margin-top: 16px; }
+	.mode-pick select { flex: 1; width: auto; }
+	.mode-commands { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+	.mode-commands li { display: block; }
+	.mode-commands li > span { display: none; }
+	.mode-one .mode-card { min-height: 144px; padding: 16px; }
+	.mode-one .mode-card b { font-size: 28px; }
 }
 /* What there is besides the servers (_HomeOffers): an icon, a name and one line; as many in a row as fit */
 .offer-cards { grid-template-columns: repeat(auto-fit, minmax(188px, 1fr)); }

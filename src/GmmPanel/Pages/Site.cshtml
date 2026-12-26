@@ -126,7 +126,7 @@
             <label class="check"><input type="checkbox" name="homeNew" value="true" checked="@look.HomeNew"> @T("New this week")</label><input type="hidden" name="homeNew" value="false">
             <label class="check"><input type="checkbox" name="homeModes" value="true" checked="@look.HomeModes"> @T("Game modes")</label><input type="hidden" name="homeModes" value="false">
             <label class="check"><input type="checkbox" name="homeCommands" value="true" checked="@look.HomeCommands"> @T("Chat commands")</label><input type="hidden" name="homeCommands" value="false">
-            <label class="check"><input type="checkbox" name="homeOffers" value="true" checked="@look.HomeOffers"> @T("What we offer")</label><input type="hidden" name="homeOffers" value="false">
+            <label class="check"><input type="checkbox" name="homeOffers" value="true" checked="@look.HomeOffers"> @T("Explore")</label><input type="hidden" name="homeOffers" value="false">
         </div>
         <div class="wide uploads">
             <div class="upload">
@@ -148,7 +148,7 @@
             </div>
             <small>@T("Two or more take turns. None ticked, no carousel")</small>
         </div>
-        <label class="wide">@T("Chat commands") <small>@Code(T("{0} starts a group, then a command per line ({1}). A group named after your modes shows beside them on their page"), "## Surf, Bhop | description", "!r explanation")</small>
+        <label class="wide">@T("Chat commands") <small>@Code(T("{0} starts a group, then a command per line ({1}). A group is for the modes it names, and {2} is for all of them"), "## Surf, Bhop | description", "!r explanation", "## " + T("Every mode"))</small>
             <textarea name="homeCommandsText" rows="6" maxlength="@GmmPanel.Data.CommandGroup.MaxText" spellcheck="true" placeholder="@T("## Surf, Bhop | Timers and records\n!r Back to the start\n!maptop Best times\n## Retakes\n!guns Pick your weapons")">@look.HomeCommandsText</textarea></label>
         <label>@T("Behind the carousel") <small>@T("Stays still while the page scrolls over it")</small><select name="homePlayerBackground">
             <option value="" selected="@(look.HomePlayerBackground.Length == 0)">@T("Default")</option>

@@ -104,8 +104,11 @@ public class IndexModel : PanelPage
         await CommunityAsync();
         await hub;
         await carousel;
-        if (Look.HomeModes)
-            GameModes = GameModes.Of(Servers, _maps);
+        if (Look.HomeModes || Look.HomeCommands)
+        {
+            var names = Servers.Select(s => s.Name).ToList();
+            GameModes = GameModes.Of(Servers, _maps, Kept("home:modes:" + string.Join('|', names).ToLowerInvariant(), () => _history.ModeTimes(names)));
+        }
     }
 
     private async Task HubAsync()

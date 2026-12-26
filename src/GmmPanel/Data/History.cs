@@ -236,6 +236,15 @@ public sealed partial class History : IDisposable
             .OrderByDescending(m => m.Seconds).ThenBy(m => m.Map, StringComparer.OrdinalIgnoreCase).Take(count).ToList();
     }
 
+    // How long each mode was played there with someone on, in seconds, by the name players see, from the same newest plays
+    public Dictionary<string, long> ModeTimes(IEnumerable<string> servers)
+    {
+        DateTimeOffset now = _time.GetUtcNow();
+        return servers.SelectMany(server => RecentMaps(server, KeepMaps)).Where(p => p.Peak > 0)
+            .GroupBy(p => p.Mode, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => (long)g.Sum(p => ((p.End ?? now) - p.Start).TotalSeconds), StringComparer.OrdinalIgnoreCase);
+    }
+
     private static List<(long Id, string Server, MapPlay Play)> Maps(SqliteConnection c, string rest, params (string Name, object? Value)[] parameters)
     {
         using SqliteCommand command = PanelDb.Command(c, null, "SELECT map, label, mode, started, ended, peak, id, server FROM history_maps " + rest, parameters);
