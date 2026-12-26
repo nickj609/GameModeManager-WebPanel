@@ -3595,22 +3595,17 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 /* Home's cards, one spec: the featured server (a hero, 12px), your card and the slim lines (8px), each with a card's edge */
 .home-card { border: 1px solid var(--card-line); border-radius: var(--r-card); background: var(--row); }
 
-/* The banner across the top, when it's on (_HomeBanner): the logo between two slanted ends, lit in the accent from below and
-   from both sides. Its height follows the window (--hb), and all in it that height */
-.home-banner { --hb: clamp(112px, 12.5vw, 240px); position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--hb) * 0.11);
+/* The banner across the top, when it's on (_HomeBanner): the logo over the site's pattern, lit in the accent from below and from both
+   sides. Its height follows the window, and all in it that height; the player of the week (below) is as tall */
+:root { --hb: clamp(112px, 12.5vw, 240px); }
+.home-banner { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--hb) * 0.11);
 	height: var(--hb); margin-top: var(--top-height); overflow: hidden; border-bottom: 1px solid var(--line);
-	background: radial-gradient(ellipse 42% 78% at 50% 100%, color-mix(in srgb, var(--accent) var(--hb-glow), transparent), transparent),
+	background: var(--pattern, ) radial-gradient(ellipse 42% 78% at 50% 100%, color-mix(in srgb, var(--accent) var(--hb-glow), transparent), transparent),
 		linear-gradient(90deg, color-mix(in srgb, var(--accent) var(--hb-glow), transparent), transparent 14%, transparent 86%, color-mix(in srgb, var(--accent) var(--hb-glow), transparent)), var(--hb-base);
 	--hb-base: color-mix(in srgb, var(--accent) 3%, var(--page-solid)); --hb-glow: 30%; }
 :root[data-theme="light"] .home-banner { --hb-base: var(--bar); --hb-glow: 22%; }
 .home-banner::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 25%, transparent), var(--accent), color-mix(in srgb, var(--accent) 25%, transparent)); }
 .home-banner + .shell { padding-top: 0; }
-.hb-end { position: absolute; top: 0; left: 0; width: auto; height: 100%; overflow: visible; fill: none; }
-.hb-end.right { right: 0; left: auto; transform: scaleX(-1); }
-.hb-edge { fill: color-mix(in srgb, var(--accent) 9%, transparent); }
-.hb-hatch { stroke: rgb(var(--ink) / 0.05); stroke-width: 2; }
-.hb-line { stroke: var(--accent); stroke-width: 7; opacity: 0.8; }
-.hb-thin { stroke: rgb(var(--ink) / 0.24); stroke-width: 2; }
 .hb-logo { position: relative; line-height: 1; }
 .hb-logo .logo-svg svg { height: calc(var(--hb) * 0.3); max-width: min(76vw, 720px); }
 .hb-logo img { display: block; max-width: min(76vw, 720px); max-height: calc(var(--hb) * 0.36); object-fit: contain; }
@@ -3620,47 +3615,60 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .hb-tagline::after { background: linear-gradient(90deg, var(--accent), transparent); }
 @media (min-width: 1280px) { .home-banner { padding-left: calc(100vw - 100%); } }   /* In the middle of the page under it, with or without a scrollbar (.shell) */
 @media (max-width: 640px) {
-	.hb-end { left: -44px; }
-	.hb-end.right { right: -44px; }
 	.hb-tagline { padding: 0 16px; letter-spacing: 0.16em; }
 	.hb-tagline::before, .hb-tagline::after { display: none; }
 }
 
-.home-banner.own { padding: 0; background: var(--page-solid); }   /* The owner's picture is the whole banner */
-.home-banner.own::after { content: none; }
-.home-banner.own img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.home-banner.own { padding: 0; background: var(--hb-base); }   /* The owner's picture is the whole banner; an SVG gets the line under it, as it's in the site's colours too */
+.home-banner.own:has(> img)::after { content: none; }
+.home-banner.own > :is(img, svg) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.home-banner.own .accent { fill: var(--accent); }
+.home-banner.own .accent-stroke { stroke: var(--accent); }
+.home-banner.own > svg { color: var(--bright); }
 
-/* The player of the week (_HomePlayer): a band from edge to edge. What's behind is fixed to the window and only shows inside
-   the band (clip-path), so the page scrolls past it. Over a picture the words are white in both themes */
+/* The player of the week (_HomePlayer): a band from edge to edge, as tall as the banner. What's behind is fixed to the window and
+   only shows inside the band (clip-path), so the page scrolls past it. Over a picture the words are white in both themes */
 :root[data-scenery=""] .frame:has(.home-band) { overflow: visible; }   /* Out to the window's edges; a plain page has no corners to clip */
-.home-band { position: relative; clip-path: inset(0); display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 48px calc(50% - 50vw); padding: 72px 24px; color: var(--soft); text-align: center; }
+/* It starts below the window, so the first screen is the servers alone; not on a very tall one, where that would leave a hole */
+.home-above:has(+ .home-band) { min-height: calc(min(100vh, 1400px) - var(--top-height) - 96px); }
+:root:has(.home-banner) .home-above:has(+ .home-band) { min-height: calc(min(100vh, 1400px) - var(--top-height) - var(--hb) - 72px); }
+.home-band { position: relative; clip-path: inset(0); display: flex; align-items: center; justify-content: center; gap: calc(var(--hb) * 0.12); min-height: var(--hb); margin: 48px calc(50% - 50vw); padding: 12px 24px; color: var(--soft); }
 .home-band.pic { --bright: #fff; --soft: rgb(255 255 255 / 0.86); --focus: var(--accent); }
-.home-band-back { position: fixed; z-index: -1; inset: 0; height: 100vh; height: 100lvh; overflow: hidden;
-	--bg-glow: color-mix(in srgb, var(--accent) 50%, transparent); --bg-glow2: color-mix(in srgb, var(--accent) 22%, transparent); --bg-base: color-mix(in srgb, var(--accent) 14%, #17140f);
-	background: radial-gradient(ellipse 60% 55% at 88% 10%, var(--bg-glow), transparent 75%), radial-gradient(ellipse 50% 50% at 8% 90%, var(--bg-glow2), transparent 75%), var(--bg-base); }
-:root[data-theme="light"] .home-band-back { --bg-glow: color-mix(in srgb, var(--accent) 34%, transparent); --bg-base: var(--bar); }
+.home-band-back { position: fixed; z-index: -1; inset: 0; height: 100vh; height: 100lvh; overflow: hidden; background: var(--pattern, ) var(--bg-base);
+	--bg-glow: color-mix(in srgb, var(--accent) 50%, transparent); --bg-glow2: color-mix(in srgb, var(--accent) 22%, transparent); --bg-base: color-mix(in srgb, var(--accent) 14%, #17140f); }
+:root[data-theme="light"] .home-band-back { --bg-glow: color-mix(in srgb, var(--accent) 34%, transparent); --bg-base: color-mix(in srgb, var(--accent) 5%, #e6e9ee); }
 .home-band-back.room-smoke { --bg-glow: rgb(225 230 240 / 0.42); --bg-glow2: rgb(200 205 215 / 0.24); --bg-base: #1e1f23; }
 .home-band-back.room-plain { --bg-glow: transparent; --bg-glow2: transparent; --bg-base: #121315; }
 :root[data-theme="light"] .home-band-back.room-smoke { --bg-glow: rgb(255 255 255 / 0.85); --bg-glow2: rgb(255 255 255 / 0.5); --bg-base: #dfe3ea; }
-:root[data-theme="light"] .home-band-back.room-plain { --bg-base: var(--bar); }
-.home-band-back img { width: 100%; height: 100%; object-fit: cover; }
+:root[data-theme="light"] .home-band-back.room-plain { --bg-base: #e6e9ee; }
+/* The picture, or the drawn room's light: the slow camera move of the other pages' backgrounds */
+.home-band-drift { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover; animation: bg-drift 40s ease-in-out infinite alternate;
+	background: radial-gradient(ellipse 60% 55% at 85% 15%, var(--bg-glow), transparent 75%), radial-gradient(ellipse 50% 50% at 12% 85%, var(--bg-glow2), transparent 75%); }
+.no-motion .home-band-drift { animation: none; }
+.home-band-back .bg-dust { width: 100vw; height: 100vh; }
 .home-band.pic > .home-band-back::after { content: ""; position: absolute; inset: 0; background: rgb(0 0 0 / 0.62); }   /* White words on any picture */
-.home-band-lines { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: rgb(var(--ink) / 0.16); stroke-width: 2; }   /* The banner's slanted lines */
-.home-band-lines .on { stroke: var(--accent); stroke-width: 8; opacity: 0.55; }
-.home-band h2 { margin: 0; color: var(--bright); font: 600 18px/1.2 var(--font-title); letter-spacing: 0.24em; text-transform: uppercase; }
-.home-band-who { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 100%; margin-top: 8px; color: var(--bright); text-decoration: none; }
-.home-band-who .avatar { width: 96px; height: 96px; border: 2px solid var(--accent); border-radius: var(--r-card); font-size: 36px; }
-.home-band-who b { max-width: 100%; overflow-wrap: anywhere; font: 700 40px/1.1 var(--font-title); }
-.home-band-who:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.home-band > .avatar { --side: clamp(56px, calc(var(--hb) * 0.5), 120px); flex: none; width: var(--side); height: var(--side); border: 2px solid var(--accent); border-radius: var(--r-card); font-size: calc(var(--side) * 0.4); }
+.home-band-who { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.home-band h2 { margin: 0; color: var(--soft); font: 600 clamp(12px, calc(var(--hb) * 0.075), 18px)/1.2 var(--font-title); letter-spacing: 0.2em; text-transform: uppercase; }
+.home-band-who > a { overflow: hidden; color: var(--bright); font: 700 clamp(22px, calc(var(--hb) * 0.18), 43px)/1.1 var(--font-title); text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.home-band-who > a[href]:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .home-band p { margin: 0; }
-.home-band .button { margin-top: 12px; }
+.home-band > .button { flex: none; margin-left: 24px; }
 .home-band + .home-secs { margin-top: 0; }
+.home-secs + .home-secs { margin-top: var(--gap-section); }
 @media (max-width: 640px) {
-	.home-band { margin-block: 32px; padding: 48px 16px; }
-	.home-band-back { position: absolute; height: auto; }   /* A still picture on phones, where one fixed to the window jumps as the address bar comes and goes */
-	.home-band-who b { font-size: 32px; }
+	.home-band { justify-content: flex-start; gap: 12px; margin-block: 32px; padding: 12px 16px; }
+	.home-band-back { position: absolute; height: auto; }   /* On phones it scrolls along: one fixed to the window jumps as the address bar comes and goes */
+	.home-band-who { flex: 1; }
+	.home-band h2 { letter-spacing: 0.12em; }
+	.home-band p { font-size: 13px; }
+	.home-band > .button { width: 44px; height: 44px; margin-left: 0; padding: 0; }   /* Its icon alone, so the band is no taller than the banner */
+	.home-band > .button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-@media (prefers-reduced-motion: reduce) { :root:not(.motion) .home-band-back { position: absolute; height: auto; } }
+@media (prefers-reduced-motion: reduce) {
+	:root:not(.motion) .home-band-back { position: absolute; height: auto; }
+	:root:not(.motion) .home-band-drift { animation: none; }
+}
 
 /* The top: the title and the community's numbers, your card beside them */
 .home-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--gap-card) 32px; margin: 0 0 var(--gap-card); }

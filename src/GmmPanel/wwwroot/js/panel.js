@@ -1385,13 +1385,14 @@
     var still = document.getElementById("bg-still");
     var video = document.getElementById("bg-video");
     var canvas = document.getElementById("bg-dust");
+    var band = document.querySelector(".home-band-back");   // The Servers page's player of the week: the same motion and dust, in a band
     var choices = [];
     try { choices = JSON.parse(bg ? bg.dataset.backgrounds : "[]"); } catch (e) { choices = []; }
 
     // Motion: each viewer's own pick, else the site's (Site settings).
     // Without a pick, a device that asks for less motion gets a still backdrop
     var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var motion = load("gmm.motion") ? load("gmm.motion") === "on" : !calm && !(bg && bg.dataset.motion === "off");
+    var motion = load("gmm.motion") ? load("gmm.motion") === "on" : !calm && !((bg || band) && (bg || band).dataset.motion === "off");
     // The page's kind: "map" (a server's pages: its map's scene), "pick" (the viewer's own pick, else the site's
     // default) or "player". Without a scene it's the lit room in the accent colour, with the dust
     var scenery = document.documentElement.dataset.scenery || "";
@@ -1562,7 +1563,7 @@
             save("gmm.motion", motion ? "on" : "off");
             apply();
             showMotion();
-            if (bg) dust.toggle();
+            dust.toggle();
         });
     });
     showMotion();
@@ -1574,6 +1575,7 @@
         var motes = [];
         var running = false;
         var last = 0;
+        var seen = !band;   // The band's dust only moves while the band is in the window
 
         function size() {
             var ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -1628,7 +1630,7 @@
         }
 
         function start() {
-            if (!context || running || !motion || document.hidden) return;
+            if (!context || running || !motion || !seen || document.hidden) return;
             running = true;
             last = performance.now();
             next = window.requestAnimationFrame(frame);
@@ -1647,6 +1649,7 @@
             size();
             seed();
             window.addEventListener("resize", function () { size(); seed(); });
+            if (band) new IntersectionObserver(function (now) { seen = now[now.length - 1].isIntersecting; if (seen) start(); else stop(); }).observe(band.parentNode);
             // No drawing while the tab is in the background
             document.addEventListener("visibilitychange", function () { if (document.hidden) stop(); else start(); });
         }

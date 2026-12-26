@@ -2,28 +2,21 @@
 @{
     var (main, ending) = GmmPanel.Data.SiteTheme.Domain(Theme.Brand);
     string tagline = Theme.Look.Tagline.Length > 0 ? Theme.Look.Tagline : T("Counter-Strike 2 community");
-    // One end of the banner, drawn for the left; the other is the same, mirrored (site.css)
-    void End(string side)
-    {
-        <svg class="hb-end @side" viewBox="0 0 270 290" aria-hidden="true">
-            <defs><pattern id="hb-hatch-@side" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(25)"><path class="hb-hatch" d="M0 0V12" /></pattern></defs>
-            <path class="hb-edge" d="M-200 0H210L75 290H-200Z" />
-            <path fill="url(#hb-hatch-@side)" d="M-200 0H210L75 290H-200Z" />
-            <path class="hb-line" d="M240 0L105 290" />
-            <path class="hb-thin" d="M263 0L128 290" />
-        </svg>
-    }
 }
-@* Across the top of the Servers page (Site settings, Appearance): the owner's picture, else the site's own logo between two slanted ends, in the accent colour.
-   Drawn, not a picture, so it fits every width and both themes. The logo is the header's, which already names the site and is
-   the link home: here it's for the eye only *@
+@* Across the top of the Servers page (Site settings, Appearance): the owner's own (an SVG is drawn in the page, so it takes the
+   theme's colours), else the site's logo over a glow in the accent colour, which fits every width and both themes. That logo is
+   the header's, which already names the site and is the link home: here it's for the eye only *@
+@if (Theme.HomeBannerSvg("own") is { } drawn)
+{
+    <div class="home-banner own">@drawn</div>
+    return;
+}
 @if (Theme.HomeBannerUrl is { } own)
 {
     <div class="home-banner own"><img src="@own" alt="@Theme.Brand"></div>
     return;
 }
 <div class="home-banner">
-    @{ End("left"); End("right"); }
     <div class="hb-logo" aria-hidden="true">
         @if (Theme.LogoSvg("banner") is { } svg) { <span class="logo-svg">@svg</span> }
         else if (Theme.LogoUrl is { } picture) { <img src="@picture" alt=""> }

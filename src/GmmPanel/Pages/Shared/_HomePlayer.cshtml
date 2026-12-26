@@ -12,25 +12,32 @@
     string? picture = scene is { Kind: "still" } ? scene.Url : null;
     string room = scene is { Kind: "room" } ? "room-" + scene.Map : "";
 }
-@* Edge to edge between the servers and the week (Site settings, Appearance): who has played most, over a picture that stays
-   where it is while the page scrolls past it (on phones it scrolls along: site.css). It has the Discord button too *@
+@* Edge to edge and as tall as the banner (Site settings, Appearance): who has played most, over a background that stays where it is
+   while the page scrolls past it (on phones it scrolls along: site.css), with the other pages' slow drift and dust (panel.js). It has
+   the Discord button too *@
 <section class="home-band @(picture != null ? "pic" : null)" aria-labelledby="home-band-title">
-    <div class="home-band-back @room" aria-hidden="true">
-        @if (picture != null) { <img src="@picture" alt="" loading="lazy"> }
-        else { <svg class="home-band-lines" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice"><path class="on" d="M500 0L35 1000M1100 0L1565 1000" /><path d="M540 0L75 1000M1060 0L1525 1000" /></svg> }
+    <div class="home-band-back @room" aria-hidden="true" data-motion="@(Theme.Look.Motion ? "on" : "off")">
+        @if (picture != null) { <img class="home-band-drift" src="@picture" alt="" loading="lazy"> }
+        else { <div class="home-band-drift"></div><canvas class="bg-dust" id="bg-dust"></canvas> }
     </div>
-    <h2 id="home-band-title">@T("Player of the week")</h2>
     @if (Model.Regulars.Count > 0)
     {
         var (best, seconds) = Model.Regulars[0];
         var pic = Model.AvatarOf(best.SteamId);
-        <a class="home-band-who" href="@ProfileOf(best.SteamId)">
-            @if (pic != null) { <img class="avatar" src="@pic" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
-            else { <span class="avatar letter @Avatar.Tone(best.SteamId)" aria-hidden="true">@Avatar.Letter(best.Name)</span> }
-            <b>@best.Name</b>
-        </a>
-        <p>@F("{0} this week", Format.Hours(seconds))</p>
+        @if (pic != null) { <img class="avatar" src="@pic" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
+        else { <span class="avatar letter @Avatar.Tone(best.SteamId)" aria-hidden="true">@Avatar.Letter(best.Name)</span> }
+        <div class="home-band-who">
+            <h2 id="home-band-title">@T("Player of the week")</h2>
+            <a href="@ProfileOf(best.SteamId)">@best.Name</a>
+            <p>@F("{0} this week", Format.Hours(seconds))</p>
+        </div>
     }
-    else { <p>@T("Nobody has played long enough this week yet.")</p> }
-    @if (Model.Discord != null) { <a class="button primary" href="@Model.Discord" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-discord"/></svg>@T("Join our Discord")</a> }
+    else
+    {
+        <div class="home-band-who">
+            <h2 id="home-band-title">@T("Player of the week")</h2>
+            <p>@T("Nobody has played long enough this week yet.")</p>
+        </div>
+    }
+    @if (Model.Discord != null) { <a class="button primary" href="@Model.Discord" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-discord"/></svg><span>@T("Join our Discord")</span></a> }
 </section>

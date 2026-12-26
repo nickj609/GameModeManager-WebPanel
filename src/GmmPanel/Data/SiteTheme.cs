@@ -63,6 +63,7 @@ public sealed class SiteTheme
     public string? FooterLogoUrl => Url(Look.FooterLogo);
     public string? FaviconUrl => Url(Look.Favicon);
     public string? HomeBannerUrl => Url(Look.HomeBannerPicture);
+    public Microsoft.AspNetCore.Html.HtmlString? HomeBannerSvg(string prefix) => Svg(Look.HomeBannerPicture, prefix);
     public bool LogoIsSvg => IsSvg(Look.Logo);
     public bool FooterLogoIsSvg => IsSvg(Look.FooterLogo);
 

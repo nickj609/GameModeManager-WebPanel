@@ -17,6 +17,8 @@
 @* No notices here: those are the bell's. Top to bottom: the community's numbers beside your own card, every server, then
    the week across them all. A server's own page has who's on, its graphs and its map behind it. *@
 @section Banner { @if (Theme.Look.HomeBanner) { <partial name="_HomeBanner" /> } }
+@* What comes before the player of the week, when that's on: a window's height at least (site.css) *@
+<div class="home-above">
 <div class="home-head">
     <div class="home-intro">
         <div class="page-title">
@@ -137,11 +139,57 @@
     </div>
 }
 
-@if (Theme.Look.HomePlayer) { <partial name="_HomePlayer" /> }
-
 @* The last week on all the servers, once anyone has played: how many were playing, the maps and players with the most
    time, and who's new. Each keeps its place with a line while it has nothing *@
-@if (Model.Everyone.Any(e => e.Players > 0) || Model.TopMaps.Count > 0 || Model.Regulars.Count > 0 || Model.NewFaces.Count > 0)
+@{
+    bool week = Model.Everyone.Any(e => e.Players > 0) || Model.TopMaps.Count > 0 || Model.Regulars.Count > 0 || Model.NewFaces.Count > 0;
+    // The player of the week goes between the two rows, or after both when there are too few servers to fill the page above it
+    bool between = Theme.Look.HomePlayer && week && Model.All > 2;
+}
+@{
+    void People()
+    {
+        <div class="home-secs">
+            <section class="sec">
+                <div class="sec-head"><h2>@T("Top players this week")</h2></div>
+                @if (Model.Regulars.Count == 0) { <p class="empty">@T("Nobody has played long enough this week yet.")</p> }
+                else
+                {
+                    <ol class="home-top">
+                        @foreach (var (p, seconds) in Model.Regulars)
+                        {
+                            var pic = Model.AvatarOf(p.SteamId);
+                            <li><a href="@ProfileOf(p.SteamId)">
+                                @if (pic != null) { <img class="avatar" src="@pic" alt="" width="48" height="48" referrerpolicy="no-referrer"> }
+                                else { <span class="avatar letter @Avatar.Tone(p.SteamId)">@Avatar.Letter(p.Name)</span> }
+                                <b>@p.Name</b>
+                                <small>@Format.Hours(seconds)</small>
+                            </a></li>
+                        }
+                    </ol>
+                }
+            </section>
+            <section class="sec">
+                <div class="sec-head"><h2>@T("New this week")</h2>@if (Model.NewFaces.Count > 0) { <small>@N(Model.NewFaces.Count, "{0} new player", "{0} new players")</small> }</div>
+                @if (Model.NewFaces.Count == 0) { <p class="empty">@T("No new players this week.")</p> }
+                else
+                {
+                    <ul class="home-faces">
+                        @foreach (var p in Model.NewFaces.Latest)
+                        {
+                            var pic = Model.AvatarOf(p.SteamId);
+                            <li><a href="@ProfileOf(p.SteamId)" title="@p.Name">
+                                @if (pic != null) { <img class="avatar" src="@pic" alt="@p.Name" width="40" height="40" referrerpolicy="no-referrer"> }
+                                else { <span class="avatar letter @Avatar.Tone(p.SteamId)" role="img" aria-label="@p.Name">@Avatar.Letter(p.Name)</span> }
+                            </a></li>
+                        }
+                    </ul>
+                }
+            </section>
+        </div>
+    }
+}
+@if (week)
 {
     DateTimeOffset now = DateTimeOffset.UtcNow;
     int peak = Model.Everyone.Count == 0 ? 0 : Model.Everyone.Max(e => e.Players);
@@ -171,43 +219,8 @@
                 </div>
             }
         </section>
-        <section class="sec">
-            <div class="sec-head"><h2>@T("Top players this week")</h2></div>
-            @if (Model.Regulars.Count == 0) { <p class="empty">@T("Nobody has played long enough this week yet.")</p> }
-            else
-            {
-                <ol class="home-top">
-                    @foreach (var (p, seconds) in Model.Regulars)
-                    {
-                        var pic = Model.AvatarOf(p.SteamId);
-                        <li><a href="@ProfileOf(p.SteamId)">
-                            @if (pic != null) { <img class="avatar" src="@pic" alt="" width="48" height="48" referrerpolicy="no-referrer"> }
-                            else { <span class="avatar letter @Avatar.Tone(p.SteamId)">@Avatar.Letter(p.Name)</span> }
-                            <b>@p.Name</b>
-                            <small>@Format.Hours(seconds)</small>
-                        </a></li>
-                    }
-                </ol>
-            }
-        </section>
-        <section class="sec">
-            <div class="sec-head"><h2>@T("New this week")</h2>@if (Model.NewFaces.Count > 0) { <small>@N(Model.NewFaces.Count, "{0} new player", "{0} new players")</small> }</div>
-            @if (Model.NewFaces.Count == 0) { <p class="empty">@T("No new players this week.")</p> }
-            else
-            {
-                <ul class="home-faces">
-                    @foreach (var p in Model.NewFaces.Latest)
-                    {
-                        var pic = Model.AvatarOf(p.SteamId);
-                        <li><a href="@ProfileOf(p.SteamId)" title="@p.Name">
-                            @if (pic != null) { <img class="avatar" src="@pic" alt="@p.Name" width="40" height="40" referrerpolicy="no-referrer"> }
-                            else { <span class="avatar letter @Avatar.Tone(p.SteamId)" role="img" aria-label="@p.Name">@Avatar.Letter(p.Name)</span> }
-                        </a></li>
-                    }
-                </ul>
-            }
-        </section>
     </div>
+    if (!between) { People(); }
 }
 
 @* The owner's Discord, for everyone: a slim line at the end *@
@@ -219,3 +232,6 @@
         <svg class="ic home-line-go" aria-hidden="true"><use href="@IconsUrl#i-caret"/></svg>
     </a>
 }
+</div>
+@if (Theme.Look.HomePlayer) { <partial name="_HomePlayer" /> }
+@if (between) { People(); }

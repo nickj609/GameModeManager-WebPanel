@@ -95,7 +95,7 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
         }
     }
 
-    // The banner on the Servers page: drawn, then the owner's picture (never an SVG, never over 2 MB), then drawn again
+    // The banner on the Servers page: drawn, then the owner's picture (up to 2 MB), their SVG in the page itself, then drawn again
     [Fact]
     public async Task TheBannerTakesAPictureAndGivesItBack()
     {
@@ -111,7 +111,7 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
             return await Owner.PostAsync("/site?handler=Site", form);
         }
         byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0];
-        Assert.NotEqual(HttpStatusCode.Redirect, (await SendAsync("<svg xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M0 0\"/></svg>"u8.ToArray())).StatusCode);
+        Assert.NotEqual(HttpStatusCode.Redirect, (await SendAsync("Just words"u8.ToArray())).StatusCode);
         Assert.NotEqual(HttpStatusCode.Redirect, (await SendAsync([.. png, .. new byte[2 * 1024 * 1024]])).StatusCode);
         Assert.Equal("", Look.HomeBannerPicture);
 
@@ -122,9 +122,17 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
         Assert.DoesNotContain("hb-tagline", page);
         Assert.Equal(png, await (await app.As(null).GetAsync("/branding/home-banner.png")).Content.ReadAsByteArrayAsync());
 
+        await SavedAsync(SendAsync("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1920 240\"><script>alert(1)</script><path class=\"accent\" d=\"M0 0H9V9Z\"/></svg>"u8.ToArray()));
+        Assert.Equal("home-banner.svg", Look.HomeBannerPicture);
+        page = await app.As(null).ReadAsync("/");
+        Assert.Contains("class=\"home-banner own\"><svg preserveAspectRatio=\"xMidYMid slice\"", page);
+        Assert.Contains("<path class=\"accent\" d=\"M0 0H9V9Z\"", page);
+        Assert.DoesNotContain("alert(1)", page);
+        Assert.False(File.Exists(Path.Combine(app.Get<SiteTheme>().Folder, "home-banner.png")));
+
         await SavedAsync(SendAsync(null, remove: true));
         Assert.Equal("", Look.HomeBannerPicture);
-        Assert.False(File.Exists(Path.Combine(app.Get<SiteTheme>().Folder, "home-banner.png")));
+        Assert.False(File.Exists(Path.Combine(app.Get<SiteTheme>().Folder, "home-banner.svg")));
         Assert.Contains("class=\"hb-tagline\"", await app.As(null).ReadAsync("/"));
     }
 
@@ -145,12 +153,12 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
         app.Get<PanelStore>().Change(data => data.Site.HomePlayer = true);
         page = await app.As(null).ReadAsync("/");
         Assert.Contains("class=\"home-band pic\"", page);
-        Assert.Contains("<img src=\"/media/harbour.png\"", page);
+        Assert.Contains("<img class=\"home-band-drift\" src=\"/media/harbour.png\"", page);
         Assert.Contains("class=\"button primary\" href=\"https://discord.gg/example\"", page);
         Assert.DoesNotContain("home-card discord", page);   // Its line at the end would say it twice
 
         app.Get<PanelStore>().Change(data => data.Site.HomePlayerBackground = "own:gone.png");   // Deleted since: the site's own background
-        Assert.Contains("<img src=\"/media/harbour.png\"", await app.As(null).ReadAsync("/"));
+        Assert.Contains("<img class=\"home-band-drift\" src=\"/media/harbour.png\"", await app.As(null).ReadAsync("/"));
         app.Get<PanelStore>().Change(data => data.Site.HomePlayerBackground = "room:smoke");
         Assert.Contains("home-band-back room-smoke", await app.As(null).ReadAsync("/"));
         app.Get<PanelStore>().Change(data => { data.Site = new SiteLook(); data.Links = []; });

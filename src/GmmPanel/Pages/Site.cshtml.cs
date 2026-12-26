@@ -71,6 +71,7 @@ public partial class SiteModel : PanelPage
     public Microsoft.AspNetCore.Html.HtmlString? LogoSvg => _theme.LogoSvg("preview");
     public string? FooterLogoUrl => _theme.FooterLogoUrl;
     public string? HomeBannerUrl => _theme.HomeBannerUrl;
+    public Microsoft.AspNetCore.Html.HtmlString? HomeBannerSvg => _theme.HomeBannerSvg("preview-banner");
     public Microsoft.AspNetCore.Html.HtmlString? FooterLogoSvg => _theme.FooterLogoSvg("preview-foot");
     public string? FaviconUrl => _theme.FaviconUrl;
     public bool Owner => Viewer?.IsPanelAdmin == true;
@@ -217,7 +218,7 @@ public partial class SiteModel : PanelPage
 
     private static string StaleForm => Lang.T("Someone else saved these settings while this page was open. Saving again replaces theirs.");
 
-    // The banner picture is a picture only, as wide as the window, so up to 2 MB.
+    // The banner is as wide as the window, so up to 2 MB, and an SVG fills it as a picture does.
     // A logo, footer logo or favicon into data/branding as <name>.<type>. PNG, JPEG or WebP as they are; an SVG only as its
     // cleaned shapes and text (no scripts or links), drawn in the page in the theme's colours; an .ico for the favicon.
     private async Task<(string? File, string? Problem)> StorePictureAsync(IFormFile upload, string name, string what, bool icon)
@@ -229,11 +230,11 @@ public partial class SiteModel : PanelPage
         await upload.CopyToAsync(memory);
         byte[] bytes = memory.ToArray();
         string? ext = SiteTheme.PictureType(bytes) ?? (icon && SiteTheme.IsIcon(bytes) ? ".ico" : null);
-        if (banner && ext == null)
-            return (null, Lang.F("{0} has to be a PNG, JPEG or WebP picture.", Lang.T(what)));
         string? svg = ext == null ? SvgLogo.Clean(bytes) : null;
         if (ext == null && svg == null)
             return (null, Lang.F(icon ? "{0} has to be a PNG, ICO or SVG picture." : "{0} has to be a PNG, JPEG, WebP or SVG picture.", Lang.T(what)));
+        if (banner && svg != null && !svg.Contains(" preserveAspectRatio="))
+            svg = svg.Replace("<svg ", "<svg preserveAspectRatio=\"xMidYMid slice\" ");
         string file = name + (ext ?? ".svg");
         await PictureFile.WriteAsync(Path.Combine(_theme.Folder, file), svg != null ? System.Text.Encoding.UTF8.GetBytes(svg) : bytes);
         return (file, null);
