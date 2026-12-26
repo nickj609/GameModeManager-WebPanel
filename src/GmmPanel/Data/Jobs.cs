@@ -39,6 +39,23 @@ public static class TaskKinds
 
     public static Kind? Find(string? id) => All.FirstOrDefault(k => k.Id == id);
 
+    // Whether someone's flags on a server let them do this there: what Tasks offers them, as the server refuses the rest. For
+    // a setting or an action, any one of the server's. Each run is checked again (CommandService)
+    public static bool Allowed(string id, Access access, StatusSnapshot? status)
+    {
+        StatusSnapshot s = status ?? new();
+        IEnumerable<string> flags = id switch
+        {
+            "setting" => s.Settings.Select(x => x.Flag).Concat(s.ValueSettings.Select(x => x.Flag)).DefaultIfEmpty(Flags.Cvar),
+            "action" => s.Actions.Select(x => x.Flag).DefaultIfEmpty(Flags.Cvar),
+            _ => new[] { CommandFlags.For(Find(id == "sayall" ? "say" : id)?.Command ?? "", s, new()) }
+        };
+        return flags.Any(access.Has);
+    }
+
+    // Whether there's anything on Tasks for them there: the page and its links are only for those
+    public static bool AnyAllowed(Access access, StatusSnapshot? status) => Menu.Any(kind => Allowed(kind.Id, access, status));
+
     // The command's arguments from the task's fields ("say" becomes a console say, checked like any console line)
     public static Dictionary<string, string> Args(Kind kind, Dictionary<string, string> fields)
     {
@@ -341,8 +358,8 @@ public sealed class Jobs
             job.Next = job.When == "once" ? null : NextRun(job, now.AddSeconds(1));
             List<Job> kept = _jobs.ToList();
             kept[at] = job;
-            // A once goes a week after it ran, or after its time when that was missed (it says so until then)
-            var done = kept.Where(j => j.When == "once" && j.Next == null && (j.LastRun ?? j.At ?? j.Created) < now.AddDays(-7)).ToList();
+            // A once goes a week after it ran, or after the panel said it was missed: a panel off for longer says so too
+            var done = kept.Where(j => j.When == "once" && j.Next == null && (j.LastRun ?? TaskResult.Read(j.LastResult).Noted ?? j.At ?? j.Created) < now.AddDays(-7)).ToList();
             // It ran, whether or not that can be written down (a full disk): still due, it would run again every 15 seconds
             try
             {
@@ -434,6 +451,7 @@ public sealed class TaskRunner
         if (TaskKinds.Problem(kind, fields) is string problem)
             return servers.Distinct(StringComparer.OrdinalIgnoreCase).Select(server => new ServerResult(server, false, false, problem)).ToList();
         var args = TaskKinds.Args(kind, fields);
+        bool counted = false;   // One of their 30 commands a minute, however many servers it's for
         foreach (string server in servers.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             ServerView? view = _registry.Find(server);
@@ -442,7 +460,8 @@ public sealed class TaskRunner
                 results.Add(new(server, true, true, T("Skipped. Nobody on.")));
                 continue;
             }
-            CommandResult result = await _commands.RunAsync(user, server, kind.Command, new Dictionary<string, string>(args), signIn);
+            CommandResult result = await _commands.RunAsync(user, server, kind.Command, new Dictionary<string, string>(args), signIn, counted: !counted);
+            counted |= result.Ok || result.Message != CommandService.TooMany;
             results.Add(new(server, result.Ok, false, result.Message));
         }
         return results;
@@ -453,6 +472,13 @@ public sealed class TaskRunner
         ? job.Servers
         : _store.Current.Servers.Where(s => user.CanUse(s.Name)).Select(s => s.Name).ToList();
 
+    // Whether each of a job's servers that's still on the panel is connected and has said how it is
+    public bool AllBack(Jobs.Job job)
+    {
+        var known = _store.Current.Servers.Select(s => s.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return ServersOf(job, PanelUser.ForTask(job.BySteamId, job.ByName, _store)).Where(known.Contains)
+            .All(server => _registry.Find(server) is { Online: true, Status: not null });
+    }
 }
 
 // What a task's last run did (jobs.last_result): a key and its numbers as JSON, worded in the viewer's language when shown, so
@@ -471,6 +497,7 @@ public sealed class TaskResult
     public int Skipped { get; set; }
     public List<Failure> Failures { get; set; } = new();
     public DateTimeOffset? Due { get; set; }                       // Missed: when it was due
+    public DateTimeOffset? Noted { get; set; }                     // Missed: when the panel was back and said so
     public string? Text { get; set; }                              // An older panel's sentence, shown as it is
 
     public sealed record Failure(string Server, string Message);
@@ -480,7 +507,7 @@ public sealed class TaskResult
 
     public static TaskResult Of(string key) => new() { Key = key };
 
-    public static TaskResult MissedAt(DateTimeOffset due) => new() { Key = Missed, Due = due };
+    public static TaskResult MissedAt(DateTimeOffset due, DateTimeOffset? noted = null) => new() { Key = Missed, Due = due, Noted = noted };
 
     public static TaskResult From(List<TaskRunner.ServerResult> results) => new()
     {
@@ -513,14 +540,16 @@ public sealed class TaskResult
             : new TaskResult { Key = Failed, Text = stored };
     }
 
-    // As job dashboards show a last run: Done (every server), "1 of 2 done" (some skipped or failed), Failed (none), Missed
-    // (the panel wasn't running). Css is the status colour; Describe's full text goes on hover
+    // As job dashboards show a last run: Done (every server), "1 of 2 done" (some skipped or failed), "Nobody on" (all
+    // skipped, as asked), Failed (none), Missed (the panel wasn't running). Css is the status colour; Describe's full text
+    // goes on hover
     public (string Css, string Label) Status() => Key switch
     {
         "" => ("off", T("Scheduled")),
         Missed => ("bad", T("Missed")),
         Ran when Ok == All => ("ok", T("Done")),
         Ran when Ok > 0 => ("warn", F("{0} of {1} done", Ok, All)),
+        Ran when Skipped == All => ("off", T("Nobody on")),
         _ => ("bad", T("Failed"))
     };
 
@@ -543,13 +572,17 @@ public sealed class TaskResult
 }
 
 // The schedule's clock: every 15 seconds, runs what's due as the person who made it. A run missed by more than 10 minutes
-// (the panel was off) is skipped, not run late, and says so. The jobs due at once run side by side, each given Deadline, and
+// (the panel was off) is skipped, not run late, and says so. One due as the panel starts waits for its servers to be back,
+// up to Settling. The jobs due at once run side by side, each given Deadline, and
 // the clock doesn't wait for them: one on a hung server holds up neither those due with it nor the ones due after. Nothing a
 // run throws (a busy database, a bug) stops it.
 // The hall of fame's seasons (Seasons) tick beside it, on the same clock.
 public sealed class JobClock : BackgroundService
 {
     public static readonly TimeSpan Deadline = TimeSpan.FromMinutes(3);
+    // After an outage a game server waits up to 72 seconds before it tries the panel again
+    private static readonly TimeSpan Settling = TimeSpan.FromMinutes(2), TooLate = TimeSpan.FromMinutes(10);
+    private long? _started;
     private readonly Jobs _jobs;
     private readonly TaskRunner _runner;
     private readonly PanelStore _store;
@@ -570,6 +603,7 @@ public sealed class JobClock : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
+        _started = _time.GetTimestamp();
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15), _time);
         var ticks = new List<Task>();   // Those with something still running
         try
@@ -610,7 +644,17 @@ public sealed class JobClock : BackgroundService
         List<Jobs.Job> due;
         lock (_running)
             due = _jobs.Due(now).Where(job => !_running.Contains(job.Id)).ToList();
+        if (_started is { } start && _time.GetElapsedTime(start) < Settling)
+            due.RemoveAll(job => !Missed(job, now) && !_runner.AllBack(job));
         await Task.WhenAll(due.Select(job => RunAsync(job, now, stop)));
+    }
+
+    // Too late to run. Soon after a start, by when the panel started: a job that waited for its servers since then isn't later
+    // for it
+    private bool Missed(Jobs.Job job, DateTimeOffset now)
+    {
+        TimeSpan up = _started is { } start ? _time.GetElapsedTime(start) : TimeSpan.MaxValue;
+        return job.Next < now - TooLate - (up < Settling + TimeSpan.FromMinutes(1) ? up : TimeSpan.Zero);
     }
 
     private async Task RunAsync(Jobs.Job job, DateTimeOffset now, CancellationToken stop)
@@ -646,8 +690,8 @@ public sealed class JobClock : BackgroundService
     {
         try
         {
-            if (job.Next < now.AddMinutes(-10))
-                return TaskResult.MissedAt(job.Next!.Value);
+            if (Missed(job, now))
+                return TaskResult.MissedAt(job.Next!.Value, now);
             if (TaskKinds.Find(job.Kind) is not { } kind)
                 return TaskResult.Of(TaskResult.Gone);
             // Their rights as they are now: each server's flags, and for a console line still a panel admin there

@@ -31,8 +31,8 @@ public sealed class AllServers
             Access access = known[server.Name];
             if (!access.IsStaff)
                 continue;
-            all.RunsTasks |= access.CanManage || access.CanAdminister;
             ServerView view = registry.Get(server.Name);
+            all.RunsTasks |= TaskKinds.AnyAllowed(access, view.Status);
             // Their way in, as the header's Admin link: Moderate has to be told which server
             string home = StaffMenu.Home(access, server.Name);
             all.Servers.Add((view, home == "/moderate" ? $"/moderate?server={Uri.EscapeDataString(server.Name)}" : home));

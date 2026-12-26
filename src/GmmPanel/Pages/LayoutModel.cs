@@ -223,7 +223,7 @@ public sealed class LayoutModel
             Func<string, bool>? reportsFrom = me!.IsPanelAdmin ? null
                 : server => (server == selected ? access : rightsAt.GetValueOrDefault(server))?.Has(PanelPermissions.Need("reports")) == true;
             // Tasks for all servers: when they may run one on any of theirs (Tasks' own rule)
-            bool runsTasks = theirs.Any(server => (server.Name == selected ? access : rightsAt.GetValueOrDefault(server.Name)) is { } at && (at.CanManage || at.CanAdminister));
+            bool runsTasks = theirs.Any(server => (server.Name == selected ? access : rightsAt.GetValueOrDefault(server.Name)) is { } at && TaskKinds.AnyAllowed(at, _registry.Get(server.Name).Status));
             Side = new StaffSide(new ServerChoices(theirs, selected, SwitchTo), StaffMenu.Groups(me!, access, selected == null ? null : _registry.Find(selected), _tickets, _vips.Through(me!, selected)?.Data, theirs.Count > 1, appealsFrom, runsTasks, reportsFrom), view.ViewData["StaffItem"] as string);
         }
         Avatar = await avatar.Within(extras);
