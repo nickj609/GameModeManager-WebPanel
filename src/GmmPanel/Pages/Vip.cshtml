@@ -104,8 +104,8 @@
         <ol class="vip-steps @(buys ? "numbered" : null)">
             @if (buys)
             {
-                @* Their SteamID right here, to copy into the payment's note, as the step asks for it *@
-                <li><span>@if (Model.Viewer is { } viewer) { @T("Pick a tier, pay and include your SteamID, or send it to staff.") <span class="vip-id" translate="no">@viewer.SteamId<button type="button" class="copy-id shown" data-copy-text="@viewer.SteamId" title="@T("Copy SteamID")" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-copy"/></svg></button></span> } else { @T("Sign in to see your SteamID. Staff need it to add your VIP.") }</span></li>
+                @* A button for their SteamID right here, for the payment's note, as the step asks for it. The number itself shows on hover *@
+                <li><span>@if (Model.Viewer is { } viewer) { @T("Pick a tier, pay and include your SteamID, or send it to staff.") <button type="button" class="small vip-copy" data-copy-text="@viewer.SteamId" title="@viewer.SteamId"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-copy"/></svg>@T("Copy SteamID")</button> } else { @T("Sign in to see your SteamID. Staff need it to add your VIP.") }</span></li>
                 <li><span>@(Model.HasVip ? T("Staff check the payment and change your VIP.") : T("Staff check the payment and add your VIP."))</span></li>
             }
             <li><span>@T("Your perks work on every server with VIP until it ends.")</span></li>

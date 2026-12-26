@@ -2497,7 +2497,7 @@ a.stat-tile:hover { background: var(--row-on); }
 .skin-stage, .skin-pic { --lamp: 30%; --lamp-low: 10%; --stage: color-mix(in srgb, var(--page-solid) 98%, white);
 	background: radial-gradient(ellipse 150% 110% at 50% 0%, color-mix(in srgb, var(--accent) var(--lamp), transparent), color-mix(in srgb, var(--accent) var(--lamp-low), transparent) 60%, transparent 95%), var(--stage); }
 :root[data-theme="light"] :is(.skin-stage, .skin-pic) { --stage: #f0f1f5; }
-.skin-pic { --lamp: 14%; --lamp-low: 5%; --stage: color-mix(in srgb, var(--page-solid) 92%, white); display: block; border-radius: max(var(--r-row), var(--r-card) - 4px); }
+.skin-pic { --lamp: 14%; --lamp-low: 5%; display: block; border-radius: max(var(--r-row), var(--r-card) - 4px); }
 .skin, .skin-group, .loadout { padding: 8px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--page-solid); color: var(--text); transition: border-color 0.15s; }
 :is(a.skin[href], label.skin, .skin-group, .loadout):hover { border-color: rgb(var(--ink) / 0.22); text-decoration: none; }
 :is(a.skin[href], label.skin, .skin-group, .loadout):hover > .skin-pic { --lamp: 30%; --lamp-low: 12%; }
@@ -3337,7 +3337,8 @@ a.stat-tile { text-decoration: none; }
 /* Bans: the Appeal button on the viewer's own ban, before Details */
 .data td.acts .button + button { margin-left: 8px; }
 /* VIP: their SteamID in the first step, with its copy button; the owner's terms line under the tiers */
-.vip-id { display: inline-flex; align-items: center; margin-left: 4px; font-family: ui-monospace, Consolas, monospace; font-size: 16px; color: var(--title); }
+.vip-copy { margin-left: 4px; vertical-align: middle; }
+@media (max-width: 640px) { .vip-copy { margin-left: 0; } }   /* It starts a line of its own */
 .vip-terms { margin: 0 0 24px; color: var(--muted); font-size: 13px; }
 /* Profiles: the recent maps card, as the home page's week list (no row colour on the card's own); an achievement's rarity */
 .pp-maps .map-log-row { grid-template-columns: 44px minmax(0, 1fr) auto; padding: 2px 0; background: none; }
@@ -4237,11 +4238,10 @@ button.look-card { box-shadow: none; }
 :root[data-theme="light"] .sv:has(> .sv-banner > img) > .sv-hero { --ink: 255 255 255; --text: #eceef1; --title: #f4f5f7; --bright: #fff; --muted: #9a9a9e; --soft: #c8c8cc; --icon: color-mix(in srgb, var(--accent) 85%, #fff); --accent-text: color-mix(in srgb, var(--accent) 70%, #fff); --ok: #5fbf6a; --bad: #e8554b; --off: #6f6f74; --button: #3a3a41; --button-hover: #4b4b53; --button-text: #fff; --shadow: 1; color: var(--text); text-shadow: 0 1px 3px rgb(0 0 0 / 0.6); }
 /* The shade is softer here: a shadow keeps the text clear */
 :root[data-theme="light"] .sv:has(> .sv-banner > img) > .sv-hero .button { text-shadow: none; }   /* A button's words sit on its own fill */
-:root[data-theme="light"] .sv:has(> .sv-banner > img) > .sv-hero :is(a, button).button.sv-icon { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.102), 0 1px 2px rgb(0 0 0 / 0.4); }
-/* ---------- The home page's featured server, light theme: its icon buttons (copy, Manage) sit over the map picture as the
-   server page's do, so they take the same solid grey; light's see-through tint vanishes on a photo ---------- */
-:root[data-theme="light"] .featured:not(.plain) .sv-acts .button.sv-icon { background: color-mix(in srgb, var(--page-panel) 86%, rgb(16 24 40)); box-shadow: none; }
-:root[data-theme="light"] .featured:not(.plain) .sv-acts .button.sv-icon:hover { background: color-mix(in srgb, var(--page-panel) 78%, rgb(16 24 40)); }
+/* ---------- Light theme, the icon buttons over a map picture (copy, Manage, Report), on the server page and the home page's
+   featured server: a solid light grey with dark icons; light's see-through tint vanishes on a photo ---------- */
+:root[data-theme="light"] :is(.featured:not(.plain), .sv:has(> .sv-banner > img) > .sv-hero) .sv-acts .button.sv-icon { background: color-mix(in srgb, var(--page-panel) 86%, rgb(16 24 40)); box-shadow: none; color: #1e1e22; }
+:root[data-theme="light"] :is(.featured:not(.plain), .sv:has(> .sv-banner > img) > .sv-hero) .sv-acts .button.sv-icon:hover { background: color-mix(in srgb, var(--page-panel) 78%, rgb(16 24 40)); }
 
 @media (max-width: 640px) {
 	button.look-card { grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; padding: 12px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
