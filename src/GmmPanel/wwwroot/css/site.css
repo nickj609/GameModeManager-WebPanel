@@ -145,6 +145,7 @@
 	--card-pad: 16px;          /* Inside a card */
 	--gap-card: 16px;          /* Between cards */
 	--gap-section: 24px;       /* Between a page's sections */
+	--gap-home: 40px;          /* Between the Servers page's, the carousel among them (32px on phones) */
 	--top-height: 64px;
 	--foot-height: 62px;
 	--font: "Barlow", "Segoe UI", system-ui, sans-serif;
@@ -3640,9 +3641,9 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
    (100lvh), so it doesn't jump as that comes and goes. Over a picture the words are white in both themes */
 :root[data-scenery=""] .frame:has(.home-band) { overflow: visible; }   /* Out to the window's edges; a plain page has no corners to clip */
 /* It starts below the window, so the first screen is the servers alone; not on a very tall one, where that would leave a hole */
-.home-above:has(+ .home-band) { min-height: calc(min(100vh, 1400px) - var(--top-height) - 96px); }
-:root:has(.home-banner) .home-above:has(+ .home-band) { min-height: calc(min(100vh, 1400px) - var(--top-height) - var(--hb) - 72px); }
-.home-band { position: relative; clip-path: inset(0); display: grid; align-items: center; min-height: var(--hb); margin: 48px calc(50% - 50vw); padding: 12px 24px; color: var(--soft); }
+.home-above:has(+ .home-band) { min-height: calc(min(100vh, 1400px) - var(--top-height) - 48px - var(--gap-home)); }
+:root:has(.home-banner) .home-above:has(+ .home-band) { min-height: calc(min(100vh, 1400px) - var(--top-height) - var(--hb) - 24px - var(--gap-home)); }
+.home-band { position: relative; clip-path: inset(0); display: grid; align-items: center; min-height: var(--hb); margin: var(--gap-home) calc(50% - 50vw); padding: 12px 24px; color: var(--soft); }
 .home-band.pic { --bright: #fff; --soft: rgb(255 255 255 / 0.86); --focus: var(--accent); }
 .home-band-back { position: fixed; z-index: -1; inset: 0; height: 100vh; height: 100lvh; overflow: hidden; background: var(--bg-base);
 	--bg-glow: color-mix(in srgb, var(--accent) 50%, transparent); --bg-glow2: color-mix(in srgb, var(--accent) 22%, transparent); --bg-base: color-mix(in srgb, var(--accent) 14%, #17140f); }
@@ -3697,9 +3698,9 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .band-arrow .ic { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .band-arrow:hover { background: color-mix(in srgb, var(--soft) 14%, transparent); color: var(--bright); }
 .home-band + :is(.home-secs, .home-modes, .home-commands, .home-offers) { margin-top: 0; }
-.home-secs + .home-secs { margin-top: var(--gap-section); }
 @media (max-width: 640px) {
-	.home-band { margin-block: 32px; padding: 12px 16px; }
+	:root { --gap-home: 32px; }
+	.home-band { padding: 12px 16px; }
 	.home-band.turns { padding-inline: 36px; }
 	.band-arrow, .band-arrow + .band-arrow { width: 36px; height: 64px; margin-top: -32px; border-radius: 0; }
 	.band-arrow { left: 0; }
@@ -3732,7 +3733,7 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 }
 
 /* Every game mode (_HomeModes): its name over a picture of one of its maps, in white in both themes; four in a row, two on a phone */
-.home-modes, .home-commands, .home-offers { margin-top: 40px; }
+.home-modes, .home-commands, .home-offers { margin-top: var(--gap-home); }
 .home-modes .note { margin: -4px 0 12px; }
 .mode-cards, .offer-cards { display: grid; gap: var(--gap-card); margin: 0; padding: 0; list-style: none; }
 .mode-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -3762,6 +3763,7 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .command-group ul:first-child { margin-top: -8px; }
 .command-group li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line-soft); color: var(--soft); font-size: 15px; line-height: 24px; }
 .command-group li:last-child { border-bottom: 0; }
+.home-commands li:last-child { padding-bottom: 0; }
 .command-group li.words > span { grid-column: 1 / -1; }
 .command-group kbd { padding: 0; border: 0; background: none; color: var(--accent-text); font: 700 18px/24px var(--font-title); letter-spacing: 0.02em; overflow-wrap: anywhere; }
 /* Only one group: its commands side by side instead of one long row each */
@@ -3924,7 +3926,7 @@ a.home-line:is(:hover, :focus-visible) .home-line-go { color: var(--icon); trans
 	.home-line .home-line-go { transition: none; }
 	a.home-line:is(:hover, :focus-visible) .home-line-go { transform: rotate(-90deg); }
 }
-.home-secs + .home-line { margin-top: 32px; }
+:is(.home-above, .home-secs, .home-modes, .home-commands, .home-offers) + .home-line { margin-top: var(--gap-home); }
 @media (max-width: 640px) {
 	.home-line { flex-wrap: wrap; padding: 12px 16px; }
 	.home-line > .button { flex: 1 0 100%; height: 40px; }
@@ -3932,13 +3934,14 @@ a.home-line:is(:hover, :focus-visible) .home-line-go { color: var(--icon); trans
 }
 
 /* The week: four sections without boxes, two by two (one column on phones), each keeping its place with a line */
-.home-secs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-section) 32px; margin-top: 32px; }
+.home-secs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-home) 32px; margin-top: var(--gap-home); }
 .home-secs > .sec + .sec { margin-top: 0; }
 .home-secs .empty { margin: 0; padding: 0; }
 .home-secs svg.graph { margin-bottom: 4px; }
 .home-maps > .map-log-row { grid-template-columns: 44px minmax(0, 1fr) auto auto; padding: 8px 0; border-radius: 0; background: none; }
 .home-maps > .map-log-row:first-child { padding-top: 0; }
-.home-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.home-maps > .map-log-row:last-child { padding-bottom: 0; }   /* A section ends at its last line, so the gaps look the same too */
+.home-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 -12px; padding: 0; list-style: none; }
 .home-top a { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 12px 8px; border-radius: var(--r-card); color: inherit; text-align: center; text-decoration: none; }
 .home-top a[href]:hover { background: var(--row); }
 .home-top .avatar { width: 48px; height: 48px; margin-bottom: 4px; }
