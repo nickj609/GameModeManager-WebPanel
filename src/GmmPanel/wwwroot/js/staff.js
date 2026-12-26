@@ -458,6 +458,8 @@
     var wide = window.matchMedia("(min-width: 1200px)");
     var peek = null, current = null, back = null;
 
+    function noFocus() { return !document.activeElement || document.activeElement === document.body; }
+
     // The row of the open one stays lit, also after the list reloads
     function mark() {
         document.querySelectorAll("#mod-body tr.row-link[data-href]").forEach(function (row) {
@@ -493,12 +495,19 @@
     function close() {
         if (!peek || peek.hidden) return;
         peek.querySelectorAll("dialog[open]").forEach(function (dialog) { dialog.close(); });
+        var held = noFocus() || peek.contains(document.activeElement);   // The focus goes with the panel
         peek.hidden = true;
         peek.textContent = "";
         current = null;
         document.documentElement.classList.remove("peek-open");
         mark();
-        if (back && document.contains(back)) back.focus({ preventScroll: true });
+        // Back to its row, by its address when the list was drawn again. One that left the list (answered): the list itself
+        if (back && !document.contains(back)) {
+            var list = held && document.querySelector("#mod-body .pane.on [data-list]");
+            back = list && (list.querySelector('a[href="' + CSS.escape(back.getAttribute("href")) + '"]') || list);
+            if (back && back === list) list.tabIndex = -1;
+        }
+        if (back) back.focus({ preventScroll: true });
         back = null;
     }
 
@@ -537,9 +546,15 @@
         peek.querySelectorAll("dialog[open]").forEach(function (dialog) { dialog.dataset.sent = "1"; dialog.close(); });
         var scroll = peek.scrollTop, box = peek.querySelector("form.compose textarea[name='text']");
         var text = box && !(event.target.closest && event.target.closest("form.compose")) ? box.value : "";
+        var writing = box && document.activeElement === box, sent = event.target.getAttribute && event.target.getAttribute("hx-post");
         load(current, false).then(function () {
             var again = peek.querySelector("form.compose textarea[name='text']");
             if (text && again && !again.value) again.value = text;
+            // The keyboard stays where it was: the comment, or the button pressed (Claim is Unclaim now), else the panel
+            if (!peek.hidden && noFocus()) {
+                var form = sent && peek.querySelector('form[hx-post="' + CSS.escape(sent) + '"]:not(dialog form)');
+                (writing && again || form && form.querySelector("button[type=submit]") || peek).focus({ preventScroll: true });
+            }
             peek.scrollTop = scroll;
         });
     });

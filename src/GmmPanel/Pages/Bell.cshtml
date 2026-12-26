@@ -8,10 +8,10 @@
 @{
     int open = Math.Max(0, Model.Appeals) + Math.Max(0, Model.Reports);
     int count = Model.Unread + open;
-    string title = count == 0 ? T("Nothing new") : F("{0} new", count);
+    string title = T("Notifications") + (count == 0 ? "" : ", " + F("{0} new", count));
 }
 <details class="bell-menu" data-bell>
-    <summary class="head-link bell @(count > 0 ? "on" : "")" title="@title" aria-label="@title"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-bell"/></svg>@if (count > 0) { <span class="bell-count">@(count > 99 ? "99+" : count)</span> }</summary>
+    <summary class="head-link bell @(count > 0 ? "on" : "")" title="@title" aria-label="@title" data-name="@T("Notifications")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-bell"/></svg>@if (count > 0) { <span class="bell-count">@(count > 99 ? "99+" : count)</span> }</summary>
     <div class="bell-list">
         <div class="bell-head"><span>@T("Notifications")</span>@if (Model.Items.Count > 0) { <button type="button" class="bell-clear" data-bell-clear data-empty="@T("Nothing yet. You'll see bans, mutes, roles and answers here.")">@T("Clear all")</button> }</div>
         @foreach (var (list, waiting, items) in new[] { ("reports", Model.Reports, Model.WaitingReports), ("appeals", Model.Appeals, Model.WaitingAppeals) })

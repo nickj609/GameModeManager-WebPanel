@@ -157,6 +157,22 @@
     }
     document.addEventListener("htmx:afterRequest", drawWaiting);
 
+    // The keyboard's place: a button that's off while it sends (hx-disabled-elt) loses the focus and gets it back with the
+    // answer, and a list's Next on the last page, off for good, hands it to Previous
+    var sentBy = new WeakMap();   // Request -> the button that had the focus as it was sent
+    function lostFocus() { return !document.activeElement || document.activeElement === document.body; }
+    document.addEventListener("htmx:beforeRequest", function (event) {
+        var at = document.activeElement;
+        if (at && at.tagName === "BUTTON" && event.detail.elt.contains(at)) sentBy.set(event.detail.xhr, at);
+    });
+    document.addEventListener("htmx:afterRequest", function (event) {
+        var button = sentBy.get(event.detail.xhr);
+        if (!button || !lostFocus()) return;
+        var now = button.isConnected ? button : button.id && document.getElementById(button.id);
+        if (now && now.disabled) now = now.parentElement.matches(".pager") && now.parentElement.querySelector("button:not(:disabled)");
+        if (now) now.focus({ preventScroll: true });
+    });
+
     // What a search or another page of a list found, for screen readers: the list's own count line, or that nothing matches.
     // Not for the page's own refreshes
     document.addEventListener("htmx:afterSettle", function (event) {
@@ -192,6 +208,12 @@
         var said = null;
         try { said = JSON.parse(sessionStorage.getItem("gmm.said")); sessionStorage.removeItem("gmm.said"); } catch (e) { }
         if (said) toast(said[0], said[1]);
+    });
+    // A message the page opens with ("Report sent.") is there before a screen reader listens, and only a change is read out:
+    // said again, unseen, once the page is up
+    window.addEventListener("load", function () {
+        var words = document.querySelector("#toasts .toast > span:not(.toast-ic)"), said = document.getElementById("said");
+        if (words && said) window.setTimeout(function () { if (!said.textContent) said.textContent = words.textContent; }, 500);
     });
 
     // No answer at all: the network or the panel is down (sendError), or it took too long (timeout)
@@ -303,7 +325,7 @@
             });
             list.parentElement.hidden = !open;
             if (!open) return;
-            open.selected = true;
+            if (!list.dataset.keyed) open.selected = true;   // Not under the arrow keys, before Enter
             list.parentElement.querySelector("span").textContent = open.dataset.name;
             list.parentElement.querySelector("use").setAttribute("href", iconUrl(open.dataset.icon));
         });
@@ -724,13 +746,13 @@
 
     if (dialog) {
         dialog.addEventListener("click", function (event) { if (event.target === dialog) dialog.close(); });
+        dialog.addEventListener("close", drawWaiting);
     }
 
     // data-ask="name" on a form's button: a pop-up asks for that field (data-ask-title, -label, -value, -max, -yes),
     // then the form goes with it (a loadout's name, a message to a player)
     document.addEventListener("submit", function (event) {
         var form = event.target, submitter = event.submitter;
-        dialog.addEventListener("close", drawWaiting);
         if (form.hasAttribute("hx-post") || !submitter || !submitter.dataset.ask || !dialog || !dialog.showModal) return;
         if (form.dataset.asked) { delete form.dataset.asked; return; }
         event.preventDefault();
@@ -1128,13 +1150,13 @@
             var ok = false;
             try { ok = document.activeElement === area && document.execCommand("copy"); } catch (e) { ok = false; }
             area.remove();
+            if (from) from.focus({ preventScroll: true });
             toast(ok ? t("Copied") : t("Couldn't copy."), ok);
         }
         if (!navigator.clipboard || !navigator.clipboard.writeText) { fallback(); return; }
         navigator.clipboard.writeText(text).then(function () { toast(t("Copied"), true); }, fallback);
     }
 
-            if (from) from.focus({ preventScroll: true });
     // A file dragged over a file picker lights it up (dropping it is the browser's own)
     ["dragenter", "dragover"].forEach(function (type) {
         document.addEventListener(type, function (event) { if (event.target.matches && event.target.matches('input[type="file"]')) event.target.classList.add("drop"); });
@@ -1193,13 +1215,13 @@
         if (sent && sent.method === "get" && sent.matches("[data-no-guard]")) return;   // A download: the page stays, and so does what was typed
         unsaved.forEach(function (form) { if (form !== sent && document.contains(form) && values(form) !== before.get(form)) left = true; });
         if (!left) return;
+        sending = null;   // They may stay, and press Save again
         event.preventDefault();
         event.returnValue = "";
     });
 
     // ---------- 2d. The look: each person's theme, and Site settings' preview ----------
 
-        sending = null;   // They may stay, and press Save again
     // The theme button in the header
     (function () {
         var picks = document.querySelectorAll("[data-look-theme]");
@@ -1737,7 +1759,10 @@
                     });
                 }
                 var id = extra ? extra.value.split(";")[0] : "";
-                grid.querySelectorAll(".extra").forEach(function (button) { button.classList.toggle("on", button.dataset.id === id); });
+                grid.querySelectorAll(".extra").forEach(function (button) {
+                    button.classList.toggle("on", button.dataset.id === id);
+                    button.setAttribute("aria-pressed", button.dataset.id === id ? "true" : "false");
+                });
             }
             // The list comes a page at a time; only the latest question's answer is used
             function find(from) {
@@ -1747,14 +1772,20 @@
                     return answer.text();
                 }).then(function (html) {
                     if (turn !== asked) return;
-                    var more = grid.querySelector(".extra-more");
+                    var more = grid.querySelector(".extra-more"), had = from === 1 ? 0 : grid.querySelectorAll(".extra").length;
                     if (from === 1) { grid.textContent = ""; grid.scrollTop = 0; } else if (more) more.remove();
                     grid.insertAdjacentHTML("beforeend", html);
                     detail();
+                    // Show more is gone: on to the first one it brought
+                    var next = had && lostFocus() && grid.querySelectorAll(".extra")[had];
+                    if (next) next.focus({ preventScroll: true });
                 }).catch(function () {
                     var more = grid.querySelector(".extra-more");
                     if (turn !== asked) return;
-                    if (from === 1) grid.textContent = grid.dataset.failed; else if (more) more.disabled = false;
+                    if (from === 1) { grid.textContent = grid.dataset.failed; return; }
+                    if (!more) return;
+                    more.disabled = false;
+                    if (lostFocus()) more.focus({ preventScroll: true });
                 });
             }
             function edited() { changed = true; draw(); detail(); }
@@ -1785,7 +1816,11 @@
                 have[at].value = parts.join(";");
                 edited();
             });
-            document.getElementById("extra-remove").addEventListener("click", function () { delete have[at]; edited(); });
+            document.getElementById("extra-remove").addEventListener("click", function () {
+                delete have[at];
+                edited();
+                document.getElementById("extra-done").focus();   // Remove is gone with it
+            });
             document.getElementById("extra-all").addEventListener("click", function () {
                 [0, 1, 2, 3, 4].forEach(function (slot) { if (slot !== +at) have[slot] = Object.assign({}, have[at]); });
                 edited();
@@ -1909,7 +1944,10 @@
     // the mouse or a tap, at once; changed with the keys (the arrows change a closed one in place), on Enter or when the focus
     // leaves it, so the first arrow doesn't reload the page
     function autoSelect(el) { return el && el.matches && (el.matches("select[data-autosubmit]") && el.form || el.matches("select[data-go]")) ? el : null; }
-    function applySelect(select) { if (select.matches("[data-go]")) follow(select); else select.form.submit(); }
+    function applySelect(select) {
+        select.dataset.was = select.value;   // A section opens on this page: the next pick starts from it
+        if (select.matches("[data-go]")) follow(select); else select.form.submit();
+    }
     document.addEventListener("focusin", function (event) { var select = autoSelect(event.target); if (select) select.dataset.was = select.value; });
     document.addEventListener("pointerdown", function (event) { var select = autoSelect(event.target); if (select) delete select.dataset.keyed; });
     document.addEventListener("keydown", function (event) {
@@ -1938,7 +1976,10 @@
         fetch("/bell?handler=Read", { method: "POST", headers: { "RequestVerificationToken": meta ? meta.content : "" } }).catch(function () { });
         var badge = menu.querySelector(".bell-count");
         if (badge) badge.remove();
-        menu.querySelector("summary").classList.remove("on");
+        var bell = menu.querySelector("summary");
+        bell.classList.remove("on");
+        bell.title = bell.dataset.name;   // Without how many are new, as its badge
+        bell.setAttribute("aria-label", bell.dataset.name);
     }, true);
     // "Clear all": their own notices go (staff's open reports and appeals stay); the menu stays open
     document.addEventListener("click", function (event) {
@@ -2049,7 +2090,11 @@
     // Folded, it's a pop-up: one open at a time, and a click outside it, Escape or picking an action closes it
     function closeActions(except) {
         if (!narrow.matches) return;
-        document.querySelectorAll("details.acts-menu:not(.single)[open]").forEach(function (menu) { if (menu !== except) menu.open = false; });
+        document.querySelectorAll("details.acts-menu:not(.single)[open]").forEach(function (menu) {
+            if (menu === except) return;
+            if (menu.querySelector(".acts-list").contains(document.activeElement)) menu.querySelector("summary").focus({ preventScroll: true });   // Not lost with the list
+            menu.open = false;
+        });
     }
     document.addEventListener("click", function (event) {
         var menu = event.target.closest && event.target.closest("details.acts-menu");
@@ -2209,6 +2254,8 @@
     });
     // A #section link on the same page (the bell, a note) switches the section without a reload
     window.addEventListener("hashchange", function () {
+        // Skip to content's #main is no section: the open one stays, and so does its name in the address
+        if (location.hash === "#main") { sideLinks(openTab); return; }
         var t = startTab();
         if (!t) return;
         showTab(t);
@@ -2238,8 +2285,6 @@
                 if (x < 2 || x > 98) continue;
                 var mark = document.createElement("span");
                 mark.className = "graph-mark";
-        // Skip to content's #main is no section: the open one stays, and so does its name in the address
-        if (location.hash === "#main") { sideLinks(openTab); return; }
                 mark.style.setProperty("left", x + "%");
                 plot.appendChild(mark);
                 var text = document.createElement("span");

@@ -280,6 +280,11 @@
     {
         bool ownPicture = Frame.Scenery == "pick" && !Frame.Narrow && !path.StartsWith("/u/", StringComparison.OrdinalIgnoreCase);
     <div class="bg-picker">
+        @* The button first, so Tab goes on into the menu it opens; site.css draws the menu over it *@
+        <button type="button" class="bg-button" id="bg-button" aria-expanded="false" aria-controls="bg-menu" title="@T("Background")">
+            <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-image"/></svg>
+            <span>@T("Background")</span>
+        </button>
         <div class="bg-menu" id="bg-menu" hidden>
             <div class="bg-menu-title">@T("Background")</div>
             @if (ownPicture)
@@ -291,10 +296,6 @@
             @* Last and quiet, and in view however long the list is *@
             <partial name="_LookPicks" />
         </div>
-        <button type="button" class="bg-button" id="bg-button" aria-expanded="false" aria-controls="bg-menu" title="@T("Background")">
-            <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-image"/></svg>
-            <span>@T("Background")</span>
-        </button>
     </div>
     }
 
