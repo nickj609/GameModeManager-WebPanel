@@ -36,6 +36,7 @@ public class ModesModel : PanelPage
     public List<CommandGroup> Others { get; private set; } = new();    // Named after none of the modes
     public Row? Picked { get; private set; }
     public string? Banner { get; private set; }   // Its picture across the page, of any of its maps: as a server's banner, but never a small one stretched
+    public List<ModeRules.Rule> Rules { get; private set; } = [];   // The owner's words, else what its cfgs set
     public string? Small { get; private set; }    // Without one: the best small picture
 
     public IActionResult OnGet(string? mode)
@@ -51,12 +52,13 @@ public class ModesModel : PanelPage
         Rows = Modes.All.Select(m =>
         {
             CommandGroup? own = groups.FirstOrDefault(g => g.Modes.Contains(m)).Group;
-            ModeGuide guide = guides(m.Label) ?? new(own?.About ?? "", new());
+            ModeGuide guide = guides(m.Label) ?? new(own?.About ?? "", []);
             return own != null && !own.Typed ? new Row(m, guide with { Text = string.Join(' ', own.Lines.Select(l => l.Text).Prepend(guide.Text)).Trim() }, null) : new Row(m, guide, own);
         }).ToList();
         Picked = Rows.FirstOrDefault(r => r.Mode.Label.Equals(mode, StringComparison.OrdinalIgnoreCase));
         if (Picked?.Mode is { } picked)
         {
+            Rules = Picked.Guide.Rules?.Select(rule => new ModeRules.Rule("check", rule)).ToList() ?? ModeRules.Of(picked.Rules, picked.Maps.FirstOrDefault() ?? "");
             var scenes = _backgrounds.Pictures();
             Banner = picked.Maps.Select(map => scenes.FirstOrDefault(b => b.Map.Equals(map, StringComparison.OrdinalIgnoreCase))?.Url ?? _maps.BannerFor(map)).FirstOrDefault(url => url != null);
             Small = _maps.WideFor(picked.Maps.FirstOrDefault()) ?? picked.Picture;

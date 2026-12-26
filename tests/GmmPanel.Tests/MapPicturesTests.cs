@@ -81,6 +81,23 @@ public sealed class MapPicturesTests : IDisposable
         File.WriteAllBytes(path, data.ToArray());
     }
 
+    // A mode's banner is as wide as the page, so a Workshop map with only its small Steam preview has none, until a large one comes
+    [Fact]
+    public void ABannerIsNeverASmallPicture()
+    {
+        string wide = Path.Combine(_pictures.Folder, "de_nuke.wide.jpg");
+        Assert.Null(_pictures.BannerFor("de_nuke"));
+        File.WriteAllBytes(wide, [1]);
+        File.SetLastWriteTimeUtc(wide, DateTime.UtcNow.AddHours(-2));
+        Assert.Null(_pictures.BannerFor("de_nuke"));
+        Paint(wide, 640, 360, SKEncodedImageFormat.Jpeg);
+        File.SetLastWriteTimeUtc(wide, DateTime.UtcNow.AddHours(-1));
+        Assert.Null(_pictures.BannerFor("de_nuke"));
+        Assert.NotNull(_pictures.WideFor("de_nuke"));
+        Paint(wide, 1280, 720, SKEncodedImageFormat.Jpeg);
+        Assert.Equal(_pictures.WideFor("de_nuke"), _pictures.BannerFor("de_nuke"));
+    }
+
     // An upload or a copied file: its small copy is made the first time a list shows it, and again for a newer picture
     [Theory]
     [InlineData("de_nuke.jpg", 1920, 1080, SKEncodedImageFormat.Jpeg)]

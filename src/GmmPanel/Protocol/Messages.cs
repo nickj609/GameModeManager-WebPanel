@@ -277,6 +277,7 @@ public sealed class ModeInfo : NamedItem
 {
     public List<string> Maps { get; set; } = new();   // Map names in this mode's map groups
     public string? DefaultMap { get; set; }           // The map a change to this mode goes to; null from older agents
+    public Dictionary<string, string>? Rules { get; set; }   // ConVars its cfgs set, of those ModeRules puts in words; null from older agents
 }
 
 public sealed class SettingInfo : NamedItem

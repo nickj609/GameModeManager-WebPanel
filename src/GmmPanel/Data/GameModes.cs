@@ -9,27 +9,30 @@ namespace GmmPanel.Data;
 public sealed record GameModes(List<GameModes.Mode> All, int Maps, bool Switches)
 {
     // Maps: the picture's first. Played: in seconds (History.ModeTimes)
-    public sealed record Mode(string Label, List<string> Maps, string? Picture = null, ServerView? On = null, long Played = 0);
+    public sealed record Mode(string Label, List<string> Maps, string? Picture = null, ServerView? On = null, long Played = 0, Dictionary<string, string>? Rules = null);
 
     public static GameModes Of(IEnumerable<ServerView> servers, MapPictures pictures, Dictionary<string, long> played)
     {
         bool switches = false;
-        var found = new Dictionary<string, (string Label, List<string> Maps, ServerView? On)>(StringComparer.OrdinalIgnoreCase);
+        var found = new Dictionary<string, (string Label, List<string> Maps, ServerView? On, Dictionary<string, string>? Rules)>(StringComparer.OrdinalIgnoreCase);
         foreach (ServerView view in servers)
         {
             if (view.Status is not { } status)
                 continue;
             switches |= status.Modes.Count > 1;
-            var modes = status.Modes.Select(m => (m.Name, m.Label, Maps: (m.DefaultMap is { Length: > 0 } first ? new[] { first } : []).Concat(m.Maps)));
+            var modes = status.Modes.Select(m => (m.Name, m.Label, m.Rules, Maps: (m.DefaultMap is { Length: > 0 } first ? new[] { first } : []).Concat(m.Maps)));
             if (status.Mode.Name.Length > 0 && !status.Modes.Any(m => m.Name.Equals(status.Mode.Name, StringComparison.OrdinalIgnoreCase)))
-                modes = modes.Append((status.Mode.Name, status.Mode.Label, new[] { status.Map.Name }));   // A mode its list leaves out
-            foreach (var (name, label, maps) in modes)
+                modes = modes.Append((status.Mode.Name, status.Mode.Label, null, new[] { status.Map.Name }));   // A mode its list leaves out
+            foreach (var (name, label, rules, maps) in modes)
             {
-                var (kept, all, on) = found.GetValueOrDefault(name, (label, new(), null));
+                var (kept, all, on, set) = found.GetValueOrDefault(name, (label, new(), null, null));
                 all.AddRange(maps.Where(map => map.Length > 0).Except(all, StringComparer.OrdinalIgnoreCase).ToList());
                 if (view.Online && name.Equals(status.Mode.Name, StringComparison.OrdinalIgnoreCase) && status.Players > (on?.Status?.Players ?? -1))
+                {
                     on = view;
-                found[name] = (kept, all, on);
+                    set = rules ?? set;   // Servers can set a mode up differently: as on the one it's linked to
+                }
+                found[name] = (kept, all, on, set ?? rules);
             }
         }
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -38,7 +41,7 @@ public sealed record GameModes(List<GameModes.Mode> All, int Maps, bool Switches
             string? map = m.Maps.FirstOrDefault(map => !used.Contains(map) && pictures.UrlFor(map) != null) ?? m.Maps.FirstOrDefault(map => pictures.UrlFor(map) != null);
             if (map != null)
                 used.Add(map);
-            return new Mode(m.Label, m.Maps.OrderByDescending(other => other == map).ToList(), pictures.UrlFor(map), m.On, played.GetValueOrDefault(m.Label));
+            return new Mode(m.Label, m.Maps.OrderByDescending(other => other == map).ToList(), pictures.UrlFor(map), m.On, played.GetValueOrDefault(m.Label), m.Rules);
         }).ToList();
         return new(list, found.Values.SelectMany(m => m.Maps).Distinct(StringComparer.OrdinalIgnoreCase).Count(), switches);
     }

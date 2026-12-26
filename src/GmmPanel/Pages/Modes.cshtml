@@ -22,9 +22,9 @@
 </div>
 @if (Model.Picked is { } picked)
 {
-    @* One mode: its picture, what it is and what it trains, and the commands only it has *@
+    @* One mode: its picture, what it is, what it trains and how it's set up, and the commands only it has *@
     var (mode, guide, own) = picked;
-    var typed = own == null ? null : own with { Title = T("Chat commands") };
+    var typed = own == null ? null : own with { Title = T("Mode commands") };
     <div class="mode-banner @(Model.Banner == null ? "small" : null)">
         @if (Model.Banner == null && Model.Small != null) { <img class="fill" src="@Model.Small" alt="" decoding="async"> }
         @if ((Model.Banner ?? Model.Small) is { } pic) { <img src="@pic" alt="" decoding="async"> }
@@ -36,8 +36,19 @@
         {
             <div class="command-group mode-about">
                 <h2>@T("About")</h2>
-                @if (guide.Text.Length > 0) { <p>@guide.Text</p> }
-                @if (guide.Skills.Count > 0) { <h3>@T("Helps with")</h3><p>@string.Join(" · ", guide.Skills)</p> }
+                @if (guide.Text.Length > 0) { <p>@guide.Text @guide.More</p> }
+                @if (guide.Skills.Count > 0)
+                {
+                    <h3>@T("Helps with")</h3>
+                    <ul class="mode-facts">@foreach (var skill in guide.Skills) { <li><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@skill.Icon"/></svg>@skill.Name</li> }</ul>
+                }
+            </div>
+        }
+        @if (Model.Rules.Count > 0)
+        {
+            <div class="command-group">
+                <h2>@T("Rules")</h2>
+                <ul class="mode-facts">@foreach (var rule in Model.Rules) { <li><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@rule.Icon"/></svg>@rule.Text</li> }</ul>
             </div>
         }
         @if (typed != null) { <partial name="_CommandGroup" model="(typed, true)" /> }
@@ -58,7 +69,7 @@ else
                         <h2><a href="@ModesModel.PageOf(mode)">@mode.Label</a></h2>
                         @if (mode.On != null) { <a class="ind ok" href="/server/@Uri.EscapeDataString(mode.On.Name)">@T("Playing now")</a> }
                         @if (guide.Text.Length > 0) { <p>@guide.Text</p> }
-                        @if (guide.Skills.Count > 0) { <small><span class="sr">@T("Helps with") </span>@string.Join(" · ", guide.Skills)</small> }
+                        @if (guide.Skills.Count > 0) { <small><span class="sr">@T("Helps with") </span>@foreach (var skill in guide.Skills) { <span><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@skill.Icon"/></svg>@skill.Name</span> }</small> }
                     </div>
                     @if (commands.Count > 0)
                     {

@@ -119,7 +119,7 @@ full example; `tools/FakeAgent` sends it. GameModeManager's tests hold a copy, s
 | `nextMap` | As players see it, or null |
 | `voteInProgress` | A GameModeManager or GG1MapChooser vote |
 | `votes` | `{ canStart, unavailable, canStartRandom, randomUnavailable }`: whether an admin can start a yes/no vote now, and why not, then the same for the random map vote, which `Votes.Enabled` and `AllowInWarmup` don't hold back. Without the last two (before 2.7.0), the first two count for both |
-| `modes` | `[{ name, displayName, maps: [map names], defaultMap }]`. `defaultMap` is the map a change to the mode goes to (its `DefaultMap`), or null; Discord posts show its picture for a mode change |
+| `modes` | `[{ name, displayName, maps: [map names], defaultMap, rules }]`. `defaultMap` is the map a change to the mode goes to (its `DefaultMap`), or null; Discord posts show its picture for a mode change. `rules` is what the mode's cfgs leave a few ConVars at (`{ "mp_friendlyfire": "1", ... }`, the names in the panel's `ModeRules.cs`), for the Game modes page; null from agents before 2.7.0 or while they're being read |
 | `maps` | `[{ name, displayName }]` |
 | `settings` | `[{ name, displayName, state: On / Off / Mixed / Unknown, applies: now / round / restart / map, cheats, flag, group }]`. `flag`: the admin flag it needs; `cheats`: turning it on leaves sv_cheats on; `group`: the cfg's `// group:` (its menu page), "" for none |
 | `valueSettings` | `[{ name, displayName, value (or null), choices: [labels], cheatChoices: [labels], flag, applies, group }]` |

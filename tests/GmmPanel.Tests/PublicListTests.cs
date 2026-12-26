@@ -160,15 +160,20 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
             Assert.All(rows.Take(2), row => Assert.Equal(["!r"], Typed(row)));
             Assert.All(rows.Skip(2), row => Assert.Empty(Typed(row)));
             Assert.Contains("Slide along the ramps", rows[0]);
-            Assert.Contains("Movement · Air control", System.Net.WebUtility.HtmlDecode(rows[0]));
+            Assert.Matches("i-fast.*Movement.*i-feather.*Air control", Regex.Replace(rows[0], "\\s+", " "));
             Assert.Contains("href=\"/server/Alpha\"", rows[0]);
             Assert.Equal(43, Regex.Matches(all, "<option value=\"[^\"]*\"[^>]*>(All modes|Surf|Casual|M\\d+)</option>").Count);
 
             string one = await app.Visitor.ReadAsync("/modes?mode=surf");   // The one picked, explained
             Assert.DoesNotContain("mode-row", one);
-            Assert.Matches("mode-banner.*<h2>Surf</h2>.*<h2>About</h2>.*Slide along the ramps.*<h2>Chat commands</h2>.*!r", Regex.Replace(one, "\\s+", " "));
+            Assert.Matches("mode-banner.*<h2>Surf</h2>.*<h2>About</h2>.*Slide along the ramps.*<h2>Mode commands</h2>.*!r", Regex.Replace(one, "\\s+", " "));
             Assert.DoesNotContain("Every mode", one);
             Assert.Contains("mode-row", await app.Visitor.ReadAsync("/modes?mode=none"));
+            // The Servers page has what works in every mode whole, since it's only there, and six lines of a mode's own
+            store.Change(data => data.Site.HomeCommandsText = "## Every mode\n" + string.Join('\n', Enumerable.Range(1, 9).Select(n => $"!all{n} Text")) + "\n## Surf\n" + string.Join('\n', Enumerable.Range(1, 9).Select(n => $"!own{n} Text")));
+            string commands = Regex.Match(await app.Visitor.ReadAsync("/"), "home-commands.*?</section>", RegexOptions.Singleline).Value;
+            Assert.Equal((9, 6), (Typed(commands).Count(c => c.StartsWith("!all")), Typed(commands).Count(c => c.StartsWith("!own"))));
+            Assert.Contains("All commands", commands);
             store.Change(data => { data.Site.HomeCommands = data.Site.HomeModes = false; data.Site.HomeCommandsText = ""; });
             Assert.Equal(System.Net.HttpStatusCode.NotFound, (await app.Visitor.GetAsync("/modes")).StatusCode);
             store.Change(data => data.Site.HomeModes = true);
@@ -212,9 +217,34 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
         Assert.Equal(("Get the ball in", 2), (guide("battle  ball")!.Text, guide("Battle Ball")!.Skills.Count));
         Assert.Equal(("Ours", "Ours", ""), (guide("Surf")!.Text, guide("KZ (Easy)")!.Text, guide("Casual (1.6)")!.Text));
         Assert.Null(guide("Aimless"));
+        Assert.Equal(["teamplayer", "star"], ModeGuide.Reader("X | Y | teamwork, Luck")("X")!.Skills.Select(s => s.Icon));
+        Assert.Null(guide("Surf")!.Rules);
+        Assert.Equal(["24 rounds, first to 13", "Scouts only"], ModeGuide.Reader("X | | | 24 rounds, first to 13 | Scouts only")("X")!.Rules!);
+        Assert.Empty(ModeGuide.Reader("X | | |")("X")!.Rules!);
         foreach (string mode in new[] { "Gun Game", "Deathmatch FFA (Valve)", "Competitive 45°", "Wingman", "Practice Mode", "Prefire", "Retakes (Valve)", "Executes", "Awp Only", "1v1 Arenas", "Aim", "Bhop",
             "Kreedz Climbing", "Capture The Flag", "Hide N Seek", "Soccer", "Course", "Deathrun", "Minigames", "ScoutzKnivez", "One In The Chamber", "Battle Royale", "Arms Race (Valve)", "Rush" })
             Assert.True(guide(mode) is { Text.Length: > 0 }, mode);
+    }
+
+    // What a mode's cfgs set, in words: only what they say, and not what's true in name only
+    [Theory]
+    [InlineData("de_dust2", "mp_maxrounds=24 mp_match_can_clinch=1 mp_overtime_enable=1 mp_roundtime=5 mp_roundtime_defuse=1.92 mp_friendlyfire=1 ff_damage_reduction_bullets=0.33 mp_solid_teammates=1 mp_buytime=20 mp_free_armor=0",
+        "24 rounds, first to 13|1:55 a round|Overtime on a draw|Friendly fire on|Team collision on")]
+    [InlineData("de_dust2", "mp_maxrounds=15 mp_friendlyfire=1 ff_damage_reduction_bullets=0 mp_solid_teammates=2 mp_free_armor=2", "15 rounds, first to 8|Friendly fire off|Team collision off|Free armor")]
+    [InlineData("aim_map", "mp_maxrounds=30 mp_match_can_clinch=0 mp_roundtime=9999 mp_buytime=0 mp_buy_anywhere=0 mp_ct_default_primary=weapon_ssg08 mp_t_default_primary=weapon_ssg08 mp_ct_default_secondary= mp_t_default_secondary= mp_weapons_allow_map_placed=0 sv_gravity=240",
+        "30 rounds|No time limit|SSG 08 only|Low gravity")]
+    [InlineData("surf_x", "mp_ignore_round_win_conditions=1 mp_maxrounds=99 mp_roundtime=30 mp_timelimit=30 mp_friendlyfire=false mp_respawn_on_death_ct=true mp_respawn_on_death_t=true mp_buytime=0 sv_autobunnyhopping=1 sv_airaccelerate=800 sv_falldamage_scale=0 sv_gravity=800",
+        "30 minutes a map|Friendly fire off|Respawn when you die|No buying|Hold jump to bunny hop|Faster air strafing|Fall damage off")]
+    [InlineData("ar_x", "mp_teammates_are_enemies=1 mp_friendlyfire=1 mp_buytime=0 mp_buy_anywhere=1 mp_randomspawn=1 sv_infinite_ammo=2 mp_damage_headshot_only=1 sv_full_alltalk=1", "Everyone for themselves|Random spawns|Buy anywhere|Headshots only|Unlimited ammo|Both teams hear each other")]
+    [InlineData("aim_map", "mp_buytime=0 mp_ct_default_primary=weapon_ak47 mp_t_default_primary=weapon_ak47 mp_ct_default_secondary=weapon_deagle mp_t_default_secondary=weapon_deagle mp_weapons_allow_map_placed=0", "AK-47 and Desert Eagle only")]
+    [InlineData("aim_map", "mp_buytime=0 mp_ct_default_primary=weapon_ak47 mp_t_default_primary=weapon_m4a1 mp_ct_default_secondary= mp_t_default_secondary= mp_weapons_allow_map_placed=0", "No buying")]
+    [InlineData("aim_map", "mp_maxrounds=x mp_solid_teammates=", "")]
+    public void ModesSayHowTheyAreSetUp(string map, string set, string expected)
+    {
+        var rules = ModeRules.Of(set.Split(' ').Select(s => s.Split('=')).ToDictionary(s => s[0], s => s[1]), map);
+        Assert.Equal(expected.Split('|', StringSplitOptions.RemoveEmptyEntries), rules.Select(r => r.Text));
+        Assert.All(rules, r => Assert.Contains(r.Icon, IconTests.Known()));
+        Assert.Empty(ModeRules.Of(null, map));   // From an older GameModeManager
     }
 
     // A public profile says while a ban is active, with a link to it; not once it's over, for someone else's, or on a hidden profile
