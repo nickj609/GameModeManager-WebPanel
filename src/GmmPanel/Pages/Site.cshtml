@@ -680,6 +680,10 @@
 <section class="pane" data-pane="discord">@{ PaneHead("discord"); }
 @{ var discord = Model.DiscordSettings; }
 <p class="note">@T("Posts to a Discord channel through its webhook (channel settings, Integrations, Webhooks).") @T(discord.Url.Length > 0 ? "A webhook is set. It isn't shown again." : "No webhook yet.")</p>
+@if (Model.DiscordFailure is { } unsent)
+{
+    <p class="note"><span class="ind bad">@T(unsent.Gone ? "Webhook no longer works, paste a new one" : "Last post failed")</span> <small title="@Format.Time(unsent.At)">@Format.Ago(unsent.At)</small></p>
+}
 <form method="post" asp-page-handler="Discord" class="discord-form">
     <label>@T("Webhook address")<input type="url" name="url" maxlength="300" autocomplete="off" spellcheck="false" placeholder="@(discord.Url.Length > 0 ? T("Set. Type a new one to replace it") : "https://discord.com/api/webhooks/...")"></label>
     <label class="check"><input type="checkbox" name="servers" value="true" checked="@discord.Servers"> @T("Servers offline for 2 minutes, and back online")</label>
