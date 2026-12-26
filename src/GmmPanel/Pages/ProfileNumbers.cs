@@ -50,7 +50,7 @@ public sealed class ProfileNumbers
             var mine = ranks.BoardAsync(list, steamId, 1);
             var all = ranks.BoardAsync(list, "", 1);
             var row = (await mine.Within(limit))?.Data?.Rows.FirstOrDefault(r => r.GetValueOrDefault("steamid") == steamId);
-            int total = (await all.Within(limit))?.Data?.Total ?? 0;
+            int total = (await all.Within(limit))?.Data?.Listed ?? 0;
             return row != null && int.TryParse(row.GetValueOrDefault("place"), NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out int place) && place > 0 && place <= total
                 ? new Bench(place, total, Link(show)) : null;
         }
@@ -62,7 +62,7 @@ public sealed class ProfileNumbers
         var rank = ranked && standing != null && ranks.Ready ? RankAsync() : Nothing();
         async Task<Bench?> RankAsync()
         {
-            int total = (await ranks.BoardAsync("ranks", "", 1).Within(limit))?.Data?.Total ?? 0;
+            int total = (await ranks.BoardAsync("ranks", "", 1).Within(limit))?.Data?.Listed ?? 0;
             return int.TryParse(standing!.Place, NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out int place) && place > 0 && place <= total
                 ? new Bench(place, total, Link("ranks")) : null;
         }

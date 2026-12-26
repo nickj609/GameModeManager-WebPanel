@@ -44,7 +44,7 @@ public sealed class MovedRecordsTests : IDisposable
         var store = new PanelStore(_dir);
         var history = new History(store, NullLogger<History>.Instance);
         _histories.Add(history);
-        var bell = new Notices(store, new PublicData(_registry), new Tickets(store, NullLogger<Tickets>.Instance), new Vips(_registry, store), new Ranks(_registry, store),
+        var bell = new Notices(store, new PublicData(_registry), new Tickets(store, NullLogger<Tickets>.Instance), new Vips(_registry, store), new Ranks(_registry, store, new UserPrefs(store, NullLogger<UserPrefs>.Instance)),
             new Stores(_registry, history), NullLogger<Notices>.Instance, _time);
         await bell.CheckQuickAsync(PanelUser.ForTask(Player, "Player", store), null);
         return bell.For(Player);

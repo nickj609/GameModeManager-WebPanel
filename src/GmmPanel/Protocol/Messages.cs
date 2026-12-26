@@ -142,6 +142,11 @@ public sealed class DataPage
     [JsonIgnore] public bool ByTime { get; set; }
     [JsonIgnore] public string? Older { get; set; }
     [JsonIgnore] public string? Newer { get; set; }
+
+    // Players the panel leaves off a board as they hide their profile (Ranks.BoardAsync), as far as it knows. Total counts them:
+    // it's the server's, and its pages go by it. Listed: how many the board shows
+    [JsonIgnore] public int LeftOff { get; set; }
+    [JsonIgnore] public int Listed => Math.Max(0, Total - LeftOff);
 }
 
 public sealed class DataColumn

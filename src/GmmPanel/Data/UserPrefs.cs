@@ -95,6 +95,12 @@ public sealed class UserPrefs
             return _users.TryGetValue(steamId, out Prefs? prefs) && prefs.Hidden;
     }
 
+    // Whether anyone hides their profile: without that, no list needs counting again (Ranks)
+    public bool AnyHidden
+    {
+        get { lock (_lock) return _users.Values.Any(p => p.Hidden); }
+    }
+
     public void SetHidden(string steamId, bool hidden) => Change(steamId, prefs => prefs.Hidden = hidden);
 
     // What a public profile can leave out, with its name on My profile

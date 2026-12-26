@@ -112,7 +112,7 @@ public sealed class SilentServerTests : IDisposable
         var store = new PanelStore(_dir);
         var history = new History(store, NullLogger<History>.Instance);
         _histories.Add(history);
-        return new Notices(store, new PublicData(registry), new Tickets(store, NullLogger<Tickets>.Instance), new Vips(registry, store), new Ranks(registry, store),
+        return new Notices(store, new PublicData(registry), new Tickets(store, NullLogger<Tickets>.Instance), new Vips(registry, store), new Ranks(registry, store, new UserPrefs(store, NullLogger<UserPrefs>.Instance)),
             new Stores(registry, history), NullLogger<Notices>.Instance, _time);
     }
 

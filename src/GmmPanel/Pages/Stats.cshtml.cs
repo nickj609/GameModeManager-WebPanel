@@ -128,7 +128,7 @@ public class StatsModel : PublicListModel
         if (await board.Within(limit) is not { } found)
             return Waiting.Late;
         _lead = (await top.Within(limit))?.Data?.Rows.Select(r => Raw(Current.Id, r)).DefaultIfEmpty(0).Max() ?? 0;   // None: no bars
-        return Shown(WithoutHidden(found, _prefs));
+        return Shown(found);
     }
 
     private Task<CommandResult>? _mine;
@@ -164,7 +164,7 @@ public class StatsModel : PublicListModel
                     copy[key] = Lang.Num(Count(row, key));
             return copy;
         }).ToList();
-        CommandResult rated = Ranks.WithRates(result with { Data = new DataPage { Columns = data.Columns, Rows = rows, Page = data.Page, PageSize = data.PageSize, Total = data.Total } });
+        CommandResult rated = Ranks.WithRates(result with { Data = new DataPage { Columns = data.Columns, Rows = rows, Page = data.Page, PageSize = data.PageSize, Total = data.Total, LeftOff = data.LeftOff } });
         // The K/D board's own column has its bar, so no colour as well
         if (sorted == "kd")
             rated.Data?.Rows.ForEach(r => r.Remove("kd.tone"));
@@ -204,7 +204,7 @@ public class StatsModel : PublicListModel
         _ => null
     };
 
-    // Page 1's top 3, unless searching: the places 1 to 3 as listed (a tie shares a place; someone hidden leaves theirs empty)
+    // Page 1's top 3, unless searching: the places 1 to 3 as listed (a tie shares a place; someone hidden has none, Ranks)
     public List<Dictionary<string, string?>> Podium => _podium ??= Sorted == null || (Search ?? "").Trim().Length > 0 || Result?.Data is not { Page: 1 } data ? new()
         : data.Rows.Where(r => Format.Medal(r.GetValueOrDefault("place")) != null).Take(3).ToList();
     private List<Dictionary<string, string?>>? _podium;
