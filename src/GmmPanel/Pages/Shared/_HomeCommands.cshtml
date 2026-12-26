@@ -12,8 +12,7 @@
             @foreach (var group in groups)
             {
                 <div class="command-group">
-                    @if (group.Title.Length > 0) { <h3>@group.Title</h3> }
-                    @if (group.About.Length > 0) { <p>@group.About</p> }
+                    @if (group.Title.Length + group.About.Length > 0) { <div class="command-head">@if (group.Title.Length > 0) { <h3>@group.Title</h3> }@if (group.About.Length > 0) { <p>@group.About</p> }</div> }
                     @if (group.Lines.Count > 0)
                     {
                         <ul>

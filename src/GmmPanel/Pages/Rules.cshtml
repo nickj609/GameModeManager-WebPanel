@@ -7,10 +7,10 @@
     string here = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}{HttpContext.Request.PathBase}{HttpContext.Request.Path}";
 }
 @* The server rules, numbered right through, in the owner's sections: each a title and a hairline, its rules hairline rows
-   with the number in the accent. Where to report someone is the link after the line under the heading, as Bans' appeal *@
+   with the number in the accent. Where to report someone comes after them *@
 <div class="page-title">
     <h1>@SitePages.Title("rules", T("Server rules"))</h1>
-    <p>@SitePages.About("rules", T("These apply on every server."))@if (Model.FeatureOn("reports")) { @(" ")<a href="/report">@T("Report a player")</a> }</p>
+    <p>@SitePages.About("rules", T("These apply on every server."))</p>
 </div>
 <div class="rules">
     @foreach (var part in Model.Sections)
@@ -37,3 +37,4 @@
         </section>
     }
 </div>
+@if (Model.FeatureOn("reports")) { <div class="rules-report"><span>@T("Is someone breaking the rules?")</span><a class="button" href="/report">@T("Report a player")</a></div> }

@@ -3749,14 +3749,15 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .all-modes li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); break-inside: avoid; font-size: 14px; line-height: 20px; }
 .all-modes li > :first-child { min-width: 0; overflow: hidden; color: var(--title); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .all-modes li > :last-child { flex: none; color: var(--muted); font-size: 13px; }
-/* What players can type (_HomeCommands): no boxes, a column for each group under a line that fades like the banner's. The commands
+/* What players can type (_HomeCommands): no boxes, a column for each group, its name on a line that fades like the banner's. The commands
    of a group line up, whatever their length */
-.command-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 32px 40px; margin-top: 4px; }
-.command-group { position: relative; min-width: 0; padding-top: 16px; }
-.command-group::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 12%, transparent)); }
-.command-group h3 { margin: 0; color: var(--title); font: 700 24px/28px var(--font-title); }
-.command-group p { margin: 4px 0 0; color: var(--muted); font-size: 15px; line-height: 20px; }
-.command-group ul { display: grid; grid-template-columns: fit-content(50%) minmax(0, 1fr); column-gap: 24px; margin: 8px 0 0; padding: 0; list-style: none; }
+.command-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 32px 40px; }
+.command-group { min-width: 0; }
+.command-head { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; padding-bottom: 8px; }
+.command-head::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 12%, transparent)); }
+.command-group h3 { margin: 0; color: var(--title); font: 700 18px/24px var(--font-title); }
+.command-group p { margin: 0; color: var(--muted); font-size: 14px; line-height: 24px; }
+.command-group ul { display: grid; grid-template-columns: fit-content(50%) minmax(0, 1fr); column-gap: 24px; margin: 4px 0 0; padding: 0; list-style: none; }
 .command-group ul:first-child { margin-top: -8px; }
 .command-group li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line-soft); color: var(--soft); font-size: 15px; line-height: 24px; }
 .command-group li:last-child { border-bottom: 0; }
@@ -4178,6 +4179,7 @@ a.pod-who[href]:hover .pod-name { text-decoration: underline; }
 .own-text { max-width: 760px; margin-bottom: 24px; }
 .own-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: var(--gap-card); }
 .own-card { padding: 24px; border: 1px solid var(--card-line); border-radius: var(--r-card); background: var(--row); }
+.own-card:only-child { padding: 0; border: 0; background: none; }   /* One across the whole page would be a mostly empty box */
 .own-card h2 { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--title); font: 700 24px/1.2 var(--font-title); }
 .own-card h2 .ic { flex: none; width: 24px; height: 24px; color: var(--icon); }
 .own-text p, .own-card p { margin: 0; }
@@ -4186,7 +4188,7 @@ a.pod-who[href]:hover .pod-name { text-decoration: underline; }
 .own-text li::marker, .own-card li::marker { color: var(--icon); }
 .own-links { display: flex; flex-wrap: wrap; gap: 8px; }
 .own-card .own-links:last-child { margin-top: auto; padding-top: 4px; }
-@media (max-width: 640px) { .own-card { padding: 16px; } }
+@media (max-width: 640px) { .own-card:not(:only-child) { padding: 16px; } }
 
 /* Rules: each section a title and a hairline (.sec), its rules hairline rows with the number in the accent's condensed
    type. A rule's link sits at its end, shown on hover or focus (always on touch screens); the rule linked to gets the
@@ -4206,6 +4208,7 @@ a.pod-who[href]:hover .pod-name { text-decoration: underline; }
 .rule-warn p { display: grid; gap: 4px; margin: 0; }
 .rule-warn b { color: var(--title); font-size: 16px; line-height: 24px; }
 .rule-warn span { color: var(--soft); font-size: 14px; }
+.rules-report { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 24px; color: var(--title); font-size: 16px; font-weight: 600; }
 .rule-list > li:target::after { content: ""; position: absolute; inset: 0 -12px; z-index: -1; border-radius: var(--r-row); background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: inset 3px 0 0 var(--accent); pointer-events: none; }
 @media (hover: none) {
 	.rule-link { opacity: 1; }
