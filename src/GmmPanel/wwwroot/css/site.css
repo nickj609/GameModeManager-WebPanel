@@ -3938,6 +3938,7 @@ a.home-line:is(:hover, :focus-visible) .home-line-go { color: var(--icon); trans
 .home-secs > .sec + .sec { margin-top: 0; }
 .home-secs .empty { margin: 0; padding: 0; }
 .home-secs svg.graph { margin-bottom: 4px; }
+.home-secs .graph-wrap { margin-bottom: 0; }   /* The section's gap is enough */
 .home-maps > .map-log-row { grid-template-columns: 44px minmax(0, 1fr) auto auto; padding: 8px 0; border-radius: 0; background: none; }
 .home-maps > .map-log-row:first-child { padding-top: 0; }
 .home-maps > .map-log-row:last-child { padding-bottom: 0; }   /* A section ends at its last line, so the gaps look the same too */
@@ -3954,7 +3955,6 @@ a.home-line:is(:hover, :focus-visible) .home-line-go { color: var(--icon); trans
 .home-faces .avatar.letter { font-size: 16px; }
 @media (max-width: 860px) {
 	.home-secs { grid-template-columns: minmax(0, 1fr); }
-	.home-secs svg.graph { margin-bottom: -8px; }   /* Its own room under the days would add to the gap */
 }
 @media (max-width: 560px) {
 	.home-maps > .map-log-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
