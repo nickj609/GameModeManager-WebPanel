@@ -49,8 +49,9 @@ if ($LASTEXITCODE -ne 0) { throw "Can't sign in to $Pi with an SSH key. Set one 
 Write-Lap 'Signing in'
 
 $mode = if ($Rollback) { 'rollback' } elseif ($Release) { 'release' } else { 'build' }
-# The last release's tag (v1.4.0 → 1.4.0): the project file's version is never raised, as the release run sets its own
-$version = (git describe --tags --abbrev=0 --match 'v*' 2>$null) -replace '^v', ''
+# The last release's tag (v1.4.0 gives 1.4.0): the project file's version is never raised, as the release run sets its own. The
+# highest one, as a .NET patch has its tag on the same commit as the release it patches
+$version = (git tag --merged HEAD --list 'v*' --sort=-version:refname 2>$null | Select-Object -First 1) -replace '^v', ''
 if (-not $version) { $version = ([xml](Get-Content 'src\GmmPanel\GmmPanel.csproj')).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1 }
 $stamp = Get-Date -Format 'yyyyMMdd-HHmm'
 

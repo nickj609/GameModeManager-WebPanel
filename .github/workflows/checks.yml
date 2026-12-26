@@ -1,9 +1,9 @@
 name: Checks
 
 # Every pull request: the solution builds with no warnings, the tests pass, every language has every string, the docs' links and
-# tables work, the main pages work in a browser and pass axe's accessibility checks (Browser smoke tests) and the Docker image
-# builds, starts and has no known high or critical vulnerability with a fix (nothing is pushed). Release.yml's "build" job, the
-# check main requires, runs on pull requests as well.
+# tables work, a release refuses a wrong version, the main pages work in a browser and pass axe's accessibility checks (Browser
+# smoke tests) and the Docker image builds, starts and has no known high or critical vulnerability with a fix (nothing is
+# pushed). Release.yml's "build" job, the check main requires, runs on pull requests as well.
 
 permissions: {}
 
@@ -52,6 +52,9 @@ jobs:
       - name: Docs
         shell: pwsh
         run: .github/scripts/check-docs.ps1
+
+      - name: Release versions
+        run: bash .github/scripts/test-release-version.sh
 
   browser:
     name: Browser smoke tests
