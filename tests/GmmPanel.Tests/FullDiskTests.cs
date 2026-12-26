@@ -71,6 +71,41 @@ public sealed class FullDiskTests : IAsyncLifetime
         Assert.DoesNotContain(Said, await owner.ReadAsync("/bell"));
     }
 
+    // A form that can't be saved comes back with its words in it, not as the error page, which loses them
+    [Fact]
+    public async Task AFormKeepsItsTextWhenItCantBeSaved()
+    {
+        const string problem = "Couldn't be saved. Try again in a minute.", words = "Flew over the map twice";
+        PanelApp.Person player = _app.As(PanelApp.Player), owner = _app.As(PanelApp.Owner);
+        string report = $"player={PanelApp.OnAlpha}|Alpha&reason=cheating&text={words}", note = $"/players/{PanelApp.OnAlpha}?handler=Note";
+        Assert.Equal(HttpStatusCode.Found, (await player.PostAsync("/report", report)).StatusCode);
+        string ticket = Assert.Single(_app.Get<Tickets>().By(PanelApp.Player)).Id;
+
+        PanelDb db = _app.Get<PanelStore>().Db;
+        Fill(db);
+        async Task<string> SentAsync(PanelApp.Person person, string url, string form)
+        {
+            HttpResponseMessage answer = await person.PostAsync(url, form);
+            Assert.Equal((url, HttpStatusCode.OK), (url, answer.StatusCode));
+            string page = WebUtility.HtmlDecode(await answer.Content.ReadAsStringAsync());
+            Assert.Contains(problem, page);
+            return page;
+        }
+        Assert.Contains($">{words}</textarea>", await SentAsync(player, "/report", report));
+        Assert.Contains($">{words}</textarea>", await SentAsync(player, "/profile?handler=Reply", $"id={ticket}&text={words}"));
+        await SentAsync(owner, note, "text=" + words);   // A toast: the box beside it is left as it is
+        Fill(db, full: false);
+
+        // Site settings are in panel.json: its new copy can't be written
+        string copy = Path.Combine(_app.Get<PanelStore>().DataDirectory, "panel.json.tmp");
+        Directory.CreateDirectory(copy);
+        Assert.Contains(words[..20], await SentAsync(owner, "/site?handler=MenuName", "name=" + words[..20]));
+        Directory.Delete(copy);
+        Assert.Equal(HttpStatusCode.Found, (await owner.PostAsync("/site?handler=MenuName", "name=" + words[..20])).StatusCode);
+        Assert.Empty(_app.Get<PlayerNotes>().For(PanelApp.OnAlpha));
+        Assert.Single(_app.Get<Tickets>().By(PanelApp.Player));
+    }
+
     // The bell says the last scheduled backup failed until one works, or backups are off
     [Fact]
     public async Task AFailedBackupIsInThePanelAdminsBell()

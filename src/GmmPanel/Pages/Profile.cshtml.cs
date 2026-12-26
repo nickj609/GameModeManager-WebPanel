@@ -64,6 +64,7 @@ public class ProfileModel : PanelPage
     public bool MessageOk { get; private set; }
     public string AppealText { get; private set; } = "";   // A refused appeal's words, shown again in its box
     public bool AppealWrong { get; private set; }          // The refusal is about those words: said beside the box too
+    public (string Ticket, string Text) Reply { get; private set; }   // A refused reply's words, in its own box again
     public string? DiscordName => _prefs.Discord(Admin.SteamId);
     public long Played { get; private set; }
     public long PlayedThisWeek { get; private set; }
@@ -266,6 +267,7 @@ public class ProfileModel : PanelPage
     public async Task<IActionResult> OnPostReplyAsync(string? id, string? text)
     {
         text = (text ?? "").Trim();
+        Reply = (id ?? "", text);
         Tickets.Ticket? ticket = _tickets.Find(id ?? "");
         if (ticket == null || ticket.SteamId != Admin.SteamId)
             return NotFound();
@@ -295,6 +297,14 @@ public class ProfileModel : PanelPage
         var bans = Sections.Where(s => s.Label == "Bans").SelectMany(s => s.Result.Data?.Rows ?? new());
         var keys = _store.Current.Servers.Select(s => (s.Name, registry.Find(s.Name)?.Status?.Data?.FirstOrDefault(d => d.Id == "simpleadmin")?.ServerKey));
         return Tickets.Issuers(bans, keys);
+    }
+
+    protected override async Task<IActionResult?> NotSavedAsync(string problem)
+    {
+        if (Sections.Count == 0 && Servers.Count == 0)   // An appeal has read them by now
+            await LoadAsync();
+        Fail(problem);
+        return Page();
     }
 
     private void Fail(string message) { Message = message; MessageOk = false; }

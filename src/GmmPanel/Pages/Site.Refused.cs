@@ -14,6 +14,8 @@ public partial class SiteModel : IRedrawsForm
     public sealed record RefusedForm(string Form, string Typed, bool SignIn);
     public RefusedForm? Refused { get; private set; }
 
+    protected override Task<IActionResult?> NotSavedAsync(string problem) => Task.FromResult<IActionResult?>(Fail(problem));
+
     private IActionResult Fail(string message, bool signIn = false)
     {
         Message = message;

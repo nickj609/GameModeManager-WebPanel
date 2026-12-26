@@ -105,6 +105,34 @@ public sealed class SilentServerTests : IDisposable
         Assert.Equal(7, await Ask());
     }
 
+    // An answer that came after the page gave up is there when the page is opened again, for a while; a quick or a bad one isn't
+    [Fact]
+    public async Task ALateAnswerIsKeptForTheNextOpening()
+    {
+        var asking = new Asking<int>(found => found > 0, _time);
+        int asked = 0;
+        async Task<int> AskAsync(int found, int seconds)
+        {
+            var answer = new TaskCompletionSource<int>();
+            Task<int> asking_ = asking.Ask("store", () => { asked++; return answer.Task; });
+            _time.Advance(TimeSpan.FromSeconds(seconds));
+            answer.TrySetResult(found);
+            return await asking_;
+        }
+
+        Assert.Equal(1, await AskAsync(1, 4));
+        Assert.Equal(1, await AskAsync(2, 10));   // The one kept, 10 seconds on
+        Assert.Equal(1, asked);
+        _time.Advance(TimeSpan.FromSeconds(6));
+        await Task.Delay(100);
+        Assert.Equal(3, await AskAsync(3, 1));    // Let go by now; and this one came in time, so it isn't kept
+        Assert.Equal(0, await AskAsync(0, 4));    // Nor a refusal, however late
+        Assert.Equal(4, await AskAsync(4, 4));
+        Assert.Equal(4, asked);
+        asking.Forget("store");                   // Something was bought since
+        Assert.Equal(5, await AskAsync(5, 0));
+    }
+
     // ---------- The bell ----------
 
     private Notices Bell(AgentRegistry registry)

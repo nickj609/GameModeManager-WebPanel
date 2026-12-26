@@ -402,7 +402,7 @@
                                             <input type="hidden" name="id" value="@t.Id">
                                             <partial name="_Face" model="@((t.SteamId, T("You")))" />
                                             <div class="msg-box">
-                                                <textarea name="text" rows="3" maxlength="@Tickets.MaxComment" minlength="2" required aria-label="@T("Reply")" placeholder="@T("Add something staff should know")"></textarea>
+                                                <textarea name="text" rows="3" maxlength="@Tickets.MaxComment" minlength="2" required aria-label="@T("Reply")" placeholder="@T("Add something staff should know")">@(Model.Reply.Ticket == t.Id ? Model.Reply.Text : "")</textarea>
                                                 <div class="compose-foot"><small>@T("Staff see your reply here.")</small><button type="submit" class="small primary">@T("Send reply")</button></div>
                                             </div>
                                         </form>
