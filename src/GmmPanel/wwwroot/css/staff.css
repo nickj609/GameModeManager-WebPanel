@@ -898,9 +898,9 @@ button.quiet.peek-icon:is(:hover, :focus-visible) { color: var(--bad); }
 
 /* The bell, for staff: under each count the newest few, indented to its words: who and when, then why and where (an appeal:
    its first words) and who has claimed it */
-.bell-tickets { display: grid; margin: 0 0 4px; }   /* As far from the notice over it as from the one under it */
-.bell-ticket { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; padding: 8px 12px 8px 40px; border-left: 3px solid transparent; border-radius: var(--r-row); color: var(--text); font-size: 13px; text-decoration: none; }
-.bell-ticket:hover { background: var(--row); text-decoration: none; }
+.bell-tickets { display: grid; gap: 4px; margin: 0 0 4px; }   /* Rows like the notices, as far from each other and from those */
+.bell-ticket { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; padding: 8px 12px 8px 40px; border-left: 3px solid transparent; border-radius: var(--r-row); background: var(--row); color: var(--text); font-size: 13px; text-decoration: none; }
+.bell-ticket:hover { background: var(--row-on); text-decoration: none; }
 .bell-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--title); font-weight: 600; }
 .bell-who .ticket-repeat { margin: 0 0 0 8px; }
 .bell-ticket .time { color: var(--muted); font-size: 12px; white-space: nowrap; }
