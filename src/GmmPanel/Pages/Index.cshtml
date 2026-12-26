@@ -137,6 +137,8 @@
     </div>
 }
 
+@if (Theme.Look.HomePlayer) { <partial name="_HomePlayer" /> }
+
 @* The last week on all the servers, once anyone has played: how many were playing, the maps and players with the most
    time, and who's new. Each keeps its place with a line while it has nothing *@
 @if (Model.Everyone.Any(e => e.Players > 0) || Model.TopMaps.Count > 0 || Model.Regulars.Count > 0 || Model.NewFaces.Count > 0)
@@ -209,7 +211,7 @@
 }
 
 @* The owner's Discord, for everyone: a slim line at the end *@
-@if (Model.Discord != null)
+@if (Model.Discord != null && !Theme.Look.HomePlayer)   @* The player of the week has the button *@
 {
     <a class="home-line home-card discord" href="@Model.Discord" target="_blank" rel="noopener noreferrer">
         <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-discord"/></svg>

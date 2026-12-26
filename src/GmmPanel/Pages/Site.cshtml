@@ -87,8 +87,6 @@
         <label>@T("Site name") <small>@T("The tab title, and the logo when there's no picture")</small><input type="text" name="name" maxlength="40" value="@look.Name" placeholder="@T("GameModeManager Panel")"></label>
         <label>@T("Subtitle") <small>@T("Under the logo")</small><input type="text" name="sub" maxlength="40" value="@look.Sub" placeholder="@T("GameModeManager")"></label>
         <label class="wide">@T("Footer text")<input type="text" name="footer" maxlength="120" value="@look.Footer" placeholder="@T("© and the year, after your site name")"></label>
-        <label>@T("Tagline") <small>@T("Under the logo in the banner")</small><input type="text" name="tagline" maxlength="40" value="@look.Tagline" placeholder="@T("Counter-Strike 2 community")"></label>
-        <div class="checks look-checks"><label class="check"><input type="checkbox" name="homeBanner" value="true" checked="@look.HomeBanner"> @T("Banner on the Servers page")</label><input type="hidden" name="homeBanner" value="false"></div>
         @* The three pictures side by side, each with what's there now under its picker *@
         <div class="wide uploads">
             <div class="upload">
@@ -117,6 +115,31 @@
             </div>
             <p class="note wide-note">@Code(T("An SVG takes the theme's colors. {0} is the text color and {1} the accent."), "currentColor", "class=\"accent\"")</p>
         </div>
+    </div>
+    </div>
+    <div class="sec">
+    <div class="sec-head"><h3>@T("Servers page")</h3></div>
+    <div class="site-grid look-grid">
+        <div class="checks look-checks">
+            <label class="check"><input type="checkbox" name="homeBanner" value="true" checked="@look.HomeBanner"> @T("Banner at the top")</label><input type="hidden" name="homeBanner" value="false">
+            <label class="check"><input type="checkbox" name="homePlayer" value="true" checked="@look.HomePlayer"> @T("Player of the week")</label><input type="hidden" name="homePlayer" value="false">
+        </div>
+        <div class="wide uploads">
+            <div class="upload">
+                <label>@T("Banner picture") <small>@T("PNG, JPEG or WebP, up to 2 MB. Best at 1920 × 240, with your logo in the middle 800")</small><input type="file" name="bannerPicture" accept="image/png,image/jpeg,image/webp"></label>
+                @if (Model.HomeBannerUrl != null)
+                {
+                    <div class="logo-now"><img class="banner-now" src="@Model.HomeBannerUrl" alt="@T("Your banner")"><label class="button pic-remove"><input type="checkbox" name="removeBannerPicture" value="true"><span class="pic-go">@T("Remove")</span><span class="pic-undo">@T("Undo")</span></label><span class="pic-gone">@T("Removed when you save")</span></div>
+                }
+                else { <span class="note">@T("None, so the banner is drawn from your logo and accent color")</span> }
+            </div>
+        </div>
+        <label>@T("Tagline") <small>@T("Under the logo in the drawn banner")</small><input type="text" name="tagline" maxlength="40" value="@look.Tagline" placeholder="@T("Counter-Strike 2 community")"></label>
+        <label>@T("Behind the player of the week") <small>@T("Stays still while the page scrolls over it")</small><select name="homePlayerBackground">
+            <option value="" selected="@(look.HomePlayerBackground.Length == 0)">@T("Default")</option>
+            @foreach (var room in Backgrounds.Drawn(n => T(n))) { <option value="@room.Id" selected="@(look.HomePlayerBackground == room.Id)">@room.Name</option> }
+            @foreach (var b in Model.OwnBackgrounds.Where(b => b.Kind == "still")) { <option value="@b.Id" selected="@(look.HomePlayerBackground == b.Id)">@(b.Scene ? b.Name : F("{0} (yours)", b.Name))</option> }
+        </select></label>
     </div>
     </div>
     @{

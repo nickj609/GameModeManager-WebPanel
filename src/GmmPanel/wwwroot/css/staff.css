@@ -257,6 +257,7 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .uploads .logo-now .logo-svg svg { max-width: 100%; }
 /* Keeps its height; the drawing scales down inside */
 .uploads .logo-now img { max-width: 100%; }
+.uploads .logo-now .banner-now { width: 384px; height: 48px; object-fit: cover; }   /* As the banner crops it: 8 to 1 */
 .uploads .wide-note { grid-column: 1 / -1; margin: 0; padding-top: 12px; border-top: 1px solid rgb(var(--ink) / 0.08); color: var(--muted); font-size: 12px; }
 /* A footnote to all three */
 .uploads .wide-note code { font-size: 12px; }

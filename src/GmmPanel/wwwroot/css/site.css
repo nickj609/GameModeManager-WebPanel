@@ -218,7 +218,7 @@
 /* Medals: a board's top 3 (Stats' podium and places, profiles, the hall of fame), 4.5:1 on the page, a hovered row and a podium card's tint */
 :root { --medal-gold: #f0b93a; --medal-silver: #b9c3cc; --medal-bronze: #e09458; }
 :root[data-theme="light"] { --medal-gold: #735300; --medal-silver: #4f5761; --medal-bronze: #8a4314; }
-/* Pages without a background: the panel is the page itself, so no edges or pattern. A narrow page (sign in, setup,
+/* Pages without a background: the panel is the page itself, so no edges, side bars or pattern. A narrow page (sign in, setup,
    report) always has the dust, so its card has something behind it */
 :root[data-scenery=""] { --sticky: var(--page-solid); }
 
@@ -466,6 +466,11 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 	overflow: clip;   /* Clips as hidden does without being a scroll box, so a table's header row can stick to the page */
 }
 .frame.narrow { max-width: 520px; margin-top: 8vh; }
+/* An accent bar down both sides, as the in-game menus have, following the corners */
+.frame::before, .frame::after { content: ""; position: absolute; top: 0; bottom: 0; width: 4px; background: var(--mark); z-index: 1; }
+.frame::before { left: 0; }
+.frame::after { right: 0; }
+:root[data-scenery=""] .frame::before, :root[data-scenery=""] .frame::after { content: none; }   /* The panel is the page itself there: no sides */
 .frame-body { padding: 24px 32px; }
 
 .page-title { margin: 0 0 16px; }
@@ -496,6 +501,7 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 	/* Solid, whatever Panel opacity says: with no background beside it, see-through only washes the page out */
 	.frame { border-radius: 0; min-height: calc(100vh - var(--top-height) - var(--foot-height)); min-height: calc(100dvh - var(--top-height) - var(--foot-height)); --frame-alpha: 1; --frame-blur: none; }
 	/* No background beside it, so no edges to mark */
+	.frame::before, .frame::after { content: none; }
 	.frame.narrow { margin-top: 0; }
 	.logo-name { font-size: 20px; letter-spacing: 1.5px; }
 	.row.stack select { flex-basis: 100%; }
@@ -3589,8 +3595,8 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 /* Home's cards, one spec: the featured server (a hero, 12px), your card and the slim lines (8px), each with a card's edge */
 .home-card { border: 1px solid var(--card-line); border-radius: var(--r-card); background: var(--row); }
 
-/* The banner across the top, when it's on (_HomeBanner): the logo between two sights, lit in the accent from below and from both
-   ends. Its height follows the window (--hb), and all in it that height. On narrow windows the sights would be under the logo */
+/* The banner across the top, when it's on (_HomeBanner): the logo between two slanted ends, lit in the accent from below and
+   from both sides. Its height follows the window (--hb), and all in it that height */
 .home-banner { --hb: clamp(112px, 12.5vw, 240px); position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--hb) * 0.11);
 	height: var(--hb); margin-top: var(--top-height); overflow: hidden; border-bottom: 1px solid var(--line);
 	background: radial-gradient(ellipse 42% 78% at 50% 100%, color-mix(in srgb, var(--accent) var(--hb-glow), transparent), transparent),
@@ -3605,9 +3611,6 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .hb-hatch { stroke: rgb(var(--ink) / 0.05); stroke-width: 2; }
 .hb-line { stroke: var(--accent); stroke-width: 7; opacity: 0.8; }
 .hb-thin { stroke: rgb(var(--ink) / 0.24); stroke-width: 2; }
-.hb-sight { stroke: rgb(var(--ink) / 0.14); stroke-width: 1.5; }
-.hb-sight path { stroke: rgb(var(--ink) / 0.32); }
-.hb-sight .hb-arc { stroke: var(--accent); stroke-width: 2; opacity: 0.6; }
 .hb-logo { position: relative; line-height: 1; }
 .hb-logo .logo-svg svg { height: calc(var(--hb) * 0.3); max-width: min(76vw, 720px); }
 .hb-logo img { display: block; max-width: min(76vw, 720px); max-height: calc(var(--hb) * 0.36); object-fit: contain; }
@@ -3616,13 +3619,45 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .hb-tagline::before, .hb-tagline::after { content: ""; width: calc(var(--hb) * 0.44); height: 2px; background: linear-gradient(90deg, transparent, var(--accent)); }
 .hb-tagline::after { background: linear-gradient(90deg, var(--accent), transparent); }
 @media (min-width: 1280px) { .home-banner { padding-left: calc(100vw - 100%); } }   /* In the middle of the page under it, with or without a scrollbar (.shell) */
-@media (max-width: 1100px) { .hb-sight { display: none; } }
 @media (max-width: 640px) {
 	.hb-end { left: -44px; }
 	.hb-end.right { right: -44px; }
 	.hb-tagline { padding: 0 16px; letter-spacing: 0.16em; }
 	.hb-tagline::before, .hb-tagline::after { display: none; }
 }
+
+.home-banner.own { padding: 0; background: var(--page-solid); }   /* The owner's picture is the whole banner */
+.home-banner.own::after { content: none; }
+.home-banner.own img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* The player of the week (_HomePlayer): a band from edge to edge. What's behind is fixed to the window and only shows inside
+   the band (clip-path), so the page scrolls past it. Dark in both themes, as the words are over a picture */
+:root[data-scenery=""] .frame:has(.home-band) { overflow: visible; }   /* Out to the window's edges; a plain page has no corners to clip */
+.home-band { position: relative; clip-path: inset(0); display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 48px calc(50% - 50vw); padding: 72px 24px; color: rgb(255 255 255 / 0.86); text-align: center; --focus: var(--accent); }
+.home-band-back { position: fixed; z-index: -1; inset: 0; height: 100vh; height: 100lvh; overflow: hidden;
+	--bg-glow: color-mix(in srgb, var(--accent) 50%, transparent); --bg-glow2: color-mix(in srgb, var(--accent) 22%, transparent); --bg-base: color-mix(in srgb, var(--accent) 14%, #17140f);
+	background: radial-gradient(circle at 22% 34%, rgb(255 255 255 / 0.4) 0 1px, transparent 2px) 0 0 / 310px 270px, radial-gradient(circle at 71% 62%, rgb(255 255 255 / 0.26) 0 1.5px, transparent 2.5px) 0 0 / 430px 390px,
+		radial-gradient(ellipse 60% 55% at 88% 10%, var(--bg-glow), transparent 75%), radial-gradient(ellipse 50% 50% at 8% 90%, var(--bg-glow2), transparent 75%), var(--bg-base); }
+.home-band-back.room-smoke { --bg-glow: rgb(225 230 240 / 0.42); --bg-glow2: rgb(200 205 215 / 0.24); --bg-base: #1e1f23; }
+.home-band-back.room-plain { --bg-glow: transparent; --bg-glow2: transparent; --bg-base: #121315; }
+.home-band-back img { width: 100%; height: 100%; object-fit: cover; }
+.home-band-back:has(img)::after { content: ""; position: absolute; inset: 0; background: rgb(0 0 0 / 0.62); }   /* White words on any picture */
+.home-band-lines { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: rgb(255 255 255 / 0.16); stroke-width: 2; }   /* The banner's slanted lines */
+.home-band-lines .on { stroke: var(--accent); stroke-width: 8; opacity: 0.55; }
+.home-band h2 { margin: 0; color: #fff; font: 600 18px/1.2 var(--font-title); letter-spacing: 0.24em; text-transform: uppercase; }
+.home-band-who { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 100%; margin-top: 8px; color: #fff; text-decoration: none; }
+.home-band-who .avatar { width: 96px; height: 96px; border: 2px solid var(--accent); border-radius: var(--r-card); font-size: 36px; }
+.home-band-who b { max-width: 100%; overflow-wrap: anywhere; font: 700 40px/1.1 var(--font-title); }
+.home-band-who:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.home-band p { margin: 0; }
+.home-band .button { margin-top: 12px; }
+.home-band + .home-secs { margin-top: 0; }
+@media (max-width: 640px) {
+	.home-band { margin-block: 32px; padding: 48px 16px; }
+	.home-band-back { position: absolute; height: auto; }   /* A still picture on phones, where one fixed to the window jumps as the address bar comes and goes */
+	.home-band-who b { font-size: 32px; }
+}
+@media (prefers-reduced-motion: reduce) { :root:not(.motion) .home-band-back { position: absolute; height: auto; } }
 
 /* The top: the title and the community's numbers, your card beside them */
 .home-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--gap-card) 32px; margin: 0 0 var(--gap-card); }
@@ -4352,7 +4387,7 @@ button.look-card { box-shadow: none; }
 @media print {
 	:root, :root[data-theme] { color-scheme: only light; --ink: 0 0 0; --text: #111; --title: #000; --bright: #000; --soft: #222; --muted: #444; --warm: #222; --line: #bbb; --line-soft: #ddd; --icon: #444 !important; --accent-text: #000 !important; }
 	html, body, .frame, .frame-body { background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-	.site-top, .site-foot, .home-banner, #bg, .bg-picker, #toasts, .skip-link, .staff-side, .copy-id, [data-copy-text], .public-tools, .pager { display: none !important; }
+	.site-top, .site-foot, .home-banner, .home-band, #bg, .bg-picker, #toasts, .skip-link, .staff-side, .copy-id, [data-copy-text], .public-tools, .pager { display: none !important; }
 	.sec, .rule-list > li { break-inside: avoid; }
 	.sec-head { break-after: avoid; }
 }

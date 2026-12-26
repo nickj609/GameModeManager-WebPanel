@@ -65,7 +65,10 @@ public sealed class SiteLook
     public string Sub { get; set; } = "";           // The small line under the logo ("GameModeManager")
     public string Footer { get; set; } = "";        // The footer's left side
     public bool HomeBanner { get; set; }            // The Servers page opens with a wide banner: the logo, and the tagline under it (_HomeBanner)
+    public string HomeBannerPicture { get; set; } = "";   // data/branding/<file>: the owner's own picture for it, or "" for the drawn one
     public string Tagline { get; set; } = "";       // The line under the logo in that banner; "" = "Counter-Strike 2 community", in the reader's language
+    public bool HomePlayer { get; set; }            // The Servers page shows the player of the week over a picture that stays still (_HomePlayer)
+    public string HomePlayerBackground { get; set; } = "";   // That picture: a Backgrounds Id, or "" for the site's own background
     public string Logo { get; set; } = "";          // data/branding/<file>, or "" for the built-in logo
     public string FooterLogo { get; set; } = "";    // data/branding/<file>: the footer's own logo, or "" for the logo above
     public string Favicon { get; set; } = "";       // data/branding/<file>: the browser tab's icon, or "" for the panel's crosshair

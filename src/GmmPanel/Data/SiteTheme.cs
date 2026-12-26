@@ -62,6 +62,7 @@ public sealed class SiteTheme
     public string? LogoUrl => Url(Look.Logo);
     public string? FooterLogoUrl => Url(Look.FooterLogo);
     public string? FaviconUrl => Url(Look.Favicon);
+    public string? HomeBannerUrl => Url(Look.HomeBannerPicture);
     public bool LogoIsSvg => IsSvg(Look.Logo);
     public bool FooterLogoIsSvg => IsSvg(Look.FooterLogo);
 
@@ -71,7 +72,7 @@ public sealed class SiteTheme
     public Microsoft.AspNetCore.Html.HtmlString? FooterLogoSvg(string prefix) => Svg(Look.FooterLogo, prefix);
 
     // The files a request may fetch from /branding
-    public bool Serves(string file) => file.Length > 0 && (file == Look.Logo || file == Look.FooterLogo || file == Look.Favicon);
+    public bool Serves(string file) => file.Length > 0 && (file == Look.Logo || file == Look.FooterLogo || file == Look.Favicon || file == Look.HomeBannerPicture);
 
     // theme.css's own: by its contents, as browsers keep it for a year and live reload changes it without a new build
     public string CssVersion => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Css())))[..10].ToLowerInvariant();
@@ -94,7 +95,7 @@ public sealed class SiteTheme
         }
     }
 
-    private string LogoStamp() => string.Concat(new[] { Look.Logo, Look.FooterLogo, Look.Favicon }.Where(Exists)
+    private string LogoStamp() => string.Concat(new[] { Look.Logo, Look.FooterLogo, Look.Favicon, Look.HomeBannerPicture }.Where(Exists)
         .Select(f => File.GetLastWriteTimeUtc(Path.Combine(Folder, f)).Ticks.ToString()));
 
     public string Css()

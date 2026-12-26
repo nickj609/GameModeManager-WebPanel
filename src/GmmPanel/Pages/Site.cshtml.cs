@@ -70,6 +70,7 @@ public partial class SiteModel : PanelPage
     public string? LogoUrl => _theme.LogoUrl;
     public Microsoft.AspNetCore.Html.HtmlString? LogoSvg => _theme.LogoSvg("preview");
     public string? FooterLogoUrl => _theme.FooterLogoUrl;
+    public string? HomeBannerUrl => _theme.HomeBannerUrl;
     public Microsoft.AspNetCore.Html.HtmlString? FooterLogoSvg => _theme.FooterLogoSvg("preview-foot");
     public string? FaviconUrl => _theme.FaviconUrl;
     public bool Owner => Viewer?.IsPanelAdmin == true;
@@ -96,7 +97,7 @@ public partial class SiteModel : PanelPage
     // page from the form only: without the attribute, a form that has no such field gets the page's own route ("/Site") for it
     public async Task<IActionResult> OnPostSiteAsync(string? name, string? sub, string? footer, string? tagline, string? accent, string? warn, string? bars, string? barslight, string? surface,
         [FromForm] string? page, IFormFile? logo, bool removeLogo, IFormFile? footerLogo, bool removeFooterLogo,
-        IFormFile? favicon, bool removeFavicon, bool reset, string? stamp)
+        IFormFile? favicon, bool removeFavicon, IFormFile? bannerPicture, bool removeBannerPicture, bool reset, string? stamp)
     {
         if (!Owner)
             return LocalRedirect("/denied");
@@ -108,7 +109,7 @@ public partial class SiteModel : PanelPage
             // Colours, pattern and backgrounds only: the name, texts, language, time zone and pictures are the community's own, and a
             // deleted logo can't be brought back (each picture has its own Remove it)
             SiteLook was = editing.Data.Site;
-            editing.Data.Site = new SiteLook { Name = was.Name, Sub = was.Sub, Footer = was.Footer, HomeBanner = was.HomeBanner, Tagline = was.Tagline, Logo = was.Logo, FooterLogo = was.FooterLogo, Favicon = was.Favicon, Language = was.Language, TimeZone = was.TimeZone };
+            editing.Data.Site = new SiteLook { Name = was.Name, Sub = was.Sub, Footer = was.Footer, HomeBanner = was.HomeBanner, HomeBannerPicture = was.HomeBannerPicture, Tagline = was.Tagline, HomePlayer = was.HomePlayer, Logo = was.Logo, FooterLogo = was.FooterLogo, Favicon = was.Favicon, Language = was.Language, TimeZone = was.TimeZone };
             return Saved(editing.Data, Lang.T("Colors and background are back to the panel's own."), audit: "site look reset");
         }
         foreach (var (value, what, max) in new[] { (name, "The site name", 40), (sub, "The line under the logo", 40), (footer, "The footer text", 120), (tagline, "The tagline", 40) })
@@ -123,7 +124,7 @@ public partial class SiteModel : PanelPage
                 return Fail(Lang.T(unreadable));
 
         // New pictures first (an upload is awaited), then the settings read, changed and saved as one
-        var pictures = new[] { (logo, removeLogo, "logo", "The logo", false), (footerLogo, removeFooterLogo, "footer-logo", "The footer logo", false), (favicon, removeFavicon, "favicon", "The favicon", true) };
+        var pictures = new[] { (logo, removeLogo, "logo", "The logo", false), (footerLogo, removeFooterLogo, "footer-logo", "The footer logo", false), (favicon, removeFavicon, "favicon", "The favicon", true), (bannerPicture, removeBannerPicture, "home-banner", "The banner picture", false) };
         var uploaded = new Dictionary<string, string>();
         foreach (var (file, remove, name_, what, icon) in pictures)
             if (!remove && file is { Length: > 0 })
@@ -149,6 +150,8 @@ public partial class SiteModel : PanelPage
         Set("footer", v => site.Footer = v);
         Set("tagline", v => site.Tagline = v);
         Tick("homeBanner", on => site.HomeBanner = on);
+        Tick("homePlayer", on => site.HomePlayer = on);
+        Set("homePlayerBackground", v => site.HomePlayerBackground = Backgrounds.IsRoom(v) || OwnBackgrounds.Any(b => b.Id == v && b.Kind == "still") ? v : "");
         Set("accent", v => site.Accent = v);
         Set("warn", v => site.Warn = v);
         Set("bars", v => site.Bars = v);
@@ -175,7 +178,7 @@ public partial class SiteModel : PanelPage
 
         foreach (var (_, remove, name_, _, _) in pictures)
         {
-            string current = name_ switch { "logo" => site.Logo, "footer-logo" => site.FooterLogo, _ => site.Favicon };
+            string current = name_ switch { "logo" => site.Logo, "footer-logo" => site.FooterLogo, "home-banner" => site.HomeBannerPicture, _ => site.Favicon };
             string saved = current;
             if (remove)
             {
@@ -192,6 +195,7 @@ public partial class SiteModel : PanelPage
             {
                 case "logo": site.Logo = saved; break;
                 case "footer-logo": site.FooterLogo = saved; break;
+                case "home-banner": site.HomeBannerPicture = saved; break;
                 default: site.Favicon = saved; break;
             }
         }
@@ -213,16 +217,20 @@ public partial class SiteModel : PanelPage
 
     private static string StaleForm => Lang.T("Someone else saved these settings while this page was open. Saving again replaces theirs.");
 
+    // The banner picture is a picture only, as wide as the window, so up to 2 MB.
     // A logo, footer logo or favicon into data/branding as <name>.<type>. PNG, JPEG or WebP as they are; an SVG only as its
     // cleaned shapes and text (no scripts or links), drawn in the page in the theme's colours; an .ico for the favicon.
     private async Task<(string? File, string? Problem)> StorePictureAsync(IFormFile upload, string name, string what, bool icon)
     {
-        if (upload.Length > SiteTheme.MaxLogoBytes)
-            return (null, Lang.F("{0} can be up to 512 KB.", Lang.T(what)));
+        bool banner = name == "home-banner";
+        if (upload.Length > (banner ? 2 * 1024 * 1024 : SiteTheme.MaxLogoBytes))
+            return (null, Lang.F(banner ? "{0} can be up to 2 MB." : "{0} can be up to 512 KB.", Lang.T(what)));
         using var memory = new MemoryStream();
         await upload.CopyToAsync(memory);
         byte[] bytes = memory.ToArray();
         string? ext = SiteTheme.PictureType(bytes) ?? (icon && SiteTheme.IsIcon(bytes) ? ".ico" : null);
+        if (banner && ext == null)
+            return (null, Lang.F("{0} has to be a PNG, JPEG or WebP picture.", Lang.T(what)));
         string? svg = ext == null ? SvgLogo.Clean(bytes) : null;
         if (ext == null && svg == null)
             return (null, Lang.F(icon ? "{0} has to be a PNG, ICO or SVG picture." : "{0} has to be a PNG, JPEG, WebP or SVG picture.", Lang.T(what)));
