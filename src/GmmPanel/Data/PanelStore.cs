@@ -74,6 +74,8 @@ public sealed class SiteLook
     public bool HomeBoard { get; set; }
     public bool HomeMissions { get; set; }
     public string HomePlayerBackground { get; set; } = "";
+    public bool HomeTop { get; set; } = true;       // Top players this week, and who was new
+    public bool HomeNew { get; set; } = true;
     public bool HomeModes { get; set; }             // Under its players: every game mode, with pictures of their maps (_HomeModes)
     public bool HomeCommands { get; set; }          // Then what players can type in each kind of mode, in the owner's words (_HomeCommands)
     public string HomeCommandsText { get; set; } = "";

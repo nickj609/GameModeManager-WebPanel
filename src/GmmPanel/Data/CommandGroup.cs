@@ -10,7 +10,7 @@ namespace GmmPanel.Data;
 // is only words. MOTDManager's way of writing one works too: - `!r` Back to the start
 public sealed partial record CommandGroup(string Title, string About, List<(string Command, string Text)> Lines)
 {
-    public const int MaxText = 4000;
+    public const int MaxText = 16000;   // A hundred modes' worth
 
     [GeneratedRegex(@"^(?:`([!/][^`]+)`|([!/][^\s|`]+))\s*\|?\s*(.*)$")]
     private static partial Regex Command();

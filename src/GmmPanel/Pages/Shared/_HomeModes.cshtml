@@ -1,32 +1,15 @@
 @model IndexModel
+@inject GmmPanel.Data.SiteTheme Theme
 @* Every game mode the servers have, with a picture of one of its maps (Site settings, Appearance): the ones being played first,
-   to that server's page. With more than three rows of them, two rows and the whole list by name under "All modes" *@
+   to that server's page. With more than three rows of them it's two, and all of them are on the Game modes page, which also
+   has their commands *@
 @{
-    int cards = Model.GameModes.Count <= 12 ? 12 : 8;
+    var (modes, maps, switches) = Model.GameModes;
+    int cards = modes.Count <= 12 ? 12 : 8;
 }
 <section class="sec home-modes">
-    <div class="sec-head"><h2>@T("Game modes")</h2><small>@N(Model.GameModes.Count, "{0} mode", "{0} modes"), @N(Model.GameMaps, "{0} map", "{0} maps")</small></div>
-    @if (Model.Switches) { <p class="note">@T("Our servers switch between them. Type !game in chat for the menu.")</p> }
-    <ul class="mode-cards">
-        @foreach (var mode in Model.GameModes.Take(cards))
-        {
-            <li><a class="mode-card" href="@(mode.On != null ? "/server/" + Uri.EscapeDataString(mode.On.Name) : null)">
-                @if (mode.Picture != null) { <img src="@mode.Picture" alt="" loading="lazy" decoding="async"> }
-                <b>@mode.Label</b>
-                <small>@if (mode.On != null) { <span class="ind ok">@T("Playing now")</span> } else { @N(mode.Maps, "{0} map", "{0} maps") }</small>
-            </a></li>
-        }
-    </ul>
-    @if (Model.GameModes.Count > cards)
-    {
-        <details class="all-modes">
-            <summary><span class="button small">@T("All modes")</span></summary>
-            <ul>
-                @foreach (var mode in Model.GameModes.OrderBy(m => m.Label, StringComparer.OrdinalIgnoreCase))
-                {
-                    <li>@if (mode.On != null) { <a href="/server/@Uri.EscapeDataString(mode.On.Name)">@mode.Label</a> <span class="ind ok">@T("Playing now")</span> } else { <span>@mode.Label</span> <small>@N(mode.Maps, "{0} map", "{0} maps")</small> }</li>
-                }
-            </ul>
-        </details>
-    }
+    <div class="sec-head"><h2>@T("Game modes")</h2><small>@N(modes.Count, "{0} mode", "{0} modes"), @N(maps, "{0} map", "{0} maps")</small></div>
+    @if (switches) { <p class="note">@T("Our servers switch between them. Type !game in chat for the menu.")</p> }
+    <partial name="_ModeCards" model="modes.Take(cards).ToList()" />
+    @if (modes.Count > cards || (Theme.Look.HomeCommands && Theme.Look.HomeCommandsText.Length > 0)) { <p class="all-modes"><a class="button small" href="/modes">@T("All modes")</a></p> }
 </section>

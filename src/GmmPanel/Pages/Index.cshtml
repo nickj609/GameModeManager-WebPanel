@@ -147,9 +147,12 @@
     bool carousel = Model.Slides.Count > 0, between = carousel && week && Model.All > 2;
 }
 @{
-    void People()
+    void People()   // Each when it's on (Site settings, Appearance)
     {
+        if (!Theme.Look.HomeTop && !Theme.Look.HomeNew)
+            return;
         <div class="home-secs">
+            @if (Theme.Look.HomeTop) {
             <section class="sec">
                 <div class="sec-head"><h2>@T("Top players this week")</h2></div>
                 @if (Model.Regulars.Count == 0) { <p class="empty">@T("Nobody has played long enough this week yet.")</p> }
@@ -169,6 +172,8 @@
                     </ol>
                 }
             </section>
+            }
+            @if (Theme.Look.HomeNew) {
             <section class="sec">
                 <div class="sec-head"><h2>@T("New this week")</h2>@if (Model.NewFaces.Count > 0) { <small>@N(Model.NewFaces.Count, "{0} new player", "{0} new players")</small> }</div>
                 @if (Model.NewFaces.Count == 0) { <p class="empty">@T("No new players this week.")</p> }
@@ -186,6 +191,7 @@
                     </ul>
                 }
             </section>
+            }
         </div>
     }
 }
@@ -225,7 +231,7 @@
 </div>
 @if (carousel) { <partial name="_HomeCarousel" /> }
 @if (between) { People(); }
-@if (Model.GameModes.Count > 1) { <partial name="_HomeModes" /> }
+@if (Model.GameModes.All.Count > 1) { <partial name="_HomeModes" /> }
 @if (Theme.Look.HomeCommands) { <partial name="_HomeCommands" /> }
 @if (Theme.Look.HomeOffers) { <partial name="_HomeOffers" /> }
 

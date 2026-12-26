@@ -104,7 +104,8 @@ public class IndexModel : PanelPage
         await CommunityAsync();
         await hub;
         await carousel;
-        ListModes();
+        if (Look.HomeModes)
+            GameModes = GameModes.Of(Servers, _maps);
     }
 
     private async Task HubAsync()
@@ -298,45 +299,8 @@ public class IndexModel : PanelPage
             await Task.WhenAny(Task.WhenAll(faces), limit);
     }
 
-    // Every game mode of every server: how many maps it has, a picture of one of them (each mode its own, while there are enough),
-    // and the busiest server that's playing it now. Those come first, then the servers' own order
-    public sealed record ModeCard(string Label, int Maps, string? Picture, ServerView? On);
-    public List<ModeCard> GameModes { get; private set; } = new();
-    public int GameMaps { get; private set; }
-    public bool Switches { get; private set; }   // A server has more than one
-
-    private void ListModes()
-    {
-        if (!Look.HomeModes)
-            return;
-        var found = new Dictionary<string, (string Label, List<string> Maps, ServerView? On)>(StringComparer.OrdinalIgnoreCase);
-        foreach (ServerView view in Servers)
-        {
-            if (view.Status is not { } status)
-                continue;
-            Switches |= status.Modes.Count > 1;
-            var modes = status.Modes.Select(m => (m.Name, m.Label, Maps: (m.DefaultMap is { Length: > 0 } first ? new[] { first } : []).Concat(m.Maps)));
-            if (status.Mode.Name.Length > 0 && !status.Modes.Any(m => m.Name.Equals(status.Mode.Name, StringComparison.OrdinalIgnoreCase)))
-                modes = modes.Append((status.Mode.Name, status.Mode.Label, new[] { status.Map.Name }));   // A mode its list leaves out
-            foreach (var (name, label, maps) in modes)
-            {
-                var (kept, all, on) = found.GetValueOrDefault(name, (label, new(), null));
-                all.AddRange(maps.Where(map => map.Length > 0).Except(all, StringComparer.OrdinalIgnoreCase).ToList());
-                if (view.Online && name.Equals(status.Mode.Name, StringComparison.OrdinalIgnoreCase) && status.Players > (on?.Status?.Players ?? -1))
-                    on = view;
-                found[name] = (kept, all, on);
-            }
-        }
-        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        GameModes = found.Values.OrderByDescending(m => m.On?.Status?.Players ?? -1).Select(m =>
-        {
-            string? map = m.Maps.FirstOrDefault(map => !used.Contains(map) && _maps.UrlFor(map) != null) ?? m.Maps.FirstOrDefault(map => _maps.UrlFor(map) != null);
-            if (map != null)
-                used.Add(map);
-            return new ModeCard(m.Label, m.Maps.Count, _maps.UrlFor(map), m.On);
-        }).ToList();
-        GameMaps = found.Values.SelectMany(m => m.Maps).Distinct(StringComparer.OrdinalIgnoreCase).Count();
-    }
+    // Every game mode of the servers, when the page shows them
+    public GameModes GameModes { get; private set; } = new(new(), 0, false);
 
     // Under the list: everyone playing over the last 7 days, all servers added up, and the maps they played most this week
     public List<(DateTimeOffset At, int Players, int Max)> Everyone { get; private set; } = new();

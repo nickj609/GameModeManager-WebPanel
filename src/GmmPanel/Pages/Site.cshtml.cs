@@ -110,7 +110,7 @@ public partial class SiteModel : PanelPage
             // Colours, pattern and backgrounds only: the name, texts, language, time zone and pictures are the community's own, and a
             // deleted logo can't be brought back (each picture has its own Remove it)
             SiteLook was = editing.Data.Site;
-            editing.Data.Site = new SiteLook { Name = was.Name, Sub = was.Sub, Footer = was.Footer, HomeBanner = was.HomeBanner, HomeBannerPicture = was.HomeBannerPicture, Tagline = was.Tagline, HomePlayer = was.HomePlayer, HomeBoard = was.HomeBoard, HomeMissions = was.HomeMissions, HomeModes = was.HomeModes, HomeCommands = was.HomeCommands, HomeCommandsText = was.HomeCommandsText, HomeOffers = was.HomeOffers, Logo = was.Logo, FooterLogo = was.FooterLogo, Favicon = was.Favicon, Language = was.Language, TimeZone = was.TimeZone };
+            editing.Data.Site = new SiteLook { Name = was.Name, Sub = was.Sub, Footer = was.Footer, HomeBanner = was.HomeBanner, HomeBannerPicture = was.HomeBannerPicture, Tagline = was.Tagline, HomePlayer = was.HomePlayer, HomeBoard = was.HomeBoard, HomeMissions = was.HomeMissions, HomeTop = was.HomeTop, HomeNew = was.HomeNew, HomeModes = was.HomeModes, HomeCommands = was.HomeCommands, HomeCommandsText = was.HomeCommandsText, HomeOffers = was.HomeOffers, Logo = was.Logo, FooterLogo = was.FooterLogo, Favicon = was.Favicon, Language = was.Language, TimeZone = was.TimeZone };
             return Saved(editing.Data, Lang.T("Colors and background are back to the panel's own."), audit: "site look reset");
         }
         foreach (var (value, what, max) in new[] { (name, "The site name", 40), (sub, "The line under the logo", 40), (footer, "The footer text", 120), (tagline, "The tagline", 40) })
@@ -159,6 +159,8 @@ public partial class SiteModel : PanelPage
         Tick("homePlayer", on => site.HomePlayer = on);
         Tick("homeBoard", on => site.HomeBoard = on);
         Tick("homeMissions", on => site.HomeMissions = on);
+        Tick("homeTop", on => site.HomeTop = on);
+        Tick("homeNew", on => site.HomeNew = on);
         Tick("homeModes", on => site.HomeModes = on);
         Tick("homeCommands", on => site.HomeCommands = on);
         Set("homeCommandsText", _ => site.HomeCommandsText = commands);

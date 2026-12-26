@@ -27,7 +27,7 @@ public static class SitePages
     {
         new("servers", "Servers", "/", "list", null), new("stats", "Stats", "/stats", "stats", null), new("skins", "Skins", "/skins", "star", "skins"),
         new("store", "Store", "/store", "store", "store"), new("vip", "VIP", "/vip", "trophy", "vip"),
-        new("missions", "Missions", "/missions", "check", "ranks"),
+        new("missions", "Missions", "/missions", "check", "ranks"), new("modes", "Game modes", "/modes", "random", null, false),
         new("report", "Report", "/report", "flag", "reports", false, true), new("bans", "Bans", "/bans", "gavel", null), new("rules", "Rules", "/rules", "list", "rules", false, true),
         new("staff", "Staff", "/staff", "shield", "staff", false, true), new("privacy", "Privacy", "/privacy", "lock", null, false, true)
     };
@@ -84,7 +84,7 @@ public static class SitePages
 
     // Whether a page is there to open: its feature is on and it has something to show
     public static bool On(PanelData data, Entry entry) => (entry.Feature == null || Features.On(data, entry.Feature))
-        && entry.Id switch { "vip" => Pages.VipModel.Offered(data), "rules" => data.Rules.Length > 0, _ => !IsOwn(entry.Id) || data.OwnPages.Any(p => p.Id == entry.Id && p.Text.Length > 0) };
+        && entry.Id switch { "vip" => Pages.VipModel.Offered(data), "rules" => data.Rules.Length > 0, "modes" => data.Site.HomeModes || (data.Site.HomeCommands && data.Site.HomeCommandsText.Length > 0), _ => !IsOwn(entry.Id) || data.OwnPages.Any(p => p.Id == entry.Id && p.Text.Length > 0) };
 
     // The same for an address, by either of a page's names; other sites and other addresses always are
     public static bool Offered(PanelData data, string url) => At(data, url) is not { } entry || On(data, entry);

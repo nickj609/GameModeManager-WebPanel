@@ -150,8 +150,15 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
             Assert.DoesNotContain("all-modes", page);
             SilentPagesTests.SetStatus(app.Get<AgentRegistry>(), "Alpha", modes.Replace("{\"name\":\"Casual\"", string.Concat(Enumerable.Range(1, 40).Select(n => $"{{\"name\":\"M{n}\",\"label\":\"Mode {n}\",\"maps\":[\"de_dust2\"]}},")) + "{\"name\":\"Casual\""));
             string many = Regex.Match(await app.Visitor.ReadAsync("/"), "home-modes.*?</section>", RegexOptions.Singleline).Value;
-            Assert.Equal(8, Regex.Matches(many, "class=\"mode-card\"").Count);   // Two rows, then every one of them by name
-            Assert.Equal(42, Regex.Matches(Regex.Match(many, "all-modes.*", RegexOptions.Singleline).Value, "<li>").Count);
+            Assert.Equal(8, Regex.Matches(many, "class=\"mode-card\"").Count);   // Two rows, and every one of them on their page
+            Assert.Contains("href=\"/modes\"", many);
+            store.Change(data => { data.Site.HomeCommands = true; data.Site.HomeCommandsText = "## Every mode\n!game Menu\n## Surf, Casual | Two of them\n!r Back"; });
+            string all = await app.Visitor.ReadAsync("/modes");
+            Assert.Equal(42, Regex.Matches(all, "class=\"mode-card\"").Count);
+            Assert.Matches("class=\"command-groups\">.*!game.*class=\"mode-part\">.*!r.*<b>Surf</b>.*<b>Casual</b>.*mode-others.*<b>M1</b>", Regex.Replace(all, "\\s+", " "));
+            store.Change(data => { data.Site.HomeCommands = data.Site.HomeModes = false; data.Site.HomeCommandsText = ""; });
+            Assert.Equal(System.Net.HttpStatusCode.NotFound, (await app.Visitor.GetAsync("/modes")).StatusCode);
+            store.Change(data => data.Site.HomeModes = true);
             SilentPagesTests.SetStatus(app.Get<AgentRegistry>(), "Alpha", modes);
 
             string offers = Regex.Match(page, "home-offers.*?</section>", RegexOptions.Singleline).Value;
@@ -160,6 +167,16 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
             Assert.DoesNotContain("href=\"/missions\"", Regex.Match(await app.Visitor.ReadAsync("/"), "home-offers.*?</section>", RegexOptions.Singleline).Value);
         }
         finally { store.Change(data => { data.Integrations.Remove("feature:ranks"); data.Site.HomePlayer = data.Site.HomeBoard = data.Site.HomeModes = data.Site.HomeOffers = false; }); }
+    }
+
+    // A group of commands goes with the modes its title names, the exact name first; one that names none is for every mode
+    [Fact]
+    public void CommandsFindTheirModes()
+    {
+        var modes = new[] { "Surf", "Surf Easy", "KZ", "Retakes" }.Select(m => new GameModes.Mode(m, 1, null, null)).ToList();
+        var found = GameModes.Grouped(CommandGroup.Read("## Every mode\n!a\n## surf, Bhop\n!b\n## Surf Easy / KZ\n!c"), modes, out var others);
+        Assert.Equal(["", "Surf", "Surf Easy KZ"], found.Select(g => string.Join(' ', g.Modes.Select(m => m.Label))));
+        Assert.Equal("Retakes", Assert.Single(others).Label);
     }
 
     // A public profile says while a ban is active, with a link to it; not once it's over, for someone else's, or on a hidden profile

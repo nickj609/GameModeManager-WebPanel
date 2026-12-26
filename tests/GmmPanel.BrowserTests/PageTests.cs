@@ -17,6 +17,7 @@ public class PageTests(PanelHost panel)
     [InlineData("Server page", "/server/Production", null)]
     [InlineData("Bans", "/bans", null)]
     [InlineData("VIP", "/vip", null)]
+    [InlineData("Game modes", "/modes", null)]
     [InlineData("Store", "/store", PanelHost.Player)]
     [InlineData("Report", "/report", PanelHost.Player)]
     [InlineData("Site settings", "/site", PanelHost.Owner)]

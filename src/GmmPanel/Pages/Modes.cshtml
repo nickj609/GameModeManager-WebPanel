@@ -1,0 +1,28 @@
+@page "/modes"
+@model ModesModel
+@{
+    ViewData["Title"] = SitePages.Title("modes", T("Game modes"));
+    ViewData["Index"] = true;   // Listed by search engines when the owner lets them in (SearchEngines)
+    string about = SitePages.About("modes", Model.Modes.Switches ? T("Our servers switch between them. Type !game in chat for the menu.") : "");
+}
+<div class="page-title">
+    <h1>@SitePages.Title("modes", T("Game modes"))</h1>
+    @if (about.Length > 0) { <p>@about</p> }
+</div>
+@* The commands that work everywhere, then each group's beside the modes it's for, then the modes no group names *@
+@if (Model.General.Count > 0) { <div class="command-groups">@foreach (var group in Model.General) { <partial name="_CommandGroup" model="(group, true)" /> }</div> }
+@foreach (var (group, modes) in Model.Groups)
+{
+    <section class="mode-part">
+        <partial name="_CommandGroup" model="(group, true)" />
+        <partial name="_ModeCards" model="modes" />
+    </section>
+}
+@if (Model.Others.Count > 0)
+{
+    <section class="sec mode-others">
+        @if (Model.General.Count + Model.Groups.Count > 0) { <div class="sec-head"><h2>@(Model.Groups.Count > 0 ? T("Other modes") : T("All modes"))</h2></div> }
+        <partial name="_ModeCards" model="Model.Others" />
+    </section>
+}
+else if (Model.Modes.All.Count == 0) { <p class="note">@T("No server is sending its modes right now.")</p> }

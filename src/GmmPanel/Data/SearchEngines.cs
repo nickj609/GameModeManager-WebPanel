@@ -53,7 +53,7 @@ public static class SearchEngines
         var paths = new List<string> { "/" };
         if (statsOn)
             paths.Add(SitePages.Href(data, "stats"));
-        foreach (string id in new[] { "rules", "vip", "missions" })
+        foreach (string id in new[] { "rules", "vip", "missions", "modes" })
             if (SitePages.On(data, SitePages.Find(id)))
                 paths.Add(SitePages.Href(data, id));
         paths.AddRange(SitePages.Of(data).Where(p => SitePages.IsOwn(p.Id) && SitePages.On(data, p)).Select(p => SitePages.Href(data, p.Id)));

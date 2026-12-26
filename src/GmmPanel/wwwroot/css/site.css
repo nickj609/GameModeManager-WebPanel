@@ -3692,7 +3692,7 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .band-arrow + .band-arrow { right: max(16px, calc(50% - var(--page-w) / 2)); left: auto; }
 .band-arrow .ic { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .band-arrow:hover { background: color-mix(in srgb, var(--soft) 14%, transparent); color: var(--bright); }
-.home-band + .home-secs { margin-top: 0; }
+.home-band + :is(.home-secs, .home-modes, .home-commands, .home-offers) { margin-top: 0; }
 .home-secs + .home-secs { margin-top: var(--gap-section); }
 @media (max-width: 640px) {
 	.home-band { margin-block: 32px; padding: 12px 16px; }
@@ -3741,32 +3741,36 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .mode-card .ind.ok::before { background: #5fbf6a; }   /* The dark theme's green, on a dark picture in both */
 .mode-card[href]:hover > img { transform: scale(1.05); }
 .no-motion .mode-card > img { transition: none; }
-/* Every one by name, when there are more than the cards: in as many columns as fit, read down like a list */
-.all-modes { margin-top: 16px; }
-.all-modes > summary { display: flex; justify-content: center; list-style: none; cursor: pointer; }
-.all-modes > summary::-webkit-details-marker { display: none; }
-.all-modes > ul { columns: 220px; column-gap: 40px; margin: 16px 0 0; padding: 0; list-style: none; }
-.all-modes li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); break-inside: avoid; font-size: 14px; line-height: 20px; }
-.all-modes li > :first-child { min-width: 0; overflow: hidden; color: var(--title); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.all-modes li > :last-child { flex: none; color: var(--muted); font-size: 13px; }
-/* What players can type (_HomeCommands): no boxes, a column for each group, its name on a line that fades like the banner's. The commands
-   of a group line up, whatever their length */
+/* Their button to the Game modes page (Modes.cshtml) */
+.all-modes { display: flex; justify-content: center; margin: 16px 0 0; }
+/* What players can type (_CommandGroup): no boxes, a column for each group under a line that fades like the banner's, which is
+   all the lines the section needs. The commands of a group line up, whatever their length */
+.home-commands > .sec-head::after { content: none; }
 .command-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 32px 40px; }
-.command-group { min-width: 0; }
-.command-head { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; padding-bottom: 8px; }
-.command-head::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 12%, transparent)); }
-.command-group h3 { margin: 0; color: var(--title); font: 700 18px/24px var(--font-title); }
-.command-group p { margin: 0; color: var(--muted); font-size: 14px; line-height: 24px; }
-.command-group ul { display: grid; grid-template-columns: fit-content(50%) minmax(0, 1fr); column-gap: 24px; margin: 4px 0 0; padding: 0; list-style: none; }
+.command-group { position: relative; min-width: 0; padding-top: 16px; }
+.command-group::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 12%, transparent)); }
+.command-group > :is(h2, h3) { margin: 0; color: var(--title); font: 700 24px/28px var(--font-title); }
+.command-group > p { margin: 4px 0 0; color: var(--muted); font-size: 15px; line-height: 20px; }
+.command-group ul { display: grid; grid-template-columns: fit-content(50%) minmax(0, 1fr); column-gap: 24px; margin: 8px 0 0; padding: 0; list-style: none; }
 .command-group ul:first-child { margin-top: -8px; }
 .command-group li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line-soft); color: var(--soft); font-size: 15px; line-height: 24px; }
 .command-group li:last-child { border-bottom: 0; }
 .command-group li.words > span { grid-column: 1 / -1; }
 .command-group kbd { padding: 0; border: 0; background: none; color: var(--accent-text); font: 700 18px/24px var(--font-title); letter-spacing: 0.02em; overflow-wrap: anywhere; }
 /* Only one group: its commands side by side instead of one long row each */
-.command-group:only-child ul { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); column-gap: 40px; }
-.command-group:only-child li { grid-template-columns: 112px minmax(0, 1fr); grid-column: auto; column-gap: 16px; border-bottom: 1px solid var(--line-soft); }
-.command-group:only-child li.words { grid-column: 1 / -1; }
+.command-groups > .command-group:only-child ul { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); column-gap: 40px; }
+.command-groups > .command-group:only-child li { grid-template-columns: 112px minmax(0, 1fr); grid-column: auto; column-gap: 16px; border-bottom: 1px solid var(--line-soft); }
+.command-groups > .command-group:only-child li.words { grid-column: 1 / -1; }
+.home-secs:has(> .sec:only-child) { grid-template-columns: minmax(0, 1fr); }   /* Top players or New this week without the other */
+/* The Game modes page (Modes.cshtml): a group's commands, and the modes they're for beside them */
+.mode-part { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px 40px; margin-top: 40px; }
+.mode-part > .mode-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; }
+.mode-others { margin-top: 40px; }
+.page-title + :is(.mode-part, .mode-others) { margin-top: 0; }
+@media (max-width: 960px) {
+	.mode-part { grid-template-columns: minmax(0, 1fr); }
+	.mode-part > .mode-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 /* What there is besides the servers (_HomeOffers): an icon, a name and one line; as many in a row as fit */
 .offer-cards { grid-template-columns: repeat(auto-fit, minmax(188px, 1fr)); }
 .offer-card { display: flex; flex-direction: column; gap: 4px; height: 100%; padding: 20px 16px; border: 1px solid var(--card-line); border-radius: var(--r-card); background: var(--row); color: var(--text); text-decoration: none; }

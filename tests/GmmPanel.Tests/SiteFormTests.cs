@@ -84,7 +84,7 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
         Decorate();
         foreach (bool on in new[] { true, false })
         {
-            string[] boxes = ["motion", "serverMaps", "homeBanner", "homeModes", "homeCommands", "homeOffers", "homePlayer", "homeBoard", "homeMissions"];
+            string[] boxes = ["motion", "serverMaps", "homeBanner", "homeTop", "homeNew", "homeModes", "homeCommands", "homeOffers", "homePlayer", "homeBoard", "homeMissions"];
             var form = new PageForm(await Owner.ReadAsync("/site"), "look-form");
             foreach (string box in boxes)
                 form.With(box, null).With(box, null);   // As drawn: the box when it's ticked, and its hidden "false"

@@ -1,7 +1,9 @@
 @model IndexModel
 @inject GmmPanel.Data.SiteTheme Theme
-@* What players can type in each kind of game mode, in the owner's words (Site settings, Appearance): a column for each group *@
+@* What players can type in each kind of game mode, in the owner's words (Site settings, Appearance): a column for each group.
+   Two rows of them at most, with their first lines; all of it is on the Game modes page *@
 @{
+    const int Groups = 6, Lines = 6;
     var groups = CommandGroup.Read(Theme.Look.HomeCommandsText);
 }
 @if (groups.Count > 0)
@@ -9,18 +11,8 @@
     <section class="sec home-commands">
         <div class="sec-head"><h2>@T("Chat commands")</h2></div>
         <div class="command-groups">
-            @foreach (var group in groups)
-            {
-                <div class="command-group">
-                    @if (group.Title.Length + group.About.Length > 0) { <div class="command-head">@if (group.Title.Length > 0) { <h3>@group.Title</h3> }@if (group.About.Length > 0) { <p>@group.About</p> }</div> }
-                    @if (group.Lines.Count > 0)
-                    {
-                        <ul>
-                            @foreach (var (command, text) in group.Lines) { <li class="@(command.Length == 0 ? "words" : null)">@if (command.Length > 0) { <kbd>@command</kbd> }<span>@text</span></li> }
-                        </ul>
-                    }
-                </div>
-            }
+            @foreach (var group in groups.Take(Groups)) { <partial name="_CommandGroup" model="(group with { Lines = group.Lines.Take(Lines).ToList() }, false)" /> }
         </div>
+        @if (groups.Count > Groups || groups.Any(g => g.Lines.Count > Lines)) { <p class="all-modes"><a class="button small" href="/modes">@T("All commands")</a></p> }
     </section>
 }

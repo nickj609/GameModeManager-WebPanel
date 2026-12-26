@@ -39,6 +39,7 @@ public class AccessibilityTests(PanelHost panel, ITestOutputHelper output)
     [InlineData("Stats", "/stats", null)]
     [InlineData("Bans", "/bans", null)]
     [InlineData("VIP", "/vip", null)]
+    [InlineData("Game modes", "/modes", null)]
     [InlineData("Rules", "/rules", null)]
     [InlineData("Privacy", "/privacy", null)]
     [InlineData("Sign in", "/signin", null)]
