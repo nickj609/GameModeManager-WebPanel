@@ -212,12 +212,12 @@ public sealed partial class History : IDisposable
     }
 
     // Stats' Maps board: every map in the servers' map logs (the newest KeepMaps plays each, and the ones playing now), with
-    // its time played, how many times, its busiest moment and when it last ran
+    // its time played, how many times, its busiest moment and when it last ran. Only plays someone was there for, as TopMaps
     public sealed record MapTotal(string Map, string Label, long Seconds, int Plays, int Peak, DateTimeOffset Last);
 
     public List<MapTotal> MapTotals()
     {
-        List<MapPlay> plays = AllMaps("ORDER BY id DESC").Select(m => m.Play).ToList();
+        List<MapPlay> plays = AllMaps("ORDER BY id DESC").Select(m => m.Play).Where(p => p.Peak > 0).ToList();
         DateTimeOffset now = _time.GetUtcNow();
         return plays.GroupBy(p => p.Map, StringComparer.OrdinalIgnoreCase)
             .Select(g => new MapTotal(g.Key, g.First().Label, (long)g.Sum(p => ((p.End ?? now) - p.Start).TotalSeconds), g.Count(), g.Max(p => p.Peak), g.Max(p => p.End ?? now)))
