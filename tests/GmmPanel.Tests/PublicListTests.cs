@@ -145,7 +145,8 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
             Assert.Equal(["Surf", "Casual"], Regex.Matches(cards, "<b>(.*?)</b>").Select(m => m.Groups[1].Value));
             Assert.Contains("2 modes, 4 maps", cards);   // Beta plays Casual too, on a map of its own
             Assert.Contains("href=\"/modes?mode=Surf\"", cards);
-            Assert.True(page.IndexOf("home-modes") > page.IndexOf("home-band"));   // After the carousel; in the list's place with one server
+            Assert.True(page.IndexOf("home-modes") > page.IndexOf("home-band"));   // After the carousel, and the whole week before it; not with one server
+            Assert.InRange(page.IndexOf("Top players this week"), page.IndexOf("home-week"), page.IndexOf("class=\"home-band"));
 
             SilentPagesTests.SetStatus(app.Get<AgentRegistry>(), "Alpha", modes.Replace("{\"name\":\"Casual\"", string.Concat(Enumerable.Range(1, 40).Select(n => $"{{\"name\":\"M{n}\",\"label\":\"Mode {n}\",\"maps\":[\"de_dust2\"]}},")) + "{\"name\":\"Casual\""));
             string many = Regex.Match(await app.Visitor.ReadAsync("/"), "home-modes.*?</section>", RegexOptions.Singleline).Value;

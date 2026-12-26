@@ -144,9 +144,9 @@
 @{
     bool week = Model.Everyone.Any(e => e.Players > 0) || Model.TopMaps.Count > 0 || Model.Regulars.Count > 0 || Model.NewFaces.Count > 0;
     bool modes = Theme.Look.HomeModes && Model.GameModes.All.Count > 1;
-    // The carousel goes between the two rows, or after both when there's too little to fill the page above it: two servers, or one
-    // without its modes
-    bool carousel = Model.Slides.Count > 0, between = carousel && week && (Model.All > 2 || (Model.Solo && modes));
+    // The week stays together, before the carousel. With one server its modes and commands fill the page above that, so its players
+    // come after it
+    bool carousel = Model.Slides.Count > 0, between = carousel && week && Model.Solo && modes;
 }
 @{
     async Task Modes()
