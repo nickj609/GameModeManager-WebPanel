@@ -3735,7 +3735,10 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .mode-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .mode-card { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 132px; padding: 16px; overflow: hidden; border-radius: var(--r-card); background: #26272c; color: #fff; text-decoration: none; }
 .mode-card > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; }
-.mode-card::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(180deg, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.82) 78%); }
+/* In the light theme the picture keeps its own colors, darker only in the corner the words are in (a mode's banner too) */
+.mode-card::before, .mode-banner::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(180deg, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.82) 78%); }
+:root[data-theme="light"] :is(.mode-card, .mode-banner)::before { background: radial-gradient(ellipse var(--shade, 320px 144px) at 0 100%, rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.42) 50%, transparent), linear-gradient(to top, rgb(0 0 0 / 0.36), transparent 60%); }
+:root[data-theme="light"] :is(.mode-card, .mode-banner) :is(b, h2, small) { text-shadow: 0 1px 3px rgb(0 0 0 / 0.7); }
 .mode-card > :not(img) { position: relative; z-index: 2; }
 .mode-card b { overflow: hidden; font: 700 22px/1.15 var(--font-title); text-overflow: ellipsis; white-space: nowrap; }
 .mode-card small, .mode-card small .ind { color: rgb(255 255 255 / 0.86); font-size: 13px; font-weight: 600; }
@@ -3787,14 +3790,10 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .mode-commands { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-column: 2; gap: 4px 16px; margin: 0; padding: 0; list-style: none; }
 .mode-commands li { color: var(--muted); font-size: 14px; line-height: 20px; }
 .mode-commands kbd { margin-right: 4px; padding: 0; border: 0; background: none; color: var(--accent-text); font: 700 16px/20px var(--font-title); letter-spacing: 0.02em; overflow-wrap: anywhere; }
-.mode-banner { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 200px; margin-bottom: 32px; padding: 24px; overflow: hidden; border-radius: var(--r-card); background: #26272c; color: #fff; }
+.mode-banner { --shade: 560px 200px; position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 200px; margin-bottom: 32px; padding: 24px; overflow: hidden; border-radius: var(--r-card); background: #26272c; color: #fff; }
 .mode-banner > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .mode-banner > .fill { filter: blur(24px); transform: scale(1.15); }
 .mode-banner.small > img:not(.fill) { left: auto; width: min(100%, 560px); mask-image: linear-gradient(90deg, transparent, #000 60%); }   /* Only a small picture: its own size at the end, over a blurred copy that fills the rest */
-/* As on a server's page: the picture in its own colors, darker only under the words */
-.mode-banner::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.3) 32%, transparent 62%); }
-:root[data-theme="light"] .mode-banner::before { background: linear-gradient(to top, rgb(23 23 26 / 0.52), rgb(23 23 26 / 0.24) 32%, transparent 58%); }
-.mode-banner :is(h2, small) { text-shadow: 0 1px 3px rgb(0 0 0 / 0.7); }
 .mode-banner > :not(img) { position: relative; z-index: 2; }
 .mode-banner h2 { margin: 0; color: #fff; font: 700 34px/1.15 var(--font-title); }
 .mode-banner small { display: flex; gap: 12px; }

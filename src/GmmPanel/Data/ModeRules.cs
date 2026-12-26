@@ -55,11 +55,14 @@ public static class ModeRules
         if (anywhere)
             Add("store", Lang.T("Buy anywhere"));
         else if (Is("mp_buytime", 0))
-            Add("tracer", Only(convars) is { Length: > 0 } guns ? guns : Lang.T("No buying"));
+        {
+            string guns = Only(convars);
+            Add(guns.Length > 0 ? "crosshair" : "coin", guns.Length > 0 ? guns : Lang.T("No buying"));
+        }
         if (Is("mp_damage_headshot_only", 1))
             Add("crosshair", Lang.T("Headshots only"));
         if (Number("sv_infinite_ammo") > 0)
-            Add("tracer", Lang.T("Unlimited ammo"));
+            Add("fire", Lang.T("Unlimited ammo"));
         if (Number("mp_free_armor") > 0)
             Add("shield", Lang.T("Free armor"));
 

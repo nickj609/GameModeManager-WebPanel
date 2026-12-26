@@ -166,7 +166,7 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
 
             string one = await app.Visitor.ReadAsync("/modes?mode=surf");   // The one picked, explained
             Assert.DoesNotContain("mode-row", one);
-            Assert.Matches("mode-banner.*<h2>Surf</h2>.*<h2>About</h2>.*Slide along the ramps.*<h2>Mode commands</h2>.*!r", Regex.Replace(one, "\\s+", " "));
+            Assert.Matches("mode-banner.*<h2>Surf</h2>.*<h2>Description</h2>.*Slide along the ramps.*<h2>Mode commands</h2>.*!r", Regex.Replace(one, "\\s+", " "));
             Assert.DoesNotContain("Every mode", one);
             Assert.Contains("mode-row", await app.Visitor.ReadAsync("/modes?mode=none"));
             // The Servers page has what works in every mode whole, since it's only there, and six lines of a mode's own
@@ -243,7 +243,7 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
     {
         var rules = ModeRules.Of(set.Split(' ').Select(s => s.Split('=')).ToDictionary(s => s[0], s => s[1]), map);
         Assert.Equal(expected.Split('|', StringSplitOptions.RemoveEmptyEntries), rules.Select(r => r.Text));
-        Assert.All(rules, r => Assert.Contains(r.Icon, IconTests.Known()));
+        Assert.All(rules, r => Assert.Contains(r.Icon, IconTests.Drawn));
         Assert.Empty(ModeRules.Of(null, map));   // From an older GameModeManager
     }
 

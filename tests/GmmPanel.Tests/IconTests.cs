@@ -7,7 +7,7 @@ namespace GmmPanel.Tests;
 public class IconTests
 {
     private static readonly string Panel = Path.Combine(Root(), "src", "GmmPanel");
-    private static readonly HashSet<string> Drawn =
+    internal static readonly HashSet<string> Drawn =
         Regex.Matches(File.ReadAllText(Path.Combine(Panel, "wwwroot", "img", "icons.svg")), "<symbol id=\"i-([a-z0-9-]+)\"").Select(m => m.Groups[1].Value).ToHashSet();
 
     private static IEnumerable<string> Pages => Directory.EnumerateFiles(Path.Combine(Panel, "Pages"), "*.cshtml", SearchOption.AllDirectories);

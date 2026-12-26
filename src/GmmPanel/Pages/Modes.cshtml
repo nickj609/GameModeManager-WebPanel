@@ -35,7 +35,7 @@
         @if (guide.Text.Length > 0 || guide.Skills.Count > 0)
         {
             <div class="command-group mode-about">
-                <h2>@T("About")</h2>
+                <h2>@T("Description")</h2>
                 @if (guide.Text.Length > 0) { <p>@guide.Text @guide.More</p> }
                 @if (guide.Skills.Count > 0)
                 {
@@ -47,7 +47,7 @@
         @if (Model.Rules.Count > 0)
         {
             <div class="command-group">
-                <h2>@T("Rules")</h2>
+                <h2>@T("Settings")</h2>
                 <ul class="mode-facts">@foreach (var rule in Model.Rules) { <li><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@rule.Icon"/></svg>@rule.Text</li> }</ul>
             </div>
         }

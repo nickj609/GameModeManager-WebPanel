@@ -5,7 +5,7 @@ namespace GmmPanel.Data;
 // What a game mode is and what playing it trains, for the Game modes page. The owner's own words first (Site settings,
 // Appearance), a line for each mode with what it helps with after a second "|":
 //   Battle Ball | Get the ball into the other team's goal | Teamwork, Movement | 5 minutes a half | Fall damage off
-// (what comes after that are its rules, in place of ModeRules'), else the panel's, for the modes many servers have. Found by name, so "Awp Only" is AWP and "Retakes (Valve)" is Retakes. Null
+// (what comes after that are its settings, in place of ModeRules'), else the panel's, for the modes many servers have. Found by name, so "Awp Only" is AWP and "Retakes (Valve)" is Retakes. Null
 // for a mode neither knows
 // Text: in a few words, for the list of modes. More: the rest of it, for the mode's own page
 public sealed record ModeGuide(string Text, List<ModeGuide.Skill> Skills, string More = "", List<string>? Rules = null)
@@ -49,7 +49,7 @@ public sealed record ModeGuide(string Text, List<ModeGuide.Skill> Skills, string
     private static readonly Func<Skill>[] Trained =
     [
         () => new(Lang.T("Aim"), "crosshair"), () => new(Lang.T("Movement"), "fast"), () => new(Lang.T("Air control"), "feather"), () => new(Lang.T("Reaction time"), "timer"),
-        () => new(Lang.T("Crosshair placement"), "logo-cross"), () => new(Lang.T("Spray control"), "tracer"), () => new(Lang.T("Game sense"), "eye"), () => new(Lang.T("Teamwork"), "teamplayer"),
+        () => new(Lang.T("Crosshair placement"), "logo-cross"), () => new(Lang.T("Spray control"), "fire"), () => new(Lang.T("Game sense"), "eye"), () => new(Lang.T("Teamwork"), "teamplayer"),
         () => new(Lang.T("Grenades"), "grenade"), () => new(Lang.T("Map knowledge"), "map")
     ];
 
