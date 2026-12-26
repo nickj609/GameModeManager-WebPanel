@@ -3733,7 +3733,6 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 
 /* Every game mode (_HomeModes): its name over a picture of one of its maps, in white in both themes; four in a row, two on a phone */
 .home-modes, .home-commands, .home-offers { margin-top: 40px; }
-.home-above > .home-modes { margin: 32px 0; }   /* With one server, in the list's place */
 .home-modes .note { margin: -4px 0 12px; }
 .mode-cards, .offer-cards { display: grid; gap: var(--gap-card); margin: 0; padding: 0; list-style: none; }
 .mode-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
