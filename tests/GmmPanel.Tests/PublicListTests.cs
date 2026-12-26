@@ -147,6 +147,13 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
             Assert.Contains("href=\"/server/Alpha\"", cards);
             Assert.Contains("href=\"/server/Beta\"", cards);
 
+            Assert.DoesNotContain("all-modes", page);
+            SilentPagesTests.SetStatus(app.Get<AgentRegistry>(), "Alpha", modes.Replace("{\"name\":\"Casual\"", string.Concat(Enumerable.Range(1, 40).Select(n => $"{{\"name\":\"M{n}\",\"label\":\"Mode {n}\",\"maps\":[\"de_dust2\"]}},")) + "{\"name\":\"Casual\""));
+            string many = Regex.Match(await app.Visitor.ReadAsync("/"), "home-modes.*?</section>", RegexOptions.Singleline).Value;
+            Assert.Equal(8, Regex.Matches(many, "class=\"mode-card\"").Count);   // Two rows, then every one of them by name
+            Assert.Equal(42, Regex.Matches(Regex.Match(many, "all-modes.*", RegexOptions.Singleline).Value, "<li>").Count);
+            SilentPagesTests.SetStatus(app.Get<AgentRegistry>(), "Alpha", modes);
+
             string offers = Regex.Match(page, "home-offers.*?</section>", RegexOptions.Singleline).Value;
             Assert.Contains("href=\"/stats?show=ranks\"", offers);
             store.Change(data => data.Integrations["feature:ranks"] = false);

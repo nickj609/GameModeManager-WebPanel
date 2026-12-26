@@ -1338,6 +1338,7 @@
   "Leaderboard": "排行榜",
   "Full leaderboard": "完整排行榜",
   "Game modes": "游戏模式",
+  "All modes": "全部模式",
   "{0} mode": "{0} 种模式",
   "{0} modes": "{0} 种模式",
   "Our servers switch between them. Type !game in chat for the menu.": "我们的服务器会在这些模式之间切换。在聊天中输入 !game 打开菜单。",

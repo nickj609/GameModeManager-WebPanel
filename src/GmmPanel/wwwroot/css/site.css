@@ -3741,17 +3741,31 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .mode-card .ind.ok::before { background: #5fbf6a; }   /* The dark theme's green, on a dark picture in both */
 .mode-card[href]:hover > img { transform: scale(1.05); }
 .no-motion .mode-card > img { transition: none; }
-.mode-rest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; color: var(--muted); font-size: 13px; font-weight: 600; }
-/* What players can type (_HomeCommands): a card for each group, its commands in as many columns as fit */
-.command-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--gap-card); }
-.command-group { padding: 16px; border: 1px solid var(--card-line); border-radius: var(--r-card); background: var(--row); }
-.command-group h3 { margin: 0; color: var(--title); font: 700 20px/1.2 var(--font-title); }
-.command-group p { margin: 4px 0 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
-.command-group ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px 16px; margin: 12px 0 0; padding: 0; list-style: none; }
-.command-group ul:first-child { margin-top: 0; }
-.command-group li { display: flex; align-items: baseline; gap: 12px; min-width: 0; color: var(--soft); font-size: 14px; line-height: 1.4; }
-.command-group li.words { grid-column: 1 / -1; }
-.command-group kbd { flex: none; min-width: 80px; padding: 4px 8px; border: 1px solid var(--card-line); border-radius: var(--r-row); background: var(--page-solid); color: var(--accent-text); font: 600 13px/1.2 var(--font); text-align: center; }
+/* Every one by name, when there are more than the cards: in as many columns as fit, read down like a list */
+.all-modes { margin-top: 16px; }
+.all-modes > summary { display: flex; justify-content: center; list-style: none; cursor: pointer; }
+.all-modes > summary::-webkit-details-marker { display: none; }
+.all-modes > ul { columns: 220px; column-gap: 40px; margin: 16px 0 0; padding: 0; list-style: none; }
+.all-modes li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); break-inside: avoid; font-size: 14px; line-height: 20px; }
+.all-modes li > :first-child { min-width: 0; overflow: hidden; color: var(--title); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.all-modes li > :last-child { flex: none; color: var(--muted); font-size: 13px; }
+/* What players can type (_HomeCommands): no boxes, a column for each group under a line that fades like the banner's. The commands
+   of a group line up, whatever their length */
+.command-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 32px 40px; margin-top: 4px; }
+.command-group { position: relative; min-width: 0; padding-top: 16px; }
+.command-group::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 12%, transparent)); }
+.command-group h3 { margin: 0; color: var(--title); font: 700 24px/28px var(--font-title); }
+.command-group p { margin: 4px 0 0; color: var(--muted); font-size: 15px; line-height: 20px; }
+.command-group ul { display: grid; grid-template-columns: fit-content(50%) minmax(0, 1fr); column-gap: 24px; margin: 8px 0 0; padding: 0; list-style: none; }
+.command-group ul:first-child { margin-top: -8px; }
+.command-group li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line-soft); color: var(--soft); font-size: 15px; line-height: 24px; }
+.command-group li:last-child { border-bottom: 0; }
+.command-group li.words > span { grid-column: 1 / -1; }
+.command-group kbd { padding: 0; border: 0; background: none; color: var(--accent-text); font: 700 18px/24px var(--font-title); letter-spacing: 0.02em; overflow-wrap: anywhere; }
+/* Only one group: its commands side by side instead of one long row each */
+.command-group:only-child ul { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); column-gap: 40px; }
+.command-group:only-child li { grid-template-columns: 112px minmax(0, 1fr); grid-column: auto; column-gap: 16px; border-bottom: 1px solid var(--line-soft); }
+.command-group:only-child li.words { grid-column: 1 / -1; }
 /* What there is besides the servers (_HomeOffers): an icon, a name and one line; as many in a row as fit */
 .offer-cards { grid-template-columns: repeat(auto-fit, minmax(188px, 1fr)); }
 .offer-card { display: flex; flex-direction: column; gap: 4px; height: 100%; padding: 20px 16px; border: 1px solid var(--card-line); border-radius: var(--r-card); background: var(--row); color: var(--text); text-decoration: none; }

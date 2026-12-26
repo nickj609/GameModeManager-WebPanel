@@ -1,15 +1,14 @@
 @model IndexModel
 @* Every game mode the servers have, with a picture of one of its maps (Site settings, Appearance): the ones being played first,
-   to that server's page. The ones that don't fit go under it by name *@
+   to that server's page. With more than three rows of them, two rows and the whole list by name under "All modes" *@
 @{
-    const int Cards = 8;
-    var rest = Model.GameModes.Skip(Cards).ToList();
+    int cards = Model.GameModes.Count <= 12 ? 12 : 8;
 }
 <section class="sec home-modes">
     <div class="sec-head"><h2>@T("Game modes")</h2><small>@N(Model.GameModes.Count, "{0} mode", "{0} modes"), @N(Model.GameMaps, "{0} map", "{0} maps")</small></div>
     @if (Model.Switches) { <p class="note">@T("Our servers switch between them. Type !game in chat for the menu.")</p> }
     <ul class="mode-cards">
-        @foreach (var mode in Model.GameModes.Take(Cards))
+        @foreach (var mode in Model.GameModes.Take(cards))
         {
             <li><a class="mode-card" href="@(mode.On != null ? "/server/" + Uri.EscapeDataString(mode.On.Name) : null)">
                 @if (mode.Picture != null) { <img src="@mode.Picture" alt="" loading="lazy" decoding="async"> }
@@ -18,5 +17,16 @@
             </a></li>
         }
     </ul>
-    @if (rest.Count > 0) { <p class="mode-rest"><span>@F("+{0} more", Num(rest.Count))</span>@foreach (var mode in rest) { <span class="role-tag">@mode.Label</span> }</p> }
+    @if (Model.GameModes.Count > cards)
+    {
+        <details class="all-modes">
+            <summary><span class="button small">@T("All modes")</span></summary>
+            <ul>
+                @foreach (var mode in Model.GameModes.OrderBy(m => m.Label, StringComparer.OrdinalIgnoreCase))
+                {
+                    <li>@if (mode.On != null) { <a href="/server/@Uri.EscapeDataString(mode.On.Name)">@mode.Label</a> <span class="ind ok">@T("Playing now")</span> } else { <span>@mode.Label</span> <small>@N(mode.Maps, "{0} map", "{0} maps")</small> }</li>
+                }
+            </ul>
+        </details>
+    }
 </section>
