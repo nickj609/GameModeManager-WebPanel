@@ -1,12 +1,13 @@
 @model (CommandGroup Group, bool Page)
-@* One group of chat commands; its name is a heading under the section's on the Servers page, under the page's on Game modes *@
+@* One group of chat commands; its name is a heading under the section's on the Servers page, under the page's on Game modes. The words
+   take the same light Markdown as the rules and own pages *@
 <div class="command-group">
     @if (Model.Group.Title.Length > 0) { if (Model.Page) { <h2>@Model.Group.Title</h2> } else { <h3>@Model.Group.Title</h3> } }
-    @if (Model.Group.About.Length > 0) { <p>@Model.Group.About</p> }
+    @if (Model.Group.About.Length > 0) { <p>@Markdown.Inline(Model.Group.About)</p> }
     @if (Model.Group.Lines.Count > 0)
     {
         <ul>
-            @foreach (var (command, text) in Model.Group.Lines) { <li class="@(command.Length == 0 ? "words" : null)">@if (command.Length > 0) { <kbd>@command</kbd> }<span>@text</span></li> }
+            @foreach (var (command, text) in Model.Group.Lines) { <li class="@(command.Length == 0 ? "words" : null)">@if (command.Length > 0) { <kbd>@command</kbd> }<span>@Markdown.Inline(text)</span></li> }
         </ul>
     }
 </div>

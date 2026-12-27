@@ -168,22 +168,23 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
         app.Get<PanelStore>().Change(data => { data.Site = new SiteLook(); data.Links = []; });
     }
 
-    // The Servers page's chat commands: the owner's groups, each with its line, commands and words, never as HTML
+    // The Servers page's chat commands: the owner's groups, each with its line, commands and words, with Markdown but never as HTML
     [Fact]
     public async Task TheServersPageShowsTheOwnersCommands()
     {
         app.Get<PanelStore>().Change(data => data.Site = new SiteLook());
         var form = new PageForm(await Owner.ReadAsync("/site"), "look-form");
-        const string text = "!game Menu\r\n## Surf, Bhop | Timers and records\r\n!r | Back to the start\r\n- `!top 10` Best <b>times</b>\r\nTimes are saved";
+        const string text = "!game Menu\r\n## Surf, Bhop | Timers and records\r\n!r | Back to the start\r\n- `!top 10` Best <b>times</b>\r\nTimes are **saved**, see [rules](/rules) or [this](javascript:alert)";
         await SavedAsync(Owner.PostAsync(form.Action, form.With("homeCommandsText", text).Body + "&homeCommands=true"));
 
         var groups = CommandGroup.Read(Look.HomeCommandsText);
         Assert.Equal(("", ("!game", "Menu")), (groups[0].Title, Assert.Single(groups[0].Lines)));
         Assert.Equal(("Surf, Bhop", "Timers and records"), (groups[1].Title, groups[1].About));
-        Assert.Equal([("!r", "Back to the start"), ("!top 10", "Best <b>times</b>"), ("", "Times are saved")], groups[1].Lines);
+        Assert.Equal([("!r", "Back to the start"), ("!top 10", "Best <b>times</b>"), ("", "Times are **saved**, see [rules](/rules) or [this](javascript:alert)")], groups[1].Lines);
         string page = await (await app.As(null).GetAsync("/")).Content.ReadAsStringAsync();   // As sent, not decoded
         Assert.Matches("<kbd>!r</kbd> *<span>Back to the start</span>", page);
         Assert.Contains("Best &lt;b&gt;times&lt;/b&gt;", page);
+        Assert.Contains("Times are <strong>saved</strong>, see <a href=\"/rules\">rules</a> or [this](javascript:alert)", page);   // Markdown, as in the rules
 
         form = new PageForm(await Owner.ReadAsync("/site"), "look-form");
         Assert.NotEqual(HttpStatusCode.Redirect, (await Owner.PostAsync(form.Action, form.With("homeCommandsText", new string('x', CommandGroup.MaxText + 1)).Body)).StatusCode);
