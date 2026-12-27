@@ -1584,6 +1584,7 @@ svg.graph .area { stroke: none; }   /* Filled with the gradient Graph.cs draws (
 .ticket-form button { align-self: flex-start; }
 /* A refused form's problem under its field, 4px below it as a hint (the form's gap is 12px), and the field's edge in red */
 .ticket-form .field-error { margin-top: -8px; color: var(--bad-text); font-size: 13px; font-weight: 600; }
+.ticket-form .field-link { margin-top: -8px; font-size: 13px; }   /* What helps to fill in the field over it */
 .ticket-form [aria-invalid="true"] { border-color: var(--bad); }
 
 
@@ -4491,15 +4492,14 @@ a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-t
 .signin-dev .dev-row button { flex: none; }
 .signin-dev .note { margin: 8px 0 0; }
 .frame.narrow > .frame-body > .note { margin: 0 0 var(--gap-field); }
+/* Underlined as every link in a line of text */
+.page-title p a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 /* An error's code, big and in the accent, over its title */
 .page-title .error-code { display: block; margin-bottom: 4px; font: 700 64px/1 var(--font-title); color: var(--accent-text); }
 .error-ways { display: flex; flex-wrap: wrap; gap: var(--gap-field); }
 .error-ways .ic { width: 18px; height: 18px; }
 
 /* ---------- Report a player ---------- */
-/* Report a player: after the page's words, the rules and My profile, a dot between */
-.title-links a + a::before { content: "·"; display: inline-block; margin: 0 8px; color: var(--muted); }
-.title-links a { white-space: nowrap; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }   /* Underlined as every link in a line of text */
 /* The SteamID64 and Server, side by side, only for a player not listed (with nobody on there's no list, so they always show) */
 .report-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-field); align-items: start; }
 .report-form:has(#report-player):not(:has(#report-player option[value="other"]:checked)) .if-unlisted { display: none; }

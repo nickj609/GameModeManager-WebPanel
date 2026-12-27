@@ -1609,7 +1609,7 @@
   "Terrorist": "Terorists",
   "Spectator": "Skatītājs",
   "Add a picture for {0}": "Pievienot attēlu kartei {0}",
-  "Cheating, abuse, griefing? Tell the staff what happened. You'll see their answer on your profile.": "Krāpšanās, aizskaršana, sabotāža? Pastāsti administrācijai, kas notika. Atbildi redzēsi savā profilā.",
+  "Cheating, abuse, griefing? Tell the staff what happened. You'll see their answer on [your profile](/profile?tab=tickets).": "Krāpšanās, aizskaršana, sabotāža? Pastāsti administrācijai, kas notika. Atbildi redzēsi [savā profilā](/profile?tab=tickets).",
   "Change what it shows": "Maini, ko tas rāda",
   "If you add it on your profile, so staff can reach you. Remove it there at any time.": "Ja to pievieno savā profilā, lai administrācija var tevi sasniegt. Noņem to tur jebkurā laikā.",
   "If you pick one on your profile. Everyone sees it on your public profile.": "Ja izvēlies to savā profilā. Visi to redz tavā publiskajā profilā.",

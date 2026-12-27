@@ -39,12 +39,14 @@ internal static class Glossary
     // Until the design review's renames are all in, these show as warnings; then they're problems like the rest
     public static readonly bool Enforced = true;
 
+    private static readonly Regex Address = new(@"\]\(/[^)\s]*\)");   // Where a link in a text leads: nobody reads it
+
     public static List<string> Check(ICollection<string> english)
     {
         var lines = new List<string>();
         foreach (string text in english.Where(text => !Allowed.ContainsKey(text)))
             foreach (Term term in Terms)
-                if (term.Not.Match(text) is { Success: true } found)
+                if (term.Not.Match(Address.Replace(text, "]")) is { Success: true } found)
                     lines.Add($"'{Short(text)}' says \"{found.Value}\": the glossary says \"{term.Use}\" (or add it to Glossary.Allowed, with why)");
         lines.AddRange(Allowed.Keys.Where(text => !english.Contains(text)).Select(text => $"Glossary.Allowed has '{text}', which en.json no longer has"));
         return lines;

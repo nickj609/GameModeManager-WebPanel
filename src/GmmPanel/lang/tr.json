@@ -1578,7 +1578,7 @@
   "Terrorist": "Terörist",
   "Spectator": "İzleyici",
   "Add a picture for {0}": "{0} için resim ekle",
-  "Cheating, abuse, griefing? Tell the staff what happened. You'll see their answer on your profile.": "Hile, hakaret, oyun bozma? Ekibe ne olduğunu anlat. Yanıtı profilinde göreceksin.",
+  "Cheating, abuse, griefing? Tell the staff what happened. You'll see their answer on [your profile](/profile?tab=tickets).": "Hile, hakaret, oyun bozma? Ekibe ne olduğunu anlat. Yanıtı [profilinde](/profile?tab=tickets) göreceksin.",
   "Change what it shows": "Neyi göstereceğini değiştir",
   "If you add it on your profile, so staff can reach you. Remove it there at any time.": "Profilinde eklersen, ekip sana ulaşabilsin diye. Oradan istediğin zaman kaldırabilirsin.",
   "If you pick one on your profile. Everyone sees it on your public profile.": "Profilinde birini seçersen. Herkese açık profilinde herkes görür.",

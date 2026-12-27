@@ -1562,7 +1562,7 @@
   "Terrorist": "Terrorista",
   "Spectator": "Néző",
   "Add a picture for {0}": "Kép hozzáadása a(z) {0} pályához",
-  "Cheating, abuse, griefing? Tell the staff what happened. You'll see their answer on your profile.": "Csalás, sértegetés, szabotázs? Mondd el a stábnak, mi történt. A választ a profilodban látod.",
+  "Cheating, abuse, griefing? Tell the staff what happened. You'll see their answer on [your profile](/profile?tab=tickets).": "Csalás, sértegetés, szabotázs? Mondd el a stábnak, mi történt. A választ a [profilodban](/profile?tab=tickets) látod.",
   "Change what it shows": "Módosítsd, mit mutat",
   "If you add it on your profile, so staff can reach you. Remove it there at any time.": "Ha megadod a profilodban, hogy a stáb elérjen. Ott bármikor törölheted.",
   "If you pick one on your profile. Everyone sees it on your public profile.": "Ha választasz egyet a profilodban. Mindenki látja a nyilvános profilodon.",

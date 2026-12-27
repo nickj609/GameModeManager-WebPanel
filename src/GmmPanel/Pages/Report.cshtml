@@ -10,7 +10,7 @@
 }
 <div class="page-title">
     <h1>@SitePages.Title("report", T("Report a player"))</h1>
-    <p>@Markdown.Inline(SitePages.About("report", T("Cheating, abuse, griefing? Tell the staff what happened. You'll see their answer on your profile."))) <span class="title-links">@if (Model.HasRules) {<a href="/rules">@SitePages.Title("rules", T("Server rules"))</a>}<a href="/profile?tab=tickets">@T("My profile")</a></span></p>
+    <p>@Markdown.Inline(SitePages.About("report", T("Cheating, abuse, griefing? Tell the staff what happened. You'll see their answer on [your profile](/profile?tab=tickets).")))</p>
 </div>
 @* A refused report: the problem here, taking the focus (a screen reader says it), and a link to its field, where it's said again *@
 @if (Model.Problem != null)
@@ -51,6 +51,7 @@
         @foreach (string reason in Tickets.Reasons) { <option value="@reason" selected="@(reason == Model.Reason)">@T(Tickets.ReasonLabel(reason))</option> }
     </select></label>
     @if (Model.Wrong("reason")) { <small class="field-error" id="report-error">@T(Model.Problem!)</small> }
+    @if (Model.HasRules) { <small class="field-link"><a href="/rules">@SitePages.Title("rules", T("Server rules"))</a></small> }
     <label>@T("What happened?")<textarea name="text" id="report-text" rows="4" maxlength="@Tickets.MaxText" minlength="10" required aria-invalid="@(Model.Wrong("text") ? "true" : null)" aria-describedby="@Model.ErrorFor("text")">@Model.Text</textarea></label>
     @if (Model.Wrong("text")) { <small class="field-error" id="report-error">@T(Model.Problem!)</small> }
     @* A clip, demo or screenshot staff can open (Tickets.EvidenceLink), on the ticket and in the Discord post *@
