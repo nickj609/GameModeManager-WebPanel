@@ -109,6 +109,9 @@ public class ModerateModel : PanelPage
     // Site settings, Features: what was sent before is kept, and comes back with the switch
     private static bool SwitchedOff(string tab) => tab is "reports" or "appeals" or "alts" && ServerNames.Store is { } store && !Features.On(store.Current, tab);
 
+    // The same for a list by its address: 404, as the page of a feature that's off. "linked" is one player's linked accounts
+    private bool ListOff => Args(Request.Query).GetValueOrDefault("list") is { } list && SwitchedOff(list is "evaders" or "linked" ? "alts" : list);
+
     // A change to a server's list also needs its Panel.Allow to take moderation (the panel's own lists are the panel's)
     public bool CanDo(DataAction action) => CanDo(Source?.Id, action);
 
@@ -168,6 +171,8 @@ public class ModerateModel : PanelPage
             return Content("");
         if (Refused is { } refused)
             return refused;
+        if (ListOff)
+            return NotFound();
         Result = await PageOfAsync(int.TryParse(Request.Query["page"], out int page) ? page : 1, Request.Query["older"].ToString(), Request.Query["newer"].ToString());
         // The last row of the last page was just lifted or answered: the page before it, not "No active bans"
         if (page > 1 && Result is { Ok: true, Data: { ByTime: false, Rows.Count: 0 } })
@@ -185,6 +190,8 @@ public class ModerateModel : PanelPage
             return NotFound();
         if (Refused is { } refused)
             return refused;
+        if (ListOff)
+            return NotFound();
         CommandResult first = await PageOfAsync(1);
         if (!first.Ok || first.Data is not { } data || List == null)
             return Content(first.Message);

@@ -91,6 +91,35 @@ public sealed class StaffListTests(PanelApp app) : IClassFixture<PanelApp>
         Assert.Contains("id=\"appeal-form\"", await player.ReadAsync("/profile"));
     }, Ban("Chat spam", TimeSpan.FromHours(3), "1 hour", "EXPIRED"), Ban("Cheating", TimeSpan.FromDays(1), "7 days", "ACTIVE"));
 
+    // Site settings, Features: a list that's switched off isn't there by its address either, for a moderator or a panel admin
+    [Theory]
+    [InlineData("alts", "source=simpleadmin&list=evaders")]
+    [InlineData("alts", "source=simpleadmin&list=linked")]
+    [InlineData("alts", "source=simpleadmin&list=%20evaders")]
+    [InlineData("reports", "source=panel&list=reports&filter=all")]
+    [InlineData("appeals", "source=panel&list=appeals&filter=all")]
+    public async Task ASwitchedOffListDoesntAnswer(string feature, string list)
+    {
+        PanelStore store = app.Get<PanelStore>();
+        async Task AnswersAsync(HttpStatusCode expected, string of)
+        {
+            foreach (string person in new[] { PanelApp.ModAlpha, PanelApp.Owner })
+                foreach (string handler in new[] { "List", "Export", "Export&format=csv" })
+                    Assert.Equal((person, handler, expected), (person, handler, (await app.As(person).GetAsync($"/moderate?server=Alpha&handler={handler}&{of}")).StatusCode));
+        }
+        await AnswersAsync(HttpStatusCode.OK, list);
+        store.Change(data => data.Integrations["feature:" + feature] = false);
+        try
+        {
+            await AnswersAsync(HttpStatusCode.NotFound, list);
+            await AnswersAsync(HttpStatusCode.OK, "source=simpleadmin&list=bans");
+        }
+        finally
+        {
+            store.Change(data => data.Integrations.Remove("feature:" + feature));
+        }
+    }
+
     // Only where CS2-SimpleAdmin bans, and for who may ban
     [Fact]
     public async Task BanOnWhosOnGoesToTheServerTheyAreOn()
