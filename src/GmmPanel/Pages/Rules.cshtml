@@ -4,13 +4,15 @@
     ViewData["Title"] = SitePages.Title("rules", T("Rules"));
     ViewData["Index"] = true;   // Listed by search engines when the owner lets them in (SearchEngines)
     int number = 0;
+    string about = SitePages.About("rules", T("These apply on every server."));
+    string stop = about.Length > 0 && char.IsLetterOrDigit(about[^1]) ? "." : "";   // An owner's line often has none, and the question comes right after it
     string here = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}{HttpContext.Request.PathBase}{HttpContext.Request.Path}";
 }
 @* The server rules, numbered right through, in the owner's sections: each a title and a hairline, its rules hairline rows
    with the number in the accent. Where to report someone is the link after the line under the heading *@
 <div class="page-title">
-    <h1>@SitePages.Title("rules", T("Server rules"))</h1>
-    <p>@SitePages.About("rules", T("These apply on every server."))@if (Model.FeatureOn("reports")) { @($" {T("Is someone breaking the rules?")} ")<a href="/report">@T("Report a player")</a> }</p>
+    <h1><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-shield"/></svg>@SitePages.Title("rules", T("Server rules"))</h1>
+    <p>@about@if (Model.FeatureOn("reports")) { @($"{stop} {T("Is someone breaking the rules?")} ")<a href="/report">@T("Report a player")</a> }</p>
 </div>
 <div class="rules">
     @foreach (var part in Model.Sections)

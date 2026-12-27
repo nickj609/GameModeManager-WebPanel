@@ -4300,7 +4300,9 @@ a.pod-who[href]:hover .pod-name { text-decoration: underline; }
 .rules .sec-head > h2 .ic { width: 18px; height: 18px; margin-right: 8px; vertical-align: -2px; color: var(--icon); }
 .rule-list { margin: 0; padding: 0; list-style: none; }
 .rule-list > li { position: relative; isolation: isolate; display: grid; grid-template-columns: 32px minmax(0, 1fr) 24px; align-items: baseline; column-gap: 12px; padding: 12px 0; scroll-margin-top: 96px; color: var(--text); font-size: 16px; line-height: 24px; }
-.rule-no { color: var(--accent-text); font: 700 20px/24px var(--font-title); font-variant-numeric: tabular-nums; }
+/* The number on a tile of the accent, as on MOTDManager's rules page in the game */
+.rule-no { justify-self: start; min-width: 28px; padding: 0 4px; border-radius: var(--r-row); background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent-text); font: 700 16px/24px var(--font-title); font-variant-numeric: tabular-nums; text-align: center; }
+.page-title h1 > .ic { width: 28px; height: 28px; margin-right: 16px; vertical-align: -3px; color: var(--icon); }   /* As wide as a number's tile, so the title starts where the rules do */
 .rule-text .ic { width: 18px; height: 18px; margin-right: 8px; vertical-align: -4px; color: var(--icon); }
 .rule-link { display: inline-flex; align-items: center; justify-content: center; align-self: start; width: 24px; height: 24px; border-radius: var(--r-row); color: var(--muted); opacity: 0; }
 .rule-link .ic { width: 16px; height: 16px; }
