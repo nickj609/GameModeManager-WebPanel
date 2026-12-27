@@ -750,28 +750,11 @@ th[aria-sort="ascending"] .th-sort .ic { transform: rotate(180deg); }
 @layer pages {
 
 a:hover { text-decoration: underline; }
-/* Light: the dark room above, layer for layer, with its black tones swapped for the light palette's cool grey (below) */
-:root[data-theme="light"] .bg:not(.has-scenes) {
-	/* The dark room's layers in the light palette: a light cool grey a step below the panel and between it and the header (the
-	   panel lifts off it by its shadow, as cards do on a light page), a faint warm hint of the accent, soft corners */
-	--bg-base: color-mix(in srgb, var(--accent) 5%, #e6e9ee);
-	--bg-glow: color-mix(in srgb, var(--accent) 26%, transparent);
-	--bg-glow2: color-mix(in srgb, var(--accent) 12%, transparent);
-	--bg-corner: rgb(150 158 172 / 0.3);
-	background:
-		radial-gradient(ellipse 50% 45% at 92% 6%, var(--bg-glow) 0%, transparent 75%),
-		radial-gradient(ellipse 85% 80% at 50% 35%, transparent 15%, var(--bg-corner) 85%),
-		radial-gradient(ellipse 40% 40% at 6% 4%, var(--bg-glow2), transparent 75%),
-		var(--bg-base);
-}
 /* Drawn rooms (Backgrounds.Rooms): the same room in other light */
 :root[data-room="smoke"] .bg:not(.has-scenes) { --bg-glow: rgb(225 230 240 / 0.42); --bg-glow2: rgb(200 205 215 / 0.24); --bg-base: #1e1f23; }
 :root[data-room="plain"] .bg:not(.has-scenes) { --bg-glow: transparent; --bg-glow2: transparent; --bg-base: #121315; }
-:root[data-theme="light"][data-room="smoke"] .bg:not(.has-scenes) { --bg-glow: rgb(255 255 255 / 0.85); --bg-glow2: rgb(255 255 255 / 0.5); --bg-base: #e6e9ee; }
-/* The same grey as the others, lit white */
-:root[data-theme="light"][data-room="plain"] .bg:not(.has-scenes) { --bg-base: #e6e9ee; }
-/* The room with the lights off: no glow, the same corners as the others */
-:root[data-theme="light"] .bg:not(.has-scenes) .bg-shade, :root[data-theme="light"] .bg:not(.has-scenes)::after { opacity: 0; }
+/* The room is dark in light too, as the banner is. A panel as see-through as in the dark look would turn grey over it, so it lets a third as much through */
+:root[data-theme="light"] .bg:not(.has-scenes) ~ .shell > .frame { --frame-fill: color-mix(in srgb, var(--page-panel) calc(70% + 30% * var(--frame-alpha, 0.9)), transparent); }
 /* Over a backdrop (its accent glow or pictures) they stay solid, as its colour would show through and tint them */
 :root[data-scenery]:not([data-scenery=""]) .site-top, :root[data-scenery]:not([data-scenery=""]) .site-foot { background: var(--bar); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .foot-brand > .ic { width: 16px; height: 16px; flex: none; color: var(--accent); }
@@ -2485,9 +2468,6 @@ a.live-name, a.server-name { line-height: 24px; }
 .scene-pic.dust { --bg-glow: color-mix(in srgb, var(--accent) 50%, transparent); --bg-base: color-mix(in srgb, var(--accent) 14%, #17140f); background: radial-gradient(circle at 70% 20%, var(--bg-glow), transparent 65%), var(--bg-base); }
 .scene-pic.dust.room-smoke { --bg-glow: rgb(225 230 240 / 0.42); --bg-base: #1e1f23; }
 .scene-pic.dust.room-plain { --bg-glow: transparent; --bg-base: #121315; }
-:root[data-theme="light"] .scene-pic.dust { --bg-base: color-mix(in srgb, var(--accent) 5%, #e6e9ee); }
-:root[data-theme="light"] .scene-pic.dust.room-smoke { --bg-glow: rgb(255 255 255 / 0.85); --bg-base: #e6e9ee; }
-:root[data-theme="light"] .scene-pic.dust.room-plain { --bg-base: #e6e9ee; }
 @media (max-width: 480px) {
 	.scene-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; }
 }
@@ -3660,13 +3640,12 @@ body:has(> .home-banner) { display: flow-root; }   /* Its distance from the top 
 :root[data-scenery=""] .frame:has(.home-band) { overflow: visible; }   /* Out to the window's edges; a plain page has no corners to clip */
 .home-band { position: relative; clip-path: inset(0); display: grid; align-items: center; min-height: var(--hb); margin: var(--gap-home) calc(50% - 50vw); padding: 12px 24px; color: var(--soft); }
 .home-band.pic { --bright: #fff; --soft: rgb(255 255 255 / 0.86); --focus: var(--accent); --mark: var(--mark-dark); }
+/* The drawn rooms are dark in light too, as the banner is, so the words and medals are the dark look's */
+:root[data-theme="light"] .home-band:not(.pic) { --ink: 255 255 255; --text: #eceef1; --title: #f4f5f7; --bright: #fff; --muted: #9a9a9e; --soft: #c8c8cc; --focus: var(--accent); --mark: var(--mark-dark); --medal-gold: #f0b93a; --medal-silver: #b9c3cc; --medal-bronze: #e09458; }
 .home-band-back { position: fixed; z-index: -1; inset: 0; height: 100vh; height: 100lvh; overflow: hidden; background: var(--bg-base);
 	--bg-glow: color-mix(in srgb, var(--accent) 50%, transparent); --bg-glow2: color-mix(in srgb, var(--accent) 22%, transparent); --bg-base: color-mix(in srgb, var(--accent) 14%, #17140f); }
-:root[data-theme="light"] .home-band-back { --bg-glow: color-mix(in srgb, var(--accent) 34%, transparent); --bg-base: color-mix(in srgb, var(--accent) 5%, #e6e9ee); }
 .home-band-back.room-smoke { --bg-glow: rgb(225 230 240 / 0.42); --bg-glow2: rgb(200 205 215 / 0.24); --bg-base: #1e1f23; }
 .home-band-back.room-plain { --bg-glow: transparent; --bg-glow2: transparent; --bg-base: #121315; }
-:root[data-theme="light"] .home-band-back.room-smoke { --bg-glow: rgb(255 255 255 / 0.85); --bg-glow2: rgb(255 255 255 / 0.5); --bg-base: #dfe3ea; }
-:root[data-theme="light"] .home-band-back.room-plain { --bg-base: #e6e9ee; }
 /* The picture, or the drawn room's light: the slow camera move of the other pages' backgrounds */
 .home-band-drift { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover; animation: bg-drift 40s ease-in-out infinite alternate;
 	background: radial-gradient(ellipse 60% 55% at 85% 15%, var(--bg-glow), transparent 75%), radial-gradient(ellipse 50% 50% at 12% 85%, var(--bg-glow2), transparent 75%); }

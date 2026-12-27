@@ -241,7 +241,7 @@ Some pages have a scene behind the panel, like CS2's main menu:
 
 The site background is the one set in **Appearance**: dust unless you choose a picture or video. Each person can pick another for themselves.
 
-**Default**: dust drifts through a room lit in the accent color, gray in the light theme. A map with no picture shows the site background. Name a file after a map (`de_dust2.webm`) to show it while the server is on that map. Everyone sees the backgrounds, visitors included. Keep videos short and loop-friendly: every viewer's browser downloads them through the tunnel.
+**Default**: dust drifts through a dark room lit in the accent color, in both themes. A map with no picture shows the site background. Name a file after a map (`de_dust2.webm`) to show it while the server is on that map. Everyone sees the backgrounds, visitors included. Keep videos short and loop-friendly: every viewer's browser downloads them through the tunnel.
 
 ## CS2's map screenshots
 CS2's backgrounds, map pictures, emblems and icons don't come with the panel. `tools/GameArt` takes them from an installed CS2 (your PC, or the game server's own install) and writes it into the data folder:
