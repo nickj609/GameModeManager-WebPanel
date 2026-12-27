@@ -44,16 +44,26 @@ public static partial class SvgLogo
     [GeneratedRegex(@"^[A-Za-z][\w-]*$")]
     private static partial Regex Id();
 
-    // The cleaned SVG markup, or null when it isn't an SVG (or nothing drawable is left)
+    // How deep the elements may nest: far more than any drawing program makes. Each level is a call of Element, and thousands
+    // of them run out of stack, which nothing can catch: the whole panel would stop
+    private const int MaxDepth = 100;
+
+    private static XmlReader Reader(byte[] bytes) => XmlReader.Create(new MemoryStream(bytes), new XmlReaderSettings
+    {
+        DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, IgnoreComments = true, IgnoreProcessingInstructions = true
+    });
+
+    // The cleaned SVG markup, or null when it isn't an SVG (or nothing drawable is left), or nests deeper than MaxDepth
     public static string? Clean(byte[] bytes)
     {
         XDocument document;
         try
         {
-            using var reader = XmlReader.Create(new MemoryStream(bytes), new XmlReaderSettings
-            {
-                DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, IgnoreComments = true, IgnoreProcessingInstructions = true
-            });
+            using (XmlReader levels = Reader(bytes))
+                while (levels.Read())
+                    if (levels.Depth > MaxDepth)
+                        return null;
+            using XmlReader reader = Reader(bytes);
             document = XDocument.Load(reader);
         }
         catch (XmlException)

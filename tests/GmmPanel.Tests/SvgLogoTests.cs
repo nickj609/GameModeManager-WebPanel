@@ -67,6 +67,17 @@ public class SvgLogoTests
     public void RefusesADoctype() =>
         Assert.Null(Clean("""<?xml version="1.0"?><!DOCTYPE svg [<!ENTITY x "boom">]><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><text>&x;</text></svg>"""));
 
+    // Thousands of groups in each other ran the panel out of stack, which ends it for everyone: refused before any is walked.
+    // As many as a drawing program could make stay
+    [Fact]
+    public void RefusesGroupsNestedWithoutEnd()
+    {
+        static string Nested(int groups) => $"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1">{string.Concat(Enumerable.Repeat("<g>", groups))}<path d="M0 0h1v1z"/>{string.Concat(Enumerable.Repeat("</g>", groups))}</svg>""";
+        Assert.Contains("<path", Clean(Nested(90)));
+        Assert.Null(Clean(Nested(101)));
+        Assert.Null(Clean(Nested(100_000)));
+    }
+
     [Theory]
     [InlineData("not xml")]
     [InlineData("""<html><body/></html>""")]
