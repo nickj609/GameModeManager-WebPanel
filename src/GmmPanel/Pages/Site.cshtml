@@ -244,10 +244,11 @@
     <button type="submit" data-confirm="@T("The theme file's colors, font and settings replace the ones above. Export first to keep them.")" data-confirm-title="@T("Load this theme?")" data-confirm-yes="@T("Load")">@T("Import")</button>
 </form>
 </div>
-@* Save and Reset close the section, under the theme file: they belong to the settings form above (form="look-form") *@
-    <div class="buttons look-buttons">
-        <button type="submit" form="look-form" name="reset" value="true" class="danger" data-confirm="@T("The theme, colors, pattern and background go back to the panel's own. Your name and logos stay.")" data-confirm-title="@T("Reset the colors?")" data-confirm-yes="@T("Reset")" data-confirm-danger="true">@T("Reset")</button>
+@* Save and Reset stay in sight along the bottom of the window (staff.css). They belong to the settings form above
+   (form="look-form"). Save comes first: Enter in a field presses a form's first button *@
+    <div class="look-buttons">
         <button type="submit" form="look-form" class="primary">@T("Save")</button>
+        <button type="submit" form="look-form" name="reset" value="true" class="danger" data-confirm="@T("The theme, colors, pattern and background go back to the panel's own. Your name and logos stay.")" data-confirm-title="@T("Reset the colors?")" data-confirm-yes="@T("Reset")" data-confirm-danger="true">@T("Reset")</button>
     </div>
 
 </section>

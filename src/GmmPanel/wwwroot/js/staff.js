@@ -4,7 +4,7 @@
 //  1. The console: history with the arrow keys, the log kept scrolled to the bottom, each command's time, Copy and Clear.
 //  2. Site settings: the Appearance preview, the colour pickers, the sliders' values, Pages' icons, a missing map's picture,
 //     and a refused form filled in again.
-//  3. Tasks: the dropdown that takes several servers.
+//  3. Tasks: the dropdown that takes several servers, and what Enter presses.
 //  4. A report or appeal's Answer pop-up, and the player page's Actions pop-up.
 //  5. The rule picker: a rule's punishment fills Actions and Moderate's ban forms.
 //  6. Moderate's lists: the bulk bar.
@@ -250,6 +250,16 @@
         pick.open = false;
         pick.querySelector("summary").focus();
     });
+
+    // Enter presses a form's first submit button, shown or not: with a later time picked that's Schedule it, not the hidden Run now
+    (function () {
+        var form = document.querySelector(".task-form"), when = form && form.querySelector("select[name='when']");
+        if (!when) return;
+        function show() { form.querySelector(".w-now-btn").type = when.value === "now" ? "submit" : "button"; }
+        when.addEventListener("change", show);
+        window.addEventListener("pageshow", show);
+        show();
+    })();
 
     // ---------- 4. Pop-ups ----------
     // A report or appeal's Answer pop-up, on its page or in Moderate's side panel: opening one nobody has claimed claims it

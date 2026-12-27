@@ -595,8 +595,13 @@ a.server-bar { margin: 0; color: var(--soft); text-decoration: none; }
 /* Site settings: the theme file, export and import on one line */
 .theme-file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 .theme-file input[type="file"] { flex: 1; min-width: 200px; }
-/* Appearance's Save and Reset: bottom right, set off from the theme file above (Save, the main one, at the edge) */
-.look-buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line-soft); }
+/* Appearance's Save and Reset: along the bottom of the window, as a pop-up's buttons, until the section ends and they close it.
+   Save, the main one, at the right edge, and first in the page (Enter presses it). What Tab goes to stops above the bar */
+.look-buttons { display: flex; flex-direction: row-reverse; gap: 8px; margin-top: 16px; padding: 12px 20px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--tier-card); }
+@media (min-height: 480px) {
+	.look-buttons { position: sticky; bottom: 0; z-index: 2; }
+	:root:has(.pane.on > .look-buttons) { scroll-padding-bottom: 80px; }
+}
 /* Every box alike, so labels line up */
 .mod-form > button { justify-self: start; }
 .server-id { margin-left: 8px; }
