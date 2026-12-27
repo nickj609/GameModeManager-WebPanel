@@ -150,8 +150,22 @@ public sealed class PublicFeaturesTests : IDisposable
     [Theory]
     [InlineData("No cheats. | ban 1w, 30d, permanent", "No cheats.")]
     [InlineData("No cheats. | ban 1x", "No cheats.")]
+    [InlineData("No cheats | bann 1d", "No cheats")]
+    [InlineData("No cheats | wran, mute 1h", "No cheats")]
+    [InlineData("No cheats | kik, ban 1d", "No cheats")]
+    [InlineData("No cheats | Banned 1 day", "No cheats")]
+    [InlineData("No cheats | ban: 1w", "No cheats")]
+    [InlineData("No cheats | bann", "No cheats")]
+    [InlineData("No cheats | 1d, 1w, permanent", "No cheats")]
     [InlineData("Be nice | to everyone", "Be nice | to everyone")]
     [InlineData("No mic spam.", "No mic spam.")]
+    [InlineData("Pauses | 5m", "Pauses | 5m")]
+    [InlineData("Idle players | after 5m", "Idle players | after 5m")]
+    [InlineData("No camping | bank, banana", "No camping | bank, banana")]
+    [InlineData("Weapons | pick 1", "Weapons | pick 1")]
+    [InlineData("Ping | max 100", "Ping | max 100")]
+    [InlineData("Appeals | bans can be lifted, once", "Appeals | bans can be lifted, once")]
+    [InlineData("Rules |", "Rules |")]
     public void TheRulesPageLeavesThePunishmentsOut(string line, string shown) => Assert.Equal(shown, RulesModel.Shown(line));
 
     [Fact]
@@ -172,6 +186,7 @@ public sealed class PublicFeaturesTests : IDisposable
     [InlineData("warn 1d", "has no length")]
     [InlineData("ban 1 day", "action and a length")]
     [InlineData("ban 3x", "isn't a length")]
+    [InlineData("bann 1d", "bann isn't an action. Use ban, mute, gag, silence, warn, kick.")]
     [InlineData("ban 1d, 2d, 3d, 4d, 5d, 6d, 7d", "Up to 6 steps")]
     public void SiteSettingsRefusesPunishmentsThatDontRead(string preset, string? problem)
     {

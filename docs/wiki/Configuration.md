@@ -198,7 +198,7 @@ End a rule with `|` and what staff do for it, one step per offence; the last ste
 No mic spam. | warn, mute 1h, 1d
 ```
 
-The actions are `ban`, `mute`, `gag`, `silence` (mute and gag), `warn` and `kick`; a step with only a length keeps the action before it. Lengths are `30m`, `2h`, `1d`, `1w` or `permanent`. Site settings won't save a rule whose part after `|` starts with an action but doesn't read as steps, and says why. The Rules page doesn't show the punishments.
+The actions are `ban`, `mute`, `gag`, `silence` (mute and gag), `warn` and `kick`; a step with only a length keeps the action before it. Lengths are `30m`, `2h`, `1d`, `1w` or `permanent`. Site settings won't save a rule with a mistyped punishment (`bann 1d`, `ban 1 day`), and says which rule and why. Other words after a `|` stay in the rule. The Rules page doesn't show the punishments.
 
 Staff who act on a player in the panel pick the rule: **Act** on a player's page, the ban, mute and warn forms on **Moderation** (after the SteamID is typed), or **Ban** on **Who's on**. The panel fills the action, the length for that player's next offence for the rule and the reason, which names the rule (`Rule 4 · No cheats, scripts or exploits.`, in the site's default language), and staff can change any of it before confirming. When the step is one the server or their flags don't offer there, the panel says so and fills nothing. The panel counts only punishments given from the panel with a rule picked, by the rule's words, so moving a rule keeps its count and rewording it starts again.
 
