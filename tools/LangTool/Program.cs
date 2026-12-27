@@ -7,7 +7,8 @@ using GmmPanel.Data;
 // The panel's translations (src/GmmPanel/lang/<code>.json), from the repo root:
 //   dotnet run --project tools/LangTool -- missing                         English strings the code uses that en.json lacks
 //   dotnet run --project tools/LangTool -- check                           missing, plus every language has en.json's keys,
-//                                                                          placeholders and plural forms, and the scripts' texts reach the page;
+//                                                                          placeholders and plural forms, en.json's texts are its keys, and the
+//                                                                          scripts' texts reach the page;
 //                                                                          no page shows words without T(); labels fit their place
 //   dotnet run --project tools/LangTool -- unused <folder> ...             texts nothing shows any more: not in the panel, its
 //                                                                          tools or samples, or the folders given. Give it
@@ -299,6 +300,9 @@ int Check()
     var lines = Missing(en, scan);
     lines.AddRange(scan.Problems);
     lines.AddRange(en.Where(p => Plurals.Form(p.Key) != null).Select(p => $"en.json: '{p.Key}' is a plural form, which only the other languages have"));
+    // en.json holds each key's own English, so what a page shows in English is what the file says
+    lines.AddRange(en.Where(p => p.Value is not JsonValue value || !value.TryGetValue(out string? text) || text != Plurals.English(p.Key))
+        .Select(p => $"en.json: '{p.Key}' has another text, '{p.Value}'"));
     // One line per problem with the languages it's in: "'Save': missing in de, fr"
     var found = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
     void Note(string problem, string code)
@@ -459,7 +463,7 @@ int Add(string rowsFile, string? after)
             }
             else
             {
-                file.Insert(at++, english, code == "en" ? english.Split(Plurals.Mark)[0] : row![code]!.GetValue<string>());
+                file.Insert(at++, english, code == "en" ? Plurals.English(english) : row![code]!.GetValue<string>());
                 if (code == "en")
                     added++;
             }

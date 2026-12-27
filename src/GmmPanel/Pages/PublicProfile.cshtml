@@ -9,6 +9,7 @@
     ViewData["Scenery"] = Model.Background != null ? "player" : "site";
     ViewData["PlayerBackground"] = Model.Background;
     ViewData["Title"] = Model.Hidden ? T("Private profile") : Model.Name;
+    ViewData["TitleIsName"] = true;
     // The link preview: their rank, points and play time, as far as they show them, with their Steam picture
     var about = new List<string>();
     if (Model.Shows("ranks") && Model.Rank is { } standing)

@@ -51,7 +51,7 @@ public sealed class LayoutModel
     public string Token { get; private set; } = "";
     public string Path { get; private set; } = "/";
     public PageName? Banner { get; private set; }   // The page whose banner goes across the top (its Banner may be none); the Servers page draws its own
-    public string Title { get; private set; } = "Servers";
+    public string Title { get; private set; } = "";   // As people read it: translated, or a name as its owner or the game gave it
     public bool Narrow { get; private set; }
     // The background, for pages that ask for one: "map" (the server's map), "pick" (the viewer's own, else the site's), "site" (the site's, whatever the viewer picked: a profile without its own) or "player" (the one a player picked for their profile). Others are plain
     public string? Scenery { get; private set; }
@@ -61,11 +61,12 @@ public sealed class LayoutModel
     // What the viewer may do on the server their staff pages show
     public Access Access { get; private set; } = Access.Visitor;
 
-    // The pages: in the bar (main), and grouped in the menu
+    // The pages: in the bar (main), and grouped in the menu. Their labels are translated here, as an owner's name for a page isn't
     public List<(string Href, string Label, string Icon, bool On)> Main { get; } = new();
     public List<(string Href, string Label, string Icon, bool On)> Community { get; } = new();
     public List<(string Href, string Label, string Icon, bool On)> Account { get; } = new();
     public List<(string Href, string Label, string Icon, bool On)> FootPages { get; private set; } = new();
+    public string? AdminHref { get; private set; }   // Main's link to the staff pages, for those who have them
     // Help, in the footer of every page in the same place and order (WCAG 3.2.6): Rules, Report, Appeal and Staff, each while
     // it's there. Discord isn't one: it's already the footer's Community icon, in the same place on every page. External: opens
     // in a new tab
@@ -132,10 +133,13 @@ public sealed class LayoutModel
         PanelUser? me = Me = context.User.Identity?.IsAuthenticated == true ? PanelUser.From(context.User, _store) : null;
         Token = _antiforgery.GetAndStoreTokens(context).RequestToken ?? "";
         string path = Path = context.Request.Path.Value ?? "/";
-        Title = view.ViewData["Title"] as string ?? "Servers";
         Narrow = view.ViewData["Narrow"] as bool? == true;
         SitePages.Entry? shown = SitePages.Of(data).FirstOrDefault(p => SitePages.Here(p, path));
         PageName? named = shown == null ? null : data.Pages.GetValueOrDefault(shown.Id);
+        // The panel's own titles are translated. Names aren't, as the page shows them: the owner's for this page (SitePages.Title),
+        // and a server's, a mode's, a player's or a loadout's (ViewData["TitleIsName"])
+        string title = view.ViewData["Title"] as string ?? "Servers";
+        Title = view.ViewData["TitleIsName"] is true || (named != null && (title == named.Title || title == named.Label)) ? title : T(title);
         // A small card (sign in, setup, report) has the site's, and so has a text page the owner gave one (Site settings, Pages)
         Scenery = view.ViewData["Scenery"] as string ?? (Narrow || (named is { Background: true } && SitePages.TakesBackground(shown!.Id)) ? "pick" : null);
         // CS2's menu scenes for everyone; the owner's other files for signed-in people, or everyone with Site settings' option
@@ -196,19 +200,20 @@ public sealed class LayoutModel
         if (staff && selected != null)
         {
             // One link for every staff page: their sections are in the sidebar there
-            Main.Add((StaffMenu.Home(access, selected), "Admin", "shield", staffPage));
+            AdminHref = StaffMenu.Home(access, selected);
+            Main.Add((AdminHref, T("Admin"), "shield", staffPage));
         }
         Main.AddRange(inHeader.Where(p => p.Id != "servers").Select(PageLink));
         _newTabs = pages.Where(p => data.Pages.GetValueOrDefault(p.Id)?.NewTab == true).Select(p => SitePages.Href(data, p.Id)).ToHashSet();
         // The help links first, the same on every page and for everyone (Help); then the other pages the owner put in the footer
         Help = Helps(data);
         FootPages = pages.Where(p => SitePages.InFooter(data, p) && !SitePages.Help.Contains(p.Id)).Select(PageLink).ToList();
-        if (me != null) Account.Add(("/profile", "My profile", "teamplayer", path.StartsWith("/profile")));
+        if (me != null) Account.Add(("/profile", T("My profile"), "teamplayer", path.StartsWith("/profile")));
         // Players report from here; staff act on Moderate instead, so they don't get it
         if (me != null && !staff && !inHeader.Any(p => p.Id == "report") && Features.On(data, "reports")) Account.Add((SitePages.Href(data, "report"), SitePages.Label(data, "report"), "flag", path.StartsWith("/report")));
         if (me?.IsPanelAdmin == true)
         {
-            Account.Add(("/site", "Site settings", "settings", path.StartsWith("/site") || path.StartsWith("/setup")));
+            Account.Add(("/site", T("Site settings"), "settings", path.StartsWith("/site") || path.StartsWith("/setup")));
         }
         SiteLink = Account.FirstOrDefault(link => link.Href == "/site");
         SiteCats = SiteLink.Href != null

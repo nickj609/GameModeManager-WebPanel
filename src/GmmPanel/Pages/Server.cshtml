@@ -2,6 +2,6 @@
 @model ServerModel
 @{
     ViewData["Staff"] = true;
-    ViewData["Title"] = Model.IsAdmin ? $"{Label(Model.View.Name)} · Manage Server" : $"{Label(Model.View.Name)} · Manage Game";
+    ViewData["Title"] = $"{Label(Model.View.Name)} · {(Model.IsAdmin ? T("Manage Server") : T("Manage Game"))}";
 }
 <partial name="_ServerBody" model="Model" />

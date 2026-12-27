@@ -5,6 +5,7 @@
 @{
     var r = Model.Record;
     ViewData["Title"] = r?.Name ?? Model.SteamId;
+    ViewData["TitleIsName"] = true;
     ViewData["Staff"] = true;
     ViewData["StaffItem"] = "seen";
     string self = $"/players/{Model.SteamId}";

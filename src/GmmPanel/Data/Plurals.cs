@@ -46,6 +46,14 @@ public static class Plurals
         _ => Array.Empty<string>()
     };
 
+    // The English a key stands for. A word with a use of its own (Lang.T) ends in "|" and that use: "Open|state" is "Open".
+    // A "|" with a space before it is part of the text, as in the samples the owner's hints show ("Perk | explanation")
+    public static string English(string key)
+    {
+        int at = key.LastIndexOf(Mark);
+        return at > 0 && at < key.Length - 1 && !char.IsWhiteSpace(key[at - 1]) && !char.IsWhiteSpace(key[at + 1]) ? key[..at] : key;
+    }
+
     // "{0} new players|few" -> ("{0} new players", "few"); null for a key that isn't a plural form
     public static (string Plural, string Category)? Form(string key)
     {

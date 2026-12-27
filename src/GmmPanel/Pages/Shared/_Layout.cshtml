@@ -33,7 +33,7 @@
     @* Link previews (Discord, Steam chat, socials): the page's title and a line about it, a picture, and the accent as the
        embed's colour (LayoutModel) *@
     <meta property="og:site_name" content="@Theme.Name">
-    <meta property="og:title" content="@T(Frame.Title)">
+    <meta property="og:title" content="@Frame.Title">
     <meta property="og:description" content="@Frame.Description">
     <meta property="og:type" content="website">
     <meta property="og:url" content="@(Frame.Origin + Context.Request.Path)">
@@ -48,7 +48,7 @@
     @* noindex unless the owner lets search engines in and this is a public page seen signed out (SearchEngines) *@
     <meta name="robots" content="@Frame.Robots">
     @if (Frame.Canonical != null) { <link rel="canonical" href="@Frame.Canonical"> }
-    <title>@T(Frame.Title) · @Theme.Name</title>
+    <title>@Frame.Title · @Theme.Name</title>
     @if (Theme.FaviconUrl is { } favicon) { <link rel="icon" href="@favicon" type="@GmmPanel.Data.SiteTheme.ContentType(Theme.Look.Favicon)"> }
     else { <link rel="icon" href="/img/favicon.svg?v=@StaticAssets.Version" type="image/svg+xml"> }
     <link rel="manifest" href="/manifest.webmanifest">
@@ -90,7 +90,7 @@
         <nav class="top-nav bar-wide" aria-label="@T("Pages")">
             @foreach (var link in Frame.Main)
             {
-                <a href="@link.Href" class="@(link.On ? "on" : "")" target="@Frame.Target(link.Href)">@T(link.Label)</a>
+                <a href="@link.Href" class="@(link.On ? "on" : "")" target="@Frame.Target(link.Href)">@link.Label</a>
             }
             @if (Frame.MenuLinks.Count is > 0 and <= 2)
             {
@@ -144,7 +144,7 @@
                     </div>
                     @foreach (var link in Frame.Community.Concat(Frame.Account))
                     {
-                        <a class="drawer-link @(link.On ? "on" : "")" href="@link.Href"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@link.Icon"/></svg>@T(link.Label)</a>
+                        <a class="drawer-link @(link.On ? "on" : "")" href="@link.Href"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@link.Icon"/></svg>@link.Label</a>
                     }
                     <form method="post" asp-page="/SignIn" asp-page-handler="SignOut">
                         @* A plain item in red at the end, as GitHub and Discord show it: not the orange of a page's main action *@
@@ -195,9 +195,9 @@
             <div class="drawer-group">@T("Pages")</div>
             @foreach (var link in Frame.Main)
             {
-                <a class="drawer-link @(link.On ? "on" : "") @(side != null && link.Label == "Admin" ? "in-cats" : "")" href="@link.Href" target="@Frame.Target(link.Href)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@link.Icon"/></svg>@T(link.Label)</a>
+                <a class="drawer-link @(link.On ? "on" : "") @(side != null && link.Href == Frame.AdminHref ? "in-cats" : "")" href="@link.Href" target="@Frame.Target(link.Href)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@link.Icon"/></svg>@link.Label</a>
                 @* Away from the staff pages, Site settings follows the Admin link *@
-                @if (side == null && link.Label == "Admin" && Frame.SiteLink.Href != null && Frame.SiteCats == null) { <a class="drawer-link @(Frame.SiteLink.On ? "on" : "")" href="/site"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-settings"/></svg>@T("Site settings")</a> }
+                @if (side == null && link.Href == Frame.AdminHref && Frame.SiteLink.Href != null && Frame.SiteCats == null) { <a class="drawer-link @(Frame.SiteLink.On ? "on" : "")" href="/site"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-settings"/></svg>@T("Site settings")</a> }
             }
             @* Where the sidebar doesn't fit: the categories. The server and their sections are on the page (_StaffPick) *@
             @if (side != null)
@@ -230,7 +230,7 @@
                 <div class="drawer-group">@T("Community")</div>
                 @foreach (var link in Frame.Community)
                 {
-                    <a class="drawer-link @(link.On ? "on" : "")" href="@link.Href"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@link.Icon"/></svg>@T(link.Label)</a>
+                    <a class="drawer-link @(link.On ? "on" : "")" href="@link.Href"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@link.Icon"/></svg>@link.Label</a>
                 }
             }
             @if (Frame.MenuLinks.Count > 0)
@@ -246,12 +246,12 @@
             @if (Frame.DrawerAccount.Count > 0) { <div class="drawer-group">@T(me == null ? "Panel" : "You")</div> }
             @foreach (var link in Frame.DrawerAccount)
             {
-                <a class="drawer-link @(link.On ? "on" : "")" href="@link.Href"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@link.Icon"/></svg>@T(link.Label)</a>
+                <a class="drawer-link @(link.On ? "on" : "")" href="@link.Href"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@link.Icon"/></svg>@link.Label</a>
             }
             @* The community's links (Panel page), as buttons, last: the pages come first, as in other sites' menus *@
             @if (Frame.Links.Count > 0)
             {
-                <div class="drawer-links">@for (int i = 0; i < Frame.Links.Count; i++) { var link = Frame.Links[i]; <a class="head-link link-@i" href="@link.Url" target="_blank" rel="noopener noreferrer" title="@link.Label"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@link.Icon"/></svg><span class="sr">@T(link.Label)</span></a> }</div>
+                <div class="drawer-links">@for (int i = 0; i < Frame.Links.Count; i++) { var link = Frame.Links[i]; <a class="head-link link-@i" href="@link.Url" target="_blank" rel="noopener noreferrer" title="@link.Label"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@link.Icon"/></svg><span class="sr">@link.Label</span></a> }</div>
             }
         </div>
         @if (me != null)
@@ -322,16 +322,16 @@
                 @for (int i = 0; i < Frame.Links.Count; i++)
                 {
                     var link = Frame.Links[i];
-                    <a class="foot-icon link-@i" href="@link.Url" target="_blank" rel="noopener noreferrer" title="@link.Label"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@link.Icon"/></svg><span class="sr">@T(link.Label)</span></a>
+                    <a class="foot-icon link-@i" href="@link.Url" target="_blank" rel="noopener noreferrer" title="@link.Label"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@link.Icon"/></svg><span class="sr">@link.Label</span></a>
                 }
             </nav>
         }
         @* The help links first, in the same place and order on every page (LayoutModel.Help), then the owner's footer pages *@
         @if (Frame.Help.Count > 0 || Frame.FootPages.Count > 0)
         {
-            <nav class="foot-pages" aria-label="@T("Pages")">
+            <nav class="foot-pages" aria-label="@T("Footer")">
                 @foreach (var help in Frame.Help) { <a class="foot-link" href="@help.Href" target="@(help.External ? "_blank" : Frame.Target(help.Href))" rel="@(help.External ? "noopener noreferrer" : null)">@help.Label</a> }
-                @foreach (var link in Frame.FootPages) { <a class="foot-link" href="@link.Href" target="@Frame.Target(link.Href)">@T(link.Label)</a> }
+                @foreach (var link in Frame.FootPages) { <a class="foot-link" href="@link.Href" target="@Frame.Target(link.Href)">@link.Label</a> }
             </nav>
         }
         @* The language: the browser's own until someone picks one here (a cookie, /lang in Program.cs) *@

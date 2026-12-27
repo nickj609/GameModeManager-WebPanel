@@ -22,6 +22,9 @@ public static class AgentVersion
         ("appeals", new(2, 7, 0), "Appeals sent to the staff of the server that banned"),
         ("store", new(2, 7, 0), "Agents' pictures in the store"),
         (null, new(2, 7, 0), "What Panel.Allow leaves out, turned off on the pages"),
+        (null, new(2, 7, 0), "Each mode's settings on Game modes"),
+        (null, new(2, 7, 0), "Random vote while player votes are off"),
+        (null, new(2, 7, 0), "Commands and a live status while an empty server sleeps"),
         ("ranks", new(2, 7, 0), "The K/D and HS% boards")
     };
 
