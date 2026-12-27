@@ -27,7 +27,7 @@ public class AmberTests(PanelHost panel)
 
             ILocator toast = page.Locator("#toasts .toast");
             await Expect(toast).ToContainTextAsync("Done on 1 of 2 servers.");
-            await Expect(toast).ToHaveCSSAsync("border-left-color", caution);
+            Assert.Equal(caution, await toast.EvaluateAsync<string>("toast => getComputedStyle(toast, '::before').backgroundColor"));   // The bar at its start
             await Expect(toast.Locator(".toast-ic svg")).ToHaveCSSAsync("color", caution);
             LocatorBoundingBoxResult icon = (await toast.Locator(".toast-ic svg").BoundingBoxAsync())!;
             Assert.Equal((16, 16), ((int)Math.Round(icon.Width), (int)Math.Round(icon.Height)));
@@ -44,5 +44,35 @@ public class AmberTests(PanelHost panel)
         {
             await panel.RemoveServerAsync("Silent");
         }
+    }
+
+    // A state's own colour is a rule beside the plain one's: in an earlier cascade layer it would lose to it, and all would look like an error
+    [Fact]
+    public async Task Messages_and_notices_have_their_own_colours()
+    {
+        IPage page = await panel.OpenAsync();
+        await page.GotoAsync("/rules");
+        string wrong = await page.EvaluateAsync<string>("""
+            () => {
+                const box = document.createElement("div"), wrong = [];
+                box.className = "bell-list";
+                document.querySelector("main").append(box);
+                const colour = (html, pick) => { box.innerHTML = html; return getComputedStyle(pick ? box.querySelector(pick) : box.firstElementChild); };
+                const token = name => { box.innerHTML = "<i></i>"; box.firstElementChild.style.color = `var(${name})`; return getComputedStyle(box.firstElementChild).color; };
+                for (const theme of ["dark", "light"]) {
+                    document.documentElement.dataset.theme = theme;
+                    for (const [box, name] of [["banner", "--bad"], ["banner ok", "--ok"], ["banner warn", "--caution"], ["notice ok", "--ok"], ["notice bad", "--bad"], ["notice warn", "--warn-text"]]) {
+                        const is = colour(`<div class="${box}"><svg class="ic"></svg></div>`, ".ic").color, wanted = token(name);
+                        if (is !== wanted) wrong.push(`${theme} ${box}: ${is}, not ${wanted}`);
+                    }
+                    const backs = ["banner", "banner ok", "banner warn"].map(b => colour(`<div class="${b}"></div>`).backgroundColor);
+                    if (new Set(backs).size !== 3) wrong.push(`${theme} banners: ${backs}`);
+                }
+                box.remove();
+                return wrong.join("\n");
+            }
+            """);
+        Assert.Equal("", wrong);
+        await page.Context.CloseAsync();
     }
 }
