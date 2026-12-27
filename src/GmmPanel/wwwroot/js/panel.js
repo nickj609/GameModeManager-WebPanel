@@ -2498,7 +2498,7 @@
     });
 })();
 
-// ---------- The back link at a page's top (a report, a player, a server): to the page you came from ----------
+// ---------- The back link at a page's top (a report, a player, a server, a weapon): to the page you came from ----------
 // Each page notes its address (with its open section) and name as you leave it, for this browser tab only. The next page's
 // back link then goes there, named after it ("‹ Dev Player" from a player's Appeals & reports), not to its fixed default; a page
 // opened from a bookmark or another site keeps the default.

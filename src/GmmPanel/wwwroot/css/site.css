@@ -412,8 +412,8 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 .foot-lang { position: relative; display: inline-flex; align-items: center; gap: 8px; padding-left: 24px; color: var(--muted); }
 .foot-lang::before { content: ""; position: absolute; left: 0; top: 50%; height: 16px; transform: translateY(-50%); border-left: 1px solid var(--line); }
 
-/* Plain reading pages (Privacy) */
-.prose { line-height: 1.6; color: var(--text); }
+/* Plain reading pages (Privacy): lines as long as an own page's, so the next one is easy to find */
+.prose { max-width: 760px; line-height: 1.6; color: var(--text); }
 
 /* The logo: the site name, a domain's ending in the accent colour, or the owner's picture */
 .logo { display: flex; align-items: center; gap: 12px; color: var(--bright); text-decoration: none; line-height: 1; white-space: nowrap; }
@@ -793,7 +793,6 @@ a:hover { text-decoration: underline; }
 .foot-lang select:hover { color: var(--accent-text); }
 /* Community links: the accent colour, unless the owner gave a link its own (theme.css, .link-N) */
 .foot-icon, .drawer-links .head-link { color: var(--icon); }
-/* The full width of the panel, like every other page */
 .prose h2 { margin: 24px 0 8px; font-family: var(--font-title); font-size: 20px; color: var(--title); }
 .prose ul { margin: 8px 0; padding-left: 20px; }
 .prose li { margin: 4px 0; }
@@ -836,6 +835,7 @@ a:hover { text-decoration: underline; }
 .eyebrow a:hover { color: var(--title); }
 .page-title h1 { margin: 2px 0 0; font-family: var(--font-title); font-size: 34px; font-weight: 700; color: var(--title); }
 .page-title p { margin: 8px 0 0; color: var(--warm); }
+.page-title:has(+ .prose) p { max-width: 760px; }
 .ind.off { color: var(--muted); }
 
 /* ---------- Sections down the left, like the admin menu ---------- */
@@ -1967,8 +1967,8 @@ img.face { border-radius: 50%; }
 .own-note { margin: 0 0 12px; }
 /* Your own profile: the note first, then who you are (between 8, too tight, and 16, too loose) */
 .mission { display: flex; align-items: center; gap: 16px; min-height: 80px; padding: 12px 16px; border-radius: var(--r-row); background: var(--row); }
-.mission.done > :not(.mission-ring) { opacity: 0.7; }
-/* Done: the words fade, the ticked ring stays bright, its tick white */
+.mission.done :is(.mission-icon, .mission-what b) { opacity: 0.7; }
+/* Done: the icon and the name fade, the ticked ring stays bright, its tick white; the small print is grey as it is, so it stays readable */
 .mission-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; color: var(--icon); }   /* On the card itself, no box of its own */
 .mission-icon img { width: 40px; height: 32px; object-fit: contain; }
 .mission-icon .ic { width: 28px; height: 28px; }
@@ -3044,6 +3044,7 @@ a.stat-tile { text-decoration: none; }
 .pp-servers li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; }
 .pp-servers a { overflow: hidden; color: var(--accent-text); font-weight: 600; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
 .pp-servers a:hover { text-decoration: underline; }
+.pp-servers a.ind { font-size: inherit; }   /* Playing there now: a dot before its name, as large as the others */
 .pp-servers small { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .pp-servers progress { grid-column: 1 / -1; width: 100%; height: 4px; border: 0; border-radius: 999px; background: rgb(var(--ink) / 0.08); overflow: hidden; appearance: none; }
 .pp-servers progress::-webkit-progress-bar { background: transparent; }
