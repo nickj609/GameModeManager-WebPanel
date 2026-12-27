@@ -13,7 +13,7 @@
 }
 @* Edge to edge and as tall as the banner (Site settings, Appearance): the player of the week, the leaderboard's top 3 and the
    missions, over a background that stays where it is while the page scrolls past it, with the other pages' slow drift and dust.
-   Two or more slides take turns (panel.js): not while someone reads them, and never without motion *@
+   Two or more slides take turns (panel.js): not while someone reads them, never again once they turn them, and never without motion *@
 <section class="home-band @(picture != null ? "pic" : null) @(slides.Count > 1 ? "turns" : null)" aria-label="@T("Highlights")">
     <div class="home-band-back @room" aria-hidden="true" data-motion="@(Theme.Look.Motion ? "on" : "off")">
         @if (picture != null) { <img class="home-band-drift" src="@picture" alt="" loading="lazy"> }
@@ -104,8 +104,8 @@
     @* Shown once panel.js turns the slides *@
     @if (slides.Count > 1)
     {
-        <button type="button" class="band-arrow" aria-label="@T("Previous")" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <button type="button" class="band-arrow" aria-label="@T("Next")" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button type="button" class="band-arrow" aria-label="@T("Previous slide")" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" class="band-arrow" aria-label="@T("Next slide")" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     }
 </section>
 @{

@@ -260,6 +260,6 @@ public sealed class LayoutModel
     private async Task<(Ranks.Standing? Standing, List<Ranks.Mission>? Missions)> MissionsAsync(string steamId)
     {
         var standing = await _ranks.OfAsync(steamId);
-        return (standing, standing is { HasMissions: true } ? await _ranks.MissionsAsync(steamId) : null);
+        return (standing, standing is { HasMissions: true } ? await _ranks.TodayAsync(steamId) : null);
     }
 }

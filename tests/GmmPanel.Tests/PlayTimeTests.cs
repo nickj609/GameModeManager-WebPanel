@@ -565,6 +565,18 @@ public sealed class PlayTimeTests : IDisposable
         Assert.Equal(0, sunday.WeekSeconds(sunday.Player(A)!));
     }
 
+    // Nobody is the player of the week with "0 minutes": a new site, or just after the week begins
+    [Fact]
+    public void TheWeeksTopIsForAtLeastAMinute()
+    {
+        using History history = Start();
+        Play(history, "Main", Sec(59), "de_dust2", A);
+        Assert.Empty(history.TopThisWeek(3, KeepAll));
+        Play(history, "Main", Sec(60), "de_dust2", A, B);
+        history.OnStatus("Main", Status("de_dust2"));
+        Assert.Equal(new[] { (A, 119L), (B, 60L) }, history.TopThisWeek(3, KeepAll).Select(t => (t.Player.SteamId, t.Seconds)));
+    }
+
     // What an older panel saved for the week, by its name, still counts
     [Fact]
     public void AWeekSavedBeforeGoesOn()

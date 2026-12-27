@@ -62,6 +62,21 @@ public class LayoutTests(PanelHost panel)
         await page.Context.CloseAsync();
     }
 
+    // A mode with settings and nothing else: they look as they do beside a description, not like a single group of commands
+    [Fact]
+    public async Task A_modes_settings_have_no_lines_between_them()
+    {
+        IPage page = await panel.OpenAsync(steamId: null, size: new() { Width = 1440, Height = 900 });
+        await page.GotoAsync("/modes?mode=Battle%20Ball", new() { WaitUntil = WaitUntilState.NetworkIdle });
+
+        Assert.Equal(1, await page.Locator(".mode-parts > .command-group").CountAsync());
+        string[] lines = await page.EvaluateAsync<string[]>("() => [...document.querySelectorAll('.mode-parts .mode-facts li')].map(li => getComputedStyle(li)).map(li => li.display + ' ' + li.borderBottomWidth + ' ' + li.paddingBottom)");
+
+        Assert.NotEmpty(lines);
+        Assert.All(lines, line => Assert.Equal("flex 0px 0px", line));
+        await page.Context.CloseAsync();
+    }
+
     // Site settings has one title at every width: the page's own beside the section list, the section picker in its place on
     // narrow windows
     [Theory]

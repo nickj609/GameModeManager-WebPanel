@@ -114,6 +114,7 @@ public sealed class SiteTheme
             css.Append($"\t--accent: {look.Accent};\n");
         // What follows from the accent: text on it, its hover and its readable shades, per theme below
         string accent = Use("accent", look.Accent) ? look.Accent : SiteLook.DefaultAccent;
+        css.Append($"\t--mark-dark: {SiteLook.Mark(accent, light: false)};\n");   // On what is dark in both themes
         int radius = Math.Clamp(look.Radius, 0, 16);
         if (radius != 8)
             css.Append($"\t--radius: {radius}px;\n");

@@ -395,7 +395,8 @@ public sealed partial class History : IDisposable
 
     // The week's most played, and the people seen for the first time since a time (newest first)
     // hidden: people whose profile is hidden; they're counted but never named
-    public List<(PlayerRecord Player, long Seconds)> TopThisWeek(int count, Func<string, bool> hidden) => Board(true, hidden).Take(count).ToList();
+    // Not someone with less than a minute: nobody is on top with "0 minutes", as on a new site or just after the week begins
+    public List<(PlayerRecord Player, long Seconds)> TopThisWeek(int count, Func<string, bool> hidden) => Board(true, hidden).TakeWhile(p => p.Value >= 60).Take(count).ToList();
 
     public (int Count, List<PlayerRecord> Latest) NewSince(DateTimeOffset since, int count, Func<string, bool> hidden)
     {

@@ -118,7 +118,7 @@ public class IndexModel : PanelPage
         {
             MyRank = rank;
             if (rank.HasMissions)
-                MyToday = (await _ranks.MissionsAsync(me.SteamId).Within(limit))?.Where(m => !m.Weekly).ToList();
+                MyToday = await _ranks.TodayAsync(me.SteamId).Within(limit);
         }
         MyCredits = await credits.Within(limit);
     }
