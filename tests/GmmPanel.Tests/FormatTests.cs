@@ -10,6 +10,9 @@ public class FormatTests
     private static DateTimeOffset Ago(TimeSpan span) => DateTimeOffset.UtcNow - span;
     private static DateTimeOffset From(TimeSpan span) => DateTimeOffset.UtcNow + span;
 
+    // A moment on the panel's clock, for what goes by the day
+    private static DateTimeOffset On(string local) => PanelTime.FromLocal(DateTime.Parse(local, System.Globalization.CultureInfo.InvariantCulture));
+
     [Fact]
     public void NeverForNoTime() => Assert.Equal("never", Format.Ago(null));
 
@@ -29,8 +32,6 @@ public class FormatTests
     [InlineData(59 * 60 + 30, @"^59 min")]
     [InlineData(60 * 60, @"^1 h")]
     [InlineData(23 * 3600 + 1800, @"^23 h")]
-    [InlineData(3 * 86400, @"^3 d")]
-    [InlineData(29 * 86400 + 3600, @"^29 d")]
     public void CountsInTheLargestWholeUnit(int seconds, string start)
     {
         string text = Format.Ago(Ago(TimeSpan.FromSeconds(seconds)));
@@ -38,10 +39,25 @@ public class FormatTests
         Assert.EndsWith("ago", text);
     }
 
+    // By the calendar, not by 24 hours: the evening of the 24th is 2 days ago on the 26th, however early
     [Theory]
-    [InlineData(24)]
-    [InlineData(47)]
-    public void YesterdayForADayAgo(int hours) => Assert.Equal("yesterday", Format.Ago(Ago(TimeSpan.FromHours(hours))));
+    [InlineData("2026-01-25 23:00", "2026-01-26 22:30", "23 hours ago")]
+    [InlineData("2026-01-25 23:00", "2026-01-26 23:30", "yesterday")]
+    [InlineData("2026-01-25 00:10", "2026-01-26 23:50", "yesterday")]
+    [InlineData("2026-01-24 23:50", "2026-01-26 00:10", "2 days ago")]
+    [InlineData("2026-01-24 19:19", "2026-01-26 12:00", "2 days ago")]
+    [InlineData("2026-01-24 12:00", "2026-01-26 19:19", "2 days ago")]
+    [InlineData("2026-01-02 09:00", "2026-01-31 12:00", "29 days ago")]
+    public void DaysAgoByTheCalendar(string at, string now, string text) => Assert.Equal(text, Format.Ago(On(at), On(now)));
+
+    [Theory]
+    [InlineData("2026-01-26 19:19", "2026-01-27 18:30", "in 23 hours")]
+    [InlineData("2026-01-26 19:19", "2026-01-27 19:30", "tomorrow")]
+    [InlineData("2026-01-26 00:10", "2026-01-27 23:50", "tomorrow")]
+    [InlineData("2026-01-26 19:20", "2026-01-28 19:19", "in 2 days")]   // A ban of 2 days, just given
+    [InlineData("2026-01-26 23:50", "2026-01-28 00:10", "in 2 days")]
+    [InlineData("2026-01-26 23:50", "2026-01-30 00:10", "in 4 days")]
+    public void DaysAheadByTheCalendar(string now, string at, string text) => Assert.Equal(text, Format.In(On(at), On(now)));
 
     // A month or more: the day as Format.Day writes it, not "45 days ago" nor a date and time
     [Fact]
@@ -87,11 +103,7 @@ public class FormatTests
     [InlineData(59 * 60 + 10, @"^in 60 min")]
     [InlineData(3600 + 60, @"^in 1 h")]
     [InlineData(23 * 3600 + 1800, @"^in 23 h")]
-    [InlineData(3 * 86400 + 60, @"^in 3 d")]
     public void InTheLargestUnit(int seconds, string start) => Assert.Matches(start, Format.In(From(TimeSpan.FromSeconds(seconds))));
-
-    [Fact]
-    public void TomorrowForADayAhead() => Assert.Equal("tomorrow", Format.In(From(TimeSpan.FromHours(30))));
 
     // Another language: the same forms, worded by its lang file
     [Fact]
@@ -103,7 +115,7 @@ public class FormatTests
         {
             Assert.Equal(Lang.T("just now"), Format.Ago(Ago(TimeSpan.Zero)));
             Assert.NotEqual("just now", Format.Ago(Ago(TimeSpan.Zero)));
-            Assert.Equal(Lang.T("tomorrow"), Format.In(From(TimeSpan.FromHours(30))));
+            Assert.Equal(Lang.T("tomorrow"), Format.In(On("2026-01-27 23:50"), On("2026-01-26 09:00")));
             Assert.Contains("5", Format.Ago(Ago(TimeSpan.FromMinutes(5))));
         }
         finally

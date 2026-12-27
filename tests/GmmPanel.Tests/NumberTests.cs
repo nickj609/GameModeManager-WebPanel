@@ -94,7 +94,9 @@ public class NumberTests
     [InlineData("pl", 2, "2 dni temu")]
     [InlineData("lv", 21, "pirms 21 dienas")]
     public void DaysAgo(string code, int days, string text) =>
-        Assert.Equal(text, In(code, () => Format.Ago(DateTimeOffset.UtcNow.AddDays(-days).AddMinutes(-5))));
+        Assert.Equal(text, In(code, () => Format.Ago(PanelTime.FromLocal(Noon.AddDays(-days)), PanelTime.FromLocal(Noon))));
+
+    private static readonly DateTime Noon = new(2026, 1, 26, 12, 0, 0);
 
     [Theory]
     [InlineData("en", 2, "in 2 hours")]
