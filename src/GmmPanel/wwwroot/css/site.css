@@ -317,8 +317,7 @@ select option, select optgroup { background: var(--option); color: var(--text); 
 	select option::checkmark { display: none; }
 	select option:hover, select option:focus-visible { background: rgb(var(--ink) / 0.07); }
 	select option:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-	select option:checked::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--mark); }
-	select option:checked { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+	select option:checked::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(var(--mark), var(--mark)) left / 3px 100% no-repeat; pointer-events: none; }
 }
 main:focus, .pane:focus { outline: none; }
 input[type="file"]::file-selector-button { height: 28px; margin: 0 12px 0 0; padding: 0 12px; vertical-align: top; border: 0; border-radius: var(--r-row); background: var(--button); color: var(--button-text); font: 600 13px var(--font); cursor: pointer; }
@@ -472,7 +471,7 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 	overflow: clip;   /* Clips as hidden does without being a scroll box, so a table's header row can stick to the page */
 }
 .frame.narrow { max-width: 520px; margin-top: 8vh; }
-/* An accent bar down both sides, as the in-game menus have, from top to bottom: its corners are square (overrides) */
+/* An accent bar down both sides, as the in-game menus have, from top to bottom: the panel's corners cut their ends */
 .frame::before, .frame::after { content: ""; position: absolute; top: 0; bottom: 0; width: 4px; background: var(--mark); z-index: 1; }
 .frame::before { left: 0; }
 .frame::after { right: 0; }
@@ -645,10 +644,10 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 /* The new balance as the store page shows it: the coin pill */
 .receipt > div:last-child dd .ic.coin { width: 18px; height: 18px; }
 /* The bar at a row's or a card's start: the open page, something new, or a state (--edge gives its colour). It runs the
-   whole edge, whose corners are square (overrides), so it neither bends round them nor stops short, whatever Corner rounding is */
+   whole edge: a stripe on a layer as large and as round as the card, so the corners cut its ends and its inner side stays straight */
 :is(.side-link.on, .rail-item.on, .nav-menu-item.on, .drawer-link.on, .switcher-item.on, .bg-option[aria-selected="true"], .notice.new, .toast:is(.ok, .err, .part),
 	.live-row:is(.medal, .you), .board-goal, .rule-warn, .mission-hero, .pf-rank)::before {
-	content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--edge, var(--mark)); }
+	content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(var(--edge, var(--mark)), var(--edge, var(--mark))) left / 3px 100% no-repeat; pointer-events: none; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-10px); } }
 @media (prefers-reduced-motion: reduce) {
 	@keyframes toast-in { from { opacity: 0; } }
@@ -4099,7 +4098,7 @@ a:is(.pf-place, .pf-bench).medal:hover { background: color-mix(in srgb, currentC
 .sort-bar rect.track, .goal-bar rect.track { fill: rgb(var(--ink) / 0.1); }
 
 /* Page 1 opens with the top 3 as cards (_Podium), 2-1-3 with the first raised, as a podium: the picture ringed and the place
-   in the medal's colour, a tint of it from the 3px stripe on top (square there, overrides), then the number in the hero's type */
+   in the medal's colour, a tint of it from the 3px stripe on top (so 4px corners), then the number in the hero's type */
 .podium { display: grid; grid-template-columns: repeat(3, minmax(0, 248px)); justify-content: center; align-items: end; gap: var(--gap-card); margin: 12px 0 var(--gap-section); padding: 0; list-style: none; }
 /* Solid, so the site's pattern on the frame doesn't show through behind the numbers; the medal's tint is the card's colour */
 .pod { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; padding: 24px var(--card-pad) var(--card-pad); border: 1px solid var(--card-line); border-radius: var(--r-row); background: linear-gradient(var(--row), var(--row)), var(--page-solid); text-align: center; overflow: hidden; }
@@ -4501,12 +4500,7 @@ a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-t
 
 @layer overrides {
 
-/* Square where a bar runs along the edge, so it goes from corner to corner in a straight line */
-:is(.side-link.on, .rail-item.on, .nav-menu-item.on, .drawer-link.on, .switcher-item.on, .bg-option[aria-selected="true"], .notice.new, .toast:is(.ok, .err, .part),
-	.live-row:is(.medal, .you), .board-goal, .rule-warn, .mission-hero, .pf-rank) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
-:is(.mission-hero, .pf-rank) { border-left: 0; }   /* The bar is its edge there */
-.pod.medal { border-top-left-radius: 0; border-top-right-radius: 0; border-top: 0; }
-.frame { border-radius: 0; }
+:is(.mission-hero, .pf-rank) { border-left: 0; }   /* The bar is the edge there */
 
 .servers-table td.acts .button.primary:is(:hover, :focus-visible), .good button.primary:not(:disabled):is(:hover, :focus-visible) { background: var(--accent); color: var(--on-accent); }
 @media (max-width: 900px) {
