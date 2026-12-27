@@ -2640,6 +2640,7 @@ button.extra:hover { background: var(--row-on); }
 .skin-note { position: absolute; left: 12px; right: 12px; bottom: 8px; margin: 0; text-align: center; font-size: 13px; color: var(--muted); pointer-events: none; }
 .skin-bar { display: flex; align-items: center; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
 .skin-bar b { flex: 1; min-width: 0; font-size: 18px; color: var(--title); overflow-wrap: anywhere; }
+.skin-bar .primary { order: 1; }   /* First in the page, for Enter */
 /* A few choices side by side, one on */
 .choices { display: inline-flex; gap: 4px; padding: 4px; border-radius: var(--r-card); background: var(--row); }
 .skin-mode.choices { background: var(--menu-card); }

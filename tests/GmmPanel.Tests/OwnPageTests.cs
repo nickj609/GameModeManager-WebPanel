@@ -114,6 +114,18 @@ public sealed class OwnPageTests(PanelApp app) : IClassFixture<PanelApp>, IDispo
         Assert.Equal(["/pages/own-two", "/rules", "https://example.gg/join"], Store.Current.MenuLinks.Select(link => link.Url));
     }
 
+    // A page's new address: nothing answers at the old one, so the menu's links to it change with it
+    [Fact]
+    public async Task AMovedPageTakesItsMenuLinksAlong()
+    {
+        Add("own-one", new PageName { Label = "Join", Slug = "join" });
+        Store.Change(data => data.MenuLinks = [.. new[] { "/join", "/join#first", "/joining", "/rules", "https://example.gg/join" }.Select(url => new MenuLink { Label = url, Url = url })]);
+
+        var form = new PageForm(await Owner.ReadAsync("/site"), "id=\"page-form-own-one\"");
+        Assert.Equal(HttpStatusCode.Redirect, (await Owner.PostAsync(form.Action, form.With("slug", "apply").Body)).StatusCode);
+        Assert.Equal(["/apply", "/apply#first", "/joining", "/rules", "https://example.gg/join"], Store.Current.MenuLinks.Select(link => link.Url));
+    }
+
     // Pages typed into panel.json by hand: every page of the panel draws the links to them, so a wrong id broke them all
     [Fact]
     public async Task AWrongIdInPanelJsonBreaksNoPage()

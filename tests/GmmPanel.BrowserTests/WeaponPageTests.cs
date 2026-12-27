@@ -23,6 +23,20 @@ public class WeaponPageTests(PanelHost panel)
 
             await page.Locator(".skin-grid label.skin").First.ClickAsync();
             Assert.False(await save.IsDisabledAsync());
+
+            // Worn, there's Remove too. Enter in a field saves; it removed the skin when Remove came first
+            ILocator remove = page.Locator(".skin-bar button[name=remove]");
+            await save.ClickAsync();
+            await Expect(remove).ToBeVisibleAsync();
+            Assert.True(await page.EvaluateAsync<bool>("() => document.querySelector('.skin-bar .primary').getBoundingClientRect().left > document.querySelector('.skin-bar [name=remove]').getBoundingClientRect().left"));
+            await page.Locator(".skin-form input[name=seed]").FillAsync("321");
+            await page.RunAndWaitForResponseAsync(() => page.Locator(".skin-form input[name=seed]").PressAsync("Enter"), answer => answer.Request.Method == "POST");
+            await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+            await page.GotoAsync("/skins?weapon=9&team=t", new() { WaitUntil = WaitUntilState.NetworkIdle });
+            await Expect(remove).ToBeVisibleAsync();
+            await Expect(page.Locator(".skin-form input[name=seed]")).ToHaveValueAsync("321");
+            await remove.ClickAsync();
+            await Expect(remove).ToHaveCountAsync(0);
             await page.Context.CloseAsync();
         }
         finally { await SkinsAsync(false); }

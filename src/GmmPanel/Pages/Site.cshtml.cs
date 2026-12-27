@@ -448,6 +448,7 @@ public partial class SiteModel : PanelPage
         }
         if (Write(page.Id, data, text, link, terms) is { } wrong)
             return Fail(wrong);
+        string was = SitePages.Href(data, page.Id);
         if (SitePages.Help.Contains(page.Id))
             footer = page.Footer;   // A help link: always in the footer, so there's no box for it
         var own = new PageName { Label = label, Slug = address, Title = title, About = about, Header = header == page.Header ? null : header, Footer = footer == page.Footer ? null : footer, NewTab = newTab, Background = background && SitePages.TakesBackground(page.Id) };
@@ -463,6 +464,11 @@ public partial class SiteModel : PanelPage
             data.Pages.Remove(page.Id);
         else
             data.Pages[page.Id] = own;
+        // The menu's links to it come along: nothing answers at the address it had
+        string now = SitePages.Href(data, page.Id);
+        if (was != now && was != "/")
+            foreach (MenuLink to in data.MenuLinks.Where(l => l.Url.StartsWith(was, StringComparison.Ordinal) && (l.Url.Length == was.Length || l.Url[was.Length] is '/' or '?' or '#')))
+                to.Url = now + to.Url[was.Length..];
         string hidden = page.Feature != null && !Features.On(data, page.Feature) ? " " + Lang.T("It shows once it's on in Features.") : !SitePages.On(data, page) ? " " + Lang.T("It's empty, so it's hidden.") : "";
         return Saved(data, Lang.F("{0} is saved at {1}.", label.Length > 0 ? label : Lang.T(page.Label), SitePages.Href(data, page.Id)) + hidden, $"page {page.Id} {label} {SitePages.Href(data, page.Id)}", "pages");
     }
