@@ -53,12 +53,23 @@ public sealed record ModeGuide(string Text, List<ModeGuide.Skill> Skills, string
         () => new(Lang.T("Grenades"), "grenade"), () => new(Lang.T("Map knowledge"), "map")
     ];
 
+    // Which skill of the panel's a word is, in any of its languages (English first): the owner writes in one, their readers have
+    // others, and the icon is the same for all of them
+    private static readonly Lazy<Dictionary<string, Func<Skill>>> Spoken = new(() =>
+    {
+        var named = new Dictionary<string, Func<Skill>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (code, _) in Lang.Languages)
+            foreach (var skill in Trained)
+                named.TryAdd(Lang.In(code, () => skill().Name), skill);
+        return named;
+    });
+
     // The guide for any mode, by its name as players see it. own: the owner's lines
     public static Func<string, ModeGuide?> Reader(string own)
     {
-        // A skill in the owner's words has the panel's icon when it's one of the panel's, in the reader's language
-        var trained = Trained.Select(skill => skill()).ToList();
-        Skill Named(string name) => trained.FirstOrDefault(skill => skill.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? new(name, "star");
+        // One of the panel's skills has its icon, and its name in the reader's language as in the panel's own lines. Any other is
+        // the owner's word with the usual icon
+        static Skill Named(string name) => Spoken.Value.TryGetValue(name, out var skill) ? skill() : new(name, "star");
         var lines = own.Split('\n').Select(line => line.Split('|', StringSplitOptions.TrimEntries)).Where(parts => parts[0].Length > 0)
             .Select(parts => (Names: List(parts[0]).Select(Key).ToArray(), Guide: new ModeGuide(parts.ElementAtOrDefault(1) ?? "", List(parts.ElementAtOrDefault(2) ?? "").Select(Named).ToList(),
                 Rules: parts.Length > 3 ? parts.Skip(3).Where(rule => rule.Length > 0).ToList() : null))).ToArray();

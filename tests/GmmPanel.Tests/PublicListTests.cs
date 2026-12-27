@@ -192,12 +192,12 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
 
             SilentPagesTests.SetStatus(app.Get<AgentRegistry>(), "Alpha", modes.Replace("{\"name\":\"Casual\"", string.Concat(Enumerable.Range(1, 40).Select(n => $"{{\"name\":\"M{n}\",\"label\":\"Mode {n}\",\"maps\":[\"de_dust2\"]}},")) + "{\"name\":\"Casual\""));
             string many = Regex.Match(await app.Visitor.ReadAsync("/"), "home-modes.*?</section>", RegexOptions.Singleline).Value;
-            Assert.Equal(8, Regex.Matches(many, "class=\"mode-card\"").Count);   // Two rows, and every one of them on their page
+            Assert.Equal(8, Regex.Matches(many, "class=\"mode-card plain\"").Count);   // Two rows, and every one of them on their page
             Assert.Contains("href=\"/modes\"", many);
             store.Change(data => { data.Site.HomeCommands = true; data.Site.HomeCommandsText = "## Every mode\n!game Menu\n## Surf, Casual | Two of them\n!r Back"; });
             string all = await app.Visitor.ReadAsync("/modes");
             Assert.DoesNotContain("Every mode", Regex.Match(all, "<main.*</main>", RegexOptions.Singleline).Value);   // Those are on the Servers page
-            var rows = Regex.Split(Regex.Match(all, "<main.*</main>", RegexOptions.Singleline).Value, "class=\"mode-row\"").Skip(1).ToList();
+            var rows = Regex.Split(Regex.Match(all, "<main.*</main>", RegexOptions.Singleline).Value, "class=\"mode-row plain\"").Skip(1).ToList();
             Assert.Equal(42, rows.Count);
             string[] Typed(string part) => Regex.Matches(part, "<kbd>(.*?)</kbd>").Select(m => m.Groups[1].Value).ToArray();
             Assert.All(rows, row => Assert.Empty(Typed(row)));   // Those are on each mode's own page
@@ -230,13 +230,14 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
             GameModes.Mode[] Shown() => GameModes.Of([app.Get<AgentRegistry>().Get("Alpha")], pictures, new()).All.OrderBy(m => m.Label).ToArray();
             Assert.All(Shown(), m => Assert.Null(m.Picture));
             Array.ForEach(files, file => File.WriteAllBytes(file, [1]));
+            pictures.Changed();
             try
             {
                 Assert.Equal([("Casual", "de_dust2"), ("Surf", "de_nuke")], Shown().Select(m => (m.Label, m.Shown)));
                 Assert.Equal(["surf_example"], Shown()[1].Maps);   // Not one of its maps
                 Assert.Contains("/maps/de_nuke.jpg", await app.Visitor.ReadAsync("/modes?mode=surf"));
             }
-            finally { Array.ForEach(files, File.Delete); }
+            finally { Array.ForEach(files, File.Delete); pictures.Changed(); }
 
             // The same order with one server
             ServerEntry beta = store.Current.Servers.Single(s => s.Name == "Beta");

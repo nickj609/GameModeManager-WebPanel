@@ -1,64 +1,95 @@
 using GmmPanel.Agents;
+using GmmPanel.Protocol;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace GmmPanel.Data;
 
 // Every game mode of the servers, for the Servers page and the Game modes page: how many maps it has, a picture of one of them
-// (each mode its own, while there are enough; another mode's map when none of its own has one), how long it was played, and the busiest server that's playing it now. Those
+// (each mode its own, while there are enough; another mode's map when none of its own has one), how long it was played, and the busiest server with someone playing it now. Those
 // come first, then the most played, then the servers' own order. Maps: how many different ones they have together. Switches:
 // a server has more than one mode
 public sealed record GameModes(List<GameModes.Mode> All, int Maps, bool Switches)
 {
-    // Maps: the picture's first. Shown: the map in the picture, which can be another mode's. Played: in seconds (History.ModeTimes)
+    // Maps: the picture's first. Shown: the map in the picture, which can be another mode's. Played: in seconds (Times)
     public sealed record Mode(string Label, List<string> Maps, string? Picture = null, ServerView? On = null, long Played = 0, Dictionary<string, string>? Rules = null, string? Shown = null);
 
-    public static GameModes Of(IEnumerable<ServerView> servers, MapPictures pictures, Dictionary<string, long> played, Backgrounds? scenes = null)
+    // Put together for every visit, so who's on is as it is now. What comes from the disk is kept a minute: the pictures
+    // (MapPictures.Listed) and how long each was played (Times)
+    public static GameModes Of(IEnumerable<ServerView> servers, MapPictures maps, Dictionary<string, long> played, Backgrounds? scenes = null)
     {
+        MapPictures.Listing pictures = maps.Listed();
         bool switches = false;
-        var found = new Dictionary<string, (string Label, List<string> Maps, ServerView? On, Dictionary<string, string>? Rules)>(StringComparer.OrdinalIgnoreCase);
+        // At: the busiest server on it, also with nobody there
+        var found = new Dictionary<string, (string Label, List<string> Maps, ServerView? At, int Players, Dictionary<string, string>? Rules)>(StringComparer.OrdinalIgnoreCase);
         foreach (ServerView view in servers)
         {
             if (view.Status is not { } status)
                 continue;
             switches |= status.Modes.Count > 1;
-            var modes = status.Modes.Select(m => (m.Name, m.Label, m.Rules, Maps: (m.DefaultMap is { Length: > 0 } first ? new[] { first } : []).Concat(m.Maps)));
-            if (status.Mode.Name.Length > 0 && !status.Modes.Any(m => m.Name.Equals(status.Mode.Name, StringComparison.OrdinalIgnoreCase)))
-                modes = modes.Append((status.Mode.Name, status.Mode.Label, null, new[] { status.Map.Name }));   // A mode its list leaves out
-            foreach (var (name, label, rules, maps) in modes)
+            foreach (var (name, label, rules, sent) in Sent(status))
             {
-                var (kept, all, on, set) = found.GetValueOrDefault(name, (label, new(), null, null));
-                all.AddRange(maps.Where(map => map.Length > 0).Except(all, StringComparer.OrdinalIgnoreCase).ToList());
-                if (view.Online && name.Equals(status.Mode.Name, StringComparison.OrdinalIgnoreCase) && status.Players > (on?.Status?.Players ?? -1))
+                var (kept, all, at, players, set) = found.GetValueOrDefault(name, (label, new(), null, -1, null));
+                all.AddRange(sent.Where(map => map.Length > 0).Except(all, StringComparer.OrdinalIgnoreCase).ToList());
+                if (view.Online && name.Equals(status.Mode.Name, StringComparison.OrdinalIgnoreCase) && status.Players > players)
                 {
-                    on = view;
+                    (at, players) = (view, status.Players);
                     set = rules ?? set;   // Servers can set a mode up differently: as on the one it's linked to
                 }
-                found[name] = (kept, all, on, set ?? rules);
+                found[name] = (kept, all, at, players, set ?? rules);
             }
         }
         var used = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);   // How many modes show a map
-        var list = found.Values.OrderByDescending(m => m.On?.Status?.Players ?? -1).ThenByDescending(m => played.GetValueOrDefault(m.Label)).Select(m =>
+        var list = found.Values.OrderByDescending(m => Math.Max(m.Players, 0)).ThenByDescending(m => played.GetValueOrDefault(m.Label)).Select(m =>
         {
             string? map = m.Maps.FirstOrDefault(map => !used.ContainsKey(map) && pictures.UrlFor(map) != null) ?? m.Maps.FirstOrDefault(map => pictures.UrlFor(map) != null);
             if (map != null)
                 used[map] = used.GetValueOrDefault(map) + 1;
-            return new Mode(m.Label, m.Maps.OrderByDescending(other => other == map).ToList(), pictures.UrlFor(map), m.On, played.GetValueOrDefault(m.Label), m.Rules, map);
+            return new Mode(m.Label, m.Maps.OrderByDescending(other => other == map).ToList(), pictures.UrlFor(map), m.Players > 0 ? m.At : null, played.GetValueOrDefault(m.Label), m.Rules, map);
         }).ToList();
         if (list.Any(m => m.Shown == null))
         {
             // One that fills the mode's banner before one that's only small, then the one the fewest modes show
-            var scenic = (scenes?.Pictures() ?? []).Select(b => b.Map).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var spare = found.Values.SelectMany(m => m.Maps).Concat(WellKnown).Distinct(StringComparer.OrdinalIgnoreCase).Where(map => pictures.UrlFor(map) != null)
-                .Select(map => (Map: map, Small: !scenic.Contains(map) && pictures.BannerFor(map) == null)).ToList();
-            list = list.Select(m =>
+            var spare = found.Values.SelectMany(m => m.Maps).Concat(WellKnown).Distinct(StringComparer.OrdinalIgnoreCase).Where(map => pictures.UrlFor(map) != null).ToList();
+            if (spare.Count > 0)
             {
-                if (m.Shown != null || spare.Count == 0)
-                    return m;
-                string map = spare.MinBy(s => (s.Small, used.GetValueOrDefault(s.Map))).Map;
-                used[map] = used.GetValueOrDefault(map) + 1;
-                return m with { Picture = pictures.UrlFor(map), Shown = map };
-            }).ToList();
+                var scenic = (scenes?.Pictures() ?? []).Select(b => b.Map).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var small = spare.Where(map => !scenic.Contains(map) && pictures.BannerFor(map) == null).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                list = list.Select(m =>
+                {
+                    if (m.Shown != null)
+                        return m;
+                    string map = spare.MinBy(map => (small.Contains(map), used.GetValueOrDefault(map)))!;
+                    used[map] = used.GetValueOrDefault(map) + 1;
+                    return m with { Picture = pictures.UrlFor(map), Shown = map };
+                }).ToList();
+            }
         }
         return new(list, found.Values.SelectMany(m => m.Maps).Distinct(StringComparer.OrdinalIgnoreCase).Count(), switches);
+    }
+
+    // The modes a server says it has, and the one it's on when its list leaves that out
+    private static IEnumerable<(string Name, string Label, Dictionary<string, string>? Rules, IEnumerable<string> Maps)> Sent(StatusSnapshot status)
+    {
+        foreach (ModeInfo m in status.Modes)
+            yield return (m.Name, m.Label, m.Rules, (m.DefaultMap is { Length: > 0 } first ? new[] { first } : []).Concat(m.Maps));
+        if (status.Mode.Name.Length > 0 && !status.Modes.Any(m => m.Name.Equals(status.Mode.Name, StringComparison.OrdinalIgnoreCase)))
+            yield return (status.Mode.Name, status.Mode.Label, null, [status.Map.Name]);
+    }
+
+    // Only what they're called, as Of has them
+    public static List<string> Labels(IEnumerable<ServerView> servers) => servers.Where(view => view.Status != null).SelectMany(view => Sent(view.Status!))
+        .DistinctBy(mode => mode.Name, StringComparer.OrdinalIgnoreCase).Select(mode => mode.Label).ToList();
+
+    // How long each mode was played on them (History.ModeTimes), read once a minute for every visit to both pages
+    public static Dictionary<string, long> Times(IMemoryCache cache, History history, IEnumerable<ServerView> servers)
+    {
+        var names = servers.Select(view => view.Name).ToList();
+        return cache.GetOrCreate("home:modes:" + string.Join('|', names).ToLowerInvariant(), entry =>
+        {
+            entry.Size = 1;   // The shared cache has a size (Program.cs)
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(1);
+            return history.ModeTimes(names);
+        })!;
     }
 
     private static readonly string[] WellKnown = ["de_dust2", "de_mirage", "de_inferno", "de_nuke", "de_ancient", "de_anubis", "de_overpass", "de_vertigo"];

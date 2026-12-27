@@ -10,11 +10,12 @@ public sealed class MapPicturesTests : IDisposable
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "gmmpanel-tests", Guid.NewGuid().ToString("N"));
 
     private readonly MapPictures _pictures;
+    private readonly FakeTime _time = new();
 
     public MapPicturesTests()
     {
         Directory.CreateDirectory(_dir);
-        _pictures = new MapPictures(new PanelStore(_dir));
+        _pictures = new MapPictures(new PanelStore(_dir), time: _time);
     }
 
     // A small copy still being made would hold the folder
@@ -79,6 +80,43 @@ public sealed class MapPicturesTests : IDisposable
         picture.Erase(SKColors.Teal);
         using SKData data = picture.Encode(format, 90);
         File.WriteAllBytes(path, data.ToArray());
+    }
+
+    // A page with every map's picture reads the folder once a minute, whoever asks. A new picture shows by then, and one the panel
+    // saved itself at once
+    [Fact]
+    public void ThePicturesAreListedOnceAMinute()
+    {
+        Write("de_dust2.jpg", new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc));
+        MapPictures.Listing first = _pictures.Listed();
+        Assert.Equal(_pictures.UrlFor("de_dust2"), first.UrlFor("de_dust2"));
+        Assert.Null(first.UrlFor("de_nuke"));
+        Assert.Null(first.UrlFor(null));
+        Assert.Null(first.UrlFor(""));
+
+        Paint(Path.Combine(_pictures.Folder, "de_nuke.wide.jpg"), 1280, 720, SKEncodedImageFormat.Jpeg);
+        Write("de_dust2.png", new DateTime(2026, 12, 2, 0, 0, 0, DateTimeKind.Utc));
+        Write("not a map.jpg", new DateTime(2026, 12, 2, 0, 0, 0, DateTimeKind.Utc));
+        _time.Advance(TimeSpan.FromSeconds(59));
+        Assert.Same(first, _pictures.Listed());
+        _time.Advance(TimeSpan.FromSeconds(1));
+        var asked = new MapPictures.Listing[16];
+        Parallel.For(0, asked.Length, i => asked[i] = _pictures.Listed());
+        MapPictures.Listing second = Assert.Single(asked.Distinct());   // Read once for all who ask at the same time
+        Assert.NotSame(first, second);
+        Assert.Equal(_pictures.UrlFor("de_dust2"), second.UrlFor("de_dust2"));   // The same of two types
+        Assert.Contains(".png", second.UrlFor("de_dust2"));
+        Assert.Equal(_pictures.BannerFor("de_nuke"), second.BannerFor("de_nuke"));
+        Assert.Equal(_pictures.WideFor("de_nuke"), second.WideFor("de_nuke"));
+        Assert.NotNull(second.BannerFor("de_nuke"));
+        Assert.Null(second.UrlFor("not a map"));   // As its address would be a 404
+
+        _pictures.Changed();
+        Assert.NotSame(second, _pictures.Listed());
+        Directory.Delete(_pictures.Folder, recursive: true);
+        _pictures.Changed();
+        Assert.Null(_pictures.Listed().UrlFor("de_dust2"));
+        Directory.CreateDirectory(_pictures.Folder);
     }
 
     // A mode's banner is as wide as the page, so a Workshop map with only its small Steam preview has none, until a large one comes

@@ -21,10 +21,12 @@ public sealed class MapPictures
     private readonly ILogger<MapPictures>? _logger;
     private readonly HashSet<string> _asked = new();   // Under its own lock: the pictures (file and version) whose small copy was asked for, once each
     private Task _making = Task.CompletedTask;          // Under the same lock: one at a time, so a page of new maps isn't a burst of work
+    private readonly TimeProvider _time;
 
-    public MapPictures(PanelStore store, ILogger<MapPictures>? logger = null)
+    public MapPictures(PanelStore store, ILogger<MapPictures>? logger = null, TimeProvider? time = null)
     {
         _logger = logger;
+        _time = time ?? TimeProvider.System;
         Folder = Path.Combine(store.DataDirectory, "maps");
         Directory.CreateDirectory(Folder);
     }
@@ -102,8 +104,10 @@ public sealed class MapPictures
     {
         if (string.IsNullOrEmpty(map) || FileFor(map + ".wide", Types.Keys) is not { } file)
             return null;
-        return _widths.GetOrAdd(file.Name + Version(file), _ => WidthOf(file.FullName)) >= BannerWidth ? Address(file) : null;
+        return FillsBanner(file.Name, Version(file)) ? Address(file) : null;
     }
+
+    private bool FillsBanner(string file, string version) => _widths.GetOrAdd(file + version, _ => WidthOf(Path.Combine(Folder, file))) >= BannerWidth;
 
     private const int BannerWidth = 1200;
     private readonly ConcurrentDictionary<string, int> _widths = new();   // By file and version
@@ -123,6 +127,65 @@ public sealed class MapPictures
         }
     }
 
+    // The folder as it was when it was last read, for a page that needs the picture of every map there is (GameModes): asking the
+    // disk for each takes up to four tries for every map without one. Read once a minute, whoever asks, so a picture copied in
+    // shows by then. One the panel saves or deletes itself shows at once (Changed)
+    public Listing Listed()
+    {
+        if (_listed is { } kept && !Old(kept))
+            return kept;
+        lock (_listing)   // One visit reads it, and those that come meanwhile wait for that
+            return _listed is { } read && !Old(read) ? read : _listed = new Listing(this);
+        bool Old(Listing listing) => _time.GetElapsedTime(listing.At) >= TimeSpan.FromMinutes(1);
+    }
+
+    // Under the lock, so a reading that began before the change doesn't come after it
+    public void Changed()
+    {
+        lock (_listing)
+            _listed = null;
+    }
+
+    private readonly object _listing = new();
+    private volatile Listing? _listed;
+
+    // Never changed once it's made, so any number of visits read it at once
+    public sealed class Listing
+    {
+        private readonly MapPictures _pictures;
+        private readonly Dictionary<string, (string Name, string Version)> _files = new(StringComparer.OrdinalIgnoreCase);
+        internal long At { get; }
+
+        internal Listing(MapPictures pictures)
+        {
+            _pictures = pictures;
+            At = pictures._time.GetTimestamp();
+            try
+            {
+                foreach (FileInfo file in new DirectoryInfo(pictures.Folder).EnumerateFiles())
+                    if (Types.ContainsKey(file.Extension) && IsName(Path.GetFileNameWithoutExtension(file.Name)))
+                        _files[file.Name] = (file.Name, Version(file));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)   // No folder: no pictures, as when each is asked for
+            {
+                pictures._logger?.LogWarning("The map pictures can't be listed: {Reason}", ex.Message);
+            }
+        }
+
+        // As the panel's own UrlFor, WideFor and BannerFor
+        public string? UrlFor(string? map) => FileFor(map) is { } file ? Address(file.Name, file.Version) : null;
+        public string? WideFor(string? map) => string.IsNullOrEmpty(map) ? null : UrlFor(map + ".wide");
+        public string? BannerFor(string? map) => !string.IsNullOrEmpty(map) && FileFor(map + ".wide") is { } file && _pictures.FillsBanner(file.Name, file.Version) ? Address(file.Name, file.Version) : null;
+
+        private (string Name, string Version)? FileFor(string? map)
+        {
+            foreach (string ext in Types.Keys)
+                if (_files.TryGetValue(map + ext, out var file))
+                    return file;
+            return null;
+        }
+    }
+
     public (string Path, string Type)? Find(string file)
     {
         string name = Path.GetFileNameWithoutExtension(file), ext = Path.GetExtension(file);
@@ -137,7 +200,8 @@ public sealed class MapPictures
 
     private static string Version(FileInfo file) => (file.LastWriteTimeUtc.Ticks / TimeSpan.TicksPerMillisecond).ToString("x");
 
-    private static string Address(FileInfo file) => $"/maps/{Uri.EscapeDataString(file.Name)}?v={Version(file)}";
+    private static string Address(FileInfo file) => Address(file.Name, Version(file));
+    private static string Address(string file, string version) => $"/maps/{Uri.EscapeDataString(file)}?v={version}";
 
     // The map's file with the first of these types there, or null
     private FileInfo? FileFor(string? map, IEnumerable<string> types)

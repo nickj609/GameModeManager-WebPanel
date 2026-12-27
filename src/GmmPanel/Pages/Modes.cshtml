@@ -5,6 +5,18 @@
     ViewData["TitleIsName"] = Model.Picked != null;
     ViewData["Index"] = true;   // Listed by search engines when the owner lets them in (SearchEngines)
     string about = SitePages.About("modes", Model.Modes.Switches ? T("Type !game in chat for the menu.") : "");
+    // The link preview of one mode: its own address, what it is and its picture, not the list's
+    if (Model.Picked is { } shared)
+    {
+        ViewData["Query"] = "?mode=" + Uri.EscapeDataString(shared.Mode.Label);
+        ViewData["Description"] = shared.Guide.Text.Length > 0 ? shared.Guide.Text : N(shared.Mode.Maps.Count, "{0} map", "{0} maps");
+        if ((Model.Banner ?? Model.Small) is { } preview)
+        {
+            ViewData["Image"] = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}{preview}";
+            ViewData["ImageWide"] = true;
+            ViewData["ImageAlt"] = shared.Mode.Label;
+        }
+    }
 }
 <div class="page-title mode-title">
     <h1>@SitePages.Title("modes", T("Game modes"))</h1>
@@ -25,7 +37,7 @@
     @* One mode: its picture, what it is, what it trains and how it's set up, and the commands only it has *@
     var (mode, guide, own) = picked;
     var typed = own == null ? null : own with { Title = T("Mode commands") };
-    <div class="mode-banner @(Model.Banner == null ? "small" : null)">
+    <div class="mode-banner @(Model.Banner != null ? null : Model.Small != null ? "small" : "plain")">
         @if (Model.Banner == null && Model.Small != null) { <img class="fill" src="@Model.Small" alt="" decoding="async"> }
         @if ((Model.Banner ?? Model.Small) is { } pic) { <img src="@pic" alt="" decoding="async"> }
         <h2>@mode.Label</h2>
@@ -52,6 +64,13 @@
             </div>
         }
         @if (typed != null) { <partial name="_CommandGroup" model="(typed, true)" /> }
+        @if (Model.Maps.Count > 0)
+        {
+            <div class="command-group">
+                <h2>@T("Maps")</h2>
+                <ul class="mode-maps">@foreach (string map in Model.Maps) { <li>@map</li> }</ul>
+            </div>
+        }
     </div>
 }
 else
@@ -62,8 +81,8 @@ else
         <ul class="mode-list">
             @foreach (var (mode, guide, _) in Model.Rows)
             {
-                <li class="mode-row">
-                    <a class="mode-pic" href="@ModesModel.PageOf(mode)" tabindex="-1" aria-hidden="true">@if (mode.Picture != null) { <img src="@mode.Picture" alt="" loading="lazy" decoding="async"> }</a>
+                <li class="mode-row @(mode.Picture == null ? "plain" : null)">
+                    @if (mode.Picture != null) { <a class="mode-pic" href="@ModesModel.PageOf(mode)" tabindex="-1" aria-hidden="true"><img src="@mode.Picture" alt="" loading="lazy" decoding="async"></a> }
                     <div class="mode-name">
                         <h2><a href="@ModesModel.PageOf(mode)">@mode.Label</a></h2>
                         @if (mode.On != null) { <a class="ind ok" href="/server/@Uri.EscapeDataString(mode.On.Name)">@T("Playing now")</a> }

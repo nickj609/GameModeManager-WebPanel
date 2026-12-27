@@ -108,7 +108,9 @@ public sealed class LayoutModel
     public bool RankBadge { get; private set; }
 
     // For link previews (Discord, Steam chat, socials): the page's title and a line about it, a picture, and the accent as the
-    // embed's colour. A page can set ViewData Description and Image (an https address); otherwise the line is who's playing
+    // embed's colour. A page can set ViewData Description and Image (an https address); otherwise the line is who's playing.
+    // ViewData Query: the part of the address after "?" that picks what the page shows (one mode of Game modes), which the
+    // preview's address and the one search engines list it under keep
     public string ThemeName { get; private set; } = "";
     public string Origin { get; private set; } = "";
     public string Description { get; private set; } = "";
@@ -246,13 +248,13 @@ public sealed class LayoutModel
         Origin = $"{context.Request.Scheme}://{context.Request.Host}";
         var live = _registry.All().Where(v => v.Online && v.Status != null).ToList();
         Banner = shown is { Path: not "/" } ? named : null;
-        Description = (shown != null && SitePages.About(shown.Id) is { Length: > 0 } about ? about : null) ?? view.ViewData["Description"] as string
+        Description = view.ViewData["Description"] as string ?? (shown != null && SitePages.About(shown.Id) is { Length: > 0 } about ? about : null)
             ?? (live.Count > 0 ? N(live.Count, "{1} on {0} server right now.", "{1} on {0} servers right now.", N(live.Sum(v => v.Status!.Players), "{0} player", "{0} players")) : T("Our game servers, bans, stats and more."));
         Image = view.ViewData["Image"] as string ?? (_theme.LogoUrl is { } logo && !_theme.LogoIsSvg ? Origin + logo : null);
         Accent = SiteLook.IsColour(data.Site.Accent) ? data.Site.Accent : "#d4801a";
         bool listed = view.ViewData["Index"] as bool? == true && context.Response.StatusCode == StatusCodes.Status200OK;
         Robots = SearchEngines.Robots(data, listed, me != null);
-        Canonical = Robots.StartsWith("index") ? SearchEngines.Canonical(data, path, context.Request.Query["show"]) : null;
+        Canonical = Robots.StartsWith("index") ? SearchEngines.Canonical(data, path, context.Request.Query["show"]) + view.ViewData["Query"] : null;
     }
 
     private async Task<(Ranks.Standing? Standing, List<Ranks.Mission>? Missions)> MissionsAsync(string steamId)
