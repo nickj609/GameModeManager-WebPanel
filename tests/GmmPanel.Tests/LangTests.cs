@@ -106,6 +106,29 @@ public class LangTests
         Assert.Equal("Spielt auf", In("de", () => Lang.T("Playing")));
     }
 
+    // A word with a use of its own: the next map and the next run aren't the next page, and a button's OK isn't a status
+    [Theory]
+    [InlineData("de", "Next", null, "Weiter")]
+    [InlineData("de", "Next", "map", "Als Nächstes")]
+    [InlineData("pt-BR", "Next", "map", "Próximo")]
+    [InlineData("zh-Hans", "Next", null, "下一页")]
+    [InlineData("zh-Hans", "Next", "run", "下次运行")]
+    [InlineData("zh-Hans", "OK", null, "确定")]
+    [InlineData("zh-Hans", "OK", "status", "正常")]
+    [InlineData("en", "OK", "status", "OK")]
+    public void AWordByItsUse(string code, string english, string? use, string expected) =>
+        Assert.Equal(expected, In(code, () => use == null ? Lang.T(english) : Lang.T(english, use)));
+
+    // en.json says what each key says, without the use after its "|". A "|" that belongs to the text has a space before it
+    [Fact]
+    public void EnglishIsItsKey()
+    {
+        Assert.Equal("Open", Plurals.English("Open|state"));
+        Assert.Equal("Perk | explanation", Plurals.English("Perk | explanation"));
+        Assert.Equal("## Tier 1 | $5\nChat tag", Plurals.English("## Tier 1 | $5\nChat tag"));
+        Assert.All(Read("en"), text => Assert.Equal(Plurals.English(text.Key), text.Value));
+    }
+
     // Text no file has stays English, in English's form
     [Fact]
     public void Untranslated()

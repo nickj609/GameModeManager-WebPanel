@@ -13,7 +13,7 @@ else
 {
     <div class="table-wrap">
         <table class="data task-list">
-            <thead><tr><th>@T("Task")</th><th>@T("Value")</th>@if (!Model.OneServer) { <th>@T("Servers")</th> }<th>@T("When")</th><th>@T("Next")</th><th>@T("Last run")</th><th>@T("Status")</th><th><span class="sr">@T("Actions")</span></th></tr></thead>
+            <thead><tr><th>@T("Task")</th><th>@T("Value")</th>@if (!Model.OneServer) { <th>@T("Servers")</th> }<th>@T("When")</th><th>@T("Next", "run")</th><th>@T("Last run")</th><th>@T("Status")</th><th><span class="sr">@T("Actions")</span></th></tr></thead>
             <tbody>
             @foreach (var job in Model.List)
             {
@@ -23,7 +23,7 @@ else
                     <td class="task-value">@(kind == null ? "" : GmmPanel.Data.TaskKinds.Value(kind, job.Fields))</td>
                     @if (!Model.OneServer) { <td title="@string.Join(", ", job.Servers.Select(Label))">@Model.ServersText(job)</td> }
                     <td>@GmmPanel.Data.Jobs.Schedule(job)@if (job.When is "daily" or "once") { <br><small class="muted">@GmmPanel.Data.PanelTime.Name</small> }</td>
-                    <td class="time@(job.Next == null && !job.Paused ? " done" : "")" data-label="@T("Next")" title="@(job.Next is { } nextAt ? GmmPanel.Data.Jobs.Short(nextAt) : null)">@(job.Paused ? T("Paused") : job.Next is { } next ? Format.In(next) : "—")</td>
+                    <td class="time@(job.Next == null && !job.Paused ? " done" : "")" data-label="@T("Next", "run")" title="@(job.Next is { } nextAt ? GmmPanel.Data.Jobs.Short(nextAt) : null)">@(job.Paused ? T("Paused") : job.Next is { } next ? Format.In(next) : "—")</td>
                     <td class="task-last" data-label="@T("Last run")" title="@(job.LastRun is { } ranAt ? GmmPanel.Data.Jobs.Short(ranAt) : null)">@(job.LastRun is { } ran ? Format.Ago(ran) : "—")</td>
                     @{
                         // Paused, waiting for its first run, or how the last run went: Done green, a part red or amber

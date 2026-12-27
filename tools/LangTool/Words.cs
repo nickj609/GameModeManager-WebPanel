@@ -49,14 +49,15 @@ internal static class Words
         ("es", "reporte", new(@"\bdenunci", Any)), ("es", "baneo", new(@"\b(prohibici|vetad)", Any)),
         ("fr", "signalement", new(@"\brapports?\b", Any)), ("fr", "ban", new(@"\bbannissement", Any)),
         ("hu", "pálya", new(@"(?<!világ)térkép", Any)),
-        ("lv", "administrācija", new(@"personāl", Any)), ("lv", "spams", new(@"surogāt", Any)), ("lv", "tiesības", new(@"karodziņ", Any)), ("lv", "baneris", new(@"reklāmkarog", Any)),
+        ("lv", "administrācija", new(@"personāl", Any)), ("lv", "spams", new(@"surogāt", Any)), ("lv", "tiesības", new(@"karodziņ", Any)), ("lv", "baneris", new(@"reklāmkarog", Any)), ("lv", "ādiņa", new(@"\bskin", Any)),
         ("nl", "commando", new(@"\bopdracht", Any)), ("nl", "warmup", new(@"warming-up", Any)),
-        ("pl", "komenda", new(@"\bpolece[nń]", Any)), ("pl", "mapa", new(@"\bplansz", Any)),
+        ("pl", "komenda", new(@"\bpolece[nń]", Any)), ("pl", "mapa", new(@"\bplansz", Any)), ("pl", "skórka", new(@"\bskin", Any)),
         ("pt-BR", "recurso", new(@"\bapelaç", Any)), ("pt-BR", "online", new(@"\bon-line\b", Any)),
         ("ru", "администрация", new(@"персонал", Any)), ("ru", "жалоба", new(@"\bрепорт", Any)),
-        ("tr", "şikâyet", new(@"\brapor", Any)), ("tr", "ekip", new(@"\byetkili", Any)), ("tr", "admin", new(@"\byönetici", Any)), ("tr", "sohbet", new(@"\bchat\b", Any)),
+        ("tr", "şikâyet", new(@"\brapor", Any)), ("tr", "ekip", new(@"\byetkili", Any)), ("tr", "admin", new(@"\byönetici", Any)), ("tr", "sohbet", new(@"\bchat\b", Any)), ("tr", "skin", new(@"\bkaplama", Any)),
+        ("tr", "raunt", new(@"\braund(?![aeıiuü])", Any)),   // Its t is a d before a vowel only: rauntlar, raundu
         ("uk", "мапа", new(@"\bкарт(а|и|у|ою|і|ах|ам|ами)?\b", Any)), ("uk", "тло", new(@"\bфон(у|ом|и|ів|і)?\b", Any)), ("uk", "адміністрація", new(@"персонал", Any)),
-        ("zh-Hans", "账号", new("账户|帐号|帐户")), ("zh-Hans", "禁言", new("禁止聊天"))
+        ("zh-Hans", "账号", new("账户|帐号|帐户")), ("zh-Hans", "禁言", new("禁止聊天")), ("zh-Hans", "命令", new("指令")), ("zh-Hans", "斜坡", new("滑坡"))
     };
 
     private static readonly Regex AboutStaff = new(@"\bstaff\b", Any), NotOnlyStaff = new(@"\b(team|teams|commands?)\b", Any);

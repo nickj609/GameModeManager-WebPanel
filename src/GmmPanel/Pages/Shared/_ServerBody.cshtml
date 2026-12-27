@@ -120,7 +120,7 @@
                 @if (Allowed("maps"))
                 {
                 <section class="pane" data-pane="maps">
-                    <div class="pane-head"><h1>@T("Maps")</h1><span class="crumb now-on meta"><span>@T("Now") <b>@s.Map.Label</b></span>@if (s.NextMap != null) { <span>@T("Next") <b>@s.NextMap</b></span> }</span></div>
+                    <div class="pane-head"><h1>@T("Maps")</h1><span class="crumb now-on meta"><span>@T("Now") <b>@s.Map.Label</b></span>@if (s.NextMap != null) { <span>@T("Next", "map") <b>@s.NextMap</b></span> }</span></div>
                     <p class="note">@T("Change the map now or after this one, or let the players vote.")</p>
                     @ServerAllow.Open(Refused("maps"))
                     <form hx-post="@post" hx-target="#toasts" hx-swap="beforeend">
