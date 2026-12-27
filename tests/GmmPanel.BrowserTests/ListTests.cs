@@ -134,6 +134,44 @@ public class ListTests(PanelHost panel)
         await page.Context.CloseAsync();
     }
 
+    // Ban on Who's on asks what every other ban asks: the rule (which fills the rest), how long and why
+    [Theory]
+    [InlineData(1440)]
+    [InlineData(390)]
+    public async Task Ban_on_Whos_on_asks_for_the_rule_the_length_and_the_reason(int width)
+    {
+        IPage page = await panel.OpenAsync(size: new() { Width = width, Height = 844 });
+        var watch = new PageWatch(page, panel.BaseUrl);
+        string sent = "";
+        await page.RouteAsync("**/moderate?handler=Moderate**", route =>
+        {
+            sent = route.Request.PostData ?? "";
+            return route.FulfillAsync(new() { Status = 200, ContentType = "text/html", Body = "" });
+        });
+        await page.GotoAsync("/moderate#live", new() { WaitUntil = WaitUntilState.NetworkIdle });
+        ILocator row = page.Locator("#list-live tbody tr").First;
+        string id = await row.Locator("form.row-act input[name=steamid]").First.InputValueAsync();
+        if (width < 700)
+            await row.Locator(".acts-details").ClickAsync();
+        await (width < 700 ? page.Locator("dialog[open]") : row).GetByRole(AriaRole.Button, new() { Name = "Ban", Exact = true }).ClickAsync();
+
+        ILocator asked = page.Locator("#punish-dlg");
+        await Expect(asked).ToBeVisibleAsync();
+        await Expect(page.Locator("dialog[open]")).ToHaveCountAsync(1);
+        await Expect(asked.Locator("select[name=minutes]")).ToHaveValueAsync("1440");
+        await asked.Locator("select[name=rule]").SelectOptionAsync("1");
+        await Expect(asked.Locator("select[name=minutes]")).ToHaveValueAsync("10080");
+        await Expect(asked.Locator("input[name=reason]")).ToHaveValueAsync("Rule 1 · No cheating, scripts or macros");
+        await asked.Locator("button[type=submit]").ClickAsync();
+        await page.Locator("#dlg-actions button").Last.ClickAsync();
+
+        await Expect(asked).ToBeHiddenAsync();
+        foreach (var (key, value) in new[] { ("source", "panel"), ("action", "ban"), ("where", "Production"), ("steamid", id), ("rule", "1"), ("minutes", "10080"), ("reason", "Rule 1 · No cheating, scripts or macros") })
+            Once(sent, key, value);
+        await watch.AssertCleanAsync("Ban on Who's on");
+        await page.Context.CloseAsync();
+    }
+
     // What the list was asked with, once its answer is drawn
     private static async Task<string> ListedAsync(IPage page, string list, Func<Task> act)
     {

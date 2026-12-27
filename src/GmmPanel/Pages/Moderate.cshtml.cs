@@ -307,18 +307,18 @@ public class ModerateModel : PanelPage
         CommandResult result = args.GetValueOrDefault("source") == PanelLists.Id
             ? await AnswerAsync(args)
             : await _commands.RunAsync(Admin, ServerFor(args.GetValueOrDefault("source")), "moderate", args, await StepUp.Proof.OfAsync(HttpContext));
-        // A rule picked (RuleBook): what was done counts towards that player's next offence for it
-        if (result.Ok && args.GetValueOrDefault("source") == "simpleadmin" && args.GetValueOrDefault("action") is { } done && RuleBook.Actions.Contains(done)
+        // A rule picked (RuleBook): what was done counts towards that player's next offence for it. Who's on's is done where they play
+        if (result.Ok && args.GetValueOrDefault("source") is ("simpleadmin" or PanelLists.Id) and { } source && args.GetValueOrDefault("action") is { } done && RuleBook.Actions.Contains(done)
             && args.GetValueOrDefault("steamid") is { } punished && Offences.Pick(_store.Current, Request.Form["rule"]) is { } broken
             && !_offences.Add(punished, broken, done, RuleBook.Timed(done) && int.TryParse(args.GetValueOrDefault("minutes"), out int minutes) ? minutes : -1,
-                Admin.SteamId, Admin.Name, ServerFor("simpleadmin")))
+                Admin.SteamId, Admin.Name, source == PanelLists.Id ? args["where"] : ServerFor(source)))
             result = DoneNotSaved;
         if (result.Ok)
             Response.Headers["HX-Trigger"] = JsonSerializer.Serialize(new { refreshList = true });
         return Partial("_Toast", result);
     }
 
-    // The rules with punishments (RuleBook), for CS2-SimpleAdmin's ban, mute and warn forms: each with its steps, which
+    // The rules with punishments (RuleBook), for CS2-SimpleAdmin's ban, mute and warn forms and Who's on: each with its steps, which
     // panel.js picks from by how many times the SteamID typed was punished for it (OnGetOffences)
     public sealed record RulePick(int Number, string Label, string Reason, string Key, string Steps);
     public List<RulePick> RulePicks => _rulePicks ??= RuleBook.Read(_store.Current.Rules).Where(r => r.Steps.Count > 0)
@@ -327,13 +327,17 @@ public class ModerateModel : PanelPage
         .ToList();
     private List<RulePick>? _rulePicks;
 
-    // How many times the panel punished a SteamID for each rule (by its key), for staff who can ban, mute or warn here
+    // Whether a rule's punishments have a kick: Who's on's Kick then asks which rule it's for, as its Ban does. A kick takes no reason
+    public bool KicksForRules => _kicksForRules ??= RuleBook.Read(_store.Current.Rules).Any(r => r.Steps.Any(s => s.Action == "kick"));
+    private bool? _kicksForRules;
+
+    // How many times the panel punished a SteamID for each rule (by its key), for staff who can punish here
     public async Task<IActionResult> OnGetOffencesAsync(string? steamid)
     {
         if (!await LoadAsync())
             return NotFound();
-        bool punishes = Sources.FirstOrDefault(s => s.Id == "simpleadmin")?.Lists.Where(l => l.Id is "bans" or "mutes" or "warns")
-            .SelectMany(l => l.Actions).Any(a => !a.Row && RuleBook.Actions.Contains(a.Id) && CanDo(a)) == true;
+        bool punishes = Sources.Where(s => s.Id is "simpleadmin" or PanelLists.Id)
+            .Any(s => s.Lists.SelectMany(l => l.Actions).Any(a => RuleBook.Actions.Contains(a.Id) && CanDo(s.Id, a)));
         if (!punishes)
             return Forbid();
         return steamid != null && CommandCatalog.IsSteamId(steamid) ? new JsonResult(_offences.Counts(steamid)) : BadRequest();
@@ -389,7 +393,7 @@ public class ModerateModel : PanelPage
             (sent["action"], sent["text"]) = ("message", args.GetValueOrDefault("text") ?? "");
         // Through CS2-SimpleAdmin on the server they're on, as the Bans form does
         else if (args.GetValueOrDefault("action") == "ban")
-            sent = new() { ["source"] = "simpleadmin", ["list"] = "bans", ["action"] = "ban", ["steamid"] = args.GetValueOrDefault("steamid") ?? "", ["minutes"] = args.GetValueOrDefault("minutes") ?? "" };
+            sent = new() { ["source"] = "simpleadmin", ["list"] = "bans", ["action"] = "ban", ["steamid"] = args.GetValueOrDefault("steamid") ?? "", ["minutes"] = args.GetValueOrDefault("minutes") ?? "", ["reason"] = args.GetValueOrDefault("reason") ?? "" };
         return await _commands.RunAsync(Admin, where, "moderate", sent);
     }
 

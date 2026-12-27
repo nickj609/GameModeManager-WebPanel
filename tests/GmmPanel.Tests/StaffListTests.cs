@@ -107,4 +107,22 @@ public sealed class StaffListTests(PanelApp app) : IClassFixture<PanelApp>
         CommandMessage sent = app.Alpha.Last("moderate");
         Assert.Equal(("simpleadmin", "bans", "ban", PanelApp.OnAlpha, "1440"), (sent.Args["source"], sent.Args["list"], sent.Args["action"], sent.Args["steamid"], sent.Args["minutes"]));
     }
+
+    // Its pop-up asks what the Bans form asks: the reason goes along, and a rule picked counts for the next time
+    [Fact]
+    public async Task BanOnWhosOnSendsTheReasonAndCountsForTheRule()
+    {
+        app.Get<PanelStore>().Change(data => data.Rules = "No cheats | ban 1d, permanent\nNo idling | kick, ban 1h");
+        PanelApp.Person moderator = app.As(PanelApp.ModAlpha);
+        string page = await moderator.ReadAsync("/moderate?server=Alpha");
+        Assert.Contains("id=\"punish-dlg\"", page);
+
+        await moderator.PostAsync("/moderate?server=Alpha&handler=Moderate", $"source=panel&list=online&action=ban&where=Alpha&steamid={PanelApp.OnAlpha}&minutes=1440&rule=1&reason=No+cheats");
+        Assert.Equal("No cheats", app.Alpha.Last("moderate").Args["reason"]);
+        await moderator.PostAsync("/moderate?server=Alpha&handler=Moderate", $"source=panel&list=online&action=kick&where=Alpha&steamid={PanelApp.OnAlpha}&rule=2");
+        Assert.Equal(("players", "kick"), (app.Alpha.Last("moderate").Args["list"], app.Alpha.Last("moderate").Args["action"]));
+
+        var counted = app.Get<Offences>().For(PanelApp.OnAlpha).Select(o => (o.RuleNumber, o.Action, o.Minutes, o.Server)).Order().ToArray();
+        Assert.Equal([(1, "ban", 1440, "Alpha"), (2, "kick", -1, "Alpha")], counted);
+    }
 }

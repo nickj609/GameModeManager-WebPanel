@@ -933,9 +933,9 @@ button.quiet.peek-icon:is(:hover, :focus-visible) { color: var(--bad); }
 }
 /* Actions' pop-up: each field with its label above it, as Moderate's forms; the rule first, its note under it */
 .act-dlg .act-form .act-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 13px; font-weight: 600; color: var(--soft); }
-#act-dlg .act-form { gap: 12px; }
+:is(#act-dlg, #punish-dlg) .act-form { gap: 12px; }
 #act-dlg .act-form .act-row { gap: 12px; }
-#act-dlg .act-go { margin-top: 4px; }
+:is(#act-dlg, #punish-dlg) .act-go { margin-top: 4px; }
 /* Moderate's ban, mute and warn forms: the rule on a line of its own, as wide as its words need (up to 480px), not wrapped
    into one column */
 .mod-form > label:has(> select[data-rule-pick]) { grid-column: 1 / -1; width: 100%; max-width: 480px; }

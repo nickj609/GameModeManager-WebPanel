@@ -8,6 +8,17 @@
     string server = Model.Server ?? "";
     string q = Uri.EscapeDataString(server);
     // Writes the viewer's flags allow (the plugins' own command flags)
+
+    // Rule first: a rule with punishments (Site settings, Rules) fills the action, the length for the SteamID's next offence
+    // and the reason (staff.js)
+    async Task RuleField(string note, string? css = null)
+    {
+        <label class="@css">@T("Rule")<select name="rule" data-rule-pick data-offences="/moderate?handler=Offences&amp;server=@q" aria-describedby="@note">
+            <option value="">@T("No rule")</option>
+            @foreach (var rule in Model.RulePicks) { <option value="@rule.Number" data-key="@rule.Key" data-reason="@rule.Reason" data-steps="@rule.Steps">@rule.Label</option> }
+        </select></label>
+        <small class="rule-note" id="@note" data-rule-note data-template="@T("Offence {0} · {1}")" data-away="@T("Not offered here")" aria-live="polite" hidden></small>
+    }
 }
 <div id="mod-body" data-tabkey="gmm.tab.mod">
     @if (Model.View == null)
@@ -79,15 +90,10 @@
                                 <form class="mod-form" hx-post="/moderate?handler=Moderate&amp;server=@q" hx-target="#toasts" hx-swap="beforeend">
                                     <input type="hidden" name="source" value="@f.Source.Id">
                                     <input type="hidden" name="list" value="@list.Id">
-                                    @* CS2-SimpleAdmin's ban, mute and warn, rule first: a rule with punishments (Site settings, Rules)
-                                       fills the action, the length for the SteamID's next offence and the reason (staff.js) *@
+                                    @* CS2-SimpleAdmin's ban, mute and warn *@
                                     @if (f.Source.Id == "simpleadmin" && list.Id is "bans" or "mutes" or "warns" && action.Fields.Contains("reason") && Model.RulePicks.Count > 0)
                                     {
-                                        <label>@T("Rule")<select name="rule" data-rule-pick data-offences="/moderate?handler=Offences&amp;server=@q" aria-describedby="@($"rule-note-{list.Id}")">
-                                            <option value="">@T("No rule")</option>
-                                            @foreach (var rule in Model.RulePicks) { <option value="@rule.Number" data-key="@rule.Key" data-reason="@rule.Reason" data-steps="@rule.Steps">@rule.Label</option> }
-                                        </select></label>
-                                        <small class="rule-note" id="@($"rule-note-{list.Id}")" data-rule-note data-template="@T("Offence {0} · {1}")" data-away="@T("Not offered here")" aria-live="polite" hidden></small>
+                                        await RuleField($"rule-note-{list.Id}");
                                     }
                                     @if (choice)
                                     {
@@ -167,5 +173,28 @@
         </div>
     }
 </div>
+@* Who's on's Ban and Kick: what the Bans form asks, about the row's player (staff.js fills who, where and which). A kick has
+   only the rule *@
+@if (Model.Shown.FirstOrDefault(tab => tab.Id == "live") is { } live && Model.Find(live)?.List is { } online && online.Actions.Any(a => a.Id is "ban" or "kick" && Model.CanDo(GmmPanel.Data.PanelLists.Id, a)))
+{
+    <dialog class="dlg details-dlg ticket-dlg act-dlg" id="punish-dlg" aria-labelledby="punish-title">
+        <div class="dlg-head details-head"><span id="punish-title"></span><small id="punish-who"></small></div>
+        <div class="ticket-section">
+            <form class="act-form" hx-post="/moderate?handler=Moderate&amp;server=@q" hx-target="#toasts" hx-swap="beforeend">
+                <input type="hidden" name="source" value="@GmmPanel.Data.PanelLists.Id">
+                <input type="hidden" name="list" value="@online.Id">
+                <input type="hidden" name="action">
+                <input type="hidden" name="steamid">
+                <input type="hidden" name="where">
+                @if (Model.RulePicks.Count > 0) { await RuleField("rule-note-live", "act-field"); }
+                <label class="act-field" data-field="minutes">@T("Length")<select name="minutes">
+                    @foreach (var (m, label) in PlayerModel.Lengths) { <option value="@m" selected="@(m == 1440)">@T(label)</option> }
+                </select></label>
+                <label class="act-field" data-field="reason">@T("Reason")<input type="text" name="reason" maxlength="128" placeholder="@T("Optional")"></label>
+                <div class="act-go"><button type="button" class="dlg-close" data-dlg-close>@T("Cancel")</button><button type="submit" class="danger" data-confirm-danger="true" data-player="@T("Player")"></button></div>
+            </form>
+        </div>
+    </dialog>
+}
 @* One record in full, from a row's Details (phones) *@
 <partial name="_DetailsDialog" model="@((Model.FeatureOn("profiles"), Model.Access.Has(GmmPanel.Auth.PanelPermissions.Need("history"))))" />
