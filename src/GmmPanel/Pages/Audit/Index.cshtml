@@ -6,7 +6,7 @@
     ViewData["StaffItem"] = "audit";
 }
 <partial name="_AllServersTabs" model="@("audit")" />
-<p class="page-about">@Link(T("Every sign-in, refusal and command, newest first. Kept as set in {0}."), ("/site#retention", T("Retention")))</p>
+<p class="note">@Link(T("Every sign-in, refusal and command, newest first. Kept as set in {0}."), ("/site#retention", T("Retention")))</p>
 
 @* Filters: a plain GET form, so a search can be bookmarked or shared with another panel admin *@
 <form class="audit-export" method="get" action="/audit">

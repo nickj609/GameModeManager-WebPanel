@@ -479,15 +479,6 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
    game's menus; a trail's links in the same colour, brighter on hover */
 .eyebrow { font-size: 13px; color: var(--muted); font-weight: 600; }
 
-/* The PMM menu's centred title */
-.menu-heading {
-	margin: 4px 0 16px;
-	text-align: center;
-	color: var(--title);
-	font-family: var(--font-title);
-	font-size: 24px;
-	font-weight: 700;
-}
 .row select { flex: 1; }
 .row.stack select { flex: 1 1 200px; }
 
@@ -722,7 +713,6 @@ th[aria-sort="ascending"] .th-sort .ic { transform: rotate(180deg); }
 .skin-title > .button { margin-top: 8px; }
 /* Online or Offline, then the muted facts beside it with no divider; its baseline from the word, not the dot, so the facts sit level with it */
 .profile-facts .ind::before { align-self: center; }
-.profile-facts .ind.off { font-weight: 400; }
 .dlg-choice:disabled::before { content: none; }
 @media (max-width: 640px), (pointer: coarse) {
 	body :is(button, a.button).small::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 40px; transform: translateY(-50%); }
@@ -2739,6 +2729,7 @@ button.extra:hover { background: var(--row-on); }
 /* The facts are kept apart by space alone (no " · "); the status sits closer to the fact it goes with */
 .profile-facts .ind { align-items: baseline; margin-right: -8px; font-size: 14px; font-weight: 600; }
 /* Last online: plain grey, quieter than a bold Online */
+.profile-facts .ind.off { font-weight: 400; }
 .profile-facts span > a { margin-left: 2px; }
 /* The font's space is under 3px: a touch more before the server name */
 .stat-tile .tile-note { font-size: 13px; color: var(--muted); }

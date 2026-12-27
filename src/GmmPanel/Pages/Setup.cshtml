@@ -7,7 +7,7 @@
     string[] steps = { T("Setup code"), T("Sign in"), T("First server"), T("Connect the server"), T("Make it yours") };
     int at = Model.Step switch { "code" => 0, "signin" => 1, "server" or "token" => 2, "look" => 4, _ => 3 };
 }
-<h1 class="menu-heading">@T("Set up the panel")</h1>
+<div class="page-title"><h1>@T("Set up the panel")</h1></div>
 <ol class="steps" aria-label="@T("Steps")">
     @for (int i = 0; i < steps.Length; i++)
     {

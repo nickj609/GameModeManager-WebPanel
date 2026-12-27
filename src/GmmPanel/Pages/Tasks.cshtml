@@ -8,7 +8,7 @@
     int[] dayValues = { 1, 2, 3, 4, 5, 6, 0 };
 }
 <partial name="_AllServersTabs" model="@("tasks")" />
-<p class="page-about">@T(Model.OneServer ? "Do one thing now or on a schedule. Every run is in the audit log." : "Do one thing on several servers, now or on a schedule. Every run is in the audit log.")</p>
+<p class="note">@T(Model.OneServer ? "Do one thing now or on a schedule. Every run is in the audit log." : "Do one thing on several servers, now or on a schedule. Every run is in the audit log.")</p>
 
 @* What, where and when. The when's own fields show as it's picked (site.css, with :has). With one server there's no where:
    every task runs on it *@

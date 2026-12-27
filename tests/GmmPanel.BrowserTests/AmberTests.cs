@@ -68,6 +68,9 @@ public class AmberTests(PanelHost panel)
                     const backs = ["banner", "banner ok", "banner warn"].map(b => colour(`<div class="${b}"></div>`).backgroundColor);
                     if (new Set(backs).size !== 3) wrong.push(`${theme} banners: ${backs}`);
                 }
+                // Last seen, on a player's page and a ticket: quieter than Online
+                const weight = state => colour(`<div class="profile-facts"><span class="ind ${state}"></span></div>`, ".ind").fontWeight;
+                if (weight("off") !== "400" || weight("ok") !== "600") wrong.push(`Last seen ${weight("off")}, Online ${weight("ok")}`);
                 box.remove();
                 return wrong.join("\n");
             }

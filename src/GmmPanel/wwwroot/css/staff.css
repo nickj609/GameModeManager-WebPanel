@@ -607,6 +607,8 @@ a.server-bar { margin: 0; color: var(--soft); text-decoration: none; }
 .cheats-key .cheats-flag { width: 15px; height: 15px; flex: none; color: var(--warn-text); }
 /* The same icon as beside the settings it explains */
 .pane-about { margin: -4px 0 12px; color: var(--muted); font-size: 13px; }
+/* A note under a pane's rows, as far from the last one as .cheats-key */
+.pane :is(.row, .allow-off) + .note { margin-top: 16px; }
 /* Site settings → Servers: the usual versions, once */
 .ver-odd { color: var(--warn-text); }
 /* A server not on the usual version */
