@@ -3775,9 +3775,9 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .command-group li.words > span { grid-column: 1 / -1; }
 .command-group kbd { padding: 0; border: 0; background: none; color: var(--accent-text); font: 700 18px/24px var(--font-title); letter-spacing: 0.02em; overflow-wrap: anywhere; }
 .command-group code { padding: 0; background: none; color: var(--accent-text); line-height: 1; }   /* A command in the words: no box either */
-/* Only one group: its commands side by side instead of one long row each */
-.command-groups > .command-group:only-child ul { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); column-gap: 40px; }
-.command-groups > .command-group:only-child li { grid-template-columns: 112px minmax(0, 1fr); grid-column: auto; column-gap: 16px; border-bottom: 1px solid var(--line-soft); }
+/* Only one group: its commands side by side instead of one long row each. Not a mode's settings or skills, which have a look of their own */
+.command-groups > .command-group:only-child ul:where(:not(.mode-facts, .mode-skills)) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); column-gap: 40px; }
+.command-groups > .command-group:only-child ul:where(:not(.mode-facts, .mode-skills)) li { grid-template-columns: 112px minmax(0, 1fr); grid-column: auto; column-gap: 16px; border-bottom: 1px solid var(--line-soft); }
 .command-groups > .command-group:only-child li.words { grid-column: 1 / -1; }
 .home-secs:has(> .sec:only-child) { grid-template-columns: minmax(0, 1fr); }   /* Top players or New this week without the other */
 /* The Game modes page (Modes.cshtml): the list that picks one, beside the title; the modes two in a row, each its picture beside
