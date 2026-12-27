@@ -12,7 +12,7 @@
     <ul class="mode-cards">
         @foreach (var mode in modes.Take(cards))
         {
-            <li><a class="mode-card" href="@ModesModel.PageOf(mode)">
+            <li><a class="mode-card @(mode.Picture == null ? "plain" : null)" href="@ModesModel.PageOf(mode)">
                 @if (mode.Picture != null) { <img src="@mode.Picture" alt="" loading="lazy" decoding="async"> }
                 <b>@mode.Label</b>
                 <small>@if (mode.On != null) { <span class="ind ok">@T("Playing now")</span> } else { @N(mode.Maps.Count, "{0} map", "{0} maps") }</small>
