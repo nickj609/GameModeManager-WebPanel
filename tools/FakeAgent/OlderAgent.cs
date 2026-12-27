@@ -35,6 +35,10 @@ public static class OlderAgent
         {
             Source("simpleadmin")?.Remove("serverKey");   // Appeals then go to all staff
             Drop("k4system", "kdboard", "hsboard");        // The Kills board shows both rates then
+            foreach (JsonNode? mode in status["modes"]!.AsArray())
+                mode!.AsObject().Remove("rules");          // Game modes then shows no settings but the owner's
+            foreach (string random in new[] { "canStartRandom", "randomUnavailable" })
+                status["votes"]?.AsObject().Remove(random);   // Random vote then follows the player votes' rules
         }
         if (!Has(gmm, 2, 6, 0))
         {

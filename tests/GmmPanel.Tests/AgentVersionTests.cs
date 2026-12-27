@@ -101,6 +101,10 @@ public class AgentVersionTests
         Assert.Contains("statboard", Lists(before27, "k4system"));
         Assert.DoesNotContain("kdboard", Lists(before27, "k4system"));
         Assert.DoesNotContain("hsboard", Lists(before27, "k4system"));
+        Assert.Contains(newest["modes"]!.AsArray(), mode => mode!["rules"] != null);
+        Assert.All(before27["modes"]!.AsArray(), mode => Assert.Null(mode!["rules"]));
+        Assert.NotNull(newest["votes"]!["canStartRandom"]);
+        Assert.Null(before27["votes"]!["canStartRandom"]);
         Assert.Equal("2.6.0", (string?)before27["gmmVersion"]);
 
         JsonObject before26 = Shaped("2.5.0");
