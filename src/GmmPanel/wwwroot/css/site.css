@@ -4312,7 +4312,6 @@ a.pod-who[href]:hover .pod-name { text-decoration: underline; }
 .rule-warn p { display: grid; gap: 4px; margin: 0; }
 .rule-warn b { color: var(--title); font-size: 16px; line-height: 24px; }
 .rule-warn span { color: var(--soft); font-size: 14px; }
-.rules-report { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 24px; color: var(--title); font-size: 16px; font-weight: 600; }
 .rule-list > li:target::after { content: ""; position: absolute; inset: 0 -12px; z-index: -1; border-radius: var(--r-row); background: linear-gradient(var(--accent), var(--accent)) 0 50% / 3px calc(100% - 2 * var(--r-row)) no-repeat, color-mix(in srgb, var(--accent) 10%, transparent); pointer-events: none; }
 @media (hover: none) {
 	.rule-link { opacity: 1; }
