@@ -3934,6 +3934,10 @@ a.home-fact:hover b { color: var(--accent-text); }
 .home-line > span { flex: 1; min-width: 0; }
 .home-line > .button { flex: none; }
 .home-line b { color: var(--title); }
+.home-line.bare { flex-wrap: wrap; gap: 0 12px; min-height: 40px; padding: 0; }
+.home-line.bare > span { flex: none; max-width: calc(100% - 36px); }
+.home-line.bare > a { padding: 8px 0; font-weight: 600; }
+.home-line.bare > a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .home-line small { margin-left: 8px; color: var(--muted); font-size: 13px; }
 a.home-line { padding-right: 16px; text-decoration: none; }
 a.home-line:hover { background: var(--row-on); }
@@ -3949,6 +3953,8 @@ a.home-line:is(:hover, :focus-visible) .home-line-go { color: var(--icon); trans
 	.home-line { flex-wrap: wrap; padding: 12px 16px; }
 	.home-line > .button { flex: 1 0 100%; height: 40px; }
 	.home-line small { display: block; margin: 2px 0 0; }
+	.home-line.bare { padding: 0; }
+	.home-line.bare > a { margin-left: 36px; }   /* Under the words, past the icon */
 }
 
 /* The week: four sections without boxes, two by two (one column on phones), each keeping its place with a line */

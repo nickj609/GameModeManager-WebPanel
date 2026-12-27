@@ -129,13 +129,14 @@
     <input type="hidden" name="rev" value="">
 </div>
 
-@* Visitors: one slim line under the list, rather than a card that repeated the header's Sign in *@
+@* Visitors: one slim line under the list, rather than a card that repeated the header's Sign in. Under a single server's banner a
+   line of text: a box there was the same shape again *@
 @if (Model.Viewer == null)
 {
-    <div class="home-line home-card">
+    <div class="home-line @(Model.Solo ? "bare" : "home-card")">
         <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-steam"/></svg>
         <span>@T(Model.FeatureOn("ranks") ? "See your rank, missions and play time." : Model.FeatureOn("reports") ? "See your play time and report players." : "See your play time.")</span>
-        <a class="button" href="/signin?returnUrl=%2F">@T("Sign in through Steam")</a>
+        <a class="@(Model.Solo ? null : "button")" href="/signin?returnUrl=%2F">@T("Sign in through Steam")</a>
     </div>
 }
 
