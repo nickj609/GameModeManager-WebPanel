@@ -3961,7 +3961,8 @@ a.home-line:is(:hover, :focus-visible) .home-line-go { color: var(--icon); trans
 /* The week: four sections without boxes, two by two (one column on phones), each keeping its place with a line */
 .home-secs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-home) 32px; margin-top: var(--gap-home); }
 .home-secs > .sec + .sec { margin-top: 0; }
-.home-week.wide { grid-column: 1 / -1; }   /* One server: the graph across the page, over its two lists of maps */
+.home-week.wide { grid-column: 1 / -1; }   /* One server: the graph across the page, over its two lists of maps, and lower than the server above it */
+.home-week.wide svg.graph { height: 112px; }
 .home-secs .empty { margin: 0; padding: 0; }
 .home-secs svg.graph { margin-bottom: 4px; }
 .home-secs .graph-wrap { margin-bottom: 0; }   /* The section's gap is enough */
