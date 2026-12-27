@@ -140,7 +140,7 @@ Fields added after the first release (`server`, `plugins`, `data`) may be missin
 ### Data pages
 
 `query`'s `data`: `{ columns: [{ key, label, kind }], rows: [{ key: text }], page, pageSize, total }`. `kind` is `text`,
-`steamid`, `time`, `status` (shown as a status dot) or `number`. Values are already text for people. A row may carry keys that aren't columns: CS2-SimpleAdmin's bans have `country`, the code GameModeManager looked up from the ban's stored IP (the IP itself is never sent), shown as a flag after the name; a `<key>.at` beside a `time` is the moment itself in Unix seconds, shown as "in 5 days" (VIPCore's `ends.at` and `visit.at`); a mission's `ends.at` is when it's replaced.
+`steamid`, `time` (`2026-11-13 18:38`, seconds optional, always in UTC: the panel shows it in its own time zone), `status` (shown as a status dot) or `number`. Values are already text for people. A row may carry keys that aren't columns: CS2-SimpleAdmin's bans have `country`, the code GameModeManager looked up from the ban's stored IP (the IP itself is never sent), shown as a flag after the name; a `<key>.at` beside a `time` is the moment itself in Unix seconds, shown as "in 5 days" (VIPCore's `ends.at` and `visit.at`); a mission's `ends.at` is when it's replaced.
 
 GameModeManager is the only database client: the panel holds no database credentials and opens no database port. It
 reads each plugin's own settings (its config, or SimpleAdmin's API), runs fixed parameterized SELECTs from

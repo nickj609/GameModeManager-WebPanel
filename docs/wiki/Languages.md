@@ -55,6 +55,14 @@ The plural's own text covers every other count. `check` lists the forms a langua
 
 Lengths of time are whole words in every form (`{0} minutes ago`, `{0} days`), not abbreviations, so each language can give the count its grammar.
 
+## One Word, Two Uses
+An English word can need two translations: **Next** is the next page in one place and the next map in another. The second use has a key of its own, the word with `|` and what it's for (`T("Next", "map")` in the code):
+```json
+"Next": "Weiter",
+"Next|map": "Als Nächstes",
+```
+In `en.json` the text is only the word (`"Next|map": "Next"`). A `|` with a space before it isn't a use but part of the text, as in the samples Site settings shows (`Perk | explanation`): translate the words around it and keep the `|`.
+
 ## Numbers
 Counts, points and sizes are written with each language's own marks, from CLDR (`Lang.Num`, `Lang.Percent` in `src/GmmPanel/Data/Lang.cs`):
 
@@ -94,7 +102,7 @@ the same one throughout too.
 No colons or semicolons in the panel's texts, in any language.
 
 ## What `check` Looks For
-Besides missing keys and plural forms, `check` reads the pages for text that would stay English:
+Besides missing keys, plural forms and a text in `en.json` that isn't its key, `check` reads the pages for text that would stay English:
 
 - Text between tags, and `title`, `aria-label`, `placeholder`, `alt` and confirm texts, not given to `T()`.
 - Sentences left in a page's code, and words in CSS `content` (put them in the page and use `content: attr(data-...)`).

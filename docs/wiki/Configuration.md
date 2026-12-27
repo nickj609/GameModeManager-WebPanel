@@ -44,7 +44,7 @@ The panel keeps only the shapes and text: scripts, event handlers, styles, embed
 | --- | --- | --- |
 | Servers page | Banner at the top, Tagline | A wide banner across the top of the Servers page: the logo with the tagline under it, over a glow in the accent color, dark in both themes. Off by default. An empty tagline says "Counter-Strike 2 community" in each reader's language. An SVG logo stays sharp at that size. |
 | Servers page | Banner picture | Your own picture in place of the drawn banner: PNG, JPEG, WebP or SVG, up to 2 MB. Best at 1920 × 240 pixels, or 3840 × 480 to stay sharp on high-resolution screens. Phones show about the middle 500 of the 1920, and windows wider than 1920 trim the top and bottom a little, so keep the logo in the middle. An SVG can use the site's colors: `currentColor` is the banner's light text color, `class="accent"` fills with the accent and `class="accent-stroke"` draws with it. |
-| Servers page | Top players this week, New this week | Who played the most in the last 7 days, and who played for the first time. The carousel can show the same, so turn these off if you'd rather not have both. On by default. |
+| Servers page | Top players this week, New this week | Who has played the most since Monday, and who played for the first time. The carousel can show the same, so turn these off if you'd rather not have both. On by default. |
 | Servers page | Game modes | Every game mode your servers have, whether or not one is playing it, each with a picture of one of its maps, or of another map when none of its own has one. The ones being played come first, then the most played. With more than 12, it shows 8. Each opens a page about that mode, with the skills it trains, its settings and its commands, and so does the mode on a server's own page. **All modes** (`/modes`) has them all. Shown when there are two or more. Off by default. |
 | Servers page | Chat commands | What players can type, in groups you write yourself, like one for each kind of game mode. `## Surf, Bhop \| Timers and records` starts a group with a line about it, then a command per line (`!r Back to the start`). A line without a command is only words. Commands copied from MOTDManager's pages work too. A group is for the modes it names (`Surf, Bhop`), and one called `Every mode` is for all of them. The page shows three groups: the ones for every mode in full, then those of your most played modes, with up to 6 lines each. A mode's own page has all of its commands. Off by default, and nothing shows while the box is empty. |
 | Servers page | Mode descriptions | What a mode is, the skills it trains and its settings, one mode per line, like `Battle Ball \| Get the ball into the other goal \| Teamwork, Movement \| Fall damage off`. The usual modes (Competitive, Retakes, Surf and about 20 more) have a description already, in every language. The settings on a mode's page (rounds, friendly fire, team collision, weapons ...) come from its cfg files, from GameModeManager 2.7.0; ones you write yourself take their place. Write a line to change a mode, to add one of your own, or with nothing after the first `\|` to show no description. |
@@ -56,7 +56,7 @@ The panel keeps only the shapes and text: scripts, event handlers, styles, embed
 | Theme | Surface | The page, in the dark theme: solid pages and the panel over a background alike (menus and pop-ups follow it, toned down). The light theme keeps its pale grays with a faint tint of its hue. |
 | Theme | Title font | Barlow Condensed (the default), Barlow, the device's own font (titles and text) or a rounded one where the device has it. |
 | Theme | Corner rounding | 0 (square) to 16 px. |
-| Theme | Pattern, Pattern strength | Lines (the default), dots, grid or none, on panels and on banners without a picture (profiles and server pages; pages with a banner have none below it). Players can pick one of the same patterns for their own banner. Not shown on phones. |
+| Theme | Pattern, Pattern strength | Lines, dots, grid or none, on panels and on banners without a picture (profiles and server pages; pages with a banner have none below it). Players can pick one of the same patterns for their own banner. Not shown on phones. A new site starts with lines at 4%. One set up with 1.4.1 or older keeps the pattern it had. |
 | Theme | Profile banner | Default (the server pages' gradient with the pattern) or one of the background pictures, for profiles that haven't picked their own. Each player can pick another. |
 | Header and footer | Dark theme, Light theme | The header and footer in each theme. The light one must be pale, as its text is dark. |
 | Header and footer | Logo size | The header logo's height, 24 to 48 px (31 by default). |
@@ -92,7 +92,7 @@ Turning a feature off hides its page, links, buttons and notifications. What's s
 
 | Feature | What it is |
 | --- | --- |
-| Public profiles | Each player's page (`/u/...`), linked from names everywhere. Players can still hide theirs. |
+| Public profiles | Each player's page (`/u/...`), linked from names everywhere. Players can still hide theirs. A player with an active ban has a red **Banned** tag there, which opens that ban on Bans and shows when it ends on hover. |
 | Player reports | Signed-in players report others, with an optional evidence link (a clip, demo or screenshot, `https://` or `http://`) shown to staff and in the Discord post; staff answer them under **Admin → Appeals & reports**. |
 | Ban appeals | Banned players appeal on My profile (Bans links to it, and their own active ban there has an **Appeal** button); staff answer them under **Admin → Appeals & reports**. Accepting an appeal unbans through CS2-SimpleAdmin. |
 | Rules page | The rules from **Pages → Rules**, linked in the footer and on the report form. Each rule has its own address (`/rules#rule-4`), which its link icon copies. |
@@ -173,11 +173,11 @@ K4-System's row under **Admin → Plugins** shows whether its ranks can be read.
 # Search engines
 Every page tells search engines not to list it (`noindex`) until you turn on **Search engines** in **Site settings → Features** and type the panel's **Public address** under the switches: its `https://` address alone, like `https://panel.example.gg`. Then:
 
-- The public pages may be listed, each under its address on the public address (its canonical address): the server list, each server's page, Rules, VIP, Missions and the Stats boards. They're listed only as a signed-out visitor sees them.
+- The public pages may be listed, each under its address on the public address (its canonical address): the server list, each server's page, Rules, VIP, Missions, Game modes, the Stats boards and [your own pages](#your-own-pages) that are linked in the header or the footer. They're listed only as a signed-out visitor sees them.
 - `/sitemap.xml` lists those pages that are there (a page that's off, Rules without rules, VIP without tiers are left out), and each server's page.
 - `robots.txt` names the sitemap and keeps crawlers out of sign-in, Site settings, the staff pages, My profile, Report, Skins and Store.
 
-Profiles (`/u/...`), Bans, the Staff page, Privacy, sign-in and every page seen signed in stay `noindex`. With the switch off or no public address, `robots.txt` asks every crawler to stay away and `/sitemap.xml` isn't there. A search engine can take weeks to list the pages, and to drop them after you turn this off.
+Profiles (`/u/...`), Bans, the Staff page, Privacy, sign-in, a page of yours that's linked in neither and every page seen signed in stay `noindex`. With the switch off or no public address, `robots.txt` asks every crawler to stay away and `/sitemap.xml` isn't there. A search engine can take weeks to list the pages, and to drop them after you turn this off.
 
 # Server list
 Each server's **Settings** in **Site settings → Servers** also has its **Location** (a region, like Europe, or a country) and up to 5 **Tags** of your own, split by commas (`Competitive, 128 tick`). The server list shows them as chips under the server's name. A tag chip shows only the servers with that tag; once servers are in two or more places, a **Location** list in the search does the same, and so does a location chip. With six or more servers playing two or more modes, the modes are tabs above the list. With one server, none of it shows.
@@ -234,8 +234,9 @@ Some pages have a scene behind the panel, like CS2's main menu:
 | Page | Background |
 | --- | --- |
 | A server's details | The map that server is on, or the site background with **Server pages show their map** off |
-| Public profiles | The player's own pick, else the site background |
-| Stats, Rules, reports, sign in, setup | The site background |
+| My profile and public profiles | The player's own pick, else the site background |
+| Stats, Bans, reports, sign in, setup | The site background |
+| Rules, Staff and your own pages | None, or the site background with **Background** on for that page ([Page banners](#page-banners)) |
 | Every other page | None |
 
 The site background is the one set in **Appearance**: dust unless you choose a picture or video. Each person can pick another for themselves.
@@ -344,7 +345,7 @@ Each change to the records is one SQLite transaction and `panel.json` is saved w
 
 Panels before `panel.db` kept the records as files (`audit.jsonl`, `tickets.json`, `history/` ...). The first start reads each one into `panel.db` and deletes it; so does the start after restoring an old backup. A file it can't read isn't imported: it's kept as `<name>.corrupt-<time>.json` (in `history/` for the history), and **Site settings → Status** shows it.
 
-Visitors see only the graphs, who's on now and each server's most played this week (names, no SteamIDs; never a player who hides their profile, play time or servers). The **Privacy** page, linked in the footer, tells players what's kept about them, using your Retention settings.
+Visitors see the graphs, who's on now, each server's most played this week, Stats, Bans and, while that feature is on, public profiles. These show names, and each page also has the SteamID64 behind a name, on hover or in its link. A player who hides their profile is named on Bans only, and one who hides their play time or servers isn't among a server's most played. The **Privacy** page, linked in the footer, tells players what's kept about them, using your Retention settings.
 
 ## Delete a player's data
 When a player asks for their data to be removed, stop the panel, run `player forget` with their SteamID64, and start it again. In Docker:
