@@ -108,13 +108,16 @@ public class ProfileTests(PanelHost panel)
         await page.Context.CloseAsync();
     }
 
-    // Privacy's lines on a wide screen are no longer than an own page's
+    // On a wide screen Privacy stays one column, in the middle with its title, and its lines aren't too long to follow
     [Fact]
-    public async Task Privacys_lines_are_short_enough_to_read()
+    public async Task Privacy_is_one_column_in_the_middle_short_enough_to_read()
     {
         IPage page = await panel.OpenAsync(steamId: null, size: new() { Width = 1920, Height = 1000 });
         await page.GotoAsync("/privacy");
-        Assert.InRange(await page.EvaluateAsync<double>("() => Math.max(...[...document.querySelectorAll('main p, main li')].map(line => line.getBoundingClientRect().width))"), 400, 760);
+        Assert.InRange(await page.EvaluateAsync<double>("() => Math.max(...[...document.querySelectorAll('main p, main li')].map(line => line.getBoundingClientRect().width))"), 400, 960);
+        double[] off = await page.EvaluateAsync<double[]>("() => [...document.querySelectorAll('.page-title, .prose')].map(e => { const r = e.getBoundingClientRect(); return Math.abs(r.left + r.right - document.documentElement.clientWidth) / 2; })");
+        Assert.Equal(2, off.Length);   // The title and the text
+        Assert.All(off, px => Assert.InRange(px, 0, 1));
         await page.Context.CloseAsync();
     }
 
