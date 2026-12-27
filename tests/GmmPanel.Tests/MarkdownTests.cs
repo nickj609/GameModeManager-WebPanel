@@ -31,6 +31,8 @@ public class MarkdownTests
     [InlineData("[x](javascript:alert(1))")]
     [InlineData("[x](data:text/html,hi)")]
     [InlineData("[x](//example.com)")]
+    [InlineData("[x](/\\example.com)")]
+    [InlineData("[x](/\\/example.com)")]
     [InlineData("[x](file:///etc/passwd)")]
     public void OtherLinksStayText(string text)
     {
@@ -38,6 +40,26 @@ public class MarkdownTests
         Assert.DoesNotContain("<a", html);
         Assert.StartsWith("[x](", html);
     }
+
+    // What a browser takes for another site isn't one of the panel's paths, however it's written: it leaves tabs and line
+    // breaks out, and reads a backslash as a slash. An encoded one is a character like any other
+    [Theory]
+    [InlineData("/", true)]
+    [InlineData("/rules", true)]
+    [InlineData("/stats?show=maps#top", true)]
+    [InlineData("/%5Cexample.com", true)]
+    [InlineData("/%2Fexample.com", true)]
+    [InlineData("//example.com", false)]
+    [InlineData("/\\example.com", false)]
+    [InlineData("/\t/example.com", false)]
+    [InlineData("/\r\n\\example.com", false)]
+    [InlineData("\t//example.com", false)]
+    [InlineData("\\\\example.com", false)]
+    [InlineData("rules", false)]
+    [InlineData("~/rules", false)]
+    [InlineData("https://example.com", false)]
+    [InlineData("", false)]
+    public void OnlyAPathHereIsThePanelsOwn(string href, bool own) => Assert.Equal(own, Markdown.OwnPath(href));
 
     [Fact]
     public void LinksBareAddresses() =>

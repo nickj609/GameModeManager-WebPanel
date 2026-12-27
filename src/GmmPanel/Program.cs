@@ -353,7 +353,7 @@ app.MapPost("/lang", (HttpContext context) =>
     if (GmmPanel.Data.Lang.Languages.Any(l => l.Code == code))
         context.Response.Cookies.Append(GmmPanel.Data.Lang.Cookie, code, new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = context.Request.IsHttps, MaxAge = TimeSpan.FromDays(365), IsEssential = true });
     string back = context.Request.Form["back"].ToString();
-    return Results.LocalRedirect(back.StartsWith('/') && !back.StartsWith("//") && !back.Contains('\\') ? back : "/");
+    return Results.LocalRedirect(GmmPanel.Data.Markdown.OwnPath(back) ? back : "/");
 }).AllowAnonymous();
 
 // Before there's a panel admin, every page is the setup wizard (static files, the Steam return, health and agents aside)

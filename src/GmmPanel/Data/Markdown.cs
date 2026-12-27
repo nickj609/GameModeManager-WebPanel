@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Html;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace GmmPanel.Data;
 
@@ -63,10 +64,14 @@ public static partial class Markdown
         return encoded;
     }
 
+    // A path on the panel ("/rules"). Browsers read "/\" as "//", another site, and leave tabs and line breaks out of an
+    // address before they look at it ("/<tab>/"), so neither is one
+    public static bool OwnPath(string href) => href.StartsWith('/') && RedirectHttpResult.IsLocalUrl(href);
+
     private static string? SafeHref(string href)
     {
         href = href.Trim();
-        if (href.StartsWith('/') && !href.StartsWith("//"))
+        if (OwnPath(href))
             return href;
         return Uri.TryCreate(href, UriKind.Absolute, out Uri? uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp) ? uri.AbsoluteUri : null;
     }

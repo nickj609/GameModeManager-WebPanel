@@ -607,7 +607,7 @@ public partial class SiteModel : PanelPage
     {
         if (url.Length is 0 or > 300 || url.Contains('"') || url.Contains('\\'))
             return null;
-        if (url.StartsWith('/') && !url.StartsWith("//"))
+        if (Markdown.OwnPath(url))
             return url;
         return Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) && uri.Scheme == "https" ? uri.ToString() : null;
     }
