@@ -123,7 +123,7 @@ public class ProfileTests(PanelHost panel)
     public async Task The_server_someone_is_on_is_as_large_as_the_others()
     {
         IPage page = await panel.OpenAsync(steamId: null);
-        await page.GotoAsync("/u/" + PanelHost.Player);
+        await page.GotoAsync("/u/76561198000100000");   // Alex, who never leaves (FakeAgent); the other players come and go
         ILocator now = page.Locator(".pp-servers a.ind").First;
         await Expect(now).ToBeVisibleAsync();
         Assert.Equal(await page.Locator(".pp-servers").EvaluateAsync<string>("list => getComputedStyle(list).fontSize"), await now.EvaluateAsync<string>("a => getComputedStyle(a).fontSize"));

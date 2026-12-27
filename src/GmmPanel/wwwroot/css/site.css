@@ -3643,7 +3643,8 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
    only shows inside the band (clip-path), so the page scrolls past it. It's as tall as the window without a phone's address bar
    (100lvh), so it doesn't jump as that comes and goes. Over a picture the words are white in both themes */
 :root[data-scenery=""] .frame:has(.home-band) { overflow: visible; }   /* Out to the window's edges; a plain page has no corners to clip */
-.home-band { position: relative; clip-path: inset(0); display: grid; align-items: center; min-height: var(--hb); margin: var(--gap-home) calc(50% - 50vw); padding: 12px 24px; color: var(--soft); }
+.home-band { position: relative; clip-path: inset(0); display: grid; align-items: center; min-height: var(--hb); margin: var(--gap-home) calc(50% - 50vw); padding: 12px 24px; color: var(--soft);
+	background: color-mix(in srgb, var(--accent) 14%, #17140f); }   /* Under what's behind it, so its light words never stand on a white page */
 .home-band.pic { --bright: #fff; --soft: rgb(255 255 255 / 0.86); --focus: var(--accent); --mark: var(--mark-dark); }
 /* The drawn rooms are dark in light too, as the banner is, so the words and medals are the dark look's */
 :root[data-theme="light"] .home-band:not(.pic) { --ink: 255 255 255; --text: #eceef1; --title: #f4f5f7; --bright: #fff; --muted: #9a9a9e; --soft: #c8c8cc; --focus: var(--accent); --mark: var(--mark-dark); --medal-gold: #f0b93a; --medal-silver: #b9c3cc; --medal-bronze: #e09458; }
