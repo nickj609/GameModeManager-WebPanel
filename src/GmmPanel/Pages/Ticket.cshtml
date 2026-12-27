@@ -38,7 +38,7 @@
     }
     <header class="tk-head">
         <div class="profile-head case-head">
-            @if (Model.TargetAvatar != null) { <img class="avatar huge" src="@Model.TargetAvatar" alt="" width="88" height="88" referrerpolicy="no-referrer"> }
+            @if (Model.TargetAvatar != null) { <img class="avatar huge" src="@Model.TargetAvatar" alt="" data-face="@Avatar.Face(target, t.TargetSteamId)" width="88" height="88" referrerpolicy="no-referrer"> }
             else { <span class="avatar huge letter @Avatar.Tone(t.TargetSteamId)">@Avatar.Letter(target)</span> }
             <div class="profile-who">
                 @if (!pane) { <div class="eyebrow">@(Model.Report ? T("Player report") : T("Ban appeal"))</div> }

@@ -55,7 +55,7 @@
             else
             {
                 <div class="home-me-who">
-                    @if (Model.MyAvatar != null) { <img class="avatar" src="@Model.MyAvatar" alt="" width="40" height="40" referrerpolicy="no-referrer"> }
+                    @if (Model.MyAvatar != null) { <img class="avatar" src="@Model.MyAvatar" alt="" data-face="@Avatar.Face(viewer.Name, viewer.SteamId)" width="40" height="40" referrerpolicy="no-referrer"> }
                     else { <span class="avatar letter @Avatar.Tone(viewer.SteamId)">@Avatar.Letter(viewer.Name)</span> }
                     <b>@viewer.Name</b>
                 </div>
@@ -170,7 +170,7 @@
                         {
                             var pic = Model.AvatarOf(p.SteamId);
                             <li><a href="@ProfileOf(p.SteamId)">
-                                @if (pic != null) { <img class="avatar" src="@pic" alt="" width="48" height="48" referrerpolicy="no-referrer"> }
+                                @if (pic != null) { <img class="avatar" src="@pic" alt="" data-face="@Avatar.Face(p.Name, p.SteamId)" width="48" height="48" referrerpolicy="no-referrer"> }
                                 else { <span class="avatar letter @Avatar.Tone(p.SteamId)">@Avatar.Letter(p.Name)</span> }
                                 <b>@p.Name</b>
                                 <small>@Format.Hours(seconds)</small>
@@ -191,7 +191,7 @@
                         {
                             var pic = Model.AvatarOf(p.SteamId);
                             <li><a href="@ProfileOf(p.SteamId)" title="@p.Name">
-                                @if (pic != null) { <img class="avatar" src="@pic" alt="@p.Name" width="40" height="40" referrerpolicy="no-referrer"> }
+                                @if (pic != null) { <img class="avatar" src="@pic" alt="@p.Name" data-face="@Avatar.Face(p.Name, p.SteamId)" width="40" height="40" referrerpolicy="no-referrer"> }
                                 else { <span class="avatar letter @Avatar.Tone(p.SteamId)" role="img" aria-label="@p.Name">@Avatar.Letter(p.Name)</span> }
                             </a></li>
                         }

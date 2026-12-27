@@ -27,7 +27,7 @@ else
                     string? playing = Model.Playing(member.SteamId);
                     DateTimeOffset? seen = playing == null ? Model.LastSeen(member.SteamId) : null;
                     <li><a class="staff-row" href="@(profiles ? $"/u/{member.SteamId}" : null)">
-                        @if (Model.Avatar(member.SteamId) is { } face) { <img class="avatar" src="@face" alt="" width="48" height="48" loading="lazy" referrerpolicy="no-referrer"> }
+                        @if (Model.Avatar(member.SteamId) is { } face) { <img class="avatar" src="@face" alt="" data-face="@Avatar.Face(member.Name, member.SteamId)" width="48" height="48" loading="lazy" referrerpolicy="no-referrer"> }
                         else { <span class="avatar letter @Avatar.Tone(member.SteamId)" aria-hidden="true">@Avatar.Letter(member.Name)</span> }
                         <span class="staff-who">
                             <span class="staff-name">@member.Name</span>

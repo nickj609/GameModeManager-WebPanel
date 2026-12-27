@@ -35,7 +35,7 @@
                         <small class="bell-what">@(report ? string.Join(" · ", new[] { t.Reason.Length > 0 ? T(Tickets.ReasonLabel(t.Reason)) : "", Label(t.Server) }.Where(s => s.Length > 0)) : t.Text)</small>
                         @if (claimer != null)
                         {
-                            <span class="bell-claim" title="@F("Claimed by {0}", claimer)">@if (Steam.KnownAvatar(t.ClaimedBySteamId) is { } face) { <img src="@face" alt="" width="16" height="16" loading="lazy" referrerpolicy="no-referrer"> } else { <span class="bell-letter" aria-hidden="true">@char.ToUpperInvariant(claimer.Length > 0 ? claimer[0] : '?')</span> }<span class="sr">@T("Claimed by")</span> <span class="bell-claimer">@claimer</span></span>
+                            <span class="bell-claim" title="@F("Claimed by {0}", claimer)">@if (Steam.KnownAvatar(t.ClaimedBySteamId) is { } face) { <img class="bell-letter" src="@face" alt="" data-face="@Avatar.Face(claimer, t.ClaimedBySteamId)" width="16" height="16" loading="lazy" referrerpolicy="no-referrer"> } else { <span class="bell-letter avatar letter @Avatar.Tone(t.ClaimedBySteamId)" aria-hidden="true">@Avatar.Letter(claimer)</span> }<span class="sr">@T("Claimed by")</span> <span class="bell-claimer">@claimer</span></span>
                         }
                     </a>
                 }

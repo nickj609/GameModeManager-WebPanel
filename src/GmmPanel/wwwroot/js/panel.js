@@ -1274,7 +1274,10 @@
         var profile = document.getElementById("details-profile");
         var steam = document.getElementById("details-steam");
         var leetify = document.getElementById("details-leetify");
+        var face = document.getElementById("details-face"), letter = document.getElementById("details-letter");
         var staffView = document.getElementById("details-staff");
+        // It didn't load: their letter, as below (the picture stays for the next record)
+        if (face && letter) face.addEventListener("error", function () { face.hidden = true; letter.hidden = false; });
         document.addEventListener("click", function (event) {
             var button = event.target.closest && event.target.closest("[data-details]");
             if (!button) return;
@@ -1282,7 +1285,6 @@
             try { record = JSON.parse(button.dataset.details); } catch (e) { return; }
             title.textContent = record.title || "";
             // Their picture by the name, as on every player card: Steam's, else their first letter
-            var face = document.getElementById("details-face"), letter = document.getElementById("details-letter");
             if (face && letter) {
                 face.hidden = !record.avatar;
                 if (record.avatar) face.src = record.avatar; else face.removeAttribute("src");
@@ -2232,6 +2234,34 @@
         }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["open"] });
         if (open.length) place();
     })();
+
+    // ---------- Steam pictures that don't load ----------
+
+    // Steam's picture host down or blocked: the letter tile players without a picture have, in their own colour (its letter and
+    // tone are on the picture, Avatar.Face), not the browser's broken one. An error doesn't bubble, so it's caught on its way
+    // down, whenever the picture came. One that failed is remembered: a refresh that brings it back shows its tile at once
+    var lostFaces = {};
+    function letterTile(picture) {
+        var face = picture.dataset.face.split(" "), tile = document.createElement("span");
+        lostFaces[picture.src] = true;
+        tile.className = picture.className;
+        tile.classList.add("avatar", "letter");
+        if (face[1]) tile.classList.add(face[1]);
+        tile.textContent = face[0];
+        if (picture.alt) { tile.setAttribute("role", "img"); tile.setAttribute("aria-label", picture.alt); }
+        else tile.setAttribute("aria-hidden", "true");
+        picture.replaceWith(tile);
+    }
+    document.addEventListener("error", function (event) {
+        if (event.target.matches && event.target.matches("img[data-face]")) letterTile(event.target);
+    }, true);
+    function letterTiles() {
+        document.querySelectorAll("img[data-face]").forEach(function (picture) {
+            if (lostFaces[picture.src] || (picture.complete && !picture.naturalWidth)) letterTile(picture);   // Or it failed before this script ran
+        });
+    }
+    document.addEventListener("htmx:afterSwap", letterTiles);
+    letterTiles();
 
     // ---------- Start, and after every refresh ----------
 

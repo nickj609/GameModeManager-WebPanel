@@ -21,6 +21,9 @@ public static class Avatar
         return "?";
     }
 
+    // For data-face on a player's picture: the letter and tone of the tile that takes its place when it doesn't load (panel.js)
+    public static string Face(string? name, string? steamId) => (Letter(name) + " " + Tone(steamId)).TrimEnd();
+
     // The tone's class for a SteamID64 ("tone-5"), or nothing for anything else (the accent's tile)
     public static string Tone(string? steamId) =>
         steamId is { Length: 17 } id && id.All(char.IsAsciiDigit) ? "tone-" + int.Parse(id.AsSpan(14), System.Globalization.CultureInfo.InvariantCulture) % Tones : "";

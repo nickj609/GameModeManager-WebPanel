@@ -27,7 +27,7 @@
                 {
                     var (best, seconds) = Model.Regulars[0];
                     var pic = Model.AvatarOf(best.SteamId);
-                    @if (pic != null) { <img class="avatar" src="@pic" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
+                    @if (pic != null) { <img class="avatar" src="@pic" alt="" data-face="@Avatar.Face(best.Name, best.SteamId)" width="96" height="96" referrerpolicy="no-referrer"> }
                     else { <span class="avatar letter @Avatar.Tone(best.SteamId)" aria-hidden="true">@Avatar.Letter(best.Name)</span> }
                     <div class="home-band-who">
                         <h2>@Title("player")</h2>
@@ -55,7 +55,7 @@
                         {
                             var pic = Model.AvatarOf(id);
                             <li class="@Format.Medal(place)"><a href="@ProfileOf(id)">
-                                @if (pic != null) { <img class="avatar" src="@pic" alt="" width="64" height="64" loading="lazy" referrerpolicy="no-referrer"> }
+                                @if (pic != null) { <img class="avatar" src="@pic" alt="" data-face="@Avatar.Face(name, id)" width="64" height="64" loading="lazy" referrerpolicy="no-referrer"> }
                                 else { <span class="avatar letter @Avatar.Tone(id)" aria-hidden="true">@Avatar.Letter(name)</span> }
                                 <span class="band-text"><b>@name</b><small><i>#@place</i> @N(points, "{0} point", "{0} points")</small></span>
                             </a></li>
