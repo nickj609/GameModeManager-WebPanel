@@ -224,7 +224,10 @@
 :root[data-scenery=""] { --sticky: var(--page-solid); }
 
 @media (max-width: 640px) {
-	:root { --top-height: 54px; --foot-height: 80px; }
+	:root { --top-height: 54px; }
+}
+@media (max-width: 760px) {
+	:root { --foot-height: 97px; }   /* Its two rows */
 }
 /* Big screens: no enlarging the page by itself (that made it outgrow the header and squeezed big text into a narrow
    column). The page widens to 1600 px; the header and footer run the full width, their contents at its edges. Text size is
@@ -536,6 +539,7 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 
 /* ---------- The menu: a button at the right of the bar, a panel that slides in from the right ---------- */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#said { top: 0; }   /* It comes after the footer, where its 1px made every page a pixel taller */
 @starting-style { .drawer[open] { transform: translateX(100%); } }
 .drawer::backdrop { background: rgba(0, 0, 0, 0.3); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
 .drawer-who small { font-size: 12px; }
@@ -2068,7 +2072,7 @@ img.face { border-radius: 50%; }
 /* Phones and small tablets: two centred rows, the name and the community's links, then the pages and the language. The links scroll
    sideways when there are more than fit */
 @media (max-width: 760px) {
-	.site-foot { height: auto; flex-wrap: wrap; justify-content: center; align-content: center; row-gap: 0; column-gap: 16px; padding: 16px 16px 12px; }
+	.site-foot { height: auto; min-height: var(--foot-height); flex-wrap: wrap; justify-content: center; align-content: center; row-gap: 0; column-gap: 16px; padding: 16px 16px 12px; }
 	/* Grows a row when the pages or the language need one: rows of 32px pages with no gap between them, each page 40px to
 	   tap (below), so a long word ("Конфиденциальность") wraps to the next line rather than a row 40px down */
 	.foot-brand small { display: none; }
@@ -3613,7 +3617,8 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 /* Dark in light too, on the same grey as the featured server under it: the logo stands out and the two belong together. The owner's choice */
 :root[data-theme="light"] .home-banner { --hb-base: #222226; --ink: 255 255 255; --text: #eceef1; --title: #f4f5f7; --bright: #fff; --muted: #9a9a9e; --soft: #c8c8cc; --focus: var(--accent); border-bottom: 0; color: var(--text); }
 .home-banner::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 25%, transparent), var(--accent), color-mix(in srgb, var(--accent) 25%, transparent)); }
-.home-banner + .shell { padding-top: 0; }
+body:has(> .home-banner) { display: flow-root; }   /* Its distance from the top is inside the page, not above it, where it made a short one scroll */
+.home-banner + .shell { min-height: calc(100vh - var(--foot-height) - var(--top-height) - var(--hb)); min-height: calc(100dvh - var(--foot-height) - var(--top-height) - var(--hb)); padding-top: 0; }   /* A short page still ends at the bottom of the screen */
 @media (min-width: 641px) { :root:not([data-scenery=""]) .home-banner + .shell { padding-top: 24px; } }   /* A panel over the background keeps its distance from it */
 .hb-logo { position: relative; line-height: 1; }
 .hb-logo .logo-svg svg { height: calc(var(--hb) * 0.3); max-width: min(76vw, 720px); }
@@ -3632,6 +3637,7 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 }
 
 .home-banner.own { padding: 0; background: var(--hb-base); }   /* The owner's picture is the whole banner; an SVG gets the line under it, as it's in the site's colours too */
+	.home-banner + .shell > .frame { min-height: calc(100vh - var(--top-height) - var(--foot-height) - var(--hb)); min-height: calc(100dvh - var(--top-height) - var(--foot-height) - var(--hb)); }
 .home-banner.own:has(> img)::after { content: none; }
 .home-banner.own > :is(img, svg) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .home-banner.own .accent { fill: var(--accent); }
@@ -3642,10 +3648,6 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
    only shows inside the band (clip-path), so the page scrolls past it. It's as tall as the window without a phone's address bar
    (100lvh), so it doesn't jump as that comes and goes. Over a picture the words are white in both themes */
 :root[data-scenery=""] .frame:has(.home-band) { overflow: visible; }   /* Out to the window's edges; a plain page has no corners to clip */
-/* It starts below the window, so the first screen is the servers alone; not on a very tall one, where that would leave a hole
-   (one server and its week end at 1160px) */
-.home-above:has(+ .home-band) { min-height: calc(min(100vh, 1160px) - var(--top-height) - 48px - var(--gap-home)); }
-:root:has(.home-banner) .home-above:has(+ .home-band) { min-height: calc(min(100vh, 1160px) - var(--top-height) - var(--hb) - 24px - var(--gap-home)); }
 .home-band { position: relative; clip-path: inset(0); display: grid; align-items: center; min-height: var(--hb); margin: var(--gap-home) calc(50% - 50vw); padding: 12px 24px; color: var(--soft); }
 .home-band.pic { --bright: #fff; --soft: rgb(255 255 255 / 0.86); --focus: var(--accent); }
 .home-band-back { position: fixed; z-index: -1; inset: 0; height: 100vh; height: 100lvh; overflow: hidden; background: var(--bg-base);
