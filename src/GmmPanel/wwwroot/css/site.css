@@ -69,6 +69,7 @@
 	--icon: #dd9c4c;            /* Every icon: halfway between the quieter accent shade and accent text (SiteTheme makes it from the accent) */
 	--focus: #d4801a;           /* The keyboard's outline */
 	--mark: var(--accent);      /* The accent as a line, a bar or a ring: moved until it shows, where a pale one would vanish on light or a dark one on dark */
+	--mark-dark: var(--accent);   /* That mark on what is dark in both themes, like a picture under a shade */
 	--dim: 0.05;                /* How dark the backdrop is: 0 the scene as it is, 1 darkest (Site settings) */
 	--page-panel: var(--page-solid);   /* The panel over a background: the same, unless the site gives it its own (Panel) */
 	--page-solid: #17171a;      /* Pages without a background (Site settings: Solid pages) */
@@ -3644,7 +3645,7 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .home-above:has(+ .home-band) { min-height: calc(min(100vh, 1160px) - var(--top-height) - 48px - var(--gap-home)); }
 :root:has(.home-banner) .home-above:has(+ .home-band) { min-height: calc(min(100vh, 1160px) - var(--top-height) - var(--hb) - 24px - var(--gap-home)); }
 .home-band { position: relative; clip-path: inset(0); display: grid; align-items: center; min-height: var(--hb); margin: var(--gap-home) calc(50% - 50vw); padding: 12px 24px; color: var(--soft); }
-.home-band.pic { --bright: #fff; --soft: rgb(255 255 255 / 0.86); --focus: var(--accent); }
+.home-band.pic { --bright: #fff; --soft: rgb(255 255 255 / 0.86); --focus: var(--accent); --mark: var(--mark-dark); }
 .home-band-back { position: fixed; z-index: -1; inset: 0; height: 100vh; height: 100lvh; overflow: hidden; background: var(--bg-base);
 	--bg-glow: color-mix(in srgb, var(--accent) 50%, transparent); --bg-glow2: color-mix(in srgb, var(--accent) 22%, transparent); --bg-base: color-mix(in srgb, var(--accent) 14%, #17140f); }
 :root[data-theme="light"] .home-band-back { --bg-glow: color-mix(in srgb, var(--accent) 34%, transparent); --bg-base: color-mix(in srgb, var(--accent) 5%, #e6e9ee); }
@@ -3686,17 +3687,16 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .band-text i { color: var(--bright); font-style: normal; font-weight: 700; }
 .band-list ul > li { flex-direction: column; align-items: flex-start; gap: 12px; max-width: 220px; }
 .band-list ul .pips { margin: 0; }
-.band-list ul .pips i { background: color-mix(in srgb, var(--soft) 35%, transparent); }
-.band-list ul .pips i.on { background: var(--accent); }
-.band-list ul .ic { width: 20px; height: 20px; margin: -8px 0; fill: var(--accent); }
+.band-list ul .pips i { background: color-mix(in srgb, var(--soft) 24%, transparent); }
+.band-list ul .pips i.on { background: var(--mark); }
+.band-list ul .ic { width: 20px; height: 20px; margin: -8px 0; fill: var(--mark); }
 .band-list li.done b { opacity: 0.7; }
-/* The dots and the pause: 24px to press, 8px to look at; the slide that's on is the long one */
 /* Previous and next, at the ends of the page's width */
 .band-arrow { position: absolute; top: 50%; left: max(16px, calc(50% - var(--page-w) / 2)); display: grid; place-items: center; width: 40px; height: 40px; margin: -20px 0 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--soft); }
 .band-arrow[hidden] { display: none; }
 .band-arrow + .band-arrow { right: max(16px, calc(50% - var(--page-w) / 2)); left: auto; }
 .band-arrow .ic { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.band-arrow:hover { background: color-mix(in srgb, var(--soft) 14%, transparent); color: var(--bright); }
+@media (hover: hover) { .band-arrow:hover { background: color-mix(in srgb, var(--soft) 14%, transparent); color: var(--bright); } }   /* Not on a touch screen, where it would stay after a tap */
 .home-band + :is(.home-secs, .home-modes, .home-commands, .home-offers) { margin-top: 0; }
 @media (max-width: 640px) {
 	:root { --gap-home: 32px; }
@@ -3706,9 +3706,11 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 	.band-arrow { left: 0; }
 	.band-arrow + .band-arrow { right: 0; left: auto; }
 	.band-arrow .ic { width: 24px; height: 24px; }
+	.band-arrow:hover { background: none; }   /* As tall as the words, it would touch them */
 	.band-slide { gap: 12px; }
 	.band-player { justify-content: flex-start; }
 	.home-band-who { flex: 1; }
+	.home-band-who > a { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
 	/* Side by side, the picture over the name; the heading is the link, so no button */
 	.band-list { gap: 8px; }
 	.band-list .button { display: none; }
@@ -3735,9 +3737,11 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 /* Every game mode (_HomeModes): its name over a picture of one of its maps, in white in both themes; four in a row, two on a phone */
 .home-modes, .home-commands, .home-offers { margin-top: var(--gap-home); }
 .home-modes .note { margin: -4px 0 12px; }
-.mode-cards, .offer-cards { display: grid; gap: var(--gap-card); margin: 0; padding: 0; list-style: none; }
-.mode-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.mode-card { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 132px; padding: 16px; overflow: hidden; border-radius: var(--r-card); background: #26272c; color: #fff; text-decoration: none; }
+.mode-cards, .offer-cards { display: flex; flex-wrap: wrap; gap: var(--gap-card); margin: 0; padding: 0; list-style: none; }
+/* What's left over fills the last row, as Explore's tiles do. 5, 6 and 9 go three in a row, so none stands alone */
+.mode-cards > li { flex: 1 1 calc((100% - 3 * var(--gap-card)) / 4 - 1px); min-width: 0; }
+.mode-cards:has(> :is(:nth-child(5), :nth-child(6), :nth-child(9)):last-child) > li { flex-basis: calc((100% - 2 * var(--gap-card)) / 3 - 1px); }
+.mode-card { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; height: 100%; min-height: 132px; padding: 16px; overflow: hidden; border-radius: var(--r-card); background: #26272c; color: #fff; text-decoration: none; }
 .mode-card > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; }
 /* In the light theme the picture keeps its own colors, darker only in the corner the words are in (a mode's banner too) */
 /* The shade is the picture itself letting the black behind it through (a mask). Laid over the picture instead, its rounded corners and
@@ -3767,9 +3771,10 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .command-group ul:first-child { margin-top: -8px; }
 .command-group li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line-soft); color: var(--soft); font-size: 15px; line-height: 24px; }
 .command-group li:last-child { border-bottom: 0; }
-.home-commands li:last-child { padding-bottom: 0; }
+.home-commands .command-group:not(:only-child) li:last-child { padding-bottom: 0; }   /* A single group's have a line under them */
 .command-group li.words > span { grid-column: 1 / -1; }
 .command-group kbd { padding: 0; border: 0; background: none; color: var(--accent-text); font: 700 18px/24px var(--font-title); letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.command-group code { padding: 0; background: none; color: var(--accent-text); line-height: 1; }   /* A command in the words: no box either */
 /* Only one group: its commands side by side instead of one long row each */
 .command-groups > .command-group:only-child ul { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); column-gap: 40px; }
 .command-groups > .command-group:only-child li { grid-template-columns: 112px minmax(0, 1fr); grid-column: auto; column-gap: 16px; border-bottom: 1px solid var(--line-soft); }
@@ -3833,7 +3838,6 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 }
 /* What there is besides the servers (_HomeOffers): a name and one line, and a big icon in the accent's light, as a skin's card
    has it. Three in a row, two of four; what's left over fills the last row, so none stands alone */
-.offer-cards { display: flex; flex-wrap: wrap; }
 .offer-cards > li { flex: 1 1 calc((100% - 2 * var(--gap-card)) / 3 - 1px); min-width: 0; }
 .offer-cards:has(> :nth-child(4):last-child) > li { flex-basis: calc((100% - var(--gap-card)) / 2 - 1px); }
 .offer-card { --lamp: 26%; position: relative; display: flex; flex-direction: column; justify-content: center; gap: 4px; height: 100%; min-height: 120px; padding: 16px 128px 16px 24px; overflow: hidden; border-radius: var(--r-card);
@@ -3847,8 +3851,7 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .offer-card:hover > .ic { transform: scale(1.08); }
 .no-motion .offer-card > .ic { transition: none; }
 @media (max-width: 960px) {
-	.mode-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-	.offer-cards > li { flex-basis: calc((100% - var(--gap-card)) / 2 - 1px); }
+	.mode-cards > li, .mode-cards:has(> :is(:nth-child(5), :nth-child(6), :nth-child(9)):last-child) > li, .offer-cards > li { flex-basis: calc((100% - var(--gap-card)) / 2 - 1px); }
 }
 @media (max-width: 640px) {
 	.mode-card { min-height: 104px; padding: 12px; }
