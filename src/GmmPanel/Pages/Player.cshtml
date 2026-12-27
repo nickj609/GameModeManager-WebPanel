@@ -93,7 +93,7 @@
                         @* Mute, gag and warn aren't red (data-calm): only what takes them off the server is *@
                         <label class="act-field">@T("Action")<select name="pick">
                             @foreach (var a in Model.Acts) { <option value="@a.List:@a.Id" data-fields="@(a.Minutes ? "minutes reason" : "reason")" data-calm="@(a.Id == "ban" ? null : "true")">@T(a.Label)</option> }
-                            @if (Model.CanKick) { <option value="kick" data-fields="reason" data-yes="@T("Kick")">@F("Kick (from {0})", Model.Online!.Value.Server)</option> }
+                            @if (Model.CanKick) { <option value="kick" data-fields="" data-yes="@T("Kick")">@F("Kick (from {0})", Model.Online!.Value.Server)</option> }
                             @if (Model.CanMessage) { <option value="message" data-fields="text" data-calm="true" data-ask-first="false">@T("Message")</option> }
                         </select></label>
                         <label class="act-field" data-field="minutes">@T("Length")<select name="minutes">
