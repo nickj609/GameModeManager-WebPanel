@@ -99,7 +99,9 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
     {
         Decorate();
         app.Get<PanelStore>().Change(data => { data.Site.HomeBanner = true; data.Site.HomeBannerPicture = ""; });
-        Assert.Contains("class=\"hb-tagline\">Since 2020<", await app.As(null).ReadAsync("/"));
+        string drawn = await app.As(null).ReadAsync("/");
+        Assert.Contains("<p lang=\"\" class=\"hb-tagline\">Since 2020<", drawn);   // In no language, so a Turkish reader sees no İ in its capitals
+        Assert.Contains("class=\"hb-name\">Example<span class=\"logo-io\">.gg</span></span>", drawn);   // With no space between the two
 
         async Task<HttpResponseMessage> SendAsync(byte[]? picture, bool remove = false)
         {

@@ -3618,7 +3618,10 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 .hb-logo { position: relative; line-height: 1; }
 .hb-logo .logo-svg svg { height: calc(var(--hb) * 0.3); max-width: min(76vw, 720px); }
 .hb-logo img { display: block; max-width: min(76vw, 720px); max-height: calc(var(--hb) * 0.36); object-fit: contain; }
-.hb-name { color: var(--bright); font: 700 calc(var(--hb) * 0.34)/1 var(--font-title); letter-spacing: 0.08em; white-space: nowrap; }
+/* As large as the banner's height allows, and a long name as large as the window's width does, on two lines where that shows it larger
+   (--name-line and --name-half, how wide it is: SiteTheme) */
+.hb-name { display: block; padding: 0 16px; color: var(--bright); font: 700 max(20px, min(calc(var(--hb) * 0.34), calc((100vw - 48px) / var(--name-line, 6))), min(calc(var(--hb) * 0.24), calc((100vw - 48px) / var(--name-half, 6))))/1 var(--font-title);
+	letter-spacing: 0.08em; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
 .hb-tagline { position: relative; display: flex; align-items: center; gap: 24px; margin: 0; color: var(--soft); font: 600 clamp(12px, calc(var(--hb) * 0.1), 24px)/1.2 var(--font-title); letter-spacing: 0.24em; text-align: center; text-transform: uppercase; }
 .hb-tagline::before, .hb-tagline::after { content: ""; width: calc(var(--hb) * 0.44); height: 2px; background: linear-gradient(90deg, transparent, var(--accent)); }
 .hb-tagline::after { background: linear-gradient(90deg, var(--accent), transparent); }
