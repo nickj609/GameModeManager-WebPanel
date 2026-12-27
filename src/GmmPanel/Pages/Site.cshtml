@@ -201,7 +201,7 @@
     </div>
     <div class="sec">
     <div class="sec-head"><h3>@T("Pages with a background")</h3></div>
-    <p class="sec-note">@T("Server details, Stats, player profiles, Rules, reports and sign in")</p>
+    <p class="sec-note">@T("Server details, Stats, Bans, player profiles, reports and sign in")</p>
     <div class="site-grid look-grid">
         <label>@T("Background") <small>@T("Each person can pick another")</small><select name="background">
             <option value="" selected="@(look.Background.Length == 0)">@T("Default")</option>
@@ -547,7 +547,7 @@
     <form method="post" asp-page-handler="MenuLink" class="mod-form">
         <input type="hidden" name="index" value="-1">
         <label>@T("Label")<input type="text" name="label" maxlength="20" required placeholder="@T("Skins")"></label>
-        <label>@T("Address")<input type="text" name="url" maxlength="300" required placeholder="https://skins.example.gg" spellcheck="false"></label>
+        <label class="long">@T("Address")<input type="text" name="url" maxlength="300" required placeholder="https://skins.example.gg" spellcheck="false"></label>
         <label>@T("Icon")<select name="icon">@foreach (string ic in MenuLink.Icons) { <option value="@ic">@T(IconNames.Of(ic))</option> }</select></label>
         <label class="check"><input type="checkbox" name="newTab" value="true" checked> @T("Open in a new tab")</label>
         <button type="submit" class="primary">@T("Add", "item")</button>
@@ -921,12 +921,16 @@ else
     <form method="post" asp-page-handler="CancelRestore" class="banner warn" data-no-guard><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-warning"/></svg><span>@T("Restart the panel to finish the restore.")</span><button type="submit" class="small">@T("Cancel restore")</button></form>
 }
 <p class="note">@T("Settings and records in one zip. Sign-in keys aren't included, and the Discord webhook only if you tick it.")</p>
-<form method="get" action="/site" class="audit-export" data-no-guard>
+<form method="get" action="/site" class="site-form" data-no-guard>
     <input type="hidden" name="handler" value="Backup">
-    <label class="check"><input type="checkbox" name="history" value="true" checked> @T("Player history and chat")</label>
-    <label class="check"><input type="checkbox" name="media" value="true" checked> @T("Logo, pictures and backgrounds")</label>
-    <label class="check"><input type="checkbox" name="secrets" value="true"> @T("Discord webhook")</label>
-    <button type="submit" class="primary">@T("Download backup")</button>
+    <div class="site-grid">
+        <div class="wide checks">
+            <label class="check"><input type="checkbox" name="history" value="true" checked> @T("Player history and chat")</label>
+            <label class="check"><input type="checkbox" name="media" value="true" checked> @T("Logo, pictures and backgrounds")</label>
+            <label class="check"><input type="checkbox" name="secrets" value="true"> @T("Discord webhook")</label>
+        </div>
+    </div>
+    <div class="buttons"><button type="submit" class="primary">@T("Download backup")</button></div>
 </form>
 @* Restore: a labelled picker like the other uploads, the button beside it at the same height. A file over the limit is refused
    as it's picked (staff.js), not once all of it is sent *@
