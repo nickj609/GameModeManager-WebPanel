@@ -10,7 +10,6 @@
 .danger-zone { margin-top: 16px; padding-top: 4px; border-top: 1px solid color-mix(in srgb, var(--bad) 30%, transparent); }
 .switcher-name { font-family: var(--font-title); font-size: 17px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--bright); max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
 .switcher-item { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; margin-bottom: 3px; border-radius: var(--r-row); background: var(--row); color: var(--text); }
-.switcher-item.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: var(--r-row) 0 0 var(--r-row); background: var(--mark); }
 .plugin-row.idle .label { color: var(--muted); }
 .me-body .pane-head .crumb { display: block; margin-top: 2px; }
 /* It's the title, so the page's own is for screen readers only */
@@ -905,7 +904,7 @@ button.quiet.peek-icon:is(:hover, :focus-visible) { color: var(--bad); }
 /* The bell, for staff: under each count the newest few, indented to its words: who and when, then why and where (an appeal:
    its first words) and who has claimed it */
 .bell-tickets { display: grid; gap: 4px; margin: 0 0 4px; }   /* Rows like the notices, as far from each other and from those */
-.bell-ticket { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; padding: 8px 12px 8px 40px; border-left: 3px solid transparent; border-radius: var(--r-row); background: var(--row); color: var(--text); font-size: 13px; text-decoration: none; }
+.bell-ticket { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; padding: 8px 12px 8px 44px; border-radius: var(--r-row); background: var(--row); color: var(--text); font-size: 13px; text-decoration: none; }
 .bell-ticket:hover { background: var(--row-on); text-decoration: none; }
 .bell-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--title); font-weight: 600; }
 .bell-who .ticket-repeat { margin: 0 0 0 8px; }
