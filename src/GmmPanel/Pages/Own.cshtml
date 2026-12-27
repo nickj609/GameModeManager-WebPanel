@@ -2,7 +2,7 @@
 @model OwnModel
 @{
     ViewData["Title"] = Model.Title;
-    ViewData["Index"] = true;   // Listed by search engines when the owner lets them in (SearchEngines)
+    ViewData["Index"] = Model.Listed;   // By search engines, when the owner lets them in (SearchEngines)
 }
 @* A page in the owner's words: its lines, then a card for each "## ", with a line of links as buttons *@
 <div class="page-title">

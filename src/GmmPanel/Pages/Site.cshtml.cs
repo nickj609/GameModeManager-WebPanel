@@ -131,6 +131,7 @@ public partial class SiteModel : PanelPage
                 return Fail(Lang.T(unreadable));
 
         // New pictures first (an upload is awaited), then the settings read, changed and saved as one
+        using var files = new PictureFiles(this);
         var pictures = new[] { (logo, removeLogo, "logo", "The logo", false), (footerLogo, removeFooterLogo, "footer-logo", "The footer logo", false), (favicon, removeFavicon, "favicon", "The favicon", true), (bannerPicture, removeBannerPicture, "home-banner", "The banner picture", false) };
         var uploaded = new Dictionary<string, string>();
         foreach (var (file, remove, name_, what, icon) in pictures)
@@ -139,7 +140,7 @@ public partial class SiteModel : PanelPage
                 var (stored, problem) = await StorePictureAsync(file, name_, what, icon);
                 if (problem != null)
                     return Fail(problem);
-                uploaded[name_] = stored!;
+                files.Add(uploaded[name_] = stored!);
             }
 
         using PanelStore.Editing edit = _store.Edit();
@@ -195,18 +196,8 @@ public partial class SiteModel : PanelPage
         foreach (var (_, remove, name_, _, _) in pictures)
         {
             string current = name_ switch { "logo" => site.Logo, "footer-logo" => site.FooterLogo, "home-banner" => site.HomeBannerPicture, _ => site.Favicon };
-            string saved = current;
-            if (remove)
-            {
-                RemoveLogo(current);
-                saved = "";
-            }
-            else if (uploaded.TryGetValue(name_, out string? stored))
-            {
-                if (current != stored)
-                    RemoveLogo(current);
-                saved = stored;
-            }
+            string saved = remove ? "" : uploaded.GetValueOrDefault(name_, current);
+            files.Add(current);
             switch (name_)
             {
                 case "logo": site.Logo = saved; break;
@@ -234,8 +225,9 @@ public partial class SiteModel : PanelPage
     private static string StaleForm => Lang.T("Someone else saved these settings while this page was open. Saving again replaces theirs.");
 
     // The banner is as wide as the window, so up to 2 MB, and an SVG fills it as a picture does.
-    // A logo, footer logo or favicon into data/branding as <name>.<type>. PNG, JPEG or WebP as they are; an SVG only as its
-    // cleaned shapes and text (no scripts or links), drawn in the page in the theme's colours; an .ico for the favicon.
+    // A logo, footer logo or favicon into data/branding as <name>-<random>.<type>: a new name, so the one it has stays until the
+    // settings are saved. PNG, JPEG or WebP as they are; an SVG only as its cleaned shapes and text (no scripts or links), drawn
+    // in the page in the theme's colours; an .ico for the favicon.
     private async Task<(string? File, string? Problem)> StorePictureAsync(IFormFile upload, string name, string what, bool icon)
     {
         bool banner = name == "home-banner" || name.StartsWith("page-", StringComparison.Ordinal);
@@ -250,7 +242,7 @@ public partial class SiteModel : PanelPage
             return (null, Lang.F(icon ? "{0} has to be a PNG, ICO or SVG picture." : "{0} has to be a PNG, JPEG, WebP or SVG picture.", Lang.T(what)));
         if (banner && svg != null && !svg.Contains(" preserveAspectRatio="))
             svg = svg.Replace("<svg ", "<svg preserveAspectRatio=\"xMidYMid slice\" ");
-        string file = name + (ext ?? ".svg");
+        string file = $"{name}-{Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(3))}{ext ?? ".svg"}";
         await PictureFile.WriteAsync(Path.Combine(_theme.Folder, file), svg != null ? System.Text.Encoding.UTF8.GetBytes(svg) : bytes);
         return (file, null);
     }
@@ -423,46 +415,39 @@ public partial class SiteModel : PanelPage
             return Fail(unnamed);   // The panel has no name of its own for it
         if (adding && _store.Current.OwnPages.Count >= OwnPage.Max)
             return Fail(Lang.N(OwnPage.Max, "Up to {0} page. Delete one first.", "Up to {0} pages. Delete one first."));
-        // Its own banner picture first (an upload is awaited), under a new name: the one it has stays until this is saved
+        // Its own banner picture first (an upload is awaited)
+        using var files = new PictureFiles(this);
         string? uploaded = null;
         if (bannerFile is { Length: > 0 })
         {
-            var (stored, problem) = await StorePictureAsync(bannerFile, $"page-{page.Id}-{Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(3))}", "The banner picture", false);
+            var (stored, problem) = await StorePictureAsync(bannerFile, "page-" + page.Id, "The banner picture", false);
             if (problem != null)
                 return Fail(problem);
-            uploaded = stored;
-        }
-        // Refused after all: the new picture goes
-        IActionResult Refuse(string why)
-        {
-            if (uploaded != null)
-                RemoveLogo(uploaded);
-            return Fail(why);
+            files.Add(uploaded = stored!);
         }
         using PanelStore.Editing edit = _store.Edit();
         PanelData data = edit.Data;
         if (adding)
             data.OwnPages.Add(new OwnPage { Id = page.Id });
-        var routes = HttpContext.RequestServices.GetRequiredService<EndpointDataSource>();
         string address = (slug ?? "").Trim().Trim('/').ToLowerInvariant();
         if (page.Path == "/" || "/" + address == page.Path)
             address = "";
         else if (address.Length > 0)
         {
             if (!SitePages.IsSlug(address))
-                return Refuse(Lang.F("The address takes letters a to z, digits and dashes, up to {0}.", SitePages.MaxSlug));
-            if (SitePages.Taken(data, page.Id, address, routes))
-                return Refuse(Lang.F("/{0} is already a page here. Pick another address.", address));
+                return Fail(Lang.F("The address takes letters a to z, digits and dashes, up to {0}.", SitePages.MaxSlug));
+            if (SitePages.Taken(data, page.Id, address))
+                return Fail(Lang.F("/{0} is already a page here. Pick another address.", address));
         }
         else
         {
             // From the name; the built-in one when that isn't possible or is another page's
             address = label.Length > 0 ? SitePages.SlugOf(label) : "";
-            if ("/" + address == page.Path || (address.Length > 0 && SitePages.Taken(data, page.Id, address, routes)))
+            if ("/" + address == page.Path || (address.Length > 0 && SitePages.Taken(data, page.Id, address)))
                 address = "";
         }
         if (Write(page.Id, data, text, link, terms) is { } wrong)
-            return Refuse(wrong);
+            return Fail(wrong);
         if (SitePages.Help.Contains(page.Id))
             footer = page.Footer;   // A help link: always in the footer, so there's no box for it
         var own = new PageName { Label = label, Slug = address, Title = title, About = about, Header = header == page.Header ? null : header, Footer = footer == page.Footer ? null : footer, NewTab = newTab, Background = background && SitePages.TakesBackground(page.Id) };
@@ -471,13 +456,9 @@ public partial class SiteModel : PanelPage
         own.BannerPicture = uploaded ?? before?.BannerPicture ?? "";
         own.Banner = uploaded != null ? "picture" : banner == null ? before?.Banner ?? "" : banner == "site" || (banner == "picture" && own.BannerPicture.Length > 0)
             || OwnBackgrounds.Any(b => b.Id == banner && b.Kind == "still") ? banner : "";
-        if (before is { BannerPicture.Length: > 0 } && before.BannerPicture != own.BannerPicture)
-            RemoveLogo(before.BannerPicture);
-        if (own.Banner != "picture" && own.BannerPicture.Length > 0)
-        {
-            RemoveLogo(own.BannerPicture);
+        files.Add(before?.BannerPicture ?? "");
+        if (own.Banner != "picture")
             own.BannerPicture = "";
-        }
         if (label.Length + address.Length + title.Length + about.Length == 0 && own.Header == null && own.Footer == null && !newTab && !own.Background && own.Banner.Length == 0)
             data.Pages.Remove(page.Id);
         else
@@ -486,18 +467,19 @@ public partial class SiteModel : PanelPage
         return Saved(data, Lang.F("{0} is saved at {1}.", label.Length > 0 ? label : Lang.T(page.Label), SitePages.Href(data, page.Id)) + hidden, $"page {page.Id} {label} {SitePages.Href(data, page.Id)}", "pages");
     }
 
-    // One of the owner's own pages, with its text and banner picture
+    // One of the owner's own pages, with its text, its banner picture and the menu links that open it
     public IActionResult OnPostDeletePage(string? id)
     {
         if (!Owner)
             return LocalRedirect("/denied");
+        using var files = new PictureFiles(this);
         using PanelStore.Editing edit = _store.Edit();
         PanelData data = edit.Data;
         if (data.OwnPages.FirstOrDefault(p => p.Id == id) is not { } page)
             return Fail(Lang.T("That page isn't there any more."));
         string label = SitePages.Label(data, page.Id);
-        if (data.Pages.GetValueOrDefault(page.Id)?.BannerPicture is { Length: > 0 } picture)
-            RemoveLogo(picture);
+        files.Add(data.Pages.GetValueOrDefault(page.Id)?.BannerPicture ?? "");
+        data.MenuLinks.RemoveAll(link => SitePages.At(data, link.Url)?.Id == page.Id);
         data.OwnPages.Remove(page);
         data.Pages.Remove(page.Id);
         return Saved(data, Lang.F("{0} is deleted.", label), $"page {page.Id} deleted {label}", "pages");
@@ -681,9 +663,19 @@ public partial class SiteModel : PanelPage
         return RedirectToPage(null, null, null, section);
     }
 
-    private void RemoveLogo(string file)
+    // The pictures in data/branding a form brings or replaces. Once it's saved, refused or couldn't be saved, those no setting
+    // names go: the old ones, or else the new
+    private sealed class PictureFiles(SiteModel site) : IDisposable
     {
-        if (file.Length > 0 && System.IO.File.Exists(Path.Combine(_theme.Folder, file)))
-            System.IO.File.Delete(Path.Combine(_theme.Folder, file));
+        private readonly List<string> _files = new();
+
+        public void Add(string file) => _files.Add(file);
+
+        public void Dispose()
+        {
+            foreach (string file in _files.Where(file => file.Length > 0 && !site._theme.Serves(file)))
+                try { System.IO.File.Delete(Path.Combine(site._theme.Folder, file)); }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }   // Being read: nothing shows it any more
+        }
     }
 }

@@ -1,5 +1,6 @@
 using System.Text;
 using Microsoft.AspNetCore.Routing.Patterns;
+using Microsoft.Extensions.FileProviders;
 
 namespace GmmPanel.Data;
 
@@ -52,6 +53,10 @@ public static class SitePages
 
     public static bool IsOwn(string id) => id.StartsWith(OwnPage.Prefix, StringComparison.Ordinal);
 
+    // Whether search engines and the panel's own search may name a page. One of the owner's own that's in neither the header nor the
+    // footer is for those who were given its address
+    public static bool Listed(PanelData data, Entry entry) => !IsOwn(entry.Id) || InHeader(data, entry) || InFooter(data, entry);
+
     // In the reader's language, unless the owner named it
     public static string Label(PanelData data, string id, string? usual = null) => data.Pages.GetValueOrDefault(id)?.Label is { Length: > 0 } own ? own : IsOwn(id) ? id : Lang.T(usual ?? Find(id).Label);
 
@@ -96,7 +101,23 @@ public static class SitePages
     // A link to a page that's in the header already: no need for it twice
     public static bool Doubled(PanelData data, string url) => url.IndexOfAny(new[] { '?', '#' }) < 0 && url.LastIndexOf('/') == 0 && At(data, url) is { } entry && InHeader(data, entry);
 
-    public static string Href(PanelData data, string id) => data.Pages.GetValueOrDefault(id)?.Slug is { Length: > 0 } slug ? "/" + slug : IsOwn(id) ? "/pages/" + id : Find(id).Path;
+    public static string Href(PanelData data, string id) => Address(data, id) is { Length: > 0 } slug ? "/" + slug : IsOwn(id) ? "/pages/" + id : Find(id).Path;
+
+    // The address the owner gave a page, or "". One of the panel's own doesn't count (typed into panel.json, or the panel took it in
+    // an update): the page stays at its built-in address, and what the panel has there still answers
+    private static string Address(PanelData data, string id) => data.Pages.GetValueOrDefault(id)?.Slug is { Length: > 0 } slug && !Reserved.Contains(slug) ? slug : "";
+
+    // The first part of every address the panel answers itself: its pages, everything else it maps, its folders of files and where
+    // Steam sends people back to. Asked of the app as it starts (Program.cs), so a new one is in it by itself. A page of the owner's
+    // comes before all of them (Route): one at Steam's return address would leave nobody able to sign in
+    public static IReadOnlySet<string> Reserved { get; private set; } = new HashSet<string>();
+
+    public static void Reserve(IEnumerable<EndpointDataSource> routes, IFileProvider files, params PathString[] others) =>
+        Reserved = routes.SelectMany(source => source.Endpoints).OfType<RouteEndpoint>()
+            .Select(route => (route.RoutePattern.PathSegments.FirstOrDefault()?.Parts.FirstOrDefault() as RoutePatternLiteralPart)?.Content)
+            .Concat(files.GetDirectoryContents("/").Select(file => file.Name))   // "/", not "": built in, the files have no ""
+            .Concat(others.Select(path => path.Value?.Split('/', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()))
+            .OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     public static bool IsSlug(string slug) => slug.Length is > 0 and <= MaxSlug && slug[0] != '-' && slug[^1] != '-' && slug.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-');
 
@@ -121,22 +142,20 @@ public static class SitePages
         return made.Length > MaxSlug ? made[..MaxSlug].Trim('-') : made;
     }
 
-    // An address another page, a folder of files or another renamed page has
-    public static bool Taken(PanelData data, string id, string slug, EndpointDataSource routes) =>
-        slug is "css" or "fonts" or "img" or "js"
-        || routes.Endpoints.OfType<RouteEndpoint>().Any(e => e.RoutePattern.PathSegments.FirstOrDefault()?.Parts.FirstOrDefault() is RoutePatternLiteralPart part && part.Content.Equals(slug, StringComparison.OrdinalIgnoreCase))
-        || data.Pages.Any(p => p.Key != id && p.Value.Slug == slug);
+    // An address the panel or another renamed page has
+    public static bool Taken(PanelData data, string id, string slug) => Reserved.Contains(slug) || data.Pages.Any(p => p.Key != id && p.Value.Slug == slug);
 
     // Before everything that looks at the path: the owner's address is the built-in page, and opening the built-in address
     // in the browser's bar or by a link goes to the owner's (never a script's request or a form)
     public static Task Route(HttpContext context, Func<Task> next)
     {
         PanelData data = context.RequestServices.GetRequiredService<PanelStore>().Current;
-        foreach (var (id, page) in data.Pages)
+        foreach (string id in data.Pages.Keys)
         {
-            if (page.Slug.Length == 0 || Of(data).FirstOrDefault(p => p.Id == id) is not { Path.Length: > 1 } entry)
+            string slug = Address(data, id);
+            if (slug.Length == 0 || Of(data).FirstOrDefault(p => p.Id == id) is not { Path.Length: > 1 } entry)
                 continue;
-            if (context.Request.Path.StartsWithSegments("/" + page.Slug, out PathString rest))
+            if (context.Request.Path.StartsWithSegments("/" + slug, out PathString rest))
             {
                 context.Request.Path = new PathString(entry.Path).Add(rest);
                 break;
@@ -145,7 +164,7 @@ public static class SitePages
                 && !context.Request.Headers.ContainsKey("HX-Request") && context.Request.Headers["Sec-Fetch-Dest"].ToString() is "" or "document")
             {
                 // Always a page of this site: "/" and the owner's page name, never "//" or "/\\" (another site)
-                string to = new PathString("/" + page.Slug).Add(rest).ToUriComponent() + context.Request.QueryString;
+                string to = new PathString("/" + slug).Add(rest).ToUriComponent() + context.Request.QueryString;
                 if (to.StartsWith('/') && !to.StartsWith("//") && !to.StartsWith("/\\"))
                     return Results.LocalRedirect(to).ExecuteAsync(context);   // LocalRedirect refuses anything off this site too
                 context.Response.StatusCode = StatusCodes.Status404NotFound;

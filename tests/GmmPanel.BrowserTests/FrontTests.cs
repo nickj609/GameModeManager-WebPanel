@@ -151,7 +151,7 @@ public class FrontTests(PanelHost panel)
         await page.EvaluateAsync("() => { const form = document.querySelector('.restore-form'); form.noValidate = true; form.dataset.confirmed = '1'; form.requestSubmit(form.querySelector('button')); }");
         await page.WaitForTimeoutAsync(500);
         Assert.Equal(3, asked);
-        await page.EvaluateAsync("() => document.querySelector('form.audit-export[data-no-guard]').requestSubmit()");
+        await page.EvaluateAsync("() => document.querySelector('form[method=get][data-no-guard]').requestSubmit()");
         await page.WaitForTimeoutAsync(500);
         Assert.Equal(3, asked);
         Assert.Contains("/site", page.Url);

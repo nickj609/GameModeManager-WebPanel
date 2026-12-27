@@ -256,7 +256,7 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .uploads .logo-now .logo-svg svg { max-width: 100%; }
 /* Keeps its height; the drawing scales down inside */
 .uploads .logo-now img { max-width: 100%; }
-.uploads .logo-now .banner-now { width: 384px; height: 48px; object-fit: cover; background: #222226; color: #fff; }   /* As the banner crops it, 8 to 1, and dark as it is in both themes */
+.uploads .logo-now .banner-now { width: 384px; height: 48px; overflow: hidden; object-fit: cover; background: #222226; color: #fff; }   /* As the banner crops it, 8 to 1, and dark as it is in both themes */
 .uploads .logo-now .banner-now svg { width: 100%; height: 100%; --hb-base: #222226; --hb-glow: 30%; }
 .uploads .wide-note { grid-column: 1 / -1; margin: 0; padding-top: 12px; border-top: 1px solid rgb(var(--ink) / 0.08); color: var(--muted); font-size: 12px; }
 /* A footnote to all three */
@@ -595,10 +595,16 @@ a.server-bar { margin: 0; color: var(--soft); text-decoration: none; }
 /* Site settings: the theme file, export and import on one line */
 .theme-file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 .theme-file input[type="file"] { flex: 1; min-width: 200px; }
-/* Appearance's Save and Reset: bottom right, set off from the theme file above (Save, the main one, at the edge) */
-.look-buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line-soft); }
+/* Appearance's Save and Reset: along the bottom of the window, as a pop-up's buttons, until the section ends and they close it.
+   Save, the main one, at the right edge, and first in the page (Enter presses it). What Tab goes to stops above the bar */
+.look-buttons { display: flex; flex-direction: row-reverse; gap: 8px; margin-top: 16px; padding: 12px 20px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--tier-card); }
+@media (min-height: 480px) {
+	.look-buttons { position: sticky; bottom: 0; z-index: 2; }
+	:root:has(.pane.on > .look-buttons) { scroll-padding-bottom: 80px; }
+}
 /* Every box alike, so labels line up */
 .mod-form > button { justify-self: start; }
+.mod-form > .long { grid-column: span 2; }   /* A web address needs more room */
 .server-id { margin-left: 8px; }
 .tag-after { margin-left: 8px; vertical-align: 1px; }
 .now-on > * + * { margin-left: 16px; }
@@ -699,6 +705,7 @@ a.server-bar { margin: 0; color: var(--soft); text-decoration: none; }
 	.me-head.player-head:has(+ .me-body) { row-gap: 8px; }
 }
 .status-table .ind + a { margin-left: 12px; }
+@media (min-width: 641px) { .backup-runs th { white-space: nowrap; } }   /* Phones give them a narrow column */
 /* The rest of the line, beside Act */
 .me-head.player-head > .player-stats { flex: 0 0 100%; margin: 0; padding: 0; border: 0; }
 .player-head .stat-tiles .stat-tile { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-card); background: linear-gradient(var(--row), var(--row)), var(--page-panel); }
@@ -1016,6 +1023,7 @@ select[data-rule-pick] { white-space: nowrap; text-overflow: ellipsis; overflow:
 @media (max-width: 640px) {
 	.mod-form { grid-template-columns: minmax(0, 1fr); }
 	.mod-form > :is(button, label.check) { margin-top: 0; }
+	.mod-form > .long { grid-column: auto; }
 }
 
 /* One setting row (GitHub's and Discord's settings): the setting's name with its hint under it on the left, the control in
@@ -1078,7 +1086,7 @@ select[data-rule-pick] { white-space: nowrap; text-overflow: ellipsis; overflow:
 /* The console's and the plugin list's icon buttons: bare glyphs, never the grey button's fill, highlight or hover */
 :is(.con-tool, .plugin-act) { background: none; box-shadow: none; }
 /* A pop-up's fields are stacked: that would be their height */
-.row .dlg form.site-grid { display: grid; padding: 16px 20px; background: none; }
+:is(.row .dlg, .page-dlg) form.site-grid { display: grid; padding: 16px 20px; background: none; }
 
 /* Form rows (.mod-form: uploads, adding an admin, a ban ...): a file picker as tall as the fields beside it, so their labels
    line up (the row lines up the boxes' bottoms), and the button as wide as its words, not its column */

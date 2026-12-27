@@ -84,6 +84,9 @@ public sealed partial class PanelHost : IAsyncLifetime
         foreach (string part in new[] { "homeBanner", "homePlayer", "homeBoard", "homeMissions", "homeModes", "homeCommands", "homeOffers" })
             look[part] = true;
         look["homeCommandsText"] = "## Every mode\n!game Menu\n!rtv New map\n## Surf, Retakes | Two kinds\n!r Back to the start";
+        // A page of the owner's own, linked nowhere: the header keeps the panel's links alone
+        stored["ownPages"] = new JsonArray(new JsonObject { ["id"] = "own-guide", ["text"] = "New here? Start with this.\n## [star] Join | From the game\nOpen the **console** and connect.\n- Pick a server\n- Copy its address\n[Rules](/rules) [Discord](https://discord.gg/example)\n## Settings\nAny will do." });
+        stored["pages"] = new JsonObject { ["own-guide"] = new JsonObject { ["label"] = "How to join", ["about"] = "In a minute", ["header"] = false, ["footer"] = false } };
         stored["links"] = new JsonArray(new JsonObject { ["label"] = "Discord", ["url"] = "https://discord.gg/example", ["icon"] = "discord" });
         File.WriteAllText(settings, stored.ToJsonString());
 
