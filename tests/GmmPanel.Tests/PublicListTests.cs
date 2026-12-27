@@ -219,6 +219,33 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
         finally { store.Change(data => { data.Integrations.Remove("feature:ranks"); data.Integrations.Remove("feature:vip"); data.VipPerks = ""; data.Site.HomePlayer = data.Site.HomeBoard = data.Site.HomeModes = data.Site.HomeOffers = false; }); }
     }
 
+    // The same missions have one count wherever they're counted: today's, the week's one not among them
+    [Fact]
+    public async Task MissionsAreCountedTheSameEverywhere()
+    {
+        SilentPagesTests.SetStatus(app.Get<AgentRegistry>(), "Alpha", Lists.Replace("{\"id\":\"player\"", "{\"id\":\"missions\",\"label\":\"Missions\",\"search\":true},{\"id\":\"player\""));
+        Dictionary<string, string?> Mission(string level, bool done) => new()
+            { ["steamid"] = PanelApp.Player, ["difficulty"] = level, ["mission"] = "Example " + level, ["progress"] = done ? "5" : "1", ["target"] = "5", ["reward"] = "100", ["done"] = done ? "yes" : "" };
+        app.Alpha.Answers = command => command.Args.GetValueOrDefault("list") switch
+        {
+            "missions" => FakeServer.Rows(Mission("easy", true), Mission("medium", false), Mission("hard", false), Mission("weekly", true)),
+            "player" => FakeServer.Rows(new Dictionary<string, string?>(Ranked(1)) { ["steamid"] = PanelApp.Player }),
+            _ => Ranks(command)
+        };
+        var store = app.Get<PanelStore>();
+        store.Change(data => data.Site.HomeOffers = data.Site.HomeMissions = true);
+        try
+        {
+            string page = await app.As(PanelApp.Player).ReadAsync("/");
+            Assert.Equal(["1 / 3", "1 / 3"], Regex.Matches(page, "<span>Missions</span>.*?<small>(.*?)</small>", RegexOptions.Singleline).Select(m => m.Groups[1].Value));   // The account menu and a phone's
+            Assert.Matches("<small>Missions</small><b><span class=\"pips\".*?</span>1 / 3</b>", page);
+            Assert.Contains("1 of 3 done", page);
+            string slide = Regex.Match(page, "Your missions.*?</ul>", RegexOptions.Singleline).Value;
+            Assert.Equal(["Example easy", "Example medium", "Example hard"], Regex.Matches(slide, "<b title=\"(.*?)\"").Select(m => m.Groups[1].Value));
+        }
+        finally { store.Change(data => data.Site.HomeOffers = data.Site.HomeMissions = false); }
+    }
+
     // A group of commands goes with the modes its title names, the exact name first; one that names none is for every mode
     [Fact]
     public void CommandsFindTheirModes()

@@ -145,6 +145,9 @@ public sealed class Ranks
     // Today's missions and the week's, or the ones finished in the last two weeks (newest first), worded in the reader's
     // language by K4's own translations
     public Task<List<Mission>?> MissionsAsync(string steamId) => MissionsAsync("missions", steamId);
+    // Those that begin again each day, without the week's: what every count of them is about (the account menu, the Servers page).
+    // Counted too, the week's would keep a finished day at 3 / 4, and once it's done begin the next one at 1 / 4
+    public async Task<List<Mission>?> TodayAsync(string steamId) => (await MissionsAsync(steamId))?.Where(m => !m.Weekly).ToList();
     public Task<List<Mission>?> CompletedAsync(string steamId) => MissionsAsync("completed", steamId);
 
     private async Task<List<Mission>?> MissionsAsync(string list, string steamId) =>
