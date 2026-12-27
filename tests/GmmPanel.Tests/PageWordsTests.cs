@@ -136,6 +136,69 @@ public sealed class PageWordsTests(PanelApp app) : IClassFixture<PanelApp>
         }
     }
 
+    // A server, a mode, a page of the owner's and their name for a page: as they gave it in the browser's tab, link previews and
+    // the menus, though each is a word the panel has in German too. The panel's own pages are in the reader's language
+    [Fact]
+    public async Task NamesStayAsTheyWereGiven()
+    {
+        PanelStore store = app.Get<PanelStore>();
+        List<ModeInfo> modes = app.Get<AgentRegistry>().Get("Alpha").Status!.Modes;
+        var aim = new ModeInfo { Name = "Aim", Maps = { "de_dust2" } };
+        modes.Add(aim);
+        store.Change(data =>
+        {
+            data.Site.Language = "de";
+            data.Site.HomeModes = true;
+            data.Servers.First(s => s.Name == "Alpha").DisplayName = "Production";
+            data.OwnPages.Add(new OwnPage { Id = "own-names", Text = "Hello" });
+            data.Pages["own-names"] = new PageName { Label = "Explore" };
+            data.Pages["bans"] = new PageName { Label = "Privacy" };
+            data.Links.Add(new LinkEntry { Label = "Store", Url = "https://example.gg" });
+        });
+        try
+        {
+            async Task TitledAsync(string address, string title, PanelApp.Person? reader = null)
+            {
+                string page = await (reader ?? app.Visitor).ReadAsync(address);
+                Assert.Contains($"<title>{title} · ", page);
+                Assert.Contains($"<meta property=\"og:title\" content=\"{title}\">", page);
+            }
+            await TitledAsync("/server/Alpha", "Production");
+            await TitledAsync("/servers/Alpha", "Production · Spiel verwalten", Owner);
+            await TitledAsync("/servers/Alpha/admin", "Production · Server verwalten", Owner);
+            await TitledAsync("/modes?mode=Aim", "Aim");
+            await TitledAsync("/modes", "Spielmodi");
+            await TitledAsync("/pages/own-names", "Explore");
+            await TitledAsync("/bans", "Privacy");
+            await TitledAsync("/privacy", "Datenschutz");
+
+            string shown = await Owner.ReadAsync("/privacy");
+            string header = shown[shown.IndexOf("<nav class=\"top-nav", StringComparison.Ordinal)..shown.IndexOf("</nav>", StringComparison.Ordinal)];
+            string drawer = shown[shown.IndexOf("id=\"drawer\"", StringComparison.Ordinal)..shown.IndexOf("<main ", StringComparison.Ordinal)];
+            string footer = shown[shown.IndexOf("<footer", StringComparison.Ordinal)..];
+            Assert.All([header, drawer], menu =>
+            {
+                Assert.Contains(">Explore</a>", menu);
+                Assert.Contains(">Statistiken</a>", menu);
+                Assert.DoesNotContain("Entdecken", menu);
+            });
+            Assert.Contains("<span class=\"sr\">Store</span>", footer);
+            Assert.Contains(">Datenschutz</a>", footer);
+            Assert.Contains("<nav class=\"foot-pages\" aria-label=\"Fußzeile\">", footer);   // The header's are "Seiten"
+        }
+        finally
+        {
+            modes.Remove(aim);
+            store.Change(data =>
+            {
+                (data.Site.Language, data.Site.HomeModes, data.Servers.First(s => s.Name == "Alpha").DisplayName) = ("", false, "");
+                data.OwnPages.Clear();
+                data.Pages.Clear();
+                data.Links.Clear();
+            });
+        }
+    }
+
     // Every icon of the two lists has a name
     [Fact]
     public void EveryIconHasAName() => Assert.All(LinkEntry.Icons.Concat(MenuLink.Icons), icon => Assert.Contains(icon, IconNames.All.Keys));

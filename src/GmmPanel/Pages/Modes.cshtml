@@ -2,6 +2,7 @@
 @model ModesModel
 @{
     ViewData["Title"] = Model.Picked?.Mode.Label ?? SitePages.Title("modes", T("Game modes"));
+    ViewData["TitleIsName"] = Model.Picked != null;
     ViewData["Index"] = true;   // Listed by search engines when the owner lets them in (SearchEngines)
     string about = SitePages.About("modes", Model.Modes.Switches ? T("Type !game in chat for the menu.") : "");
 }

@@ -4,6 +4,7 @@
     ServerView view = Model.View;
     StatusSnapshot? s = view.Status;
     ViewData["Title"] = Label(view.Name);
+    ViewData["TitleIsName"] = true;
     // The site's background behind it, as other pages; the map shows in the banner instead (Site settings: Server pages show their map)
     ViewData["Scenery"] = "pick";
     ViewData["Index"] = true;   // Listed by search engines when the owner lets them in (SearchEngines)

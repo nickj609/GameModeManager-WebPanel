@@ -2,6 +2,7 @@
 @model PublicLoadoutModel
 @{
     ViewData["Title"] = Model.Open.Name;
+    ViewData["TitleIsName"] = true;
 }
 @* A player's saved loadout, to look at: their other ones on top, then what each team has on *@
 <div class="page-title skin-title">
