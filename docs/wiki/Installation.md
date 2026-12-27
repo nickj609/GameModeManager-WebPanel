@@ -368,15 +368,15 @@ New releases come out automatically when .NET ships a security fix.
 ## Going back a version
 To 1.4.1 or older, see [below](#going-back-to-141-or-older).
 
-An older panel doesn't start on a `panel.db` that a newer one has changed. Before an update changes it, the panel keeps a copy beside it, `before-update-<time>.db` (the newest 2, for 30 days). Everything recorded since the update is lost when you go back to it, so download a backup first.
+An older panel doesn't start on a `panel.db` that a newer one has changed. Before an update changes it, the panel keeps a copy beside it, `before-update-<time>.db` (the newest 2, for 30 days). Everything recorded since the update is lost when you go back to it, so download a backup first. Your servers, admins and Site settings are in `panel.json`, which an older panel reads too, but it drops the settings it doesn't know the next time it saves. So keep a copy.
 
 1. Stop the panel (`docker compose stop panel`).
-2. In the `data` folder (in Docker `/var/lib/docker/volumes/gmm-panel_panel-data/_data`), rename `panel.db` to `panel-new.db`, delete `panel.db-wal` and `panel.db-shm` if they're there, and rename the newest `before-update-<time>.db` to `panel.db`.
+2. In the `data` folder (in Docker `/var/lib/docker/volumes/gmm-panel_panel-data/_data`), copy `panel.json` to `panel-new.json`, rename `panel.db` to `panel-new.db`, delete `panel.db-wal` and `panel.db-shm` if they're there, and rename the newest `before-update-<time>.db` to `panel.db`.
 3. Put the older version back. In Docker, set its number in `docker-compose.yml` (`image: ghcr.io/nickj609/gmm-webpanel:1.5.0`) and run `docker compose up -d`. Without Docker, replace `gmmpanel` / `gmmpanel.exe` with the one from that release and start it.
 
-No `before-update` copy from the day you updated means that update changed nothing in `panel.db`: skip step 2.
+No `before-update` copy from the day you updated means that update changed nothing in `panel.db`: in step 2, only copy `panel.json`.
 
-To update again later, set the image back to `:1`. The panel updates the older `panel.db` as before.
+To update again later, set the image back to `:1`. The panel updates the older `panel.db` as before. To have the newer settings back too, stop the panel before you update, and rename `panel-new.json` to `panel.json` in place of the one there.
 
 ### Going back to 1.4.1 or older
 These kept the records as files and can't read `panel.db`, so they start with empty records. Only a backup from before you updated brings yours back. Your servers, admins and Site settings are in `panel.json`: the backup puts the old ones back, and an older panel drops the settings it doesn't know the next time it saves. So keep both files:
