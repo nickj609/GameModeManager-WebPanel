@@ -1662,39 +1662,37 @@
 
     // ---------- The Servers page's carousel (_HomeCarousel) ----------
 
-    // The slides take turns, 8 seconds each: not while the pointer or the keyboard is on them, while they're out of view or
-    // without motion. The arrows and a swipe turn them too, and that slide gets its full time
+    // The slides take turns, 8 seconds each: not while the pointer is on them, while they're out of view or without motion.
+    // The arrows and a swipe turn them too. From then on, or once the keyboard is on them, they only turn by hand: whoever
+    // reads them keeps the slide they're on (WCAG 2.2.2)
     (function () {
         var box = band && band.parentNode, arrows = box ? box.querySelectorAll(".band-arrow") : [];
         if (arrows.length < 2) return;
-        var slides = box.querySelectorAll(".band-slide"), at = 0, held = false, seen = false, from = null, timer = 0;
+        var slides = box.querySelectorAll(".band-slide"), at = 0, held = false, seen = false, from = null;
 
         function show(next) {
             at = (next + slides.length) % slides.length;
             slides.forEach(function (one, i) { one.classList.toggle("on", i === at); });
-            window.clearInterval(timer);
-            if (motion) timer = window.setInterval(turn, 8000);
         }
 
-        function turn() {
-            var reading = held || box.contains(document.activeElement) && document.activeElement.matches(":focus-visible");
-            if (seen && !reading && !document.hidden) show(at + 1);
-        }
+        var timer = motion ? window.setInterval(function () { if (seen && !held && !document.hidden) show(at + 1); }, 8000) : 0;
+        function stop() { window.clearInterval(timer); }
+        function turn(by) { stop(); show(at + by); }
 
         arrows.forEach(function (one, i) {
             one.hidden = false;
-            one.addEventListener("click", function () { show(at + (i ? 1 : -1)); });
+            one.addEventListener("click", function () { turn(i ? 1 : -1); });
         });
+        box.addEventListener("focusin", stop);
         box.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") held = true; });
         box.addEventListener("pointerleave", function () { held = false; });
         box.addEventListener("touchstart", function (e) { from = e.touches.length === 1 ? e.touches[0] : null; }, { passive: true });
         box.addEventListener("touchend", function (e) {
             var to = e.changedTouches[0], x = from ? to.clientX - from.clientX : 0;
-            if (Math.abs(x) > 40 && Math.abs(x) > 2 * Math.abs(to.clientY - from.clientY)) show(at + (x < 0 ? 1 : -1));
+            if (Math.abs(x) > 40 && Math.abs(x) > 2 * Math.abs(to.clientY - from.clientY)) turn(x < 0 ? 1 : -1);
             from = null;
         }, { passive: true });
         new IntersectionObserver(function (now) { seen = now[now.length - 1].isIntersecting; }).observe(box);
-        show(0);
     })();
 
     // ---------- Skins: the preview follows the pick, the wear slider follows its number, and 3D loads when it's opened ----------
