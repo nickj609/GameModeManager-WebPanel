@@ -4446,10 +4446,9 @@ a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-t
 }
 .site-top.nav-drawer .sign-in { margin-left: 0; padding: 0 12px; }
 .site-top.nav-drawer .sign-in::before { content: none; }
-/* The smallest phones: the logo gives way before Sign in and the menu do */
-@media (max-width: 380px) {
-	.site-top > .logo { flex: 0 1 auto; min-width: 0; overflow: hidden; }
-	.site-top .logo-name { display: block; overflow: hidden; text-overflow: ellipsis; }
+/* Where the menu button shows, the logo gives way before Sign in and the menu do: a long name ends in "…", a wide picture is drawn smaller */
+@media (max-width: 1040px) {
+	.site-top > .logo { min-width: 0; }
 }
 
 /* A narrow card (Sign in, an error, Access denied): the page header every page has, then its way on 24px under it */
@@ -4461,6 +4460,11 @@ a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-t
 .signin-dev .dev-row button { flex: none; }
 .signin-dev .note { margin: 8px 0 0; }
 .frame.narrow > .frame-body > .note { margin: 0 0 var(--gap-field); }
+.site-top.nav-drawer > .logo { min-width: 0; }
+.site-top .logo-name { display: block; overflow: hidden; line-height: 1.3; text-overflow: ellipsis; }   /* The line has room for a g, which the box would cut */
+.site-top .logo :is(.logo-svg, .logo-img) { min-width: 0; }
+.site-top .logo-svg { max-width: 260px; }
+.site-top .logo-svg svg { max-width: 100%; }
 /* An error's code, big and in the accent, over its title */
 .page-title .error-code { display: block; margin-bottom: 4px; font: 700 64px/1 var(--font-title); color: var(--accent-text); }
 .error-ways { display: flex; flex-wrap: wrap; gap: var(--gap-field); }
