@@ -25,7 +25,7 @@
         @foreach (var (d, label) in new[] { (1, "Last day"), (7, "Last 7 days"), (30, "Last 30 days"), (90, "Last 90 days"), (0, "Everything") }) { <option value="@d" selected="@(Model.Days == d)">@T(label)</option> }
     </select>
     <button type="submit" class="primary">@T("Search")</button>
-    @if (Model.Q.Length > 0 || Model.Server.Length > 0 || Model.Result.Length > 0 || Model.Days != 7) { <a class="button small" href="/audit">@T("Clear")</a> }
+    @if (Model.Q.Length > 0 || Model.Server.Length > 0 || Model.Result.Length > 0 || Model.Days != 7) { <a class="button" href="/audit">@T("Clear")</a> }
 </form>
 
 <div class="table-wrap">

@@ -133,7 +133,7 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 .con-err { color: var(--bad-text); }
 .con-dim { color: var(--muted); }
 .con-form { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-top: 1px solid var(--line); font-family: var(--font-mono); }
-.con-form input { flex: 1; font-family: var(--font-mono); font-size: 14px; background: transparent; border: 0; padding: 8px 0; }
+.con-form input { flex: 1; height: auto; font-family: var(--font-mono); font-size: 14px; background: transparent; border: 0; padding: 8px 0; }
 .con-form input:focus-visible { outline: none; }
 .con-head { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px 16px; background: rgb(255 255 255 / 0.03); border-bottom: 1px solid var(--line); }
 .con-title { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--title); }
@@ -227,7 +227,7 @@ a.server-bar:hover { border-color: rgb(var(--ink) / 0.2); background: var(--row-
 /* .row form is display: contents */
 .inline-form input[type="text"] { flex: 1 1 auto; width: auto; min-width: 0; }
 .inline-form button { flex: none; align-self: stretch; }
-.inline-form input[type="color"] { flex: none; width: 48px; height: 34px; padding: 3px; cursor: pointer; }
+.inline-form input[type="color"] { flex: none; width: 48px; height: 36px; padding: 3px; cursor: pointer; }
 .inline-form .colour-code { flex: 1 1 auto; color: var(--soft); font-family: var(--font-mono, monospace); font-size: 13px; text-transform: uppercase; }
 /* A rail's group names as the Admin sidebar's (.side-group): 28px high, 16px above */
 .rail-group { display: flex; align-items: center; min-height: 28px; font-size: 13px; color: var(--muted); font-weight: 600; margin: 16px 12px 4px; }
@@ -1081,9 +1081,6 @@ select[data-rule-pick] { white-space: nowrap; text-overflow: ellipsis; overflow:
 /* A pop-up's fields are stacked: that would be their height */
 .row .dlg form.site-grid { display: grid; padding: 16px 20px; background: none; }
 
-/* Form rows (.mod-form: uploads, adding an admin, a ban ...): a file picker as tall as the fields beside it, so their labels
-   line up (the row lines up the boxes' bottoms), and the button as wide as its words, not its column */
-.mod-form > label :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select) { height: 36px; box-sizing: border-box; }
 /* The tiles get a row of their own under who they are, at every width, as the server page's: beside the name they wrapped
    under it on a long name or row of links and kept the side layout's line and indent */
 .me-head.player-head { flex-wrap: wrap; row-gap: 16px; }

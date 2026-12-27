@@ -79,6 +79,25 @@ public class LayoutTests(PanelHost panel)
         await page.Context.CloseAsync();
     }
 
+    // Fields, lists, buttons and link buttons that stand in one row are as tall as each other
+    [Theory]
+    [InlineData("/audit", ".audit-export :is(input[type=search], select, button, .button)")]
+    [InlineData("/site#look", ".theme-file :is(button, .button)")]
+    [InlineData("/report", "main form :is(select, input[type=url], button[type=submit])")]
+    [InlineData("/moderate#bans", "[data-pane=bans] :is(.mod-tools, .mod-form) :is(input:not([type=hidden]), select, button)")]
+    [InlineData("/profile#profile", ".discord-name :is(input[type=text], button)")]
+    public async Task Controls_in_a_row_are_as_tall_as_each_other(string path, string controls)
+    {
+        IPage page = await panel.OpenAsync(size: new() { Width = 1440, Height = 900 });
+        await page.GotoAsync(path, new() { WaitUntil = WaitUntilState.NetworkIdle });
+
+        string[] heights = await page.EvaluateAsync<string[]>("controls => [...document.querySelectorAll(controls)].filter(c => c.offsetWidth).map(c => c.getBoundingClientRect().height + ' ' + (c.name || c.textContent.trim()))", controls);
+
+        Assert.True(heights.Length > 1, "Nothing to measure at " + path);
+        Assert.All(heights, height => Assert.StartsWith("36 ", height));
+        await page.Context.CloseAsync();
+    }
+
     // Bans' Mutes & gags has seven columns: signed out on a wide screen (staff.css isn't loaded) each record is still one row,
     // its cells side by side rather than stacked, so every column count a public list can have is in site.css
     [Theory]
