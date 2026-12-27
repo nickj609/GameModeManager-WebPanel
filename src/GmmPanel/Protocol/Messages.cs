@@ -7,10 +7,20 @@ namespace GmmPanel.Protocol;
 // Every frame is a JSON text message with a "type". Names are camelCase.
 public static class AgentProtocol
 {
+    // The newest protocol this panel speaks, and the oldest it still does: a hello from MinVersion to Version is welcomed,
+    // and the link uses the agent's own version
     public const int Version = 1;
+    public const int MinVersion = 1;
     public const int MaxMessageBytes = 1024 * 1024;
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    // Reading the agent's messages: a null where the protocol has none (a name, a list) refuses the message, rather than
+    // failing later on a page
+    public static readonly JsonSerializerOptions Read = new(JsonSerializerDefaults.Web) { RespectNullableAnnotations = true };
+
+    // "1", or "1 to 2" once the panel speaks more than one
+    public static string Spoken => MinVersion == Version ? $"{Version}" : $"{MinVersion} to {Version}";
 }
 
 // agent -> panel, first message
@@ -21,6 +31,10 @@ public sealed class HelloMessage
     public string Server { get; set; } = "";
     public string GmmVersion { get; set; } = "";
     public string CssVersion { get; set; } = "";
+
+    // GameModeManager's Panel.Allow (2.7.0+): the groups of commands the server takes, or "all". Null from older agents,
+    // which take everything (Commands/ServerAllow)
+    public List<string>? Allow { get; set; }
 }
 
 // panel -> agent, the answer to hello
@@ -52,6 +66,9 @@ public sealed class EventMessage
     public string Name { get; set; } = "";
     public string Text { get; set; } = "";
     public DateTimeOffset At { get; set; }
+
+    // The panel's own line, not the agent's: a map change it saw in the status, so the page says it in the viewer's language
+    [JsonIgnore] public string? Map { get; set; }
 }
 
 public sealed class RosterEntry
@@ -102,10 +119,10 @@ public sealed class ResultMessage
     // needs a match restart) or "round" (it applies next round). Null when nothing needs asking.
     public FollowUp? FollowUp { get; set; }
 
-    // The console's reply (local RCON's output), only for "console"
+    // The console's reply (local RCON's output) for "console", and how many skins were left out for "skin_set"
     public string? Output { get; set; }
 
-    // One page of a plugin's data, only for "query"
+    // Rows, for the commands that read: "query", "whois", "skins" and "store"
     public DataPage? Data { get; set; }
 }
 
@@ -114,9 +131,22 @@ public sealed class DataPage
 {
     public List<DataColumn> Columns { get; set; } = new();
     public List<Dictionary<string, string?>> Rows { get; set; } = new();
-    public int Page { get; set; } = 1;
-    public int PageSize { get; set; } = 25;
-    public int Total { get; set; }
+    // Never less than makes sense, whatever the server says: the pages divide by them
+    public int Page { get => _page; set => _page = Math.Max(1, value); }
+    public int PageSize { get => _pageSize; set => _pageSize = Math.Max(1, value); }
+    public int Total { get => _total; set => _total = Math.Max(0, value); }
+    private int _page = 1, _pageSize = 25, _total;
+
+    // The panel's own lists read by time (the chat log, GmmPanel.Data.Keyset): where the older and newer pages start, null at
+    // either end. Panel-side only: never read from an agent nor sent
+    [JsonIgnore] public bool ByTime { get; set; }
+    [JsonIgnore] public string? Older { get; set; }
+    [JsonIgnore] public string? Newer { get; set; }
+
+    // Players the panel leaves off a board as they hide their profile (Ranks.BoardAsync), as far as it knows. Total counts them:
+    // it's the server's, and its pages go by it. Listed: how many the board shows
+    [JsonIgnore] public int LeftOff { get; set; }
+    [JsonIgnore] public int Listed => Math.Max(0, Total - LeftOff);
 }
 
 public sealed class DataColumn
@@ -140,8 +170,10 @@ public sealed class StatusSnapshot
 {
     public string GmmVersion { get; set; } = "";
     public string CssVersion { get; set; } = "";
-    public int Players { get; set; }
-    public int MaxPlayers { get; set; }
+    // Never more than makes sense, whatever the server says: the pages add up every server's, which failed on a huge one
+    public int Players { get => _players; set => _players = Math.Clamp(value, 0, 1024); }
+    public int MaxPlayers { get => _maxPlayers; set => _maxPlayers = Math.Clamp(value, 0, 1024); }
+    private int _players, _maxPlayers;
     public NamedItem Mode { get; set; } = new();
     public NamedItem Map { get; set; } = new();
     public string? NextMap { get; set; }
@@ -196,6 +228,7 @@ public sealed class DataSource
     public bool Available { get; set; }
     public string? Reason { get; set; }               // Why not: no database settings, unsupported database type ...
     public string? Database { get; set; }             // WeaponPaints, K4-System: which database it is (a hash), to compare servers
+    public string? ServerKey { get; set; }            // CS2-SimpleAdmin (GameModeManager 2.7.0+): this server as its database names it ("ip:port"), a ban's origin
     public List<DataList> Lists { get; set; } = new();
 }
 
@@ -244,6 +277,7 @@ public sealed class ModeInfo : NamedItem
 {
     public List<string> Maps { get; set; } = new();   // Map names in this mode's map groups
     public string? DefaultMap { get; set; }           // The map a change to this mode goes to; null from older agents
+    public Dictionary<string, string>? Rules { get; set; }   // ConVars its cfgs set, of those ModeRules puts in words; null from older agents
 }
 
 public sealed class SettingInfo : NamedItem
@@ -270,6 +304,13 @@ public sealed class VotesInfo
 {
     public bool CanStart { get; set; }                // No vote running and the next map isn't picked yet
     public string? Unavailable { get; set; }          // Why not, for people
+    // GG1MapChooser's random map vote, which the config's rules for player votes don't hold back. Null from a GameModeManager before
+    // 2.7.0: the two above count for it too
+    public bool? CanStartRandom { get; set; }
+    public string? RandomUnavailable { get; set; }
+
+    [JsonIgnore] public bool Random => CanStartRandom ?? CanStart;
+    [JsonIgnore] public string? WhyNotRandom => CanStartRandom == null ? Unavailable : RandomUnavailable;
 }
 
 public sealed class WarmupInfo

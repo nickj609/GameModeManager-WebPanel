@@ -1,5 +1,5 @@
 <#
-  Updates the live panel on a Raspberry Pi (or any Docker host) over SSH. Run from the repository root, after the owner's OK:
+  Updates the live panel on a Raspberry Pi (or any Docker host) over SSH. Run it from the repository root:
 
     powershell -NoProfile -ExecutionPolicy Bypass -File tools\update-pi.ps1              # this working tree, uncommitted files too
     powershell -NoProfile -ExecutionPolicy Bypass -File tools\update-pi.ps1 -Release     # the latest published release
@@ -10,7 +10,10 @@
   file), so no image is built on the Pi: under a minute. The files they replaced are kept in ./app.prev for -Rollback.
   -Release pulls the published image and runs it again from the compose file alone, which also ends a test build.
 
-  The panel's data (the Docker volume) is never touched. Needs SSH key sign-in to the Pi, once, from this PC:
+  The panel's data (the Docker volume) is never touched, -Rollback included: after an update that changed panel.db, the
+  build before it won't start on it. "Going back a version" in docs\wiki\Installation.md says what to do then.
+
+  Needs SSH key sign-in to the Pi, once, from this PC:
 
     ssh-keygen -t ed25519
     type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh <user>@<pi> "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys"
@@ -49,19 +52,34 @@ if ($LASTEXITCODE -ne 0) { throw "Can't sign in to $Pi with an SSH key. Set one 
 Write-Lap 'Signing in'
 
 $mode = if ($Rollback) { 'rollback' } elseif ($Release) { 'release' } else { 'build' }
-# The last release's tag (v1.4.0 → 1.4.0): the project file's version is never raised, as the release run sets its own
-$version = (git describe --tags --abbrev=0 --match 'v*' 2>$null) -replace '^v', ''
+# The last release's tag (v1.4.0 gives 1.4.0): the project file's version is never raised, as the release run sets its own. The
+# highest one, as a .NET patch has its tag on the same commit as the release it patches
+$version = (git tag --merged HEAD --list 'v*' --sort=-version:refname 2>$null | Select-Object -First 1) -replace '^v', ''
 if (-not $version) { $version = ([xml](Get-Content 'src\GmmPanel\GmmPanel.csproj')).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1 }
 $stamp = Get-Date -Format 'yyyyMMdd-HHmm'
 
 # Runs on the Pi. It finds the panel's container, its compose folder and the image name it runs, so nothing is assumed
-# about where the compose file lives.
+# about where the compose file lives. It fails when the panel it leaves running doesn't answer or isn't the version it should
+# be, and ends with that version for the message below.
 $remote = @'
 set -e
-mode="$1"; version="$2"
+mode="$1"; want="$2"   # The version that should run in the end; -Release and -Rollback find out here
 t=$(date +%s.%N)
 lap() { n=$(date +%s.%N); echo "  $1: $(awk "BEGIN { printf \"%.1f\", $n - $t }") s"; t=$n; }
-id=$(docker ps -a --filter "label=com.docker.compose.service=panel" --format '{{.ID}}' | head -n1)
+panel() { docker ps -a --filter "label=com.docker.compose.service=panel" --format '{{.ID}}' | head -n1; }
+# The whole version, like 1.4.1-local.20261225-0905, from the list .NET keeps beside the files: the panel's log only says
+# 1.4.1.0. The image has no shell, so the list is copied out of the container
+read_version() { grep -o '"gmmpanel/[^"]*"' | head -n1 | sed 's|.*/||; s|"||'; }
+container_version() { docker cp "$1:/app/gmmpanel.deps.json" - | tar -xOf - | read_version; }
+image_version() { c=$(docker create "$1") && container_version "$c" && docker rm -v "$c" >/dev/null; }
+# Up when it answers its own health check. Images up to 1.4.1 have none, and "health" would start a second panel there: for
+# those it's the site itself, which is asked after this
+answers() {
+  [ "$(docker inspect -f '{{.State.Status}}' "$id")" = running ] || return 1
+  [ "$(docker inspect -f '{{if .Config.Healthcheck}}yes{{end}}' "$id")" = yes ] || return 0
+  docker exec "$id" dotnet gmmpanel.dll health >/dev/null 2>&1
+}
+id=$(panel)
 [ -n "$id" ] || { echo "No panel container found (a compose service named panel)."; exit 1; }
 dir=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$id")
 image=$(docker inspect -f '{{.Config.Image}}' "$id")
@@ -71,18 +89,23 @@ both="-f docker-compose.yml -f docker-compose.local.yml"
 if [ "$image" = "$runtime" ]; then echo "Panel: test build from $dir/app"; else echo "Panel: $image in $dir"; fi
 case "$mode" in
   release)
-    [ "$image" = "$runtime" ] || docker tag "$image" gmm-webpanel:previous
+    # From a test build there's no image to go back to, and one kept from before it would be much older
+    if [ "$image" = "$runtime" ]; then docker image rm gmm-webpanel:previous >/dev/null 2>&1 || true
+    else docker tag "$image" gmm-webpanel:previous; fi
     docker compose -f docker-compose.yml pull -q panel
     docker compose -f docker-compose.yml up -d panel
+    want=$(image_version "$(docker inspect -f '{{.Config.Image}}' "$(panel)")")
     lap 'Pi: release image'
     docker image prune -f >/dev/null ;;
   rollback)
     if [ "$image" = "$runtime" ]; then
       [ -d app.prev ] || { echo "No earlier build kept."; exit 1; }
+      want=$(read_version < app.prev/gmmpanel.deps.json)
       rm -rf app.next && mv app app.next && mv app.prev app && mv app.next app.prev
       docker compose $both restart panel
     else
-      docker image inspect gmm-webpanel:previous >/dev/null 2>&1 || { echo "No previous image kept."; exit 1; }
+      docker image inspect gmm-webpanel:previous >/dev/null 2>&1 || { echo "No previous image kept. If a test build ran before this release, update again without -Release."; exit 1; }
+      want=$(image_version gmm-webpanel:previous)
       docker tag gmm-webpanel:previous "$image"
       docker compose -f docker-compose.yml up -d panel
     fi ;;
@@ -95,14 +118,31 @@ case "$mode" in
     rm -rf app.prev; [ -d app ] && mv app app.prev; mv app.new app
     chmod -R a+rX app
     lap 'Pi: unpacking'
-    # Already a test build: a restart picks up the new files; else switch over once
-    if [ "$image" = "$runtime" ]; then docker compose $both restart panel; else docker compose $both up -d panel; fi
+    # Made again from both compose files, so the new files and any change to docker-compose.local.yml (the time zones'
+    # mount) both count; the first time, this switches over from the release image
+    docker compose $both up -d --force-recreate panel
     lap 'Pi: restarting the panel'
     # The image builds of the old way, once
     docker image rm gmm-webpanel:next >/dev/null 2>&1 || true
     docker builder prune -af >/dev/null 2>&1 || true ;;
 esac
+# Compose is content once the container has started, also when the panel stops at once and Docker starts it over and over
+id=$(panel)
+up=
+for try in $(seq 30); do
+  if answers; then up=yes; break; fi
+  sleep 2
+done
+if [ -z "$up" ]; then
+  echo "The panel doesn't answer ($(docker inspect -f '{{.State.Status}}, started again {{.RestartCount}} times' "$id")). Its last lines:"
+  docker logs --tail 20 "$id" 2>&1
+  exit 1
+fi
+now=$(container_version "$id")
+if [ -z "$now" ] || [ "$now" != "$want" ]; then echo "The panel runs ${now:-an unknown version}, not ${want:-the one it should}."; exit 1; fi
+lap 'Pi: waiting for the panel'
 df -h / | tail -n1 | awk '{print "SD card: " $4 " free"}'
+echo "version=$now"
 '@
 
 $temp = Join-Path $env:TEMP 'gmmpanel-pi'
@@ -129,9 +169,17 @@ if ($mode -eq 'build') {
     Write-Lap 'Copying to the Pi'
 }
 scp -q -o BatchMode=yes $script "${Pi}:/tmp/gmmpanel-update.sh"
+if ($LASTEXITCODE -ne 0) { throw 'Copying to the Pi failed: nothing was changed.' }
 Write-Host "Updating the Pi ($mode)..."
-ssh -o BatchMode=yes $Pi "bash /tmp/gmmpanel-update.sh $mode $version-local.$stamp; rm -f /tmp/gmmpanel-update.sh"
-if ($LASTEXITCODE -ne 0) { throw 'The update failed on the Pi. The running panel is unchanged unless the restart was reached; -Rollback puts the previous build back.' }
+# The exit code is the update's own, not that of removing its file
+$running = ''
+ssh -o BatchMode=yes $Pi "bash /tmp/gmmpanel-update.sh $mode $version-local.$stamp; code=`$?; rm -f /tmp/gmmpanel-update.sh; exit `$code" |
+    ForEach-Object { if ($_ -match '^version=(.+)$') { $running = $Matches[1] } else { Write-Host $_ } }
+$back = 'If its lines above say panel.db is newer than this panel knows, see "Going back a version" in docs\wiki\Installation.md. Another -Rollback puts the newer build back.'
+if ($LASTEXITCODE -ne 0) {
+    if ($Rollback) { throw "The rollback failed on the Pi. $back" }
+    throw 'The update failed on the Pi. The running panel is unchanged unless the restart was reached; -Rollback puts the previous build back.'
+}
 Write-Lap 'Updating the Pi (all of it)'
 
 # It answers within a few seconds of starting
@@ -140,8 +188,9 @@ for ($i = 0; $i -lt 15; $i++) {
     try {
         $code = (Invoke-WebRequest -UseBasicParsing "$Url/" -TimeoutSec 10).StatusCode
         Write-Lap 'Waiting for the live site'
-        Write-Host ("Live panel is up: $Url answered $code. Took {0:N0} s in all." -f $total.Elapsed.TotalSeconds)
+        Write-Host ("Live panel is up on ${running}: $Url answered $code. Took {0:N0} s in all." -f $total.Elapsed.TotalSeconds)
         exit 0
     } catch { }
 }
+if ($Rollback) { throw "The panel didn't answer at $Url. $back" }
 throw "The panel didn't answer at $Url. Roll back: tools\update-pi.ps1 -Rollback"

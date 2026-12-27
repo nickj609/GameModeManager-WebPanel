@@ -14,16 +14,16 @@
         @* One list for what's on or off and what has values; the second field has what the picked one takes *@
         <label>@T("Setting")<select name="target" id="task-setting" hx-get="/tasks?handler=Fields&amp;kind=@Model.Kind" hx-target="#task-value" hx-select="#task-value" hx-swap="outerHTML" hx-trigger="change">@foreach (var (value, label) in Model.Targets) { <option value="@value" selected="@(value == Model.Target)">@label</option> }</select></label>
         <label id="task-value">@T("Value")<select name="value">@foreach (var (value, label) in Model.Choices(Model.Target)) { <option value="@value">@label</option> }</select></label>
-        if (Model.Kind == "rotation") { <label class="check wide"><input type="checkbox" name="save" value="true"> @T("Also save in GameModeManager.json") <small>@T("so it lasts after a restart; needs @css/config")</small></label> }
+        if (Model.Kind == "rotation") { <label class="check wide"><input type="checkbox" name="save" value="true"> @T("Also save in GameModeManager.json") <small>@T("so it lasts after a restart. Needs @css/config")</small></label> }
         break;
     case "action":
         <label>@T("Action")<select name="action">@foreach (var a in Model.Actions) { <option value="@a.Name">@a.Label</option> }</select></label>
         break;
     case "say":
     case "sayall":
-        <label class="wide">@T("Message") <small>@T("as the server, in every player's chat; up to 160 characters")</small><input type="text" name="text" maxlength="160" placeholder="@T("Join our Discord: discord.gg/...")"></label>
+        <label class="wide">@T("Message") <small>@T("as the server, in every player's chat. Up to 160 characters")</small><input type="text" name="text" maxlength="160" placeholder="@T("Join our Discord at discord.gg/...")"></label>
         break;
     case "console":
-        <label class="wide">@T("Command") <small>@T("needs @css/rcon on each server; never passwords")</small><input type="text" name="line" maxlength="512" spellcheck="false" class="mono" placeholder="@T("mp_restartgame 1")"></label>
+        <label class="wide">@T("Command") <small>@T("needs @css/rcon on each server. Never passwords")</small><input type="text" name="line" maxlength="512" spellcheck="false" class="mono" placeholder="@T("mp_restartgame 1")"></label>
         break;
 }

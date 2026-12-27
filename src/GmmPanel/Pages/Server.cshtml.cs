@@ -3,14 +3,16 @@ using GmmPanel.Agents;
 using GmmPanel.Auth;
 using GmmPanel.Commands;
 using GmmPanel.Data;
+using GmmPanel.Protocol;
+using Microsoft.AspNetCore.Html;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GmmPanel.Pages;
 
 public class ServerModel : PanelPage
 {
-    // The only form fields a command can carry
-    private static readonly string[] ArgNames = { "mode", "map", "setting", "on", "value", "action", "round", "team", "kind", "key", "confirm", "line", "settings", "plugin" };
+    // The only form fields a command can carry (a console line goes through OnPostConsoleAsync)
+    private static readonly string[] ArgNames = { "mode", "map", "setting", "on", "value", "action", "round", "team", "kind", "key", "confirm", "settings", "plugin" };
 
     private readonly PanelStore _store;
     private readonly AgentRegistry _registry;
@@ -53,30 +55,60 @@ public class ServerModel : PanelPage
     }
 
     // Polled every 5 seconds with the revision the page shows: 204 (htmx keeps the page) unless something changed
-    public async Task<IActionResult> OnGetLiveAsync(long rev)
+    public async Task<IActionResult> OnGetLiveAsync(string? rev)
     {
         if (await LoadAsync() is IActionResult refused)
             return refused;
-        if (View.Revision == rev)
+        if (rev == Revision)
             return StatusCode(StatusCodes.Status204NoContent);
         return Partial("_ServerBody", this);
     }
 
+    // What the body shows that can change: the server (its revision, which who's on doesn't move), this server's open
+    // reports and appeals (as _ServerBody counts them), what the viewer may do there and whether the console works for them,
+    // and while it's offline, the minute (the status line says for how long)
+    public string Revision
+    {
+        get
+        {
+            Tickets tickets = HttpContext.RequestServices.GetRequiredService<Tickets>();
+            bool Here(string server) => server.Equals(View.Name, StringComparison.OrdinalIgnoreCase);
+            long offline = !View.Online && View.OfflineSince is { } since ? (long)(DateTimeOffset.UtcNow - since).TotalMinutes : -1;
+            return $"{View.Revision}-{tickets.Open("report", Here, Admin.Self)}-{tickets.Open("appeal", Here, Admin.Self)}-{(uint)Access.Stamp.GetHashCode():x}-{(Fresh ? 1 : 0)}-{offline}";
+        }
+    }
+
     public async Task<IActionResult> OnPostCommandAsync(string command)
     {
+        // The console only through its own handler, which asks for the fresh sign-in
+        if (command == "console")
+            return BadRequest();
         if (await LoadAsync() is IActionResult refused)
             return refused;
 
         var args = Args();
         var (from, to) = Change(command, args);
-        CommandResult result = await _commands.RunAsync(Admin, View.Name, command, args);
+        // Loading and unloading plugins needs StepUp's proof of a Steam sign-in from the last hour (CommandService checks it)
+        CommandResult result = await _commands.RunAsync(Admin, View.Name, command, args, await StepUp.Proof.OfAsync(HttpContext));
 
         // The server sends its new status right after the answer; have the page fetch it. A setting change that needs a
         // restart or applies next round asks the same question GameModeManager's menus ask (panel.js shows it).
         var events = new Dictionary<string, object> { ["refresh"] = true };
         // Not after its own Undo, or when it already had that value: there's nothing to ask
         if (result.Ok && result.FollowUp != null && Request.Form["undo"] != "true" && (from == null || from != to))
-            events["followup"] = new { result.FollowUp.Kind, result.FollowUp.Settings, result.FollowUp.CanReplay, result.FollowUp.CanEndRound, from, to, command, setting = args.GetValueOrDefault("setting") };
+        {
+            // Only the answers this person may give (the Rounds page's flag, and @css/cvar for the settings) and the server's
+            // Panel.Allow takes: it refuses the others, so they aren't offered
+            var named = new Dictionary<string, string> { ["settings"] = result.FollowUp.Settings };
+            bool May(string name, Dictionary<string, string> a) => View.Status is { } s && CommandFlags.All(name, s, a).All(Access.Has)
+                && ServerAllow.Takes(View.Connection?.Hello, name);
+            events["followup"] = new
+            {
+                result.FollowUp.Kind, result.FollowUp.Settings, result.FollowUp.CanReplay, result.FollowUp.CanEndRound, from, to, command,
+                setting = args.GetValueOrDefault("setting"),
+                mayReplay = May("replay_round", new()), mayEnd = May("end_round", named), mayRestart = May("restart_match", named)
+            };
+        }
         Response.Headers["HX-Trigger"] = JsonSerializer.Serialize(events, new JsonSerializerOptions(JsonSerializerDefaults.Web));
         return Partial("_Toast", result);
     }
@@ -87,8 +119,10 @@ public class ServerModel : PanelPage
         if (await LoadAsync() is IActionResult refused)
             return refused;
         ConsoleLine = (line ?? "").Trim();
-        ConsoleResult = Fresh ? await _commands.RunAsync(Admin, View.Name, "console", new Dictionary<string, string> { ["line"] = ConsoleLine })
-            : new CommandResult(false, Lang.T("Not sent: sign in again to use the console."));
+        // CommandService sends a console line only with StepUp's proof of a Steam sign-in from the last hour
+        StepUp.Proof? signIn = await StepUp.Proof.OfAsync(HttpContext);
+        ConsoleResult = signIn != null ? await _commands.RunAsync(Admin, View.Name, "console", new Dictionary<string, string> { ["line"] = ConsoleLine }, signIn)
+            : new CommandResult(false, Lang.T("Not sent. Sign in again to use the console."));
         return Partial("_ConsoleEntry", this);
     }
 
@@ -125,10 +159,25 @@ public class ServerModel : PanelPage
         Access = await AccessAsync(entry.Name);
         Fresh = await StepUp.FreshAsync(HttpContext);
         bool allowed = IsAdmin ? Access.CanAdminister : Access.CanManage;
-        if (!allowed)
-            return Access.CanManage || Access.CanAdminister ? LocalRedirect(PagePath(!IsAdmin)) : LocalRedirect("/denied");
-        return null;
+        if (allowed)
+            return null;
+        if (!Access.CanManage && !Access.CanAdminister)
+            return LocalRedirect("/denied");
+        // Only the other page now. A part (the 5-second refresh) would put that whole page inside this one: the browser goes there
+        if (!Request.Headers.ContainsKey("HX-Request"))
+            return LocalRedirect(PagePath(!IsAdmin));
+        Response.Headers["HX-Redirect"] = PagePath(!IsAdmin);
+        return new EmptyResult();
     }
 
     public string PagePath(bool admin) => $"/servers/{Uri.EscapeDataString(View.Name)}{(admin ? "/admin" : "")}";
+
+    // Why the console can't be used, for its tab. GameModeManager's reasons come in English; the two an owner fixes get the
+    // steps in the viewer's language: Panel.Console is off (its default), or RCON isn't set up
+    public static HtmlString ConsoleHelp(ConsoleInfo console) =>
+        GmmSettings.ConsoleOff(console)
+            ? Lang.Code(Lang.T("The console is off. To turn it on, set {0} in the {1} block of {2} and a strong {3}, then restart the server with {4}."), "\"Console\": true", "Panel", "GameModeManager.json", "rcon_password", "-usercon")
+        : console.Reason?.Contains("-usercon", StringComparison.Ordinal) == true
+            ? Lang.Code(Lang.T("RCON isn't set up. Set a strong {0}, then restart the server with {1}."), "rcon_password", "-usercon")
+        : Lang.Code(console.Reason ?? Lang.T("The console isn't available on this server."));
 }

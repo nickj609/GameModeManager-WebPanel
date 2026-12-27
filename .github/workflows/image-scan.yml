@@ -1,0 +1,69 @@
+name: Image scan
+
+# Every Thursday, the released Docker image (:latest) against the newest list of known vulnerabilities: what's found goes to
+# Security → Code scanning, and a high or critical one with a fix out fails the run (GitHub emails the owner). Run Release
+# from the last release's tag to fix it: the patch picks up Microsoft's patched base image, and nothing that waits on main.
+# Checks.yml scans each pull request's image the same way.
+
+permissions: {}
+
+on:
+  schedule:
+    - cron: '29 6 * * 4'
+  workflow_dispatch:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/gmm-webpanel:latest
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      # Nothing to scan before the first release
+      - name: Image
+        id: image
+        run: |
+          if docker manifest inspect "$IMAGE" > /dev/null 2>&1; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No $IMAGE yet; nothing to do."
+          fi
+
+      - name: Scan
+        if: steps.image.outputs.found == 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          format: sarif
+          output: trivy.sarif
+          limit-severities-for-sarif: true
+
+      - name: Report
+        if: steps.image.outputs.found == 'true'
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy.sarif
+          category: image
+
+      # The same list as a table in the log, failing the run when there's one to fix
+      - name: Fixable
+        if: steps.image.outputs.found == 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+          skip-setup-trivy: true

@@ -14,7 +14,7 @@ public static class SecurityHeaders
     // shows nothing that isn't on the public dashboard.
     private static readonly string WidgetPolicy = Policy.Replace("frame-ancestors 'none'", "frame-ancestors *");
 
-    // A public profile and its loadouts show the pictures only
+    // A profile (public or their own) and its loadouts show the pictures only, as the Store does its agents'
     private static readonly string ProfilePolicy = Policy.Replace("img-src 'self'", $"img-src 'self' {Agents.Skins.Pictures}");
 
     // The Skins page shows WeaponPaints' own pictures, and 3D models (skins3d.js), each from its GitHub repository. The models
@@ -28,13 +28,29 @@ public static class SecurityHeaders
         IHeaderDictionary headers = context.Response.Headers;
         bool widget = context.Request.Path.StartsWithSegments("/widget");
         headers.ContentSecurityPolicy = widget ? WidgetPolicy : context.Request.Path.StartsWithSegments("/skins") ? SkinsPolicy
-            : context.Request.Path.StartsWithSegments("/u") ? ProfilePolicy : Policy;
+            : context.Request.Path.StartsWithSegments("/u") || context.Request.Path.StartsWithSegments("/profile") || context.Request.Path.StartsWithSegments("/store") ? ProfilePolicy : Policy;
         headers.XContentTypeOptions = "nosniff";
         if (!widget)
             headers.XFrameOptions = "DENY";
         headers["Referrer-Policy"] = "same-origin";
         headers["Cross-Origin-Opener-Policy"] = "same-origin";
         headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()";
+        context.Response.OnStarting(() =>
+        {
+            NoStore(context);
+            return Task.CompletedTask;
+        });
         return next();
+    }
+
+    // A signed-in page carries what that person may see, and an export is a file of records about people: neither is kept
+    // by the browser's cache or one on the way (a shared computer, a proxy). Pages and files that say how they're cached
+    // (static files, /media, the art) keep it; an export never does
+    internal static void NoStore(HttpContext context)
+    {
+        IHeaderDictionary headers = context.Response.Headers;
+        bool export = headers.ContentDisposition.ToString().StartsWith("attachment", StringComparison.OrdinalIgnoreCase);
+        if (export || (context.User.Identity?.IsAuthenticated == true && headers.CacheControl.Count == 0))
+            headers.CacheControl = "no-store, private";
     }
 }

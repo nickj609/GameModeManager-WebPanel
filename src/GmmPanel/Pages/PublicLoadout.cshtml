@@ -2,6 +2,7 @@
 @model PublicLoadoutModel
 @{
     ViewData["Title"] = Model.Open.Name;
+    ViewData["TitleIsName"] = true;
 }
 @* A player's saved loadout, to look at: their other ones on top, then what each team has on *@
 <div class="page-title skin-title">
@@ -15,7 +16,7 @@
     {
         var weapons = SkinsModel.SavedOf(Model.Open, team);
         <section class="here" aria-label="@label">
-            <div class="loadout-head"><h3>@label <small>@weapons.Count</small></h3></div>
+            <div class="loadout-head"><h2>@label <small>@weapons.Count</small></h2></div>
             @if (weapons.Count == 0) { <p class="empty">@T("Nothing picked for this team yet.")</p> }
             else { <partial name="_SkinCards" model="@((weapons, team, false))" /> }
         </section>

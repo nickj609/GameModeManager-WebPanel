@@ -3,5 +3,6 @@
 @{
     ViewData["Title"] = SitePages.Title("stats", T("Stats"));
     ViewData["Scenery"] = "pick";
+    ViewData["Index"] = true;   // The boards are listed by search engines when the owner lets them in (SearchEngines)
 }
 <partial name="_PublicPage" model="Model" />

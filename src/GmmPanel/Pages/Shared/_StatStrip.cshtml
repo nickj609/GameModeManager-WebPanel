@@ -1,15 +1,24 @@
-@model (GmmPanel.Agents.Ranks.Stats? Stats, bool OnlyYou)
-@* K4-System's numbers in a strip, as game profiles show them: the rates coloured good or bad (both profiles). OnlyYou: others
-   don't see it, so it says so *@
-@if (Model.Stats is { } stats)
+@model GmmPanel.Pages.ProfileNumbers
+@* The headline numbers on both profiles (ProfileNumbers): each big, its label, then where it puts them on this site's board
+   for it ("Top 12% here", the place on hover, linked to the board); the rates coloured good or bad. Hairlines between them,
+   lined up in any number of columns (site.css). What others don't see on their own page has a lock *@
+@if (Model.Cells.Count > 0)
 {
-    var c = System.Globalization.CultureInfo.CurrentCulture;
-    <div class="pp-stats">
-        <div><b class="@GmmPanel.Agents.Ranks.Stats.KdClass(stats.Kd)">@(stats.Kd?.ToString("0.00", c) ?? "–")</b><small>@T("K/D")</small></div>
-        <div><b class="@GmmPanel.Agents.Ranks.Stats.HsClass(stats.Hs)">@(stats.Hs is { } hs ? hs.ToString("0", c) + "%" : "–")</b><small>@T("Headshots")</small></div>
-        <div><b class="@GmmPanel.Agents.Ranks.Stats.WinClass(stats.Wins)">@(stats.Wins is { } wins ? wins.ToString("0", c) + "%" : "–")</b><small>@T("Rounds won")</small></div>
-        <div><b>@stats.Kills.ToString("N0", c)</b><small>@T("Kills")</small></div>
-        <div><b>@stats.Mvps.ToString("N0", c)</b><small>@T("MVPs")</small></div>
-        @if (Model.OnlyYou) { <span class="only-you"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>@T("Only you see this")</span> }
+    <div class="pf-nums n-@Model.Cells.Count">
+        <div class="pf-grid">
+            @foreach (var cell in Model.Cells)
+            {
+                <div class="pf-num" title="@cell.Hint">
+                    <b class="@cell.Tone">@cell.Value</b>
+                    <small>@cell.Label@if (cell.OnlyYou) { <svg class="ic only-you-lock" role="img" aria-label="@T("Only you see this")"><title>@T("Only you see this")</title><use href="@IconsUrl#i-lock"/></svg> }</small>
+                    @if (cell.Bench is { } bench)
+                    {
+                        string css = "pf-bench" + (bench.Medal != null ? " " + bench.Medal : "");
+                        if (bench.Href != null) { <a class="@css" href="@bench.Href" title="@bench.Title">@if (bench.Medal != null) { <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-trophy"/></svg> }@bench.Text</a> }
+                        else { <span class="@css" title="@bench.Title">@if (bench.Medal != null) { <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-trophy"/></svg> }@bench.Text</span> }
+                    }
+                </div>
+            }
+        </div>
     </div>
 }

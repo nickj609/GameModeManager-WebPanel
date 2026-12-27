@@ -1,13 +1,14 @@
 @page "/skins"
 @model SkinsModel
+@inject GmmPanel.Data.History History
 @{
     ViewData["Title"] = SitePages.Title("skins", "Skins");
     var picked = Model.Picked;
     string Link(int weapon, string? team = null) => $"/skins?weapon={weapon}&team={team ?? Model.Side}";
     string List(string? group, string? team = null) => $"/skins?team={team ?? Model.Side}{(group != null ? $"&group={group}" : null)}{(group == SkinsModel.Loadout && Model.Open != null ? $"&set={Model.Open.Id}" : null)}";
 }
+@if (picked != null) { <nav class="crumbs" aria-label="@T("Back")"><a class="crumb-back" href="@List(Model.GroupOf(picked))"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-back"/></svg><span>@T("All weapons")</span></a></nav> }
 <div class="page-title skin-title">
-    @if (picked != null) { <a href="@List(Model.GroupOf(picked))">@T("All weapons")</a> }
     <h1>@(picked?.Title ?? SitePages.Title("skins", T("Skins")))</h1>
     @if (picked == null && Model.Shown != null)
     {
@@ -19,9 +20,20 @@
         </nav>
     }
 </div>
-@if (picked == null && SitePages.About("skins", T("Pick the weapon skins, knives and gloves you have on our servers.")) is { Length: > 0 } about) { <p class="page-about">@about</p> }
+@if (picked == null && SitePages.About("skins", T("Pick the weapon skins, knives and gloves you have on our servers.")) is { Length: > 0 } about) { <p class="page-about">@Markdown.Inline(about)</p> }
 @if (Model.Sent != null) { ViewData["Toast"] = Model.Sent; ViewData["ToastStay"] = Model.SentPartly; }
-@if (Model.Problem != null) { <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T(Model.Problem)</span></div> }
+@if (Model.Problem != null) { <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-warning"/></svg><span>@T(Model.Problem)</span></div> }
+@* Picks reach the game when they connect, so connecting is the thing to do: the Store's banner, with the way in (on the server
+   they're on, GameModeManager has WeaponPaints read them again at once, so then nothing needs saying). Quiet here: the weapon
+   cards carry the page's accent *@
+@if (Model.Offered && History.OnlineNow(Model.Admin.SteamId) == null)
+{
+    <div class="banner act quiet"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-play"/></svg>
+        <span>@T(Model.OneServer ? "Your picks load when you connect to the server." : "Your picks load when you connect to a server.")</span>
+        @if (Model.Address != null) { <a class="button small primary" href="steam://connect/@Model.Address" title="@F("Opens CS2 and connects to {0}", Model.Address)">@T("Connect")</a> }
+        else { <a class="button small primary" href="/">@T("Servers")</a> }
+    </div>
+}
 @if (!Model.Offered)
 {
     <p class="empty">@T("No connected server has skins right now.")</p>
@@ -45,9 +57,9 @@ else if (picked == null)
             @foreach (var (id, name, skins, used) in new[] { ((string?)null, T("Current"), Model.Now, false) }.Concat(Model.Saved.Select(l => ((string?)l.Id, l.Name, l.Skins, l == using_))))
             {
                 <a class="loadout @(id == open?.Id ? "on" : null)" href="/skins?team=@Model.Side&amp;group=@SkinsModel.Loadout@(id != null ? $"&set={id}" : null)" aria-current="@(id == open?.Id ? "page" : null)">
-                    <span>@foreach (string face in SkinsModel.Faces(skins)) { <img src="@face" alt=""> }</span>
+                    <span class="skin-pic">@foreach (string face in SkinsModel.Faces(skins)) { <img src="@face" alt=""> }</span>
                     <b>@name</b>
-                    <small>@(used ? T("In use") : F("Items: {0}", skins.Count))</small>
+                    <small>@(used ? T("In use") : N(skins.Count, "{0} item", "{0} items"))</small>
                 </a>
             }
         </nav>
@@ -120,7 +132,7 @@ else if (picked == null)
                 var face = category.Weapons.FirstOrDefault(w => Model.SideLook(w).On) ?? category.Weapons.FirstOrDefault();
                 string image = face == null ? "" : Model.SideLook(face) is { On: true, Image.Length: > 0 } has ? has.Image : face.Image;
                 <a class="skin-group @(category == shown ? "on" : null)" href="@List(category.Id)" aria-current="@(category == shown ? "page" : null)">
-                    <span>@if (image.Length > 0) { <img src="@image" alt=""> }</span>
+                    <span class="skin-pic">@if (image.Length > 0) { <img src="@image" alt=""> }</span>
                     <b>@T(category.Title)</b>
                     <small>@category.Weapons.Count</small>
                 </a>
@@ -146,7 +158,7 @@ else
             <div class="skin-view">
                 <div class="skin-stage">
                     <img id="skin-image" src="@(worn?.Image is { Length: > 0 } shown ? shown : picked.Image)" alt="">
-                    <div class="skin-3d" id="skin-3d" role="img" aria-label="@T("3D view: drag to turn")" hidden></div>
+                    <div class="skin-3d" id="skin-3d" role="img" aria-label="@T("Drag to turn the 3D view")" hidden></div>
                     @if (mesh != null)
                     {
                         <div class="choices skin-mode" id="skin-mode" role="group" aria-label="@T("View")" hidden>
@@ -158,8 +170,9 @@ else
                 </div>
                 <div class="skin-bar">
                     <b id="skin-name">@(worn?.Name ?? T("Pick a skin"))</b>
-                    @if (picked.T.On || picked.Ct.On) { <button type="submit" name="remove" value="true" formnovalidate>@T("Remove")</button> }
+                    @* Save comes first: Enter in a field presses a form's first button. The style puts it at the end *@
                     <button type="submit" class="primary">@T("Save")</button>
+                    @if (picked.T.On || picked.Ct.On) { <button type="submit" name="remove" value="true" formnovalidate>@T("Remove")</button> }
                 </div>
             </div>
             <div class="skin-options">
@@ -211,7 +224,8 @@ else
                 var (wearMin, wearMax) = GmmPanel.Data.SkinFloats.For(picked.Id, finish.Paint);
                 <label class="skin" data-name="@finish.Name.ToLowerInvariant()">
                     <input type="radio" name="paint" value="@finish.Paint" required checked="@(now.On && finish.Paint == now.Paint)" data-flags="@(mesh?.Paints.TryGetValue(finish.Paint.ToString(), out int flags) == true ? flags : null)" data-min="@(wearMin > 0 ? wearMin.ToString(System.Globalization.CultureInfo.InvariantCulture) : null)" data-max="@(wearMax < 1 ? wearMax.ToString(System.Globalization.CultureInfo.InvariantCulture) : null)">
-                    @if (finish.Image.Length > 0) { <img src="@finish.Image" alt="" loading="lazy"> }
+                    @if (finish.Image.Length > 0) { <span class="skin-pic"><img src="@finish.Image" alt="" loading="lazy"></span> }
+                    <span class="skin-tick"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-check"/></svg></span>
                     <b>@finish.Name</b>
                 </label>
             }

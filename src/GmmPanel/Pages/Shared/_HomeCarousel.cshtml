@@ -1,0 +1,119 @@
+@model IndexModel
+@inject GmmPanel.Data.SiteTheme Theme
+@inject GmmPanel.Data.Backgrounds Backgrounds
+@{
+    var slides = Model.Slides;
+    // The owner's choice, else the site's own background when that's a picture, else the room every page with a background has
+    var scene = Backgrounds.Get(Theme.Look.HomePlayerBackground) ?? Backgrounds.Get(Theme.Look.Background);
+    string? picture = scene is { Kind: "still" } ? scene.Url : null;
+    string room = scene is { Kind: "room" } ? "room-" + scene.Map : "";
+    string? ProfileOf(string steamId) => Model.FeatureOn("profiles") ? "/u/" + steamId : null;
+    string Title(string slide) => slide switch { "player" => T("Player of the week"), "board" => T("Leaderboard"), _ => Model.MyToday is { Count: > 0 } ? T("Your missions") : T("Missions") };
+    string On(string slide) => slide == slides[0] ? "on" : "";
+}
+@* Edge to edge and as tall as the banner (Site settings, Appearance): the player of the week, the leaderboard's top 3 and the
+   missions, over a background that stays where it is while the page scrolls past it, with the other pages' slow drift and dust.
+   Two or more slides take turns (panel.js): not while someone reads them, never again once they turn them, and never without motion *@
+<section class="home-band @(picture != null ? "pic" : null) @(slides.Count > 1 ? "turns" : null)" aria-label="@T("Highlights")">
+    <div class="home-band-back @room" aria-hidden="true" data-motion="@(Theme.Look.Motion ? "on" : "off")">
+        @if (picture != null) { <img class="home-band-drift" src="@picture" alt="" loading="lazy"> }
+        else { <div class="home-band-drift"></div><canvas class="bg-dust" id="bg-dust"></canvas> }
+    </div>
+    <div class="band-slides">
+        @if (slides.Contains("player"))
+        {
+            <div class="band-slide band-player @On("player")">
+                @if (Model.Regulars.Count > 0)
+                {
+                    var (best, seconds) = Model.Regulars[0];
+                    var pic = Model.AvatarOf(best.SteamId);
+                    @if (pic != null) { <img class="avatar" src="@pic" alt="" data-face="@Avatar.Face(best.Name, best.SteamId)" width="96" height="96" referrerpolicy="no-referrer"> }
+                    else { <span class="avatar letter @Avatar.Tone(best.SteamId)" aria-hidden="true">@Avatar.Letter(best.Name)</span> }
+                    <div class="home-band-who">
+                        <h2>@Title("player")</h2>
+                        <a href="@ProfileOf(best.SteamId)">@best.Name</a>
+                        <p>@F("{0} this week", Format.Hours(seconds))</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="home-band-who">
+                        <h2>@Title("player")</h2>
+                        <p>@T("Nobody has played long enough this week yet.")</p>
+                    </div>
+                }
+                @if (Model.Discord != null) { <a class="button primary" href="@Model.Discord" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-discord"/></svg><span>@T("Join our Discord")</span></a> }
+            </div>
+        }
+        @if (slides.Contains("board"))
+        {
+            <div class="band-slide band-list @On("board")">
+                <h2><a href="/stats?show=ranks">@Title("board")</a></h2>
+                <div class="band-row">
+                    <ol>
+                        @foreach (var (place, id, name, points) in Model.Leaders)
+                        {
+                            var pic = Model.AvatarOf(id);
+                            <li class="@Format.Medal(place)"><a href="@ProfileOf(id)">
+                                @if (pic != null) { <img class="avatar" src="@pic" alt="" data-face="@Avatar.Face(name, id)" width="64" height="64" loading="lazy" referrerpolicy="no-referrer"> }
+                                else { <span class="avatar letter @Avatar.Tone(id)" aria-hidden="true">@Avatar.Letter(name)</span> }
+                                <span class="band-text"><b>@name</b><small><i>#@place</i> @N(points, "{0} point", "{0} points")</small></span>
+                            </a></li>
+                        }
+                    </ol>
+                    <a class="button primary" href="/stats?show=ranks">@T("Full leaderboard")</a>
+                </div>
+            </div>
+        }
+        @if (slides.Contains("missions"))
+        {
+            @* Your own of today once you're signed in, else what each level gives *@
+            bool yours = Model.MyToday is { Count: > 0 };
+            <div class="band-slide band-list @On("missions")">
+                <h2><a href="/missions@(yours ? "#yours" : null)">@Title("missions")</a></h2>
+                <div class="band-row">
+                    <ul>
+                        @if (yours)
+                        {
+                            foreach (var m in Model.MyToday!)
+                            {
+                                <li class="@(m.Done ? "done" : null)">
+                                    @{ Pips(m.Difficulty); }
+                                    <span class="band-text"><b title="@m.Text">@m.Text</b><small>@(m.Done ? T("Done") : $"{Num(m.Progress)} / {Num(m.Target)}") <i>+@Num(m.Reward)</i></small></span>
+                                </li>
+                            }
+                        }
+                        else
+                        {
+                            foreach (var (level, points) in Model.Rewards)
+                            {
+                                <li>
+                                    @{ Pips(level); }
+                                    <span class="band-text"><b>@N(points, "+{0} point", "+{0} points")</b><small>@(level switch { "easy" => T("Easy"), "medium" => T("Medium"), "hard" => T("Hard"), _ => T("Weekly") })</small></span>
+                                </li>
+                            }
+                        }
+                    </ul>
+                    @if (yours) { <a class="button primary" href="/missions">@T("All missions")</a> }
+                    else if (Model.Viewer == null) { <a class="button primary" href="/signin?returnUrl=%2Fmissions">@T("Sign in to start")</a> }
+                    else { <a class="button primary" href="/missions">@T("All missions")</a> }
+                </div>
+            </div>
+        }
+    </div>
+    @* Shown once panel.js turns the slides *@
+    @if (slides.Count > 1)
+    {
+        <button type="button" class="band-arrow" aria-label="@T("Previous slide")" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" class="band-arrow" aria-label="@T("Next slide")" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    }
+</section>
+@{
+    // One, two or three bars for a daily mission's level; the week's has a trophy
+    void Pips(string level)
+    {
+        int bars = level switch { "easy" => 1, "medium" => 2, "hard" => 3, _ => 0 };
+        if (bars == 0) { <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-trophy"/></svg> }
+        else { <span class="pips" aria-hidden="true">@for (int i = 0; i < 3; i++) { <i class="@(i < bars ? "on" : null)"></i> }</span> }
+    }
+}

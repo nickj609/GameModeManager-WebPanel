@@ -18,13 +18,15 @@ public class SkinsModel : PanelPage
     private readonly Skins _skins;
     private readonly Loadouts _loadouts;
     private readonly UserPrefs _prefs;
+    private readonly AgentRegistry _registry;
 
-    public SkinsModel(PanelStore store, Skins skins, Loadouts loadouts, UserPrefs prefs)
+    public SkinsModel(PanelStore store, Skins skins, Loadouts loadouts, UserPrefs prefs, AgentRegistry registry)
     {
         _store = store;
         _skins = skins;
         _loadouts = loadouts;
         _prefs = prefs;
+        _registry = registry;
     }
 
     // What the player has on a weapon, for one team
@@ -38,6 +40,10 @@ public class SkinsModel : PanelPage
     public sealed record Finish(int Paint, string Name, string Image, string Team);
 
     public bool Offered { get; private set; }
+    public bool OneServer => _store.Current.Servers.Count == 1;   // "Connect to the server" rather than "a server"
+
+    // The one server's address, for the Connect button when they aren't on it (with several, the button opens the server list)
+    public string? Address => OneServer && _registry.Find(_store.Current.Servers[0].Name) is { Online: true } view ? view.ConnectAddress : null;
     public const string Loadout = "loadout";
     public sealed record Category(string Id, string Title, List<Weapon> Weapons);
 
@@ -95,10 +101,16 @@ public class SkinsModel : PanelPage
         return weapon != null && Picked == null && Problem == null && Offered ? NotFound() : Page();
     }
 
+    // Longer than anything the form sends (five stickers with their places are the longest). What's a little too long, like a name
+    // tag of 30, the server says so itself
+    private const int MaxField = 1000;
+
     public async Task<IActionResult> OnPostAsync(int weapon, string? team, string? paint, string? wear, string? seed, string? nametag, string? stattrak, string? remove, string? side, string? stickers, string? charm)
     {
         if (!FeatureOn("skins"))
             return NotFound();
+        if (new[] { team, paint, wear, seed, nametag, stickers, charm }.Any(field => field?.Length > MaxField))
+            return BadRequest();
         Side = (team is "t" or "ct" ? team : side) == "ct" ? "ct" : "t";
         var (result, missed) = await _skins.SaveAsync(Admin, new()
         {
@@ -117,7 +129,7 @@ public class SkinsModel : PanelPage
         if (result.Ok)
         {
             if (missed.Count > 0) TempData["Partial"] = true;
-            TempData["Sent"] = missed.Count == 0 ? T("Saved. In game, type !wp if it doesn't show.") : F("Saved, but not on: {0}.", string.Join(", ", missed));
+            TempData["Sent"] = missed.Count == 0 ? T("Saved. In game, type !wp if it doesn't show.") : F("Saved, but not on {0}.", string.Join(", ", missed));
             return Redirect($"/skins?weapon={weapon}&team={Side}");
         }
         Problem = result.Message;
@@ -140,7 +152,7 @@ public class SkinsModel : PanelPage
         if (!FeatureOn("skins"))
             return NotFound();
         Side = team == "ct" ? "ct" : "t";
-        await LoadAsync(null, Loadout);
+        await LoadAsync(null, Loadout, AgentConnection.AnswerWait);   // What they have on goes into what's saved: worth the whole wait
         if (!Offered || Problem != null)
             return Page();
         string me = Admin.SteamId;
@@ -151,7 +163,7 @@ public class SkinsModel : PanelPage
         switch (act)
         {
             case "save" or "rename" when Loadouts.Name(name) is not { } good:
-                return Fail(F("Give it a name of 1 to {0} characters.", Loadouts.MaxName));
+                return Fail(N(Loadouts.MaxName, "Give it a name of 1 to {0} character.", "Give it a name of 1 to {0} characters."));
             case "save":
                 if (Now.Count == 0)
                     return Fail(T("Nothing picked yet."));
@@ -194,8 +206,8 @@ public class SkinsModel : PanelPage
             var (result, missed) = await _skins.SaveAllAsync(Admin, skins, replace);
             if (!result.Ok)
                 return Fail(T(result.Message));
-            return Done(missed.Count > 0 ? F("Saved, but not on: {0}.", string.Join(", ", missed))
-                : int.TryParse(result.Output, out int skipped) && skipped > 0 ? F("Saved. Skins left out, as the servers no longer have them: {0}.", skipped)
+            return Done(missed.Count > 0 ? F("Saved, but not on {0}.", string.Join(", ", missed))
+                : int.TryParse(result.Output, out int skipped) && skipped > 0 ? F("Saved without {0}, as the servers no longer have them.", skipped)
                 : T("Saved. In game, type !wp if it doesn't show."));
         }
 
@@ -238,12 +250,14 @@ public class SkinsModel : PanelPage
     public static List<string> Faces(List<Loadouts.Skin> skins) => skins.Where(s => Skins.Picture(s.Image).Length > 0)
         .DistinctBy(s => s.Weapon).OrderBy(s => s.Weapon switch { >= 5027 or 4725 => 1, >= 500 => 0, < 0 => 4, 7 or 16 or 60 or 9 => 2, _ => 3 }).Select(s => s.Image).Take(3).ToList();
 
-    private async Task LoadAsync(int? weapon, string? group)
+    private async Task LoadAsync(int? weapon, string? group, TimeSpan? wait = null)
     {
         Offered = _skins.Offered(Admin);
         if (!Offered)
             return;
-        CommandResult loadout = await _skins.LoadoutAsync(Admin);
+        Task limit = Task.Delay(wait ?? Waiting.Page);   // For all of it, asked at once
+        var finishes = weapon is int asked ? _skins.ItemsAsync(Admin, asked) : null;
+        CommandResult loadout = await _skins.LoadoutAsync(Admin).Within(limit) ?? Waiting.Late;
         if (!loadout.Ok || loadout.Data == null)
         {
             Problem ??= loadout.Message;
@@ -264,9 +278,9 @@ public class SkinsModel : PanelPage
             return;
         }
         Picked = weapons.FirstOrDefault(w => w.Id == weapon);
-        if (Picked == null)
+        if (Picked == null || finishes == null)
             return;
-        CommandResult items = await _skins.ItemsAsync(Admin, Picked.Id);
+        CommandResult items = await finishes.Within(limit) ?? Waiting.Late;
         if (!items.Ok || items.Data == null)
             Problem ??= items.Message;
         else

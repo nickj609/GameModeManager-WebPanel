@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -28,8 +29,25 @@ public sealed class SiteTheme
     // Changes whenever the look does, or the panel is updated (the stylesheet's code may have changed), so browsers fetch
     // the new stylesheet and logo
     private static readonly string Build = typeof(SiteTheme).Assembly.ManifestModule.ModuleVersionId.ToString("N");
-    public string Version => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-        System.Text.Json.JsonSerializer.Serialize(Look) + string.Join(",", _store.Current.Links.Select(l => l.Color)) + LogoStamp() + Build)))[..10].ToLowerInvariant();
+    public string Version
+    {
+        get
+        {
+            // Asked for several times a page. Settings that are saved or reread are another object (PanelStore); a picture
+            // replaced by hand in data/branding shows within Recheck
+            PanelData now = _store.Current;
+            if (_known is { } known && ReferenceEquals(known.Of, now) && Stopwatch.GetElapsedTime(known.At) < Recheck)
+                return known.Version;
+            string version = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+                System.Text.Json.JsonSerializer.Serialize(now.Site) + string.Join(",", now.Links.Select(l => l.Color)) + LogoStamp() + Build)))[..10].ToLowerInvariant();
+            _known = new Known(now, Stopwatch.GetTimestamp(), version);
+            return version;
+        }
+    }
+
+    private static readonly TimeSpan Recheck = TimeSpan.FromSeconds(10);
+    private sealed record Known(PanelData Of, long At, string Version);
+    private volatile Known? _known;
 
     // A site name that reads as a domain ("Example.gg") splits into the name and its ending, which the logo and footer show in
     // the accent colour, like the built-in logo's ".io"; any other name has no ending
@@ -40,10 +58,26 @@ public sealed class SiteTheme
             ? (name[..dot], name[dot..]) : (name, null);
     }
 
+    // About how wide a name is in the title font, as a multiple of the letters' size: on one line, and the longer of two as
+    // even as its spaces allow
+    private static (double Line, double Half) NameWidth(string name, bool condensed)
+    {
+        int half = name.Length;
+        for (int at = name.IndexOf(' '); at >= 0; at = name.IndexOf(' ', at + 1))
+            half = Math.Min(half, Math.Max(at, name.Length - at - 1));
+        double letter = condensed ? 0.56 : 0.7;
+        return (name.Length * letter, half * letter);
+    }
+
     // The site's pictures in data/branding: the logo (header, and footer unless it has its own), the footer logo and the favicon
     public string? LogoUrl => Url(Look.Logo);
     public string? FooterLogoUrl => Url(Look.FooterLogo);
     public string? FaviconUrl => Url(Look.Favicon);
+    public string? HomeBannerUrl => Url(Look.HomeBannerPicture);
+    public Microsoft.AspNetCore.Html.HtmlString? HomeBannerSvg(string prefix) => Svg(Look.HomeBannerPicture, prefix);
+    // A page's own banner picture (Site settings, Pages), when that's what it shows
+    public string? PageBannerUrl(PageName page) => page.Banner == "picture" ? Url(page.BannerPicture) : null;
+    public Microsoft.AspNetCore.Html.HtmlString? PageBannerSvg(PageName page, string prefix) => page.Banner == "picture" ? Svg(page.BannerPicture, prefix) : null;
     public bool LogoIsSvg => IsSvg(Look.Logo);
     public bool FooterLogoIsSvg => IsSvg(Look.FooterLogo);
 
@@ -53,7 +87,7 @@ public sealed class SiteTheme
     public Microsoft.AspNetCore.Html.HtmlString? FooterLogoSvg(string prefix) => Svg(Look.FooterLogo, prefix);
 
     // The files a request may fetch from /branding
-    public bool Serves(string file) => file.Length > 0 && (file == Look.Logo || file == Look.FooterLogo || file == Look.Favicon);
+    public bool Serves(string file) => file.Length > 0 && (file == Look.Logo || file == Look.FooterLogo || file == Look.Favicon || file == Look.HomeBannerPicture || _store.Current.Pages.Values.Any(p => p.BannerPicture == file));
 
     // theme.css's own: by its contents, as browsers keep it for a year and live reload changes it without a new build
     public string CssVersion => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Css())))[..10].ToLowerInvariant();
@@ -76,7 +110,7 @@ public sealed class SiteTheme
         }
     }
 
-    private string LogoStamp() => string.Concat(new[] { Look.Logo, Look.FooterLogo, Look.Favicon }.Where(Exists)
+    private string LogoStamp() => string.Concat(new[] { Look.Logo, Look.FooterLogo, Look.Favicon, Look.HomeBannerPicture }.Concat(_store.Current.Pages.Values.Select(p => p.BannerPicture)).Where(Exists)
         .Select(f => File.GetLastWriteTimeUtc(Path.Combine(Folder, f)).Ticks.ToString()));
 
     public string Css()
@@ -91,6 +125,7 @@ public sealed class SiteTheme
             css.Append($"\t--accent: {look.Accent};\n");
         // What follows from the accent: text on it, its hover and its readable shades, per theme below
         string accent = Use("accent", look.Accent) ? look.Accent : SiteLook.DefaultAccent;
+        css.Append($"\t--mark-dark: {SiteLook.Mark(accent, light: false)};\n");   // On what is dark in both themes
         int radius = Math.Clamp(look.Radius, 0, 16);
         if (radius != 8)
             css.Append($"\t--radius: {radius}px;\n");
@@ -116,6 +151,9 @@ public sealed class SiteTheme
         int logo = look.LogoSize;
         if (logo != 31)
             css.Append($"\t--logo-h: {logo}px;\n");
+        // The banner's name follows how wide it is, on one line and on two (.hb-name)
+        var (line, half) = NameWidth(Brand, SiteLook.FontOf(look.Font) == "condensed");
+        css.Append(CultureInfo.InvariantCulture, $"\t--name-line: {line:0.##};\n\t--name-half: {half:0.##};\n");
         // The surface is the dark look's colour; the light look keeps its own pale greys with a faint tint of it (its dark text
         // stays readable), so a site's colour shows in both
         string surface = Use("surface", look.SurfaceColour) ? look.SurfaceColour : "";
@@ -126,7 +164,7 @@ public sealed class SiteTheme
         {
             string panelTint = SiteLook.Tint("#f6f7fa", surface, 0.6), popTint = SiteLook.Tint("#f0f1f5", surface, 0.6);
             css.Append($"\t--page-solid: {SiteLook.Tint("#fbfbfd", surface, 0.4)};\n\t--page-panel: {panelTint};\n"
-                + $"\t--pop-top: {popTint}fa;\n\t--pop-low: {popTint}fa;\n\t--menu-card: {popTint};\n\t--notify: {popTint};\n");
+                + $"\t--pop-top: {popTint}fa;\n\t--pop-low: {popTint}fa;\n\t--menu-card: {popTint};\n");
         }
         css.Append("}\n:root:not([data-theme=\"light\"]) {\n" + Shades(accent, SiteLook.DarkSurface, true, 0.32, 0.12));
         if (Use("bars", look.Bars))
@@ -135,8 +173,7 @@ public sealed class SiteTheme
             css.Append($"\t--page-panel: {surface};\n\t--page-solid: {surface};\n"
                 // Menus, the drawer, toasts, the bell and dialogs: nearly solid, so the colour is toned down towards a neutral
                 // dark grey to look like the see-through body does over the dark backdrop (a solid navy reads far bluer)
-                + $"\t--pop-top: rgb({Toned(surface, 22, 0.55)} / 0.97);\n\t--pop-low: rgb({Toned(surface, 11, 0.55)} / 0.98);\n"
-                + $"\t--notify: rgb({Toned(surface, 16, 0.55)});\n");
+                + $"\t--pop-top: rgb({Toned(surface, 22, 0.55)} / 0.97);\n\t--pop-low: rgb({Toned(surface, 11, 0.55)} / 0.98);\n");
         if (Use("page", look.Page))
             css.Append($"\t--bg-top: {look.Page};\n");
         css.Append("}\n");
@@ -156,18 +193,20 @@ public sealed class SiteTheme
         for (int i = 0; i < links.Count; i++)
             if (SiteLook.IsColour(links[i].Color))
                 css.Append($".link-{i} {{ color: {links[i].Color} !important; }}\n");
-        // Not on a phone, where the panel fills the screen with no background beside it (site.css drops the side bars there too)
+        // Not on a phone, where the panel fills the screen with no background beside it (site.css drops the side bars there too).
+        // In site.css's own layers, so its rules for these weigh against them as before (a rule outside every layer beats them all).
+        // On big surfaces only (the frame, VIP's tiers, banners): item cards stay plain, so the item is what you see
         if (pattern != null)
-            css.Append($":root {{ --pattern: {pattern},; }}\n.tier, .good {{ background: {pattern}, var(--tier-card); }}\n").Append($".frame, .site-top, .site-foot {{ background-image: none; }}\n@media (min-width: 641px) {{ .frame {{ background: {pattern}, var(--frame-fill); }} }}\n");
+            css.Append($":root {{ --pattern: {pattern},; }}\n@layer pages {{ .tier {{ background: {pattern}, var(--tier-card); }} }}\n").Append($"@layer layout {{\n.frame, .site-top, .site-foot {{ background-image: none; }}\n@media (min-width: 641px) {{ .frame {{ background: {pattern}, var(--frame-fill); }} }}\n}}\n");
         return css.ToString();
     }
 
-    // The accent as words, as an icon and as the keyboard's outline, readable on that theme's surfaces. On light the words get a
-    // little more, since tiles there are darker than the surface
+    // The accent as words, as an icon, as the keyboard's outline and as a mark (a bar, a line), readable on that theme's
+    // surfaces. On light the words get a little more, since tiles there are darker than the surface
     private static string Shades(string accent, string surface, bool lighter, double text, double icon) =>
         // Every icon: halfway between the accent's quieter shade and its text shade, so none look too dark or too light
         $"\t--accent-text: {SiteLook.Shade(accent, surface, lighter ? 4.5 : 5, lighter, text)};\n\t--icon: color-mix(in srgb, {SiteLook.Shade(accent, surface, lighter ? 3 : 3.5, lighter, icon)}, {SiteLook.Shade(accent, surface, lighter ? 4.5 : 5, lighter, text)});\n"
-        + $"\t--focus: {SiteLook.Shade(accent, surface, 3, lighter, 0)};\n"
+        + $"\t--focus: {SiteLook.Shade(accent, surface, 3, lighter, 0)};\n\t--mark: {SiteLook.Mark(accent, light: !lighter)};\n"
         + $"\t--on-accent: {SiteLook.OnAccent(accent, light: !lighter)};\n\t--accent-hover: {SiteLook.AccentHover(accent, light: !lighter)};\n";
 
     // "r g b" for rgb(), darkened by a factor (the panel's lower half)

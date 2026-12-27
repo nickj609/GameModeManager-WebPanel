@@ -8,9 +8,20 @@ Work from the game server towards the panel:
 2. **`Panel.Enabled`** is `true`, and **`Panel.Url`** is your panel's address with `wss://` in front and `/agent` at the end, like `wss://panel.example.com/agent`.
 3. **`panel-secrets.json`** is next to `GameModeManager.json`, with the server's `Token` (and, if Cloudflare Access is in front of the address, the service token's `AccessClientId` and `AccessClientSecret`).
 4. **cloudflared** is running next to the panel, and the tunnel's public hostname points at the panel.
-5. **The token** is still the server's: making a new one under **Site settings → Servers** replaces the old one.
+5. **The token** is still the server's: making a new one under **Site settings → Servers** replaces the old one. Each server needs its own: a copied server folder brings its `panel-secrets.json` along, and two servers with one token keep throwing each other out.
+6. **The address** in `Panel.Url` is one the panel answers to. A "400" in the log means it isn't: add it to `AllowedHosts` in the panel's `appsettings.json` (`PANEL_HOSTNAME` or `AGENT_HOSTNAME` in Docker's `.env`) and restart the panel.
 
-GameModeManager reads its config on a map change, so change map or restart the server after editing it.
+GameModeManager reads both files only as it loads, so after editing one, restart the server or run `css_plugins reload GameModeManager` in its console. A map change isn't enough.
+
+If it shows Online but does nothing while it's empty, see the next question.
+
+</details>
+
+<details>
+<summary>Why doesn't an empty server do what I ask in the panel?</summary>
+<br>
+
+CS2 puts an empty server to sleep, and GameModeManager 2.6.0 and older can't answer the panel until someone joins. Put `sv_hibernate_when_empty 0` in the server's `server.cfg`, or update GameModeManager.
 
 </details>
 
@@ -23,7 +34,7 @@ Each server has two names:
 - **A display name**, what people see on its tab, card and pages, like `Deathmatch #2` or `FFA Deathmatch · EU`. Any text, up to 24 characters, and you can change it any time under **Site settings → Servers → Settings**. Two servers can share one if you want, but the panel will mention it, since people can't tell them apart.
 - **An ID**, made from the display name when you add the server (`Deathmatch #2` becomes `Deathmatch-2`), or one you choose. Its token, history, graphs, links and `ServerName` in `GameModeManager.json` go by it, so it never changes and each server has its own.
 
-So name them however reads best; the panel keeps them apart.
+So name them however reads best; the panel keeps them apart. The same **Settings** has a **Description**: up to 4 short lines on the server's page, under its header, with **bold**, *italic* and links.
 
 </details>
 
@@ -40,7 +51,11 @@ filter, sorting and a Connect button. A server's name opens its own page: who's 
 <summary>I moved the panel to a new domain. Do my servers need new tokens?</summary>
 <br>
 
-No. A token doesn't depend on the address. Set the new address under **Site settings → Servers → Agent address**, then open each server's **GameModeManager settings**, paste that `Panel` block into its `GameModeManager.json`, and change the map. Its `panel-secrets.json` stays as it is.
+No. A token doesn't depend on the address. Set the new address under **Site settings → Servers → Agent address**, so the panel shows the right one for servers you add later. Then change only the `Url` line in each server's `GameModeManager.json`, and restart the server or run `css_plugins reload GameModeManager` in its console. Its `panel-secrets.json` stays as it is.
+
+Don't paste the whole `Panel` block over one that works: it would put settings like `PublicAddress`, `PluginData`, `Countries` and `DatabaseTls` back to their defaults.
+
+Put the new address in the panel's `AllowedHosts` too (`PANEL_HOSTNAME` in Docker's `.env`), and restart the panel. Until then it refuses the new name.
 
 </details>
 
@@ -50,7 +65,7 @@ No. A token doesn't depend on the address. Set the new address under **Site sett
 
 On purpose. Outside Development the panel only answers through its https address, so sign-in cookies are never sent without encryption. Open `https://panel.<your domain>` instead. Only `/healthz` answers on 127.0.0.1, for health checks.
 
-If you get it through your https address too, the panel doesn't trust the proxy in front of it: add the proxy's address to `Panel:TrustedProxies`. See [Other ways to host](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Installation#other-ways-to-host).
+If you get it through your https address too, either `AllowedHosts` has another name in it, or the panel doesn't trust the proxy in front of it: add the proxy to `Panel:TrustedProxies`, as a range like `10.0.0.5/32`. See [Other ways to host](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Installation#other-ways-to-host).
 
 </details>
 
@@ -80,7 +95,7 @@ The panel uses the address GameModeManager reports. A hosted server is often beh
 <summary>Why is the Console empty, or missing?</summary>
 <br>
 
-The console needs `Panel.Console` turned on in GameModeManager, and the server started with `-usercon` and an `rcon_password`. GameModeManager sends the commands through the server's own RCON on 127.0.0.1, so their output comes back to the panel; RCON is never opened to the internet. The Console also needs `@css/rcon` by default.
+The console is off by default. To turn it on, set `Panel.Console` to `true` in GameModeManager, set a strong `rcon_password`, and start the server with `-usercon`; the Console tab says which is missing. GameModeManager sends the commands through the server's own RCON, so their output comes back to the panel. `-usercon` makes CS2 accept RCON on the game port over TCP from anywhere, so block TCP on that port from the internet if your host lets you. The Console also needs `@css/rcon` by default, and a Steam sign-in from the last hour.
 
 </details>
 
@@ -158,7 +173,7 @@ Their role ranks above VIP, so there's nothing for them to buy. VIPCore gives it
 <summary>Why do ranks show chevrons instead of CS2's emblems?</summary>
 <br>
 
-The panel ships none of the game's art. Run `tools/GameArt` once to copy the emblems from an installed CS2 into your data folder. See [CS2's map screenshots](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#cs2s-map-screenshots).
+CS2's emblems don't come with the panel. Run `tools/GameArt` once to copy the emblems from an installed CS2 into your data folder. See [CS2's map screenshots](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#cs2s-map-screenshots).
 
 </details>
 
@@ -166,7 +181,7 @@ The panel ships none of the game's art. Run `tools/GameArt` once to copy the emb
 <summary>Where do the backgrounds and map pictures come from?</summary>
 <br>
 
-The panel ships none of Counter-Strike 2's art. `tools/GameArt` takes CS2's menu scenery and map screenshots from an installed game into your data folder, and with `--workshop` your Workshop maps' pictures from Steam (sharper banners with a Steam Web API key). See [Workshop maps](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#workshop-maps). You can also upload your own pictures and short videos under **Site settings → Backgrounds** and **Maps**. See [Backgrounds](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#backgrounds).
+CS2's backgrounds and map pictures don't come with the panel. `tools/GameArt` takes CS2's menu scenery and map screenshots from an installed game into your data folder, and with `--workshop` your Workshop maps' pictures from Steam (sharper banners with a Steam Web API key). See [Workshop maps](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#workshop-maps). You can also upload your own pictures and short videos under **Site settings → Backgrounds** and **Map pictures**. See [Backgrounds](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Configuration#backgrounds).
 
 </details>
 
@@ -174,7 +189,7 @@ The panel ships none of Counter-Strike 2's art. `tools/GameArt` takes CS2's menu
 <summary>Why do some players have no country flag?</summary>
 <br>
 
-GameModeManager looks each player's country up on the game server when they join, with the free [DB-IP Lite](https://db-ip.com) database, and sends only the country code. A player gets a flag the first time they join after the panel is set up, so a ban of someone who hasn't joined since has none. Players on a local network have none either. The panel never stores IP addresses for this. **Player countries** can be turned off under **Site settings → Features**.
+GameModeManager looks each player's country up on the game server when they join, with the free [DB-IP Lite](https://db-ip.com) database, and sends only the country code. A player gets a flag the first time they join after the panel is set up. A ban gets one from the IP CS2-SimpleAdmin keeps with it, so it has one even if the player never came back, and none if it was given without an IP. Players on a local network have none either. The panel never stores IP addresses for this. **Player countries** can be turned off under **Site settings → Features**.
 
 </details>
 
@@ -182,7 +197,17 @@ GameModeManager looks each player's country up on the game server when they join
 <summary>How do I move the panel to another computer?</summary>
 <br>
 
-Download a backup under **Site settings → Backup**, set up the panel on the new computer, and restore it there. Point cloudflared's tunnel at the new computer. Game servers don't need any change, because their address and tokens stay the same.
+Download a backup under **Site settings → Backup**, set up the panel on the new computer, restore it there and restart the panel. Then run cloudflared on the new computer with the same tunnel token, and stop it on the old one. Game servers don't need any change, because their address and tokens stay the same.
+
+Cloudflare's Free plan takes uploads of up to 100 MB, and the panel backups of up to 300 MB. For a bigger one, see [Restoring a big backup](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Installation#restoring-a-big-backup).
+
+</details>
+
+<details>
+<summary>Status says a file couldn't be read. What do I do?</summary>
+<br>
+
+It's an old file (from before `panel.db`, or an old backup restored) that the panel couldn't import, kept as `data/<name>.corrupt-<time>.json` (the history's in `data/history/`). To get it back, stop the panel, fix the file (or take it from an old backup zip), name it back, and start the panel: its records replace that list's in `panel.db`, so anything added since is lost. If nothing in it is needed, delete the copy. If `panel.json` can't be read, the panel doesn't start and its log says which line to fix. If that happens while it runs, it keeps the settings it had, and Status says which line to fix.
 
 </details>
 
@@ -198,6 +223,6 @@ Yes. GameModeManager connects out to the panel through Cloudflare, like a browse
 <summary>Can players hide their profile?</summary>
 <br>
 
-Yes, on **My profile**, or only parts of it: servers and last seen, play time, country, rank and missions, or loadouts. Parts left out are gone from the profile only; the boards on Stats still list the player. A hidden profile only says that it's private, and the panel's public pages don't show your name: live player lists show **Hidden**. On the server itself, and in the list signed-in players pick from to report someone, your name still shows. Staff still see everything on the player's staff page. The owner can turn public profiles off for everyone under **Site settings → Features**.
+Yes, on **My profile**, or only parts of it: servers and last seen, play time, country, rank and missions, or loadouts. Parts left out are gone from the profile only; the boards on Stats still list the player, though a server page's most played this week leaves out anyone hiding their play time or servers. A hidden profile only says that it's private, and the panel's public pages don't show your name: live player lists show **Hidden**. On the server itself, and in the list signed-in players pick from to report someone, your name still shows. Staff still see everything on the player's staff page. The owner can turn public profiles off for everyone under **Site settings → Features**.
 
 </details>

@@ -16,6 +16,11 @@ RUN dotnet publish src/GmmPanel/GmmPanel.csproj -c Release -a $TARGETARCH --no-r
 FROM mcr.microsoft.com/dotnet/aspnet:${DOTNET_VERSION}-noble-chiseled
 WORKDIR /app
 COPY --from=build /app .
+# The panel's licence and those of what's in it, which ask to go along with every copy
+COPY LICENSE docs/THIRD-PARTY.md ./
+# The time zones (tzdata, from the SDK image): the chiseled image has none, so every zone would be UTC. Site settings, Time
+# zone picks one for tasks and dates; TZ sets the host default. Arch-independent files, a few MB
+COPY --from=build /usr/share/zoneinfo /usr/share/zoneinfo
 # A named volume copies this empty, app-owned folder on first use, so the non-root user can write to it
 COPY --from=build --chown=1654:1654 /data /data
 ENV Urls=http://0.0.0.0:8080 \
@@ -24,4 +29,7 @@ ENV Urls=http://0.0.0.0:8080 \
 EXPOSE 8080
 VOLUME /data
 USER 1654
+# No shell or curl here: the panel's own "health" command asks its /healthz. In the image, not the compose file, so it
+# never runs against an older image that lacks the command
+HEALTHCHECK --interval=1m --timeout=10s --start-period=30s --retries=3 CMD ["dotnet", "gmmpanel.dll", "health"]
 ENTRYPOINT ["dotnet", "gmmpanel.dll"]

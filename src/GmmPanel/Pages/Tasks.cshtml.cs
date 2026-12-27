@@ -3,11 +3,13 @@ using GmmPanel.Auth;
 using GmmPanel.Data;
 using GmmPanel.Protocol;
 using Microsoft.AspNetCore.Mvc;
+using static GmmPanel.Data.Lang;
 
 namespace GmmPanel.Pages;
 
 // Tasks: one action on several servers at once (Run now), or on a schedule (once, every day at a time, every few minutes).
-// For staff who can manage or administer at least one server. Each server checks the person's flags on every run.
+// For staff who may run at least one kind of task on a server, and only those are offered. Each server checks the person's
+// flags on every run.
 public class TasksModel : PanelPage
 {
     private readonly PanelStore _store;
@@ -27,8 +29,11 @@ public class TasksModel : PanelPage
 
     public static readonly int[] EveryChoices = { 5, 10, 15, 30, 60, 120, 240, 360, 720 };
 
-    // The servers this person can run tasks on (manage or administer there), and the choices they offer together
+    // The servers this person can run tasks on, what they may do on at least one of them, and the choices those offer together
     public List<ServerView> Servers { get; } = new();
+    public List<(string Id, string Label)> Kinds { get; private set; } = new();
+    // Only one: it's the one every task runs on, so the page has nothing to pick and no servers to name
+    public bool OneServer => Servers.Count == 1;
     public List<NamedItem> Modes { get; private set; } = new();
     public List<NamedItem> Maps { get; private set; } = new();
     public List<NamedItem> Settings { get; private set; } = new();
@@ -43,7 +48,7 @@ public class TasksModel : PanelPage
         ? Rotation.FirstOrDefault(r => r.Key == target["rotation:".Length..]).Choices ?? new()
         : target.StartsWith("value:")
         ? ValueSettings.FirstOrDefault(v => v.Name == target["value:".Length..])?.Choices.Select(c => (c, c)).ToList() ?? new()
-        : new() { ("true", "On"), ("false", "Off") };
+        : new() { ("true", T("On")), ("false", T("Off")) };
     private bool _everyServer;   // "Message all servers"
     public List<Jobs.Job> List { get; private set; } = new();
     public List<TaskRunner.ServerResult>? Results { get; private set; }
@@ -54,6 +59,7 @@ public class TasksModel : PanelPage
     {
         if (!await LoadAsync())
             return Redirect("/denied");
+        Offer(Kind = Kinds[0].Id);
         return Page();
     }
 
@@ -62,7 +68,7 @@ public class TasksModel : PanelPage
     {
         if (!await LoadAsync())
             return Forbid();
-        Kind = TaskKinds.Menu.Any(k => k.Id == kind) ? kind! : "mode";
+        Kind = Kinds.Any(k => k.Id == kind) ? kind! : Kinds[0].Id;
         Offer(Kind);
         if (Targets.Any(t => t.Value == target))
             Target = target!;
@@ -78,7 +84,11 @@ public class TasksModel : PanelPage
             Problem = problem;
             return Partial("_TaskResults", this);
         }
-        Results = await _runner.RunAsync(Admin, kind!, fields, servers, Request.Form["onlyPlayers"] == "true");
+        // A console line needs a Steam sign-in from the last hour, as on the Console tab (CommandService asks for the proof)
+        StepUp.Proof? signIn = await StepUp.Proof.OfAsync(HttpContext);
+        if (signIn == null && TaskKinds.IsConsole(kind!, fields))
+            return SignInFirst();
+        Results = await _runner.RunAsync(Admin, kind!, fields, servers, Request.Form["onlyPlayers"] == "true", signIn);
         return Partial("_TaskResults", this);
     }
 
@@ -91,6 +101,18 @@ public class TasksModel : PanelPage
             Problem = problem;
             return Partial("_TaskResults", this);
         }
+        // A console line runs later with nobody signed in: only panel admins of its servers schedule one, with a Steam sign-in
+        // from the last hour (each run checks they still are)
+        if (TaskKinds.IsConsole(kind!, fields))
+        {
+            if (!servers.All(Admin.IsServerAdmin))
+            {
+                Problem = Lang.T("Only panel admins can schedule console commands.");
+                return Partial("_TaskResults", this);
+            }
+            if (!await StepUp.FreshAsync(HttpContext))
+                return SignInFirst();
+        }
         var job = new Jobs.Job
         {
             Kind = kind!.Id, Fields = fields, Servers = _everyServer && Admin.IsPanelAdmin ? new() : servers, When = Request.Form["when"].ToString(),
@@ -99,30 +121,36 @@ public class TasksModel : PanelPage
         switch (job.When)
         {
             case "once":
-                if (!DateTime.TryParse(Request.Form["at"], out DateTime at) || at <= DateTime.Now)
-                    Problem = "Pick a date and time in the future.";
+                // Typed in the panel's time zone, as the form says beside it
+                if (!DateTime.TryParse(Request.Form["at"], System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out DateTime at)
+                    || PanelTime.FromLocal(at) <= DateTimeOffset.UtcNow)
+                    Problem = T("Pick a date and time in the future.");
                 else
-                    job.At = new DateTimeOffset(at, TimeZoneInfo.Local.GetUtcOffset(at));
+                    job.At = PanelTime.FromLocal(at);
                 break;
             case "daily":
                 job.Time = Request.Form["time"].ToString();
                 job.Days = Request.Form["days"].Select(d => int.TryParse(d, out int n) && n is >= 0 and <= 6 ? (DayOfWeek?)n : null).OfType<DayOfWeek>().Distinct().ToList();
                 if (!TimeOnly.TryParseExact(job.Time, "HH:mm", out _))
-                    Problem = "Pick a time of day.";
+                    Problem = T("Pick a time of day.");
                 break;
             case "every":
                 job.Every = int.TryParse(Request.Form["every"], out int every) && EveryChoices.Contains(every) ? every : 0;
                 if (job.Every == 0)
-                    Problem = "Choose how often.";
+                    Problem = T("Choose how often.");
                 break;
             default:
-                Problem = "Choose when it runs: once, every day, or every few minutes.";
+                Problem = T("Choose whether it runs once, every day, or every few minutes.");
                 break;
         }
         if (Problem != null)
             return Partial("_TaskResults", this);
-        _jobs.Add(job);
-        _audit.Write(Admin.Audit, $"task scheduled: {TaskKinds.Describe(kind, fields)} ({Jobs.Schedule(job)})", null, true, "");
+        if (!_jobs.Add(job))
+        {
+            Problem = T("You have the most tasks one person can have. Delete one first.");
+            return Partial("_TaskResults", this);
+        }
+        _audit.Write(Admin.Audit, $"task scheduled: {TaskKinds.Describe(kind, fields)} ({English(() => Jobs.Schedule(job))})", null, true, "");
         Response.Headers["HX-Trigger"] = "refreshJobs";
         Problem = null;
         Results = null;
@@ -131,6 +159,16 @@ public class TasksModel : PanelPage
     }
 
     public string? Scheduled { get; private set; }
+
+    // The problem is a stale sign-in: the banner links to Steam and back
+    public bool NeedsSignIn { get; private set; }
+
+    private IActionResult SignInFirst()
+    {
+        Problem = Lang.T("The console needs a sign-in from the last hour.");
+        NeedsSignIn = true;
+        return Partial("_TaskResults", this);
+    }
 
     public async Task<IActionResult> OnGetJobsAsync()
     {
@@ -150,7 +188,9 @@ public class TasksModel : PanelPage
                 _jobs.Remove(id);
             else
                 _jobs.SetPaused(id, act == "pause");
-            _audit.Write(Admin.Audit, $"task {id} {act}", null, true, "");
+            // Which task, in words, as its schedule line says it (AuditText words the rest); the id finds it in the jobs table
+            string what = TaskKinds.Find(job.Kind) is { } kind ? TaskKinds.Describe(kind, job.Fields) : job.Kind;
+            _audit.Write(Admin.Audit, $"task {id} {act}: {what}", null, true, "");
         }
         List = Visible();
         return Partial("_TaskList", this);
@@ -160,7 +200,7 @@ public class TasksModel : PanelPage
     public bool CanChange(Jobs.Job job) => job.BySteamId == Admin.SteamId || Admin.IsPanelAdmin;
 
     // The names of up to three, else how many (the names are the cell's tooltip)
-    public string ServersText(Jobs.Job job) => job.Servers.Count switch { 0 => "All servers", > 3 => $"{job.Servers.Count} servers", _ => string.Join(", ", job.Servers.Select(ServerNames.Label)) };
+    public string ServersText(Jobs.Job job) => job.Servers.Count switch { 0 => T("All servers"), > 3 => N(job.Servers.Count, "{0} server", "{0} servers"), _ => string.Join(", ", job.Servers.Select(ServerNames.Label)) };
 
     // The kind, fields and servers from the form; null when they're fine
     private string? Read(out TaskKinds.Kind? kind, out Dictionary<string, string> fields, out List<string> servers)
@@ -173,7 +213,7 @@ public class TasksModel : PanelPage
         fields = new();
         servers = new();
         if (kind == null)
-            return "Choose what to do.";
+            return T("Choose what to do.");
         foreach (string field in kind.Fields)
             fields[field] = Request.Form[field].ToString().Trim();
         if (chosen is "setting" or "rotation")
@@ -181,12 +221,12 @@ public class TasksModel : PanelPage
             var picked = Targets.FirstOrDefault(t => t.Value == target);
             var choice = Choices(target).FirstOrDefault(v => v.Value == value);
             if (picked.Value == null || choice.Value == null)
-                return "Choose a setting and its value.";
+                return T("Choose a setting and its value.");
             string name = target[(target.IndexOf(':') + 1)..];
             if (chosen == "rotation")
-                (fields["rotation"], fields["rotationLabel"]) = ($"{name}|{value}", $"{picked.Label}: {choice.Label}");
+                fields["rotation"] = $"{name}|{value}";
             else if (hasValues)
-                (fields["pick"], fields["pickLabel"]) = ($"{name}|{value}", $"{picked.Label}: {choice.Label}");
+                (fields["pick"], fields["pickOf"], fields["pickTo"]) = ($"{name}|{value}", picked.Label, choice.Label);
             else
                 (fields["setting"], fields["on"]) = (name, value);
         }
@@ -200,9 +240,9 @@ public class TasksModel : PanelPage
         if (fields.GetValueOrDefault("action") is { } action && Actions.FirstOrDefault(a => a.Name == action) is { } a1) fields["actionLabel"] = a1.Label;
 
         var mine = Servers.Select(s => s.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        servers = _everyServer ? mine.ToList() : Request.Form["servers"].OfType<string>().Where(mine.Contains).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        servers = _everyServer || OneServer ? mine.ToList() : Request.Form["servers"].OfType<string>().Where(mine.Contains).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (servers.Count == 0)
-            return "Tick at least one server.";
+            return T("Tick at least one server.");
         return null;
     }
 
@@ -210,21 +250,26 @@ public class TasksModel : PanelPage
     {
         if (Viewer == null)
             return false;
+        var rights = new List<(Access Access, StatusSnapshot Status)>();
         foreach (ServerEntry entry in _store.Current.Servers.Where(s => Viewer.CanUse(s.Name)).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase))
         {
             Access access = await AccessAsync(entry.Name);
-            if (access.CanManage || access.CanAdminister)
-                Servers.Add(_registry.Get(entry.Name));
+            ServerView view = _registry.Get(entry.Name);
+            StatusSnapshot status = view.Status ?? new();   // Read once: a new one may come in between
+            if (!TaskKinds.AnyAllowed(access, status))
+                continue;
+            Servers.Add(view);
+            rights.Add((access, status));
         }
         if (Servers.Count == 0)
             return false;
-        var statuses = Servers.Select(s => s.Status).OfType<StatusSnapshot>().ToList();
-        Modes = Union(statuses.SelectMany(s => s.Modes));
-        Maps = Union(statuses.SelectMany(s => s.Maps));
-        Settings = Union(statuses.SelectMany(s => s.Settings));
-        Actions = Union(statuses.SelectMany(s => s.Actions));
-        Rotation = TaskKinds.RotationChoices(statuses.FirstOrDefault()?.Rotation ?? new RotationInfo());
-        ValueSettings = statuses.SelectMany(s => s.ValueSettings).GroupBy(v => v.Name).Select(g => g.First()).ToList();
+        Kinds = TaskKinds.Menu.Where(kind => (kind.Id != "sayall" || !OneServer) && rights.Any(r => TaskKinds.Allowed(kind.Id, r.Access, r.Status))).ToList();
+        Modes = Union(rights.SelectMany(r => r.Status.Modes));
+        Maps = Union(rights.SelectMany(r => r.Status.Maps));
+        Settings = Union(rights.SelectMany(r => r.Status.Settings.Where(s => r.Access.Has(s.Flag))));
+        Actions = Union(rights.SelectMany(r => r.Status.Actions.Where(a => r.Access.Has(a.Flag))));
+        Rotation = TaskKinds.RotationChoices(Servers.Select(s => s.Status).OfType<StatusSnapshot>().FirstOrDefault()?.Rotation ?? new RotationInfo());
+        ValueSettings = rights.SelectMany(r => r.Status.ValueSettings.Where(s => r.Access.Has(s.Flag))).GroupBy(v => v.Name).Select(g => g.First()).ToList();
         List = Visible();
         return true;
     }

@@ -1,33 +1,32 @@
 @model PublicListModel
 @* A public page: its lists as tabs (only those a server can fill), a search, and the table (refreshed by htmx when searching
-   or paging). Lists under one tab are picked beside the search *@
+   or paging). Lists under one tab are views of one board (All time, This week), picked beside the search *@
 @{
     var tabs = Model.Lists.Where(Model.Offered).GroupBy(Model.Tab).ToList();
     var under = tabs.FirstOrDefault(t => t.Key == Model.Tab(Model.Current))?.ToList() ?? new();
 }
 <div class="page-title">
     <h1>@SitePages.Title(Model.PageId, T(Model.Heading))</h1>
-    <p>@SitePages.About(Model.PageId, T(Model.Note))</p>
+    <p>@Markdown.Inline(SitePages.About(Model.PageId, T(Model.Note)))@if (Model.NoteLink is { } noteLink) { @(" ")<a href="@noteLink.Href">@T(noteLink.Text)</a> }</p>
 </div>
 @if (tabs.Count > 1)
 {
     string now = Model.Tab(Model.Current);
-    <nav class="page-tabs pick-tabs" aria-label="@T("Stats")">
+    @* On phones the row scrolls sideways, the open tab in view (panel.js) *@
+    <nav class="page-tabs" aria-label="@T(Model.Heading)">
         @foreach (var tab in tabs)
         {
             <a href="@Model.ListUrl(tab.First().Id, 1, "")" class="tab @(tab.Key == now ? "on" : null)" aria-current="@(tab.Key == now ? "page" : null)">@T(tab.Key)</a>
         }
     </nav>
-    @* The same on phones; the lists under one stay buttons, as there are three at most *@
-    <form method="get" action="@Model.Path" class="tab-pick">
-        <select name="show" aria-label="@T("Stats")" autocomplete="off" data-autosubmit>
-            @foreach (var tab in tabs) { <option value="@tab.First().Id" selected="@(tab.Key == now)">@T(tab.Key)</option> }
-        </select>
-    </form>
 }
 @if (tabs.Count == 0 && Model.NoneOffered != null)
 {
     <p class="empty">@T(Model.NoneOffered)</p>
+}
+else if (Model.OwnView is { } view)
+{
+    <partial name="@view" model="Model" />
 }
 else
 {
@@ -37,15 +36,26 @@ else
     <nav class="seg" aria-label="@T(Model.Tab(Model.Current))">
         @foreach (var list in under)
         {
-            <a href="@Model.ListUrl(list.Id, 1)" class="@(list.Id == Model.Current.Id ? "on" : "")">@T(list.Label)</a>
+            <a href="@Model.ListUrl(list.Id, 1)" class="@(list.Id == Model.Current.Id ? "on" : "")" aria-current="@(list.Id == Model.Current.Id ? "true" : null)">@T(list.Label)</a>
         }
     </nav>
 }
 <form class="mod-tools" hx-get="@Model.Path?handler=List" hx-target="#public-list" hx-swap="innerHTML" hx-trigger="input delay:450ms, submit">
     <input type="hidden" name="show" value="@Model.Current.Id">
-    <span class="mod-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+    @if (Model.Srv is { Length: > 0 }) { <input type="hidden" name="srv" value="@Model.Srv"> }
+    <span class="mod-search"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-search"/></svg>
         <input type="search" name="q" value="@Model.Search" maxlength="64" placeholder="@(Model.Current.Id == "maps" ? T("Map name") : T("Name or SteamID64"))" aria-label="@T("Search")"></span>
 </form>
+@* Stats: the servers with K4 data of their own, each set once; picking one loads the page again, so every link keeps it *@
+@if (Model.Picks is { Count: > 1 } picks)
+{
+    <form method="get" action="@Model.Path" class="list-pick">
+        <input type="hidden" name="show" value="@Model.Current.Id">
+        <select name="srv" aria-label="@T("Server")" autocomplete="off" data-autosubmit>
+            @foreach (var (value, label, on) in picks) { <option value="@value" selected="@on">@label</option> }
+        </select>
+    </form>
+}
 </div>
 <div id="public-list">
     <partial name="_PublicTable" model="Model" />

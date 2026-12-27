@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <!-- Leaves the MSBuild part out of StripAssets.cs, linked below -->
+    <DefineConstants>$(DefineConstants);TESTS</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <!-- The real panel in the tests' own process (AccessTests): the same version as the framework's other packages -->
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\GmmPanel\GmmPanel.csproj" />
+  </ItemGroup>
+
+  <!-- FakeAgent's older agents, checked against the panel's version table (AgentVersionTests) -->
+  <ItemGroup>
+    <Compile Include="..\..\tools\FakeAgent\OlderAgent.cs" Link="FakeAgent\OlderAgent.cs" />
+    <Compile Include="..\..\tools\FakeAgent\AgentEvent.cs" Link="FakeAgent\AgentEvent.cs" />
+  </ItemGroup>
+
+  <!-- The build step that takes the comments out of the panel's CSS and JavaScript (StripAssetsTests) -->
+  <ItemGroup>
+    <Compile Include="..\..\src\GmmPanel\Build\StripAssets.cs" Link="Build\StripAssets.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

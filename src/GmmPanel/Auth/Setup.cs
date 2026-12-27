@@ -15,7 +15,6 @@ public sealed class SetupState
     private readonly PanelStore _store;
     private readonly ILogger<SetupState> _logger;
     private readonly IDataProtector _protector;
-    private readonly object _lock = new();
 
     public SetupState(PanelStore store, ILogger<SetupState> logger, IDataProtectionProvider protection)
     {
@@ -45,7 +44,7 @@ public sealed class SetupState
 
     public bool MayTry(HttpContext context)
     {
-        using var lease = _tries.AttemptAcquire(context.Connection.RemoteIpAddress?.ToString() ?? "unknown");
+        using var lease = _tries.AttemptAcquire(LimitKey.Of(context.Connection.RemoteIpAddress));
         return lease.IsAcquired;
     }
 
@@ -85,22 +84,25 @@ public sealed class SetupState
     }
 
     // The Steam (or Development) sign-in that finishes step 1: the first panel admin, only while there's none and only with the
-    // cookie the right code gave. Null otherwise.
+    // cookie the right code gave. Null otherwise. Checked and added as one change to panel.json as it is on disk (PanelStore's
+    // write lock), so two sign-ins at once, or an admin the command line added a moment ago, never make a second one
     public AdminEntry? Claim(HttpContext context, string steamId)
     {
-        lock (_lock)
-        {
-            string? name = ProvenName(context);
-            if (!Needed || name == null)
-                return null;
-            PanelData data = _store.LoadForEdit();
-            var entry = new AdminEntry { SteamId = steamId, Name = name, Role = Roles.Admin };
-            data.Admins.Add(entry);
-            _store.Save(data);
-            context.Response.Cookies.Delete(Cookie);
-            _logger.LogInformation("Setup: {Name} ({SteamId}) is the first panel admin", name, steamId);
-            return entry;
-        }
+        string? name = ProvenName(context);
+        if (!Needed || name == null)
+            return null;
+        var entry = new AdminEntry { SteamId = steamId, Name = name, Role = Roles.Admin };
+        if (_store.TryChange(data => data.Admins.Any(admin => Roles.IsValid(admin.Role)) ? "taken" : Add(data, entry)) != null)
+            return null;
+        context.Response.Cookies.Delete(Cookie);
+        _logger.LogInformation("Setup: {Name} ({SteamId}) is the first panel admin", name, steamId);
+        return entry;
+    }
+
+    private static string? Add(PanelData data, AdminEntry entry)
+    {
+        data.Admins.Add(entry);
+        return null;
     }
 
     private sealed record Proof(string Name, DateTimeOffset Until);

@@ -1,0 +1,29 @@
+@inject GmmPanel.Data.SiteTheme Theme
+@{
+    var (main, ending) = GmmPanel.Data.SiteTheme.Domain(Theme.Brand);
+    bool own = Theme.Look.Tagline.Length > 0;
+    string tagline = own ? Theme.Look.Tagline : T("Counter-Strike 2 community");
+}
+@* Across the top of the Servers page (Site settings, Appearance): the owner's own (an SVG is drawn in the page, so it takes the
+   theme's colours), else the site's logo over a glow in the accent colour, dark in both themes, which fits every width. That logo is
+   the header's, which already names the site and is the link home: here it's for the eye only *@
+@if (Theme.HomeBannerSvg("own") is { } drawn)
+{
+    <div class="home-banner own">@drawn</div>
+    return;
+}
+@if (Theme.HomeBannerUrl is { } url)
+{
+    <div class="home-banner own"><img src="@url" alt="@Theme.Brand"></div>
+    return;
+}
+<div class="home-banner">
+    <div class="hb-logo" aria-hidden="true">
+        @if (Theme.LogoSvg("banner") is { } svg) { <span class="logo-svg">@svg</span> }
+        else if (Theme.LogoUrl is { } picture) { <img src="@picture" alt=""> }
+        else if (ending != null) { <span class="hb-name">@main<span class="logo-io">@ending</span></span> }
+        else { <span class="hb-name">@main</span> }
+    </div>
+    @* The owner's own words, in no language the panel knows: their capitals don't follow the reader's (a Turkish İ in "Community") *@
+    <p lang="@(own ? "" : null)" class="hb-tagline">@tagline</p>
+</div>

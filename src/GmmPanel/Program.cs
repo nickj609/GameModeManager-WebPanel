@@ -1,5 +1,7 @@
+using System.IO.Compression;
 using System.Reflection;
 using System.Threading.RateLimiting;
+using AspNet.Security.OpenId.Steam;
 using GmmPanel;
 using GmmPanel.Agents;
 using GmmPanel.Auth;
@@ -10,9 +12,11 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Options;
 
-// gmmpanel admin ... / gmmpanel token ... / gmmpanel server ...: change panel.json and exit
+// gmmpanel admin ... / gmmpanel token ... / gmmpanel server ... / gmmpanel player ...: change what's kept and exit
 if (args.Length > 0 && Cli.Handles(args[0]))
     return Cli.Run(args);
 
@@ -21,8 +25,12 @@ var panel = builder.Configuration.GetSection("Panel");
 
 var store = new PanelStore(Cli.DataDirectory(builder.Configuration));
 builder.Services.AddSingleton(store);
+// Display names and page names for code without the store at hand; set here once, so a test's own store never changes them
+ServerNames.Store = store;
+PanelTime.Store = store;   // The panel's time zone, from Site settings
 // The panel's own log files (data/logs, one a day), next to the console; kept Retention.LogDays
-builder.Logging.AddProvider(new FileLog(store.DataDirectory));
+FileLog.AddTo(builder.Logging, store.DataDirectory);
+FileLog.CleanConsole(builder.Logging);
 
 // Sign-in cookies stay valid across restarts: the keys live in the data folder (protected by Windows itself on Windows)
 var keys = builder.Services.AddDataProtection()
@@ -33,10 +41,16 @@ if (OperatingSystem.IsWindows())
 builder.Services.AddSingleton<AuditLog>();
 builder.Services.AddSingleton<AgentRegistry>();
 builder.Services.AddSingleton<AgentHub>();
+// A visitor who stopped reading a page, or sends half a request, held up a stop for the default 30 seconds. With what waits
+// for Discord after it (3 s), it stays inside the 10 Docker gives
+builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(5));
 builder.Services.AddSingleton<CommandService>();
 builder.Services.AddSingleton<Backgrounds>();
-builder.Services.AddMemoryCache();
+// Shared by Access (rights), SteamProfile (pictures and names) and the home page; visitors pick some of its keys (/u/<id>),
+// so it has a size: every entry counts 1, and past the limit the oldest and least needed go first
+builder.Services.AddMemoryCache(options => options.SizeLimit = 50_000);
 builder.Services.AddSingleton<AccessService>();
+builder.Services.AddSingleton<Health>();
 builder.Services.AddSingleton<SetupState>();
 builder.Services.AddSingleton<PublicData>();
 builder.Services.AddSingleton<Skins>();
@@ -48,10 +62,14 @@ builder.Services.AddHttpClient<PanelStatus>();
 builder.Services.AddSingleton<History>();
 builder.Services.AddSingleton<Tickets>();
 builder.Services.AddSingleton<PlayerNotes>();
+builder.Services.AddSingleton<Offences>();   // Punishments given from the panel for a rule (RuleBook)
 builder.Services.AddSingleton<Notices>();
 builder.Services.AddSingleton<Backup>();
+builder.Services.AddSingleton<ScheduledBackups>();
+builder.Services.AddHostedService<BackupClock>();
 builder.Services.AddSingleton<Jobs>();
 builder.Services.AddSingleton<TaskRunner>();
+builder.Services.AddSingleton<Seasons>();   // The hall of fame, on JobClock's tick
 builder.Services.AddHostedService<JobClock>();
 builder.Services.AddSingleton<DataCleanup>();
 builder.Services.AddHostedService(services => services.GetRequiredService<DataCleanup>());
@@ -63,6 +81,7 @@ builder.Services.AddSingleton<UserPrefs>();
 builder.Services.AddSingleton<Sessions>();
 builder.Services.AddSingleton<Loadouts>();
 builder.Services.AddSingleton<SiteTheme>();
+builder.Services.AddTransient<GmmPanel.Pages.LayoutModel>();   // The layout's: a new one for each page drawn
 builder.Services.AddHttpClient("discord", client => client.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.AddSingleton(services => new Discord(store, services.GetRequiredService<IHttpClientFactory>().CreateClient("discord"), services.GetRequiredService<ILogger<Discord>>(), services));
 PanelPermissions.Store = store;
@@ -73,7 +92,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
     options.ForwardLimit = 1;
     foreach (string network in panel.GetSection("TrustedProxies").Get<string[]>() ?? Array.Empty<string>())
-        options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+        options.KnownIPNetworks.Add(TrustedProxy.Parse(network));
 });
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -190,8 +209,12 @@ builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy("signin", context => PerAddress(context, 10));
-    options.AddPolicy("agent", context => PerAddress(context, 12));
-    options.AddPolicy("public", context => PerAddress(context, 90));
+    // A host's servers often share one address, and all connect at once when the panel comes back
+    options.AddPolicy("agent", context => PerAddress(context, 60));
+    // A home, a school or a phone network shares one address: what an open tab asks for by itself (the server list 6 times a
+    // minute, who's on a server twice) is counted apart, so tabs left open don't use up what opening pages gets
+    options.AddPolicy("public", context => context.Request.Path == "/" && context.Request.Query["handler"] == "List"
+        || context.Request.Path.StartsWithSegments("/server") && context.Request.Query["handler"] == "Live" ? PerAddress(context, 600, "refresh ") : PerAddress(context, 90));
     // Pictures and videos: one page asks for many, and a video asks again as it plays
     options.AddPolicy("files", context => PerAddress(context, 600));
 });
@@ -202,7 +225,7 @@ builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(o
 
 builder.Services.AddRazorPages(options =>
 {
-    foreach (string page in new[] { "/SignIn", "/Denied", "/Error", "/Setup", "/Index", "/Bans", "/Stats", "/ServerInfo", "/Search", "/Privacy", "/Widget", "/Rules", "/Vip", "/Missions", "/PublicProfile", "/PublicLoadout" })
+    foreach (string page in new[] { "/SignIn", "/Denied", "/Error", "/Setup", "/Index", "/Bans", "/Stats", "/ServerInfo", "/Search", "/Privacy", "/Widget", "/Rules", "/Own", "/Modes", "/Vip", "/Missions", "/PublicProfile", "/PublicLoadout", "/Staff" })
         options.Conventions.AllowAnonymousToPage(page);
     options.Conventions.AuthorizeFolder("/Audit", "paneladmin");
     options.Conventions.AuthorizePage("/Site", "paneladmin");
@@ -212,13 +235,59 @@ builder.Services.AddRazorPages(options =>
 
 builder.Services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(180));
 
+// The panel's text files go out compressed (StaticAssets), also behind a proxy that doesn't compress (the docs' Caddy)
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.MimeTypes = StaticAssets.Compressed;
+    // The first of these a browser takes. At a level quick enough to do on each request, gzip makes these files a little
+    // smaller than Brotli
+    options.Providers.Add<GzipCompressionProvider>();
+    options.Providers.Add<BrotliCompressionProvider>();
+});
+builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal);
+builder.Services.Configure<BrotliCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal);
+
 var app = builder.Build();
+store.Logger = app.Logger;
+// Until the panel ends. The wait is for a command that's just finishing
+IDisposable? running = null;
+try
+{
+    running = store.Hold(TimeSpan.FromSeconds(2));
+    if (running == null)
+        app.Logger.LogWarning("Another panel is running on {Data}. Two at once overwrite each other's records: stop one", store.DataDirectory);
+}
+catch (UnauthorizedAccessException error)
+{
+    app.Logger.LogWarning("The panel can't use its own panel.lock: {Error}", error.Message);   // Made by a command run as someone else (sudo): no reason not to start
+}
+using IDisposable? held = running;
+
+// A backup restore waiting from Site settings goes in now, before any store reads the data folder
+new Backup(store).ApplyPending(app.Logger);
+
+// Its settings next, before anything asks for one: without them the panel would open as a new one, with the setup page for
+// everyone and old records cleaned up by the standard limits. Docker and systemd start it again, so it's up once they're readable
+if (store.CantStart(TimeSpan.FromSeconds(10)) is string unreadable)
+{
+    app.Logger.LogCritical("The panel can't start. {Problem}", unreadable);
+    await app.DisposeAsync();   // Writes the log's last lines
+    return 1;
+}
+
+// Then every store sets up its tables in panel.db and moves in the old JSON file it finds (the first start after updating,
+// or after an old backup was restored), so the old files are gone from the start rather than on each one's first use
+foreach (Type type in new[] { typeof(Tickets), typeof(PlayerNotes), typeof(Offences), typeof(UserPrefs), typeof(Loadouts), typeof(Sessions), typeof(Jobs), typeof(AuditLog), typeof(Notices), typeof(History) })
+    app.Services.GetRequiredService(type);
 
 if (app.Environment.IsDevelopment() && !string.IsNullOrWhiteSpace(panel["DevSignInAs"]))
-    app.Logger.LogWarning("Development sign-in is on for {SteamId}. It only answers requests from this machine that didn't come through Cloudflare. Never run Development behind the tunnel.", panel["DevSignInAs"]);
+    app.Logger.LogWarning("Development sign-in is on for {SteamId} and the demo accounts. It only answers requests from this machine, addressed to localhost or 127.0.0.1, that didn't come through Cloudflare. Never run Development behind the tunnel.", panel["DevSignInAs"]);
 
 // Steam sends people back to the address they came on, so only the panel's own names should be answered
-if (!app.Environment.IsDevelopment() && builder.Configuration["AllowedHosts"] is null or "" or "*")
+// (names left empty in Docker's .env make it ";", which allows any too)
+string[] allowedHosts = (builder.Configuration["AllowedHosts"] ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+if (!app.Environment.IsDevelopment() && (allowedHosts.Length == 0 || allowedHosts.Contains("*")))
     app.Logger.LogWarning("AllowedHosts isn't set: the panel answers to any host name. Set it to the panel's own (and the agents') host names, like panel.example.com;agent.example.com.");
 
 app.UseForwardedHeaders();
@@ -241,6 +310,7 @@ app.UseExceptionHandler("/Error");
 app.UseStatusCodePagesWithReExecute("/Error", "?code={0}");
 app.Use(GmmPanel.Data.SitePages.Route);
 app.Use(SecurityHeaders.Add);
+app.Use(PartDenied.Answer);
 
 // The page files are inside the executable, so one file is the whole panel
 // In Development, straight from the source folder when it's there (dotnet run / dotnet watch from the repo), uncached, so a
@@ -249,16 +319,26 @@ string? sourceWwwroot = app.Environment.IsDevelopment()
     ? new[] { Path.Combine(Directory.GetCurrentDirectory(), "wwwroot"), Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "wwwroot")) }
         .FirstOrDefault(Directory.Exists)
     : null;
+// Only a file's address (site.css, theme.css, status.json) is compressed, never a page
+app.UseWhen(context => StaticAssets.IsFile(context.Request.Path), files => files.UseResponseCompression());
+IFileProvider staticFiles = sourceWwwroot != null ? new PhysicalFileProvider(sourceWwwroot) : new ManifestEmbeddedFileProvider(Assembly.GetExecutingAssembly(), "wwwroot");
 app.UseStaticFiles(new StaticFileOptions
 {
-    FileProvider = sourceWwwroot != null ? new PhysicalFileProvider(sourceWwwroot) : new ManifestEmbeddedFileProvider(Assembly.GetExecutingAssembly(), "wwwroot"),
+    FileProvider = staticFiles,
     ContentTypeProvider = ContentTypes(),
-    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = sourceWwwroot != null ? "no-cache" : "public, max-age=3600"
+    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = StaticAssets.CacheControl(context.Context.Request.Path, context.Context.Request.Query["v"], sourceWwwroot != null)
 });
 if (sourceWwwroot != null)
     app.Logger.LogInformation("Development: static files from {Folder}", sourceWwwroot);
 
 app.UseRouting();
+
+// The request's address, for the limit on what one visitor may ask the game servers
+app.Use((context, next) =>
+{
+    GmmPanel.Agents.Visitor.Address = LimitKey.Of(context.Connection.RemoteIpAddress);
+    return next(context);
+});
 
 // The request's language, for T("...") in pages and Format (Lang.cs)
 app.Use((context, next) =>
@@ -271,11 +351,13 @@ app.Use((context, next) =>
 // The footer's picker: remembers the language for a year, then back to the page
 app.MapPost("/lang", (HttpContext context) =>
 {
+    if (!context.Request.HasFormContentType)
+        return Results.BadRequest();
     string code = context.Request.Form["code"].ToString();
     if (GmmPanel.Data.Lang.Languages.Any(l => l.Code == code))
         context.Response.Cookies.Append(GmmPanel.Data.Lang.Cookie, code, new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Lax, Secure = context.Request.IsHttps, MaxAge = TimeSpan.FromDays(365), IsEssential = true });
     string back = context.Request.Form["back"].ToString();
-    return Results.LocalRedirect(back.StartsWith('/') && !back.StartsWith("//") && !back.Contains('\\') ? back : "/");
+    return Results.LocalRedirect(GmmPanel.Data.Markdown.OwnPath(back) ? back : "/");
 }).AllowAnonymous();
 
 // Before there's a panel admin, every page is the setup wizard (static files, the Steam return, health and agents aside)
@@ -303,6 +385,11 @@ app.Use((context, next) =>
         context.RequestServices.GetRequiredService<Discord>().Learn(context.Request.Host.Value ?? "");
     return next();
 });
+app.Use(async (context, next) =>
+{
+    await next();
+    StaffSignIn.Note(context, store);
+});
 app.UseWebSockets();
 
 app.Map("/agent", (HttpContext context, AgentHub hub) => hub.HandleAsync(context))
@@ -314,7 +401,7 @@ app.MapGet("/servers", (HttpContext context) => Results.LocalRedirect("/" + cont
 
 app.MapGet("/appearance", () => Results.LocalRedirect("/")).AllowAnonymous();   // Its theme and motion are in the account menu now
 
-app.MapGet("/healthz", () => Results.Text("ok")).AllowAnonymous();
+app.MapGet("/healthz", (Health health) => health.Answer()).AllowAnonymous();
 
 // Every server's public status as JSON, for a Discord bot or a website: what the public dashboard shows, nothing more.
 // Any site may read it (CORS *); rate limited like the public pages.
@@ -342,7 +429,6 @@ app.MapGet("/status.json", (PanelStore panelStore, GmmPanel.Agents.AgentRegistry
     return Results.Json(new { servers }, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
 }).AllowAnonymous().RequireRateLimiting("public");
 
-// The owner's own backgrounds (data/backgrounds), for signed-in admins only. Range requests let videos seek and loop.
 // The site look as a stylesheet, and its logo picture (Site settings), for everyone
 app.MapGet("/theme.css", (SiteTheme theme, HttpContext context) =>
 {
@@ -362,18 +448,25 @@ app.MapGet("/branding/{name}", (string name, SiteTheme theme, HttpContext contex
         context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
     return Results.File(path, SiteTheme.ContentType(name));
 }).AllowAnonymous().RequireRateLimiting("files");
+// The web app manifest, from the site's name, accent and icon (WebManifest): an hour, so a new look reaches home screens soon
+app.MapGet("/manifest.webmanifest", (SiteTheme theme, HttpContext context) =>
+{
+    context.Response.Headers.CacheControl = "public, max-age=3600";
+    return Results.Text(WebManifest.Json(theme), "application/manifest+json");
+}).AllowAnonymous().RequireRateLimiting("files");
 
-// Map pictures (data/maps), for everyone: Workshop previews, public anyway
 // Connect from a link (Discord's Connect button can't open steam:// itself): straight to the game
 app.MapGet("/connect/{name}", (string name, GmmPanel.Agents.AgentRegistry registry) =>
     registry.Find(name)?.ConnectAddress is { } address ? Results.Redirect($"steam://connect/{address}") : Results.Redirect($"/server/{Uri.EscapeDataString(name)}")).AllowAnonymous();
 
+// Map pictures (data/maps), for everyone: Workshop previews, public anyway
 app.MapGet("/maps/{name}", (string name, MapPictures maps, HttpContext context) =>
 {
     var file = maps.Find(name);
     if (file == null)
         return Results.NotFound();
-    context.Response.Headers.CacheControl = "public, max-age=86400";
+    // The address with the file's version (MapPictures.UrlFor) never shows another picture: kept a year, not even checked
+    context.Response.Headers.CacheControl = context.Request.Query["v"] == MapPictures.Version(file.Value.Path) ? "public, max-age=31536000, immutable" : "public, max-age=86400";
     return Results.File(file.Value.Path, file.Value.Type);
 }).AllowAnonymous().RequireRateLimiting("files");
 
@@ -391,13 +484,22 @@ static IResult Art((string Path, string Type)? file, HttpContext context)
 
 app.MapGet("/media/{name}", (string name, Backgrounds backgrounds, HttpContext context) =>
 {
-    // Everyone sees the backgrounds, visitors too
+    // The backgrounds (data/backgrounds) are public: everyone sees them, visitors too. Range requests let videos seek and loop
     var file = backgrounds.Find(name);
     if (file == null)
         return Results.NotFound();
     context.Response.Headers.CacheControl = "public, max-age=86400";
     return Results.File(file.Value.Path, file.Value.Type, enableRangeProcessing: true);
 }).AllowAnonymous().RequireRateLimiting("files");
+
+// Search engines (Site settings, Features, with the public address): robots.txt keeps crawlers away while it's off, and
+// names the sitemap of the public pages while it's on (SearchEngines)
+app.MapGet("/robots.txt", (PanelStore panelStore) => Results.Text(SearchEngines.Robots(panelStore.Current), "text/plain; charset=utf-8"))
+    .AllowAnonymous().RequireRateLimiting("public");
+app.MapGet("/sitemap.xml", (PanelStore panelStore, Ranks ranks) =>
+    SearchEngines.Sitemap(panelStore.Current, (panelStore.Current.Servers.Count > 0 && Features.On(panelStore.Current, "playtime")) || ranks.Ready) is { } sitemap
+        ? Results.Text(sitemap, "application/xml; charset=utf-8") : Results.NotFound())
+    .AllowAnonymous().RequireRateLimiting("public");
 
 // /.well-known/security.txt (RFC 9116): where to report a security problem, when the owner sets Panel:SecurityContact
 // (a mailto: or https: address). Not set: the address isn't served
@@ -409,14 +511,22 @@ if (securityContact is { Length: > 0 } && (securityContact.StartsWith("mailto:",
 
 app.MapRazorPages();
 
+// An address that's no page is a 404 for everyone, visitors too (the error page says so), not a sign-in: without this the
+// signed-in-by-default policy sent visitors to /signin for any typo. A real page that needs a sign-in still asks for one
+app.MapFallback("{*path}", () => Results.NotFound()).AllowAnonymous();
+
+// Everything the panel answers is known now: no page of the owner's takes one of these addresses
+GmmPanel.Data.SitePages.Reserve(((IEndpointRouteBuilder)app).DataSources, staticFiles,
+    app.Services.GetRequiredService<IOptionsMonitor<SteamAuthenticationOptions>>().Get(SteamAuthenticationDefaults.AuthenticationScheme).CallbackPath);
+
 app.Logger.LogInformation("GameModeManager panel {Version}, data in {Data}", typeof(Program).Assembly.GetName().Version, store.DataDirectory);
 app.Services.GetRequiredService<SetupState>().LogCode();
 
 app.Run();
 return 0;
 
-static RateLimitPartition<string> PerAddress(HttpContext context, int perMinute) =>
-    RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+static RateLimitPartition<string> PerAddress(HttpContext context, int perMinute, string what = "") =>
+    RateLimitPartition.GetFixedWindowLimiter(what + LimitKey.Of(context.Connection.RemoteIpAddress),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = perMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 });
 
 // The web app manifest (installing the panel on a phone's home screen) isn't in ASP.NET's default list

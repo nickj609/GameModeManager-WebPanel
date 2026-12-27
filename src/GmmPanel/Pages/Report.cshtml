@@ -3,36 +3,59 @@
 @{
     ViewData["Title"] = SitePages.Title("report", "Report a player");
     ViewData["Narrow"] = true;
+    // FACEIT's order: the player, then why, then what happened. The player comes from who's on now, by server, whose server
+    // it then is; "Not listed" (or nobody on) asks for their SteamID64 and the server instead (site.css hides those two otherwise)
+    bool listed = Model.Reportable.Any(r => r.Players.Count > 0);
+    bool other = !listed || Model.Player == "other";
 }
 <div class="page-title">
     <h1>@SitePages.Title("report", T("Report a player"))</h1>
-    <p>@SitePages.About("report", T("Cheating, abuse, griefing: tell the staff what happened. You'll see their answer on your profile.")) <a href="/profile#tickets">@T("My profile")</a></p>
+    <p>@Markdown.Inline(SitePages.About("report", T("Cheating, abuse, griefing? Tell the staff what happened. You'll see their answer on [your profile](/profile?tab=tickets).")))</p>
 </div>
+@* A refused report: the problem here, taking the focus (a screen reader says it), and a link to its field, where it's said again *@
 @if (Model.Problem != null)
 {
-    <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@T(Model.Problem)</span></div>
+    <div class="banner" role="alert" tabindex="-1" autofocus><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-warning"/></svg><span>@if (Model.ProblemField != null) { <a href="#report-@(Model.ProblemField == "player" && other ? "steamid" : Model.ProblemField)">@T(Model.Problem)</a> } else { @T(Model.Problem) }</span></div>
 }
-@if (Model.HasRules) { <p class="note"><a href="/rules">@T("Read the server rules")</a></p> }
-<form method="post" class="ticket-form">
-    <label>@T("Server")<select name="server" required>
-        @foreach (var (server, _) in Model.Reportable) { <option value="@server" selected="@(string.Equals(server, Model.Server, StringComparison.OrdinalIgnoreCase))">@Label(server)</option> }
-    </select></label>
-    <label>@T("Player")<select name="player">
-        <option value="">@T("Not listed")</option>
-        @foreach (var (server, players) in Model.Reportable.Where(r => r.Players.Count > 0))
-        {
-            <optgroup label="@F("On {0} now", server)">
-                @foreach (var (steamId, name) in players) { <option value="@steamId">@name</option> }
-            </optgroup>
-        }
-    </select></label>
-    <label>SteamID64 <small>@T("For a player not listed. It's in their Steam profile's address.")</small><input type="text" name="steamId" value="@(GmmPanel.Commands.CommandCatalog.IsSteamId(Model.Target ?? "") ? Model.Target : "")" inputmode="numeric" pattern="7656119[0-9]{10}" maxlength="17" placeholder="7656119..."></label>
+<form method="post" class="ticket-form report-form">
+    @if (listed)
+    {
+        <label>@T("Player")<select name="player" id="report-player" required aria-invalid="@(Model.Wrong("player") && !other ? "true" : null)" aria-describedby="@(other ? null : Model.ErrorFor("player"))">
+            <option value="" disabled selected="@(Model.Player.Length == 0)">@T("Choose a player")</option>
+            @foreach (var (server, players) in Model.Reportable.Where(r => r.Players.Count > 0))
+            {
+                <optgroup label="@F("On {0} now", Label(server))">
+                    @foreach (var (steamId, name) in players) { string pick = ReportModel.Pick(steamId, server); <option value="@pick" selected="@(pick == Model.Player)">@name</option> }
+                </optgroup>
+            }
+            @* The one picked has left since: still theirs, or the browser would pick the first name in the list instead *@
+            @if (Model.Player.Contains('|') && !Model.Reportable.Any(r => r.Players.Any(p => ReportModel.Pick(p.SteamId, r.Server) == Model.Player)))
+            {
+                <option value="@Model.Player" selected>@Model.PickedName</option>
+            }
+            <option value="other" selected="@(Model.Player == "other")">@T("Not listed")</option>
+        </select></label>
+        @if (Model.Wrong("player") && !other) { <small class="field-error" id="report-error">@T(Model.Problem!)</small> }
+    }
+    @* Someone not on now: their SteamID64, and where it happened *@
+    <div class="report-pair if-unlisted">
+        <label>SteamID64<input type="text" name="steamId" id="report-steamid" value="@Model.SteamIdShown" inputmode="numeric" pattern="7656119[0-9]{10}" title="@T("Enter a SteamID64 (17 digits, starting 7656119).")" maxlength="17" placeholder="7656119..." aria-invalid="@(Model.Wrong("player") && other ? "true" : null)" aria-describedby="@(other ? Model.ErrorFor("player") : null)"><small>@T("It's in their Steam profile's address.")</small></label>
+        <label>@T("Server")<select name="server" id="report-server" aria-invalid="@(Model.Wrong("server") ? "true" : null)" aria-describedby="@Model.ErrorFor("server")">
+            @foreach (var (server, _) in Model.Reportable) { <option value="@server" selected="@(string.Equals(server, Model.Server, StringComparison.OrdinalIgnoreCase))">@Label(server)</option> }
+        </select></label>
+    </div>
+    @if ((Model.Wrong("player") && other) || Model.Wrong("server")) { <small class="field-error if-unlisted" id="report-error">@T(Model.Problem!)</small> }
     @* What kind of report: staff sort and filter by it, and Discord shows it *@
-    <label>@T("Reason")<select name="reason" required>
-        @{ string picked = Request.HasFormContentType ? Request.Form["reason"].ToString() : ""; }
-        <option value="" disabled selected="@(picked.Length == 0)">@T("Choose a reason")</option>
-        @foreach (string reason in Tickets.Reasons) { <option value="@reason" selected="@(reason == picked)">@T(Tickets.ReasonLabel(reason))</option> }
+    <label>@T("Reason")<select name="reason" id="report-reason" required aria-invalid="@(Model.Wrong("reason") ? "true" : null)" aria-describedby="@Model.ErrorFor("reason")">
+        <option value="" disabled selected="@(Model.Reason.Length == 0)">@T("Choose a reason")</option>
+        @foreach (string reason in Tickets.Reasons) { <option value="@reason" selected="@(reason == Model.Reason)">@T(Tickets.ReasonLabel(reason))</option> }
     </select></label>
-    <label>@T("What happened?")<textarea name="text" rows="4" maxlength="@Tickets.MaxText" minlength="10" required></textarea></label>
+    @if (Model.Wrong("reason")) { <small class="field-error" id="report-error">@T(Model.Problem!)</small> }
+    @if (Model.HasRules) { <small class="field-link"><a href="/rules">@SitePages.Title("rules", T("Server rules"))</a></small> }
+    <label>@T("What happened?")<textarea name="text" id="report-text" rows="4" maxlength="@Tickets.MaxText" minlength="10" required aria-invalid="@(Model.Wrong("text") ? "true" : null)" aria-describedby="@Model.ErrorFor("text")">@Model.Text</textarea></label>
+    @if (Model.Wrong("text")) { <small class="field-error" id="report-error">@T(Model.Problem!)</small> }
+    @* A clip, demo or screenshot staff can open (Tickets.EvidenceLink), on the ticket and in the Discord post *@
+    <label>@T("Evidence link")<input type="url" name="evidence" id="report-evidence" value="@Model.Evidence" maxlength="@Tickets.MaxEvidence" placeholder="https://" spellcheck="false" autocomplete="off" aria-invalid="@(Model.Wrong("evidence") ? "true" : null)" aria-describedby="@Model.ErrorFor("evidence")"><small>@T("Optional. A clip, demo or screenshot.")</small></label>
+    @if (Model.Wrong("evidence")) { <small class="field-error" id="report-error">@T(Model.Problem!)</small> }
     <button type="submit" class="primary">@T("Send report")</button>
 </form>

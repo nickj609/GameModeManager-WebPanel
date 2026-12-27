@@ -19,7 +19,7 @@ _A clear and concise description of what you expected to happen._
 _If applicable, add screenshots to help explain your problem._
 
 ### Versions
-- Panel version: _(the footer of Site settings, or the release you downloaded)_
+- Panel version: _(Site settings, Status, or the release you downloaded)_
 - GameModeManager version: _(`css_plugins list`)_
 - Runs on: _(Windows, Raspberry Pi, Docker)_
 - Browser: _(Chrome, Edge, Firefox, Safari)_

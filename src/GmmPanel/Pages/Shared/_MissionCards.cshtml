@@ -1,28 +1,27 @@
 @model List<GmmPanel.Agents.Ranks.Mission>
-@* Missions as cards: CS2's icon for what it counts, then how far it is, or the day it was finished (both profiles) *@
+@* Missions as cards: CS2's icon for what it counts, then how far it is, or the day it was finished (both profiles). On phones
+   the day goes under the title, so the points keep the title's line *@
 <div class="missions">
     @foreach (var m in Model)
     {
+        string when = m.Listed ? "" : m.Finished ? (m.Day is not { } day ? "" : m.Weekly ? F("Week of {0}", Format.Day(day)) : Format.Day(day))
+            : m.Weekly && m.Ends is { } ends ? F("Ends {0}", Format.In(ends)) : "";
         <div class="mission @(m.Done && !m.Finished ? "done" : "")">
             <partial name="_MissionIcon" model="m.Icon" />
             <div class="mission-what">
                 <b>@m.Text</b>
-                <small class="meta">@if (!m.Listed) { <span class="level-@m.Difficulty">@m.Level</span> }<span class="mission-points">@F("+{0} points", m.Reward.ToString("N0"))</span>@if (m.Credits > 0) { <span class="mission-points">@F("+{0} credits", m.Credits.Value.ToString("N0"))</span> }</small>
+                <small class="meta">@if (!m.Listed) { <span class="level-@m.Difficulty">@m.Level</span> }<span class="mission-points">@N(m.Reward, "+{0} point", "+{0} points")</span>@if (m.Credits > 0) { <span class="mission-points">@N(m.Credits.Value, "+{0} credit", "+{0} credits")</span> }</small>
             </div>
-            <span class="mission-when">
-                @if (m.Listed) { }
-                else if (m.Finished) { @(m.Day is not { } day ? "" : m.Weekly ? F("Week of {0}", Format.Day(day)) : Format.Day(day)) }
-                else if (m.Weekly && m.Ends is { } ends) { @F("Ends {0}", Format.In(ends)) }
-            </span>
+            @if (when.Length > 0) { <span class="mission-when">@when</span> }
             @* A ring that fills as it goes, with how far inside (a share when the numbers are long); ticked when it's done *@
             @if (!m.Listed && !m.Finished)
             {
                 int share = m.Target > 0 ? Math.Clamp((int)(Math.Min(m.Progress, m.Target) * 100L / m.Target), 0, 100) : 0;
-                string count = m.Progress.ToString("N0") + "/" + m.Target.ToString("N0");
+                string count = Num(m.Progress) + "/" + Num(m.Target);
                 <span class="mission-ring @(m.Done ? "on" : null)" role="img" aria-label="@(m.Done ? T("Completed") : count)" title="@(m.Done ? T("Completed") : count)">
                     <svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16"/>@if (!m.Done) { <circle class="fill" cx="18" cy="18" r="16" pathLength="100" stroke-dasharray="@share 100"/> }</svg>
                     @if (m.Done) { <svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> }
-                    else { <span>@(count.Length <= 7 ? count : share + "%")</span> }
+                    else { <span>@(count.Length <= 6 ? count : share + "%")</span> }
                 </span>
             }
         </div>

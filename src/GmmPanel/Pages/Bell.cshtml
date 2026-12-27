@@ -1,29 +1,56 @@
 @page "/bell"
 @model BellModel
+@inject GmmPanel.Auth.SteamProfile Steam
 @{ Layout = null; }
-@* The bell: a small menu of the latest notices (each opens where it's about) and, for staff, what's waiting. Opening it
-   marks them read (panel.js); the every-minute refresh waits while it's open. *@
+@* The bell: a small menu of the latest notices (each opens where it's about) and, for staff, what's waiting: how many, then the
+   newest few by name with who has claimed each. First, for panel admins, what's wrong with the panel. Opening it marks them
+   read (panel.js); the every-minute refresh waits while it's open. *@
 @{
     int open = Math.Max(0, Model.Appeals) + Math.Max(0, Model.Reports);
-    int count = Model.Unread + open;
-    string title = count == 0 ? T("Nothing new") : F("{0} new", count);
+    int count = Model.Unread + open + Model.Trouble.Count;
+    string title = T("Notifications") + (count == 0 ? "" : ", " + F("{0} new", count));
 }
 <details class="bell-menu" data-bell>
-    <summary class="head-link bell @(count > 0 ? "on" : "")" title="@title" aria-label="@title"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>@if (count > 0) { <span class="bell-count">@(count > 99 ? "99+" : count)</span> }</summary>
-    <div class="bell-list" role="menu">
+    <summary class="head-link bell @(count > 0 ? "on" : "")" title="@title" aria-label="@title" data-name="@T("Notifications")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-bell"/></svg>@if (count > 0) { <span class="bell-count">@(count > 99 ? "99+" : count)</span> }</summary>
+    <div class="bell-list">
         <div class="bell-head"><span>@T("Notifications")</span>@if (Model.Items.Count > 0) { <button type="button" class="bell-clear" data-bell-clear data-empty="@T("Nothing yet. You'll see bans, mutes, roles and answers here.")">@T("Clear all")</button> }</div>
-        @if (Model.Reports > 0) { <a class="notice warn" role="menuitem" href="/moderate#reports"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span class="notice-text">@T("Open reports"): @Model.Reports</span></a> }
-        @if (Model.Appeals > 0) { <a class="notice warn" role="menuitem" href="/moderate#appeals"><svg class="ic" aria-hidden="true"><use href="#i-appeal"/></svg><span class="notice-text">@T("Open appeals"): @Model.Appeals</span></a> }
+        @foreach (var (text, link, at) in Model.Trouble)
+        {
+            <a class="notice new bad" href="@link"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-warning"/></svg><span class="notice-text">@text</span>@if (at is { } since) { <span class="time">@Format.Ago(since)</span> }</a>
+        }
+        @foreach (var (list, waiting, items) in new[] { ("reports", Model.Reports, Model.WaitingReports), ("appeals", Model.Appeals, Model.WaitingAppeals) })
+        {
+            if (waiting <= 0) { continue; }
+            bool report = list == "reports";
+            <a class="notice warn" href="/moderate#@list"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@(report ? "flag" : "appeal")"/></svg><span class="notice-text">@(report ? N(waiting, "{0} open report", "{0} open reports") : N(waiting, "{0} open appeal", "{0} open appeals"))</span></a>
+            <div class="bell-tickets">
+                @foreach (var (t, many) in items)
+                {
+                    string who = t.TargetName.Length > 0 ? t.TargetName : t.TargetSteamId;
+                    string? claimer = t.ClaimedNow;
+                    @* Who it's about and when; under it why and where (an appeal: its first words), and who has it *@
+                    <a class="bell-ticket" href="/tickets/@t.Id">
+                        <b class="bell-who">@who@if (many > 1) { <span class="ticket-repeat">×@many</span> }</b>
+                        <span class="time" title="@Format.Time(t.Created)">@Format.Ago(t.Created)</span>
+                        <small class="bell-what">@(report ? string.Join(" · ", new[] { t.Reason.Length > 0 ? T(Tickets.ReasonLabel(t.Reason)) : "", Label(t.Server) }.Where(s => s.Length > 0)) : t.Text)</small>
+                        @if (claimer != null)
+                        {
+                            <span class="bell-claim" title="@F("Claimed by {0}", claimer)">@if (Steam.KnownAvatar(t.ClaimedBySteamId) is { } face) { <img class="bell-letter" src="@face" alt="" data-face="@Avatar.Face(claimer, t.ClaimedBySteamId)" width="16" height="16" loading="lazy" referrerpolicy="no-referrer"> } else { <span class="bell-letter avatar letter @Avatar.Tone(t.ClaimedBySteamId)" aria-hidden="true">@Avatar.Letter(claimer)</span> }<span class="sr">@T("Claimed by")</span> <span class="bell-claimer">@claimer</span></span>
+                        }
+                    </a>
+                }
+            </div>
+        }
         @foreach (var n in Model.Items)
         {
             string icon = n.Kind switch { "ban" => "ban", "mute" => "mute", "warn" => "warning", "kick" => "no", "role" => "shield", "ticket" => "appeal", "vip" or "vipend" => "star", "rank" => "trophy", "mission" => "check", "store" => "coin", _ => "ok" };
             string tone = n.Kind is "ban" or "mute" or "warn" or "kick" ? "bad" : n.Kind is "ended" or "role" or "vip" or "rank" or "mission" ? "ok" : "";
-            <a class="notice @(n.Read ? "" : "new") @tone" role="menuitem" href="@n.Link" data-mine>
-                <svg class="ic" aria-hidden="true"><use href="#i-@icon"/></svg>
+            <a class="notice @(n.Read ? "" : "new") @tone" href="@n.Link" data-mine>
+                <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@icon"/></svg>
                 <span class="notice-text">@GmmPanel.Data.Notices.Show(n)</span>
                 <span class="time">@Format.Ago(n.At)</span>
             </a>
         }
-        @if (Model.Items.Count == 0 && open == 0) { <div class="bell-empty">@T("Nothing yet. You'll see bans, mutes, roles and answers here.")</div> }
+        @if (Model.Items.Count == 0 && open == 0 && Model.Trouble.Count == 0) { <div class="bell-empty">@T("Nothing yet. You'll see bans, mutes, roles and answers here.")</div> }
     </div>
 </details>

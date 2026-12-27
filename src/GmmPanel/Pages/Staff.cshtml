@@ -1,0 +1,42 @@
+@page "/staff"
+@model StaffModel
+@{
+    ViewData["Title"] = SitePages.Title("staff", T("Staff"));
+    bool profiles = Model.FeatureOn("profiles");
+}
+@* Who runs the servers: the staff who chose to be listed (My profile), grouped by role as Discord's member list is, the
+   highest first. Each opens their public profile and says where they play now, or when they were last seen. Unlisted by
+   search engines *@
+<div class="page-title">
+    <h1>@SitePages.Title("staff", T("Staff"))</h1>
+    <p>@Markdown.Inline(SitePages.About("staff", T("Who runs our servers.")))</p>
+</div>
+@if (Model.Members.Count == 0)
+{
+    <div class="empty">@T("Nobody is listed yet.")</div>
+}
+else
+{
+    @foreach (var (role, members) in Model.Groups)
+    {
+        <section class="sec">
+            <div class="sec-head"><h2>@T(role)</h2><small>@Num(members.Count)</small></div>
+            <ul class="staff-list">
+                @foreach (var member in members)
+                {
+                    string? playing = Model.Playing(member.SteamId);
+                    DateTimeOffset? seen = playing == null ? Model.LastSeen(member.SteamId) : null;
+                    <li><a class="staff-row" href="@(profiles ? $"/u/{member.SteamId}" : null)">
+                        @if (Model.Avatar(member.SteamId) is { } face) { <img class="avatar" src="@face" alt="" data-face="@Avatar.Face(member.Name, member.SteamId)" width="48" height="48" loading="lazy" referrerpolicy="no-referrer"> }
+                        else { <span class="avatar letter @Avatar.Tone(member.SteamId)" aria-hidden="true">@Avatar.Letter(member.Name)</span> }
+                        <span class="staff-who">
+                            <span class="staff-name">@member.Name</span>
+                            @if (playing != null) { <span class="staff-seen ind ok">@T("Playing on") @playing</span> }
+                            else if (seen != null) { <span class="staff-seen">@T("Last seen") @Format.Ago(seen)</span> }
+                        </span>
+                    </a></li>
+                }
+            </ul>
+        </section>
+    }
+}

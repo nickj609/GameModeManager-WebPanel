@@ -6,21 +6,37 @@
     ViewData["Details"] = Model.ShowsBans;   // Bans and mutes: a Details pop-up per row
     ViewData["Board"] = !Model.ShowsBans;     // Leaderboards: even columns
     ViewData["Mine"] = Model.Mine;            // The signed-in player's own row, pinned first
+    ViewData["AppealFor"] = Model.AppealFor;  // Bans: their own active ban gets an Appeal button
+    // The line with no rows: the page's own (Empty), or one a caller passes, else "Nothing here."
+    string empty = ViewData["Empty"] as string ?? Model.Empty;
+    var stats = Model as StatsModel;
 }
 @if (result == null || !result.Ok || data == null)
 {
-    <div class="empty">@(result?.Message ?? T("Nothing to show yet."))</div>
+    <div class="empty">@T(result?.Message ?? "Nothing to show yet.")</div>
 }
 else if (data.Rows.Count == 0)
 {
-    <div class="empty">@((Model.Search ?? "").Length > 0 ? F("Nothing matches \"{0}\".", Model.Search) : T("Nothing here."))</div>
+    @* An empty board keeps its podium's shape, its three steps open *@
+    @if (stats is { Sorted: not null } && (Model.Search ?? "").Length == 0) { <partial name="_Podium" model="stats" /> }
+    <div class="empty">@((Model.Search ?? "").Length > 0 ? F("Nothing matches \"{0}\".", Model.Search) : T(empty))</div>
+    @if (stats?.Goal is { } goal) { <partial name="_BoardGoal" model="goal" /> }
 }
 else
 {
+    @if (stats is { Podium.Count: > 0 }) { <partial name="_Podium" model="stats" /> }
+    @if (stats?.Goal is { } goal) { <partial name="_BoardGoal" model="goal" /> }
     <partial name="_Rows" model="data" />
     <div class="pager">
-        <span class="meta pager-count"><span>@F("{0} in all", data.Total.ToString("N0"))</span>@if (pages > 1) { <span>@F("Page {0} of {1}", data.Page.ToString("N0"), pages.ToString("N0"))</span> }</span>
-        <button type="button" class="small" @(data.Page > 1 ? "" : "disabled") hx-get="@Model.Path?handler=List&amp;show=@Model.Current.Id&amp;p=@(data.Page - 1)&amp;q=@Uri.EscapeDataString(Model.Search ?? "")" hx-target="#public-list" hx-swap="innerHTML">@T("Previous")</button>
-        <button type="button" class="small" @(data.Page < pages ? "" : "disabled") hx-get="@Model.Path?handler=List&amp;show=@Model.Current.Id&amp;p=@(data.Page + 1)&amp;q=@Uri.EscapeDataString(Model.Search ?? "")" hx-target="#public-list" hx-swap="innerHTML">@T("Next")</button>
+        <span class="meta pager-count"><span>@F("{0} in all", Num(data.Listed))</span>@if (pages > 1) { <span>@F("Page {0} of {1}", Num(data.Page), Num(pages))</span> }</span>
+        @* Links, so they work without the script and open in a new tab; the script swaps the list in place *@
+        @if (pages > 1)
+        {
+            foreach (var (id, label, to) in new[] { ("list-prev", T("Previous"), data.Page - 1), ("list-next", T("Next"), data.Page + 1) })
+            {
+                if (to >= 1 && to <= pages) { <a class="button small" id="@id" href="@Model.ListUrl(page: to)" hx-get="@Model.ListUrl(page: to)&amp;handler=List" hx-target="#public-list" hx-swap="innerHTML">@label</a> }
+                else { <a class="button small disabled" role="link" aria-disabled="true">@label</a> }
+            }
+        }
     </div>
 }

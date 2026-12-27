@@ -22,6 +22,17 @@
         }
     } catch (e) { }
 
+    // Motion turned on by hand (the picker's switch): the backdrop may move from the first frame, even where the device asks
+    // for less (site.css holds it still there otherwise; panel.js keeps the class up to date)
+    try { if (window.localStorage.getItem("gmm.motion") === "on") document.documentElement.classList.add("motion"); } catch (e) { }
+
+    // A page opened on one of its sections (#maps): nothing of the first one until panel.js has picked, or a slow device
+    // draws that and then jumps. Shown all the same once the page has loaded, should panel.js be missing
+    if (location.hash.length > 1 && location.hash !== "#overview") {
+        document.documentElement.classList.add("opening");
+        window.addEventListener("load", function () { document.documentElement.classList.remove("opening"); });
+    }
+
     var key = "gmm.look", html = document.documentElement;
     var device = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
 

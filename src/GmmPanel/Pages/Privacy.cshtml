@@ -1,6 +1,7 @@
 @page "/privacy"
 @inject GmmPanel.Data.SiteTheme Theme
 @inject GmmPanel.Data.PanelStore Store
+@inject GmmPanel.Data.Discord Discord
 @{
     ViewData["Title"] = SitePages.Title("privacy", "Privacy");
     string site = Theme.Name;
@@ -11,7 +12,7 @@
    panel itself; the game servers' plugins (CS2-SimpleAdmin ...) keep their own data under their own rules. *@
 <div class="page-title">
     <h1>@SitePages.Title("privacy", T("Privacy"))</h1>
-    <p>@SitePages.About("privacy", F("What this panel keeps about you, why, and for how long. It's run by {0}'s owners, not by Valve or Steam.", site))</p>
+    <p>@Markdown.Inline(SitePages.About("privacy", F("What this panel keeps about you, why, and for how long. It's run by {0}'s owners, not by Valve or Steam.", site)))</p>
 </div>
 
 <div class="prose">
@@ -22,50 +23,63 @@
         @foreach (string line in part.Rules) { <p>@Markdown.Inline(line)</p> }
     }
     <h2>@T("Signing in")</h2>
-    <p>@T("You sign in through Steam. Steam tells the panel your SteamID, and the panel reads your public Steam name and picture. It never sees your Steam password or email. Signing in sets one cookie that keeps you signed in for up to 12 hours.")</p>
+    <p>@T("You sign in through Steam. Steam tells the panel your SteamID, and the panel reads your public Steam name and picture. It never sees your Steam password or email.")
+        @T("Signing in sets a cookie that keeps you signed in for up to 12 hours after your last visit, and 30 days at most. Your profile lists each sign-in with its browser, and can end it.")</p>
 
     <h2>@T("Playing on the servers")</h2>
-    <p>@T("While you play, the game servers tell the panel who's on. From that it keeps:")</p>
-    <ul>
-        <li><b>@T("Player history:")</b> @T("your SteamID, the names you've used, when you were first and last seen, which servers and how long you've played. Staff see it, to know who's who.")@(keep.PlayerDays > 0 ? " " + F("Players not seen for {0} days are forgotten.", keep.PlayerDays) : "")</li>
-        @if (GmmPanel.Data.Features.On(Store.Current, "profiles")) {<li><b>@T("Public profile:")</b> @T("your Steam name and picture, how long you've played and on which servers, and when you were last on, for anyone to see. You can hide it on your profile; staff still see your history.")</li>}
-        <li><b>@T("Chat:")</b> @(keep.ChatDays > 0 ? F("what's said in game chat, for {0} days, then it's deleted. Only staff can read it, to deal with reports.", keep.ChatDays) : T("what's said in game chat, kept until the panel's owner deletes it. Only staff can read it, to deal with reports."))</li>
-        <li><b>@T("Player counts:")</b> @(keep.CountDays > 0 ? F("how many are on each server, for the graphs. No names; kept {0} days.", keep.CountDays) : T("how many are on each server, for the graphs. No names; kept until the panel's owner deletes them."))</li>
+    <p>@T("While you play, the game servers tell the panel who's on. Here's what it keeps.")</p>
+    <ul class="named">
+        <li><b>@T("Player history")</b> @T("Your SteamID, the names you've used, when you were first and last seen, which servers and how long you've played. Staff see it, to know who's who.")@(keep.PlayerDays > 0 ? " " + N(keep.PlayerDays, "Players not seen for {0} day are forgotten.", "Players not seen for {0} days are forgotten.") : "")@(Discord.On && (Discord.Settings.Servers || Discord.Settings.Actions) ? " " + T("Discord posts about a server can show who's on and their scores.") : "")</li>
+        @* What PublicProfile shows, each part while its feature is on. Country and Discord name have lines of their own *@
+        @if (GmmPanel.Data.Features.On(Store.Current, "profiles")) {<li><b>@T("Public profile")</b> @T("Your name, SteamID and Steam picture, how long you've played, on which days, maps and servers, and where you're playing or when you were last seen.")@(GmmPanel.Data.Features.On(Store.Current, "ranks") ? " " + T("Your rank, stats, completed missions and achievements.") : "")@(GmmPanel.Data.Features.On(Store.Current, "seasons") ? " " + T("Your places in the hall of fame.") : "")@(GmmPanel.Data.Features.On(Store.Current, "skins") ? " " + T("The loadouts you've saved.") : "") @T("Anyone can see it. On your profile you can hide all of it, or only parts. Staff still see your history.")</li>}
+        <li><b>@T("Chat")</b> @(keep.ChatDays > 0 ? N(keep.ChatDays, "What's said in game chat, for {0} day, then it's deleted. Only staff can read it, to deal with reports.", "What's said in game chat, for {0} days, then it's deleted. Only staff can read it, to deal with reports.") : T("What's said in game chat, kept until the panel's owner deletes it. Only staff can read it, to deal with reports."))</li>
+        @* Retention doesn't touch them (DataCleanup): they stay until one is deleted on the player's page, or the player is forgotten (PlayerData) *@
+        <li><b>@T("Staff notes")</b> @T("What staff write about you for each other. Only staff can read them. They're kept until whoever wrote them, or a panel admin, deletes them.")</li>
+        <li><b>@T("Player counts")</b> @(keep.CountDays > 0 ? N(keep.CountDays, "How many are on each server, for the graphs. No names. Kept {0} day.", "How many are on each server, for the graphs. No names. Kept {0} days.") : T("How many are on each server, for the graphs. No names. Kept until the panel's owner deletes them."))</li>
+        @* The console's status command prints them, so a flat "never" wouldn't be true *@
+        <li><b>@T("IP address")</b> @T("The game servers don't send it to the panel. Staff with a server's console can see it there.")@(GmmPanel.Data.Features.On(Store.Current, "alts") ? " " + T("Staff also see which accounts shared one.") : "")</li>
         @if (GmmPanel.Data.Features.On(Store.Current, "countries"))
         {
-            <li><b>@T("Country:")</b> @T("the game server looks up the country of your IP address and sends the panel only the country, never your IP. It's kept with your player history and shown as a flag next to your name; server pages show only totals per country, with countries of fewer than three players under Other.")</li>
+            <li><b>@T("Country")</b> @T("The game server looks up the country of your IP address and sends the panel only the country. It's kept with your player history and shown as a flag next to your name. Server pages show only totals per country, with countries of fewer than three players under Other.")</li>
         }
         @if (GmmPanel.Data.Features.On(Store.Current, "ranks"))
         {
-            <li><b>@T("Rank and missions:")</b> @T("K4-System on the game servers keeps your points, rank and missions with your SteamID. Your rank and completed missions are public, unless you hide your profile.")</li>
+            <li><b>@T("Rank and missions")</b> @T("K4-System on the game servers keeps your points, rank and missions with your SteamID. Your rank and completed missions are public, unless you hide your profile.")</li>
+        }
+        @if (GmmPanel.Data.Features.On(Store.Current, "seasons"))
+        {
+            <li><b>@T("Hall of fame")</b> @T("If you're one of a month's top players, your SteamID, name and place are kept for good. They show on Stats and your profile, unless you hide your profile.")</li>
         }
     </ul>
 
     <h2>@T("What you send")</h2>
-    <ul>
-        @if (GmmPanel.Data.Features.On(Store.Current, "reports") || GmmPanel.Data.Features.On(Store.Current, "appeals")) {<li><b>@T("Reports and appeals:")</b> @(keep.TicketDays > 0 ? F("what you write, who it's about, and staff's answer. Kept {0} days after they're answered.", keep.TicketDays) : T("what you write, who it's about, and staff's answer. Kept until the panel's owner deletes them."))</li>}
-        <li><b>@T("Your Discord name,")</b> @T("if you add it on your profile, so staff can reach you. Remove it there at any time.")</li>
+    <ul class="named">
+        @if (GmmPanel.Data.Features.On(Store.Current, "reports") || GmmPanel.Data.Features.On(Store.Current, "appeals")) {<li><b>@T("Reports and appeals")</b> @(keep.TicketDays > 0 ? N(keep.TicketDays, "What you write, who it's about, and staff's answer. Kept {0} day after they're answered.", "What you write, who it's about, and staff's answer. Kept {0} days after they're answered.") : T("What you write, who it's about, and staff's answer. Kept until the panel's owner deletes them."))@(Discord.On && Discord.Settings.Tickets ? " " + T("New ones also go to staff's Discord.") : "")</li>}
+        <li><b>@T("Your Discord name")</b> @T("If you add it on your profile, so staff can reach you. Remove it there at any time.")@(GmmPanel.Data.Features.On(Store.Current, "profiles") ? " " + T("It also shows on your public profile, unless you hide it there.") : "")</li>
         @if (GmmPanel.Data.Features.On(Store.Current, "skins"))
         {
-            <li><b>@T("Your skins:")</b> @T("what you pick on Skins, saved with your SteamID in the game servers' database. Loadouts you save stay in the panel until you delete them. They show on your public profile, unless you hide it. The pictures and 3D models load from GitHub, which sees your IP address.")</li>
+            <li><b>@T("Your skins")</b> @T("What you pick on Skins, saved with your SteamID in the game servers' database. Loadouts you save stay in the panel until you delete them. They show on your public profile, unless you hide it. The pictures and 3D models load from GitHub, which sees your IP address.")</li>
         }
         @if (GmmPanel.Data.Features.On(Store.Current, "store"))
         {
-            <li><b>@T("Your store items:")</b> @T("cs2-store on the game servers keeps your credits and items with your SteamID. In the panel only you see them.")</li>
+            <li><b>@T("Your store items")</b> @T("cs2-store on the game servers keeps your credits and items with your SteamID. In the panel only you see them.")</li>
         }
-        @if (GmmPanel.Data.Features.On(Store.Current, "profiles")) {<li><b>@T("Your profile background,")</b> @T("if you pick one on your profile. Everyone sees it on your public profile.")</li>}
+        @if (GmmPanel.Data.Features.On(Store.Current, "profiles")) {<li><b>@T("Your profile background")</b> @T("If you pick one on your profile. Everyone sees it on your public profile.")</li>}
+        @if (GmmPanel.Data.Features.On(Store.Current, "staff")) {<li><b>@T("Staff page")</b> @T("Staff who choose to be on it show with their Steam name, picture and role, for anyone to see. They can leave it on their profile.")</li>}
     </ul>
 
     <h2>@T("Staff actions")</h2>
-    <p>@T("Everything staff do through the panel (bans, kicks, changes to a server) goes in an audit log with who did it and when, so actions can be checked.")@(keep.AuditDays > 0 ? " " + F("The audit log is kept {0} days.", keep.AuditDays) : "")</p>
+    <p>@T("Everything staff do through the panel (bans, kicks, changes to a server) goes in an audit log with who did it and when, so actions can be checked.") @T("It also names the players these actions are about, and whoever sends a report, an appeal or a reply.") @T("Staff sign-ins are in it too, with the IP address they came from.")@(keep.AuditDays > 0 ? " " + N(keep.AuditDays, "The audit log is kept {0} day.", "The audit log is kept {0} days.") : "") @(keep.LogDays > 0 ? N(keep.LogDays, "The panel's log files repeat it, and are kept {0} day.", "The panel's log files repeat it, and are kept {0} days.") : T("The panel's log files repeat it."))@(GmmPanel.Data.RuleBook.Read(Store.Current.Rules).Any(r => r.Steps.Count > 0) ? " " + T("A punishment staff give from the panel for a rule is kept with the rule, so a repeat offence gets the next step.") : "")</p>
 
     <h2>@T("Bans and mutes")</h2>
-    <p>@T("Bans and mutes belong to CS2-SimpleAdmin on the servers, not to the panel. The panel only shows them. Bans are public so everyone can see the servers are kept fair.")</p>
+    <p>@T("Bans and mutes belong to CS2-SimpleAdmin on the servers, not to the panel. The panel only shows them. Bans are public so everyone can see the servers are kept fair.")@(Discord.On && Discord.Settings.Actions ? " " + T("Bans, mutes and kicks given from the panel also go to staff's Discord, with the player's name and SteamID, the reason and who gave them.") : "")</p>
 
     <h2>@T("In your browser")</h2>
-    <p>@T("The panel remembers a few choices on your own device: your background and theme, the server staff last opened, and your language. Only the picked server and the language are cookies. There are no ads, trackers or analytics.")</p>
+    @* gmmpanel, gmm.server, gmm.lang, gmmpanel.af (every form's token) and TempData's; the rest is in localStorage *@
+    <p>@T("On your own device, the panel remembers your background and theme, the server staff last opened, and your language. Its cookies are your sign-in, the picked server, the language, one that protects forms and, for a moment, one that carries a message to the next page. There are no ads, trackers or analytics.")
+        @T("Steam pictures load from Steam, which sees your IP address.")</p>
 
     <h2>@T("Questions, or to have your data removed")</h2>
     <p>@F("Ask {0}'s staff.", site)@if (discord != null) { <text> <a href="@discord.Url" target="_blank" rel="noopener noreferrer">@T("Our Discord")</a>.</text> }
-        @T("Staff can close your reports, you can remove your Discord name yourself, and the panel's owner can delete your player history and chat from the panel's data. Bans are kept while they're in force.")</p>
+        @T("Staff can close your reports, you can remove your Discord name yourself, and the panel's owner can delete your player history, your chat and the staff notes about you, and take your name, SteamID and IP address out of the audit log. Log files and backups can hold copies for longer. Bans are kept while they're in force.")</p>
 </div>

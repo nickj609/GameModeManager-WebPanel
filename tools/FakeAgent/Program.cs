@@ -1,50 +1,99 @@
 // A stand-in for GameModeManager's agent, for trying the panel without a game server. It connects like the real agent,
 // sends docs/samples/status.json, and answers commands by changing that status.
 //
-//   dotnet run --project tools/FakeAgent -- ws://127.0.0.1:5080/agent <token> [server name]
+//   dotnet run --project tools/FakeAgent -- ws://127.0.0.1:5085/agent <token> [server name]   (5085: the dev panel's port)
 //
 // Optional: GMMPANEL_ACCESS_ID and GMMPANEL_ACCESS_SECRET are sent as Cloudflare Access headers, to test through the tunnel.
+// It claims the GameModeManager whose status it sends: the sample's (the newest the panel uses). "--gmm 2.5.0" (or
+// GMM_VERSION=2.5.0) makes it an older one instead, which leaves out what came after it (as in the panel's
+// Agents/AgentVersion.cs), to see the panel with a server that hasn't updated. "--allow maps,settings" (or ALLOW=...) says
+// its Panel.Allow leaves out the rest, to see what the panel turns off.
 
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-if (args.Length < 2)
+var positional = new List<string>(args);
+string? olderGmm = Environment.GetEnvironmentVariable("GMM_VERSION") is { Length: > 0 } fromEnvironment ? fromEnvironment : null;
+if (positional.IndexOf("--gmm") is var flag and >= 0 && flag + 1 < positional.Count)
 {
-    Console.Error.WriteLine("Usage: FakeAgent <ws url> <token> [server name]");
+    olderGmm = positional[flag + 1];
+    positional.RemoveRange(flag, 2);
+}
+// Panel.Allow, as the hello says it: "--allow maps,settings" (or ALLOW=maps,settings; "" for read only). Everything by default
+string? allow = Environment.GetEnvironmentVariable("ALLOW");
+if (positional.IndexOf("--allow") is var allowFlag and >= 0 && allowFlag + 1 < positional.Count)
+{
+    allow = positional[allowFlag + 1];
+    positional.RemoveRange(allowFlag, 2);
+}
+if (positional.Count < 2 || (olderGmm != null && !Version.TryParse(olderGmm, out _)))
+{
+    Console.Error.WriteLine("Usage: FakeAgent <ws url> <token> [server name] [mode map hostname max players] [--gmm <version>] [--allow <groups>]");
     return 1;
 }
 
-string url = args[0];
-string token = args[1];
-string name = args.ElementAtOrDefault(2) ?? "Fake";
+string url = positional[0];
+string token = positional[1];
+string name = positional.ElementAtOrDefault(2) ?? "Fake";
 // Optional, to look like a different server: mode, map, hostname, max players (the demo in tools/demo.sh)
-string? fakeMode = args.ElementAtOrDefault(3), fakeMap = args.ElementAtOrDefault(4), fakeHost = args.ElementAtOrDefault(5);
-int fakeMax = int.TryParse(args.ElementAtOrDefault(6), out int max) ? max : 0;
+string? fakeMode = positional.ElementAtOrDefault(3), fakeMap = positional.ElementAtOrDefault(4), fakeHost = positional.ElementAtOrDefault(5);
+int fakeMax = int.TryParse(positional.ElementAtOrDefault(6), out int max) ? max : 0;
 var web = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+const string UnknownCommand = "This version of GameModeManager doesn't know that command. Update it, or the panel.";
 
 using Stream sample = typeof(Program).Assembly.GetManifestResourceStream("status.json")!;
 JsonNode message = JsonNode.Parse(sample)!;
 JsonObject status = message["status"]!.AsObject();
+string gmmVersion = olderGmm ?? (string)status["gmmVersion"]!;
+Version gmm = Version.Parse(gmmVersion);
+// Whether the GameModeManager it plays has what came in that version
+bool Has(int major, int minor, int build) => OlderAgent.Has(gmm, major, minor, build);
 if (fakeMode != null) { status["mode"] = new JsonObject { ["name"] = fakeMode, ["displayName"] = fakeMode }; }
+if (fakeMode != null)
+{
+    // A server like a real one has many modes, whichever it plays: name, its maps, then what its cfgs set. Not in the sample, which stays short
+    string[] modes =
+    [
+        "1v1 Arena|aim_map|mp_maxrounds=40 mp_match_can_clinch=0 mp_roundtime=1 mp_friendlyfire=1 ff_damage_reduction_bullets=0 mp_solid_teammates=0 mp_respawn_on_death_ct=1 mp_respawn_on_death_t=1 mp_buytime=0 mp_startmoney=0 mp_free_armor=2 sv_full_alltalk=1", "Aim|aim_map,de_palacio|mp_maxrounds=24 mp_match_can_clinch=1 mp_roundtime=1.92 mp_friendlyfire=1 ff_damage_reduction_bullets=0 mp_solid_teammates=2 mp_buytime=0 mp_buy_anywhere=0 mp_free_armor=2 sv_full_alltalk=1", "Arms Race|ar_shoots,ar_baggage,ar_pool_day|mp_maxrounds=0 mp_timelimit=10 mp_friendlyfire=1 ff_damage_reduction_bullets=0 mp_solid_teammates=2 mp_respawn_on_death_ct=1 mp_respawn_on_death_t=1 mp_randomspawn=1 mp_buytime=0 sv_infinite_ammo=2 mp_free_armor=2 sv_full_alltalk=1", "AWP|de_vertigo,aim_map|mp_maxrounds=24 mp_match_can_clinch=1 mp_roundtime=1.92 mp_friendlyfire=1 ff_damage_reduction_bullets=0 mp_solid_teammates=2 mp_buytime=0 mp_buy_anywhere=0 mp_ct_default_primary=weapon_awp mp_t_default_primary=weapon_awp mp_ct_default_secondary= mp_t_default_secondary= mp_weapons_allow_map_placed=0 mp_free_armor=2 sv_autobunnyhopping=1 sv_airaccelerate=1000 sv_falldamage_scale=0 sv_full_alltalk=1", "Battle Ball|battleball|mp_maxrounds=24 mp_match_can_clinch=1 mp_roundtime=1.92 mp_friendlyfire=1 ff_damage_reduction_bullets=0 mp_solid_teammates=2 mp_buytime=0 mp_startmoney=0 mp_free_armor=2 sv_autobunnyhopping=1 sv_airaccelerate=1000 sv_falldamage_scale=0 sv_full_alltalk=1", "Bhop|bhop_example,bhop_colors|mp_ignore_round_win_conditions=1 mp_maxrounds=99 mp_timelimit=30 mp_friendlyfire=0 ff_damage_reduction_bullets=0 mp_respawn_on_death_ct=1 mp_respawn_on_death_t=1 mp_buytime=0 mp_buy_anywhere=0 mp_weapons_allow_map_placed=0 mp_free_armor=2 sv_full_alltalk=1 mp_ct_default_primary= mp_t_default_primary= mp_ct_default_secondary=weapon_usp_silencer mp_t_default_secondary=weapon_usp_silencer mp_solid_teammates=0 mp_startmoney=1000 sv_autobunnyhopping=1 sv_airaccelerate=1000 sv_falldamage_scale=0",
+        "Casual|de_dust2,de_mirage,de_inferno,cs_office|mp_maxrounds=15 mp_match_can_clinch=1 mp_roundtime=3 mp_roundtime_defuse=2.25 mp_friendlyfire=1 ff_damage_reduction_bullets=0 mp_solid_teammates=2 mp_buytime=45 mp_free_armor=2", "Competitive|de_golden,de_mirage,de_inferno,de_nuke,de_ancient,de_anubis|mp_maxrounds=24 mp_match_can_clinch=1 mp_overtime_enable=1 mp_roundtime=1.92 mp_roundtime_defuse=1.92 mp_friendlyfire=1 ff_damage_reduction_bullets=0.33 mp_solid_teammates=1 mp_buytime=20 mp_free_armor=0", "Course|course_example|mp_ignore_round_win_conditions=1 mp_maxrounds=99 mp_timelimit=30 mp_friendlyfire=0 ff_damage_reduction_bullets=0 mp_respawn_on_death_ct=1 mp_respawn_on_death_t=1 mp_buytime=0 mp_buy_anywhere=0 mp_weapons_allow_map_placed=0 mp_free_armor=2 sv_full_alltalk=1 mp_ct_default_primary= mp_t_default_primary= mp_ct_default_secondary=weapon_usp_silencer mp_t_default_secondary=weapon_usp_silencer mp_solid_teammates=0 mp_startmoney=1000 sv_airaccelerate=100 sv_falldamage_scale=0", "Deathmatch|de_palacio,de_dust2,ar_pool_day|mp_maxrounds=0 mp_timelimit=10 mp_teammates_are_enemies=1 mp_solid_teammates=0 mp_respawn_on_death_ct=1 mp_respawn_on_death_t=1 mp_randomspawn=1 mp_buy_anywhere=1 sv_infinite_ammo=2 mp_free_armor=2 sv_full_alltalk=1",
+        "Executes|de_mirage,de_overpass|mp_maxrounds=20 mp_match_can_clinch=0 mp_roundtime=1.92 mp_roundtime_defuse=1.92 mp_friendlyfire=0 ff_damage_reduction_bullets=0.33 mp_solid_teammates=1 mp_buytime=20 mp_startmoney=800 mp_free_armor=0", "GunGame|ar_baggage,ar_shoots|mp_ignore_round_win_conditions=1 mp_maxrounds=99 mp_timelimit=30 mp_friendlyfire=0 ff_damage_reduction_bullets=0 mp_respawn_on_death_ct=1 mp_respawn_on_death_t=1 mp_buytime=45 mp_buy_anywhere=0 mp_weapons_allow_map_placed=0 mp_free_armor=2 sv_full_alltalk=1 mp_solid_teammates=0 mp_startmoney=1000", "Hide N Seek|cs_italy,cs_office|mp_maxrounds=15 mp_match_can_clinch=1 mp_roundtime=9999 mp_roundtime_defuse=2.25 mp_roundtime_hostage=2 mp_friendlyfire=1 ff_damage_reduction_bullets=0 mp_solid_teammates=2 mp_buytime=45 mp_startmoney=1000 mp_free_armor=2 sv_full_alltalk=1", "Kreedz Climbing|kz_example,kz_garden|mp_ignore_round_win_conditions=1 mp_maxrounds=99 mp_timelimit=30 mp_friendlyfire=0 ff_damage_reduction_bullets=0 mp_respawn_on_death_ct=1 mp_respawn_on_death_t=1 mp_buytime=0 mp_buy_anywhere=0 mp_weapons_allow_map_placed=0 mp_free_armor=2 sv_full_alltalk=1 mp_ct_default_primary= mp_t_default_primary= mp_ct_default_secondary=weapon_usp_silencer mp_t_default_secondary=weapon_usp_silencer mp_solid_teammates=0 mp_startmoney=1000 sv_airaccelerate=100 sv_falldamage_scale=0", "Minigames|mg_example|mp_maxrounds=15 mp_match_can_clinch=1 mp_roundtime=9999 mp_roundtime_defuse=2.25 mp_roundtime_hostage=2 mp_friendlyfire=1 ff_damage_reduction_bullets=0 mp_solid_teammates=2 mp_buytime=45 mp_startmoney=1000 mp_free_armor=2 sv_full_alltalk=1", "Prefire|de_inferno,de_nuke,de_ancient|mp_maxrounds=24 mp_match_can_clinch=1 mp_roundtime=1.92 mp_roundtime_defuse=1.92 mp_friendlyfire=1 ff_damage_reduction_bullets=0.33 mp_solid_teammates=1 mp_buytime=20 mp_startmoney=800 mp_free_armor=0 sv_full_alltalk=1",
+        "Retakes|cs_alpine,de_anubis,de_nuke,de_train|mp_maxrounds=30 mp_match_can_clinch=0 mp_roundtime=1.92 mp_roundtime_defuse=0.25 mp_friendlyfire=0 ff_damage_reduction_bullets=0.33 mp_solid_teammates=1 mp_buytime=10 mp_buy_anywhere=1 mp_startmoney=65535 mp_free_armor=0", "Scoutzknivez|de_edin|mp_ignore_round_win_conditions=1 mp_timelimit=30 mp_friendlyfire=1 ff_damage_reduction_bullets=0 mp_solid_teammates=2 mp_respawn_on_death_ct=1 mp_respawn_on_death_t=1 mp_buytime=0 mp_buy_anywhere=0 mp_ct_default_primary=weapon_ssg08 mp_t_default_primary=weapon_ssg08 mp_ct_default_secondary= mp_t_default_secondary= mp_weapons_allow_map_placed=0 mp_free_armor=2 sv_gravity=240 sv_autobunnyhopping=1 sv_airaccelerate=500 sv_falldamage_scale=0 sv_full_alltalk=1", "Soccer|cs_agency|mp_maxrounds=500 mp_match_can_clinch=1 mp_roundtime=10 mp_roundtime_hostage=2 mp_friendlyfire=1 ff_damage_reduction_bullets=0 mp_solid_teammates=1 mp_buytime=0 mp_startmoney=0 mp_free_armor=2 sv_full_alltalk=1", "Surf|surf_kitsune,surf_example,surf_beginner|mp_ignore_round_win_conditions=1 mp_maxrounds=99 mp_timelimit=30 mp_friendlyfire=0 ff_damage_reduction_bullets=0 mp_respawn_on_death_ct=1 mp_respawn_on_death_t=1 mp_buytime=0 mp_buy_anywhere=0 mp_weapons_allow_map_placed=0 mp_free_armor=2 sv_full_alltalk=1 mp_ct_default_primary= mp_t_default_primary= mp_ct_default_secondary=weapon_usp_silencer mp_t_default_secondary=weapon_usp_silencer mp_solid_teammates=0 mp_startmoney=1000 sv_autobunnyhopping=1 sv_airaccelerate=800 sv_falldamage_scale=0", "Wingman|de_overpass,de_basalt|mp_maxrounds=16 mp_match_can_clinch=1 mp_roundtime=1.5 mp_roundtime_defuse=1.5 mp_friendlyfire=1 ff_damage_reduction_bullets=0.33 mp_solid_teammates=1 mp_buytime=20 mp_free_armor=0"
+    ];
+    status["modes"] = new JsonArray(modes.Select(m => m.Split('|')).Select(m => (JsonNode)new JsonObject
+    {
+        ["name"] = m[0], ["displayName"] = m[0], ["maps"] = new JsonArray(m[1].Split(',').Select(map => (JsonNode)map).ToArray()), ["defaultMap"] = m[1].Split(',')[0],
+        ["rules"] = m.Length < 3 ? null : new JsonObject(m[2].Split(' ').Select(rule => rule.Split('=')).Select(rule => KeyValuePair.Create(rule[0], (JsonNode?)rule[1])))
+    }).ToArray());
+}
 if (fakeMap != null) { status["map"] = new JsonObject { ["name"] = fakeMap, ["displayName"] = fakeMap }; }
 // Each stand-in server gets its own example address (documentation range), so Connect and the address show in dev
-if (fakeHost != null) { status["server"]!["hostname"] = fakeHost; status["server"]!["address"] = $"203.0.113.10:{27015 + name.Sum(c => c) % 40}"; }
+static string AddressOf(string server) => $"203.0.113.10:{27015 + server.Sum(c => c) % 40}";
+if (fakeHost != null) { status["server"]!["hostname"] = fakeHost; status["server"]!["address"] = AddressOf(name); }
+// CS2-SimpleAdmin names each server by that address in its database (sa_servers), as a ban's origin: one database for all
+if (status["data"]!.AsArray().FirstOrDefault(d => (string?)d!["id"] == "simpleadmin") is { } simpleAdminSource)
+    simpleAdminSource["serverKey"] = AddressOf(name);
 if (fakeMax > 0) { status["maxPlayers"] = fakeMax; }
 
 // Players come and go, and some chat, so the panel's player history, graphs and chat log fill up
 string[] fakeNames = { "Alex", "Sam", "Jordan", "Riley", "Casey", "Morgan", "Taylor", "Jamie", "Avery", "Quinn", "Drew", "Rowan", "Dev Player" };
 string[] fakeLines = { "gg", "nice shot", "anyone up for another map?", "rtv", "lag?", "wp all", "who has the bomb", "!rank", "ez", "glhf" };
 var rng = new Random();
-var roster = new List<(string SteamId, string Name, string Team, int Score)> { ("76561198000000003", "Dev Player", "CT", 12) };
+// Alex stays, so a player always has someone to report (the browser tests' ticket); the rest come and go
+string stays = "76561198000100000";
+var roster = new List<(string SteamId, string Name, string Team, int Score)> { ("76561198000000003", "Dev Player", "CT", 12), (stays, fakeNames[0], "T", 9) };
 bool empty = Environment.GetEnvironmentVariable("EMPTY") == "1";   // EMPTY=1 tools/demo.sh: nobody on, to see the quiet-hours page
 void Churn()
 {
     if (empty)
         roster.Clear();
     if (roster.Count > 0 && rng.Next(3) == 0)
-        roster.RemoveAt(rng.Next(roster.Count));
+    {
+        int leaves = rng.Next(roster.Count);
+        if (roster[leaves].SteamId != stays)
+            roster.RemoveAt(leaves);
+    }
     if (!empty && roster.Count < 10 && rng.Next(2) == 0)
     {
         int i = rng.Next(fakeNames.Length);
@@ -53,7 +102,13 @@ void Churn()
             roster.Add((id, fakeNames[i], rng.Next(2) == 0 ? "CT" : "T", rng.Next(30)));
     }
     status["players"] = roster.Count;
-    status["roster"] = new JsonArray(roster.Select(p => (JsonNode)new JsonObject { ["steamId"] = p.SteamId, ["name"] = p.Name, ["team"] = p.Team, ["score"] = p.Score, ["kills"] = p.Score / 2, ["deaths"] = Math.Max(0, p.Score / 3 - 1), ["ping"] = 20 + (int)(ulong.Parse(p.SteamId) % 60), ["country"] = FakeCountry(p.SteamId) }).ToArray());
+    status["roster"] = new JsonArray(roster.Select(p =>
+    {
+        var row = new JsonObject { ["steamId"] = p.SteamId, ["name"] = p.Name, ["team"] = p.Team, ["score"] = p.Score, ["kills"] = p.Score / 2, ["deaths"] = Math.Max(0, p.Score / 3 - 1), ["ping"] = 20 + (int)(ulong.Parse(p.SteamId) % 60), ["country"] = FakeCountry(p.SteamId) };
+        if (Has(2, 4, 1))
+            row["assists"] = p.Score / 5;
+        return (JsonNode)row;
+    }).ToArray());
 }
 Churn();
 
@@ -100,7 +155,11 @@ var vips = new List<FakeVip>
 };
 if (name == "Surf")
     status["data"]!.AsArray().Remove(status["data"]!.AsArray().First(d => (string?)d!["id"] == "vipcore"));
-await Send(new { type = "hello", protocol = 1, server = name, gmmVersion = "2.4.0", cssVersion = "1.0.379" });
+// An older GameModeManager (--gmm) sends its own status: without what came after it
+OlderAgent.Shape(status, gmmVersion);
+
+// The panel turns off and refuses what Panel.Allow leaves out, so nothing outside it comes here to refuse
+await Send(OlderAgent.Hello(name, gmmVersion, allow));
 string? welcome = await Receive();
 Console.WriteLine($"Panel: {welcome}");
 if (welcome == null || !welcome.Contains("\"welcome\""))
@@ -108,14 +167,21 @@ if (welcome == null || !welcome.Contains("\"welcome\""))
 
 await Send(message);
 
+// The two timers below and the command loop take turns (InTurn): a ClientWebSocket sends one message at a time, and the
+// status mustn't change while it's being sent
+var turn = new SemaphoreSlim(1, 1);
+
 // Every 30 s a fresh status, like the real agent's timer
 _ = Task.Run(async () =>
 {
     while (socket.State == WebSocketState.Open)
     {
         await Task.Delay(TimeSpan.FromSeconds(30));
-        Churn();
-        await Send(message);
+        await InTurn(async () =>
+        {
+            Churn();
+            await Send(message);
+        });
     }
 });
 
@@ -124,10 +190,13 @@ _ = Task.Run(async () =>
     while (socket.State == WebSocketState.Open)
     {
         await Task.Delay(TimeSpan.FromSeconds(12));
-        if (roster.Count == 0)
-            continue;
-        var who = roster[rng.Next(roster.Count)];
-        await Send(new { type = "chat", steamId = who.SteamId, name = who.Name, team = who.Team, text = fakeLines[rng.Next(fakeLines.Length)], teamOnly = rng.Next(4) == 0, at = DateTimeOffset.UtcNow });
+        await InTurn(async () =>
+        {
+            if (roster.Count == 0)
+                return;
+            var who = roster[rng.Next(roster.Count)];
+            await Send(new { type = "chat", steamId = who.SteamId, name = who.Name, team = who.Team, text = fakeLines[rng.Next(fakeLines.Length)], teamOnly = rng.Next(4) == 0, at = DateTimeOffset.UtcNow });
+        });
     }
 });
 
@@ -136,9 +205,31 @@ while (true)
     string? text = await Receive();
     if (text == null)
         break;
+    await InTurn(() => Answer(text));
+}
+
+Console.WriteLine("Disconnected.");
+return 0;
+
+async Task InTurn(Func<Task> work)
+{
+    await turn.WaitAsync();
+    try
+    {
+        await work();
+    }
+    finally
+    {
+        turn.Release();
+    }
+}
+
+// A command from the panel: does it, answers, and sends the changed status
+async Task Answer(string text)
+{
     JsonNode command = JsonNode.Parse(text)!;
     if ((string?)command["type"] != "command")
-        continue;
+        return;
 
     string id = (string)command["id"]!;
     string what = (string)command["name"]!;
@@ -146,39 +237,46 @@ while (true)
     string Arg(string key) => (string?)given[key] ?? "";
     Console.WriteLine($"Command from {command["adminName"]}: {what} {given.ToJsonString()}");
 
+    // Skins and the store came in GameModeManager 2.5.0: an older one (--gmm) doesn't know them
+    if (!Has(2, 5, 0) && what is "skins" or "skin_set" or "store" or "store_do")
+    {
+        await Send(new { type = "result", id, ok = false, message = UnknownCommand });
+        return;
+    }
+
     object? followUp = null;
     string? output = null;
     object? data = null;
-    (bool ok, string reply, string? happened) = what switch
+    (bool ok, string reply, AgentEvent? happened) = what switch
     {
-        "change_mode" => Set("mode", Item("modes", Arg("mode")), $"Changing mode to {Arg("mode")}.", $"Mode changed to {Arg("mode")}"),
-        "set_next_mode" => SetNext(Arg("mode"), $"The next mode is {Arg("mode")}."),
-        "random_mode" => Set("mode", Item("modes", "Deathmatch"), "Changing to a random mode: Deathmatch.", "Random mode: Deathmatch"),
-        "change_map" => Set("map", Item("maps", Arg("map")), $"Changing map to {Arg("map")}.", $"Map changing to {Arg("map")}"),
-        "set_next_map" => SetNext(Arg("map"), $"The next map is {Arg("map")}."),
-        "random_map" => Set("map", Item("maps", "de_inferno"), "Changing to a random map: Inferno.", "Random map: Inferno"),
+        "change_mode" => Set("mode", Item("modes", Arg("mode")), AgentEvent.Mode),
+        "set_next_mode" => SetNext("mode", Item("modes", Arg("mode"))),
+        "random_mode" => Set("mode", Item("modes", "Deathmatch"), AgentEvent.Mode),
+        "change_map" => Set("map", Item("maps", Arg("map")), AgentEvent.Map),
+        "set_next_map" => SetNext("map", Item("maps", Arg("map"))),
+        "random_map" => Set("map", Item("maps", "de_inferno"), AgentEvent.Map),
         "start_vote" => Vote(Arg("kind")),
         "set_setting" => SetSetting(Arg("setting"), Arg("on") == "true", out followUp),
         "set_value" => SetValue(Arg("setting"), Arg("value"), out followUp),
-        "run_action" => (true, $"Ran {ActionLabel(Arg("action"))}.", $"Action {ActionLabel(Arg("action"))} run"),
+        "run_action" => (true, $"Ran {ActionLabel(Arg("action"))}.", AgentEvent.Action(ActionLabel(Arg("action")))),
         "start_warmup" => StartWarmup(Arg("mode")),
         "schedule_warmup" => Warmup(Arg("mode")),
         "end_warmup" => EndWarmup(),
-        "pause" => Pause("Pending", "The match pauses at the next freeze time."),
+        "pause" => Pause("Pending", "The match pauses when the next round starts."),
         "cancel_pause" => Pause("Running", "The pending pause is cancelled."),
         "unpause" => Pause("Running", "Match unpaused."),
-        "timeout" => (true, $"{Arg("team").ToUpperInvariant()} timeout called.", $"{Arg("team").ToUpperInvariant()} timeout"),
-        "replay_round" => (true, "Replaying this round.", "Round replayed"),
-        "replay_last" => (true, "Going back to the last round.", "Last round replayed"),
-        "restore_round" => (true, $"Going back to round {Arg("round")}.", $"Round {Arg("round")} restored"),
-        "freeze" => Toggle(status["rounds"]!, "frozen", Arg("on") == "true", "Players frozen.", "Players unfrozen."),
-        "end_round" => (true, "Round ended as a draw.", "Round ended"),
-        "restart_match" => (true, "Restarting the match.", "Match restarted"),
+        "timeout" => (true, $"{Arg("team").ToUpperInvariant()} timeout called.", null),
+        "replay_round" => Replay(Backup(0)),
+        "replay_last" => Replay(Backup(1)),
+        "restore_round" => Replay(Arg("round")),
+        "freeze" => Toggle(status["rounds"]!, "frozen", Arg("on") == "true", "Players frozen. The round clock stands still until they're unfrozen.", "Players unfrozen."),
+        "end_round" => (true, "Round ended as a draw.", null),
+        "restart_match" => (true, "Restarting the match.", null),
         "set_rotation" => SetRotation(Arg("key"), Arg("value"), Arg("save") == "true"),
         "matchzy" => MatchZy(Arg("action")),
         "console" => RunConsole(Arg("line"), out output),
-        "set_hostname" => SetServer("hostname", Arg("value"), $"Hostname set to {Arg("value")}. It lasts until the server restarts."),
-        "set_teamname" => SetServer(Arg("team") == "ct" ? "teamCt" : "teamT", Arg("value"), $"{Arg("team").ToUpperInvariant()} team name set."),
+        "set_hostname" => SetServer("hostname", Arg("value"), "The hostname"),
+        "set_teamname" => SetServer(Arg("team") == "ct" ? "teamCt" : "teamT", Arg("value"), "The team name"),
         "plugin" => Plugin(Arg("action"), Arg("plugin")),
         "query" => Query(given, out data),
         "moderate" => Moderate(given),
@@ -187,35 +285,43 @@ while (true)
         "store" => StorePage((string)command["adminSteamId"]!, out data),
         "store_do" => StoreDo((string)command["adminSteamId"]!, Arg("action"), Arg("item")),
         "skin_set" => SaveSkin((string)command["adminSteamId"]!, given, out output),
-        _ => (false, "Unknown command.", null)
+        _ => (false, UnknownCommand, null)
     };
 
     await Send(new { type = "result", id, ok, message = reply, followUp, output, data });
     if (happened != null)
-        await Send(new { type = "event", name = what, text = $"{happened} by {command["adminName"]}", at = DateTimeOffset.UtcNow });
+        await Send(new { type = "event", name = happened.Name, text = happened.Text, at = DateTimeOffset.UtcNow });
     await Send(message);
 }
 
-Console.WriteLine("Disconnected.");
-return 0;
-
 JsonNode? Item(string list, string key) => status[list]!.AsArray().FirstOrDefault(item => (string?)item!["name"] == key)?.DeepClone();
 
-(bool, string, string?) Set(string field, JsonNode? item, string reply, string happened)
+(bool, string, AgentEvent?) Set(string field, JsonNode? item, Func<string, AgentEvent> happened)
 {
     if (item == null)
-        return (false, $"There's no {field} called that.", null);
+        return (false, $"That {field} isn't on this server.", null);
     JsonObject value = item.AsObject();
     value.Remove("maps");
     status[field] = value;
-    return (true, reply, happened);
+    string label = (string?)value[field == "map" ? "displayName" : "name"] ?? "";
+    return (true, $"Changing the {field} to {label}.", happened((string?)value["name"] ?? ""));
 }
 
-(bool, string, string?) SetNext(string value, string reply)
+(bool, string, AgentEvent?) SetNext(string field, JsonNode? item)
 {
-    status["nextMap"] = value;
-    return (true, reply, $"Next set to {value}");
+    if (item == null)
+        return (false, $"That {field} isn't on this server.", null);
+    string label = (string?)item[field == "map" ? "displayName" : "name"] ?? "";
+    status["nextMap"] = label;
+    return (true, $"Next {field} set to {label}.", AgentEvent.Next(label));
 }
+
+// The newest backup is this round, the one after it the last round
+string? Backup(int index) => status["rounds"]!["backups"]!.AsArray().ElementAtOrDefault(index)?.ToString();
+
+(bool, string, AgentEvent?) Replay(string? round) => round is { Length: > 0 }
+    ? (true, $"Back to the start of round {round}.", AgentEvent.Round(round))
+    : (false, "There's no backup for that round.", null);
 
 // Like GameModeManager: a change that applies after a restart or next round comes back with the question its menus ask
 object? FollowUpFor(JsonNode setting)
@@ -233,50 +339,52 @@ object? FollowUpFor(JsonNode setting)
     };
 }
 
-(bool, string, string?) SetSetting(string key, bool on, out object? followUp)
+(bool, string, AgentEvent?) SetSetting(string key, bool on, out object? followUp)
 {
     followUp = null;
     JsonNode? setting = status["settings"]!.AsArray().FirstOrDefault(item => (string?)item!["name"] == key);
     if (setting == null)
-        return (false, "There's no setting called that.", null);
+        return (false, "That setting isn't on this server.", null);
     setting["state"] = on ? "On" : "Off";
     followUp = FollowUpFor(setting);
-    return (true, $"{setting["displayName"]} is {(on ? "on" : "off")}.", $"{setting["displayName"]} turned {(on ? "on" : "off")}");
+    return (true, $"{setting["displayName"]} {(on ? "enabled" : "disabled")}.", AgentEvent.Setting($"{setting["displayName"]}", on));
 }
 
-(bool, string, string?) SetValue(string key, string value, out object? followUp)
+(bool, string, AgentEvent?) SetValue(string key, string value, out object? followUp)
 {
     followUp = null;
     JsonNode? setting = status["valueSettings"]!.AsArray().FirstOrDefault(item => (string?)item!["name"] == key);
     if (setting == null)
-        return (false, "There's no setting called that.", null);
+        return (false, "That setting isn't on this server.", null);
     setting["value"] = value;
     followUp = FollowUpFor(setting);
-    return (true, $"{setting["displayName"]} is {value}.", $"{setting["displayName"]} set to {value}");
+    return (true, $"{setting["displayName"]} set to {value}.", AgentEvent.Value($"{setting["displayName"]}", value));
 }
 
-(bool, string, string?) Vote(string kind)
+(bool, string, AgentEvent?) Vote(string kind)
 {
     status["voteInProgress"] = true;
     status["votes"]!["canStart"] = false;
     status["votes"]!["unavailable"] = "A vote is running.";
-    return (true, $"A {kind} vote started.", $"{kind} vote started");
+    status["votes"]!["canStartRandom"] = false;
+    status["votes"]!["randomUnavailable"] = "A vote is running.";
+    return (true, $"A {kind} vote started.", null);   // The event comes when a vote ends, and this one never does
 }
 
-(bool, string, string?) StartWarmup(string mode)
+(bool, string, AgentEvent?) StartWarmup(string mode)
 {
     status["warmup"]!["running"] = true;
     status["warmup"]!["mode"] = mode;
-    return (true, $"Warmup started: {mode}.", $"Warmup started: {mode}");
+    return (true, $"Warmup started: {mode}.", AgentEvent.WarmupStarted(mode));
 }
 
-(bool, string, string?) Toggle(JsonNode node, string field, bool on, string onText, string offText)
+(bool, string, AgentEvent?) Toggle(JsonNode node, string field, bool on, string onText, string offText)
 {
     node[field] = on;
-    return (true, on ? onText : offText, on ? onText : offText);
+    return (true, on ? onText : offText, null);
 }
 
-(bool, string, string?) SetRotation(string key, string value, bool save)
+(bool, string, AgentEvent?) SetRotation(string key, string value, bool save)
 {
     var rotation = status["rotation"]!;
     rotation[key] = key switch
@@ -300,10 +408,10 @@ object? FollowUpFor(JsonNode setting)
         "modeVote" => value == "vote" ? "Mode change is by player vote" : "Mode change is random",
         _ => $"{key} is now {value}"
     };
-    return (true, save ? $"{said}, and saved in GameModeManager.json." : $"{said}. It lasts until the server restarts.", $"Rotation {key} set to {value}");
+    return (true, save ? $"{said}, and saved in GameModeManager.json." : $"{said}. It lasts until the server restarts.", null);
 }
 
-(bool, string, string?) MatchZy(string action)
+(bool, string, AgentEvent?) MatchZy(string action)
 {
     var mz = status["matchZy"]!;
     switch (action)
@@ -318,10 +426,10 @@ object? FollowUpFor(JsonNode setting)
         case "playout": mz["playout"] = !(bool)mz["playout"]!; break;
         case "whitelist": mz["whitelist"] = !(bool)mz["whitelist"]!; break;
     }
-    return (true, $"MatchZy: {action}.", $"MatchZy {action}");
+    return (true, $"MatchZy: {action}.", null);
 }
 
-(bool, string, string?) RunConsole(string line, out string? output)
+(bool, string, AgentEvent?) RunConsole(string line, out string? output)
 {
     output = line.Trim().ToLowerInvariant() switch
     {
@@ -332,22 +440,24 @@ object? FollowUpFor(JsonNode setting)
     return (true, "Sent.", null);
 }
 
-(bool, string, string?) SetServer(string field, string value, string reply)
+(bool, string, AgentEvent?) SetServer(string field, string value, string what)
 {
     status["server"]![field] = value;
-    return (true, reply, reply.TrimEnd('.'));
+    return (true, value.Length == 0 ? $"{what} is back to the default." : $"{what} is now {value}. It lasts until the server restarts.", null);
 }
 
 // As the agent does: WeaponPaints loaded or not. The stand-in called Surf has a database of its own, so the panel's warning shows
 void DescribeSkins(bool loaded)
 {
-    JsonNode source = status["data"]!.AsArray().First(d => (string?)d!["id"] == "weaponpaints")!;
+    // Not there before GameModeManager 2.5.0 (--gmm)
+    if (status["data"]!.AsArray().FirstOrDefault(d => (string?)d!["id"] == "weaponpaints") is not { } source)
+        return;
     source["available"] = loaded;
     source["reason"] = loaded ? null : "WeaponPaints isn't loaded.";
     source["database"] = loaded ? name == "Surf" ? "5F4E3D2C1B0A" : "0A1B2C3D4E5F" : null;
 }
 
-(bool, string, string?) Plugin(string action, string name)
+(bool, string, AgentEvent?) Plugin(string action, string name)
 {
     JsonNode? plugin = status["plugins"]!.AsArray().FirstOrDefault(p => (string?)p!["name"] == name);
     if (plugin == null)
@@ -355,18 +465,23 @@ void DescribeSkins(bool loaded)
     plugin["state"] = action == "unload" ? "unloaded" : "loaded";
     if (plugin["name"]!.ToString() == "WeaponPaints")
         DescribeSkins(action != "unload");
-    return (true, $"css_plugins {action} {name}: done.", $"Plugin {name} {action}ed");
+    return (true, action switch
+    {
+        "unload" => $"Unloading {name}.",
+        "reload" => $"Reloading {name}. Plugins that use Harmony need a full restart to pick up a new DLL.",
+        _ => $"Loading {name}."
+    }, null);
 }
 
 // Sample rows for the Moderation page, so its tables, search and paging can be tried without a database
-(bool, string, string?) Query(JsonObject a, out object? page)
+(bool, string, AgentEvent?) Query(JsonObject a, out object? page)
 {
     page = null;
     string source = (string?)a["source"] ?? "", list = (string?)a["list"] ?? "";
     string search = ((string?)a["search"] ?? "").ToLowerInvariant();
     string filter = (string?)a["filter"] ?? "active";
     int number = int.TryParse((string?)a["page"], out int n) ? n : 1;
-    var all = SampleRows(source, list, out var columns)
+    var all = SampleRows(source, list, out var columns, int.TryParse((string?)a["min"], out int min) && min is >= 1 and <= 100000 ? min : 100)
         // Linked accounts: the other accounts on the sample player's IPs, for one of those players (the search is their SteamID)
         .Where(row => list != "linked" || search is "76561198000000003" or "76561198001000000" or "76561198001000077" && row["steamid"] != search)
         .Where(row => list == "linked" || search.Length == 0 || row.Values.Any(v => v != null && v.ToLowerInvariant().Contains(search)))
@@ -375,11 +490,15 @@ void DescribeSkins(bool loaded)
     if (columns.Count == 0)
         return (false, "That list isn't offered.", null);
     const int size = 25;
+    // A ban's origin (the server that issued it) came in GameModeManager 2.7.0
+    if (!Has(2, 7, 0))
+        all.ForEach(row => row.Remove("origin"));
     page = new { columns, rows = all.Skip((number - 1) * size).Take(size), page = number, pageSize = size, total = all.Count };
     return (true, "", null);
 }
 
-List<Dictionary<string, string?>> SampleRows(string source, string list, out List<object> columns)
+// min: the kills the K/D and HS% boards need, as the panel sends it
+List<Dictionary<string, string?>> SampleRows(string source, string list, out List<object> columns, int min = 100)
 {
     object Col(string key, string label, string kind = "text") => new { key, label, kind };
     string[] names = { "Alex", "Sam", "Jordan", "Riley", "Casey", "Morgan", "Taylor", "Jamie", "Avery", "Quinn", "Drew", "Rowan" };
@@ -422,17 +541,20 @@ List<Dictionary<string, string?>> SampleRows(string source, string list, out Lis
                     ["admin"] = i % 3 == 0 ? "Console" : "Admin",
                     ["created"] = When(i),
                     ["length"] = i % 5 == 0 ? "Permanent" : (i % 4 + 1) == 1 ? "1 hour" : $"{i % 4 + 1} hours",   // As the agent writes them (PluginDatabase.Minutes)
-                    ["status"] = i % 4 == 3 ? (mutes ? "UNMUTED" : list == "bans" ? "UNBANNED" : "EXPIRED") : i % 4 == 2 ? "EXPIRED" : "ACTIVE"
+                    // Issued 9 hours apart, a few hours long: only a permanent one or the newest still runs, as the agent tells them apart
+                    ["status"] = i % 4 == 3 ? (mutes ? "UNMUTED" : list == "bans" ? "UNBANNED" : "EXPIRED") : i % 4 == 2 || i > 0 && i % 5 != 0 ? "EXPIRED" : "ACTIVE"
                 };
                 if (mutes) row["type"] = new[] { "MUTE", "GAG", "SILENCE" }[i % 3];
                 // Bans: as the agent sends it, from the ban's IP. Mutes and warnings: a live server's players were on when muted, so
                 // the panel's history has their country; these made-up players were never on, so the demo sends it
                 row["country"] = FakeCountry(row["steamid"]!);
+                if (list == "bans") row["origin"] = AddressOf(new[] { "Production", "Deathmatch", "Surf" }[i % 3]);   // The server that issued it
                 rows.Add(row);
             }
-            // The sample player (...003) has an active ban, so My profile's appeal form can be tried
+            // The sample player (...003) has an active ban, from Production, so My profile's appeal form can be tried: the appeal
+            // goes to Production's staff (...005 moderates there only)
             if (list == "bans")
-                rows.Insert(0, new() { ["name"] = "Dev Player", ["steamid"] = "76561198000000003", ["reason"] = "Toxic chat", ["admin"] = "Admin", ["created"] = When(0), ["length"] = "1 day", ["status"] = "ACTIVE" });
+                rows.Insert(0, new() { ["name"] = "Dev Player", ["steamid"] = "76561198000000003", ["reason"] = "Toxic chat", ["admin"] = "Admin", ["created"] = When(0), ["length"] = "1 day", ["status"] = "ACTIVE", ["origin"] = AddressOf("Production") });
             break;
         case "simpleadmin/linked":
             // The sample player (...003, banned) shares IPs with two accounts, one of them banned too; IPs are never sent
@@ -508,7 +630,10 @@ List<Dictionary<string, string?>> SampleRows(string source, string list, out Lis
             break;
         case "k4system/stats":
         case "k4system/statboard":
-            // Most kills first; the sample owner and player are on it
+        case "k4system/kdboard":
+        case "k4system/hsboard":
+            // Most kills first; the sample owner and player are on it. The K/D and HS% boards: the same players with min kills
+            // or more, best rate first, ties sharing a place (so the lucky few with 3 kills and no deaths aren't on them)
             columns.AddRange(new[] { Col("place", "#", "number"), Col("name", "Player"), Col("steamid", "SteamID", "steamid"), Col("kills", "Kills", "number"), Col("deaths", "Deaths", "number"),
                 Col("assists", "Assists", "number"), Col("headshots", "Headshots", "number"), Col("mvp", "MVPs", "number"), Col("lastseen", "Last seen", "time") });
             for (int i = 0; i < 40; i++)
@@ -522,6 +647,17 @@ List<Dictionary<string, string?>> SampleRows(string source, string list, out Lis
                     ["round_win"] = (rounds * (40 + (i * 7) % 25) / 100).ToString(), ["round_lose"] = (rounds * (60 - (i * 7) % 25) / 100).ToString(), ["game_win"] = (rounds / 30).ToString(),
                     ["game_lose"] = (rounds / 34).ToString(), ["rounds_overall"] = rounds.ToString(), ["shoots"] = (kills * 11).ToString(), ["hits_given"] = (kills * 3).ToString(), ["played"] = (rounds * 110).ToString()
                 });
+            }
+            foreach (var (lucky, kills) in new[] { ("Fresh", 12), ("One Tap", 7), ("Lucky", 3) })
+                rows.Add(new() { ["place"] = (rows.Count + 1).ToString(), ["name"] = lucky, ["steamid"] = Steam(rows.Count + 500), ["kills"] = kills.ToString(), ["deaths"] = "0", ["assists"] = "0",
+                    ["headshots"] = kills.ToString(), ["mvp"] = "1", ["lastseen"] = When(1), ["firstblood"] = "1", ["round_win"] = "3", ["round_lose"] = "1", ["game_win"] = "0", ["game_lose"] = "0",
+                    ["rounds_overall"] = "4", ["shoots"] = (kills * 3).ToString(), ["hits_given"] = kills.ToString(), ["played"] = "600" });
+            if (list is "kdboard" or "hsboard")
+            {
+                double Rate(Dictionary<string, string?> r) => list == "kdboard" ? double.Parse(r["kills"]!) / Math.Max(1, double.Parse(r["deaths"]!)) : double.Parse(r["headshots"]!) / double.Parse(r["kills"]!);
+                rows = rows.Where(r => int.Parse(r["kills"]!) >= min).OrderByDescending(r => Math.Round(Rate(r), 4)).ThenByDescending(r => int.Parse(r["kills"]!)).ToList();
+                for (int i = 0; i < rows.Count; i++)
+                    rows[i]["place"] = (i > 0 && Math.Round(Rate(rows[i]), 4) == Math.Round(Rate(rows[i - 1]), 4) ? rows[i - 1]["place"] : (i + 1).ToString());
             }
             break;
         case "k4system/achievements":
@@ -869,7 +1005,7 @@ object? Attached(string? value, List<(int Id, string Name)> all, string file) =>
     all.FirstOrDefault(i => i.Id.ToString() == value?.Split(';')[0]) is { Name: not null } found
         ? new { value, name = found.Name, image = $"https://raw.githubusercontent.com/Nereziel/cs2-WeaponPaints/main/website/img/skins/{file}-{found.Id}.png" } : null;
 
-(bool, string, string?) Skins(string steamId, JsonObject a, out object? page)
+(bool, string, AgentEvent?) Skins(string steamId, JsonObject a, out object? page)
 {
     string Url(string file) => $"https://raw.githubusercontent.com/Nereziel/cs2-WeaponPaints/main/website/img/skins/{file}.png";
     var rows = new List<Dictionary<string, string?>>();
@@ -909,7 +1045,7 @@ object? Attached(string? value, List<(int Id, string Name)> all, string file) =>
 }
 
 // cs2-store: the first time, 2,500 credits and one trail. ...003 isn't on the server, ...004 is a VIP
-(bool, string, string?) StorePage(string steamId, out object? page)
+(bool, string, AgentEvent?) StorePage(string steamId, out object? page)
 {
     StoreBox box = Store.Of(steamId);
     var rows = new List<Dictionary<string, string?>> { new() { ["credits"] = box.Credits.ToString(), ["here"] = Store.Away(steamId) ? "" : "yes", ["vip"] = Store.Away(steamId) ? "" : Store.Vip(steamId) ? "yes" : "no",
@@ -918,27 +1054,28 @@ object? Attached(string? value, List<(int Id, string Name)> all, string file) =>
         ["earn.vip"] = Store.Vip(steamId) ? null : "20", ["earn.missions"] = "50-500" } };
     foreach (var (id, title, category, type, price, team, lasts, vip, value) in Store.Items)
     {
-        bool free = id == "stowner" && steamId.EndsWith("000"), has = box.Items.ContainsKey(id);
-        if (id == "stowner" && !free)
-            continue;
+        bool free = id == "stking" && steamId.EndsWith("000"), has = box.Items.ContainsKey(id);   // The owner gets King free, as with a flag
         rows.Add(new()
         {
-            ["id"] = id, ["name"] = title, ["category"] = category, ["type"] = type, ["price"] = price.ToString(), ["team"] = team, ["lasts"] = lasts > 0 ? lasts.ToString() : "", ["viponly"] = vip ? "yes" : "", ["value"] = value,
+            ["id"] = id, ["name"] = title, ["category"] = category, ["type"] = type, ["price"] = price.ToString(), ["team"] = team, ["lasts"] = lasts > 0 ? lasts.ToString() : "", ["viponly"] = vip ? "yes" : "", ["value"] = value, ["image"] = Store.Image(id),
             ["owned"] = free ? "free" : has ? "yes" : "", ["on"] = box.On.Contains(id) ? "yes" : "", ["sell"] = has ? ((int)(price * 0.6)).ToString() : "",
             ["until"] = has && lasts > 0 ? box.Items[id].AddSeconds(lasts).ToUnixTimeSeconds().ToString() : ""
         });
     }
+    // Agents' pictures came in GameModeManager 2.7.0
+    if (!Has(2, 7, 0))
+        rows.ForEach(row => row.Remove("image"));
     page = new { columns = Array.Empty<object>(), rows, page = 1, pageSize = rows.Count, total = rows.Count - 1 };
     return (true, "", null);
 }
 
-(bool, string, string?) StoreDo(string steamId, string action, string id)
+(bool, string, AgentEvent?) StoreDo(string steamId, string action, string id)
 {
     StoreBox box = Store.Of(steamId);
     var item = Store.Items.FirstOrDefault(i => i.Id == id);
     if (Store.Away(steamId)) return (false, "Join the server to use the store.", null);
     if (item.Id == null) return (false, "That item isn't in the store.", null);
-    bool has = box.Items.ContainsKey(id) || (id == "stowner" && steamId.EndsWith("000"));
+    bool has = box.Items.ContainsKey(id) || (id == "stking" && steamId.EndsWith("000"));
     switch (action)
     {
         case "buy":
@@ -969,7 +1106,7 @@ object? Attached(string? value, List<(int Id, string Name)> all, string file) =>
 
 string AgentTeam(string kind, int id) => kind != "agent" ? "" : new[] { 4619, 4680, 4711, 4712, 4713, 4714, 4715, 4716 }.Contains(id) ? "ct" : "t";
 
-(bool, string, string?) SaveSkin(string steamId, JsonObject a, out string? left)
+(bool, string, AgentEvent?) SaveSkin(string steamId, JsonObject a, out string? left)
 {
     left = null;
     // A loadout: "replace" clears those teams, then each skin as if it came alone
@@ -997,16 +1134,17 @@ string AgentTeam(string kind, int id) => kind != "agent" ? "" : new[] { 4619, 46
     return (true, "Saved.", null);
 }
 
-(bool, string, string?) Moderate(JsonObject a)
+(bool, string, AgentEvent?) Moderate(JsonObject a)
 {
     string action = (string?)a["action"] ?? "", steam = (string?)a["steamid"] ?? "";
     if ((string?)a["source"] == "server" && action == "message")
-        return roster.Find(p => p.SteamId == steam) is { } to ? (true, $"Message sent to {to.Name}.", $"css_psay {steam} {(string?)a["text"]}") : (false, "That player isn't on the server any more.", null);
+        return roster.Find(p => p.SteamId == steam) is { } to ? (true, $"Message sent to {to.Name}.", null) : (false, "That player isn't on the server any more.", null);
     if ((string?)a["source"] == "server" && action == "kick")
     {
-        int gone = roster.RemoveAll(p => p.SteamId == steam);
+        string? gone = roster.Find(p => p.SteamId == steam).Name;
+        roster.RemoveAll(p => p.SteamId == steam);
         Churn();
-        return gone > 0 ? (true, "Kicked.", $"Kicked {steam}") : (false, "That player isn't on the server any more.", null);
+        return gone != null ? (true, $"Kicked {gone}.", null) : (false, "That player isn't on the server any more.", null);
     }
     string minutes = (string?)a["minutes"] ?? "";
     if ((string?)a["source"] == "vipcore")
@@ -1019,31 +1157,38 @@ string AgentTeam(string kind, int id) => kind != "agent" ? "" : new[] { 4619, 46
         if (action == "addvip") { if (at >= 0) vips.RemoveAt(at); vips.Add(new(steam, "", group, ends, null)); }
         else if (at >= 0 && action == "removevip") vips.RemoveAt(at);
         else if (at >= 0) vips[at] = action == "setgroup" ? vips[at] with { Group = group } : vips[at] with { Ends = ends };
-        return (true, $"{action}: sent to VIPCore.", $"{action} {steam}");
+        return Sent("VIPCore");
     }
-    string length = minutes == "0" ? "permanently" : minutes.Length > 0 ? $"for {minutes} min" : "";
-    return (true, $"{action} {steam} {length}: sent to the plugin.".Replace("  ", " "), $"{action} {steam}");
+    return Sent("CS2-SimpleAdmin");
+
+    (bool, string, AgentEvent?) Sent(string plugin)
+    {
+        var actions = status["data"]!.AsArray().SelectMany(d => d!["lists"]!.AsArray()).SelectMany(l => l!["actions"]!.AsArray());
+        string label = (string?)actions.FirstOrDefault(x => (string?)x!["id"] == action)?["label"] ?? action;
+        return (true, $"{label}: sent to {plugin}. Check its list in a moment.", null);
+    }
 }
 
-(bool, string, string?) Warmup(string mode)
+(bool, string, AgentEvent?) Warmup(string mode)
 {
     status["warmup"]!["scheduled"] = true;
     status["warmup"]!["mode"] = mode;
-    return (true, $"Warmup with {mode} next map.", $"Warmup scheduled: {mode}");
+    return (true, $"Warmup {mode} scheduled.", null);
 }
 
-(bool, string, string?) EndWarmup()
+(bool, string, AgentEvent?) EndWarmup()
 {
     status["warmup"]!["running"] = false;
-    return (true, "Warmup ended.", "Warmup ended");
+    return (true, "Warmup ended.", AgentEvent.WarmupEnded());
 }
 
-(bool, string, string?) Pause(string state, string reply)
+(bool, string, AgentEvent?) Pause(string state, string reply)
 {
     status["rounds"]!["pause"] = state;
-    return (true, reply, state == "Running" ? "Match unpaused" : "Pause asked for");
+    return (true, reply, null);
 }
 
+// After the hello, only in a turn (InTurn): one send at a time
 async Task Send(object value)
 {
     byte[] bytes = value is JsonNode node ? Encoding.UTF8.GetBytes(node.ToJsonString()) : JsonSerializer.SerializeToUtf8Bytes(value, web);
@@ -1070,7 +1215,7 @@ async Task<string?> Receive()
 
 // Sample admins for trying the panel's roles with the Development sign-in (type the SteamID on /signin):
 //   ...001 a #moderator, ...002 an #admin without @css/root, ...003 a player, ...004 a #vip; anyone else has no flags
-(bool, string, string?) Whois(string steamId, out object? page)
+(bool, string, AgentEvent?) Whois(string steamId, out object? page)
 {
     (string Flags, string Groups) admin = steamId switch
     {
@@ -1101,8 +1246,8 @@ sealed record FakeVip(string SteamId, string Name, string Group, DateTimeOffset?
 sealed class StoreBox
 {
     public int Credits = 2500;
-    public Dictionary<string, DateTimeOffset> Items = new() { ["trailgreen"] = DateTimeOffset.UtcNow };
-    public HashSet<string> On = new() { "trailgreen" };
+    public Dictionary<string, DateTimeOffset> Items = new() { ["trailgreencolor"] = DateTimeOffset.UtcNow };
+    public HashSet<string> On = new() { "trailgreencolor" };
 }
 
 static class Store
@@ -1114,11 +1259,38 @@ static class Store
 
     public static readonly (string Id, string Name, string Category, string Type, int Price, string Team, long Lasts, bool VipOnly, string Value)[] Items =
     {
-        ("trailgreen", "Green trail", "Trails", "trail", 1000, "", 0, false, "0 255 0"), ("trailrandom", "Random color trail", "Trails", "trail", 1500, "", 0, false, "random"),
-        ("trailenergy", "Energy circle", "Trails", "trail", 4000, "", 0, true, ""), ("nademolotov", "Molotov effect", "Trails", "grenadetrail", 800, "", 0, false, ""),
-        ("tracer", "Energy tracer", "Tracers", "tracer", 1200, "", 2592000, false, ""), ("smokered", "Red smoke", "Smoke", "smoke", 500, "", 0, false, "255 0 0"),
-        ("smokeblue", "Blue smoke", "Smoke", "smoke", 500, "T", 0, false, "40 90 255"), ("bodygreen", "Green player", "Player color", "coloredskin", 1000, "", 0, false, "0 255 0"),
-        ("chicken", "Pet chicken", "Accessories", "equipment", 3000, "", 0, false, ""), ("chatred", "Red chat", "Tags", "chatcolor", 600, "", 0, false, "{Red}"),
-        ("namegold", "Gold name", "Tags", "namecolor", 600, "", 0, true, "{Gold}"), ("ctqueen", "Queen", "Tags", "chattag", 300, "", 0, false, "{Red}[Queen] "), ("stowner", "Owner", "Tags", "scoretag", 1, "", 0, false, "Owner")
+        // Every kind of cs2-store item the page sells, as GameModeManager reads them, with cs2-store's example ids
+        // (cs2-store-example.json): each in a few colours and at random, the particles, agents with WeaponPaints' picture of their
+        // model, the chicken, wings and tags. Named as a server might: a category for each kind, and the colour alone in it
+        ("colorsmoke", "Random", "Smoke", "smoke", 1000, "", 0, false, "random"), ("redsmoke", "Red", "Smoke", "smoke", 1000, "", 0, false, "255 0 0"),
+        ("smokegold", "Gold", "Smoke", "smoke", 1200, "", 0, false, "255 200 0"), ("smokeblue", "Blue", "Smoke", "smoke", 1000, "", 0, false, "40 120 255"),
+        ("smokepurple", "Purple", "Smoke", "smoke", 1000, "", 0, false, "160 60 255"),
+        ("energycircltrail", "Energy circle", "Trails", "trail", 2500, "", 0, true, ""), ("trailrandomcolor", "Random", "Trails", "trail", 1500, "", 0, false, "random"),
+        ("trailgreencolor", "Green", "Trails", "trail", 1000, "", 0, false, "0 255 0"), ("trailgold", "Gold", "Trails", "trail", 1000, "", 0, false, "255 200 0"),
+        ("trailblue", "Blue", "Trails", "trail", 1000, "", 0, false, "40 120 255"), ("trailpurple", "Purple", "Trails", "trail", 1000, "", 2592000, false, "160 60 255"),
+        ("molotovfire01", "Molotov", "Grenade trails", "grenadetrail", 1500, "", 0, false, ""), ("nadegold", "Gold", "Grenade trails", "grenadetrail", 800, "", 0, false, "255 200 0"),
+        ("naderandom", "Random", "Grenade trails", "grenadetrail", 1000, "", 0, false, "random"),
+        ("energycirctracer", "Energy circle", "Tracers", "tracer", 2000, "", 0, false, ""), ("tracerred", "Red", "Tracers", "tracer", 1000, "", 0, false, "255 60 60"),
+        ("tracerblue", "Blue", "Tracers", "tracer", 1000, "", 0, false, "40 120 255"), ("tracerrandom", "Random", "Tracers", "tracer", 1500, "", 0, false, "random"),
+        ("coloredskin_random", "Random", "Player colors", "coloredskin", 1500, "", 0, false, "random"), ("coloredskin_green", "Green", "Player colors", "coloredskin", 1000, "", 0, false, "0 255 0"),
+        ("coloredskin_gold", "Gold", "Player colors", "coloredskin", 1000, "", 0, false, "255 200 0"), ("coloredskin_blue", "Blue", "Player colors", "coloredskin", 1000, "", 0, false, "40 120 255"),
+        ("frogman", "Fernandez Frogman", "Agents", "playerskin", 3000, "CT", 0, false, ""), ("agentava", "Special Agent Ava", "Agents", "playerskin", 3000, "CT", 0, true, ""),
+        ("numberk", "Number K", "Agents", "playerskin", 3000, "T", 0, false, ""), ("muhlik", "The Elite Mr. Muhlik", "Agents", "playerskin", 3000, "T", 0, false, ""),
+        ("mychicken", "Chicken", "Accessories", "equipment", 2000, "", 0, false, ""), ("mywings", "Wings", "Accessories", "wings", 2000, "", 0, false, ""),
+        ("chatcolorred", "Red", "Chat colors", "chatcolor", 600, "", 0, false, "{Red}"), ("chatcolorgold", "Gold", "Chat colors", "chatcolor", 600, "", 0, false, "{Gold}"),
+        ("chatcolorblue", "Light blue", "Chat colors", "chatcolor", 600, "", 0, false, "{LightBlue}"),
+        ("ncred", "Red", "Name colors", "namecolor", 600, "", 0, false, "{Red}"), ("ncpurple", "Purple", "Name colors", "namecolor", 600, "", 0, false, "{Purple}"),
+        ("nclime", "Lime", "Name colors", "namecolor", 600, "", 0, false, "{Lime}"),
+        ("stking", "King", "Tags", "scoretag", 500, "", 0, false, "King"), ("stpro", "Pro", "Tags", "scoretag", 500, "", 0, false, "PRO"),
+        ("ctqueen", "Queen", "Tags", "chattag", 400, "", 0, false, "{red}[Queen] "), ("ctregular", "Regular", "Tags", "chattag", 400, "", 0, false, "{Gold}[Regular] "),
+        ("ctvip", "VIP", "Tags", "chattag", 0, "", 0, true, "{Gold}[{Red}VIP{Gold}] ")
     };
+
+    // WeaponPaints' pictures of the agents' models, as GameModeManager sends them
+    public static string Image(string id) => id switch
+    {
+        "frogman" => Picture(4771), "agentava" => Picture(5308), "numberk" => Picture(4732), "muhlik" => Picture(5108), _ => ""
+    };
+
+    private static string Picture(int agent) => $"https://raw.githubusercontent.com/Nereziel/cs2-WeaponPaints/main/website/img/skins/agent-{agent}.png";
 }

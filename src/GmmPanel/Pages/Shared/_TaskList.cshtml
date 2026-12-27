@@ -1,7 +1,10 @@
 @model TasksModel
-@* The schedule: what, where, when it runs next, and what happened last time. Pause, resume or delete your own (panel
+@* The schedule: what, where (not with one server), when it runs next, and what happened last time. Pause, resume or delete your own (panel
    admins: any). *@
-<div class="group-title">@T("Scheduled")</div>
+@* The buttons' ids keep the keyboard's place when the list is drawn again *@
+@* Every task, the finished ones too: a section of its own under the form, with how many there are *@
+<section class="sec task-sec">
+<div class="sec-head"><h2>@T("Tasks")</h2>@if (Model.List.Count > 0) { <small>@N(Model.List.Count, "{0} task", "{0} tasks")</small> }</div>
 @if (Model.List.Count == 0)
 {
     <div class="empty">@T("Nothing scheduled. Pick \"Every day\" or \"Every few minutes\" above, for a nightly mode change or an announcement.")</div>
@@ -10,7 +13,7 @@ else
 {
     <div class="table-wrap">
         <table class="data task-list">
-            <thead><tr><th>@T("Task")</th><th>@T("Value")</th><th>@T("Servers")</th><th>@T("When")</th><th>@T("Next")</th><th>@T("Last time")</th><th>@T("Status")</th><th></th></tr></thead>
+            <thead><tr><th>@T("Task")</th><th>@T("Value")</th>@if (!Model.OneServer) { <th>@T("Servers")</th> }<th>@T("When")</th><th>@T("Next", "run")</th><th>@T("Last run")</th><th>@T("Status")</th><th><span class="sr">@T("Actions")</span></th></tr></thead>
             <tbody>
             @foreach (var job in Model.List)
             {
@@ -18,15 +21,16 @@ else
                 <tr>
                     <td>@(kind == null ? job.Kind : T(kind.Label))<br><small class="muted">@F("by {0}", job.ByName)</small>@if (job.OnlyWithPlayers) { <span class="role-tag page-tag tag-after">@T("Only with players")</span> }</td>
                     <td class="task-value">@(kind == null ? "" : GmmPanel.Data.TaskKinds.Value(kind, job.Fields))</td>
-                    <td title="@string.Join(", ", job.Servers.Select(Label))">@Model.ServersText(job)</td>
-                    <td>@GmmPanel.Data.Jobs.Schedule(job)</td>
-                    <td class="time@(job.Next == null && !job.Paused ? " done" : "")" data-label="@T("Next")" title="@(job.Next?.ToLocalTime().ToString("d MMM HH:mm"))">@(job.Paused ? T("Paused") : job.Next is { } next ? Format.In(next) : "—")</td>
-                    <td class="task-last" data-label="@T("Last time")" title="@(job.LastRun?.ToLocalTime().ToString("d MMM HH:mm"))">@(job.LastRun is { } ran ? Format.Ago(ran) : "—")</td>
+                    @if (!Model.OneServer) { <td title="@string.Join(", ", job.Servers.Select(Label))">@Model.ServersText(job)</td> }
+                    <td>@GmmPanel.Data.Jobs.Schedule(job)@if (job.When is "daily" or "once") { <br><small class="muted">@GmmPanel.Data.PanelTime.Name</small> }</td>
+                    <td class="time@(job.Next == null && !job.Paused ? " done" : "")" data-label="@T("Next", "run")" title="@(job.Next is { } nextAt ? GmmPanel.Data.Jobs.Short(nextAt) : null)">@(job.Paused ? T("Paused") : job.Next is { } next ? Format.In(next) : "—")</td>
+                    <td class="task-last" data-label="@T("Last run")" title="@(job.LastRun is { } ranAt ? GmmPanel.Data.Jobs.Short(ranAt) : null)">@(job.LastRun is { } ran ? Format.Ago(ran) : "—")</td>
                     @{
                         // Paused, waiting for its first run, or how the last run went: Done green, a part red or amber
-                        var (css, label) = job.Paused ? ("off", "Paused") : job.LastRun == null && job.LastResult.Length == 0 ? ("off", "Scheduled") : GmmPanel.Data.TaskRunner.Outcome(job.LastResult);
+                        var last = GmmPanel.Data.TaskResult.Read(job.LastResult);
+                        var (css, label) = job.Paused ? ("off", T("Paused")) : last.Status();
                     }
-                    <td class="task-status"><span class="status-text @css" title="@(job.LastResult.Length > 0 ? job.LastResult : null)">@(label.Contains(" of ") ? label : T(label))</span></td>
+                    <td class="task-status"><span class="status-text @css" title="@(job.LastResult.Length > 0 ? last.Describe() : null)">@label</span></td>
                     <td class="acts">
                         @if (Model.CanChange(job))
                         {
@@ -34,9 +38,9 @@ else
                                 <input type="hidden" name="id" value="@job.Id">
                                 @if (job.Next != null || job.Paused)
                                 {
-                                    <button type="submit" class="plugin-act" name="act" value="@(job.Paused ? "resume" : "pause")" title="@(job.Paused ? "Resume" : "Pause")" aria-label="@(job.Paused ? "Resume" : "Pause")"><svg class="ic" aria-hidden="true"><use href="#i-@(job.Paused ? "play" : "pause")"/></svg></button>
+                                    <button type="submit" class="plugin-act" id="job-@job.Id-pause" name="act" value="@(job.Paused ? "resume" : "pause")" title="@T(job.Paused ? "Resume" : "Pause")" aria-label="@T(job.Paused ? "Resume" : "Pause")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@(job.Paused ? "play" : "pause")"/></svg></button>
                                 }
-                                <button type="submit" class="plugin-act unload" name="act" value="delete" title="@T("Delete")" aria-label="@T("Delete")" data-confirm="@T("It won't run again.")" data-confirm-title="@T("Delete this task?")" data-confirm-yes="@T("Delete")" data-confirm-danger="true"><svg class="ic" aria-hidden="true"><use href="#i-clear"/></svg></button>
+                                <button type="submit" class="plugin-act unload" id="job-@job.Id-delete" name="act" value="delete" title="@T("Delete")" aria-label="@T("Delete")" data-confirm="@T("It won't run again.")" data-confirm-title="@T("Delete this task?")" data-confirm-yes="@T("Delete")" data-confirm-danger="true"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-clear"/></svg></button>
                             </form>
                         }
                     </td>
@@ -46,3 +50,4 @@ else
         </table>
     </div>
 }
+</section>

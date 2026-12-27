@@ -1,0 +1,145 @@
+name: Checks
+
+# Every pull request: the solution builds with no warnings, the tests pass, every language has every string, the docs' links and
+# tables work, a release refuses a wrong version, the main pages work in a browser and pass axe's accessibility checks (Browser
+# smoke tests) and the Docker image builds, starts and has no known high or critical vulnerability with a fix (nothing is
+# pushed). Release.yml's "build" job, the check main requires, runs on pull requests as well.
+
+permissions: {}
+
+on:
+  pull_request:
+    branches: [main]
+
+# A new push to the pull request stops the run for the old one
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    name: Warnings, tests and translations
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: '10.0.x'
+
+      # GitHub's machines have newer .NET versions too: build with .NET 10's own SDK, as releases are
+      - name: Use .NET 10
+        run: |
+          sdk=$(dotnet --list-sdks | awk '{print $1}' | grep '^10\.' | sort -V | tail -1)
+          if [ -z "$sdk" ]; then echo "No .NET 10 SDK here"; exit 1; fi
+          echo "{\"sdk\":{\"version\":\"$sdk\",\"rollForward\":\"disable\"}}" > global.json
+          dotnet --version
+
+      # Any warning fails it, a package's newly published security advisory (NuGet's audit) too
+      - name: Build
+        run: dotnet build GmmPanel.slnx -c Release -warnaserror
+
+      - name: Tests
+        run: dotnet test tests/GmmPanel.Tests -c Release --no-build
+
+      - name: Translations
+        run: dotnet run --project tools/LangTool -c Release --no-build -- check
+
+      - name: Docs
+        shell: pwsh
+        run: .github/scripts/check-docs.ps1
+
+      - name: Release versions
+        run: bash .github/scripts/test-release-version.sh
+
+  browser:
+    name: Browser smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15   # axe runs about 150 times (each page in four looks): about 3 minutes of it
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Use .NET 10
+        run: |
+          sdk=$(dotnet --list-sdks | awk '{print $1}' | grep '^10\.' | sort -V | tail -1)
+          if [ -z "$sdk" ]; then echo "No .NET 10 SDK here"; exit 1; fi
+          echo "{\"sdk\":{\"version\":\"$sdk\",\"rollForward\":\"disable\"}}" > global.json
+
+      # The tests, the panel and FakeAgent (the tests build both first)
+      - name: Build
+        run: dotnet build tests/GmmPanel.BrowserTests -c Release
+
+      # Playwright's headless Chromium and the Linux libraries it needs, at the version this Playwright package expects
+      - name: Chromium
+        run: pwsh tests/GmmPanel.BrowserTests/bin/Release/net10.0/playwright.ps1 install --with-deps --only-shell chromium
+
+      # The panel in Development on a free port with two FakeAgents, signed in with the Development sign-in. Includes axe
+      # (AccessibilityTests): WCAG 2.2 A and AA on every main page, both themes, laptop and phone
+      - name: Tests
+        run: dotnet test tests/GmmPanel.BrowserTests -c Release --no-build
+
+      # The axe report (axe/<page>.txt: what fails, the rest, what a person should check) every run; on a failure also a
+      # screenshot of each failed page and the panel's own log
+      - name: Keep the results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: browser-results
+          path: tests/GmmPanel.BrowserTests/bin/Release/net10.0/browser-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      # Both platforms the release builds, kept in the build cache only
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: false
+
+      # The amd64 one again (from the cache) into Docker itself, to start and scan it
+      - name: Load
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: gmm-webpanel:check
+
+      - name: Start
+        run: bash .github/scripts/start-image.sh gmm-webpanel:check
+
+      # A high or critical vulnerability with a fix out, in the base image or a package the panel ships, fails it. Most
+      # are fixed by Microsoft's next base image: rerun this when it's out (image-scan.yml checks the released one weekly)
+      - name: Vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: gmm-webpanel:check
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'

@@ -1,96 +1,65 @@
 # Contributing to the GameModeManager Panel
 
-We welcome and appreciate contributions of all kinds to the GameModeManager Panel! By participating in this project, you agree to abide by our [Code of Conduct](CODE_OF_CONDUCT.md). Please take a moment to review it.
+Thanks for helping. By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md). Security problems go in a private report, not an issue: see [SECURITY.md](SECURITY.md).
 
-This document outlines the guidelines for contributing to this project. Following these guidelines helps ensure a smooth and collaborative experience for everyone involved.
+## Issues
+Search the [issues](https://github.com/nickj609/GameModeManager-WebPanel/issues) first, then open one from a template. For a bug, give the panel's and GameModeManager's versions, the steps, and the `erro` lines from that day's log ([Logging](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Logging)), without tokens or IP addresses.
 
-## How Can I Contribute?
+## Build and test
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), and bash for `tools/demo.sh` (Git Bash on Windows). No Node, and no database to set up.
 
-There are many ways you can contribute to the panel, including:
+```bash
+dotnet build GmmPanel.slnx -c Release          # the panel, its tests and the tools, with no warnings
+dotnet test tests/GmmPanel.Tests -c Release    # the unit tests
+dotnet run --project tools/LangTool -- check   # every language has every string: 0 problems
+.github/scripts/check-docs.ps1                 # in PowerShell: the docs' links, pictures and tables work
+```
 
-* **Reporting Bugs:** Help us identify and fix issues by reporting bugs in detail.
-* **Suggesting Enhancements:** Share your ideas for new features, improvements, and optimizations.
-* **Writing Code:** Contribute by implementing new features, fixing bugs, or refactoring existing code.
-* **Improving Documentation:** Help us make our documentation clearer, more comprehensive, and easier to understand.
-* **Creating Examples:** Develop examples that demonstrate how to use the panel.
-* **Testing:** Help us ensure the stability and reliability of the project by testing new features and bug fixes.
-* **Reviewing Pull Requests:** Provide valuable feedback on contributions from others.
-* **Community Support:** Help answer questions and provide support to other users in our community forums or chat channels.
+Pull requests run these four and the browser tests, and build the Docker image, start it and scan it with Trivy ([checks.yml](.github/workflows/checks.yml)); any warning fails the build there. GitHub's own CodeQL setup scans the code too (Settings > Code security), and Dependabot opens a pull request for a dependency with a security fix.
 
-## Reporting Bugs
+### Browser tests
+`tests/GmmPanel.BrowserTests` opens the panel in Chromium with [Playwright](https://playwright.dev/dotnet/): Home, Manage, Moderate, Missions, Leaderboards, a public profile, a server's page, Bans, VIP, Store, Report and Site settings load with no console errors, a Manage button posts through htmx, and Manage in Polish and Russian has no label wider than its box. The layout tests check the header fits in German and Russian at 1366 and 1440 px wide with its gaps on the 4px grid, and a server page's cards are 16px apart. The page weight tests hold a first visit to Home, a server page and a profile to a budget of KB and requests (each run prints what they weigh). The accessibility tests run [axe](https://github.com/dequelabs/axe-core-nuget) (WCAG 2.2 A and AA) on every main page, signed out, as a player and as the owner, in both themes on a laptop and a phone: a serious or critical violation fails, the rest is printed. They start their own panel (Development, a free local port, a temporary data folder) with two FakeAgents and use the Development sign-in. Install Chromium once after a build, then run them:
 
-When reporting a bug, please include as much detail as possible. A good bug report includes:
+```bash
+pwsh tests/GmmPanel.BrowserTests/bin/Release/net10.0/playwright.ps1 install --only-shell chromium   # Linux: add --with-deps
+dotnet test tests/GmmPanel.BrowserTests -c Release
+```
 
-* **A clear and concise title** that summarizes the issue.
-* **Steps to reproduce the bug** in detail.
-* **Expected behavior** - what did you expect to happen?
-* **Actual behavior** - what actually happened?
-* **Environment details** (e.g., operating system, browser version, software version).
-* **Any relevant error messages or logs.**
-* **Screenshots or screen recordings** if applicable.
+A failure leaves a screenshot and the panel's log in `tests/GmmPanel.BrowserTests/bin/Release/net10.0/browser-results`, and axe writes `axe/<page>.txt` there on every run; on a pull request they're the run's `browser-results` artifact.
 
-Please check the [issue tracker](https://github.com/nickj609/GameModeManager-WebPanel/issues) to see if the bug has already been reported before creating a new one.
+## Try it in the browser
+```bash
+dotnet run --project src/GmmPanel -- admin add 76561198000000000 admin Dev   # once: you, as a panel admin in the dev data
+Panel__DevSignInAs=76561198000000000 dotnet run --project src/GmmPanel       # Development, on http://localhost:5085
+bash tools/demo.sh                                                           # in another terminal: six stand-in servers
+```
 
-## Suggesting Enhancements
+In PowerShell, set the variable first: `$env:Panel__DevSignInAs = '76561198000000000'`. It adds a button to the sign-in page that skips Steam, only in Development and only from the same machine. The dev data (`panel.json`, `panel.db`, logs) is in `src/GmmPanel/bin/Debug/net10.0/data`.
 
-If you have an idea for a new feature or improvement, please:
+`tools/demo.sh` keeps `tools/FakeAgent` connected as six servers with players, chat and plugin data, until Ctrl+C. `OFFLINE=Retakes` leaves one off, `EMPTY=1` empties them, `OLDER="Surf=2.5.0"` makes one an older GameModeManager (FakeAgent's `--gmm`), and `PANEL_URL` points them at another address. To see the panel as someone else, type another SteamID on the sign-in page: 76561198000000001 is a moderator, `...002` an admin, `...003` a player with a ban, `...004` a VIP and `...005` a moderator on Production only.
 
-* **Check the [issue tracker](https://github.com/nickj609/GameModeManager-WebPanel/issues)** to see if a similar suggestion already exists.
-* **Open a new issue** with a clear and descriptive title.
-* **Explain the problem** that your suggestion solves or the need it addresses.
-* **Describe the proposed solution** in as much detail as possible.
-* **Provide any relevant context or use cases.**
-* **Indicate if you are willing to help implement the suggestion.**
+Changes to GameModeManager's agent need a real game server too.
 
-## Contributing Code
-
-If you'd like to contribute code to the panel, please follow these steps:
-
-1. **Fork the repository** on GitHub.
-2. **Create a new branch** for your contribution. Choose a descriptive name for your branch (e.g., `feature/new-feature`, `bugfix/issue-123`).
-3. **Make your changes** following the project's coding style and best practices.
-4. **Write tests** for any new functionality or bug fixes. Ensure that all tests pass.
-5. **Update the documentation** if your changes introduce new features or modify existing ones.
-6. **Commit your changes** with clear and concise commit messages. Follow conventional commit message guidelines if applicable.
-7. **Push your branch** to your forked repository.
-8. **Open a Pull Request (PR)** on GitHub against the `main` branch (or the designated development branch) of the main repository.
-
-When submitting a pull request, please:
-
-* **Provide a clear and concise title** for your PR.
-* **Describe the changes** you've made and the purpose of your contribution.
-* **Reference any related issues** (e.g., `Fixes #123`, `Implements #456`).
-* **Indicate if your changes require any special attention or review.**
-
-## Code Style
-
-Please follow the style used throughout the project:
-
-* **Pages are Razor Pages with htmx.** No Node, no build step for the browser side; scripts go in `wwwroot/js/panel.js`.
-* **The Content Security Policy is strict:** no inline `<script>`, `<style>` or `style=` attributes. Colours are CSS variables in `wwwroot/css/site.css`.
-* **Every word people see is translated.** Add new strings to all 13 `lang/*.json` files with `tools/LangTool` (`dotnet run --project tools/LangTool -- missing`, then `add rows.json`).
+## Code
+* **Pages are Razor Pages with htmx.** No Node, no build step for the browser side; scripts go in `wwwroot/js/panel.js`, and in `staff.js` when only staff pages use them.
+* **Comment freely in CSS and JavaScript.** A Release build leaves the comments and the indentation out of what it serves (`src/GmmPanel/Build/StripAssets.cs`). It leaves a file as it is when it can't tell a division from a regular expression, and a test fails then: put the expression in a variable.
+* **The Content Security Policy is strict:** no inline `<script>`, `<style>` or `style=` attributes. Colors are CSS variables in `wwwroot/css/site.css`.
+* **Every word people see is translated.** Add new strings to all 13 `lang/*.json` files with LangTool: `missing` lists them, `add rows.json` adds them.
 * **Keep labels short and plain**, and match the wording of GameModeManager's in-game menus.
 * **A protocol change touches both sides:** the panel, GameModeManager's agent, `docs/samples/status.json` and [the agent protocol](docs/wiki/Agent-Protocol.md).
+* **Using something only a newer GameModeManager sends** needs a row in `src/GmmPanel/Agents/AgentVersion.cs`, with its feature: it's the version the Servers banner asks for, the line under that feature in Site settings, and the release notes' "Works with". Leave it out of older agents in `tools/FakeAgent/OlderAgent.cs` too; the tests check they agree.
+* **Tests** (xUnit) go in `tests/GmmPanel.Tests`: add one with a bug fix when the code runs without a game server. A check that needs a browser goes in `tests/GmmPanel.BrowserTests`.
+* **Spacing** follows [.editorconfig](.editorconfig).
 
-## Testing
+## Pull requests
+Branch from `main` (`feature/...` or `fix/...`) and open the pull request against `main` with the template: what changed (Features, Bug Fixes, Misc) and what you checked. `main` only takes pull requests, once their checks pass. When what people see or do changes, update [the wiki pages](docs/wiki) in the same pull request: they're published with the next release. When updating to it needs something done (a newer GameModeManager first, a setting to change), say so under Upgrade notes.
 
-The project has no unit tests yet. Before opening a pull request, please:
+## Releases
+Versions follow [semantic versioning](https://semver.org): a patch only fixes, a minor adds features, and a major may need something done when updating. Release ([release.yml](.github/workflows/release.yml)) is run by hand from `main` with the version, which has to be higher than the last release's and not taken. It publishes nothing unless the tests pass and the image starts, and moves the image's `:1` and `:latest` last. If it fails halfway, choose **Re-run failed jobs**. Its notes come from the merged pull requests' sections, or from `docs/release-notes-<version>.md` for a big release (start from [the template](docs/release-notes-template.md)), with "Works with" from `AgentVersion.cs`. A new version also gets a row in the table under [Versions](docs/wiki/Installation.md#versions).
 
-* **Build in Release with no new warnings:** `dotnet build GmmPanel.slnx -c Release`.
-* **Check the translations:** `dotnet run --project tools/LangTool -- check` reports 0 problems.
-* **Try your change in the browser** with stand-in game servers: `bash tools/demo.sh` starts the panel's `FakeAgent` for six sample servers.
-* **For changes to GameModeManager's agent**, try them on a real server too.
+GameModeManager goes first: release the version `AgentVersion.cs` asks for before the panel that asks for it, or the panel tells people to update to something they can't download.
 
-## Documentation
+When a new .NET 10 runtime is out, [dotnet-patch-watch.yml](.github/workflows/dotnet-patch-watch.yml) runs Release on the last release's tag: the next patch is that release on the newer .NET, and what waits on `main` isn't in it. To do that by hand, for a fix in the Docker image's base, run Release with the last release's tag under **Use workflow from** and no version.
 
-If your contribution introduces new features or changes existing ones, please update the relevant documentation to reflect these changes. This includes README files, API documentation, tutorials, and any other project documentation.
-
-## Pull Request Review Process
-
-Once you submit a pull request, it will be reviewed by one or more maintainers. They may provide feedback or request changes. Please be responsive to their feedback and make the necessary adjustments. Once the review is complete and the changes are approved, your pull request will be merged into the main branch.
-
-## Getting Help
-
-If you have any questions or need help with contributing, please don't hesitate to reach out to the project maintainers or other contributors through Steam or Discord.
-
-Thank you for your contributions! We appreciate your time and effort in making the GameModeManager Panel better.
+## Security reviews
+A change to sign-in, sessions, permissions, the agent's connection, uploads or anything that stores what players send is checked against [OWASP ASVS 5.0](https://owasp.org/www-project-application-security-verification-standard/) level 2, the chapters that apply to it (V6 Authentication, V7 Session Management, V8 Authorization, V5 File Handling, V1 Encoding and Sanitization ...). Say in the pull request which you went through. Vulnerabilities go in a private report: see [SECURITY.md](SECURITY.md).

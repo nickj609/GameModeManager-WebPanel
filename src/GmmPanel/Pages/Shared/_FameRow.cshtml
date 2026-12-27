@@ -1,0 +1,13 @@
+@model (GmmPanel.Data.Seasons.Winner Winner, string Value, bool You)
+@* A row of the hall of fame's month being counted (_HallOfFame): the place, the top 3 with a trophy in their medal's colour,
+   the player, their rank's emblem on the Rank board, and the points or play time. The viewer's own row is marked *@
+@{
+    var w = Model.Winner;
+    string? medal = Format.Medal(w.Place);
+}
+<li class="live-row @medal @(Model.You ? "you" : null)">
+    <span class="live-place">@if (medal != null) { <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-trophy"/></svg> }@Num(w.Place)</span>
+    <span class="live-who"><partial name="_Player" model="@((w.Name, w.SteamId))" />@if (Model.You) { <span class="you-tag">@T("You")</span> }</span>
+    @if (w.Rank.Length > 0) { <span class="live-rank" title="@Format.Rank(w.Rank)"><partial name="_Rank" model="@((w.Rank, w.RankNo.Length > 0 ? w.RankNo : null))" /></span> }
+    <b class="live-val">@Model.Value</b>
+</li>

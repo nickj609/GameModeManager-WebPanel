@@ -5,11 +5,12 @@
     var (main, ending) = GmmPanel.Data.SiteTheme.Domain(Theme.Brand);
 }
 @* The site's logo (Site settings, Appearance): its picture, else its name as text, a domain's ending ("Example.gg") in the
-   accent colour. Until the owner names the site it's the placeholder Example.gg. *@
-<a href="/" class="logo" aria-label="@Theme.Brand, servers">
+   accent colour. Until the owner names the site it's the placeholder Example.gg. The small line is the owner's own words, in
+   capitals by their language's rules, not the reader's *@
+<a href="/" class="logo" aria-label="@F("{0}, servers", Theme.Brand)">
     @if (Theme.LogoSvg("logo") is { } svg) { <span class="logo-svg" aria-label="@Theme.Brand">@svg</span> }
     else if (picture != null) { <img class="logo-img" src="@picture" alt="@Theme.Brand"> }
     else if (ending != null) { <span class="logo-name">@main<span class="logo-io">@ending</span></span> }
     else { <span class="logo-name">@main</span> }
-    <span class="logo-sub">@sub</span>
+    <span class="logo-sub" lang="@(Theme.Look.Language is { Length: > 0 } own ? own : "en")">@sub</span>
 </a>

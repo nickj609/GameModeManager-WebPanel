@@ -5,7 +5,7 @@
 @foreach (var server in Model.Servers.OrderBy(server => Label(server.Name), StringComparer.OrdinalIgnoreCase))
 {
     ServerView? view = Registry.Find(server.Name);
-    <a role="menuitem" href="@Model.Link(server.Name)" class="switcher-item @(server.Name == Model.Selected ? "on" : "")">
+    <a href="@Model.Link(server.Name)" class="switcher-item @(server.Name == Model.Selected ? "on" : "")" aria-current="@(server.Name == Model.Selected ? "true" : null)">
         <span class="ind @(view?.Online == true ? "ok" : "bad")">@Label(server.Name)</span>
         <small class="meta">@if (view?.Status is { } st) { <span>@st.Map.Label</span><span>@st.Players/@st.MaxPlayers</span> } else { <span>@T("No status yet")</span> }</small>
     </a>

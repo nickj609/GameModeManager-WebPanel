@@ -5,6 +5,7 @@
 @{
     var r = Model.Record;
     ViewData["Title"] = r?.Name ?? Model.SteamId;
+    ViewData["TitleIsName"] = true;
     ViewData["Staff"] = true;
     ViewData["StaffItem"] = "seen";
     string self = $"/players/{Model.SteamId}";
@@ -22,78 +23,98 @@
 }
 @* Everything about one player for staff, laid out like My profile: who they are with what to do beside it (Act), the
    numbers, then one tab at a time: staff notes, their CS2-SimpleAdmin record, appeals and reports, recent chat *@
-<nav class="crumbs" aria-label="@T("Back")"><a class="crumb-back" href="/moderate#seen"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span>@T("Player history")</span></a></nav>
-@* A heads-up when they shared an IP with a banned account: maybe ban evasion, maybe a household or a LAN (see Linked accounts) *@
-@if (alts > 0)
-{
-    <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@(alts == 1 ? T("Shared an IP with a banned account.") : F("Shared an IP with {0} banned accounts.", alts)) @T("It may be ban evasion, or a shared home or LAN.")</span></div>
-}
+<nav class="crumbs" aria-label="@T("Back")"><a class="crumb-back" href="/moderate#seen"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-back"/></svg><span>@T("Player history")</span></a></nav>
 <div class="me-head player-head">
     <div class="profile-head">
-        @if (Model.Avatar != null) { <img class="avatar huge" src="@SteamProfile.Full(Model.Avatar)" alt="" width="96" height="96" referrerpolicy="no-referrer"> }
-        else { <span class="avatar huge letter">@((r?.Name ?? Model.SteamName ?? "?")[..1].ToUpperInvariant())</span> }
+        @if (Model.Avatar != null) { <img class="avatar huge" src="@SteamProfile.Full(Model.Avatar)" alt="" data-face="@Avatar.Face(r?.Name ?? Model.SteamName, Model.SteamId)" width="96" height="96" referrerpolicy="no-referrer"> }
+        else { <span class="avatar huge letter @Avatar.Tone(Model.SteamId)">@Avatar.Letter(r?.Name ?? Model.SteamName)</span> }
         <div class="profile-who">
-            <h1>@Format.NameWithFlag(r?.Name ?? Model.SteamName ?? T("Not seen yet"), Model.FeatureOn("countries") ? r?.Country : null)</h1>
+            @* Shared an IP with a banned account: a red tag beside the name that opens Linked accounts, as BattleMetrics flags
+               alts. Maybe ban evasion, maybe a household or a LAN: the tag's tooltip and the section say so *@
+            <div class="player-title">
+                <h1>@Format.NameWithFlag(r?.Name ?? Model.SteamName ?? T("Not seen yet"), Model.FeatureOn("countries") ? r?.Country : null)</h1>
+                @if (alts > 0) { <a class="role-tag alt-tag" href="#linked-accounts" data-open-tab="linked-accounts" title="@(alts == 1 ? T("Shared an IP with a banned account.") : F("Shared an IP with {0} banned accounts.", alts)) @T("It may be ban evasion, or a shared home or LAN.")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-link"/></svg>@N(alts, "Linked to {0} ban", "Linked to {0} bans")</a> }
+            </div>
             @* Other names they've used, under the name as Steam shows them *@
             @if (r is { Names.Count: > 1 }) { <div class="player-also">@F("Also known as {0}", string.Join(", ", r.Names.Skip(1)))</div> }
             @* Where they are now, right under the name as Steam and Discord show it (since when is under Played) *@
             <div class="profile-facts">
                 @if (Model.Online is { } on) { <span class="ind ok">@T("Online")</span><span>@T("Playing on") <a href="/server/@Uri.EscapeDataString(on.Server)">@GmmPanel.Data.ServerNames.Label(on.Server)</a></span> }
-                else if (r != null) { <span class="ind off">@F("Last online {0}", Format.Ago(r.LastSeen))</span> }
-                else { <span class="ind off" title="@T("The panel hasn't seen this SteamID on a server since it started keeping history.")">@T("Not seen yet")</span> }   @* Where Online would be, so the header always says where they are *@
+                else if (r != null) { <span class="ind off">@F("Last seen {0}", Format.Ago(r.LastSeen))</span> }
+                else { <span class="ind off" title="@T(Model.OnlyMine ? "Not seen on your servers yet." : "The panel hasn't seen this SteamID on a server since it started keeping history.")">@T("Not seen yet")</span> }   @* Where Online would be, so the header always says where they are *@
             </div>
             @* Copy the SteamID (shown on hover), then outside profiles, as icons as in the player pop-up *@
             <div class="profile-links">
-                <button type="button" class="copy-id shown" data-copy-text="@Model.SteamId" title="@T("Copy SteamID") · @Model.SteamId" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
-                <a class="copy-id shown" href="https://steamcommunity.com/profiles/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="@T("Steam")" aria-label="@T("Steam")"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg></a>
-                <a class="copy-id shown" href="https://leetify.com/app/profile/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="@T("Leetify")" aria-label="@T("Leetify")"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg></a>
-                @if (Model.Discord != null) { <button type="button" class="copy-id shown" data-copy-text="@Model.Discord" title="@Model.Discord" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg></button> }
-                @if (Model.FeatureOn("profiles")) { <a class="copy-id shown" href="/u/@Model.SteamId" title="@T("Public profile")" aria-label="@T("Public profile")"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></a> }
+                <button type="button" class="copy-id shown" data-copy-text="@Model.SteamId" title="@T("Copy SteamID") · @Model.SteamId" aria-label="@T("Copy SteamID")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-copy"/></svg></button>
+                <a class="copy-id shown" href="https://steamcommunity.com/profiles/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="@T("Steam")" aria-label="@T("Steam")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-steam"/></svg></a>
+                <a class="copy-id shown" href="https://leetify.com/app/profile/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="@T("Leetify")" aria-label="@T("Leetify")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-stats"/></svg></a>
+                @if (Model.Discord != null) { <button type="button" class="copy-id shown" data-copy-text="@Model.Discord" title="@Model.Discord" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-discord"/></svg></button> }
+                @if (Model.FeatureOn("profiles")) { <a class="copy-id shown" href="/u/@Model.SteamId" title="@T("Public profile")" aria-label="@T("Public profile")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-globe"/></svg></a> }
             </div>
         </div>
     </div>
     @* Beside who they are, as on the public profile: the numbers belong to the player, apart from the sections below *@
     <div class="me-settings profile-stats player-stats">
-    @* The numbers at a glance; a sanction in force gets the red stripe, an open report or appeal the heads-up one *@
+    @* The numbers at a glance; a sanction in force gets the red stripe, an open report or appeal the heads-up one. Each tile's
+       label, number and note sit on rows shared across the line (subgrid), so a two-line label doesn't push its number down;
+       play time in short units on phones ("9 d 23 h"). Never seen: a dash, not "0 minutes" *@
     <div class="stat-tiles me-tiles">
-        <div class="stat-tile"><small>@T("Played")</small><b>@Format.Hours(Model.Played)</b>@if (r != null) { <span class="tile-note" title="@Format.Time(r.FirstSeen)">@F("First seen {0}", Format.Day(DateOnly.FromDateTime(r.FirstSeen.ToLocalTime().DateTime)))</span> }</div>
-        <div class="stat-tile"><small>@T("This week")</small><b>@Format.Hours(Model.PlayedThisWeek)</b><span class="tile-note">@T("Since Monday")</span></div>
+        <div class="stat-tile"><small>@T("Played")</small>@if (r == null) { <b>—</b> } else { <b><span class="tile-long">@Format.Hours(Model.Played)</span><span class="tile-short">@Format.HoursShort(Model.Played)</span></b><span class="tile-note" title="@Format.Time(r.FirstSeen)">@F("First seen {0}", Format.Day(GmmPanel.Data.PanelTime.Day(r.FirstSeen)))</span> }</div>
+        <div class="stat-tile"><small>@T("This week")</small>@if (r == null) { <b>—</b> } else { <b><span class="tile-long">@Format.Hours(Model.PlayedThisWeek)</span><span class="tile-short">@Format.HoursShort(Model.PlayedThisWeek)</span></b> }<span class="tile-note">@T("Since Monday")</span></div>
         @if (Model.Sanctions.Any(s => s.Label == "Bans")) { <div class="stat-tile @(bans > 0 ? "bad" : "")"><small>@T("Active bans")</small><b>@bans</b></div> }
         @if (Model.Sanctions.Any(s => s.Label == "Mutes & gags")) { <div class="stat-tile @(mutes > 0 ? "bad" : "")"><small>@T("Active mutes")</small><b>@mutes</b></div> }
         @if (Model.Sanctions.Any(s => s.Label == "Warnings")) { <div class="stat-tile @(warns > 0 ? "caution" : "")"><small>@T("Warnings")</small><b>@warns</b></div> }
-        <div class="stat-tile @(open > 0 ? "warn" : "")"><small>@T("Open tickets")</small><b>@open</b></div>
+        <div class="stat-tile @(open > 0 ? "warn" : "")"><small>@T("Appeals & reports")</small><b>@open</b></div>
     </div>
     </div>
-    @* What to do, as a button at the right of the header (BattleMetrics, Discord): CS2-SimpleAdmin's actions (through
-       @Model.Server, its database is shared) and Kick and Message where they are, in a pop-up, so the numbers sit right under
-       who they are. With the header's server away, the button is off and says why *@
+    @* What to do, as a grey Actions button at the right of the header (BattleMetrics, Discord): opening a pop-up takes nothing
+       away, so only the pop-up's yes is red, and only for a ban or a kick. CS2-SimpleAdmin's actions (through @Model.Server, its
+       database is shared) and Kick and Message where they are, so the numbers sit right under who they are. With the header's
+       server away, the button is off and says why *@
     @if (Model.Acts.Count > 0 || Model.CanKick || Model.CanMessage)
     {
-        <button type="button" class="danger act-open" data-dlg="act-dlg"><svg class="ic" aria-hidden="true"><use href="#i-gavel"/></svg>@T("Act")</button>
+        string who = r?.Name ?? Model.SteamName ?? Model.SteamId;
+        <button type="button" class="act-open" data-dlg="act-dlg"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-gavel"/></svg>@T("Actions")</button>
         <dialog class="dlg details-dlg ticket-dlg act-dlg" id="act-dlg" aria-labelledby="act-dlg-title">
-            <div class="dlg-head details-head"><span id="act-dlg-title">@T("Act")</span><small>@(r?.Name ?? Model.SteamName ?? Model.SteamId)</small></div>
+            <div class="dlg-head details-head"><span id="act-dlg-title">@T("Actions")</span><small>@who</small></div>
             <div class="ticket-section">
+                @* Rule first: a rule with punishments (Site settings, Rules) fills the action, the length for this player's next
+                   offence for it and the reason (staff.js). Every field has its label above it, as Moderate's forms *@
                 <form class="act-form" hx-post="@self?handler=Act" hx-target="#toasts" hx-swap="beforeend">
+                    @if (Model.RulePicks.Count > 0)
+                    {
+                        <label class="act-field">@T("Rule")<select name="rule" data-rule-pick aria-describedby="act-rule-note">
+                            <option value="">@T("No rule")</option>
+                            @foreach (var rule in Model.RulePicks) { <option value="@rule.Number" data-pick="@rule.Pick" data-minutes="@rule.Minutes" data-length="@GmmPanel.Data.RuleBook.Length(Math.Max(0, rule.Minutes))" data-reason="@rule.Reason" data-note="@rule.Note" disabled="@(rule.Pick == null)" title="@(rule.Pick == null ? F("{0}. Not offered here", rule.Note) : rule.Note)">@rule.Label</option> }
+                        </select></label>
+                        <small class="rule-note" id="act-rule-note" data-rule-note aria-live="polite" hidden></small>
+                    }
                     <div class="act-row">
-                        <select name="pick" aria-label="@T("What")">
-                            @foreach (var a in Model.Acts) { <option value="@a.List:@a.Id" data-fields="@(a.Minutes ? "minutes reason" : "reason")">@a.Label</option> }
-                            @if (Model.CanKick) { <option value="kick" data-fields="reason" data-yes="@T("Kick")">@F("Kick (from {0})", Model.Online!.Value.Server)</option> }
+                        @* Mute, gag and warn aren't red (data-calm): only what takes them off the server is *@
+                        <label class="act-field">@T("Action")<select name="pick">
+                            @foreach (var a in Model.Acts) { <option value="@a.List:@a.Id" data-fields="@(a.Minutes ? "minutes reason" : "reason")" data-calm="@(a.Id == "ban" ? null : "true")">@T(a.Label)</option> }
+                            @if (Model.CanKick) { <option value="kick" data-fields="" data-yes="@T("Kick")">@F("Kick (from {0})", Model.Online!.Value.Server)</option> }
                             @if (Model.CanMessage) { <option value="message" data-fields="text" data-calm="true" data-ask-first="false">@T("Message")</option> }
-                        </select>
-                        <select name="minutes" aria-label="@T("How long")" data-field="minutes">
-                            @foreach (var (m, label) in PlayerModel.Lengths) { <option value="@m" selected="@(m == 1440)">@label</option> }
-                        </select>
+                        </select></label>
+                        <label class="act-field" data-field="minutes">@T("Length")<select name="minutes">
+                            @foreach (var (m, label) in PlayerModel.Lengths) { <option value="@m" selected="@(m == 1440)">@T(label)</option> }
+                        </select></label>
                     </div>
-                    <input type="text" name="reason" maxlength="128" placeholder="@T("Reason: what they did")" aria-label="@T("Reason")" data-field="reason">
-                    @if (Model.CanMessage) { <input type="text" name="text" maxlength="@GmmPanel.Commands.CommandCatalog.MaxMessage" placeholder="@T("Only they see it, in chat")" aria-label="@T("Message")" data-field="text"> }
-                    <div class="act-go"><button type="button" class="dlg-close" data-dlg-close>@T("Cancel")</button><button type="submit" class="danger" data-confirm="@(r?.Name ?? Model.SteamId) (@Model.SteamId)." data-confirm-title="@T("Confirm?")" data-confirm-yes="@T("Confirm")" data-confirm-danger="true" data-act-from="pick">@T("Confirm")</button></div>
+                    <label class="act-field" data-field="reason">@T("Reason")<input type="text" name="reason" maxlength="128" placeholder="@T("Optional")"></label>
+                    @if (Model.CanMessage) { <label class="act-field" data-field="text">@T("Message")<input type="text" name="text" maxlength="@GmmPanel.Commands.CommandCatalog.MaxMessage" placeholder="@T("Only they see it, in chat")"></label> }
+                    @* The yes names what it does and for how long ("Ban for 1 day?"), with who, the rule and the reason under it (staff.js) *@
+                    <div class="act-go"><button type="button" class="dlg-close" data-dlg-close>@T("Cancel")</button><button type="submit" class="danger" data-confirm-facts="person|@T("Player")|@(who == Model.SteamId ? who : $"{who} ({Model.SteamId})")" data-confirm-title="@T("Confirm?")" data-confirm-yes="@T("Confirm")" data-confirm-danger="true" data-act-from="pick" data-yes-named>@T("Confirm")</button></div>
                 </form>
             </div>
         </dialog>
     }
+    else if (Model.ActRefused != null)
+    {
+        <button type="button" class="act-open" disabled title="@Model.ActRefused"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-gavel"/></svg>@T("Actions")</button>
+    }
     else if (!Model.ServerOnline)
     {
-        <button type="button" class="danger act-open" disabled title="@(Model.Server == null ? T("Actions need a connected server.") : F("Actions return when {0} is online.", Model.Server))"><svg class="ic" aria-hidden="true"><use href="#i-gavel"/></svg>@T("Act")</button>
+        <button type="button" class="act-open" disabled title="@(Model.Server == null ? T("Actions need a connected server.") : F("Actions return when {0} is online.", Model.Server))"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-gavel"/></svg>@T("Actions")</button>
     }
 </div>
 
@@ -103,9 +124,9 @@
     <nav class="rail" aria-label="@T("Sections")">
         @foreach (var (id, label, count) in tabs)
         {
-            string icon = id switch { "notes" => "edit", "bans" => "ban", "mutes-gags" => "mute", "warnings" => "gavel", "linked-accounts" => "players", "tickets" => "appeal", _ => "chat" };
+            string icon = id switch { "notes" => "edit", "bans" => "ban", "mutes-gags" => "mute", "warnings" => "gavel", "linked-accounts" => "warning", "tickets" => "appeal", _ => "chat" };
             bool sanction = id is "bans" or "mutes-gags";   // In force: red. Everything else is a plain count
-            <button type="button" class="rail-item" data-tab="@id"><svg class="ic"><use href="#i-@icon"/></svg><span>@T(label)</span>@if (count > 0) { <span class="count @(sanction ? "bad" : "plain")">@count</span> }<u>&rsaquo;</u></button>
+            <button type="button" class="rail-item" data-tab="@id"><svg class="ic"><use href="@IconsUrl#i-@icon"/></svg><span>@T(label)</span>@if (count > 0) { <span class="count @(sanction ? "bad" : "plain")">@count</span> }</button>
         }
     </nav>
     <div class="panes">
@@ -118,7 +139,7 @@
                     {
                         <partial name="_Message" model="@(new Message(n.BySteamId, n.ByName, n.At, n.Text) { Delete = n.BySteamId == Model.Admin.SteamId || Model.PanelAdmin ? ($"{self}?handler=DeleteNote", n.Id) : null })" />
                     }
-                    <form class="msg compose" hx-post="@self?handler=Note" hx-target="#toasts" hx-swap="beforeend">
+                    <form class="msg compose" hx-post="@self?handler=Note" hx-target="#toasts" hx-swap="beforeend" hx-disabled-elt="find button[type=submit]">
                         <partial name="_Face" model="@((Model.Admin.SteamId, Model.Admin.Name))" />
                         <div class="msg-box">
                             <textarea name="text" rows="3" maxlength="@GmmPanel.Data.PlayerNotes.MaxText" minlength="2" required aria-label="@T("Note")" placeholder="@T("Warned about mic spam, 13 Nov")"></textarea>
@@ -134,14 +155,16 @@
                     <div class="pane-head"><h2>@T(label)</h2></div>
                     @if (!result.Ok || result.Data == null)
                     {
-                        <div class="empty">@result.Message</div>
+                        <div class="empty">@T(result.Message)</div>
                     }
                     else if (result.Data.Rows.Count == 0)
                     {
-                        <div class="empty">@T("None.")</div>
+                        <div class="empty">@T(label switch { "Bans" => "No bans.", "Mutes & gags" => "No mutes or gags.", "Warnings" => "No warnings.", "Linked accounts" => "No linked accounts.", _ => "None." })</div>
                     }
                     else
                     {
+                        @* What the list is, once: the tag beside their name opens it *@
+                        if (label == "Linked accounts") { <p class="note">@T("Accounts that used one of their IPs. A shared home or LAN looks the same.")</p> }
                         <partial name="_Rows" model="result.Data" />
                     }
                 </section>
@@ -154,9 +177,9 @@
                     @foreach (var t in Model.About)
                     {
                         <div class="row">
-                            <span class="label"><a href="/tickets/@t.Id">@(t.Kind == "appeal" ? T("Appeal") : t.SteamId == Model.SteamId ? F("Reported {0}", t.TargetName) : F("Reported by {0}", t.Name))</a>@if (t.Comments.Count > 0) { <span class="ticket-count after" title="@N(t.Comments.Count, "1 comment", "{0} comments")"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>@t.Comments.Count</span> }
-                                <small class="meta"><span>@Format.Time(t.Created)</span>@if (t.Server.Length > 0) { <span>@t.Server</span> }<span>@t.Text</span></small></span>
-                            <span class="ind @(t.Status switch { "OPEN" => "warn", "ACCEPTED" => "ok", _ => "off" })">@T(t.Status[..1] + t.Status[1..].ToLowerInvariant())</span>
+                            <span class="label"><a href="/tickets/@t.Id">@(t.Kind == "appeal" ? T("Appeal") : t.SteamId == Model.SteamId ? F("Reported {0}", t.TargetName) : F("Reported by {0}", t.Name))</a>@if (t.Comments.Count > 0) { <span class="ticket-count after" title="@N(t.Comments.Count, "{0} comment", "{0} comments")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-chat"/></svg>@t.Comments.Count</span> }
+                                <small class="meta"><span title="@Format.Time(t.Created)">@Format.Ago(t.Created)</span>@if (t.Server.Length > 0) { <span>@t.Server</span> }<span>@t.Text</span></small></span>
+                            <span class="ind @(t.Status switch { "OPEN" => "warn", "ACCEPTED" => "ok", _ => "off" })">@T(t.Status[..1] + t.Status[1..].ToLowerInvariant(), "state")</span>
                         </div>
                     }
                 </section>
@@ -168,7 +191,7 @@
                     <div class="pane-head"><h2>@T("Recent chat")</h2></div>
                     @if (Model.Chat.Count == 0)
                     {
-                        <div class="empty">@(PanelData.Current.Retention.ChatDays > 0 ? F("Nothing in the last {0} days.", PanelData.Current.Retention.ChatDays) : T("Nothing logged."))</div>
+                        <div class="empty">@(PanelData.Current.Retention.ChatDays > 0 ? N(PanelData.Current.Retention.ChatDays, "Nothing in the last {0} day.", "Nothing in the last {0} days.") : T("Nothing logged."))</div>
                     }
                     <partial name="_ChatLines" model="Model.Chat" />
                 </section>

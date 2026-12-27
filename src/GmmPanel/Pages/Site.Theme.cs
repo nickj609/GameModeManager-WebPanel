@@ -55,7 +55,7 @@ public partial class SiteModel
         if (!Owner)
             return LocalRedirect("/denied");
         if (theme is not { Length: > 0 } || theme.Length > 64 * 1024)
-            return Fail("Pick a theme file (.json, from Export theme).");
+            return Fail(Lang.T("Pick a theme file (.json, from Export theme)."));
         ThemeFile? file;
         try
         {
@@ -67,16 +67,17 @@ public partial class SiteModel
             file = null;
         }
         if (file == null)
-            return Fail("That isn't a theme file. Use one saved with Export theme.");
+            return Fail(Lang.T("That isn't a theme file. Use one saved with Export theme."));
         foreach (var (field, colour) in new[] { ("accent", file.Accent), ("warn", file.Warn), ("surface", file.Surface), ("bars", file.Bars), ("barslight", file.BarsLight), ("page", file.Page) })
         {
             if (!string.IsNullOrEmpty(colour) && !SiteLook.IsColour(colour))
-                return Fail("That theme file has a colour that isn't like #d83a30.");
+                return Fail(Lang.T("That theme file has a color that isn't like #d83a30."));
             if (SiteLook.ColourProblem(field, colour) is string unreadable)
-                return Fail("That theme can't be used here: " + unreadable);
+                return Fail(Lang.F("That theme can't be used here. {0}", Lang.T(unreadable)));
         }
 
-        PanelData data = _store.LoadForEdit();
+        using PanelStore.Editing edit = _store.Edit();
+        PanelData data = edit.Data;
         SiteLook site = data.Site;
         site.Theme = SiteLook.ThemeOf(file.Theme);
         site.Accent = file.Accent ?? "";
@@ -96,6 +97,6 @@ public partial class SiteModel
         site.Dim = Math.Clamp(file.Dim, 0, 100);
         site.Motion = file.Motion;
         site.ServerMaps = file.ServerMaps;
-        return Saved(data, "Theme loaded. Everyone sees it on their next page.", audit: "site theme imported");
+        return Saved(data, Lang.T("Theme loaded. Everyone sees it on their next page."), audit: "site theme imported");
     }
 }

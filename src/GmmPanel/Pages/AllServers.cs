@@ -23,13 +23,16 @@ public sealed class AllServers
     {
         var all = new AllServers { ReadsAudit = user.IsPanelAdmin };
         var lists = new HashSet<string>();
-        foreach (ServerEntry server in store.Current.Servers.Where(server => user.CanUse(server.Name)))
+        var servers = store.Current.Servers.Where(server => user.CanUse(server.Name)).ToList();
+        // Asked at once, and a slow server's last answer shown meanwhile, as on the other pages (PanelPage.AccessFor)
+        var known = await rights.ForAllAsync(user, servers.Select(server => server.Name), quick: true);
+        foreach (ServerEntry server in servers)
         {
-            Access access = await rights.ForAsync(user, server.Name);
+            Access access = known[server.Name];
             if (!access.IsStaff)
                 continue;
-            all.RunsTasks |= access.CanManage || access.CanAdminister;
             ServerView view = registry.Get(server.Name);
+            all.RunsTasks |= TaskKinds.AnyAllowed(access, view.Status);
             // Their way in, as the header's Admin link: Moderate has to be told which server
             string home = StaffMenu.Home(access, server.Name);
             all.Servers.Add((view, home == "/moderate" ? $"/moderate?server={Uri.EscapeDataString(server.Name)}" : home));
@@ -37,8 +40,13 @@ public sealed class AllServers
         }
         all.Servers = all.Servers.OrderBy(server => server.View.Online).ThenByDescending(server => Players(server.View))
             .ThenBy(server => ServerNames.Label(server.View.Name), StringComparer.OrdinalIgnoreCase).ToList();
-        all.Reports = lists.Contains("reports") ? tickets.Open("report") : null;
-        all.Appeals = lists.Contains("appeals") ? tickets.Open("appeal") : null;
+        // Reports and appeals: those for servers where they answer them (Tickets.Visible)
+        all.Reports = lists.Contains("reports") ? tickets.Open("report", From(user, known, PanelPermissions.Need("reports")), user.Self) : null;
+        all.Appeals = lists.Contains("appeals") ? tickets.Open("appeal", From(user, known, PanelPermissions.Need("appeals")), user.Self) : null;
         return all;
     }
+
+    // The servers where they have that flag (null: every server, panel admins)
+    private static Func<string, bool>? From(PanelUser user, Dictionary<string, Access> known, string flag) =>
+        user.IsPanelAdmin ? null : server => known.GetValueOrDefault(server)?.Has(flag) == true;
 }

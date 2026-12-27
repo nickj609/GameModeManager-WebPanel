@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using GmmPanel.Agents;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -83,6 +84,12 @@ public sealed class Access
         }
     }
 
+    // How high the role is (admin, moderator, VIP, player), to show someone's highest across servers
+    public int Rank => RoleClass switch { "admin" => 4, "moderator" => 3, "vip" => 2, "player" => 1, _ => 0 };
+
+    // Changes whenever what it allows does, so a page that polls redraws then (the server page)
+    public string Stamp => $"{(SignedIn ? "s" : "")}{(PanelAdmin ? "p" : "")}{(Vip ? "v" : "")}{Immunity}|{string.Join(' ', Flags.Order(StringComparer.OrdinalIgnoreCase))}|{string.Join(' ', Groups)}";
+
     // The colour of the role: admin (red), moderator (orange), VIP (purple), player (blue). A server group's name decides
     // when it says which ("#senior_mod"), else its flags do.
     public string RoleClass
@@ -115,6 +122,10 @@ public sealed class AccessService
     private readonly AgentRegistry _registry;
     private readonly IMemoryCache _cache;
     private readonly Vips _vips;
+    // The questions out now, one per person and server: whoever needs that answer meanwhile waits for the same one
+    private readonly ConcurrentDictionary<string, Question> _asking = new();
+
+    private sealed record Question(Task<Access> Answer, long Since);
 
     public AccessService(AgentRegistry registry, IMemoryCache cache, Vips vips)
     {
@@ -123,27 +134,82 @@ public sealed class AccessService
         _cache = cache;
     }
 
+    // How long a page (quick) waits for a server's answer, counted from when it was asked: "whois" runs on the server's
+    // next frame, so this is plenty unless the server is hung
+    internal TimeSpan PageWait { get; init; } = TimeSpan.FromSeconds(2);
+
+    // The clock that wait is measured on: the tests move their own by hand
+    internal TimeProvider Time { get; init; } = TimeProvider.System;
+
     // What this person may do on this server. Asks that server at most every 2 minutes; while it's offline, the last answer
     // stands (or none: a player). Panel admins never need asking.
-    public async Task<Access> ForAsync(PanelUser? user, string? server)
+    // quick: for showing a page, which waits at most PageWait. A slow or hung server leaves it with the last answer (or a
+    // player's) until its own comes, which is kept as usual. An action (not quick) waits for the server's answer.
+    public async Task<Access> ForAsync(PanelUser? user, string? server, bool quick = false)
     {
         if (user == null)
             return Access.Visitor;
         if (server == null ? user.IsPanelAdmin : user.IsServerAdmin(server))
             return Full;
         if (server == null)
-            return new Access(true, false, new(), new());
-        if (_cache.TryGetValue(Key(server, user.SteamId), out Access? known) && known != null)
+            return Player;
+        string key = Key(server, user.SteamId);
+        if (_cache.TryGetValue(key, out Access? known) && known != null)
             return known;
 
-        // Only the server's own answer starts the 12 hours: an old one doesn't renew itself, so someone whose admin rights
-        // were taken away keeps them 12 hours at most while their server can't be asked
-        Access? asked = await AskAsync(user, server);
-        if (asked != null)
-            _cache.Set(Key(server, user.SteamId) + ":last", asked, TimeSpan.FromHours(12));
-        Access found = asked ?? Stale(user, server) ?? new Access(true, false, new(), new());
-        _cache.Set(Key(server, user.SteamId), found, Fresh);
-        return found;
+        Question question = Ask(user, server, key);
+        if (!quick)
+            return await question.Answer;
+        TimeSpan left = PageWait - Time.GetElapsedTime(question.Since);
+        if (!question.Answer.IsCompleted && left > TimeSpan.Zero)
+            await Task.WhenAny(question.Answer, Task.Delay(left, Time));
+        return question.Answer.IsCompleted ? await question.Answer : Stale(user, server) ?? Player;
+    }
+
+    // The same on several servers at once (a page that lists them): a slow one holds none of the others up
+    public async Task<Dictionary<string, Access>> ForAllAsync(PanelUser? user, IEnumerable<string> servers, bool quick = false)
+    {
+        var names = servers.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        Access[] found = await Task.WhenAll(names.Select(server => ForAsync(user, server, quick)));
+        var all = new Dictionary<string, Access>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < names.Count; i++)
+            all[names[i]] = found[i];
+        return all;
+    }
+
+    // The question out now for this person on this server, else a new one
+    private Question Ask(PanelUser user, string server, string key)
+    {
+        var answer = new TaskCompletionSource<Access>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var mine = new Question(answer.Task, Time.GetTimestamp());
+        Question question = _asking.GetOrAdd(key, mine);
+        if (question == mine)
+            _ = AnswerAsync(user, server, key, mine, answer);
+        return question;
+    }
+
+    // Only the server's own answer starts the 12 hours: an old one doesn't renew itself, so someone whose admin rights
+    // were taken away keeps them 12 hours at most while their server can't be asked
+    private async Task AnswerAsync(PanelUser user, string server, string key, Question question, TaskCompletionSource<Access> answer)
+    {
+        try
+        {
+            Access? asked = await AskAsync(user, server);
+            Access found = asked ?? Stale(user, server) ?? Player;
+            // Not kept when it was forgotten meanwhile (their rights changed through the panel): it may be from before
+            if (_asking.TryRemove(new KeyValuePair<string, Question>(key, question)))
+            {
+                if (asked != null)
+                    _cache.Set(key + ":last", asked, Kept(TimeSpan.FromHours(12)));
+                _cache.Set(key, found, Kept(Fresh));
+            }
+            answer.SetResult(found);
+        }
+        catch (Exception error)
+        {
+            _asking.TryRemove(new KeyValuePair<string, Question>(key, question));
+            answer.SetException(error);
+        }
     }
 
     // Without asking: what a page already found this request (the header reads this)
@@ -155,21 +221,31 @@ public sealed class AccessService
             return Full;
         if (server != null && _cache.TryGetValue(Key(server, user.SteamId), out Access? known) && known != null)
             return known;
-        return Stale(user, server) ?? new Access(true, false, new(), new());
+        return Stale(user, server) ?? Player;
     }
 
-    // Forget what's known about someone (after their admin rights changed through the panel)
+    // The same, or null when nothing is known (not asked in 12 hours): for the bell, which never asks
+    public Access? Known(PanelUser user, string server) =>
+        user.IsServerAdmin(server) ? Full
+        : _cache.TryGetValue(Key(server, user.SteamId), out Access? known) && known != null ? known : Stale(user, server);
+
+    // Forget what's known about someone (after their admin rights changed through the panel), and what's being asked now
     public void Forget(string steamId)
     {
         _vips.Forget(steamId);
         foreach (ServerView view in _registry.All())
         {
+            _asking.TryRemove(Key(view.Name, steamId), out _);
             _cache.Remove(Key(view.Name, steamId));
             _cache.Remove(Key(view.Name, steamId) + ":last");
         }
     }
 
+    // The shared cache has a size (Program.cs): each answer counts 1, and stays over Steam's pictures when it fills up
+    private static MemoryCacheEntryOptions Kept(TimeSpan time) => new() { Size = 1, Priority = CacheItemPriority.High, AbsoluteExpirationRelativeToNow = time };
+
     private static Access Full => new(true, true, new(), new());
+    private static Access Player => new(true, false, new(), new());
 
     private Access? Stale(PanelUser user, string? server) =>
         server != null && _cache.TryGetValue(Key(server, user.SteamId) + ":last", out Access? last) ? last : null;

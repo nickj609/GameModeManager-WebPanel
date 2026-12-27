@@ -1,0 +1,12 @@
+@inject MapPictures Pictures
+@model string?
+@* A map's picture in a list row, 44 × 30 (the server list, recent and top maps): its small copy where GameArt made one, the
+   full picture for the sharpest screens; no picture, the logo's crosshair on the accent, as the server card shows it *@
+@if (Pictures.RowPicture(Model) is { } pic)
+{
+    <img class="map-log-pic" src="@pic.Src" srcset="@pic.SrcSet" sizes="@(pic.SrcSet != null ? "44px" : null)" width="44" height="30" alt="" loading="lazy" decoding="async">
+}
+else
+{
+    <span class="map-log-pic none"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-logo-cross"/></svg></span>
+}

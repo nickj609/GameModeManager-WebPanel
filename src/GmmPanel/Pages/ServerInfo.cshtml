@@ -4,134 +4,146 @@
     ServerView view = Model.View;
     StatusSnapshot? s = view.Status;
     ViewData["Title"] = Label(view.Name);
+    ViewData["TitleIsName"] = true;
     // The site's background behind it, as other pages; the map shows in the banner instead (Site settings: Server pages show their map)
     ViewData["Scenery"] = "pick";
+    ViewData["Index"] = true;   // Listed by search engines when the owner lets them in (SearchEngines)
     bool mapBanner = Store?.Current.Site.ServerMaps != false;
-    // The link preview: what it's playing and who's on, with the map's picture
+    // The link preview: what it's playing and who's on, with the map's wide picture across the card, as the banner has it
     if (s != null) ViewData["Description"] = $"{s.Mode.Label} · {s.Map.Label} · {s.Players}/{s.MaxPlayers}";
-    if (s != null && Model.ArtFor(s.Map.Name) is string preview) ViewData["Image"] = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}{preview}";
+    if (s != null && Model.BannerFor(s.Map.Name) is string preview)
+    {
+        ViewData["Image"] = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}{preview}";
+        ViewData["ImageWide"] = true;
+        ViewData["ImageAlt"] = s.Map.Label;
+    }
     DateTimeOffset now = DateTimeOffset.UtcNow;
-    var day = Model.Week.Where(w => w.At >= now.AddHours(-24)).ToList();
-    int peakDay = day.Count == 0 ? 0 : day.Max(d => d.Players);
-    int peakWeek = Model.Week.Count == 0 ? 0 : Model.Week.Max(d => d.Players);
     string? address = view.Online ? view.ConnectAddress : null;
-    var roster = view.Online ? s?.Roster ?? new() : new();
-    string? art = s == null ? null : Model.ArtFor(s.Map.Name);
-    // The same places whatever is on: who's on beside the recent maps, then the two graphs side by side, then the countries.
-    // The recent maps are about as many as the players (4 to 8), so neither list leaves much of a gap beside the other. Maps and graphs are the panel's own history, so they show even before the
-    // server reports again
-    void Graphs()
-    {
-            <section>
-                <div class="group-title">@T("Last 24 hours") <small>@F("peak {0}", peakDay)</small></div>
-                @if (day.Count > 1) { @Graph.Players(day, now.AddHours(-24), now, 600, 100, "graph", F("Players over the last 24 hours, peak {0}", peakDay)) }
-                else { <div class="empty graph-empty">@T("Not enough history yet: the panel samples every 5 minutes.")</div> }
-            </section>
-            <section>
-                <div class="group-title">@T("Last 7 days") <small>@F("peak {0}", peakWeek)</small></div>
-                @if (Model.Week.Count > 1) { @Graph.Players(Model.Week, now.AddDays(-7), now, 600, 100, "graph", F("Players over the last 7 days, peak {0}", peakWeek)) }
-                else { <div class="empty graph-empty">@T("Not enough history yet.")</div> }
-            </section>
-    }
-    void RecentMaps()
-    {
-                @* The last maps played: the current one first, then how long each ran and its busiest moment *@
-                <div class="group-title">@T("Recent maps")</div>
-                @if (Model.Maps.Count == 0)
-                {
-                    <div class="empty">@T("The panel notes each map change from now on.")</div>
-                }
-                else
-                {
-                    <div class="map-log">
-                        @foreach (var play in Model.Maps.Take(Math.Clamp(roster.Count, 4, 8)))
-                        {
-                            string? pic = Model.ArtFor(play.Map);
-                            <div class="map-log-row">
-                                @* No picture: the crosshair on the accent, as the server card shows it *@
-                                @if (pic != null) { <img class="map-log-pic" src="@pic" alt="" loading="lazy"> } else { <span class="map-log-pic none"><svg class="ic" aria-hidden="true"><use href="#i-logo-cross"/></svg></span> }
-                                <span class="map-log-name"><b>@play.Label</b> <small>@play.Mode</small></span>
-                                <span class="map-log-when">@(play.End == null ? T("Now") : Format.Ago(play.Start))</span>
-                                <span class="map-log-len">@(((play.End ?? now) - play.Start).TotalMinutes < 1 ? "<1 min" : Format.Span((play.End ?? now) - play.Start))</span>
-                                <span class="map-log-peak" title="@T("Most players at once")">@F("peak {0}", play.Peak)</span>
-                            </div>
-                        }
-                    </div>
-                }
-    }
+    string here = HttpContext.Request.Path;
 }
-<nav class="crumbs" aria-label="@T("Back")"><a class="crumb-back" href="/"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg><span>@T("Servers")</span></a></nav>
+<nav class="crumbs" aria-label="@T("Back")"><a class="crumb-back" href="/"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-back"/></svg><span>@T("Servers")</span></a></nav>
 
 @* The header, as game server pages lead: the map's picture across the top, the server over its edge with Connect beside it
    (under it on phones), then what it's playing as tiles *@
 <div class="sv">
     @{ string? svPicture = mapBanner && s != null ? Model.BannerFor(s.Map.Name) : null; }
-    <div class="sv-banner @(svPicture == null ? "plain" : null)" data-map="@(s?.Map.Name ?? "")">@if (svPicture != null) { <img src="@svPicture" alt=""><span class="sv-shade"></span> }</div>
+    <div class="sv-banner @(svPicture == null ? "plain" : null)" data-map="@(s?.Map.Name ?? "")">@if (svPicture != null) { <img src="@svPicture" alt="" width="1280" height="720" fetchpriority="high" decoding="async"><span class="sv-shade"></span> }</div>
     <div class="sv-hero">
         <div class="sv-who">
             @* The name, then whether it's up and its in-game name, unless that only repeats the name ("Example | Retakes") *@
             @{ string? host = s?.Server?.Hostname is { Length: > 0 } inGame && !inGame.Contains(Label(view.Name), StringComparison.OrdinalIgnoreCase) ? inGame : null; }
-            <h1 title="@s?.Server?.Hostname">@Label(view.Name)</h1>
+            <h1 lang="en" title="@s?.Server?.Hostname">@Label(view.Name)</h1>
             <div class="sv-host"><span class="ind @(view.Online ? "ok" : "bad")">@T(view.Online ? "Online" : "Offline")</span>@if (host != null) { <span class="host-name">@host</span> }</div>
-            @if (s != null) { <div class="sv-map"><svg class="ic" aria-hidden="true"><use href="#i-random"/></svg>@s.Map.Label</div> }
+            @if (s != null) { <div class="sv-map"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-random"/></svg>@s.Map.Label</div> }
         </div>
         <div class="sv-acts">
             @if (address != null)
             {
-                <a class="button primary" href="steam://connect/@address" title="@F("Opens CS2 and joins {0}", address)"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</a>
+                <a class="button primary" href="steam://connect/@address" title="@F("Opens CS2 and connects to {0}", address)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-play"/></svg>@T("Connect")</a>
             }
             else
             {
-                <span class="button primary disabled" title="@T(view.Online ? "The server didn't report its public address" : "The server is offline")"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>@T("Connect")</span>
+                <span class="button primary disabled" title="@T(view.Online ? "The server didn't report its public address" : "The server is offline")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-play"/></svg>@T("Connect")</span>
             }
             @* The address to paste into the console, for when Connect can't open the game (a phone, no Steam): copied, not shown *@
-            @if (address != null) { <button type="button" class="button sv-icon" data-copy-text="@address" title="@F("Copy {0}: paste it after connect in the game's console", address)" aria-label="@F("Copy {0}: paste it after connect in the game's console", address)"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button> }
+            @if (address != null) { <button type="button" class="button sv-icon" data-copy-text="@address" title="@F("Copy {0}. Paste it after connect in the game's console", address)" aria-label="@F("Copy {0}. Paste it after connect in the game's console", address)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-copy"/></svg></button> }
             @if (Model.CanManage)
             {
-                <a class="button sv-icon" href="/servers/@Uri.EscapeDataString(view.Name)" title="@T("Manage")" aria-label="@T("Manage")"><svg class="ic" aria-hidden="true"><use href="#i-crosshair"/></svg></a>
+                <a class="button sv-icon" href="/servers/@Uri.EscapeDataString(view.Name)" title="@T("Manage")" aria-label="@T("Manage")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-settings"/></svg></a>   @* A gear, as on the home page's featured server: the word made the row too wide for a phone *@
             }
-            @if (Model.FeatureOn("reports")) { <a class="button sv-icon" href="/report?server=@Uri.EscapeDataString(view.Name)" title="@F("Report a player on {0}", view.Name)" aria-label="@T("Report")"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg></a> }        </div>
+            @if (Model.FeatureOn("reports")) { <a class="button sv-icon" href="/report?server=@Uri.EscapeDataString(view.Name)" title="@F("Report a player on {0}", view.Name)" aria-label="@T("Report")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-flag"/></svg></a> }        </div>
     </div>
-    <div class="sv-tiles">
-        @if (s != null)
-        {
-            <div class="sv-tile"><b>@(view.Online ? s.Players : 0)<small> / @s.MaxPlayers</small></b><small>@T("Players")</small></div>
-            <div class="sv-tile"><b>@s.Mode.Label</b><small>@T("Mode")</small></div>
-            @if (s.NextMap != null) { <div class="sv-tile"><b>@s.NextMap</b><small>@T("Next map")</small></div> }
-        }
-        <div class="sv-tile"><b>@(view.Online ? Format.Span(now - (view.OnlineSince ?? now)) : T("Offline"))</b><small>@T(view.Online ? "Online for" : "Status")</small></div>
-    </div>
+    <partial name="_ServerStats" model="Model" />
+    @* The owner's few lines about it (Site settings → Servers), a paragraph each *@
+    @if (Model.About.Length > 0) { <div class="sv-about">@foreach (string line in Model.About.Split('\n')) { <p>@Markdown.Inline(line)</p> }</div> }
 </div>
 
-<div class="info-lists">
-        <section class="spot-live">
-            <div class="group-title">@T("Who's on") @if (s != null) { <small>@roster.Count / @s.MaxPlayers</small> }</div>
-            @if (roster.Count == 0)
+@* How busy it's been: one graph, its range picked at the end of the title's line. The switch is links (?range=7d), so it
+   works without the script and a shared link keeps the range; panel.js swaps the range in place. Each range's peak and
+   uptime sit beside the title; the 30 days are also a table for screen readers *@
+<section class="sec sv-players" data-ranges>
+    <div class="sec-head">
+        <h2>@T("Players")</h2>
+        @foreach (var range in Model.Ranges)
+        {
+            <small data-range="@range.Key" hidden="@(range.Key != Model.Shown)">@if (range.Samples.Count > 0) { @F("peak {0}", Num(range.Peak)) if (range.Uptime is double up) { <span class="dot-sep" aria-hidden="true">·</span>@F("uptime {0}", Percent(Math.Floor(up * 100))) } }</small>
+        }
+        <div class="sec-act graph-ranges">
+            @foreach (var range in Model.Ranges)
             {
-                <div class="empty">@T(s == null ? "This server hasn't connected since the panel started." : view.Online ? "Nobody right now. Be the first." : "The server is offline.")</div>
+                <a class="graph-range" href="@(range.Key == "24h" ? here : here + "?range=" + range.Key)" data-range="@range.Key" aria-current="@(range.Key == Model.Shown ? "true" : null)" title="@range.Name">@range.Short</a>
+            }
+        </div>
+    </div>
+    @* A graph once its history spans a twelfth of the range (2 hours of the day): a few minutes at the right edge read as a
+       broken graph *@
+    @foreach (var range in Model.Ranges)
+    {
+        <div class="graph-pane" data-range="@range.Key" hidden="@(range.Key != Model.Shown)">
+            @if (range.Samples.Count > 1 && range.Samples[^1].At - range.Samples[0].At >= (now - range.From) / 12) { @Graph.Players(range.Samples, range.From, now, 600, 100, "graph", range.Label) }
+            else { <div class="empty graph-empty">@T("Not enough history yet.")</div> }
+            @if (range.Key == "30d" && Model.Month.Any(d => d != null))
+            {
+                <table class="sr">
+                    <caption>@T("Most players each day")</caption>
+                    <thead><tr><th>@T("Day")</th><th>@T("Players")</th></tr></thead>
+                    <tbody>@for (int i = 0; i < Model.Month.Length; i++) { <tr><td>@Format.Day(Model.MonthFirst.AddDays(i))</td><td>@(Model.Month[i] is int most ? Num(most) : T("Offline"))</td></tr> }</tbody>
+                </table>
+            }
+        </div>
+    }
+</section>
+
+@* Who's on, the week's top players and the recent maps: one band of three lists under their titles, with no boxes (two
+   columns on a tablet, one on a phone). Each keeps its place with one line when it's empty *@
+<div class="sv-band">
+    <partial name="_ServerOn" model="Model" />
+    @if (Model.Top is { } top)
+    {
+        @* The week's most time on this server, from Monday: a thin bar under each name for how close they are to the first *@
+        <section class="sec sv-top">
+            <div class="sec-head"><h2>@T("Top players this week")</h2><small>@T("Since Monday")</small></div>
+            @if (top.Count == 0)
+            {
+                <div class="empty">@T("Nobody has played long enough this week yet.")</div>
             }
             else
             {
-                bool board = roster.Any(p => p.Score != 0 || p.Ping != 0 || p.Kills != 0);
-                @* Headings over their columns, one style for all (the picture's column has none; Team names the CT/T column) *@
-                if (board) { <div class="live-head"><span class="live-name">@T("Player")</span><span class="live-stat">K / D</span><span class="live-stat score">@T("Score")</span><span class="live-stat ping">@T("Ping")</span><span class="team">@T("Team")</span></div> }
-                <div class="live-list">
-                @foreach (RosterEntry p in roster.OrderBy(p => p.Team).ThenByDescending(p => p.Score).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase))
+                long most = Math.Max(1, top[0].Seconds);
+                <ol class="sv-list">
+                @foreach (var (regular, seconds) in top)
                 {
-                    bool hidden = Model.IsHidden(p.SteamId);
-                    string? avatar = hidden ? null : Model.AvatarOf(p.SteamId);
-                    <div class="live-row">
-                        @if (avatar != null) { <img class="avatar small" src="@avatar" alt="" width="28" height="28" referrerpolicy="no-referrer"> }
-                        else { <span class="avatar small letter">@(!hidden && p.Name.Length > 0 ? char.ToUpperInvariant(p.Name[0]) : '?')</span> }
-                        <span class="live-name">@if (Model.Staff) { <a href="/players/@p.SteamId">@p.Name</a> } else if (hidden) { @T("Hidden") } else { <a href="@(Model.FeatureOn("profiles") ? "/u/" + p.SteamId : null)">@p.Name</a> }</span>
-                        @if (board) { <span class="live-stat" title="@T("Kills") / @T("Deaths")">@p.Kills / @p.Deaths</span><span class="live-stat score" title="@T("Score")">@p.Score</span><span class="live-stat ping" title="@T("Ping")">@p.Ping ms</span> } else { <span class="live-time">@(Model.Since.TryGetValue(p.SteamId, out DateTimeOffset since) ? Format.Span(now - since) : "")</span> }
-                        <span class="team team-@p.Team.ToLowerInvariant()">@p.Team</span>
-                    </div>
+                    <li>
+                        <partial name="_SmallFace" model="@((Model.AvatarOf(regular.SteamId), regular.Name, regular.SteamId, false))" />
+                        <span class="sv-top-who"><a class="live-name" href="@(Model.Staff ? "/players/" + regular.SteamId : Model.FeatureOn("profiles") ? "/u/" + regular.SteamId : null)">@regular.Name</a><progress class="sv-hours" value="@Math.Min(seconds, most)" max="@most" aria-hidden="true"></progress></span>
+                        <span class="sv-side">@Format.Hours(seconds)</span>
+                    </li>
                 }
-                </div>
+                </ol>
             }
         </section>
-        <section>@{ RecentMaps(); }</section>
+    }
+    @* The last maps played, the current one first: how long each ran and its busiest moment. About as many as the lists
+       beside it *@
+    <section class="sec sv-maps">
+        <div class="sec-head"><h2>@T("Recent maps")</h2></div>
+        @if (Model.Maps.Count == 0)
+        {
+            <div class="empty">@T("No maps played yet.")</div>
+        }
+        else
+        {
+            <ol class="sv-list">
+            @foreach (var play in Model.Maps.Take(Math.Clamp(view.Online ? s?.Roster?.Count ?? 0 : 0, 5, 8)))
+            {
+                <li>
+                    <partial name="_MapPic" model="play.Map" />
+                    <span class="sv-map-name"><span><b>@play.Label</b><small>@play.Mode</small></span><small>@if (play.Peak > 0) { @Format.SpanShort(TimeSpan.FromSeconds(play.Seconds ?? 0))<span class="dot-sep" aria-hidden="true">·</span> }<span title="@T("Most players at once")">@F("peak {0}", play.Peak)</span></small></span>
+                    <span class="sv-side">@if (play.End == null) { <b>@T("Now")</b> } else { @Format.Ago(play.Start) }</span>
+                </li>
+            }
+            </ol>
+        }
+    </section>
 </div>
-<div class="info-graphs">@{ Graphs(); }</div>
 @if (Model.Countries is { } countries) { <partial name="_Countries" model="countries" /> }

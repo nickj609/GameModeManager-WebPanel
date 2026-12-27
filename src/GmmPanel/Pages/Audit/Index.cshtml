@@ -6,15 +6,15 @@
     ViewData["StaffItem"] = "audit";
 }
 <partial name="_AllServersTabs" model="@("audit")" />
-<p class="tab-note">@T("Every sign-in, refusal and command, newest first. Kept as set in") <a href="/site#retention">@T("Retention")</a>.</p>
+<p class="note">@Link(T("Every sign-in, refusal and command, newest first. Kept as set in {0}."), ("/site#retention", T("Retention")))</p>
 
 @* Filters: a plain GET form, so a search can be bookmarked or shared with another panel admin *@
 <form class="audit-export" method="get" action="/audit">
-    <span class="mod-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+    <span class="mod-search"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-search"/></svg>
         <input type="search" name="q" value="@Model.Q" maxlength="64" placeholder="@T("Search users, actions or details")" aria-label="@T("Search the audit log")"></span>
     <select name="server" aria-label="@T("Server")">
         <option value="">@T("All servers")</option>
-        @foreach (string s in Model.ServerNames) { <option value="@s" selected="@(Model.Server == s)">@s</option> }
+        @foreach (string s in Model.ServerNames) { <option value="@s" selected="@(Model.Server == s)">@Label(s)</option> }
     </select>
     <select name="result" aria-label="@T("Result")">
         <option value="" selected="@(Model.Result == "")">@T("Any result")</option>
@@ -22,10 +22,10 @@
         <option value="refused" selected="@(Model.Result == "refused")">@T("Failure")</option>
     </select>
     <select name="days" aria-label="@T("How far back")">
-        @foreach (var (d, label) in new[] { (1, "Last day"), (7, "Last 7 days"), (30, "Last 30 days"), (90, "Last 90 days"), (0, "Everything") }) { <option value="@d" selected="@(Model.Days == d)">@label</option> }
+        @foreach (var (d, label) in new[] { (1, "Last day"), (7, "Last 7 days"), (30, "Last 30 days"), (90, "Last 90 days"), (0, "Everything") }) { <option value="@d" selected="@(Model.Days == d)">@T(label)</option> }
     </select>
     <button type="submit" class="primary">@T("Search")</button>
-    @if (Model.Q.Length > 0 || Model.Server.Length > 0 || Model.Result.Length > 0 || Model.Days != 7) { <a class="button small" href="/audit">@T("Clear")</a> }
+    @if (Model.Q.Length > 0 || Model.Server.Length > 0 || Model.Result.Length > 0 || Model.Days != 7) { <a class="button" href="/audit">@T("Clear")</a> }
 </form>
 
 <div class="table-wrap">
@@ -43,7 +43,7 @@
                     bool now = Model.Sort.TrimStart('-') == key || (Model.Sort.Length == 0 && key == "when");
                     bool desc = now && (Model.Sort.StartsWith('-') || Model.Sort.Length == 0);
                     string next = now ? (desc ? key : "-" + key) : (key == "when" ? "-when" : key);
-                    <th class="col-key-@key" aria-sort="@(now ? (desc ? "descending" : "ascending") : null)"><a class="th-sort @(now ? "on" : "")" href="@Model.PageUrl(1, next)">@T(label)<svg class="ic" aria-hidden="true"><use href="#i-caret"/></svg></a></th>
+                    <th class="col-key-@key" aria-sort="@(now ? (desc ? "descending" : "ascending") : null)"><a class="th-sort @(now ? "on" : "")" href="@Model.PageUrl(1, next)">@T(label)<svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-caret"/></svg></a></th>
                 }
             </tr></thead>
             <tbody>
@@ -51,13 +51,18 @@
             {
                 @* "Name (SteamID64)" shows as the name, the ID quietly under it; the action's details (or why it failed) under the action *@
                 var who = System.Text.RegularExpressions.Regex.Match(entry.Who, @"^(.*) \((\d{17})\)$");
-                var action = AuditText.Describe(entry.What);
+                var action = Model.Describe(entry);
+                string? detail = AuditText.Detail(entry.What, entry.Detail, entry.Ok);
+                // The player it's about, by name and linked, where the title names one (a bare SteamID gets the name the panel knows)
+                int cut = action.Player is { } about ? action.Title.IndexOf(about.Shown, StringComparison.Ordinal) : -1;
+                string playerId = action.Player?.SteamId ?? "", playerName = action.Player is { } named ? (named.Shown == named.SteamId ? Model.NameOf(named.SteamId) ?? named.Shown : named.Shown) : "";
+                string titleStart = cut >= 0 ? action.Title[..cut] : action.Title, titleEnd = cut >= 0 ? action.Title[(cut + action.Player!.Shown.Length)..] : "";
                 <tr>
                     <td class="time" title="@Format.TimeUtc(entry.At) UTC">@Format.Ago(entry.At)</td>
                     @* The name, linked to the player; the SteamID on hover *@
                     <td class="audit-user">@if (who.Success) { <a href="/players/@who.Groups[2].Value" title="@who.Groups[2].Value"><b>@who.Groups[1].Value</b></a> } else { <b>@entry.Who</b> }</td>
-                    <td class="audit-action"><b>@action.Title</b>@if (action.Code != null) { <code>@action.Code</code> }@if (entry.Detail.Length > 0) { <small>@entry.Detail</small> }</td>
-                    <td class="audit-server@(entry.Server == null ? " none" : "")">@(entry.Server ?? "–")</td>
+                    <td class="audit-action"><b>@titleStart@if (cut >= 0) { <a href="/players/@playerId" title="@playerId">@playerName</a>@titleEnd }</b>@if (action.Code != null) { <code>@action.Code</code> }@if (action.Note != null) { <small>@action.Note</small> }@if (detail != null) { <small>@detail</small> }</td>
+                    <td class="audit-server@(entry.Server == null ? " none" : "")">@(entry.Server == null ? "–" : Label(entry.Server))</td>
                     @* Every row says how it went, in words (red when it failed) *@
                     <td class="audit-result"><span class="status-text @(entry.Ok ? "ok" : "bad")">@T(entry.Ok ? "Success" : "Failure")</span></td>
                 </tr>
@@ -68,9 +73,21 @@
             @* Export: what the search above shows (every page of it), as a file; on the left, as on every table *@
             @{ string exportUrl = $"/audit?handler=Export&q={Uri.EscapeDataString(Model.Q)}&server={Uri.EscapeDataString(Model.Server)}&result={Uri.EscapeDataString(Model.Result)}&days={Model.Days}"; }
             <span class="list-export">@T("Export") <a href="@exportUrl&amp;format=csv" download>@T("CSV")</a> <a href="@exportUrl&amp;format=json" download>@T("JSON")</a></span>
-            <span class="meta pager-count"><span>@F("{0} in all", Model.Total.ToString("N0"))</span>@if (Model.Pages > 1) { <span>@F("Page {0} of {1}", Model.P.ToString("N0"), Model.Pages.ToString("N0"))</span> }</span>
-            @if (Model.P > 1) { <a class="button small" href="@Model.PageUrl(Model.P - 1)">@T("Previous")</a> } else { <button type="button" class="small" disabled>@T("Previous")</button> }
-            @if (Model.P < Model.Pages) { <a class="button small" href="@Model.PageUrl(Model.P + 1)">@T("Next")</a> } else { <button type="button" class="small" disabled>@T("Next")</button> }
+            <span class="meta pager-count"><span>@Format.Total(Model.Total)</span>@if (Model.ShowPage) { <span>@F("Page {0} of {1}", Num(Model.P), Num(Model.Pages))</span> }</span>
+            @if (Model.ByTime)
+            {
+                @* By time: Newer and Older, each going on from the entry beside it, the search kept *@
+                foreach (var (older, url) in new[] { Model.Back, Model.On })
+                {
+                    string label = T(older ? "Older" : "Newer");
+                    if (url != null) { <a class="button small" href="@url">@label</a> } else { <button type="button" class="small" disabled>@label</button> }
+                }
+            }
+            else
+            {
+                if (Model.P > 1) { <a class="button small" href="@Model.PageUrl(Model.P - 1)">@T("Previous")</a> } else { <button type="button" class="small" disabled>@T("Previous")</button> }
+                if (Model.P < Model.Pages) { <a class="button small" href="@Model.PageUrl(Model.P + 1)">@T("Next")</a> } else { <button type="button" class="small" disabled>@T("Next")</button> }
+            }
         </div>
     }
 </div>

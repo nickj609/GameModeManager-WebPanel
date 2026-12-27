@@ -24,11 +24,24 @@ public class OverviewModel : PanelPage
 
     public AllServers All { get; private set; } = new();
 
-    public async Task<IActionResult> OnGetAsync() => await LoadAsync() ? Page() : Redirect("/denied");
+    // With one server, its own overview is all of them
+    public async Task<IActionResult> OnGetAsync() => !await LoadAsync() ? Redirect("/denied")
+        : All.Servers.Count == 1 ? LocalRedirect(All.Servers[0].Href) : Page();
 
-    // The cards alone, and the numbers above every tab, each every 10 s
-    public async Task<IActionResult> OnGetLiveAsync() => await LoadAsync() ? Partial("_Overview", All) : Forbid();
-    public async Task<IActionResult> OnGetCountsAsync() => await LoadAsync() ? Partial("_AllServersCounts", All) : Forbid();
+    // The cards alone, and the numbers above every tab, each every 10 s: 204 while they're the same
+    public async Task<IActionResult> OnGetLiveAsync() => await LoadAsync() ? new ChangedPartial(Partial("_Overview", All)) : Forbid();
+    public async Task<IActionResult> OnGetCountsAsync() => await LoadAsync() ? new ChangedPartial(Partial("_AllServersCounts", All)) : Forbid();
+
+    // The sidebar's server, and how many of theirs are up, on whatever staff page it stands beside (_StaffSide)
+    public ServerView? Beside { get; private set; }
+
+    public async Task<IActionResult> OnGetSideAsync(string? server)
+    {
+        if (!await LoadAsync())
+            return Forbid();
+        Beside = All.Servers.Select(theirs => theirs.View).FirstOrDefault(view => view.Name.Equals(server, StringComparison.OrdinalIgnoreCase));
+        return Beside == null ? StatusCode(StatusCodes.Status204NoContent) : new ChangedPartial(Partial("_SideLive", this));
+    }
 
     private async Task<bool> LoadAsync()
     {

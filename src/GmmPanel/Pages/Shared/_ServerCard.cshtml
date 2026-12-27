@@ -9,7 +9,7 @@
 <div class="server-card" hx-swap-oob="@(Model.Swap ? "outerHTML:.staff-server .server-card" : null)" translate="no">
     <partial name="_MapSquare" model="@((s == null ? null : MapArt.UrlFor(s.Map.Name), s?.Map.Label))" />
     <div class="server-what">
-        <b class="server-name"><span class="ind @(view.Online ? "ok" : "bad")" title="@T(view.Online ? "Online" : "Offline")">@Label(view.Name)</span></b>
+        <b class="server-name"><span class="ind @(view.Online ? "ok" : "bad")" title="@T(view.Online ? "Online" : "Offline")"><span class="ind-name" title="@Label(view.Name)">@Label(view.Name)</span></span></b>
         @if (!view.Online) { <small class="meta"><span>@T("Offline")</span>@if (view.OfflineSince is { } off) { <span>@Format.Ago(off)</span> }</small> }
         else if (s != null)
         {
@@ -20,7 +20,7 @@
                 <div class="server-state">
                     @if (s.Rounds.Pause == "Paused") { <span class="ind bad">@T("Paused")</span> }
                     else if (s.Rounds.Pause == "Pending") { <span class="ind warn">@T("Pauses next round")</span> }
-                    @if (s.Warmup.Running && s.Players > 0) { <span class="map-now" title="@T("Warmup")"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg>@T("Warmup")</span> }
+                    @if (s.Warmup.Running && s.Players > 0) { <span class="map-now" title="@T("Warmup")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-timer"/></svg>@T("Warmup")</span> }
                     @if (s.VoteInProgress) { <span class="ind warn">@T("Vote running")</span> }
                 </div>
             }
@@ -29,6 +29,6 @@
     @if (view.Online && s != null)
     {
         int playing = s.Players;
-        <span class="server-count" role="img" aria-label="@F("{0} / {1} players", playing, s.MaxPlayers)"><svg class="ic" aria-hidden="true"><use href="#i-teamplayer"/></svg><b>@playing</b>/@s.MaxPlayers</span>
+        <span class="server-count" role="img" aria-label="@N(s.MaxPlayers, "{1} / {0} player", "{1} / {0} players", playing)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-teamplayer"/></svg><b>@playing</b>/@s.MaxPlayers</span>
     }
 </div>

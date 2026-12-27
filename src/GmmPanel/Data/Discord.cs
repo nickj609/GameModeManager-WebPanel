@@ -10,7 +10,7 @@ namespace GmmPanel.Data;
 // what staff do through the panel. The webhook address is a secret (anyone with it can post), so it's kept in
 // data/discord.json, apart from panel.json, and the Panel page never shows it again. CS2-SimpleAdmin posts its own bans
 // and mutes with its own webhook settings.
-public sealed class Discord
+public sealed class Discord : IAsyncDisposable, IDisposable
 {
     // Posts leave out what isn't there (no picture, no link): Discord refuses a null thumbnail
     private static readonly JsonSerializerOptions Skip = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
@@ -23,17 +23,37 @@ public sealed class Discord
     private DiscordSettings _settings;
     private readonly PanelStore _store;
     private readonly IServiceProvider _services;
+    private readonly TimeProvider _time;
 
-    public Discord(PanelStore store, HttpClient http, ILogger<Discord> logger, IServiceProvider services)
+    public Discord(PanelStore store, HttpClient http, ILogger<Discord> logger, IServiceProvider services, TimeProvider? time = null)
     {
+        _time = time ?? TimeProvider.System;
         _store = store;
         _services = services;
         _path = Path.Combine(store.DataDirectory, "discord.json");
         _http = http;
         _logger = logger;
-        _settings = Read();
-        _ = Task.Run(SendLoopAsync);
+        _settings = JsonFile.Load<DiscordSettings>(_path, Json, logger);
+        _sending = Task.Run(SendLoopAsync);
     }
+
+    // The panel stops: what's waiting is sent first, without the pauses between, for as long as this. Docker gives the whole
+    // panel 10 seconds to stop
+    private static readonly TimeSpan AtStop = TimeSpan.FromSeconds(3);
+    private readonly CancellationTokenSource _stopping = new();
+    private readonly Task _sending;
+
+    public async ValueTask DisposeAsync()
+    {
+        _queue.Writer.TryComplete();
+        await _stopping.CancelAsync();
+        await Task.WhenAny(_sending, Task.Delay(AtStop));
+    }
+
+    public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
+
+    // Cut short when the panel stops
+    private async Task PauseAsync(TimeSpan time) => await Task.Delay(time, _time, _stopping.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
 
     public sealed class DiscordSettings
     {
@@ -51,6 +71,12 @@ public sealed class Discord
 
     public bool On => Settings.Url.Length > 0;
 
+    // The last post, when it couldn't be sent (Site settings → Discord): when, and whether Discord doesn't take the webhook any
+    // more (it was deleted there), which only a new one mends. Null once a post goes out, or a new webhook is saved
+    public sealed record Failure(DateTimeOffset At, bool Gone);
+    public Failure? LastFailure { get { lock (_lock) return _failure; } }
+    private Failure? _failure;
+
     // Only Discord's own webhook addresses
     public static bool IsWebhook(string url) =>
         Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) && uri.Scheme == "https"
@@ -61,9 +87,10 @@ public sealed class Discord
     {
         lock (_lock)
         {
+            if (settings.Url != _settings.Url)
+                _failure = null;
             _settings = settings;
-            File.WriteAllText(_path + ".tmp", JsonSerializer.Serialize(settings, Json));
-            File.Move(_path + ".tmp", _path, overwrite: true);
+            JsonFile.Save(_path, settings, Json);
         }
     }
 
@@ -113,8 +140,8 @@ public sealed class Discord
     }
 
     // Appeals and reports: who wrote it, who it's about (a report), the server, and the message quoted; a Steam profile
-    // button for the reported player, else the writer
-    public void Ticket(string title, string from, string fromId, string message, string? server = null, string? about = null, string? aboutId = null, string? reason = null)
+    // button for the reported player, else the writer, and an Evidence button for a report's link (Tickets.EvidenceLink checked it)
+    public void Ticket(string title, string from, string fromId, string message, string? server = null, string? about = null, string? aboutId = null, string? reason = null, string? evidence = null)
     {
         if (!Settings.Tickets)
             return;
@@ -132,7 +159,8 @@ public sealed class Discord
             Server = string.IsNullOrEmpty(server) ? null : server,
             Facts = facts,
             Body = quoted,
-            SteamProfile = profile.Length == 17 && profile.All(char.IsAsciiDigit) ? $"https://steamcommunity.com/profiles/{profile}" : null
+            SteamProfile = profile.Length == 17 && profile.All(char.IsAsciiDigit) ? $"https://steamcommunity.com/profiles/{profile}" : null,
+            Evidence = string.IsNullOrEmpty(evidence) ? null : evidence
         });
     }
 
@@ -340,6 +368,7 @@ public sealed class Discord
         public string? Picture { get; init; }         // The map picture, full width
         public bool Connect { get; init; }
         public string? SteamProfile { get; init; }    // A Steam profile button (moderation posts)
+        public string? Evidence { get; init; }        // An Evidence button: the link a report came with
     }
 
     // The post, in Discord's newer layout (components v2): one card with the accent down its side; the server's name small
@@ -378,6 +407,8 @@ public sealed class Discord
             buttons.Add(new { type = 2, style = 5, label = "Connect", url = connect });
         if (card.SteamProfile != null)
             buttons.Add(new { type = 2, style = 5, label = "Steam profile", url = card.SteamProfile });
+        if (card.Evidence != null)
+            buttons.Add(new { type = 2, style = 5, label = "Evidence", url = card.Evidence });
         if (page != null)
             buttons.Add(new { type = 2, style = 5, label = "View server", url = page });
         if (buttons.Count > 0)
@@ -400,57 +431,98 @@ public sealed class Discord
     private sealed record Message(object Card, string Fallback);
 
     // One at a time, two seconds apart: Discord's webhook limit is about 30 a minute. When it says to slow down (429), the
-    // post waits as long as Discord asks (its Retry-After) and is sent again, up to 3 tries, so a burst (every server
-    // coming back after a restart) arrives late instead of being lost
+    // post waits as long as Discord asks (its Retry-After, at most MaxWait) and is sent again, up to 3 tries, so a burst
+    // (every server coming back after a restart) arrives late instead of being lost. A post that fails in any way is logged
+    // and the loop goes on to the next: it only ends with the panel
+    private static readonly TimeSpan MaxWait = TimeSpan.FromMinutes(1);
+    // Discord can't be reached, or has trouble of its own (5xx): the post is tried again after each of these. Half a minute in
+    // all, so the ones after it aren't held up for long. One that Discord didn't answer in time may be there all the same, so
+    // it's tried once more only, else a slow Discord shows it four times
+    private static readonly TimeSpan[] Again = { TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(20) };
+
     private async Task SendLoopAsync()
     {
         await foreach (Message message in _queue.Reader.ReadAllAsync())
         {
-            string url = Settings.Url;
-            if (url.Length == 0)
-                continue;
             try
             {
-                HttpResponseMessage? response = null;
-                for (int attempt = 1; attempt <= 3; attempt++)
+                await SendAsync(message);
+            }
+            catch (Exception error)
+            {
+                _logger.LogWarning(error, "Discord post failed");
+            }
+            await PauseAsync(TimeSpan.FromSeconds(2));
+        }
+    }
+
+    private async Task SendAsync(Message message)
+    {
+        string card = JsonSerializer.Serialize(message.Card, Skip);
+        for (int slowed = 0, failed = 0, unanswered = 0; ;)
+        {
+            string url = Settings.Url;   // Each time: a new webhook may be there by now
+            if (url.Length == 0)
+                return;
+            string problem;
+            try
+            {
+                // A webhook the panel doesn't own sends components only with with_components
+                using var content = new StringContent(card, System.Text.Encoding.UTF8, "application/json");
+                using HttpResponseMessage response = await _http.PostAsync(url + (url.Contains('?') ? "&" : "?") + "with_components=true", content);
+                int status = (int)response.StatusCode;
+                if (status == 429)
                 {
-                    response?.Dispose();
-                    // A webhook the panel doesn't own sends components only with with_components
-                    using var content = new StringContent(JsonSerializer.Serialize(message.Card, Skip), System.Text.Encoding.UTF8, "application/json");
-                    response = await _http.PostAsync(url + (url.Contains('?') ? "&" : "?") + "with_components=true", content);
-                    if ((int)response.StatusCode != 429)
-                        break;
-                    TimeSpan wait = response.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(5);
+                    TimeSpan asked = response.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(5);
+                    TimeSpan wait = asked > MaxWait ? MaxWait : asked < TimeSpan.Zero ? TimeSpan.Zero : asked;
                     _logger.LogInformation("Discord asked to slow down: the post waits {Seconds} s", (int)Math.Ceiling(wait.TotalSeconds));
-                    await Task.Delay(wait + TimeSpan.FromMilliseconds(250));
+                    await PauseAsync(wait + TimeSpan.FromMilliseconds(250));
+                    if (++slowed < 3)
+                        continue;
                 }
-                using var _ = response;
-                if ((int)response!.StatusCode == 400)
+                else if (status == 400)
                 {
                     _logger.LogWarning("Discord refused a post: {Answer}", await response.Content.ReadAsStringAsync());
                     using var plain = new StringContent(JsonSerializer.Serialize(new { content = message.Fallback, allowed_mentions = new { parse = Array.Empty<string>() } }), System.Text.Encoding.UTF8, "application/json");
                     using HttpResponseMessage second = await _http.PostAsync(url, plain);
+                    status = (int)second.StatusCode;
                 }
-                else if (!response.IsSuccessStatusCode)
-                    _logger.LogWarning("Discord answered {Status} to a post", (int)response.StatusCode);
+                if (status is >= 200 and < 300)
+                {
+                    Ended(url, null);
+                    return;
+                }
+                if (status < 500)
+                {
+                    _logger.LogWarning("Discord answered {Status} to a post", status);
+                    Ended(url, new Failure(_time.GetUtcNow(), status is 401 or 403 or 404));
+                    return;
+                }
+                problem = $"Discord answered {status}";
             }
             catch (Exception error) when (error is HttpRequestException or TaskCanceledException)
             {
-                _logger.LogWarning("Discord post failed: {Error}", error.Message);
+                problem = error.Message;
+                if (error is TaskCanceledException)
+                    unanswered++;
             }
-            await Task.Delay(2000);
+            // The panel is stopping: the rest that's waiting gets its try instead
+            if (failed == Again.Length || unanswered > 1 || _stopping.IsCancellationRequested)
+            {
+                _logger.LogWarning("Discord post failed: {Error}", problem);
+                Ended(url, new Failure(_time.GetUtcNow(), false));
+                return;
+            }
+            _logger.LogInformation("Discord post failed: {Error}. Tried again in {Seconds} s", problem, (int)Again[failed].TotalSeconds);
+            await PauseAsync(Again[failed++]);
         }
     }
 
-    private DiscordSettings Read()
+    // How the last post ended: null went out. Not for a webhook that was replaced meanwhile
+    private void Ended(string url, Failure? failure)
     {
-        try
-        {
-            return File.Exists(_path) ? JsonSerializer.Deserialize<DiscordSettings>(File.ReadAllText(_path), Json) ?? new() : new();
-        }
-        catch (JsonException)
-        {
-            return new();
-        }
+        lock (_lock)
+            if (url == _settings.Url)
+                _failure = failure;
     }
 }

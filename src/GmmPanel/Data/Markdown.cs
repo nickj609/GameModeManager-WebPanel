@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Html;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace GmmPanel.Data;
 
@@ -43,6 +44,16 @@ public static partial class Markdown
         return new HtmlString(html);
     }
 
+    // A line that's only links, "[Get it](https://...) [Read more](/rules)": each one's words and address; null for any other
+    public static List<(string Text, string Href)>? OnlyLinks(string line)
+    {
+        var found = LinkSpan().Matches(line);
+        if (found.Count == 0 || LinkSpan().Replace(line, "").Trim().Length > 0)
+            return null;
+        var links = found.Select(m => (m.Groups[1].Value, SafeHref(m.Groups[2].Value))).ToList();
+        return links.Any(l => l.Item2 == null) ? null : links.Select(l => (l.Item1, l.Item2!)).ToList();
+    }
+
     // Emphasis on already-encoded text
     private static string Format(string encoded)
     {
@@ -53,10 +64,14 @@ public static partial class Markdown
         return encoded;
     }
 
+    // A path on the panel ("/rules"). Browsers read "/\" as "//", another site, and leave tabs and line breaks out of an
+    // address before they look at it ("/<tab>/"), so neither is one
+    public static bool OwnPath(string href) => href.StartsWith('/') && RedirectHttpResult.IsLocalUrl(href);
+
     private static string? SafeHref(string href)
     {
         href = href.Trim();
-        if (href.StartsWith('/') && !href.StartsWith("//"))
+        if (OwnPath(href))
             return href;
         return Uri.TryCreate(href, UriKind.Absolute, out Uri? uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp) ? uri.AbsoluteUri : null;
     }

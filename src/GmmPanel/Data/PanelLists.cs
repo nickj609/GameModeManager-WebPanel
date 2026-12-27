@@ -42,14 +42,16 @@ public sealed class PanelLists
             {
                 Id = "reports", Label = "Reports", Search = true, Flag = PanelPermissions.Need("reports"), Filters = new() { "open", "all" }
             },
-            // Everyone on every server now (from their rosters), with Kick and Message sent to the row's server
+            // Everyone on every server now (from their rosters), with Message, Kick and Ban sent to the row's server
             new DataList
             {
                 Id = "online", Label = "Who's on", Search = true, Flag = PanelPermissions.Need("players"),
                 Actions = new()
                 {
                     new DataAction { Id = "message", Label = "Message", Row = true, Flag = PanelPermissions.Need("message"), Fields = new() { "steamid", "where", "text" }, When = new() { ["message"] = "yes" } },
-                    new DataAction { Id = "kick", Label = "Kick", Row = true, Flag = PanelPermissions.Need("kick"), Fields = new() { "steamid", "where" } }
+                    new DataAction { Id = "kick", Label = "Kick", Row = true, Flag = PanelPermissions.Need("kick"), Fields = new() { "steamid", "where" } },
+                    // CS2-SimpleAdmin's own (css_addban), where the row's server has it; the rule, length and reason are asked for
+                    new DataAction { Id = "ban", Label = "Ban", Row = true, Flag = "@css/ban", Fields = new() { "steamid", "where", "minutes", "reason" }, When = new() { ["ban"] = "yes" } }
                 }
             },
             new DataList { Id = "chat", Label = "Chat log", Search = true, Flag = PanelPermissions.Need("chat") },
@@ -57,15 +59,18 @@ public sealed class PanelLists
         }
     };
 
-    // allow: the servers whose rows the viewer may see (they have the list's permission there); null for all. Appeals
-    // aren't per server (a ban counts everywhere), so they aren't filtered.
-    // onlyServer: Moderate's server picker (chat, player history, reports); range: the chat log's time range (hour, day, week)
-    public CommandResult Page(string list, string filter, string search, int page, Func<string, bool>? allow = null, string sort = "", string onlyServer = "", string range = "")
+    // allow: the servers whose rows the viewer may see (they have the list's permission there); null for all. An appeal
+    // goes to the servers whose bans it's about, or to all staff when it names none (Tickets.Visible).
+    // onlyServer: Moderate's server picker (chat, player history, reports); range: the chat log's time range (hour, day, week).
+    // older and newer: the chat log goes on from a line (Keyset) instead of by page number; page is then only the number shown.
+    // self: PanelUser.Self, whose own reports and appeals aren't shown
+    public CommandResult Page(string list, string filter, string search, int page, Func<string, bool>? allow = null, string sort = "", string onlyServer = "", string range = "",
+        string? older = null, string? newer = null, string? self = null)
     {
         page = Math.Clamp(page, 1, 10000);
         search = search.Trim();
         if (search.Length > 64)
-            return new CommandResult(false, "Search up to 64 characters.");
+            return new CommandResult(false, Lang.T("Search up to 64 characters."));
         // A picked server narrows what the viewer may see, never widens it
         if (onlyServer.Length > 0)
         {
@@ -75,22 +80,21 @@ public sealed class PanelLists
         DateTimeOffset? since = range switch { "hour" => DateTimeOffset.UtcNow.AddHours(-1), "day" => DateTimeOffset.UtcNow.AddDays(-1), "week" => DateTimeOffset.UtcNow.AddDays(-7), _ => null };
         DataPage data = list switch
         {
-            "appeals" => Tickets("appeals", filter, search, page, null, sort),
-            "reports" => Tickets("reports", filter, search, page, allow, sort),
+            "appeals" => Tickets("appeals", filter, search, page, allow, sort, self),
+            "reports" => Tickets("reports", filter, search, page, allow, sort, self),
             "online" => Online(search, page, allow, sort),
-            "chat" => Chat(search, page, allow, since),
+            "chat" => Chat(search, page, allow, since, Keyset.Parse(older), Keyset.Parse(newer)),
             "seen" => Seen(search, page, allow, sort, onlyServer),
             _ => new DataPage()
         };
-        return list is "appeals" or "reports" or "online" or "chat" or "seen" ? new CommandResult(true, "", Data: data) : new CommandResult(false, "That list isn't offered.");
+        return list is "appeals" or "reports" or "online" or "chat" or "seen" ? new CommandResult(true, "", Data: data) : new CommandResult(false, Lang.T("That list isn't offered."));
     }
 
-    private DataPage Tickets(string list, string filter, string search, int page, Func<string, bool>? allow, string sort)
+    private DataPage Tickets(string list, string filter, string search, int page, Func<string, bool>? allow, string sort, string? self)
     {
         bool appeals = list == "appeals";
         var rows = _tickets.List(appeals ? "appeal" : "report", filter == "all" ? "all" : "open", search);
-        if (allow != null)
-            rows = rows.Where(t => allow(t.Server)).ToList();
+        rows = rows.Where(t => GmmPanel.Data.Tickets.Visible(t, allow, self)).ToList();
         // Open reports: one row per reported player (the newest, with how many), as a moderation queue groups them; the
         // report's page lists the others and can close them with it
         var repeats = new Dictionary<string, int>();
@@ -112,9 +116,11 @@ public sealed class PanelLists
         };
         if (by != null)
             rows = (desc ? rows.OrderByDescending(by) : rows.OrderBy(by)).ToList();
+        // The open ones: who has claimed each (the inbox's question); all of them: who answered, or who has an open one
+        string byLabel = filter == "all" ? "Answered by" : "Claimed by";
         var columns = appeals
-            ? new List<DataColumn> { Col("name", "Player", sortable: true), Col("steamid", "SteamID", "steamid"), Col("text", "Details"), Col("created", "When", "time", true), Col("status", "Status", "status", true), Col("by", "Answered by") }
-            : new List<DataColumn> { Col("name", "Reported", sortable: true), Col("steamid", "SteamID", "steamid"), Col("server", "Server", sortable: true), Col("reason", "Reason", sortable: true), Col("text", "Details"), Col("from", "From", sortable: true), Col("created", "When", "time", true), Col("status", "Status", "status", true), Col("by", "Answered by") };
+            ? new List<DataColumn> { Col("name", "Player", sortable: true), Col("steamid", "SteamID", "steamid"), Col("text", "Details"), Col("created", "When", "time", true), Col("status", "Status", "status", true), Col("by", byLabel) }
+            : new List<DataColumn> { Col("name", "Reported", sortable: true), Col("steamid", "SteamID", "steamid"), Col("server", "Server", sortable: true), Col("reason", "Reason", sortable: true), Col("text", "Details"), Col("from", "From", sortable: true), Col("created", "When", "time", true), Col("status", "Status", "status", true), Col("by", byLabel) };
         return new DataPage
         {
             Columns = columns,
@@ -130,11 +136,11 @@ public sealed class PanelLists
                 ["created"] = Format.Time(t.Created),
                 ["created.at"] = t.Created.ToUnixTimeSeconds().ToString(),   // The moment, for "ago" (_DataTable)
                 ["status"] = t.Status,
-                // Open and claimed: who's looking at it, in the answered-by column
-                ["by"] = t.Status == "OPEN" && t.ClaimedBy.Length > 0 ? t.ClaimedBy : t.HandledBy,
-                ["by.looking"] = t.Status == "OPEN" && t.ClaimedBy.Length > 0 ? "yes" : null,
+                // Open and claimed (in the last 2 hours): who has it, in the same column
+                ["by"] = t.Status == "OPEN" ? t.ClaimedNow : t.HandledBy,
+                ["by.looking"] = t.ClaimedNow != null ? "yes" : null,
                 // Answers before the SteamID was kept: the one their comment on it was written with, else a panel admin's
-                ["by.steam"] = t.Status == "OPEN" ? (t.ClaimedBy.Length > 0 ? t.ClaimedBySteamId : null)
+                ["by.steam"] = t.Status == "OPEN" ? (t.ClaimedNow != null ? t.ClaimedBySteamId : null)
                     : t.HandledBySteamId.Length > 0 ? t.HandledBySteamId
                     : t.Comments.LastOrDefault(c => c.Name == t.HandledBy && c.SteamId.Length > 0)?.SteamId
                       ?? _store.Current.Admins.FirstOrDefault(a => a.Name == t.HandledBy)?.SteamId,   // Else the panel admin of that name
@@ -169,13 +175,14 @@ public sealed class PanelLists
             rows = (desc ? rows.OrderByDescending(by) : rows.OrderBy(by)).ToList();
         return new DataPage
         {
-            Columns = new() { Col("name", "Player", sortable: true), Col("steamid", "SteamID", "steamid"), Col("where", "Server", sortable: true), Col("team", "Team", sortable: true), Col("for", "On for", "number", true) },
+            Columns = new() { Col("name", "Player", sortable: true), Col("steamid", "SteamID", "steamid"), Col("where", "Server", sortable: true), Col("team", "Team", sortable: true), Col("for", "Online for", "number", true) },
             Rows = rows.Skip((page - 1) * PageSize).Take(PageSize).Select(x => new Dictionary<string, string?>
             {
                 ["name"] = x.Player.Name,
                 ["steamid"] = x.Player.SteamId,
                 ["where"] = x.Server,
-                ["message"] = CommandCatalog.CanMessage(_registry.Find(x.Server)) ? "yes" : "no",   // Not a column: whether Message shows
+                ["message"] = CommandCatalog.CanMessage(_registry.Find(x.Server)) ? "yes" : "no",   // Not columns: whether Message and Ban show
+                ["ban"] = CommandCatalog.CanBan(_registry.Find(x.Server)) ? "yes" : "no",
                 ["team"] = x.Player.Team,
                 ["for"] = x.Since is { } since ? Format.Span(now - since) : ""
             }).ToList(),
@@ -185,13 +192,18 @@ public sealed class PanelLists
         };
     }
 
-    private DataPage Chat(string search, int page, Func<string, bool>? allow, DateTimeOffset? since)
+    // Newest first by Keyset: a deep page reads only its own lines. The page number is carried only to be shown ("Page 3 of
+    // 40"): the first page is 1, any other at least 2
+    private DataPage Chat(string search, int page, Func<string, bool>? allow, DateTimeOffset? since, Keyset? older, Keyset? newer)
     {
-        var (rows, total) = _history.Chat(null, History.IsSteamId(search) ? search : null, History.IsSteamId(search) ? "" : search, page, PageSize, allow, since);
+        var (lines, total) = _history.ChatPage(History.IsSteamId(search) ? search : null, History.IsSteamId(search) ? "" : search, PageSize, allow, since, older, newer);
         return new DataPage
         {
             Columns = new() { Col("at", "When", "time"), Col("server", "Server"), Col("name", "Player"), Col("steamid", "SteamID", "steamid"), Col("text", "Message") },
-            Rows = rows.Select(l => new Dictionary<string, string?>
+            ByTime = true,
+            Older = lines.Older?.ToString(),
+            Newer = lines.Newer?.ToString(),
+            Rows = lines.Rows.Select(l => new Dictionary<string, string?>
             {
                 ["at"] = Format.Time(l.At),
                 ["at.at"] = l.At.ToUnixTimeSeconds().ToString(),   // The moment, for "ago" (_DataTable)
@@ -202,7 +214,7 @@ public sealed class PanelLists
                 ["team"] = l.Team,                     // Not columns: team chat's "(Counter-Terrorist)" before the words (_DataTable)
                 ["teamonly"] = l.TeamOnly ? "yes" : ""
             }).ToList(),
-            Page = page,
+            Page = lines.First ? 1 : Math.Max(2, page),
             PageSize = PageSize,
             Total = total
         };

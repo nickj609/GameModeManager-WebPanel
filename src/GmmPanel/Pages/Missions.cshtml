@@ -2,50 +2,93 @@
 @model MissionsModel
 @{
     ViewData["Title"] = SitePages.Title("missions", T("Missions"));
+    ViewData["Index"] = true;   // Listed by search engines when the owner lets them in (SearchEngines)
     string Level(string level) => level switch { "easy" => T("Easy"), "medium" => T("Medium"), "hard" => T("Hard"), _ => T("Weekly") };
+    // Signed in with missions, their own come first, with when the next ones come and how progress counts; the banner
+    // follows as one strip, so nothing on the page says the same thing twice
+    bool mine = Model.Viewer != null && Model.Ready;
+    bool mineShown = mine && Model.MyMissions is { Count: > 0 };
+
+    // The banner: what a day and a week of missions pay at most, a card per level, and where the points go and who finished the
+    // most (both on Stats). Signed out it's the page's pitch, with Sign in; signed in, one strip
+    void Hero(bool strip)
+    {
+        <section class="mission-hero @(strip ? "strip" : null)">
+            <div class="hero-copy">
+                <h2>@(Model.BestDay > 0 ? N(Model.BestDay, "Up to {0} point a day", "Up to {0} points a day") : T("Earn rank points every day"))</h2>
+                @if (Model.Best("weekly") > 0)
+                {
+                    <p class="hero-more meta"><span>@F("+{0} more each week", Num(Model.Best("weekly")))</span>@if (Model.BestDayCredits > 0) { <span>@N(Model.BestDayCredits, "+{0} credit a day", "+{0} credits a day")</span> }</p>
+                }
+                @if (Model.Ready)
+                {
+                    <p class="hero-links"><a href="/stats?show=ranks">@T("Ranks")</a>@if (Model.HasBoard) { <a href="/stats?show=missions">@T("Missions board")</a> }</p>
+                }
+                @if (Model.Viewer == null)
+                {
+                    <a class="button primary" href="/signin?returnUrl=%2Fmissions">@T("Sign in to start")</a>
+                }
+            </div>
+            <div class="hero-cards">
+                @for (int i = 0; i < 3; i++)
+                {
+                    string level = MissionsModel.Levels[i];
+                    <div class="hero-card">
+                        <span class="pips" aria-hidden="true">@for (int p = 0; p < 3; p++) { <i class="@(p <= i ? "on" : null)"></i> }</span>
+                        <small>@Level(level)</small>
+                        @if (Model.Best(level) > 0) { <b>+@Num(Model.Best(level))</b> }
+                    </div>
+                }
+                <div class="hero-card weekly">
+                    <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-trophy"/></svg>
+                    <small>@T("Weekly")</small>
+                    @if (Model.Best("weekly") > 0) { <b>+@Num(Model.Best("weekly"))</b> }
+                </div>
+                @* Their own missions say when the next ones come *@
+                @if (!mineShown && Model.NextDay is { } day) { <small class="hero-when">@F("New missions {0}", Format.In(day))</small> }
+                @if (!mineShown && Model.NextWeek is { } week) { <small class="hero-when weekly">@F("New mission {0}", Format.In(week))</small> }
+            </div>
+        </section>
+    }
 }
 <div class="page-title">
     <h1>@SitePages.Title("missions", T("Missions"))</h1>
-    <p>@SitePages.About("missions", T("Finish missions on our servers to earn rank points."))</p>
+    <p>@Markdown.Inline(SitePages.About("missions", T("Finish missions on our servers to earn rank points.")))</p>
 </div>
 
-@* The banner: what a day and a week of missions pay at most, and when the next ones come *@
-<section class="mission-hero">
-    <div class="hero-copy">
-        <h2>@(Model.BestDay > 0 ? F("Up to {0} points a day", Model.BestDay.ToString("N0")) : T("Earn rank points every day"))</h2>
-        @if (Model.Best("weekly") > 0)
+@* While K4's achievements module is on: a tab for the missions and one for the achievements *@
+@if (Model.HasAchievements)
+{
+    <nav class="page-tabs" aria-label="@T("Missions")">
+        <a class="tab @(Model.ShowsAchievements ? null : "on")" href="/missions" aria-current="@(Model.ShowsAchievements ? null : "page")">@T("Missions")</a>
+        <a class="tab @(Model.ShowsAchievements ? "on" : null)" href="/missions?show=achievements" aria-current="@(Model.ShowsAchievements ? "page" : null)">@T("Achievements")</a>
+    </nav>
+}
+
+@* K4-System's achievements: each unlocks once, for good. The viewer's own with their progress once they've played, else
+   everyone's with how many players have each *@
+@if (Model.ShowsAchievements)
+{
+    bool own = Model.Achievements.Any(a => a.Progress != null || a.Done);
+    <section class="sec missions-sec">
+        <div class="sec-head"><h2>@(own ? T("Your achievements") : T("All achievements"))</h2>@if (!Model.Late) { <small>@(own ? F("{0} of {1}", Model.Achievements.Count(a => a.Done), Model.Achievements.Count) : F("{0} achievements", Model.Achievements.Count))</small> }</div>
+        <p class="note">@T("Each one unlocks once, for good, and gives its points once.")</p>
+        @if (Model.Achievements.Count == 0)
         {
-            <p class="hero-more meta"><span>@F("+{0} more each week", Model.Best("weekly").ToString("N0"))</span>@if (Model.BestDayCredits > 0) { <span>@F("+{0} credits a day", Model.BestDayCredits.ToString("N0"))</span> }</p>
+            <p class="empty">@(Model.Late ? T("The server isn't answering. Try again in a moment.") : T("No achievements yet."))</p>
         }
-        <p>@T("Each player gets their own: an easy, a medium and a hard one each day, and a bigger one each week. Progress updates at the end of each round.")</p>
-        @if (Model.Ready)
+        else
         {
-            <p><a href="/stats?show=ranks">@T("Mission points count toward your rank.")</a></p>
+            <partial name="_Achievements" model="@((Model.Achievements, own))" />
         }
-        @if (Model.Viewer == null)
-        {
-            <a class="button primary" href="/signin?returnUrl=%2Fmissions">@T("Sign in to start")</a>
-        }
-    </div>
-    <div class="hero-cards">
-        @for (int i = 0; i < 3; i++)
-        {
-            string level = MissionsModel.Levels[i];
-            <div class="hero-card">
-                <span class="pips" aria-hidden="true">@for (int p = 0; p < 3; p++) { <i class="@(p <= i ? "on" : null)"></i> }</span>
-                <small>@Level(level)</small>
-                @if (Model.Best(level) > 0) { <b>+@Model.Best(level).ToString("N0")</b> }
-            </div>
-        }
-        <div class="hero-card weekly">
-            <svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>
-            <small>@T("Weekly")</small>
-            @if (Model.Best("weekly") > 0) { <b>+@Model.Best("weekly").ToString("N0")</b> }
-        </div>
-        @if (Model.NextDay is { } day) { <small class="hero-when">@F("New missions {0}", Format.In(day))</small> }
-        @if (Model.NextWeek is { } week) { <small class="hero-when weekly">@F("New mission {0}", Format.In(week))</small> }
-    </div>
-</section>
+    </section>
+    return;
+}
+
+@if (!mine)
+{
+    Hero(false);
+}
 
 @if (!Model.Ready)
 {
@@ -53,13 +96,14 @@
     return;
 }
 
-@if (Model.Viewer != null)
+@* The account menu's missions bar opens here (#yours) *@
+@if (mine)
 {
-    <section class="missions-part">
-        <h2>@T("Your missions")</h2>
+    <section class="sec missions-sec" id="yours">
+        <div class="sec-head"><h2>@T("Your missions")</h2></div>
         @if (Model.MyMissions == null)
         {
-            <div class="empty">@T("Join a server to get today's missions.")</div>
+            <div class="empty">@(Model.MineLate ? T("The server isn't answering. Try again in a moment.") : T("Connect to a server to get today's missions."))</div>
         }
         else
         {
@@ -68,18 +112,19 @@
             int left = Model.MyMissions.Where(m => !m.Done).Sum(m => m.Reward);
             if (left > 0)
             {
-                <p class="note">@(Model.Reaches(left) ? F("Missions left: +{0} points, enough for {1}.", left.ToString("N0"), Model.MyRank!.Next!) : F("Missions left: +{0} points.", left.ToString("N0")))</p>
+                <p class="note">@(Model.Reaches(left) ? N(left, "Missions left give +{0} point, enough for {1}.", "Missions left give +{0} points, enough for {1}.", Model.MyRank!.Next!) : N(left, "Missions left give +{0} point.", "Missions left give +{0} points."))</p>
             }
             <partial name="_Missions" model="@((Model.MyRank!.Streak, Model.MyMissions))" />
         }
     </section>
+    Hero(true);
 }
 
 @* Every mission K4 can hand out, by level: each player gets one of each daily level and one weekly, at random *@
 @if (Model.Pool.Count > 0)
 {
-    <section class="missions-part">
-        <h2>@T("All missions")<small>@F("{0} missions", Model.Pool.Count)</small></h2>
+    <section class="sec missions-sec">
+        <div class="sec-head"><h2>@T("All missions")</h2><small>@F("{0} missions", Model.Pool.Count)</small></div>
         <p class="note">@T("Each day you get one easy, one medium and one hard mission from these at random, and one weekly mission each week.")</p>
         @foreach (var group in Model.Pool.GroupBy(m => MissionsModel.Levels.Contains(m.Difficulty) ? m.Difficulty : "weekly")
             .OrderBy(g => Array.IndexOf(MissionsModel.Levels, g.Key)))
@@ -89,32 +134,8 @@
         }
     </section>
 }
-
-@* K4-System's achievements: each unlocks once, for good. With the viewer's progress when they're signed in and have played *@
-@if (Model.Achievements.Count > 0)
+else if (Model.Late && !Model.MineLate)
 {
-    bool own = Model.Achievements.Any(a => a.Progress != null || a.Done);
-    <section class="missions-part" id="achievements">
-        <h2>@T("Achievements")<small>@(own ? F("{0} of {1}", Model.Achievements.Count(a => a.Done), Model.Achievements.Count) : F("{0} achievements", Model.Achievements.Count))</small></h2>
-        <p class="note">@T("Each one unlocks once, for good, and gives its points once.")</p>
-        <partial name="_Achievements" model="@((Model.Achievements, own))" />
-    </section>
-}
-
-@* Who finished the most: the whole board, searched and paged *@
-@if (Model.Offered(Model.Current))
-{
-    <section class="missions-part">
-        <h2>@T("Most missions")<small>@T("Last 2 weeks")</small></h2>
-        <div class="public-tools">
-            <form class="mod-tools" hx-get="@Model.Path?handler=List" hx-target="#public-list" hx-swap="innerHTML" hx-trigger="input delay:450ms, submit">
-                <input type="hidden" name="show" value="@Model.Current.Id">
-                <span class="mod-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
-                    <input type="search" name="q" value="@Model.Search" maxlength="64" placeholder="@T("Name or SteamID64")" aria-label="@T("Search")"></span>
-            </form>
-        </div>
-        <div id="public-list">
-            <partial name="_PublicTable" model="Model" />
-        </div>
-    </section>
+    @* When their own missions are late too, they said it above *@
+    <div class="empty">@T("The server isn't answering. Try again in a moment.")</div>
 }

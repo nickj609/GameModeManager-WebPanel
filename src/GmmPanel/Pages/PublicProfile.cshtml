@@ -3,63 +3,96 @@
 @inject PanelStore PanelData
 @inject GmmPanel.Data.MapPictures MapPics
 @inject GmmPanel.Data.History PlayHistory
+@inject GmmPanel.Agents.Ranks RankData
 @{
     // The background they picked on My profile, else the site's for every visitor (not each visitor's own pick)
     ViewData["Scenery"] = Model.Background != null ? "player" : "site";
     ViewData["PlayerBackground"] = Model.Background;
     ViewData["Title"] = Model.Hidden ? T("Private profile") : Model.Name;
-    // The link preview: their play time, with their Steam picture
-    if (Model.Shows("playtime") && Model.Record != null) ViewData["Description"] = Format.Hours(Model.Played);
-    if (!Model.Hidden && Model.Avatar != null) ViewData["Image"] = SteamProfile.Full(Model.Avatar);
+    ViewData["TitleIsName"] = true;
+    // The link preview: their rank, points and play time, as far as they show them, with their Steam picture
+    var about = new List<string>();
+    if (Model.Shows("ranks") && Model.Rank is { } standing)
+    {
+        about.Add(Format.Rank(standing.Rank));
+        if (long.TryParse(standing.Points, System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture, out long points))
+            about.Add(N(points, "{0} point", "{0} points"));
+    }
+    if (Model.Shows("playtime") && Model.Record != null) about.Add(Format.Hours(Model.Played));
+    if (about.Count > 0) ViewData["Description"] = string.Join(" · ", about);
+    if (!Model.Hidden && Model.Avatar != null) { ViewData["Image"] = SteamProfile.Full(Model.Avatar); ViewData["ImageAlt"] = Model.Name; }
     var r = Model.Record;
     bool unknown = r == null && Model.Rank == null && Model.Stats == null && Model.Saved.Count == 0;
-    bool time = !Model.Hidden && !unknown && Model.Shows("playtime");
-    bool ranked = !Model.Hidden && !unknown && Model.Rank != null && Model.Shows("ranks");
-    bool earned = !Model.Hidden && !unknown && Model.Earned.Count > 0;
-    bool missions = !Model.Hidden && !unknown && (Model.Today != null || Model.Completed.Count > 0 || earned);
-    var stats = Model.Hidden || unknown ? null : Model.Stats;
-    bool side = ranked || time || Model.Servers.Count > 0 || Model.Saved.Count > 0;
+    bool shown = !Model.Hidden && !unknown;
+    bool time = shown && Model.Shows("playtime");
+    bool ranked = shown && Model.Rank != null && Model.Shows("ranks");
+    // Achievements keep their place once K4-System has any, with a line while none are theirs yet
+    bool achievements = shown && Model.AchievementCount > 0;
+    bool main = shown && (Model.Today != null || Model.Completed.Count > 0 || achievements);
+    bool form = shown && (ranked || Model.Numbers.Cells.Count > 0);
+    bool activity = time && r != null;
+    string stats = SitePages.Href(PanelData.Current, "stats");
 }
 @functions {
     // "Only you see this", beside what others can't see on their own profile
     Microsoft.AspNetCore.Html.IHtmlContent? OnlyYou(bool hidden) => hidden
-        ? new Microsoft.AspNetCore.Html.HtmlString($"<span class=\"only-you\"><svg class=\"ic\" aria-hidden=\"true\"><use href=\"#i-lock\"/></svg>{System.Net.WebUtility.HtmlEncode(T("Only you see this"))}</span>")
+        ? new Microsoft.AspNetCore.Html.HtmlString($"<span class=\"only-you\"><svg class=\"ic\" aria-hidden=\"true\"><use href=\"{IconsUrl}#i-lock\"/></svg>{System.Net.WebUtility.HtmlEncode(T("Only you see this"))}</span>")
         : null;
+    static int Number(string? text) => int.TryParse(text, System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture, out int number) ? number : 0;
 }
 @* Your own, hidden: say so first, as nothing else on the page shows it (otherwise it looks as others see it, with Edit profile
    among the buttons and a lock on what only you see, as Steam's and GitHub's do) *@
 @if (!Model.Hidden && Model.Own && Model.Closed)
 {
-    <p class="note own-note">@T("Your public profile is hidden: only you see this page.") <a href="/profile">@T("Change what it shows")</a></p>
+    <p class="note own-note">@T("Your public profile is hidden. Only you see this page.") <a href="/profile">@T("Change what it shows")</a></p>
 }
-@* A player's public profile, as game profiles are: a banner with their picture over its edge, then their rank, numbers and
-   where they play (on wide screens a column beside their missions), then the missions *@
-<div class="pp @(side ? null : "pp-one") @(missions ? null : "pp-no-main")">
-    @* Their banner, else the site's, else the map they play most (when their play time shows), else the gradient *@
-    <div class="pp-banner @(Model.BannerPattern != null ? "pattern-" + Model.BannerPattern : null)">@if (Model.Banner != null) { <img src="@Model.Banner.Url" alt=""> } else if (Model.BannerPattern == null && time && MapPics.MainMapFor(PlayHistory, Model.SteamId) is { } mainMap) { <img class="map-banner" src="@mainMap" alt=""> }</div>
+@* A player's public profile, as game profiles are: a banner with their picture over its edge, then their form (rank, and the
+   headline numbers with where each puts them here), their most played maps as pictures, then where and when they play beside
+   their missions and achievements. Little data stays short: the sections without any don't show *@
+<div class="pp @(main ? null : "pp-no-main")">
+    @* Their banner, else the site's, else the map they play most (when their play time and servers show: a map can tell the
+       server), else the gradient, shorter *@
+    <div class="pp-banner @(Model.BannerPattern != null ? "pattern-" + Model.BannerPattern : null)">@if (Model.Banner != null) { <img src="@Model.Banner.Url" alt="" fetchpriority="high"> } else if (Model.BannerMap != null) { <img class="map-banner" src="@Model.BannerMap" alt="" fetchpriority="high"> } else if (Model.BannerUnset && time && Model.Shows("servers") && MapPics.MainMapFor(PlayHistory, Model.SteamId) is { } mainMap) { <img class="map-banner" src="@mainMap" alt="" fetchpriority="high"> }</div>
     <div class="pp-top">
-        @if (Model.Avatar != null) { <img class="pp-avatar" src="@SteamProfile.Full(Model.Avatar)" alt="" width="128" height="128" referrerpolicy="no-referrer"> }
-        else { <span class="pp-avatar letter">@(Model.Name.Length > 0 ? char.ToUpperInvariant(Model.Name[0]) : '?')</span> }
+        @if (Model.Avatar != null) { <img class="pp-avatar" src="@SteamProfile.Full(Model.Avatar)" alt="" data-face="@Avatar.Face(Model.Name, Model.SteamId)" width="128" height="128" referrerpolicy="no-referrer"> }
+        else { <span class="pp-avatar letter @(Model.Hidden ? null : Avatar.Tone(Model.SteamId))" aria-hidden="true">@Avatar.Letter(Model.Name)</span> }
         <div class="pp-who">
-            <h1>@Format.NameWithFlag(Model.Name, Model.FeatureOn("countries") && Model.Shows("country") ? Model.Record?.Country : null)</h1>
-            @if (Model.Hidden)
+            @* Hidden: only that it's private, and for staff who may read it, the name with a tag *@
+            <div class="pp-name"><h1 class="@(Model.Name == Model.SteamId ? "pp-id" : null)">@Format.NameWithFlag(Model.Name.Length == 0 ? T("Private profile") : Model.Name, Model.FeatureOn("countries") && Model.Shows("country") ? Model.Record?.Country : null)</h1>
+                @* Banned now: to that ban on the Bans page, which everyone can read *@
+                @if (Model.BanEnds is { } ends) { <a class="role-tag banned-tag" href="/bans?q=@Model.SteamId" title="@(ends == T("Never") ? T("Permanent") : ends.Length > 0 ? F("Ends {0}", ends) : null)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-ban"/></svg>@T("Banned")</a> }
+            </div>
+            @if (Model.Hidden && Model.Name.Length > 0)
             {
-                <span class="role-tag hidden-tag"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>@T("Hidden")</span>
+                <span class="role-tag hidden-tag"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-lock"/></svg>@T("Hidden")</span>
             }
-            else if (Model.Shows("servers") && (Model.Online != null || r != null))
+            else if (shown && Model.Shows("servers"))
             {
                 @if (Model.Online is { } now) { <span class="ind ok">@T("Playing on") @Label(now.Server)</span> }
-                else { <span class="pp-seen">@F("Last online {0}", Format.Ago(r!.LastSeen))</span> }
+                else if (r != null) { <span class="pp-seen" title="@Format.Time(r.LastSeen)">@F("Last seen {0}", Format.Ago(r.LastSeen))</span> }
+                else { <span class="pp-seen">@T("Not seen yet")</span> }
+            }
+            @* A badge for each season they placed in (Hall of fame): their best place, each board's on hover, the top 3 in their medal's colour *@
+            @if (!Model.Hidden && Model.Fame.Count > 0)
+            {
+                <div class="fame-badges">
+                    @foreach (var (month, place, boards) in Model.Fame)
+                    {
+                        string what = string.Join(", ", boards.Select(b => $"#{Num(b.Place)} {T(b.Board == GmmPanel.Data.Seasons.RankBoard ? "Rank" : "Play time")}"));
+                        <a class="fame-badge @Format.Medal(place)" href="@stats?show=fame#season-@month" title="@what"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-trophy"/></svg><b>#@Num(place)</b><span>@GmmPanel.Data.Seasons.Title(month)</span></a>
+                    }
+                </div>
             }
         </div>
-        @* Steam, Leetify, Discord, then Edit profile / Report / Admin view; Discord has no link for a username, so it copies it for Add Friend *@
+        @* Steam, Leetify, Discord, then Edit profile / Report / Admin view, as bare icons; Discord has no link for a username, so it copies it for Add Friend *@
         <div class="pp-links">
-            <a class="copy-id shown" href="https://steamcommunity.com/profiles/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="Steam" aria-label="Steam"><svg class="ic" aria-hidden="true"><use href="#i-steam"/></svg></a>
-            <a class="copy-id shown" href="https://leetify.com/app/profile/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="Leetify" aria-label="Leetify"><svg class="ic" aria-hidden="true"><use href="#i-stats"/></svg></a>
-            @if (Model.Discord != null) { <button type="button" class="copy-id shown" data-copy-text="@Model.Discord" title="@Model.Discord" aria-label="@T("Copy Discord username")"><svg class="ic" aria-hidden="true"><use href="#i-discord"/></svg>@if (Model.HiddenPart("discord")) { <svg class="ic only-you-lock" aria-label="@T("Only you see this")"><use href="#i-lock"/></svg> }</button> }
-            @if (Model.Own) { <a class="copy-id shown" href="/profile" title="@T("Edit profile")" aria-label="@T("Edit profile")"><svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg></a> }
-            @if (Model.Viewer != null && !Model.Own && Model.FeatureOn("reports")) { <a class="copy-id shown" href="/report?steamId=@Model.SteamId" title="@T("Report")" aria-label="@T("Report")"><svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg></a> }
-            @if (Model.StaffLink) { <a class="copy-id shown" href="/players/@Model.SteamId" title="@T("Admin view")" aria-label="@T("Admin view")"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></a> }
+            <a class="copy-id shown" href="https://steamcommunity.com/profiles/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="Steam" aria-label="Steam"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-steam"/></svg></a>
+            <a class="copy-id shown" href="https://leetify.com/app/profile/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="Leetify" aria-label="Leetify"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-stats"/></svg></a>
+            <a class="copy-id shown" href="https://csstats.gg/player/@Model.SteamId" target="_blank" rel="noopener noreferrer" title="csstats.gg" aria-label="csstats.gg"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-ranking"/></svg></a>
+            @if (Model.Discord != null) { <button type="button" class="copy-id shown" data-copy-text="@Model.Discord" title="@Model.Discord" aria-label="@T("Copy Discord username")@(Model.HiddenPart("discord") ? ", " + T("Only you see this") : null)"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-discord"/></svg>@if (Model.HiddenPart("discord")) { <svg class="ic only-you-lock" aria-label="@T("Only you see this")"><use href="@IconsUrl#i-lock"/></svg> }</button> }
+            @if (Model.Own) { <a class="copy-id shown" href="/profile" title="@T("Edit profile")" aria-label="@T("Edit profile")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-edit"/></svg></a> }
+            @if (Model.Viewer != null && !Model.Own && Model.FeatureOn("reports")) { <a class="copy-id shown" href="/report?steamId=@Model.SteamId" title="@T("Report")" aria-label="@T("Report")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-flag"/></svg></a> }
+            @if (Model.StaffLink) { <a class="copy-id shown" href="/players/@Model.SteamId" title="@T("Admin view")" aria-label="@T("Admin view")"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-shield"/></svg></a> }
         </div>
     </div>
 
@@ -67,111 +100,175 @@
     {
         <div class="empty pp-empty">@T("We haven't seen this player on our servers yet.")</div>
     }
-    else if (!Model.Hidden)
+    @* Their form, the page's one highlight (the Missions hero's look): the rank's emblem, points and the bar to the next, beside
+       the headline numbers, each with where it puts them here *@
+    @if (form)
     {
-        @* Their K4-System numbers in a strip under the name, as game profiles show them: the rates coloured good or bad *@
-        <partial name="_StatStrip" model="@((stats, Model.HiddenPart("ranks")))" />
-        @if (side)
-        {
-            <div class="pp-side">
-                @if (ranked)
-                {
-                    var rank = Model.Rank!;
-                    static int Number(string? text) => int.TryParse(text, System.Globalization.NumberStyles.AllowThousands, System.Globalization.CultureInfo.InvariantCulture, out int number) ? number : 0;
-                    int points = Number(rank.Points), goal = points + Number(rank.ToGo);
-                    <section class="pp-card pp-rank">
-                        <div class="pp-rank-top">
-                            <partial name="_Rank" model="@((rank.Rank, rank.Number))" />
-                            <a class="pp-place" href="@SitePages.Href(PanelData.Current, "stats")?show=ranks&amp;q=@Model.SteamId">#@rank.Place</a>
-                        </div>
-                        <div class="pp-points"><small>@T("Points")@OnlyYou(Model.HiddenPart("ranks"))</small><b>@rank.Points</b></div>
-                        @if (rank.Next != null)
-                        {
-                            <progress value="@points" max="@goal" aria-label="@rank.Next"></progress>
-                            <small class="pp-next">@F("{0} to {1}", rank.ToGo, rank.Next)</small>
-                        }
-                    </section>
-                }
-                @if (time)
-                {
-                    <div class="pp-tiles">
-                        <div class="pp-tile"><b>@Format.Hours(Model.Played)</b><small>@T("Played")</small>@if (r is { } first) { <span class="tile-note" title="@Format.Time(first.FirstSeen)">@F("First seen {0}", Format.Day(DateOnly.FromDateTime(first.FirstSeen.ToLocalTime().DateTime)))</span> }<partial name="_BoardPlace" model="@((Model.PlacePlayed, "played"))" /></div>
-                        <div class="pp-tile"><b>@Format.Hours(Model.PlayedThisWeek)</b><small>@T("This week")</small><span class="tile-note">@T("Since Monday")</span><partial name="_BoardPlace" model="@((Model.PlaceWeek, "week"))" /></div>
+        <section class="pf-form @(ranked ? null : "pf-no-rank") @(Model.Numbers.Cells.Count == 0 ? "pf-rank-only" : null)">
+            @if (ranked)
+            {
+                var rank = Model.Rank!;
+                int points = Number(rank.Points), toGo = Number(rank.ToGo);
+                var bench = Model.Numbers.Rank;
+                <div class="pf-rank">
+                    <div class="pf-rank-top">
+                        <partial name="_Rank" model="@((rank.Rank, rank.Number))" />
+                        <a class="pf-place @Format.Medal(rank.Place)" href="@stats?show=ranks&amp;q=@Model.SteamId" title="@bench?.Title">@if (Format.Medal(rank.Place) != null) { <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-trophy"/></svg> }#@rank.Place</a>
                     </div>
-                    @if (Model.HiddenPart("playtime")) { <div class="pp-tiles-note">@OnlyYou(true)</div> }
-                }
-                @* Where they play, the most hours first, each with a bar for its share of their time *@
-                @if (Model.Servers.Count > 0)
-                {
-                    long most = Math.Max(1, Model.Servers.Max(s => s.Seconds));
-                    <section class="pp-card">
-                        <h2>@T("Plays on")@OnlyYou(Model.HiddenPart("servers"))</h2>
-                        <ul class="pp-servers">
-                            @foreach (var (server, seconds) in Model.Servers.Take(5))
-                            {
-                                bool here = Model.Online is { } now && now.Server.Equals(server, StringComparison.OrdinalIgnoreCase);
-                                <li>
-                                    <a href="/server/@Uri.EscapeDataString(server)" class="@(here ? "ind ok" : null)">@Label(server)</a>
-                                    <small>@(seconds >= 60 ? Format.Hours(seconds) : "")</small>
-                                    <progress value="@seconds" max="@most" aria-label="@Label(server)"></progress>
-                                </li>
-                            }
-                        </ul>
-                        @if (Model.Servers.Count > 5)
-                        {
-                            <details class="more-servers">
-                                <summary class="server-tag">@F("+{0} more", Model.Servers.Count - 5)</summary>
-                                @foreach (var (server, seconds) in Model.Servers.Skip(5)) { <a class="server-tag" href="/server/@Uri.EscapeDataString(server)">@Label(server)@if (seconds >= 60) { <small>@Format.Hours(seconds)</small> }</a> }
-                            </details>
-                        }
-                    </section>
-                }
-                @* What they saved on Skins *@
-                @if (Model.Saved.Count > 0)
-                {
-                    <section class="pp-card" id="loadouts">
-                        <h2>@T("Loadouts")@OnlyYou(Model.HiddenPart("loadouts"))</h2>
-                        <partial name="_LoadoutCards" model="@((Model.SteamId, Model.Saved, (string?)null))" />
-                    </section>
-                }
-            </div>
-        }
-        @if (missions)
+                    <div class="pf-points"><b>@Num(points)</b><small>@T("Points")@OnlyYou(Model.HiddenPart("ranks"))</small></div>
+                    @if (rank.Next != null) { <progress class="pf-bar" value="@points" max="@(points + toGo)" aria-label="@F("{0} to {1}", Num(toGo), rank.Next)"></progress> }
+                    <div class="pf-next">
+                        <small>@(rank.Next != null ? F("{0} to {1}", Num(toGo), rank.Next) : T("Highest rank"))</small>
+                        @if (bench is { Place: > 3 }) { <span class="pf-bench" title="@bench.Title">@bench.Text</span> }
+                    </div>
+                </div>
+            }
+            <partial name="_StatStrip" model="Model.Numbers" />
+        </section>
+    }
+    @if (shown)
+    {
+        @* The maps they play most, as pictures: the hours on each, and a line for its share of the most played one's *@
+        @if (Model.TopMaps.Count > 0)
         {
-            <div class="pp-main">
-                @if (Model.Today != null)
-                {
-                    <section class="pp-card">
-                        <h2>@T("Missions")<small>@T("Only you see these")</small></h2>
-                        <partial name="_Missions" model="@((Model.Rank!.Streak, Model.Today))" />
-                    </section>
-                }
-                @* As long as K4-System keeps them: two weeks *@
-                @if (Model.Completed.Count > 0)
-                {
-                    <section class="pp-card">
-                        <h2>@T("Completed missions")<small>@F("{0} in the last 2 weeks", Model.Completed.Count)</small>@OnlyYou(Model.HiddenPart("ranks"))</h2>
-                        <partial name="_MissionList" model="Model.Completed" />
-                    </section>
-                }
-                @* Achievements they unlocked, newest first: K4-System's, kept for good *@
-                @if (earned)
-                {
-                    <section class="pp-card">
-                        <h2>@T("Achievements")<small>@F("{0} of {1}", Model.Earned.Count, Model.AchievementCount)</small>@OnlyYou(Model.HiddenPart("ranks"))</h2>
-                        <ul class="badges">
-                            @foreach (var a in Model.Earned)
-                            {
-                                <li title="@a.Goal">
-                                    <partial name="_MissionIcon" model="a.Icon" />
-                                    <b>@a.Name</b>
-                                    <small>@Format.Day(DateOnly.FromDateTime(a.Unlocked!.Value.ToLocalTime().DateTime))</small>
-                                </li>
-                            }
-                        </ul>
-                    </section>
-                }
-            </div>
+            long mostMap = Math.Max(1, Model.TopMaps.Max(m => m.Seconds));
+            <section class="sec pf-maps">
+                <div class="sec-head"><h2>@T("Top maps")</h2>@OnlyYou(Model.HiddenPart("playtime") || Model.HiddenPart("servers"))</div>
+                <div class="map-cards">
+                    @foreach (var top in Model.TopMaps)
+                    {
+                        string? picture = MapPics.WideFor(top.Map) ?? MapPics.UrlFor(top.Map);
+                        <div class="map-card @(picture == null ? "no-pic" : null)">
+                            @if (picture != null) { <img src="@picture" alt="" loading="lazy" decoding="async"> }
+                            else { <span class="map-card-none" aria-hidden="true"><svg class="ic"><use href="@IconsUrl#i-logo-cross"/></svg></span> }
+                            <span class="map-card-text"><b title="@top.Map">@(top.Label.Length > 0 ? top.Label : top.Map)</b><small>@Format.Hours(top.Seconds)</small></span>
+                            <progress value="@top.Seconds" max="@mostMap" aria-hidden="true"></progress>
+                        </div>
+                    }
+                </div>
+            </section>
         }
+        <div class="pf-body">
+            @{ bool side = Model.Servers.Count > 0 || activity || Model.Saved.Count > 0; }
+            @if (side)
+            {
+                <div class="pf-side">
+                    @* Where they play, the most hours first, each with a line for its share of their time; a server that's gone isn't a link *@
+                    @if (Model.Servers.Count > 0)
+                    {
+                        long most = Math.Max(1, Model.Servers.Max(s => s.Seconds));
+                        <section class="sec">
+                            <div class="sec-head"><h2>@T("Plays on")</h2>@OnlyYou(Model.HiddenPart("servers"))</div>
+                            <ul class="pp-servers">
+                                @foreach (var (server, seconds) in Model.Servers.Take(5))
+                                {
+                                    bool here = Model.Online is { } now && now.Server.Equals(server, StringComparison.OrdinalIgnoreCase);
+                                    <li>
+                                        @if (Model.ServerHere(server)) { <a href="/server/@Uri.EscapeDataString(server)" class="@(here ? "ind ok" : null)">@Label(server)</a> }
+                                        else { <span class="pp-gone">@Label(server)</span> }
+                                        <small>@(seconds >= 60 ? Format.Hours(seconds) : "")</small>
+                                        <progress value="@seconds" max="@most" aria-label="@Label(server)"></progress>
+                                    </li>
+                                }
+                            </ul>
+                            @if (Model.Servers.Count > 5)
+                            {
+                                <details class="more-servers">
+                                    <summary class="server-tag">@F("+{0} more", Model.Servers.Count - 5)</summary>
+                                    @foreach (var (server, seconds) in Model.Servers.Skip(5))
+                                    {
+                                        if (Model.ServerHere(server)) { <a class="server-tag" href="/server/@Uri.EscapeDataString(server)">@Label(server)@if (seconds >= 60) { <small>@Format.Hours(seconds)</small> }</a> }
+                                        else { <span class="server-tag pp-gone">@Label(server)@if (seconds >= 60) { <small>@Format.Hours(seconds)</small> }</span> }
+                                    }
+                                </details>
+                            }
+                        </section>
+                    }
+                    @* Their last 12 weeks, a square a day, with what they add up to (and this week, when the numbers above don't say it) *@
+                    @if (activity)
+                    {
+                        long recent = Model.Days.Values.Sum();
+                        int playedDays = Model.Days.Count(d => d.Value >= 60);
+                        <section class="sec pf-activity">
+                            <div class="sec-head"><h2>@T("Last 12 weeks")</h2>@OnlyYou(Model.HiddenPart("playtime"))</div>
+                            @Graph.Weeks(Model.Days, Model.LastDay, PublicProfileModel.Weeks)
+                            <p class="act-sum"><span><b>@(recent > 0 ? Format.Hours(recent) : ProfileNumbers.None)</b> @N(playedDays, "on {0} day", "on {0} days")</span>@if (!Model.Numbers.WeekShown && Model.PlayedThisWeek >= 60) { <span>@F("{0} this week", Format.Hours(Model.PlayedThisWeek))</span> }</p>
+                        </section>
+                    }
+                    @* With nothing beside them and no top maps of their own yet: what's been on lately where they play most (the map
+                       log), a reason to join them *@
+                    @if (!main && Model.TopMaps.Count == 0 && Model.Shows("servers") && Model.Servers.Count > 0 && PlayHistory.RecentMaps(Model.Servers[0].Server, 5) is { Count: > 0 } lately)
+                    {
+                        <section class="sec">
+                            <div class="sec-head"><h2>@F("Recent maps on {0}", Label(Model.Servers[0].Server))</h2>@OnlyYou(Model.HiddenPart("servers"))</div>
+                            <div class="map-log pp-maps">
+                                @foreach (var play in lately)
+                                {
+                                    <div class="map-log-row">
+                                        <partial name="_MapPic" model="play.Map" />
+                                        <span class="map-log-name"><b>@play.Label</b> <small>@play.Mode</small></span>
+                                        <span class="map-log-when">@(play.End == null ? T("Now") : Format.Ago(play.Start))</span>
+                                    </div>
+                                }
+                            </div>
+                        </section>
+                    }
+                    @* What they saved on Skins *@
+                    @if (Model.Saved.Count > 0)
+                    {
+                        <section class="sec" id="loadouts">
+                            <div class="sec-head"><h2>@T("Loadouts")</h2>@OnlyYou(Model.HiddenPart("loadouts"))</div>
+                            <partial name="_LoadoutCards" model="@((Model.SteamId, Model.Saved, (string?)null))" />
+                        </section>
+                    }
+                </div>
+            }
+            @if (main)
+            {
+                <div class="pf-main">
+                    @if (Model.Today != null)
+                    {
+                        <section class="sec">
+                            <div class="sec-head"><h2>@T("Missions")</h2><small>@T("Only you see these")</small></div>
+                            <partial name="_Missions" model="@((Model.Rank!.Streak, Model.Today))" />
+                        </section>
+                    }
+                    @* As long as K4-System keeps them: two weeks *@
+                    @if (Model.Completed.Count > 0)
+                    {
+                        <section class="sec">
+                            <div class="sec-head"><h2>@T("Completed missions")</h2><small>@F("{0} in the last 2 weeks", Model.Completed.Count)</small>@OnlyYou(Model.HiddenPart("ranks"))</div>
+                            <partial name="_MissionList" model="Model.Completed" />
+                        </section>
+                    }
+                    @* Achievements they unlocked, newest first: K4-System's, kept for good, each with how rare it is *@
+                    @if (achievements)
+                    {
+                        <section class="sec">
+                            <div class="sec-head"><h2>@T("Achievements")</h2><small>@F("{0} of {1}", Model.Earned.Count, Model.AchievementCount)</small>@OnlyYou(Model.HiddenPart("ranks"))</div>
+                            @if (Model.Earned.Count == 0)
+                            {
+                                <p class="empty">@T("No achievements yet.")</p>
+                            }
+                            else
+                            {
+                                Rarity rarity = await Rarity.LoadAsync(RankData);
+                                <ul class="badges">
+                                    @foreach (var a in Model.Earned)
+                                    {
+                                        <li title="@a.Goal">
+                                            <partial name="_MissionIcon" model="a.Icon" />
+                                            <b>@a.Name</b>
+                                            <small>@Format.Day(GmmPanel.Data.PanelTime.Day(a.Unlocked!.Value))</small>
+                                            @if (rarity.Text(a) is { } rare) { <small class="ach-rare" title="@N(rarity.Players(a), "{0} player", "{0} players")">@rare</small> }
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                        </section>
+                    }
+                </div>
+            }
+        </div>
     }
 </div>

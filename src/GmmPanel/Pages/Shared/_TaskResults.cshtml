@@ -1,18 +1,23 @@
 @model TasksModel
 @* What Run now did on each server, a schedule saved, or what's wrong with the form *@
-@if (Model.Problem != null)
+@if (Model.Problem != null && Model.NeedsSignIn)
 {
-    <div class="banner"><svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg><span>@Model.Problem</span></div>
+    @* StepUp: a console line needs a Steam sign-in from the last hour, as on the Console tab *@
+    <div class="banner act"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-lock"/></svg><span>@Model.Problem</span><a class="button small" href="/signin?ReturnUrl=%2Ftasks">@T("Sign in again")</a></div>
+}
+else if (Model.Problem != null)
+{
+    <div class="banner"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-warning"/></svg><span>@Model.Problem</span></div>
 }
 else if (Model.Scheduled != null)
 {
     @* A toast: the new task is in the list below *@
-    <div hx-swap-oob="beforeend:#toasts"><partial name="_Toast" model="@(new CommandResult(true, $"Scheduled: {Model.Scheduled}."))" /></div>
+    <div hx-swap-oob="beforeend:#toasts"><partial name="_Toast" model="@(new CommandResult(true, F("Scheduled. {0}.", Model.Scheduled)))" /></div>
 }
 else if (Model.Results != null)
 {
     int done = Model.Results.Count(r => r.Ok && !r.Skipped), tried = Model.Results.Count(r => !r.Skipped);
-    <div hx-swap-oob="beforeend:#toasts"><partial name="_Toast" model="@(new CommandResult(done == tried, tried == 0 ? "Nothing to do: no players on." : done == tried ? $"Done on {done} server{(done == 1 ? "" : "s")}." : $"Done on {done} of {tried} servers."))" /></div>
+    <div hx-swap-oob="beforeend:#toasts"><partial name="_Toast" model="@(new CommandResult(done == tried, tried == 0 ? T("Nothing to do. No players on.") : done == tried ? N(done, "Done on {0} server.", "Done on {0} servers.") : N(tried, "Done on {1} of {0} server.", "Done on {1} of {0} servers.", done), Partly: done > 0 && done < tried))" /></div>
     <div class="task-results">
         @foreach (var r in Model.Results)
         {

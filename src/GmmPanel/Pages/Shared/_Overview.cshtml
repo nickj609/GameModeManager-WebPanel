@@ -3,6 +3,6 @@
 <div class="server-grid">
     @foreach (var (view, href) in Model.Servers)
     {
-        <a class="server-bar" href="@href"><partial name="_ServerCard" model="(view, false)" /></a>
+        <a class="server-bar" id="bar-@Uri.EscapeDataString(view.Name)" href="@href"><partial name="_ServerCard" model="(view, false)" /></a>
     }
 </div>

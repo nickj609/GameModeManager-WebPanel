@@ -21,8 +21,8 @@ public partial class StoreModel : PanelPage
         _registry = registry;
     }
 
-    // Owned: "" no, "yes" bought, "free" by an admin flag
-    public sealed record Item(string Id, string Name, string Category, string Type, int Price, string Team, long Lasts, bool VipOnly, string Value, string Owned, bool On, int? Sell, DateTimeOffset? Until);
+    // Owned: "" no, "yes" bought, "free" by an admin flag. Image: an agent's picture, from WeaponPaints' list (Skins.Picture)
+    public sealed record Item(string Id, string Name, string Category, string Type, int Price, string Team, long Lasts, bool VipOnly, string Value, string Owned, bool On, int? Sell, DateTimeOffset? Until, string Image = "");
 
     public List<string> Servers { get; private set; } = new();
     public string Server { get; private set; } = "";
@@ -30,7 +30,7 @@ public partial class StoreModel : PanelPage
     public string? Category { get; private set; }     // null: everything
     public long Credits { get; private set; }
     public bool Here { get; private set; }
-    public string? Address { get; private set; }      // The store's server, for the Join button when they aren't on it
+    public string? Address { get; private set; }      // The store's server, for the Connect button when they aren't on it
     public bool? Vip { get; private set; }            // null: the server can't tell while they're away
     public bool Staff { get; private set; }           // On that server. They rank above VIP: nothing there offers it to them
     public bool Loaded { get; private set; }
@@ -55,18 +55,57 @@ public partial class StoreModel : PanelPage
     public static string TypeName(string type) => type switch
     {
         "trail" => "Trail", "grenadetrail" => "Grenade trail", "tracer" => "Bullet tracer", "smoke" => "Smoke color", "coloredskin" => "Player color", "equipment" => "Accessory",
-        "wings" => "Wings", "chatcolor" => "Chat color", "namecolor" => "Name color", "scoretag" => "Scoreboard tag", "chattag" => "Chat tag", _ => ""
+        "wings" => "Wings", "playerskin" => "Agent", "chatcolor" => "Chat color", "namecolor" => "Name color", "scoretag" => "Scoreboard tag", "chattag" => "Chat tag", _ => ""
     };
 
-    // A tag's words and their colour ("{Red}Queen"); null is the game's white, which the page draws in its own text colour
-    public static (string Text, string? Colour) Tag(Item item)
+    // A tag as the game draws it, in its colours: "{Red}[{Gold}Queen{Red}] " is a red "[", a gold "Queen" and a red "] ".
+    // Nothing is added: cs2-store hands the tag to cs2-tags as written, which puts it straight before the name, so its brackets
+    // and space are the ones the item has. A null colour is the game's white, drawn in the page's text colour; a word in
+    // braces that isn't a colour stays in the text, as in the game
+    public static List<(string Text, string? Colour)> Segments(string value)
     {
-        Match match = TagParts().Match(item.Value);
-        return (match.Groups[2].Value.Trim(), Named(match.Groups[1].Value) is { } colour && colour != "#ffffff" ? colour : null);
+        var parts = new List<(string, string?)>();
+        string? colour = null;
+        int at = 0;
+        foreach (Match code in ColourCode().Matches(value))
+        {
+            if (Named(code.Groups[1].Value) is not { } named)
+                continue;
+            if (code.Index > at)
+                parts.Add((value[at..code.Index], colour));
+            colour = named == "#ffffff" ? null : named;
+            at = code.Index + code.Length;
+        }
+        if (at < value.Length)
+            parts.Add((value[at..], colour));
+        return parts;
     }
 
-    [GeneratedRegex(@"^\s*(\{\w+\})?(.*)$", RegexOptions.Singleline)]
-    private static partial Regex TagParts();
+    [GeneratedRegex(@"\{(\w+)\}")]
+    private static partial Regex ColourCode();
+
+    // An accessory that's cs2-store's chicken (its example's only one), by its name or category: the chicken icon, any other
+    // model a box, as cs2-store sends only the model's file
+    public static bool Chicken(Item item) => Words(item.Name).Concat(Words(item.Category)).Any(word => word is "chicken" or "chickens" or "hen" or "rooster");
+
+    // What a particle trail or tracer with no colour of its own is, by its name or category, for its icon's colour: "energy" (cs2-store's energy
+    // circle, bright white) or "fire" (a molotov's flames, red to yellow). A word that starts with one counts, as cs2-store calls it
+    // "Energycirc". "" is any other particle
+    public static string Effect(Item item) => Kind(EffectWords, Words(item.Name)) ?? Kind(EffectWords, Words(item.Category)) ?? "";
+
+    private static readonly (string Kind, string[] Words)[] EffectWords =
+    {
+        ("fire", ["fire", "fiery", "flame", "molotov", "inferno", "burning", "lava"]),
+        ("energy", ["energy", "electric", "lightning", "plasma"])
+    };
+
+    private static string[] Words(string text) => NotLetters().Split(text.ToLowerInvariant());
+
+    private static string? Kind(IEnumerable<(string Kind, string[] Words)> kinds, string[] words) =>
+        kinds.FirstOrDefault(kind => kind.Words.Any(start => words.Any(word => word.StartsWith(start, StringComparison.Ordinal)))).Kind;
+
+    [GeneratedRegex(@"[^\p{L}]+")]
+    private static partial Regex NotLetters();
 
     // "255 0 0" or CounterStrikeSharp's "{Red}" as an SVG fill, or null (a random one, a tag's text)
     public static string? Colour(Item item)
@@ -89,7 +128,7 @@ public partial class StoreModel : PanelPage
     }
 
     // "30 days", for an item that runs out
-    public static string Lasts(long seconds) => seconds >= 86400 ? Data.Lang.F("{0} days", seconds / 86400) : seconds >= 3600 ? Data.Lang.F("{0} hours", seconds / 3600) : Data.Lang.F("{0} minutes", Math.Max(1, seconds / 60));
+    public static string Lasts(long seconds) => seconds >= 86400 ? Data.Lang.N(seconds / 86400, "{0} day", "{0} days") : seconds >= 3600 ? Data.Lang.N(seconds / 3600, "{0} hour", "{0} hours") : Data.Lang.N(Math.Max(1, seconds / 60), "{0} minute", "{0} minutes");
 
     public async Task<IActionResult> OnGetAsync(string? server, string? show)
     {
@@ -101,7 +140,8 @@ public partial class StoreModel : PanelPage
         if (Servers.Count == 0)
             return Page();
         Server = Servers.FirstOrDefault(s => s.Equals(server, StringComparison.OrdinalIgnoreCase)) ?? Servers[0];
-        CommandResult result = await _stores.ReadAsync(Admin, Server);
+        var rights = AccessAsync(Server);   // Asked at once. It waits by itself, for less (Access)
+        CommandResult result = await _stores.ReadAsync(Admin, Server).Within(Task.Delay(Waiting.Page)) ?? Waiting.Late;
         if (!result.Ok || result.Data is not { Rows.Count: > 0 } data)
         {
             Problem ??= result.Message;
@@ -112,7 +152,7 @@ public partial class StoreModel : PanelPage
         Credits = Number(me, "credits") ?? 0;
         Here = me.GetValueOrDefault("here") == "yes";
         Address = _registry.Find(Server) is { Online: true } view ? view.ConnectAddress : null;
-        Staff = (await AccessAsync(Server)).IsStaff;
+        Staff = (await rights).IsStaff;
         Vip = me.GetValueOrDefault("vip") switch { "yes" => true, "no" => false, _ => null };
         string? missions = me.GetValueOrDefault("earn.missions") is { } paid && System.Text.RegularExpressions.Regex.IsMatch(paid, @"^\d{1,7}(-\d{1,7})?$") ? paid.Replace('-', '–') : null;
         if (Number(me, "earn.every") is > 0 and <= 86400 and var every)
@@ -123,7 +163,7 @@ public partial class StoreModel : PanelPage
         {
             string Text(string key) => r.GetValueOrDefault(key) ?? "";
             return new Item(Text("id"), Text("name"), Text("category"), Text("type"), (int)(Number(r, "price") ?? 0), Text("team"), Number(r, "lasts") ?? 0, Text("viponly") == "yes", Text("value"),
-                Text("owned"), Text("on") == "yes", (int?)Number(r, "sell"), Number(r, "until") is { } until ? DateTimeOffset.FromUnixTimeSeconds(until) : null);
+                Text("owned"), Text("on") == "yes", (int?)Number(r, "sell"), UnixTime.Read(r.GetValueOrDefault("until")), Skins.Picture(Text("image")));
         }).ToList();
         Category = show == Own || Categories.Contains(show ?? "") ? show : null;
         return Page();

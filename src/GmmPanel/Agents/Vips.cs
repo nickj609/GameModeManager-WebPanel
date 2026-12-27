@@ -16,6 +16,11 @@ public sealed class Vips
     private readonly AgentRegistry _registry;
     private readonly PanelStore _store;
     private readonly MemoryCache _cache = new(new MemoryCacheOptions { SizeLimit = 5000 });
+    private readonly Asking<Answer> _asking = new();
+    private readonly Asking<Dictionary<string, int>?> _counting = new();
+
+    // What a server said about someone: their VIP there (null: none), and whether it answered at all
+    private sealed record Answer(bool Told, Vip? Vip);
 
     public Vips(AgentRegistry registry, PanelStore store)
     {
@@ -39,38 +44,100 @@ public sealed class Vips
         if (found.Data == null)
             return null;
         return (found.View.Name, found.View.Online ? found.Data : new DataSource { Id = Source, Name = found.Data.Name, Lists = found.Data.Lists,
-            Reason = "No server with VIPCore is connected: this list comes back when one is." });
+            Reason = Lang.T("No server with VIPCore is connected. This list comes back when one is.") });
     }
 
+    private static bool Offers(ServerView? view) => view?.Connection != null
+        && view.Status?.Data?.Any(d => d.Id == Source && d.Available && d.Lists.Any(l => l.Id == ListId)) == true;
+
+    // Whether a connected server can say who's a VIP
+    public bool Ready => On && _registry.All().Any(Offers);
+
     // On one server, kept a minute. Null: not a VIP there, or it can't say
-    public async Task<Vip?> ForAsync(ServerView? view, string steamId)
+    public async Task<Vip?> ForAsync(ServerView? view, string steamId) => (await AskAsync(view, steamId)).Vip;
+
+    private async Task<Answer> AskAsync(ServerView? view, string steamId)
     {
-        if (!On || view?.Connection is not { } connection || view.Status?.Data?.Any(d => d.Id == Source && d.Available && d.Lists.Any(l => l.Id == ListId)) != true)
-            return null;
+        if (!On || !Offers(view) || view!.Connection is not { } connection)
+            return new Answer(false, null);
         string key = Key(view.Name, steamId);
-        if (!_cache.TryGetValue(key, out Vip? vip))
-        {
-            CommandResult result = await connection.RunAsync("query", new() { ["source"] = Source, ["list"] = ListId, ["search"] = steamId, ["page"] = "1" }, "", "VIP status");
-            var row = result.Data?.Rows.FirstOrDefault(r => r.GetValueOrDefault("steamid") == steamId);
-            vip = row == null ? null : new Vip(row.GetValueOrDefault("group") ?? "",
-                long.TryParse(row.GetValueOrDefault("ends.at"), NumberStyles.None, CultureInfo.InvariantCulture, out long ends) ? DateTimeOffset.FromUnixTimeSeconds(ends) : null);
-            _cache.Set(key, vip, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(result.Ok ? 60 : 10) });
-        }
-        return vip?.Ends is { } end && end <= DateTimeOffset.UtcNow ? null : vip;
+        if (!_cache.TryGetValue(key, out Answer? answer) || answer == null)
+            answer = await _asking.Ask(key, async () =>
+            {
+                CommandResult result = await connection.RunAsync("query", new() { ["source"] = Source, ["list"] = ListId, ["search"] = steamId, ["page"] = "1" }, "", "VIP status");
+                var row = result.Data?.Rows.FirstOrDefault(r => r.GetValueOrDefault("steamid") == steamId);
+                var said = new Answer(result.Ok, row == null ? null : new Vip(row.GetValueOrDefault("group") ?? "",
+                    UnixTime.Read(row.GetValueOrDefault("ends.at"))));
+                _cache.Set(key, said, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(result.Ok ? 60 : 10) });
+                return said;
+            });
+        return answer.Vip?.Ends is { } end && end <= DateTimeOffset.UtcNow ? answer with { Vip = null } : answer;
     }
 
     // Every VIP they have, with the servers it's on (VIPCore shares one between servers with the same ServerId)
-    public async Task<List<(Vip Vip, List<string> Servers)>> OfAsync(PanelUser user)
+    public async Task<List<(Vip Vip, List<string> Servers)>> OfAsync(PanelUser user) => (await KnownAsync(user)).Vips;
+
+    // The same, and whether that's all of it: every connected server with VIPCore answered, and there is one (the bell, which
+    // mustn't take a server that's away for news). limit: the page's, and the servers that are late are left out
+    public async Task<(List<(Vip Vip, List<string> Servers)> Vips, bool Known)> KnownAsync(PanelUser user, Task? limit = null)
     {
+        var asked = On ? _registry.All().Where(v => v.Online && user.CanUse(v.Name) && Offers(v)).OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(v => (Server: v.Name, Answer: AskAsync(v, user.SteamId))).ToList() : new();
         var found = new List<(string Server, Vip Vip)>();
-        if (On)
-            foreach (ServerView view in _registry.All().Where(v => v.Online && user.CanUse(v.Name)).OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase))
-                if (await ForAsync(view, user.SteamId) is { } vip)
-                    found.Add((view.Name, vip));
+        bool known = asked.Count > 0;
+        foreach (var (server, asking) in asked)   // All at once
+        {
+            Answer? answer = limit == null ? await asking : await asking.Within(limit);
+            known &= answer is { Told: true };
+            if (answer?.Vip is { } vip)
+                found.Add((server, vip));
+        }
+        return (Tiles(found), known);
+    }
+
+    private static List<(Vip Vip, List<string> Servers)> Tiles(List<(string Server, Vip Vip)> found)
+    {
         // One tile per tier and end day: each server's VIPCore keeps its own end time, seconds or minutes apart for one purchase.
         // The earliest end is shown, so it never says longer than any server gives
         return found.GroupBy(f => (Group: f.Vip.Group.ToLowerInvariant(), Day: f.Vip.Ends?.UtcDateTime.Date))
             .Select(g => (g.OrderBy(f => f.Vip.Ends).First().Vip, g.Select(f => f.Server).ToList())).ToList();
+    }
+
+    // How many have each group now (any case), for the VIP page's "Most picked": every row of VIPCore's list, read through one
+    // server (VIPCore shares them between servers with the same ServerId), kept ten minutes. Only the counts leave here. Null:
+    // it can't say (VIP off, no server with VIPCore, a refusal, or more than 8 pages)
+    public async Task<Dictionary<string, int>?> CountsAsync()
+    {
+        if (!On)
+            return null;
+        if (_cache.TryGetValue(CountsKey, out Dictionary<string, int>? kept))
+            return kept;
+        return await _counting.Ask(CountsKey, async () =>
+        {
+            AgentConnection? connection = _registry.All().Where(Offers)
+                .OrderBy(v => v.Connection?.Quiet == true || ServerNote.MayNotAnswer(v)).ThenBy(v => v.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(v => v.Connection).FirstOrDefault(c => c != null);
+            Dictionary<string, int>? counts = connection == null ? null : await CountAsync(connection);
+            _cache.Set(CountsKey, counts, new MemoryCacheEntryOptions { Size = 1, AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(counts == null ? 1 : 10) });
+            return counts;
+        });
+    }
+
+    private static async Task<Dictionary<string, int>?> CountAsync(AgentConnection connection)
+    {
+        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (int page = 1; page <= 8; page++)
+        {
+            CommandResult result = await connection.RunAsync("query", new() { ["source"] = Source, ["list"] = ListId, ["page"] = page.ToString(CultureInfo.InvariantCulture) }, "", "VIP status");
+            if (!result.Ok || result.Data is not { } data)
+                return null;
+            foreach (var row in data.Rows)
+                if (row.GetValueOrDefault("group") is { Length: > 0 } group)
+                    counts[group] = counts.GetValueOrDefault(group) + 1;
+            if (data.Rows.Count == 0 || page * Math.Max(1, data.PageSize) >= data.Total)
+                return counts;
+        }
+        return null;
     }
 
     // After staff changed it
@@ -78,7 +145,10 @@ public sealed class Vips
     {
         foreach (ServerView view in _registry.All())
             _cache.Remove(Key(view.Name, steamId));
+        _cache.Remove(CountsKey);
     }
+
+    private const string CountsKey = "counts";
 
     private static string Key(string server, string steamId) => $"{server.ToLowerInvariant()}:{steamId}";
 }
