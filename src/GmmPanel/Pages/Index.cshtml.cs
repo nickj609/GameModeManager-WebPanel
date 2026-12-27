@@ -240,15 +240,32 @@ public class IndexModel : PanelPage
         if (NewFaces.Latest.Count < 8 && fresh.Latest.Count < fresh.Count)
             NewFaces = _history.NewSince(since, 8, _prefs.IsHidden);
         var top = Kept("home:regulars", () => _history.TopThisWeek(First, _ => false));
-        Regulars = top.Where(r => !_prefs.IsHidden(r.Player.SteamId)).Take(3).ToList();
-        if (Regulars.Count < 3 && top.Count == First)
-            Regulars = _history.TopThisWeek(3, _prefs.IsHidden);
-        // Their Steam pictures: the ones not known yet are asked for, and the page waits at most 1.5 s for them (the rest
-        // show next time; Steam's answers are kept 6 hours)
+        var best = top.Where(r => !_prefs.IsHidden(r.Player.SteamId)).ToList();
+        if (best.Count < 3 && top.Count == First)
+            best = _history.TopThisWeek(3, _prefs.IsHidden);
+        Task limit = Task.Delay(Waiting.Extras);
+        Regulars = await NotBannedAsync(best, limit);
+        // Their Steam pictures: the ones not known yet are asked for, and the page waits at most 1.5 s for them and the bans (the
+        // rest show next time; Steam's answers are kept 6 hours)
         var missing = NewFaces.Latest.Select(p => p.SteamId).Concat(Regulars.Select(r => r.Player.SteamId))
             .Distinct().Where(id => _steam.KnownAvatar(id) == null).Take(11).Select(id => _steam.AvatarAsync(id)).ToList();
         if (missing.Count > 0)
-            await Task.WhenAny(Task.WhenAll(missing), Task.Delay(1500));
+            await Task.WhenAny(Task.WhenAll(missing), limit);
+    }
+
+    // The week's best three who may play here: someone banned isn't the player to congratulate, so the next takes the place.
+    // Kept a minute (PublicData). A server that can't say, or is late, holds nobody back
+    private async Task<List<(History.PlayerRecord Player, long Seconds)>> NotBannedAsync(List<(History.PlayerRecord Player, long Seconds)> best, Task limit)
+    {
+        var lists = HttpContext.RequestServices.GetRequiredService<PublicData>();
+        while (true)
+        {
+            var three = best.Take(3).ToList();
+            var bans = await Task.WhenAll(three.Select(r => lists.BanAsync(r.Player.SteamId).Within(limit)));
+            if (bans.All(ban => ban == null))
+                return three;
+            best = three.Where((_, i) => bans[i] == null).Concat(best.Skip(3)).ToList();
+        }
     }
 
     // ---------- The carousel, the game modes and what we offer (Site settings, Appearance) ----------

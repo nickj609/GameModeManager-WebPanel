@@ -30,6 +30,7 @@ ServerNames.Store = store;
 PanelTime.Store = store;   // The panel's time zone, from Site settings
 // The panel's own log files (data/logs, one a day), next to the console; kept Retention.LogDays
 FileLog.AddTo(builder.Logging, store.DataDirectory);
+FileLog.CleanConsole(builder.Logging);
 
 // Sign-in cookies stay valid across restarts: the keys live in the data folder (protected by Windows itself on Windows)
 var keys = builder.Services.AddDataProtection()

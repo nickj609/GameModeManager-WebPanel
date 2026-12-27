@@ -1,6 +1,9 @@
 using GmmPanel.Data;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Console;
+using Microsoft.Extensions.Options;
 
 namespace GmmPanel.Tests;
 
@@ -64,6 +67,40 @@ public sealed class FileLogTests : IDisposable
         Assert.Contains(lines, line => line.EndsWith("Test: Agent  [2JExample "));
         Assert.Equal(new[] { "Test: Refused", "  System.InvalidOperationException: Bad name", "  " + Fake, "  " + Fake }, lines.TakeLast(4).Select((line, i) => i == 0 ? line[14..] : line));
         Assert.DoesNotContain(lines, line => line.StartsWith(Fake));
+    }
+
+    // The same entries on the console (docker logs): .NET's own layout, every line after an entry's first indented
+    [Fact]
+    public void TheConsolesEntriesAreCleanedToo()
+    {
+        const string Fake = "info: GmmPanel.Program[0]";
+        var services = new ServiceCollection();
+        services.AddLogging(logging => FileLog.CleanConsole(logging.AddConsole()));
+        using ServiceProvider provider = services.BuildServiceProvider();
+        string name = provider.GetRequiredService<IOptionsMonitor<ConsoleLoggerOptions>>().CurrentValue.FormatterName!;
+        ConsoleFormatter console = provider.GetServices<ConsoleFormatter>().Single(formatter => formatter.Name == name);
+        string Entry(string text, Exception? error = null)
+        {
+            var output = new StringWriter();
+            console.Write(new LogEntry<string>(LogLevel.Warning, "Test", 0, text, error, (line, _) => line), null, output);
+            return output.ToString().ReplaceLineEndings("\n");
+        }
+        foreach (string end in new[] { "\r\n", "\n", "\r", "\u0085", "\u2028" })
+            Assert.Matches(@"^warn: Test\[0\]\n      Agent 2\.7\.0 {1,2}info: GmmPanel\.Program\[0\]\n$", Entry("Agent 2.7.0" + end + Fake));
+        Assert.DoesNotContain('\u001b', Entry("\u001b[2JExample"));
+        string stack = Entry("Refused", new InvalidOperationException("Bad name\n" + Fake));
+        Assert.Contains("System.InvalidOperationException: Bad name", stack);
+        Assert.All(stack.TrimEnd('\n').Split('\n').Skip(1), line => Assert.StartsWith("      ", line));
+    }
+
+    // An owner who chose another layout for the console keeps it
+    [Fact]
+    public void AChosenConsoleLayoutStays()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging(logging => FileLog.CleanConsole(logging.AddConsole(options => options.FormatterName = ConsoleFormatterNames.Json)));
+        using ServiceProvider provider = services.BuildServiceProvider();
+        Assert.Equal(ConsoleFormatterNames.Json, provider.GetRequiredService<IOptionsMonitor<ConsoleLoggerOptions>>().CurrentValue.FormatterName);
     }
 
     // Lines kept in order through one stream, in the UTC day's file; old days pruned by that name

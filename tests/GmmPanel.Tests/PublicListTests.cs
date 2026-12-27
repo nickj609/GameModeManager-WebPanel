@@ -4,6 +4,7 @@ using GmmPanel.Agents;
 using GmmPanel.Data;
 using GmmPanel.Pages;
 using GmmPanel.Protocol;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace GmmPanel.Tests;
 
@@ -46,6 +47,35 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
 
     private static IEnumerable<string> Places(string page) => Regex.Matches(page, @"place-col[^""]*"">([\d,]+)<").Select(m => m.Groups[1].Value);
     private static IEnumerable<string> Counted(int from, int to) => Enumerable.Range(from, to - from + 1).Select(n => n.ToString(CultureInfo.InvariantCulture));
+
+    // The Servers page congratulates nobody who's banned: the next one is player of the week, and in the top three. A ban that
+    // ran out or was lifted counts for nothing
+    [Fact]
+    public async Task ABannedPlayerIsntPlayerOfTheWeek()
+    {
+        foreach (string server in new[] { "Alpha", "Beta" })
+            SilentPagesTests.SetStatus(app.Get<AgentRegistry>(), server, Lists);
+        static string Best(int n) => Id(100 + n);   // Nobody the other tests ask about: a list's answer is kept a minute
+        Dictionary<string, string?> Ban(int n, string status, string length) =>
+            new() { ["steamid"] = Best(n), ["name"] = $"P{n}", ["created"] = "2026-01-02 10:00", ["length"] = length, ["status"] = status };
+        var bans = new[] { Ban(1, "ACTIVE", "Permanent"), Ban(2, "ACTIVE", "1 day"), Ban(3, "UNBANNED", "Permanent"), Ban(4, "ACTIVE", "Permanent") };
+        app.Alpha.Answers = app.Beta.Answers = command => FakeServer.Rows(bans.Where(ban => ban["steamid"] == command.Args.GetValueOrDefault("search")).ToArray());
+        app.Get<IMemoryCache>().Set("home:regulars", Enumerable.Range(1, 6).Select(n => (Player: new History.PlayerRecord { SteamId = Best(n), Name = $"P{n}" }, Seconds: 3600L * (9 - n))).ToList(),
+            new MemoryCacheEntryOptions { Size = 1 });
+        try
+        {
+            app.Get<PanelStore>().Change(data => data.Site.HomePlayer = data.Site.HomeTop = true);
+            string page = await app.Visitor.ReadAsync("/");
+            Assert.Equal(new[] { "P2", "P3", "P5" }, Regex.Matches(page[page.IndexOf("home-top", StringComparison.Ordinal)..], @"<b>(P\d)</b>").Select(m => m.Groups[1].Value).Take(3));
+            Assert.Contains($"/u/{Best(2)}", page[page.IndexOf("band-player", StringComparison.Ordinal)..]);
+            Assert.DoesNotContain(Best(1), page);
+        }
+        finally
+        {
+            app.Get<IMemoryCache>().Remove("home:regulars");
+            app.Get<PanelStore>().Change(data => data.Site.HomePlayer = false);
+        }
+    }
 
     [Fact]
     public async Task APlayerWhoHidesLeavesNoGapOnABoard()

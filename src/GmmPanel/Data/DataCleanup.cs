@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging.Console;
 
 namespace GmmPanel.Data;
 
@@ -215,6 +217,28 @@ public sealed class FileLog : ILoggerProvider
         }
     }
 
+    // The console's lines (docker logs) are cleaned the same way, then written as they always were: by .NET's simple console,
+    // with its colors and its indent. An owner who chose another one (Logging__Console__FormatterName) keeps it
+    public static void CleanConsole(ILoggingBuilder logging)
+    {
+        logging.AddConsoleFormatter<Console, ConsoleFormatterOptions>();
+        logging.Services.PostConfigure<ConsoleLoggerOptions>(options => options.FormatterName ??= Console.Clean);
+    }
+
+    // services: the simple console is one of the formatters this one is listed with, so it's looked up at the first line
+    private sealed class Console(IServiceProvider services) : ConsoleFormatter(Clean)
+    {
+        public const string Clean = "clean";
+        private ConsoleFormatter? _simple;
+
+        public override void Write<TState>(in LogEntry<TState> entry, IExternalScopeProvider? scopes, TextWriter output)
+        {
+            _simple ??= services.GetServices<ConsoleFormatter>().First(formatter => formatter.Name == ConsoleFormatterNames.Simple);
+            string text = Logger.OneLine(entry.Formatter(entry.State, entry.Exception)) + Logger.Stack(entry.Exception);
+            _simple.Write(new LogEntry<string>(entry.LogLevel, entry.Category, entry.EventId, text, null, (line, _) => line), scopes, output);
+        }
+    }
+
     private sealed class Logger(FileLog log, string category) : ILogger
     {
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
@@ -226,16 +250,16 @@ public sealed class FileLog : ILoggerProvider
             if (!IsEnabled(level))
                 return;
             DateTime now = DateTime.UtcNow;
-            string text = $"{now:HH:mm:ss} {level.ToString()[..4].ToLowerInvariant()} {category}: {OneLine(format(state, error))}";
-            // Its message can quote what a server sent too: indented, no line of it looks like an entry
-            if (error != null)
-                text += string.Concat(error.ToString().ReplaceLineEndings("\n").Split('\n').Select(line => Environment.NewLine + "  " + OneLine(line)));
-            log.Add(now, text + Environment.NewLine);
+            log.Add(now, $"{now:HH:mm:ss} {level.ToString()[..4].ToLowerInvariant()} {category}: {OneLine(format(state, error))}{Stack(error)}{Environment.NewLine}");
         }
+
+        // An exception's message can quote what a server sent too: indented, no line of it looks like an entry
+        public static string Stack(Exception? error) =>
+            error == null ? "" : string.Concat(error.ToString().ReplaceLineEndings("\n").Split('\n').Select(line => Environment.NewLine + "  " + OneLine(line)));
 
         // An entry can hold text from a game server, a visitor or a form. A line break in it would start a line that reads as the
         // panel's own, and an escape character colors or clears the terminal it's read in: each is a space here, for every entry
-        private static string OneLine(string? text) =>
+        public static string OneLine(string? text) =>
             string.Create(text?.Length ?? 0, text, static (line, from) =>
             {
                 for (int i = 0; i < line.Length; i++)

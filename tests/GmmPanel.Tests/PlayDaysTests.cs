@@ -186,12 +186,12 @@ public sealed class PlayDaysTests : IDisposable
         using (History history = Start())
             history.OnStatus("main", Status("de_dust2", A));
         _store.Db.Write((c, t) => PanelDb.Execute(c, t, "DROP TABLE history_days; DROP TABLE history_player_maps; "
-            + "ALTER TABLE history_players DROP COLUMN last_server; ALTER TABLE history_players DROP COLUMN visit_start; ALTER TABLE history_maps DROP COLUMN seconds; UPDATE schema SET version = 2 WHERE store = 'history'"));
+            + "ALTER TABLE history_players DROP COLUMN last_server; ALTER TABLE history_players DROP COLUMN visit_start; ALTER TABLE history_maps DROP COLUMN seconds; ALTER TABLE history_maps DROP COLUMN last_on; UPDATE schema SET version = 2 WHERE store = 'history'"));
 
         using History again = Start();
         Assert.NotNull(again.Player(A));
         Assert.Single(again.RecentMaps("main", 5));
-        Assert.Equal(5L, _store.Db.Read(c => PanelDb.Scalar<long>(c, null, "SELECT version FROM schema WHERE store = 'history'")));
+        Assert.Equal(6L, _store.Db.Read(c => PanelDb.Scalar<long>(c, null, "SELECT version FROM schema WHERE store = 'history'")));
         Assert.Equal(2L, _store.Db.Read(c => PanelDb.Scalar<long>(c, null, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('history_days', 'history_player_maps')")));
     }
 

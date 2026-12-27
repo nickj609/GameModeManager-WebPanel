@@ -175,13 +175,15 @@ public sealed partial class History
         foreach (var (id, server, play) in _store.Db.Read(c => Maps(c, "WHERE id IN (SELECT MAX(id) FROM history_maps GROUP BY server)")))
             if (play.End is { } end && Ago(end) is { } ended)
                 _mapLeft[server] = (new Playing { Map = play.Map, Label = play.Label, Mode = play.Mode, Peak = play.Peak, Start = play.Start, Row = id,
-                    Played = TimeSpan.FromSeconds(play.Seconds ?? 0), Started = now.Clock - (now.Utc - play.Start) }, now.Clock - ended);
+                    Played = TimeSpan.FromSeconds(play.Seconds ?? 0), LastOn = play.LastOn is { } on ? now.Clock - (now.Utc - on) : null,
+                    Started = now.Clock - (now.Utc - play.Start) }, now.Clock - ended);
     }
 
     // ---------- The map each server plays: how long, and its busiest moment ----------
 
-    // Seconds: how long someone was on, of the time it ran (null: from before that was kept, see CountOlderPlays)
-    public sealed record MapPlay(string Map, string Label, string Mode, DateTimeOffset Start, DateTimeOffset? End, int Peak, long? Seconds = null);
+    // Seconds: how long someone was on, of the time it ran, and LastOn: when someone last was (null: nobody was, or from before
+    // that was kept, see CountOlderPlays)
+    public sealed record MapPlay(string Map, string Label, string Mode, DateTimeOffset Start, DateTimeOffset? End, int Peak, long? Seconds = null, DateTimeOffset? LastOn = null);
 
     // A play in the map log has its row from when it starts, brought up to date at each save and as it ends, so a power cut
     // loses its last 2 minutes at most
@@ -189,22 +191,29 @@ public sealed partial class History
     {
         public required string Map { get; init; }
         public required string Label { get; init; }
-        public required string Mode { get; init; }
+        public required string Mode { get; set; }
         public required TimeSpan Started { get; init; }
         public DateTimeOffset Start { get; set; }   // Started as a date, as its row has it
         public int Peak { get; set; }
         public TimeSpan Played { get; set; }        // With someone on, as far as it's counted
         public TimeSpan? On { get; private set; }   // Someone's on now, and counted up to here (null: nobody is)
+        public TimeSpan? LastOn { get; set; }       // When someone was last on, as far as it's counted
+        public Turn? Next { get; set; }             // Another mode on the same map, until it's sure (TrackMap)
         public long Row { get; set; }               // Its row in history_maps (0: none yet). Set while _save is held for writing
 
         // Its time with someone on up to a moment, and whether anyone is from then on
         public void Count(TimeSpan until, bool on)
         {
             Played = PlayedBy(until);
+            LastOn = on ? until : LastBy(until);
             On = on ? until : null;
         }
 
         private TimeSpan PlayedBy(TimeSpan until) => On is { } from && until > from ? Played + (until - from) : Played;
+        private TimeSpan? LastBy(TimeSpan until) => On is { } from && until > from ? until : LastOn;
+
+        // Over where the next mode began: what was counted since is that one's
+        public void EndAt(Turn next) => (Played, Peak, LastOn, On, Next) = (next.Played, next.Peak, next.LastOn, null, null);
 
         // How it reads at a moment, over then or still on. Its start moves only when the clock was put right since: what it
         // lasted is right, not the date it was thought to start
@@ -213,15 +222,24 @@ public sealed partial class History
             DateTimeOffset start = now.At(Started);
             if ((start - Start).Duration() > TimeSpan.FromSeconds(5))
                 Start = start;
-            return new MapPlay(Map, Label, Mode, Start, over ? Start + (until - Started) : null, Peak, (long)PlayedBy(until).TotalSeconds);
+            return new MapPlay(Map, Label, Mode, Start, over ? Start + (until - Started) : null, Peak, (long)PlayedBy(until).TotalSeconds,
+                LastBy(until) is { } last ? now.At(last) : null);
         }
     }
+
+    // The mode that may have taken over: its play, counting along, and what the one before it had when it came
+    private sealed record Turn(Playing Play, TimeSpan Played, int Peak, TimeSpan? LastOn);
 
     // Under _lock
     private readonly Dictionary<string, Playing> _mapNow = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (Playing Play, TimeSpan At)> _mapLeft = new(StringComparer.OrdinalIgnoreCase);   // What a server gone within Away played
     private readonly List<(string Server, Playing Play, MapPlay As)> _ended = new();   // Over, to be written
     private const int KeepMaps = 400;   // Each server's newest plays, besides the one on now; older ones go as new ones come
+
+    // Another mode on the same map is a play of its own once it has stood this long. GameModeManager runs a new mode's cfg just
+    // before it changes the map, so for a moment (a Workshop map downloads first) the map being left has the next one's mode;
+    // and a server that starts can say another mode before its map's cfg has run
+    private static readonly TimeSpan ModeStands = TimeSpan.FromMinutes(2);
 
     // The map a status says, or the current one's peak and time with someone on. True when another begins (or the one from
     // before a dropped link goes on): the map log is to be written
@@ -232,9 +250,10 @@ public sealed partial class History
             return false;
         if (_mapNow.TryGetValue(server, out Playing? current) && current.Map.Equals(map, StringComparison.OrdinalIgnoreCase))
         {
-            current.Peak = Math.Max(current.Peak, status.Players);
+            int peak = current.Peak;
+            current.Peak = Math.Max(peak, status.Players);
             current.Count(now.Clock, status.Players > 0);
-            return false;
+            return TrackMode(server, current, peak, status, now);
         }
         CountAll(server, now);   // Who's on played the one before until now
         if (current != null)
@@ -249,8 +268,38 @@ public sealed partial class History
             _ended.RemoveAll(e => e.Play == left.Play);   // Not over after all
         }
         else
-            _mapNow[server] = new Playing { Map = map, Label = status.Map.Label, Mode = status.Mode.Label, Started = now.Clock, Start = now.Utc, Peak = status.Players };
+            _mapNow[server] = Began(status, now);
         _mapNow[server].Count(now.Clock, status.Players > 0);
+        return true;
+    }
+
+    private static Playing Began(Protocol.StatusSnapshot status, Moment now) =>
+        new() { Map = status.Map.Name, Label = status.Map.Label, Mode = status.Mode.Label, Started = now.Clock, Start = now.Utc, Peak = status.Players };
+
+    // The mode of the map that's on: another one is the map's own while the map is new, else a play of its own from when it
+    // came, once it has stood for ModeStands. peak: the current one's before this status. True when one takes over
+    private bool TrackMode(string server, Playing current, int peak, Protocol.StatusSnapshot status, Moment now)
+    {
+        string mode = status.Mode.Label;
+        if (mode.Length == 0 || mode.Equals(current.Mode, StringComparison.OrdinalIgnoreCase))
+        {
+            current.Next = null;   // The mode went back: it was this one all along
+            return false;
+        }
+        if (current.Mode.Length == 0 || now.Clock - current.Started < ModeStands)
+        {
+            current.Mode = mode;
+            return true;
+        }
+        if (current.Next is not { } next || !mode.Equals(next.Play.Mode, StringComparison.OrdinalIgnoreCase))
+            current.Next = next = new Turn(Began(status, now), current.Played, peak, current.LastOn);
+        next.Play.Peak = Math.Max(next.Play.Peak, status.Players);
+        next.Play.Count(now.Clock, status.Players > 0);
+        if (now.Clock - next.Play.Started < ModeStands)
+            return false;
+        current.EndAt(next);
+        _ended.Add((server, current, current.As(now, next.Play.Started)));
+        _mapNow[server] = next.Play;
         return true;
     }
 
@@ -274,10 +323,11 @@ public sealed partial class History
         var rows = new List<(Playing, long)>();
         foreach (var (server, play, at) in maps)
         {
-            if (play.Row != 0 && PanelDb.Execute(c, t, "UPDATE history_maps SET started = @started, ended = @ended, peak = @peak, seconds = @seconds WHERE id = @id",
-                    ("@started", at.Start.ToUnixTimeMilliseconds()), ("@ended", at.End?.ToUnixTimeMilliseconds()), ("@peak", at.Peak), ("@seconds", at.Seconds), ("@id", play.Row)) > 0)
+            if (play.Row != 0 && PanelDb.Execute(c, t, "UPDATE history_maps SET mode = @mode, started = @started, ended = @ended, peak = @peak, seconds = @seconds, last_on = @last WHERE id = @id",
+                    ("@mode", at.Mode), ("@started", at.Start.ToUnixTimeMilliseconds()), ("@ended", at.End?.ToUnixTimeMilliseconds()), ("@peak", at.Peak), ("@seconds", at.Seconds),
+                    ("@last", at.LastOn?.ToUnixTimeMilliseconds()), ("@id", play.Row)) > 0)
                 continue;
-            RunOnce(c, t, AddMapSql, server, at.Map, at.Label, at.Mode, at.Start.ToUnixTimeMilliseconds(), at.End?.ToUnixTimeMilliseconds(), at.Peak, at.Seconds);
+            RunOnce(c, t, AddMapSql, server, at.Map, at.Label, at.Mode, at.Start.ToUnixTimeMilliseconds(), at.End?.ToUnixTimeMilliseconds(), at.Peak, at.Seconds, at.LastOn?.ToUnixTimeMilliseconds());
             rows.Add((play, PanelDb.Scalar<long>(c, t, "SELECT last_insert_rowid()")));
             TrimMaps(c, t, server);
         }

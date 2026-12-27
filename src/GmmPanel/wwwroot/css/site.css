@@ -228,7 +228,7 @@
 	:root { --top-height: 54px; }
 }
 @media (max-width: 760px) {
-	:root { --foot-height: 97px; }   /* Its two rows */
+	:root { --foot-height: 97px; }   /* Its two rows; more in a long language */
 }
 /* Big screens: no enlarging the page by itself (that made it outgrow the header and squeezed big text into a narrow
    column). The page widens to 1600 px; the header and footer run the full width, their contents at its edges. Text size is
@@ -417,7 +417,7 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 .foot-lang::before { content: ""; position: absolute; left: 0; top: 50%; height: 16px; transform: translateY(-50%); border-left: 1px solid var(--line); }
 
 /* Plain reading pages (Privacy): lines as long as an own page's, so the next one is easy to find */
-.prose { max-width: 760px; line-height: 1.6; color: var(--text); }
+.prose { max-width: 760px; line-height: 1.6; color: var(--text); overflow-wrap: anywhere; }   /* A long link breaks */
 
 /* The logo: the site name, a domain's ending in the accent colour, or the owner's picture */
 .logo { display: flex; align-items: center; gap: 12px; color: var(--bright); text-decoration: none; line-height: 1; white-space: nowrap; }
@@ -494,7 +494,12 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 
 @media (max-width: 640px) {
 	/* Solid, whatever Panel opacity says: with no background beside it, see-through only washes the page out */
-	.frame { border-radius: 0; min-height: calc(100vh - var(--top-height) - var(--foot-height)); min-height: calc(100dvh - var(--top-height) - var(--foot-height)); --frame-alpha: 1; --frame-blur: none; }
+	.frame { border-radius: 0; --frame-alpha: 1; --frame-blur: none; }
+	/* Down to the footer, however many rows that has: a height worked out from two made a short page in Russian scroll */
+	body { display: flex; flex-direction: column; }
+	.shell { display: flex; flex: 1 0 auto; flex-direction: column; min-height: 0; }
+	.shell > .frame { flex: 1 0 auto; width: 100%; }
+	.site-foot { flex: none; }
 	/* No background beside it, so no edges to mark */
 	.frame::before, .frame::after { content: none; }
 	.frame.narrow { margin-top: 0; }
@@ -3377,7 +3382,7 @@ a.stat-tile { text-decoration: none; }
 
 /* ---------- Server pages and profiles: the owner's lines, a player's 12 weeks and top maps ---------- */
 /* A server's page: the owner's few lines under the tiles, a paragraph each */
-.sv-about { max-width: 72ch; margin-top: 16px; color: var(--text); font-size: 15px; line-height: 1.5; }
+.sv-about { max-width: 72ch; margin-top: 16px; color: var(--text); font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
 .sv-about p { margin: 0; }
 .sv-about p + p { margin-top: 8px; }
 /* A profile's last 12 weeks, under the play-time tiles: a square a day, Monday at the top, darker the longer they played, and
@@ -3606,7 +3611,7 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 /* Dark in light too, on the same grey as the featured server under it: the logo stands out and the two belong together. The owner's choice */
 :root[data-theme="light"] .home-banner { --hb-base: #222226; --ink: 255 255 255; --text: #eceef1; --title: #f4f5f7; --bright: #fff; --muted: #9a9a9e; --soft: #c8c8cc; --focus: var(--accent); border-bottom: 0; color: var(--text); }
 .home-banner::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 25%, transparent), var(--accent), color-mix(in srgb, var(--accent) 25%, transparent)); }
-body:has(> .home-banner) { display: flow-root; }   /* Its distance from the top is inside the page, not above it, where it made a short one scroll */
+@media (min-width: 641px) { body:has(> .home-banner) { display: flow-root; } }   /* Its distance from the top is inside the page, not above it, where it made a short one scroll. A phone's is (a column, .frame) */
 .home-banner + .shell { min-height: calc(100vh - var(--foot-height) - var(--top-height) - var(--hb)); min-height: calc(100dvh - var(--foot-height) - var(--top-height) - var(--hb)); padding-top: 0; }   /* A short page still ends at the bottom of the screen */
 @media (min-width: 641px) { :root:not([data-scenery=""]) .home-banner + .shell { padding-top: 24px; } }   /* A panel over the background keeps its distance from it */
 .hb-logo { position: relative; line-height: 1; }
@@ -3623,7 +3628,8 @@ body:has(> .home-banner) { display: flow-root; }   /* Its distance from the top 
 @media (max-width: 640px) {
 	.hb-tagline { padding: 0 16px; letter-spacing: 0.16em; }
 	.hb-tagline::before, .hb-tagline::after { display: none; }
-	.home-banner + .shell > .frame { min-height: calc(100vh - var(--top-height) - var(--foot-height) - var(--hb)); min-height: calc(100dvh - var(--top-height) - var(--foot-height) - var(--hb)); }
+	.home-banner { flex: none; }
+	.home-banner + .shell { min-height: 0; }
 }
 
 .home-banner.own { padding: 0; background: var(--hb-base); }   /* The owner's picture is the whole banner; an SVG gets the line under it, as it's in the site's colours too */

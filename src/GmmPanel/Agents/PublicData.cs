@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using GmmPanel.Data;
 using GmmPanel.Commands;
+using GmmPanel.Pages;
 using GmmPanel.Protocol;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -48,6 +49,10 @@ public sealed class PublicData
 
     public Task<CommandResult> PublicAsync(string source, string list, int page, string search, string filter) =>
         ReadAsync(source, list, Public, page, search, filter, own: null);
+
+    // A player's ban in force, or null: none, or no server can say
+    public async Task<Dictionary<string, string?>?> BanAsync(string steamId) => !Offers("simpleadmin", "bans") ? null
+        : (await PublicAsync("simpleadmin", "bans", 1, steamId, "active")).Data?.Rows.FirstOrDefault(row => row.GetValueOrDefault("steamid") == steamId && Format.InForce(row));
 
     public Task<CommandResult> OwnAsync(string source, string list, string steamId) =>
         ReadAsync(source, list, Own, 1, steamId, "all", own: steamId);

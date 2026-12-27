@@ -117,6 +117,25 @@ public sealed class PublicFeaturesTests : IDisposable
         Assert.Contains("Allow: /\n", robots);
         Assert.EndsWith("Sitemap: https://panel.example.gg/sitemap.xml\n", robots);
         Assert.DoesNotContain("Disallow: /\n", robots);
+        Assert.Single(robots.Split('\n'), line => line.StartsWith("Allow: ", StringComparison.Ordinal));   // Only the line for the rest
+    }
+
+    // The line for /store covers every address that starts with it: a page of the owner's at /store-news gets a longer one of
+    // its own, unless it's in neither the header nor the footer
+    [Fact]
+    public void RobotsTxtLetsAListedPageInWhoseAddressStartsLikeAPrivateOne()
+    {
+        PanelData data = Listed();
+        foreach (var (id, slug, footer) in new[] { ("own-news", "store-news", true), ("own-hidden", "store-old", false), ("own-join", "join", true) })
+        {
+            data.OwnPages.Add(new OwnPage { Id = id, Text = "Hello" });
+            data.Pages[id] = new PageName { Label = slug, Slug = slug, Header = false, Footer = footer };
+        }
+        string robots = SearchEngines.Robots(data);
+        Assert.Contains("Disallow: /store\n", robots);
+        Assert.Contains("\nAllow: /store-news\n", robots);
+        Assert.DoesNotContain("store-old", robots);
+        Assert.DoesNotContain("join", robots);
     }
 
     // ---------- Punishment presets ----------

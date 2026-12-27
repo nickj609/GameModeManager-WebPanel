@@ -45,6 +45,24 @@ public class SvgLogoTests
         Assert.Contains("href=\"#shape\"", clean);
     }
 
+    // A few hundred bytes that each draw the one before ten times are billions of shapes for a visitor's browser: refused, as a
+    // reference that leads back to itself is. A drawing that repeats a shape as drawing programs do is fine, and so is a large one
+    [Fact]
+    public void RefusesADrawingThatRepeatsItselfEndlessly()
+    {
+        const string Start = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">""";
+        string Row(string reference, int levels, int times) => Start + """<g id="a0"><path d="M0 0h1v1z"/></g>"""
+            + string.Concat(Enumerable.Range(1, levels).Select(i => $"<g id=\"a{i}\">{string.Concat(Enumerable.Repeat(string.Format(reference, i - 1), times))}</g>")) + "</svg>";
+        Assert.Null(Clean(Row("""<use href="#a{0}"/>""", 10, 10)));
+        Assert.Null(Clean(Row("""<path d="M0 0h1v1z" mask="url(#a{0})"/>""", 10, 10)));
+        Assert.Null(Clean(Row("""<path d="M0 0h1v1z" clip-path="url(#a{0})"/>""", 10, 10)));
+        Assert.Null(Clean(Row("""<use href="#a{0}"/>""", 20000, 1)));   // Not out of stack either
+        Assert.Null(Clean(Start + """<g id="a"><use href="#b"/></g><g id="b"><use href="#a"/></g></svg>"""));
+        Assert.NotNull(Clean(Row("""<use href="#a{0}"/>""", 3, 10)));
+        Assert.NotNull(Clean(Start + """<path id="a" d="M0 0h1v1z"/>""" + string.Concat(Enumerable.Repeat("""<use href="#a"/>""", 500)) + "</svg>"));
+        Assert.NotNull(Clean(Start + string.Concat(Enumerable.Repeat("""<path d="M0 0h1v1z"/>""", 15000)) + "</svg>"));
+    }
+
     // Gradients and clip paths by id stay: url(#id) is the only url allowed
     [Fact]
     public void KeepsLocalReferences()

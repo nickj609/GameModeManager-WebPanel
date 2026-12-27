@@ -81,10 +81,7 @@ public class PublicProfileModel : PanelPage
 
     private async Task<string?> BanAsync()
     {
-        var lists = HttpContext.RequestServices.GetRequiredService<PublicData>();
-        if (Hidden || !lists.Offers("simpleadmin", "bans"))
-            return null;
-        var ban = (await lists.PublicAsync("simpleadmin", "bans", 1, SteamId, "active")).Data?.Rows.FirstOrDefault(row => row.GetValueOrDefault("steamid") == SteamId && Format.InForce(row));
+        var ban = Hidden ? null : await HttpContext.RequestServices.GetRequiredService<PublicData>().BanAsync(SteamId);
         return ban == null ? null : Format.Ends(ban.GetValueOrDefault("created"), ban.GetValueOrDefault("length"), ban.GetValueOrDefault("status"));
     }
 

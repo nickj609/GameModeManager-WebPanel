@@ -74,7 +74,9 @@ public static class SearchEngines
     }
 
     // robots.txt: off, every crawler is asked to stay away. On, the signed-in and staff areas are left out (they only lead to
-    // the sign-in page), the rest may be crawled (profiles and bans say noindex themselves), and the sitemap is named
+    // the sign-in page), the rest may be crawled (profiles and bans say noindex themselves), and the sitemap is named. A line
+    // here covers every address that starts with it, so a listed page whose own does (/store-news) gets a line letting it in:
+    // the longest one counts
     public static readonly string[] Private =
     {
         "/signin", "/setup", "/site", "/profile", "/moderate", "/players/", "/servers/", "/tickets/", "/tasks", "/overview", "/audit",
@@ -86,8 +88,11 @@ public static class SearchEngines
         if (PublicUrl(data) is not { } root || !On(data))
             return "User-agent: *\nDisallow: /\n";
         var text = new StringBuilder("User-agent: *\n");
-        foreach (string path in Private.Concat(new[] { "skins", "store", "report" }.Select(id => SitePages.Href(data, id))).Distinct(StringComparer.OrdinalIgnoreCase))
+        var away = Private.Concat(new[] { "skins", "store", "report" }.Select(id => SitePages.Href(data, id))).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        foreach (string path in away)
             text.Append("Disallow: ").Append(path).Append('\n');
+        foreach (string path in Paths(data, statsOn: true).Where(path => away.Any(start => path.StartsWith(start, StringComparison.OrdinalIgnoreCase))))
+            text.Append("Allow: ").Append(path).Append('\n');
         return text.Append("Allow: /\n\nSitemap: ").Append(root).Append("/sitemap.xml\n").ToString();
     }
 }

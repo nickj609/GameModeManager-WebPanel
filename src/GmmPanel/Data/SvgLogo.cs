@@ -48,12 +48,17 @@ public static partial class SvgLogo
     // of them run out of stack, which nothing can catch: the whole panel would stop
     private const int MaxDepth = 100;
 
+    // How many elements a drawing may repeat through <use>, masks and clip paths: ten in a row that each draw the one before
+    // ten times are a few hundred bytes, and ten billion shapes for every visitor's browser
+    private const long MaxRepeated = 10_000;
+
     private static XmlReader Reader(byte[] bytes) => XmlReader.Create(new MemoryStream(bytes), new XmlReaderSettings
     {
         DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, IgnoreComments = true, IgnoreProcessingInstructions = true
     });
 
-    // The cleaned SVG markup, or null when it isn't an SVG (or nothing drawable is left), or nests deeper than MaxDepth
+    // The cleaned SVG markup, or null when it isn't an SVG (or nothing drawable is left), nests deeper than MaxDepth
+    // or repeats itself more than MaxRepeated
     public static string? Clean(byte[] bytes)
     {
         XDocument document;
@@ -79,6 +84,8 @@ public static partial class SvgLogo
         clean.SetAttributeValue("width", null);
         clean.SetAttributeValue("height", null);
         if (clean.Attribute("viewBox") == null || !clean.Descendants().Any(e => e.Name.LocalName is not ("title" or "desc" or "defs")))
+            return null;
+        if (Repeated(clean) is not (>= 0 and <= MaxRepeated))
             return null;
         clean.SetAttributeValue("role", "img");
         return clean.ToString(SaveOptions.DisableFormatting);
@@ -117,6 +124,40 @@ public static partial class SvgLogo
         }
         return element;
     }
+
+    // How many elements are drawn besides the file's own, or null for a reference that leads back to itself, or a longer row of
+    // them than any drawing has (each is a call here)
+    private static long? Repeated(XElement root)
+    {
+        var byId = new Dictionary<string, XElement>(StringComparer.Ordinal);
+        foreach (XElement element in root.DescendantsAndSelf())
+            if ((string?)element.Attribute("id") is { } id)
+                byId.TryAdd(id, element);
+        var known = new Dictionary<XElement, long?>();   // null while it's being counted
+        long? Drawn(XElement element, int depth)
+        {
+            if (known.TryGetValue(element, out long? before))
+                return before;
+            if (depth > 2 * MaxDepth)
+                return null;
+            known[element] = null;
+            long all = 1;
+            var parts = element.Elements().Concat(new[] { "href", "mask", "clip-path" }.Select(name => LocalId().Match((string?)element.Attribute(name) ?? ""))
+                .Where(match => match.Success).Select(match => byId.GetValueOrDefault(match.Groups[1].Value)).OfType<XElement>());
+            foreach (XElement part in parts)
+            {
+                if (Drawn(part, depth + 1) is not { } drawn)
+                    return null;
+                all = Math.Min(all + drawn, int.MaxValue);   // Far past the limit either way
+            }
+            known[element] = all;
+            return all;
+        }
+        return Drawn(root, 0) - root.DescendantsAndSelf().LongCount();
+    }
+
+    [GeneratedRegex(@"^(?:url\()?#([A-Za-z][\w-]*)\)?$")]
+    private static partial Regex LocalId();
 
     private static double? Number(string? value) =>
         double.TryParse((value ?? "").Replace("px", "").Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double n) && n > 0 ? n : null;

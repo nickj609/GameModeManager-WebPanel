@@ -315,6 +315,88 @@ public sealed class PlayTimeTests : IDisposable
         history.Dispose();
     }
 
+    // A server's statuses for a while in a mode, one a minute
+    private void On(History history, string mode, string map, TimeSpan time, params string[] players)
+    {
+        history.OnStatus("Main", In(mode, Status(map, players)));
+        for (TimeSpan left = time; left > TimeSpan.Zero; left -= Min(1))
+        {
+            _time.Advance(Min(1));
+            history.OnStatus("Main", In(mode, Status(map, players)));
+        }
+    }
+
+    // Another mode on the same map is a play of its own, from when it came: its line in Recent maps, its hours, one more time
+    // for the map. The players' own time goes on as it was
+    [Fact]
+    public void AnotherModeOnTheSameMapIsAPlayOfItsOwn()
+    {
+        History history = Start();
+        DateTimeOffset began = _time.GetUtcNow(), changed = began + Min(30);
+        On(history, "Casual", "de_dust2", Min(30), A);
+        On(history, "Retakes", "de_dust2", Min(20), A, B);
+        void Check(bool on)
+        {
+            Assert.Equal(new[] { ("Retakes", changed, on ? null : (DateTimeOffset?)changed + Min(20), 2, 1200L), ("Casual", began, changed, 1, 1800L) },
+                history.RecentMaps("Main", 9).Select(m => (m.Mode, m.Start, m.End, m.Peak, m.Seconds ?? 0)));
+            Assert.Equal(new[] { ("Casual", 1800L), ("Retakes", 1200L) }, history.ModeTimes(new[] { "Main" }).OrderBy(m => m.Key).Select(m => (m.Key, m.Value)));
+            History.MapTotal map = Assert.Single(history.MapTotals());
+            Assert.Equal((3000L, 2, 2), (map.Seconds, map.Plays, map.Peak));
+        }
+        Check(on: true);
+        Assert.Equal(3000, Time(history, A));
+        history.Dispose();
+        history = Restart();
+        Check(on: false);
+        On(history, "Retakes", "de_dust2", Min(10), A, B);   // Back within a moment: the same play goes on
+        Assert.Equal(new[] { 1800L, 1800L }, history.RecentMaps("Main", 9).Select(m => m.Seconds ?? 0));
+        history.Dispose();
+    }
+
+    // GameModeManager runs the new mode's cfg just before it changes the map, and a server that starts may say another mode
+    // before its map's cfg has run: neither is a play
+    [Fact]
+    public void AModeSaidForAMomentIsntAPlay()
+    {
+        using History history = Start();
+        On(history, "Casual", "de_dust2", Min(10), A);
+        On(history, "Retakes", "de_dust2", Min(1), A);
+        On(history, "Retakes", "de_mirage", Min(10), A);
+        Assert.Equal(new[] { ("de_mirage", "Retakes", 600L), ("de_dust2", "Casual", 660L) }, history.RecentMaps("Main", 9).Select(m => (m.Map, m.Mode, m.Seconds ?? 0)));
+
+        On(history, "Surf", "de_mirage", Min(1), A);   // Taken back
+        On(history, "Retakes", "de_mirage", Min(5), A);
+        Assert.Equal(2, history.RecentMaps("Main", 9).Count);
+
+        On(history, "Casual", "de_nuke", Min(1), A);
+        On(history, "Surf", "de_nuke", Min(10), A);
+        Assert.Equal(("de_nuke", "Surf", 660L), history.RecentMaps("Main", 1).Select(m => (m.Map, m.Mode, m.Seconds ?? 0)).Single());
+
+        On(history, "", "de_nuke", Min(10), A);   // An agent that says no mode
+        Assert.Equal(3, history.RecentMaps("Main", 9).Count);
+    }
+
+    // When a map was last played is when someone was last on, not when the empty server left it hours later
+    [Fact]
+    public void AMapWasLastPlayedWhenSomeoneWasLastOn()
+    {
+        History history = Start();
+        DateTimeOffset began = _time.GetUtcNow();
+        Play(history, "Main", Min(20), "de_dust2", A);
+        DateTimeOffset left = _time.GetUtcNow();
+        Assert.Equal(left, Assert.Single(history.MapTotals()).Last);
+        Play(history, "Main", TimeSpan.FromHours(3), "de_dust2");
+        Assert.Equal(left, Assert.Single(history.MapTotals()).Last);
+        history.Dispose();
+        history = Restart();
+        Play(history, "Main", TimeSpan.FromHours(3), "de_dust2");
+        Play(history, "Main", Min(5), "de_mirage");
+        Assert.Equal(left, Assert.Single(history.MapTotals()).Last);
+        Assert.Equal(left, Assert.Single(history.TopMaps(new[] { "Main" }, began, 5)).Last);
+        Assert.Equal(new DateTimeOffset?[] { null, left }, history.RecentMaps("Main", 9).Select(m => m.LastOn));   // Nobody on Mirage
+        history.Dispose();
+    }
+
     // Top maps of a week, of a map that was on when it began: only what was played since, to the 5 minutes of the player counts
     [Fact]
     public void AWeeksTopMapsLeaveOutWhatWasPlayedBefore()
@@ -345,21 +427,23 @@ public sealed class PlayTimeTests : IDisposable
         Play(history, "Main", TimeSpan.FromHours(4), "de_mirage", A);
         Play(history, "Main", TimeSpan.FromHours(1), "de_inferno");
         history.Dispose();
-        var before = history.RecentMaps("Main", 9).Select(m => m with { Seconds = null }).ToList();
+        var before = history.RecentMaps("Main", 9).Select(m => m with { Seconds = null, LastOn = null }).ToList();
         _store.Db.Write((c, t) =>
         {
-            PanelDb.Execute(c, t, "ALTER TABLE history_maps DROP COLUMN seconds");
+            PanelDb.Execute(c, t, "ALTER TABLE history_maps DROP COLUMN seconds; ALTER TABLE history_maps DROP COLUMN last_on");
             PanelDb.Execute(c, t, "UPDATE schema SET version = 4 WHERE store = 'history'");
             PanelDb.Execute(c, t, "DELETE FROM history_counts WHERE at < @kept", ("@kept", kept.AddMinutes(-15).ToUnixTimeMilliseconds()));
         });
 
         using History after = Restart();
-        Assert.Equal(before, after.RecentMaps("Main", 9).Select(m => m with { Seconds = null }));
+        Assert.Equal(before, after.RecentMaps("Main", 9).Select(m => m with { Seconds = null, LastOn = null }));
         var totals = after.MapTotals().ToDictionary(m => m.Map);
         Assert.Equal(new[] { "de_dust2", "de_mirage", "de_nuke" }, totals.Keys.Order());
         Assert.InRange(totals["de_dust2"].Seconds, 3 * 3600 - 600, 3 * 3600 + 600);
         Assert.InRange(totals["de_mirage"].Seconds, 4 * 3600 - 600, 4 * 3600 + 600);
         Assert.InRange(totals["de_nuke"].Seconds, 0, 20 * 60);
+        // When someone was last on, by the same counts
+        Assert.InRange(totals["de_dust2"].Last, kept + TimeSpan.FromHours(3) - Min(10), kept + TimeSpan.FromHours(3) + Min(10));
         Assert.Equal("de_mirage", after.TopMaps(new[] { "Main" }, kept, 1).Single().Map);
     }
 
