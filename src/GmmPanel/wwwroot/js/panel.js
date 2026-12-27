@@ -1164,7 +1164,7 @@
         var row = event.target.closest && event.target.closest("tr.row-link[data-href]");
         if (!row || event.defaultPrevented || event.target.closest("a, button, summary, input, select, label")) return;   // Prevented: staff.js opened it beside the list
         if (window.getSelection && String(window.getSelection()).length > 0) return;   // Selecting text to copy it
-        window.location.href = row.getAttribute("data-href");
+        window.location.href = "/" + row.getAttribute("data-href").replace(/^\/+/, "");   // Only ever a page of this site
     });
 
     // Text to the clipboard with a toast. Plain http (a LAN address) has no clipboard API, and some browsers refuse it:
