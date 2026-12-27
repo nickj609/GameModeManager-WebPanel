@@ -3149,6 +3149,8 @@ a.stat-tile { text-decoration: none; }
 	.featured > img { inset: 0; width: 100%; }
 	.featured::before { background: linear-gradient(0deg, var(--page-panel) 45%, color-mix(in srgb, var(--page-panel) 40%, transparent)); }
 	.featured-name { font-size: 22px; }
+	/* Over the picture's brightest part, where neither the accent nor the red of "Offline" can be read: white, with the dark close around the letters */
+	.featured:not(.plain) > .featured-who > small { color: var(--text); text-shadow: 0 0 2px rgb(0 0 0 / 0.6), 0 0 6px rgb(0 0 0 / 0.6), 0 1px 3px rgb(0 0 0 / 0.6); }
 }
 @media (max-width: 640px) {
 	.sv { --sv-edge: 16px; --sv-top: 16px; }
