@@ -134,9 +134,13 @@ public abstract class PublicListModel : PanelPage
         if (search.Length > 64 || search.Any(c => c is '"' or ';' or '\\' || char.IsControl(c)))
             search = "";
         int number = Math.Clamp(PageNumber, 1, 10000);
-        Result = await OwnListAsync(search, number, limit) is { } ranks ? ranks : Current.Source == PanelSource
-            ? PanelList(Current.List, search, number) is { } own ? new CommandResult(true, "", Data: own) : new CommandResult(false, "That list isn't offered.")
-            : await _data.PublicAsync(Current.Source, Current.List, number, search, Current.Source == "simpleadmin" ? "all" : "").Within(limit) ?? Waiting.Late;
+        Result = await ReadAsync(search, number, limit);
+        // Past the end (an old link, a list that got shorter since): the last page, not a line saying there's nobody
+        if (Result is { Ok: true, Data: { Rows.Count: 0, Total: > 0 } data } && (data.Total + data.PageSize - 1) / data.PageSize is var last && last < number)
+        {
+            PageNumber = last;
+            Result = await ReadAsync(search, last, limit);
+        }
         if (Viewer != null && Result is { Ok: true } && Offered(Current))
             Mine = await MineAsync(Viewer.SteamId, limit);
         // Staff who can open player pages get the Admin view icon in the pop-up, as on a public profile
@@ -144,6 +148,11 @@ public abstract class PublicListModel : PanelPage
             StaffLink = (await rights).Has(GmmPanel.Auth.PanelPermissions.Need("history"));
         await PicturesAsync();
     }
+
+    private async Task<CommandResult> ReadAsync(string search, int page, Task limit) =>
+        await OwnListAsync(search, page, limit) is { } ranks ? ranks : Current.Source == PanelSource
+            ? PanelList(Current.List, search, page) is { } own ? new CommandResult(true, "", Data: own) : new CommandResult(false, "That list isn't offered.")
+            : await _data.PublicAsync(Current.Source, Current.List, page, search, Current.Source == "simpleadmin" ? "all" : "").Within(limit) ?? Waiting.Late;
 
     // The page's players' Steam pictures (and names, for a ban made by SteamID alone): the ones not known yet are asked for,
     // and the page waits at most 1.5 s for them; the rest show next time (Steam's answers are kept 6 hours)

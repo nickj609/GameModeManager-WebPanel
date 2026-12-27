@@ -96,6 +96,12 @@ public class StatsModel : PublicListModel
         if (Current.Id != "fame")
             return;
         (Seasons, SeasonCount) = _seasons.Past(Math.Clamp(PageNumber, 1, 1000), SeasonsPerPage);
+        // Past the end: the last page, as the boards
+        if (Seasons.Count == 0 && PageNumber > 1)
+        {
+            PageNumber = Math.Max(1, (SeasonCount + SeasonsPerPage - 1) / SeasonsPerPage);
+            (Seasons, SeasonCount) = _seasons.Past(PageNumber, SeasonsPerPage);
+        }
         SeasonEnds = _seasons.Ends;
         RanksDue = _seasons.RanksDue;
         string? me = Viewer != null && !_prefs.IsHidden(Viewer.SteamId) ? Viewer.SteamId : null;

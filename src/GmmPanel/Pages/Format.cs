@@ -17,30 +17,39 @@ public static class Format
 
     // "2 minutes ago", for status and events, in the form each language needs for the count (Lang.N). After 30 days the day,
     // as Day writes it ("Nov 20", "20.11."; the year only when it isn't this one), so one list never mixes "12 days ago" with
-    // a date and a time
-    public static string Ago(DateTimeOffset? at)
+    // a date and a time. From 24 hours on it counts days of the calendar, in the panel's time zone (PanelTime) as the dates
+    // beside it are: "yesterday" is the day before today, however late or early it is now
+    public static string Ago(DateTimeOffset? at) => Ago(at, DateTimeOffset.UtcNow);
+
+    internal static string Ago(DateTimeOffset? at, DateTimeOffset now)
     {
         if (at == null)
             return T("never");
-        TimeSpan age = DateTimeOffset.UtcNow - at.Value;
+        TimeSpan age = now - at.Value;
         if (age < TimeSpan.FromSeconds(10)) return T("just now");
         if (age < TimeSpan.FromMinutes(1)) return N((int)age.TotalSeconds, "{0} second ago", "{0} seconds ago");
         if (age < TimeSpan.FromHours(1)) return N((int)age.TotalMinutes, "{0} minute ago", "{0} minutes ago");
-        if (age < TimeSpan.FromDays(1)) return N((int)age.TotalHours, "{0} hour ago", "{0} hours ago");
-        if (age < TimeSpan.FromDays(2)) return T("yesterday");
-        if (age < TimeSpan.FromDays(30)) return N((int)age.TotalDays, "{0} day ago", "{0} days ago");
+        int days = DaysBetween(at.Value, now);
+        if (age < TimeSpan.FromDays(1) || days == 0) return N((int)age.TotalHours, "{0} hour ago", "{0} hours ago");
+        if (days == 1) return T("yesterday");
+        if (age < TimeSpan.FromDays(30)) return N(days, "{0} day ago", "{0} days ago");
         return Day(GmmPanel.Data.PanelTime.Day(at.Value));
     }
 
-    // How long until: "in 5 minutes", "in 3 hours", "tomorrow", "in 4 days" (a task's next run)
-    public static string In(DateTimeOffset at)
+    // Midnights between two moments. 24 hours later can still be the same day (0), the day clocks go back
+    private static int DaysBetween(DateTimeOffset from, DateTimeOffset to) => GmmPanel.Data.PanelTime.Day(to).DayNumber - GmmPanel.Data.PanelTime.Day(from).DayNumber;
+
+    // How long until: "in 5 minutes", "in 3 hours", "tomorrow", "in 4 days" (a task's next run), in days of the calendar as Ago
+    public static string In(DateTimeOffset at) => In(at, DateTimeOffset.UtcNow);
+
+    internal static string In(DateTimeOffset at, DateTimeOffset now)
     {
-        TimeSpan wait = at - DateTimeOffset.UtcNow;
+        TimeSpan wait = at - now;
         if (wait < TimeSpan.FromMinutes(1)) return T("under a minute");
         if (wait < TimeSpan.FromHours(1)) return N((int)Math.Ceiling(wait.TotalMinutes), "in {0} minute", "in {0} minutes");
-        if (wait < TimeSpan.FromDays(1)) return N((int)wait.TotalHours, "in {0} hour", "in {0} hours");
-        if (wait < TimeSpan.FromDays(2)) return T("tomorrow");
-        return N((int)wait.TotalDays, "in {0} day", "in {0} days");
+        int days = DaysBetween(now, at);
+        if (wait < TimeSpan.FromDays(1) || days == 0) return N((int)wait.TotalHours, "in {0} hour", "in {0} hours");
+        return days == 1 ? T("tomorrow") : N(days, "in {0} day", "in {0} days");
     }
 
     // CS2-SimpleAdmin's MUTE (voice), GAG (chat) and SILENCE (both) as words

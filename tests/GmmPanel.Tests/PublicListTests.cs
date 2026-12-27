@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using GmmPanel.Agents;
 using GmmPanel.Data;
+using GmmPanel.Pages;
 using GmmPanel.Protocol;
 
 namespace GmmPanel.Tests;
@@ -85,6 +86,47 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
             prefs.SetHidden(Id(4), false);
         }
         Assert.Equal("5", (await app.Get<Ranks>().OfAsync(Id(5)))?.Place);   // Nobody hides: K4's own
+    }
+
+    // An old link to a page that's no longer there opens the last one, on a server's board, the panel's own and the hall of
+    // fame, and never says there's nobody
+    [Fact]
+    public async Task APagePastTheEndIsTheLastOne()
+    {
+        app.Get<PanelStore>().Change(data => data.Integrations["feature:ranks"] = true);   // Another test may have left it unset
+        SilentPagesTests.SetStatus(app.Get<AgentRegistry>(), "Alpha", Lists);
+        app.Alpha.Answers = Ranks;
+        string board = await app.Visitor.ReadAsync("/stats?show=ranks&p=99");
+        Assert.Equal(Counted(26, 30), Places(board));
+        Assert.Contains("Page 2 of 2", board);
+        Assert.DoesNotContain("Nobody", board);
+        Assert.Contains("Nothing matches", await app.Visitor.ReadAsync("/stats?show=ranks&q=nobody&p=99"));   // None at all is none
+        HttpResponseMessage list = await app.Visitor.GetAsync("/stats?show=ranks&p=99&handler=List", htmx: true);
+        Assert.Equal("/stats?show=ranks&p=2", list.Headers.GetValues("HX-Replace-Url").Single());
+
+        string newest = await app.Visitor.ReadAsync("/stats?show=newest&p=99");
+        Assert.DoesNotContain("No players yet", newest);
+        Assert.Equal(await RowsAsync("/stats?show=newest"), Regex.Count(newest, "<tr"));
+
+        PanelDb db = app.Get<PanelStore>().Db;
+        try
+        {
+            db.Write((c, t) =>
+            {
+                for (int month = 1; month <= StatsModel.SeasonsPerPage + 1; month++)
+                    PanelDb.Execute(c, t, "INSERT INTO seasons_winners (month, board, place, steamid, name, value, rank, rank_no) VALUES (@month, 'played', 1, @id, @name, 7200, '', '')",
+                        ("@month", $"2020-{month:D2}"), ("@id", Id(month)), ("@name", $"Winner{month}"));
+            });
+            string fame = await app.Visitor.ReadAsync("/stats?show=fame&p=99");
+            Assert.Contains("Winner1<", fame);
+            Assert.DoesNotContain("Winner2<", fame);
+        }
+        finally
+        {
+            db.Write((c, t) => PanelDb.Execute(c, t, "DELETE FROM seasons_winners WHERE month < '2021'"));
+        }
+
+        async Task<int> RowsAsync(string url) => Regex.Count(await app.Visitor.ReadAsync(url), "<tr");
     }
 
     // A ban made at 23:30 UTC on 9 March, a panel in Tokyo (nine hours on, all year)
