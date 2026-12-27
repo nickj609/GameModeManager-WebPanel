@@ -4577,10 +4577,12 @@ button.look-card { box-shadow: none; }
 :root[data-theme="light"] .sv:has(> .sv-banner > img) > .sv-hero .button { text-shadow: none; }   /* A button's words sit on its own fill */
 /* The home page's featured server, in light: its map fades into a dark grey, as in the dark theme but a little lighter and over less of
    the map. On a white page the dark theme's own fade stands out as a block. The owner's choice over white, which washed the map out */
-:root[data-theme="light"] .featured:not(.plain) { background: #222226; }
+/* No line around it, as on the mode cards: the dark grey would show through as a black one. The padding makes up for its 1px */
+:root[data-theme="light"] .featured:not(.plain) { padding: 21px 25px; border: 0; background: #222226; }
 :root[data-theme="light"] .featured:not(.plain) > img { inset: 0 0 0 10%; width: 90%; }
 :root[data-theme="light"] .featured:not(.plain)::before { background: linear-gradient(90deg, #222226 10%, rgb(34 34 38 / 0.55) 40%, transparent 75%); }
 @media (max-width: 640px) {
+	:root[data-theme="light"] .featured:not(.plain) { padding: 17px; }
 	:root[data-theme="light"] .featured:not(.plain) > img { inset: 0; width: 100%; }
 	:root[data-theme="light"] .featured:not(.plain)::before { background: linear-gradient(0deg, rgb(34 34 38 / 0.92), rgb(34 34 38 / 0.66) 55%, rgb(34 34 38 / 0.45)); }
 }
