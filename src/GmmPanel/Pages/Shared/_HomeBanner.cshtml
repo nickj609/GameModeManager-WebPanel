@@ -4,7 +4,7 @@
     string tagline = Theme.Look.Tagline.Length > 0 ? Theme.Look.Tagline : T("Counter-Strike 2 community");
 }
 @* Across the top of the Servers page (Site settings, Appearance): the owner's own (an SVG is drawn in the page, so it takes the
-   theme's colours), else the site's logo over a glow in the accent colour, which fits every width and both themes. That logo is
+   theme's colours), else the site's logo over a glow in the accent colour, dark in both themes, which fits every width. That logo is
    the header's, which already names the site and is the link home: here it's for the eye only *@
 @if (Theme.HomeBannerSvg("own") is { } drawn)
 {

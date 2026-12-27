@@ -3610,7 +3610,8 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 	background: radial-gradient(ellipse 42% 78% at 50% 100%, color-mix(in srgb, var(--accent) var(--hb-glow), transparent), transparent),
 		linear-gradient(90deg, color-mix(in srgb, var(--accent) var(--hb-glow), transparent), transparent 14%, transparent 86%, color-mix(in srgb, var(--accent) var(--hb-glow), transparent)), var(--hb-base);
 	--hb-base: color-mix(in srgb, var(--accent) 3%, var(--page-solid)); --hb-glow: 30%; }
-:root[data-theme="light"] .home-banner { --hb-base: var(--bar); --hb-glow: 22%; }
+/* Dark in light too, on the same grey as the featured server under it: the logo stands out and the two belong together. The owner's choice */
+:root[data-theme="light"] .home-banner { --hb-base: #222226; --ink: 255 255 255; --text: #eceef1; --title: #f4f5f7; --bright: #fff; --muted: #9a9a9e; --soft: #c8c8cc; --focus: var(--accent); border-bottom: 0; color: var(--text); }
 .home-banner::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 25%, transparent), var(--accent), color-mix(in srgb, var(--accent) 25%, transparent)); }
 .home-banner + .shell { padding-top: 0; }
 @media (min-width: 641px) { :root:not([data-scenery=""]) .home-banner + .shell { padding-top: 24px; } }   /* A panel over the background keeps its distance from it */
