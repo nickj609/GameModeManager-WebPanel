@@ -18,6 +18,7 @@ public class OwnModel : PanelPage
     [BindProperty(SupportsGet = true)] public string Id { get; set; } = "";
     public string Title { get; private set; } = "";
     public string About { get; private set; } = "";
+    public bool Listed { get; private set; }
     public OwnPage.Card? Intro { get; private set; }
     public List<OwnPage.Card> Cards { get; private set; } = new();
 
@@ -28,6 +29,7 @@ public class OwnModel : PanelPage
             return NotFound();
         Title = SitePages.Title(Id, Id);
         About = SitePages.About(Id);
+        Listed = SitePages.Listed(data, SitePages.Of(data).First(p => p.Id == Id));
         Cards = OwnPage.Read(page.Text);
         if (Cards is [{ Title.Length: 0 } first, ..])
         {

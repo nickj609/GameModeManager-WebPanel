@@ -424,7 +424,6 @@ public partial class SiteModel : PanelPage
         PanelData data = edit.Data;
         if (adding)
             data.OwnPages.Add(new OwnPage { Id = page.Id });
-        var routes = HttpContext.RequestServices.GetRequiredService<EndpointDataSource>();
         string address = (slug ?? "").Trim().Trim('/').ToLowerInvariant();
         if (page.Path == "/" || "/" + address == page.Path)
             address = "";
@@ -432,14 +431,14 @@ public partial class SiteModel : PanelPage
         {
             if (!SitePages.IsSlug(address))
                 return Fail(Lang.F("The address takes letters a to z, digits and dashes, up to {0}.", SitePages.MaxSlug));
-            if (SitePages.Taken(data, page.Id, address, routes))
+            if (SitePages.Taken(data, page.Id, address))
                 return Fail(Lang.F("/{0} is already a page here. Pick another address.", address));
         }
         else
         {
             // From the name; the built-in one when that isn't possible or is another page's
             address = label.Length > 0 ? SitePages.SlugOf(label) : "";
-            if ("/" + address == page.Path || (address.Length > 0 && SitePages.Taken(data, page.Id, address, routes)))
+            if ("/" + address == page.Path || (address.Length > 0 && SitePages.Taken(data, page.Id, address)))
                 address = "";
         }
         if (Write(page.Id, data, text, link, terms) is { } wrong)
@@ -463,7 +462,7 @@ public partial class SiteModel : PanelPage
         return Saved(data, Lang.F("{0} is saved at {1}.", label.Length > 0 ? label : Lang.T(page.Label), SitePages.Href(data, page.Id)) + hidden, $"page {page.Id} {label} {SitePages.Href(data, page.Id)}", "pages");
     }
 
-    // One of the owner's own pages, with its text and banner picture
+    // One of the owner's own pages, with its text, its banner picture and the menu links that open it
     public IActionResult OnPostDeletePage(string? id)
     {
         if (!Owner)
@@ -475,6 +474,7 @@ public partial class SiteModel : PanelPage
             return Fail(Lang.T("That page isn't there any more."));
         string label = SitePages.Label(data, page.Id);
         files.Add(data.Pages.GetValueOrDefault(page.Id)?.BannerPicture ?? "");
+        data.MenuLinks.RemoveAll(link => SitePages.At(data, link.Url)?.Id == page.Id);
         data.OwnPages.Remove(page);
         data.Pages.Remove(page.Id);
         return Saved(data, Lang.F("{0} is deleted.", label), $"page {page.Id} deleted {label}", "pages");

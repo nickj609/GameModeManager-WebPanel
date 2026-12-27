@@ -9,6 +9,25 @@ public sealed class OwnPage
     public const string Prefix = "own-";
     public const int Max = 10;
 
+    // One typed into panel.json by hand can have no id, another page's, or one that isn't "own-...", and every page draws the links to
+    // all of them. It gets one here, the same each time the file is read, and the name and address given for its old id come along
+    public static void FixIds(PanelData data)
+    {
+        var ids = new HashSet<string>();
+        foreach (OwnPage page in data.OwnPages.Where(p => !IsId(p.Id) || !ids.Add(p.Id)).ToList())
+        {
+            string made = SitePages.SlugOf(SitePages.IsOwn(page.Id) ? page.Id[Prefix.Length..] : page.Id), id = Prefix + (made.Length > 0 ? made : "page"), first = id;
+            for (int n = 2; !ids.Add(id); n++)
+                id = $"{first}-{n}";
+            if (SitePages.All.All(p => p.Id != page.Id) && !data.OwnPages.Any(p => p != page && p.Id == page.Id) && data.Pages.Remove(page.Id, out PageName? name))
+                data.Pages[id] = name;
+            page.Id = id;
+        }
+    }
+
+    // For its address, its form and its banner's file name
+    private static bool IsId(string id) => SitePages.IsOwn(id) && id.Length > Prefix.Length && id.All(c => char.IsAsciiLetterOrDigit(c) || c == '-');
+
     // What its text says:
     //   A line above the cards
     //   ## [star] A name | What it is in a few words

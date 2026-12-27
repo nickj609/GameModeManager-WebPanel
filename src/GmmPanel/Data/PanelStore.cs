@@ -495,6 +495,7 @@ public sealed class PanelStore
             if (data.Admins.Contains(null!) || data.Servers.Contains(null!))
                 throw Empty(data.Admins.Contains(null!) ? "admins" : "servers", "has a null in it");
             FillEmpty(data);
+            OwnPage.FixIds(data);
             return data;
         }
         catch (JsonException error)

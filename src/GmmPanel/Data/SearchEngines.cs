@@ -4,9 +4,10 @@ using System.Text;
 namespace GmmPanel.Data;
 
 // Search engines (Site settings, Features: off by default). On, and with the panel's public address set, the public pages
-// (the server list, server pages, rules, VIP, missions, the stats boards) may be listed: they carry "index" and a canonical
-// address, /sitemap.xml lists them and robots.txt points to it. Everything else stays noindex: profiles, the bans and mutes
-// list, the staff page, sign in, staff pages and anything seen signed in. Off, or without an address, every page is noindex
+// (the server list, server pages, rules, VIP, missions, game modes, the stats boards, the owner's own) may be listed: they
+// carry "index" and a canonical address, /sitemap.xml lists them and robots.txt points to it. Everything else stays noindex:
+// profiles, the bans and mutes list, the staff page, sign in, an own page in neither the header nor the footer, staff pages
+// and anything seen signed in. Off, or without an address, every page is noindex
 // and robots.txt asks crawlers to stay away.
 public static class SearchEngines
 {
@@ -56,7 +57,7 @@ public static class SearchEngines
         foreach (string id in new[] { "rules", "vip", "missions", "modes" })
             if (SitePages.On(data, SitePages.Find(id)))
                 paths.Add(SitePages.Href(data, id));
-        paths.AddRange(SitePages.Of(data).Where(p => SitePages.IsOwn(p.Id) && SitePages.On(data, p)).Select(p => SitePages.Href(data, p.Id)));
+        paths.AddRange(SitePages.Of(data).Where(p => SitePages.IsOwn(p.Id) && SitePages.On(data, p) && SitePages.Listed(data, p)).Select(p => SitePages.Href(data, p.Id)));
         paths.AddRange(data.Servers.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).Select(s => "/server/" + Uri.EscapeDataString(s.Name)));
         return paths;
     }

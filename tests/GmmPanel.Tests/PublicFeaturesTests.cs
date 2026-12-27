@@ -358,7 +358,7 @@ public sealed class PublicFeaturesTests : IDisposable
         Assert.True(SitePages.InFooter(data, SitePages.Find("rules")));
     }
 
-    private static string Repo()
+    internal static string Repo()
     {
         string? dir = AppContext.BaseDirectory;
         while (dir != null && !File.Exists(Path.Combine(dir, "GmmPanel.slnx")))

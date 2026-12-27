@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Reflection;
 using System.Threading.RateLimiting;
+using AspNet.Security.OpenId.Steam;
 using GmmPanel;
 using GmmPanel.Agents;
 using GmmPanel.Auth;
@@ -13,6 +14,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Options;
 
 // gmmpanel admin ... / gmmpanel token ... / gmmpanel server ... / gmmpanel player ...: change what's kept and exit
 if (args.Length > 0 && Cli.Handles(args[0]))
@@ -318,9 +320,10 @@ string? sourceWwwroot = app.Environment.IsDevelopment()
     : null;
 // Only a file's address (site.css, theme.css, status.json) is compressed, never a page
 app.UseWhen(context => StaticAssets.IsFile(context.Request.Path), files => files.UseResponseCompression());
+IFileProvider staticFiles = sourceWwwroot != null ? new PhysicalFileProvider(sourceWwwroot) : new ManifestEmbeddedFileProvider(Assembly.GetExecutingAssembly(), "wwwroot");
 app.UseStaticFiles(new StaticFileOptions
 {
-    FileProvider = sourceWwwroot != null ? new PhysicalFileProvider(sourceWwwroot) : new ManifestEmbeddedFileProvider(Assembly.GetExecutingAssembly(), "wwwroot"),
+    FileProvider = staticFiles,
     ContentTypeProvider = ContentTypes(),
     OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = StaticAssets.CacheControl(context.Context.Request.Path, context.Context.Request.Query["v"], sourceWwwroot != null)
 });
@@ -510,6 +513,10 @@ app.MapRazorPages();
 // An address that's no page is a 404 for everyone, visitors too (the error page says so), not a sign-in: without this the
 // signed-in-by-default policy sent visitors to /signin for any typo. A real page that needs a sign-in still asks for one
 app.MapFallback("{*path}", () => Results.NotFound()).AllowAnonymous();
+
+// Everything the panel answers is known now: no page of the owner's takes one of these addresses
+GmmPanel.Data.SitePages.Reserve(((IEndpointRouteBuilder)app).DataSources, staticFiles,
+    app.Services.GetRequiredService<IOptionsMonitor<SteamAuthenticationOptions>>().Get(SteamAuthenticationDefaults.AuthenticationScheme).CallbackPath);
 
 app.Logger.LogInformation("GameModeManager panel {Version}, data in {Data}", typeof(Program).Assembly.GetName().Version, store.DataDirectory);
 app.Services.GetRequiredService<SetupState>().LogCode();

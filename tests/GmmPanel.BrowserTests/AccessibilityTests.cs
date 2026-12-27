@@ -41,6 +41,7 @@ public class AccessibilityTests(PanelHost panel, ITestOutputHelper output)
     [InlineData("VIP", "/vip", null)]
     [InlineData("Game modes", "/modes", null)]
     [InlineData("Rules", "/rules", null)]
+    [InlineData("Own page", "/pages/own-guide", null)]
     [InlineData("Privacy", "/privacy", null)]
     [InlineData("Sign in", "/signin", null)]
     // A player
