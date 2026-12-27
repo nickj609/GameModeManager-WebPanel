@@ -18,7 +18,7 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
         File.WriteAllBytes(Path.Combine(pictures, "harbour.png"), [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0]);
         app.Get<PanelStore>().Change(data => data.Site = new SiteLook
         {
-            Name = "Example.gg", Sub = "Community servers", Footer = "Example.gg since 2020", HomeBanner = true, HomeBannerPicture = "home-banner.png", Tagline = "Since 2020", HomePlayer = true, HomeBoard = true, HomeMissions = true, HomeModes = true, HomeModesText = "Surf | Ours | Aim", HomeCommands = true, HomeCommandsText = "## Surf | Timers\n!r Restart", HomeOffers = true, HomePlayerBackground = "own:harbour.png", Accent = "#c0392b", Warn = "#e0a030", Bars = "#101014",
+            Name = "Example.gg", Sub = "Community servers", Footer = "Example.gg since 2020", HomeBanner = true, HomeBannerPicture = "home-banner.png", Tagline = "Since 2020", HomePlayer = true, HomeBoard = true, HomeMissions = true, HomeModes = true, HomeModesText = "Surf | Ours | Aim", HomeCommands = true, HomeCommandsText = "## Surf | Timers\n!r Restart", HomeOffers = true, HomeTop = false, HomeNew = false, HomePlayerBackground = "own:harbour.png", Accent = "#c0392b", Warn = "#e0a030", Bars = "#101014",
             BarsLight = "#f0f0f0", BarsOpacity = 85, PageOpacity = 75, Surface = "#1a1a20", Page = "#121216", Font = "barlow", LogoHeight = 40,
             Pattern = "grid", PatternStrength = 9, Radius = 4, Background = "own:harbour.png", Banner = "own:harbour.png", ServerMaps = false,
             Motion = false, Dim = 30, Language = "de", TimeZone = "Europe/Berlin", Theme = "dark"
@@ -89,8 +89,66 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
             foreach (string box in boxes)
                 form.With(box, null).With(box, null);   // As drawn: the box when it's ticked, and its hidden "false"
             await SavedAsync(Owner.PostAsync(form.Action, form.Body + string.Concat(boxes.Select(box => on ? $"&{box}=true&{box}=false" : $"&{box}=false"))));
-            Assert.All([Look.Motion, Look.ServerMaps, Look.HomeBanner, Look.HomeModes, Look.HomeCommands, Look.HomeOffers, Look.HomePlayer, Look.HomeBoard, Look.HomeMissions], set => Assert.Equal(on, set));
+            Assert.All([Look.Motion, Look.ServerMaps, Look.HomeBanner, Look.HomeTop, Look.HomeNew, Look.HomeModes, Look.HomeCommands, Look.HomeOffers, Look.HomePlayer, Look.HomeBoard, Look.HomeMissions], set => Assert.Equal(on, set));
         }
+    }
+
+    // Reset: the look is a new panel's, and everything else stays. A setting added since fails here until it's decided which it is
+    [Fact]
+    public async Task ResetPutsBackTheLookAndKeepsTheRest()
+    {
+        string[] look = ["Accent", "Warn", "Bars", "BarsLight", "BarsOpacity", "PageOpacity", "Surface", "Page", "Font", "LogoHeight", "Pattern", "PatternStrength", "Radius",
+            "Background", "Banner", "HomePlayerBackground", "ServerMaps", "Motion", "Dim", "Theme"];
+        string[] old = ["Solid", "Panel", "Notify"];   // Older settings: gone with the look, and no form has them
+        Decorate();
+        app.Get<PanelStore>().Change(data => (data.Site.Logo, data.Site.FooterLogo, data.Site.Favicon) = ("logo.png", "footer-logo.png", "favicon.png"));
+        SiteLook before = Look, plain = new();
+        var settings = typeof(SiteLook).GetProperties().Where(p => p.CanWrite).ToList();
+        Assert.All(settings.Where(p => !old.Contains(p.Name)), p => Assert.NotEqual((p.Name, p.GetValue(plain)), (p.Name, p.GetValue(before))));
+
+        var form = new PageForm(await Owner.ReadAsync("/site"), "look-form");
+        await SavedAsync(Owner.PostAsync(form.Action, form.With("name", "Typed, then reset").Body + "&reset=true"));
+        SiteLook now = Look;
+        Assert.All(settings, p => Assert.Equal((p.Name, p.GetValue(look.Contains(p.Name) || old.Contains(p.Name) ? plain : before)), (p.Name, p.GetValue(now))));
+        app.Get<PanelStore>().Change(data => data.Site = new SiteLook());
+    }
+
+    // A save that fails or is refused leaves the pictures the site has, and keeps none of the new ones
+    [Fact]
+    public async Task ThePicturesStayWhenTheyCantBeReplaced()
+    {
+        var store = app.Get<PanelStore>();
+        string folder = app.Get<SiteTheme>().Folder;
+        byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0];
+        async Task<HttpResponseMessage> SendAsync(byte[] picture, string stamp = "")
+        {
+            using var form = new MultipartFormDataContent { { new StringContent(stamp), "stamp" } };
+            foreach (string field in new[] { "logo", "footerLogo", "favicon", "bannerPicture" })
+                form.Add(new ByteArrayContent(picture), field, "mine.png");
+            return await Owner.PostAsync("/site?handler=Site", form);
+        }
+        string[] Named() => [Look.Logo, Look.FooterLogo, Look.Favicon, Look.HomeBannerPicture];
+        string[] Kept() => Directory.GetFiles(folder).Select(file => Path.GetFileName(file)).Where(file => file.Contains("logo-") || file.StartsWith("favicon-") || file.StartsWith("home-banner-")).Order().ToArray();
+        await SavedAsync(SendAsync(png));
+        string[] had = Named();
+        Assert.Equal(had.Order(), Kept());
+
+        string copy = Path.Combine(store.DataDirectory, "panel.json.tmp");
+        Directory.CreateDirectory(copy);   // Its new copy can't be written
+        Assert.NotEqual(HttpStatusCode.Redirect, (await SendAsync([.. png, 1])).StatusCode);
+        Assert.NotEqual(HttpStatusCode.Redirect, (await Owner.PostAsync("/site?handler=Site", "removeLogo=true&removeBannerPicture=true")).StatusCode);
+        Directory.Delete(copy);
+        Assert.NotEqual(HttpStatusCode.Redirect, (await SendAsync([.. png, 1], "0123456789ABCDEF")).StatusCode);   // Someone else saved
+        Assert.Equal(had, Named());
+        Assert.Equal(had.Order(), Kept());
+        Assert.All(had, file => Assert.Equal(png, File.ReadAllBytes(Path.Combine(folder, file))));
+
+        await SavedAsync(SendAsync([.. png, 1]));   // Saved: the new ones, and only those
+        Assert.Empty(had.Intersect(Named()));
+        Assert.Equal(Named().Order(), Kept());
+        await SavedAsync(Owner.PostAsync("/site?handler=Site", "removeLogo=true&removeFooterLogo=true&removeFavicon=true&removeBannerPicture=true"));
+        Assert.All(Named(), Assert.Empty);
+        Assert.Empty(Kept());
     }
 
     // The banner on the Servers page: drawn, then the owner's picture (up to 2 MB), their SVG in the page itself, then drawn again
@@ -114,23 +172,26 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
         Assert.Equal("", Look.HomeBannerPicture);
 
         await SavedAsync(SendAsync(png));
-        Assert.Equal(("home-banner.png", "Since 2020"), (Look.HomeBannerPicture, Look.Tagline));
+        string picture = Look.HomeBannerPicture;
+        Assert.Matches("^home-banner-[0-9a-f]{6}[.]png$", picture);
+        Assert.Equal("Since 2020", Look.Tagline);
         string page = await app.As(null).ReadAsync("/");
-        Assert.Contains("class=\"home-banner own\"><img src=\"/branding/home-banner.png?v=", page);
+        Assert.Contains($"class=\"home-banner own\"><img src=\"/branding/{picture}?v=", page);
         Assert.DoesNotContain("hb-tagline", page);
-        Assert.Equal(png, await (await app.As(null).GetAsync("/branding/home-banner.png")).Content.ReadAsByteArrayAsync());
+        Assert.Equal(png, await (await app.As(null).GetAsync("/branding/" + picture)).Content.ReadAsByteArrayAsync());
 
         await SavedAsync(SendAsync("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1920 240\"><script>alert(1)</script><path class=\"accent\" d=\"M0 0H9V9Z\"/></svg>"u8.ToArray()));
-        Assert.Equal("home-banner.svg", Look.HomeBannerPicture);
+        string drawing = Look.HomeBannerPicture;
+        Assert.EndsWith(".svg", drawing);
         page = await app.As(null).ReadAsync("/");
         Assert.Contains("class=\"home-banner own\"><svg preserveAspectRatio=\"xMidYMid slice\"", page);
         Assert.Contains("<path class=\"accent\" d=\"M0 0H9V9Z\"", page);
         Assert.DoesNotContain("alert(1)", page);
-        Assert.False(File.Exists(Path.Combine(app.Get<SiteTheme>().Folder, "home-banner.png")));
+        Assert.False(File.Exists(Path.Combine(app.Get<SiteTheme>().Folder, picture)));
 
         await SavedAsync(SendAsync(null, remove: true));
         Assert.Equal("", Look.HomeBannerPicture);
-        Assert.False(File.Exists(Path.Combine(app.Get<SiteTheme>().Folder, "home-banner.svg")));
+        Assert.False(File.Exists(Path.Combine(app.Get<SiteTheme>().Folder, drawing)));
         Assert.Contains("class=\"hb-tagline\"", await app.As(null).ReadAsync("/"));
     }
 
