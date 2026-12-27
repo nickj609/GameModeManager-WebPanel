@@ -2275,8 +2275,8 @@ input[type="file"]:focus-visible { outline: 2px solid var(--focus); outline-offs
 		:is(.fit-cols, .board, .servers-table) { display: grid; grid-template-columns: repeat(var(--cols), auto); }
 		.fit-cols.with-acts { grid-template-columns: repeat(var(--cols), auto) max-content; }
 		.board { grid-template-columns: max-content repeat(var(--cols), auto); }
-		/* The place, then the rest */
-		.servers-table { grid-template-columns: repeat(5, auto) max-content; }
+		/* The list of servers keeps its columns where they are, whichever tab, page or search is open */
+		.servers-table { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr) minmax(0, 12fr) minmax(170px, 10fr) minmax(190px, 10fr) max-content; }
 		:is(.fit-cols, .board, .servers-table) :is(thead, tbody, tr) { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
 		:is(.fit-cols, .board, .servers-table) tr { align-items: center; border-bottom: 1px solid var(--line-soft); }
 		:is(.fit-cols, .board, .servers-table) thead tr { border-bottom-color: var(--line); }
@@ -3961,10 +3961,13 @@ a.home-line:is(:hover, :focus-visible) .home-line-go { color: var(--icon); trans
 /* The week: four sections without boxes, two by two (one column on phones), each keeping its place with a line */
 .home-secs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-home) 32px; margin-top: var(--gap-home); }
 .home-secs > .sec + .sec { margin-top: 0; }
+.home-week.wide { grid-column: 1 / -1; }   /* One server: the graph across the page, over its two lists of maps */
 .home-secs .empty { margin: 0; padding: 0; }
 .home-secs svg.graph { margin-bottom: 4px; }
 .home-secs .graph-wrap { margin-bottom: 0; }   /* The section's gap is enough */
 .home-maps > .map-log-row { grid-template-columns: 44px minmax(0, 1fr) auto auto; padding: 8px 0; border-radius: 0; background: none; }
+.home-maps.recent > .map-log-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
+.home-maps.recent .map-log-when b { color: var(--accent-text); font-weight: 600; }   /* The map on now, as on the server's own page */
 .home-maps > .map-log-row:first-child { padding-top: 0; }
 .home-maps > .map-log-row:last-child { padding-bottom: 0; }   /* A section ends at its last line, so the gaps look the same too */
 .home-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 -12px; padding: 0; list-style: none; }

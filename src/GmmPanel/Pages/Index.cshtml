@@ -209,10 +209,10 @@
     int peak = Model.Everyone.Count == 0 ? 0 : Model.Everyone.Max(e => e.Players);
     bool drawn = Model.Everyone.Count > 1 && peak > 0;   // Its peak only beside a graph: "peak 7" over "not enough history" reads wrong
     <div class="home-secs">
-        @* home-week: the graph's height (site.css) *@
-        <section class="sec home-week">
+        @* home-week: the graph's height (site.css). With one server it takes the whole width, over the two lists of maps *@
+        <section class="sec home-week@(Model.Solo ? " wide" : null)">
             <div class="sec-head"><h2>@T("Players, last 7 days")</h2>@if (drawn) { <small>@F("peak {0}", peak)</small> }</div>
-            @if (drawn) { @Graph.Players(Model.Everyone, now.AddDays(-7), now, 600, 100, "graph", F("Players over the last 7 days, peak {0}", peak)) }
+            @if (drawn) { @Graph.Players(Model.Everyone, now.AddDays(-7), now, Model.Solo ? 1200 : 600, 100, "graph", F("Players over the last 7 days, peak {0}", peak)) }
             else { <p class="empty">@T("Not enough history yet.")</p> }
         </section>
         <section class="sec">
@@ -233,6 +233,25 @@
                 </div>
             }
         </section>
+        @if (Model.Solo) {
+        <section class="sec">
+            <div class="sec-head"><h2>@T("Recent maps")</h2></div>
+            @if (Model.RecentMaps.Count == 0) { <p class="empty">@T("No maps played yet.")</p> }
+            else
+            {
+                <div class="sec-rows home-maps recent">
+                    @foreach (var play in Model.RecentMaps)
+                    {
+                        <div class="map-log-row">
+                            <partial name="_MapPic" model="play.Map" />
+                            <span class="map-log-name"><b>@play.Label</b><small>@play.Mode</small></span>
+                            <span class="map-log-when">@if (play.End == null) { <b>@T("Now")</b> } else { @Format.Ago(play.LastOn ?? play.Start) }</span>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+        }
     </div>
     People();
 }

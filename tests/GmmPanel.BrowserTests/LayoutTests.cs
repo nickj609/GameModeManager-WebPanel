@@ -1,4 +1,5 @@
 using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
 
 namespace GmmPanel.BrowserTests;
 
@@ -269,6 +270,24 @@ public class LayoutTests(PanelHost panel)
           return found;
         }
         """;
+
+    // The list of servers keeps its columns in place on every mode's tab, whatever is written in them
+    [Theory]
+    [InlineData(1440)]
+    [InlineData(1230)]
+    public async Task The_server_lists_columns_stay_put(int width)
+    {
+        IPage page = await panel.OpenAsync(steamId: null, size: new ViewportSize { Width = width, Height = 900 });
+        var places = new List<string>();
+        foreach (string mode in new[] { "", "Casual", "Competitive" })
+        {
+            await page.GotoAsync("/?mode=" + mode);
+            await Expect(page.Locator(".servers-table tbody tr")).ToHaveCountAsync(mode == "" ? 2 : 1);
+            places.Add(await page.EvaluateAsync<string>("() => [...document.querySelectorAll('.servers-table th')].map(th => Math.round(th.getBoundingClientRect().left)).join(' ')"));
+        }
+        Assert.Single(places.Distinct());
+        await page.Context.CloseAsync();
+    }
 
     // The header (.sv), Players, the band (who's on, top players, recent maps) and the countries: 32px under each other,
     // the band's three lists 40px apart side by side, and the header's tiles 1px apart

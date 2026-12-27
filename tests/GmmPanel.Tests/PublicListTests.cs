@@ -275,7 +275,7 @@ public sealed class PublicListTests(PanelApp app) : IClassFixture<PanelApp>
             try
             {
                 string solo = await app.Visitor.ReadAsync("/");
-                int[] order = new[] { "id=\"servers\"", "home-week", "Top players this week", "class=\"home-band", "sec home-modes", "sec home-commands", "home-offers" }.Select(part => solo.IndexOf(part, StringComparison.Ordinal)).ToArray();
+                int[] order = new[] { "id=\"servers\"", "home-week wide", "Top maps this week", "Recent maps", "Top players this week", "class=\"home-band", "sec home-modes", "sec home-commands", "home-offers" }.Select(part => solo.IndexOf(part, StringComparison.Ordinal)).ToArray();
                 Assert.DoesNotContain(-1, order);
                 Assert.Equal(order.Order(), order);
                 Assert.Single(Regex.Matches(solo, "class=\"sec home-modes\""));

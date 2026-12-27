@@ -27,7 +27,7 @@ public class AmberTests(PanelHost panel)
 
             ILocator toast = page.Locator("#toasts .toast");
             await Expect(toast).ToContainTextAsync("Done on 1 of 2 servers.");
-            Assert.Equal(caution, await toast.EvaluateAsync<string>("toast => getComputedStyle(toast, '::before').backgroundColor"));   // The bar at its start
+            Assert.Contains(caution, await toast.EvaluateAsync<string>("toast => getComputedStyle(toast, '::before').backgroundImage"));   // The bar at its start
             await Expect(toast.Locator(".toast-ic svg")).ToHaveCSSAsync("color", caution);
             LocatorBoundingBoxResult icon = (await toast.Locator(".toast-ic svg").BoundingBoxAsync())!;
             Assert.Equal((16, 16), ((int)Math.Round(icon.Width), (int)Math.Round(icon.Height)));

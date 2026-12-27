@@ -323,6 +323,8 @@ public class IndexModel : PanelPage
     // Under the list: everyone playing over the last 7 days, all servers added up, and the maps they played most this week
     public List<(DateTimeOffset At, int Players, int Max)> Everyone { get; private set; } = new();
     public List<History.MapTotal> TopMaps { get; private set; } = new();
+    // With one server: the map on now and the last ones people played, not those that ran while it stood empty
+    public List<History.MapPlay> RecentMaps { get; private set; } = new();
 
     // The featured server, and its map at full size as on its own page
     public ServerView? Featured { get; private set; }
@@ -406,6 +408,8 @@ public class IndexModel : PanelPage
         var names = Servers.Select(s => s.Name).ToList();
         TopMaps = Kept("home:maps:" + string.Join('|', names).ToLowerInvariant(), () => _history.TopMaps(names, monday, 5))
             .Where(m => m.Seconds >= 60).ToList();   // Not "0 min"
+        if (Single)
+            RecentMaps = names.SelectMany(name => _history.RecentMaps(name, 40)).Where(p => p.End == null || p.Peak > 0).Take(5).ToList();
         if (samples.Sum() >= 24 * 6)
         {
             double Avg(int h) => samples[h % 24] == 0 ? 0 : byHour[h % 24] / samples[h % 24];
