@@ -284,6 +284,8 @@ public partial class SiteModel : PanelPage
         foreach (string old in Directory.GetFiles(folder, name + ".*"))
             if (!Path.GetFileName(old).Equals(name + ext, StringComparison.OrdinalIgnoreCase) && (Named(old, name) || (mapPicture && Named(old, name + ".thumb"))))
                 System.IO.File.Delete(old);
+        if (mapPicture)
+            _maps.Changed();
         static bool Named(string path, string name) => Path.GetFileNameWithoutExtension(path).Equals(name, StringComparison.OrdinalIgnoreCase);
         if (!mapPicture && Request.Form.ContainsKey("title"))   // Setup's upload has no such field: a name it already has stays
             SetDisplayName(name + ext, title);
@@ -303,8 +305,11 @@ public partial class SiteModel : PanelPage
             return Fail(Lang.T("That file isn't there any more."));
         System.IO.File.Delete(path);
         if (kind == "map")
+        {
             foreach (string ext in new[] { ".webp", ".jpg" })
                 System.IO.File.Delete(Path.Combine(folder, Path.GetFileNameWithoutExtension(name) + ".thumb" + ext));   // Its small copy for list rows goes with it (none: nothing happens)
+            _maps.Changed();
+        }
         else
             SetDisplayName(name, null);
         _audit.Write(Admin.Audit, $"delete {(kind == "map" ? "map picture" : "background")} {name}", null, true, "");
