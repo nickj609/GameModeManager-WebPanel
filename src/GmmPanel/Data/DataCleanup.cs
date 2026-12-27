@@ -90,8 +90,8 @@ public sealed class DataCleanup : BackgroundService
 
 // The panel's own log: one file a day in data/logs (panel-2026-11-13.log), as well as the console. Days, file names and the
 // time on each line are UTC, as the panel's host may be in any zone (a Docker image is in UTC) and a file name must not
-// change with a clock change. Files older than Retention.LogDays go (DataCleanup). Information and up; a line per entry;
-// exceptions with their stack.
+// change with a clock change. Files older than Retention.LogDays go (DataCleanup). Information and up; a line per entry,
+// whatever is in it; exceptions with their stack, indented under it.
 public sealed class FileLog : ILoggerProvider
 {
     private const int Batch = 500;   // Lines written before a flush, at most
@@ -226,10 +226,20 @@ public sealed class FileLog : ILoggerProvider
             if (!IsEnabled(level))
                 return;
             DateTime now = DateTime.UtcNow;
-            string text = $"{now:HH:mm:ss} {level.ToString()[..4].ToLowerInvariant()} {category}: {format(state, error)}";
+            string text = $"{now:HH:mm:ss} {level.ToString()[..4].ToLowerInvariant()} {category}: {OneLine(format(state, error))}";
+            // Its message can quote what a server sent too: indented, no line of it looks like an entry
             if (error != null)
-                text += Environment.NewLine + error;
+                text += string.Concat(error.ToString().ReplaceLineEndings("\n").Split('\n').Select(line => Environment.NewLine + "  " + OneLine(line)));
             log.Add(now, text + Environment.NewLine);
         }
+
+        // An entry can hold text from a game server, a visitor or a form. A line break in it would start a line that reads as the
+        // panel's own, and an escape character colors or clears the terminal it's read in: each is a space here, for every entry
+        private static string OneLine(string? text) =>
+            string.Create(text?.Length ?? 0, text, static (line, from) =>
+            {
+                for (int i = 0; i < line.Length; i++)
+                    line[i] = char.IsControl(from![i]) || from[i] is '\u2028' or '\u2029' ? ' ' : from[i];
+            });
     }
 }

@@ -45,6 +45,27 @@ public sealed class FileLogTests : IDisposable
         Assert.DoesNotContain("Too late", Logs());
     }
 
+    // What a game server, a visitor or a form sent is in many entries: a line break in it can't start one that reads as the
+    // panel's own, not in an exception's words either, and no escape character reaches the terminal it's read in
+    [Fact]
+    public void AnEntryIsOneLineWhateverIsInIt()
+    {
+        const string Fake = "12:00:00 info GmmPanel.Program: Example admin signed in";
+        var log = new FileLog(_data);
+        ILogger logger = log.CreateLogger("Test");
+        foreach (string end in new[] { "\r\n", "\n", "\r", "\u0085", "\u2028", "\u2029", "\v" })
+            logger.LogInformation("Agent {Server}: GameModeManager {Version}", "Example", "2.7.0" + end + Fake);
+        logger.LogInformation("Agent {Server}", "\u001b[2JExample\0");
+        logger.LogWarning(new InvalidOperationException("Bad name\r\n" + Fake + "\n" + Fake), "Refused");
+        log.Dispose();
+
+        string[] lines = File.ReadAllText(Path.Combine(_data, "logs", FileLog.FileName(DateTime.UtcNow))).ReplaceLineEndings("\n").TrimEnd('\n').Split('\n');
+        Assert.Equal(7, lines.Count(line => line.Contains("Test: Agent Example: GameModeManager 2.7.0") && line.EndsWith(Fake)));
+        Assert.Contains(lines, line => line.EndsWith("Test: Agent  [2JExample "));
+        Assert.Equal(new[] { "Test: Refused", "  System.InvalidOperationException: Bad name", "  " + Fake, "  " + Fake }, lines.TakeLast(4).Select((line, i) => i == 0 ? line[14..] : line));
+        Assert.DoesNotContain(lines, line => line.StartsWith(Fake));
+    }
+
     // Lines kept in order through one stream, in the UTC day's file; old days pruned by that name
     [Fact]
     public void LinesGoToTodaysUtcFileAndOldDaysGo()
