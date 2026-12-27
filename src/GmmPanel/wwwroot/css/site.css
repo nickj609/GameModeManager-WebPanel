@@ -315,7 +315,7 @@ select option, select optgroup { background: var(--option); color: var(--text); 
 	select option:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 	select option:checked::before { content: ""; position: absolute; left: 0; top: var(--r-row); bottom: var(--r-row); width: 3px; background: var(--mark); }
 }
-main:focus { outline: none; }
+main:focus, .pane:focus { outline: none; }
 input[type="file"]::file-selector-button { height: 28px; margin: 0 12px 0 0; padding: 0 12px; vertical-align: top; border: 0; border-radius: var(--r-row); background: var(--button); color: var(--button-text); font: 600 13px var(--font); cursor: pointer; }
 input[type="file"]:hover::file-selector-button { background: var(--button-hover); }
 input[type="range"] { min-height: 24px; accent-color: var(--slider); }
@@ -869,6 +869,13 @@ a:hover { text-decoration: underline; }
 /* The phone picker's button (panel.js adds it to each rail; shown under 860px) */
 .pane { display: none; }
 .pane.on { display: block; }
+/* Without JavaScript nothing opens a section: My profile's are all there, one under the other, and no list to pick from */
+@media (scripting: none) {
+	.me-body > .manage { display: block; }
+	.me-body .rail { display: none; }
+	.me-body .pane { display: block; }
+	.me-body .pane + .pane { margin-top: 32px; }
+}
 :root.opening :is(.panes, #server-body > :is(.page-tabs, .spot-banner)) { visibility: hidden; }   /* Until its section is picked (appearance.js) */
 .pane-head { margin: 0 0 12px; }
 .pane-head h1, .pane-head h2 { margin: 2px 0 0; font-family: var(--font-title); font-size: 26px; font-weight: 700; color: var(--title); }
@@ -920,7 +927,7 @@ button:hover { background: var(--button-hover); text-decoration: none; }
 button:not(.primary):not(.danger):not(.quiet):not(.switch):not(.rail-item):not(.tab):not(.scene-pick):not(.dlg-choice):not(.bg-option):not(.bg-button):not(.row-button):not(.head-link):not(.th-sort):not(.menu-signout):not(.addr-copy):not(.pick):not(.band-arrow) { box-shadow: inset 0 1px 0 rgb(var(--ink) / 0.102), 0 1px 2px rgb(0 0 0 / calc(0.4 * var(--shadow))); }
 a.button:not(.primary):not(.danger) { box-shadow: inset 0 1px 0 rgb(var(--ink) / 0.102), 0 1px 2px rgb(0 0 0 / calc(0.4 * var(--shadow))); }
 button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible, summary:focus-visible,
-[tabindex]:not(main):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+[tabindex]:not(main, .pane):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* Fields being typed in: the same ring as buttons and links, and their own border a little stronger */
 input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="submit"], [type="button"]):focus-visible,
 textarea:focus-visible, select:focus-visible { border-color: var(--field-on); box-shadow: none; }
@@ -2889,9 +2896,9 @@ a.stat-tile { text-decoration: none; }
 	.me-head:has(+ .me-body) > .me-settings { min-width: 0; align-self: end; }
 }
 @media (max-width: 860px) {
-	.me-body .pane > .missions-part:first-child > h2 { display: none; }
-	.me-body .pane > .missions-part:first-child > h2 + *:not(.rank-bar:has(.rank-name)) { margin-top: 0; padding-top: 2px; }
-	.me-body .pane > .missions-part:first-child > h2 + .rank-bar { margin-top: 0; }
+	.me-body:has(.rail-pick) .pane > .missions-part:first-child > h2 { display: none; }
+	.me-body:has(.rail-pick) .pane > .missions-part:first-child > h2 + *:not(.rank-bar:has(.rank-name)) { margin-top: 0; padding-top: 2px; }
+	.me-body:has(.rail-pick) .pane > .missions-part:first-child > h2 + .rank-bar { margin-top: 0; }
 }
 /* Phones: the tab picker already says Missions */
 .note > * + a:last-child { margin-left: 4px; }   /* After something else, not a lone link (it sat 4px in from the edge) */

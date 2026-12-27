@@ -310,6 +310,19 @@
         });
     }
 
+    // My profile on a narrow window has its sections under the banner, the name and the numbers: a link that names one (Appeal,
+    // the bell) starts at its title, clear of the header (scroll-padding), and the keyboard goes on from there. On a wide window
+    // it's in view already. Not when a refused form's message has the focus, at the top
+    function toSection() {
+        var pick = document.querySelector(".me-body:not([data-tabfor]) .rail-pick"), pane = document.querySelector(".me-body .pane.on");
+        if (!pick || !pane || !pick.offsetParent || document.querySelector("[role=alert][autofocus]")) return;
+        document.querySelectorAll("header details[open]").forEach(function (menu) { menu.open = false; });   // The bell the link was in
+        pick.scrollIntoView();
+        pane.tabIndex = -1;
+        pane.setAttribute("aria-label", pick.querySelector("span").textContent);
+        pane.focus({ preventScroll: true });
+    }
+
     // The sidebar's links: the open section's is lit, and the address names the section, so
     // Back, bookmarks and shared links open it
     function sideLinks(name) {
@@ -2332,6 +2345,7 @@
     // After htmx has set up the page (its DOMContentLoaded handler was added first), so a list's load-list is heard
     // A link to a section (#reports from the bell, or ?tab=tickets, which survives Steam's sign-in where a # doesn't) opens it;
     // else the one picked last time. The ?tab= then leaves the address, so a reload opens the section picked since
+    var named = false;   // The address names the section that opens
     function startTab() {
         var query = new URLSearchParams(location.search), asked = query.get("tab");
         var wanted = location.hash.slice(1) || asked || "";
@@ -2340,12 +2354,16 @@
             query.delete("tab");
             window.history.replaceState(window.history.state, "", location.pathname + (query.toString() ? "?" + query : "") + location.hash);
         }
-        if (wanted && body && body.querySelector('.pane[data-pane="' + CSS.escape(wanted) + '"]')) { saveTab(wanted); return wanted; }
+        named = !!(wanted && body && body.querySelector('.pane[data-pane="' + CSS.escape(wanted) + '"]'));
+        if (named) { saveTab(wanted); return wanted; }
         return loadTab() || "";
     }
     document.addEventListener("DOMContentLoaded", function () {
         showTab(startTab());
         document.documentElement.classList.remove("opening");   // Set in appearance.js: the section is picked
+        // Not on a reload or on the way back, which keep where the page was scrolled to
+        var visit = window.performance && performance.getEntriesByType("navigation")[0];
+        if (named && !(visit && /^(reload|back_forward)$/.test(visit.type))) toSection();
     });
     // A #section link on the same page (the bell, a note) switches the section without a reload
     window.addEventListener("hashchange", function () {
@@ -2355,6 +2373,7 @@
         if (!t) return;
         showTab(t);
         if (document.getElementById("staff-side")) window.scrollTo(0, 0);
+        if (named) toSection();
     });
     showArt();
     // Graph marks: a faint line and a label every 6 hours (24 hours: "6 PM"), at each midnight (7 days: the day's name in
