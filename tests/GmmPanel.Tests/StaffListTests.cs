@@ -101,10 +101,11 @@ public sealed class StaffListTests(PanelApp app) : IClassFixture<PanelApp>
     public async Task ASwitchedOffListDoesntAnswer(string feature, string list)
     {
         PanelStore store = app.Get<PanelStore>();
-        async Task AnswersAsync(HttpStatusCode expected, string of)
+        // The other lists are asked for once: more than 30 questions a minute from one person are refused (CommandService)
+        async Task AnswersAsync(HttpStatusCode expected, string of, params string[] handlers)
         {
             foreach (string person in new[] { PanelApp.ModAlpha, PanelApp.Owner })
-                foreach (string handler in new[] { "List", "Export", "Export&format=csv" })
+                foreach (string handler in handlers.Length > 0 ? handlers : ["List", "Export", "Export&format=csv"])
                     Assert.Equal((person, handler, expected), (person, handler, (await app.As(person).GetAsync($"/moderate?server=Alpha&handler={handler}&{of}")).StatusCode));
         }
         await AnswersAsync(HttpStatusCode.OK, list);
@@ -112,7 +113,7 @@ public sealed class StaffListTests(PanelApp app) : IClassFixture<PanelApp>
         try
         {
             await AnswersAsync(HttpStatusCode.NotFound, list);
-            await AnswersAsync(HttpStatusCode.OK, "source=simpleadmin&list=bans");
+            await AnswersAsync(HttpStatusCode.OK, "source=simpleadmin&list=bans", "List");
         }
         finally
         {
