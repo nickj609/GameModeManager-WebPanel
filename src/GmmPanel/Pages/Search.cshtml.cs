@@ -74,6 +74,10 @@ public class SearchModel : PanelPage
                      "skins" or "store" => Viewer != null && SitePages.On(data, p), _ => SitePages.On(data, p)
                  }))
             Add(SitePages.Href(data, entry.Id), entry.Label, SitePages.Label(data, entry.Id), page, entry.Icon);
+        // Each game mode by its own name only: "mode" finds the page that has them all
+        if (SitePages.Find("modes") is var modes && SitePages.On(data, modes))
+            places.AddRange(GameModes.Labels(data.Servers.Where(s => Viewer == null || Viewer.CanUse(s.Name)).Select(s => _registry.Get(s.Name)))
+                .Select(mode => (new Hit(ModesModel.PageOf(mode), mode, SitePages.Label(data, "modes"), modes.Icon), new[] { mode })));
 
         // The staff sections of the server they look after, as the sidebar has them; the overview's tabs (Console ...) each
         // on their own, and a pair of lists by the one asked for ("reports" opens Reports)
