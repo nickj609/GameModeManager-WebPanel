@@ -3637,10 +3637,10 @@ body:has(> .home-banner) { display: flow-root; }   /* Its distance from the top 
 @media (max-width: 640px) {
 	.hb-tagline { padding: 0 16px; letter-spacing: 0.16em; }
 	.hb-tagline::before, .hb-tagline::after { display: none; }
+	.home-banner + .shell > .frame { min-height: calc(100vh - var(--top-height) - var(--foot-height) - var(--hb)); min-height: calc(100dvh - var(--top-height) - var(--foot-height) - var(--hb)); }
 }
 
 .home-banner.own { padding: 0; background: var(--hb-base); }   /* The owner's picture is the whole banner; an SVG gets the line under it, as it's in the site's colours too */
-	.home-banner + .shell > .frame { min-height: calc(100vh - var(--top-height) - var(--foot-height) - var(--hb)); min-height: calc(100dvh - var(--top-height) - var(--foot-height) - var(--hb)); }
 .home-banner.own:has(> img)::after { content: none; }
 .home-banner.own > :is(img, svg) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .home-banner.own .accent { fill: var(--accent); }
@@ -4281,9 +4281,9 @@ a.pod-who[href]:hover .pod-name { text-decoration: underline; }
 /* Rules: each section a title and a hairline (.sec), its rules hairline rows with the number in the accent's condensed
    type. A rule's link sits at its end, shown on hover or focus (always on touch screens); the rule linked to gets the
    accent's tint and stripe, a little wider than the row */
+.rules { overflow-wrap: anywhere; }
 .rules .sec-head > h2 .ic { width: 18px; height: 18px; margin-right: 8px; vertical-align: -2px; color: var(--icon); }
 .rule-list { margin: 0; padding: 0; list-style: none; }
-.rules { overflow-wrap: anywhere; }
 .rule-list > li { position: relative; isolation: isolate; display: grid; grid-template-columns: 32px minmax(0, 1fr) 24px; align-items: baseline; column-gap: 12px; padding: 12px 0; scroll-margin-top: 96px; color: var(--text); font-size: 16px; line-height: 24px; }
 .rule-no { color: var(--accent-text); font: 700 20px/24px var(--font-title); font-variant-numeric: tabular-nums; }
 .rule-text .ic { width: 18px; height: 18px; margin-right: 8px; vertical-align: -4px; color: var(--icon); }
@@ -4460,6 +4460,11 @@ a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-t
 @media (max-width: 1040px) {
 	.site-top > .logo { min-width: 0; }
 }
+.site-top.nav-drawer > .logo { min-width: 0; }
+.site-top .logo-name { display: block; overflow: hidden; line-height: 1.3; text-overflow: ellipsis; }   /* The line has room for a g, which the box would cut */
+.site-top .logo :is(.logo-svg, .logo-img) { min-width: 0; }
+.site-top .logo-svg { max-width: 260px; }
+.site-top .logo-svg svg { max-width: 100%; }
 
 /* A narrow card (Sign in, an error, Access denied): the page header every page has, then its way on 24px under it */
 .frame.narrow .page-title { margin-bottom: var(--gap-section); }
@@ -4470,11 +4475,6 @@ a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-t
 .signin-dev .dev-row button { flex: none; }
 .signin-dev .note { margin: 8px 0 0; }
 .frame.narrow > .frame-body > .note { margin: 0 0 var(--gap-field); }
-.site-top.nav-drawer > .logo { min-width: 0; }
-.site-top .logo-name { display: block; overflow: hidden; line-height: 1.3; text-overflow: ellipsis; }   /* The line has room for a g, which the box would cut */
-.site-top .logo :is(.logo-svg, .logo-img) { min-width: 0; }
-.site-top .logo-svg { max-width: 260px; }
-.site-top .logo-svg svg { max-width: 100%; }
 /* An error's code, big and in the accent, over its title */
 .page-title .error-code { display: block; margin-bottom: 4px; font: 700 64px/1 var(--font-title); color: var(--accent-text); }
 .error-ways { display: flex; flex-wrap: wrap; gap: var(--gap-field); }
