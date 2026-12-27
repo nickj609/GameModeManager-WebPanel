@@ -318,8 +318,6 @@
   "{0} {1} players?": "{0} – {1} jogadores?",
   "{0} {1}?": "{0} {1}?",
   "{0} for {1}.": "{0} para {1}.",
-  "{0} {1}. How long?": "{0} {1}. Por quanto tempo?",
-  "{0} for how long?": "{0} por quanto tempo?",
   "{0} for the ticked players.": "{0} para os jogadores marcados.",
   "Remove {0}'s VIP?": "Remover o VIP de {0}?",
   "{0} loses {1} on every server with VIPCore.": "{0} perde {1} em todos os servidores com VIPCore.",
@@ -1170,7 +1168,6 @@
   "Search {0}": "Buscar {0}",
   "Send": "Enviar",
   "Send test": "Enviar teste",
-  "Server details, Stats, player profiles, Rules, reports and sign in": "Detalhes do servidor, Estatísticas, perfis de jogadores, Regras, denúncias e login",
   "Server list": "Lista de servidores",
   "Server name": "Nome do servidor",
   "Server pages show their map": "As páginas dos servidores mostram o mapa deles",
@@ -1956,7 +1953,6 @@
   "End a rule with {0} to fill punishments from it, a step per offence. Staff pick the rule in the panel only": "Termine uma regra com {0} para preencher punições a partir dela, uma etapa por infração. A equipe escolhe a regra só no painel",
   "Rule {0} can't be saved. {1}": "A regra {0} não pode ser salva. {1}",
   "A step is an action and a length, like {0}.": "Uma etapa é uma ação e uma duração, como {0}.",
-  "Start with an action, one of {0}.": "Comece com uma ação, uma de {0}.",
   "{0} has no length.": "{0} não tem duração.",
   "{0} needs a length, like {1}.": "{0} precisa de uma duração, como {1}.",
   "{0} isn't a length. Use {1}.": "{0} não é uma duração. Use {1}.",
@@ -2251,5 +2247,10 @@
   "Last backup failed": "O último backup falhou",
   "Couldn't be saved. Try again in a minute.": "Não foi possível salvar. Tente de novo em um minuto.",
   "Search pages and servers": "Buscar páginas e servidores",
-  "The page is a panel over it, like Stats": "A página é um painel sobre ele, como Estatísticas"
+  "The page is a panel over it, like Stats": "A página é um painel sobre ele, como Estatísticas",
+  "panel.json can't be read.": "Não é possível ler o panel.json.",
+  "Previous slide": "Slide anterior",
+  "Next slide": "Próximo slide",
+  "Server details, Stats, Bans, player profiles, reports and sign in": "Detalhes do servidor, Estatísticas, Banimentos, perfis de jogadores, denúncias e login",
+  "{0} isn't an action. Use {1}.": "{0} não é uma ação. Use {1}."
 }

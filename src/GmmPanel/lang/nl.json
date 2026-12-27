@@ -318,8 +318,6 @@
   "{0} {1} players?": "{0} – {1} spelers?",
   "{0} {1}?": "{0} – {1}?",
   "{0} for {1}.": "{0} voor {1}.",
-  "{0} {1}. How long?": "{0} – {1}. Hoe lang?",
-  "{0} for how long?": "{0} – hoe lang?",
   "{0} for the ticked players.": "{0} voor de aangevinkte spelers.",
   "Remove {0}'s VIP?": "VIP van {0} verwijderen?",
   "{0} loses {1} on every server with VIPCore.": "{0} verliest {1} op elke server met VIPCore.",
@@ -1170,7 +1168,6 @@
   "Search {0}": "{0} doorzoeken",
   "Send": "Versturen",
   "Send test": "Test versturen",
-  "Server details, Stats, player profiles, Rules, reports and sign in": "Serverdetails, Statistieken, spelersprofielen, Regels, meldingen en inloggen",
   "Server list": "Serverlijst",
   "Server name": "Servernaam",
   "Server pages show their map": "Serverpagina's tonen hun map",
@@ -1956,7 +1953,6 @@
   "End a rule with {0} to fill punishments from it, a step per offence. Staff pick the rule in the panel only": "Eindig een regel met {0} om er straffen uit in te vullen, één stap per overtreding. De staf kiest de regel alleen in het paneel",
   "Rule {0} can't be saved. {1}": "Regel {0} kan niet worden opgeslagen. {1}",
   "A step is an action and a length, like {0}.": "Een stap is een actie en een duur, zoals {0}.",
-  "Start with an action, one of {0}.": "Begin met een actie, een van {0}.",
   "{0} has no length.": "{0} heeft geen duur.",
   "{0} needs a length, like {1}.": "{0} heeft een duur nodig, zoals {1}.",
   "{0} isn't a length. Use {1}.": "{0} is geen duur. Gebruik {1}.",
@@ -2251,5 +2247,10 @@
   "Last backup failed": "Laatste back-up mislukt",
   "Couldn't be saved. Try again in a minute.": "Opslaan mislukt. Probeer het over een minuut opnieuw.",
   "Search pages and servers": "Zoek pagina's en servers",
-  "The page is a panel over it, like Stats": "De pagina is een paneel erboven, zoals Statistieken"
+  "The page is a panel over it, like Stats": "De pagina is een paneel erboven, zoals Statistieken",
+  "panel.json can't be read.": "panel.json is onleesbaar.",
+  "Previous slide": "Vorige dia",
+  "Next slide": "Volgende dia",
+  "Server details, Stats, Bans, player profiles, reports and sign in": "Serverdetails, Statistieken, Bans, spelersprofielen, meldingen en inloggen",
+  "{0} isn't an action. Use {1}.": "{0} is geen actie. Gebruik {1}."
 }

@@ -322,8 +322,6 @@
   "{0} {1} players?|few": "{0} {1} гравців?",
   "{0} {1}?": "{0} {1}?",
   "{0} for {1}.": "{0} для {1}.",
-  "{0} {1}. How long?": "{0} {1}. На який строк?",
-  "{0} for how long?": "{0} на який строк?",
   "{0} for the ticked players.": "{0} для позначених гравців.",
   "Remove {0}'s VIP?": "Зняти VIP з гравця {0}?",
   "{0} loses {1} on every server with VIPCore.": "{0} втрачає {1} на всіх серверах з VIPCore.",
@@ -1193,7 +1191,6 @@
   "Search {0}": "Пошук у розділі {0}",
   "Send": "Надіслати",
   "Send test": "Надіслати тест",
-  "Server details, Stats, player profiles, Rules, reports and sign in": "Відомості про сервер, статистика, профілі гравців, правила, скарги та вхід",
   "Server list": "Список серверів",
   "Server name": "Назва сервера",
   "Server pages show their map": "Сторінки серверів показують свою мапу",
@@ -2029,7 +2026,6 @@
   "End a rule with {0} to fill punishments from it, a step per offence. Staff pick the rule in the panel only": "Завершіть правило на {0}, щоб заповнювати покарання за ним, по кроку на порушення. Адміністрація обирає правило лише в панелі",
   "Rule {0} can't be saved. {1}": "Правило {0} не можна зберегти. {1}",
   "A step is an action and a length, like {0}.": "Крок — це дія і строк, наприклад {0}.",
-  "Start with an action, one of {0}.": "Почніть із дії, однієї з {0}.",
   "{0} has no length.": "{0} не має строку.",
   "{0} needs a length, like {1}.": "Для {0} потрібен строк, наприклад {1}.",
   "{0} isn't a length. Use {1}.": "{0} — не строк. Використовуйте {1}.",
@@ -2335,5 +2331,10 @@
   "Last backup failed": "Останню копію не створено",
   "Couldn't be saved. Try again in a minute.": "Не вдалося зберегти. Спробуйте знову за хвилину.",
   "Search pages and servers": "Пошук сторінок і серверів",
-  "The page is a panel over it, like Stats": "Сторінка виглядає як панель поверх нього, як «Статистика»"
+  "The page is a panel over it, like Stats": "Сторінка виглядає як панель поверх нього, як «Статистика»",
+  "panel.json can't be read.": "Не вдається прочитати panel.json.",
+  "Previous slide": "Попередній слайд",
+  "Next slide": "Наступний слайд",
+  "Server details, Stats, Bans, player profiles, reports and sign in": "Відомості про сервер, статистика, бани, профілі гравців, скарги та вхід",
+  "{0} isn't an action. Use {1}.": "{0} — не дія. Використовуйте {1}."
 }

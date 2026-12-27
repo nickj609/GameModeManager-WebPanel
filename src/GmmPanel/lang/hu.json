@@ -309,8 +309,6 @@
   "{0} {1} players?": "{0} – {1} játékos?",
   "{0} {1}?": "{0} – {1}?",
   "{0} for {1}.": "{0} ({1}).",
-  "{0} {1}. How long?": "{0} – {1}. Mennyi ideig?",
-  "{0} for how long?": "{0} – mennyi ideig?",
   "{0} for the ticked players.": "{0} (a kijelölt játékosok).",
   "Remove {0}'s VIP?": "Eltávolítod {0} VIP-jét?",
   "{0} loses {1} on every server with VIPCore.": "{0} minden VIPCore-os szerveren elveszíti a(z) {1} szintet.",
@@ -1154,7 +1152,6 @@
   "Search {0}": "{0} keresése",
   "Send": "Küldés",
   "Send test": "Teszt küldése",
-  "Server details, Stats, player profiles, Rules, reports and sign in": "Szerver részletei, Statisztika, játékosprofilok, Szabályok, jelentések és bejelentkezés",
   "Server list": "Szerverlista",
   "Server name": "Szerver neve",
   "Server pages show their map": "A szerveroldalak a pályájukat mutatják",
@@ -1936,7 +1933,6 @@
   "End a rule with {0} to fill punishments from it, a step per offence. Staff pick the rule in the panel only": "Ha egy szabály végére {0} kerül, a büntetések abból töltődnek ki, szabálysértésenként egy lépés. A stáb csak a panelen választja ki a szabályt",
   "Rule {0} can't be saved. {1}": "A(z) {0}. szabály nem menthető. {1}",
   "A step is an action and a length, like {0}.": "Egy lépés egy művelet és egy időtartam, például {0}.",
-  "Start with an action, one of {0}.": "Egy művelettel kezdd ({0}).",
   "{0} has no length.": "A(z) {0} műveletnek nincs időtartama.",
   "{0} needs a length, like {1}.": "A(z) {0} művelethez időtartam kell, például {1}.",
   "{0} isn't a length. Use {1}.": "A(z) {0} nem időtartam. Lehet {1}.",
@@ -2251,5 +2247,10 @@
   "Last backup failed": "Az utolsó mentés sikertelen",
   "Couldn't be saved. Try again in a minute.": "Nem sikerült menteni. Próbáld újra egy perc múlva.",
   "Search pages and servers": "Oldalak és szerverek keresése",
-  "The page is a panel over it, like Stats": "Az oldal egy panel előtte, mint a Statisztika"
+  "The page is a panel over it, like Stats": "Az oldal egy panel előtte, mint a Statisztika",
+  "panel.json can't be read.": "A panel.json nem olvasható.",
+  "Previous slide": "Előző dia",
+  "Next slide": "Következő dia",
+  "Server details, Stats, Bans, player profiles, reports and sign in": "Szerver részletei, Statisztika, Kitiltások, játékosprofilok, jelentések és bejelentkezés",
+  "{0} isn't an action. Use {1}.": "A(z) {0} nem művelet. Lehet {1}."
 }

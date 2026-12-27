@@ -322,8 +322,6 @@
   "{0} {1} players?|few": "{0} {1} graczy?",
   "{0} {1}?": "{0} – {1}?",
   "{0} for {1}.": "{0} dla {1}.",
-  "{0} {1}. How long?": "{0} – {1}. Na jak długo?",
-  "{0} for how long?": "{0} na jak długo?",
   "{0} for the ticked players.": "{0} dla zaznaczonych graczy.",
   "Remove {0}'s VIP?": "Odebrać VIP-a graczowi {0}?",
   "{0} loses {1} on every server with VIPCore.": "{0} traci {1} na każdym serwerze z VIPCore.",
@@ -1193,7 +1191,6 @@
   "Search {0}": "Szukaj w sekcji {0}",
   "Send": "Wyślij",
   "Send test": "Wyślij test",
-  "Server details, Stats, player profiles, Rules, reports and sign in": "Szczegóły serwera, Statystyki, profile graczy, Zasady, zgłoszenia i logowanie",
   "Server list": "Lista serwerów",
   "Server name": "Nazwa serwera",
   "Server pages show their map": "Strony serwerów pokazują ich mapę",
@@ -2029,7 +2026,6 @@
   "End a rule with {0} to fill punishments from it, a step per offence. Staff pick the rule in the panel only": "Zakończ zasadę przez {0}, by wypełniać z niej kary, jeden krok na wykroczenie. Ekipa wybiera zasadę tylko w panelu",
   "Rule {0} can't be saved. {1}": "Nie można zapisać zasady {0}. {1}",
   "A step is an action and a length, like {0}.": "Krok to akcja i czas trwania, np. {0}.",
-  "Start with an action, one of {0}.": "Zacznij od akcji, jednej z {0}.",
   "{0} has no length.": "{0} nie ma czasu trwania.",
   "{0} needs a length, like {1}.": "{0} wymaga czasu trwania, np. {1}.",
   "{0} isn't a length. Use {1}.": "{0} to nie czas trwania. Użyj {1}.",
@@ -2335,5 +2331,10 @@
   "Last backup failed": "Ostatnia kopia nie powiodła się",
   "Couldn't be saved. Try again in a minute.": "Nie udało się zapisać. Spróbuj ponownie za minutę.",
   "Search pages and servers": "Szukaj stron i serwerów",
-  "The page is a panel over it, like Stats": "Strona jest panelem na nim, jak Statystyki"
+  "The page is a panel over it, like Stats": "Strona jest panelem na nim, jak Statystyki",
+  "panel.json can't be read.": "Nie można odczytać panel.json.",
+  "Previous slide": "Poprzedni slajd",
+  "Next slide": "Następny slajd",
+  "Server details, Stats, Bans, player profiles, reports and sign in": "Szczegóły serwera, Statystyki, Bany, profile graczy, zgłoszenia i logowanie",
+  "{0} isn't an action. Use {1}.": "{0} to nie akcja. Użyj {1}."
 }

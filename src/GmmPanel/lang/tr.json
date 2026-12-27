@@ -318,8 +318,6 @@
   "{0} {1} players?": "{0} – {1} oyuncu?",
   "{0} {1}?": "{0} – {1}?",
   "{0} for {1}.": "{1} için {0}.",
-  "{0} {1}. How long?": "{0} – {1}. Ne kadar süre?",
-  "{0} for how long?": "{0} – ne kadar süre?",
   "{0} for the ticked players.": "İşaretli oyuncular için {0}.",
   "Remove {0}'s VIP?": "{0} için VIP kaldırılsın mı?",
   "{0} loses {1} on every server with VIPCore.": "{0}, VIPCore olan tüm sunucularda {1} grubunu kaybeder.",
@@ -1170,7 +1168,6 @@
   "Search {0}": "{0} ara",
   "Send": "Gönder",
   "Send test": "Test gönder",
-  "Server details, Stats, player profiles, Rules, reports and sign in": "Sunucu ayrıntıları, İstatistikler, oyuncu profilleri, Kurallar, şikâyetler ve giriş",
   "Server list": "Sunucu listesi",
   "Server name": "Sunucu adı",
   "Server pages show their map": "Sunucu sayfaları haritasını gösterir",
@@ -1956,7 +1953,6 @@
   "End a rule with {0} to fill punishments from it, a step per offence. Staff pick the rule in the panel only": "Bir kuralı {0} ile bitir, cezalar ondan doldurulsun, her ihlal için bir adım. Ekip kuralı yalnızca panelde seçer",
   "Rule {0} can't be saved. {1}": "Kural {0} kaydedilemiyor. {1}",
   "A step is an action and a length, like {0}.": "Bir adım bir eylem ve bir süredir, örneğin {0}.",
-  "Start with an action, one of {0}.": "Bir eylemle başla ({0}).",
   "{0} has no length.": "{0} için süre olmaz.",
   "{0} needs a length, like {1}.": "{0} için bir süre gerekir, örneğin {1}.",
   "{0} isn't a length. Use {1}.": "{0} bir süre değil. {1} kullan.",
@@ -2251,5 +2247,10 @@
   "Last backup failed": "Son yedek başarısız",
   "Couldn't be saved. Try again in a minute.": "Kaydedilemedi. Bir dakika sonra tekrar dene.",
   "Search pages and servers": "Sayfa ve sunucu ara",
-  "The page is a panel over it, like Stats": "Sayfa, İstatistikler gibi onun üzerinde bir panel olur"
+  "The page is a panel over it, like Stats": "Sayfa, İstatistikler gibi onun üzerinde bir panel olur",
+  "panel.json can't be read.": "panel.json okunamıyor.",
+  "Previous slide": "Önceki slayt",
+  "Next slide": "Sonraki slayt",
+  "Server details, Stats, Bans, player profiles, reports and sign in": "Sunucu ayrıntıları, İstatistikler, Yasaklar, oyuncu profilleri, şikâyetler ve giriş",
+  "{0} isn't an action. Use {1}.": "{0} bir eylem değil. {1} kullan."
 }

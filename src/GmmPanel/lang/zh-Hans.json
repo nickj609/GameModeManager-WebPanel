@@ -318,8 +318,6 @@
   "{0} {1} players?": "{0} {1} 名玩家？",
   "{0} {1}?": "{0} {1}？",
   "{0} for {1}.": "对 {1} 执行{0}。",
-  "{0} {1}. How long?": "{0} {1}。多长时间？",
-  "{0} for how long?": "{0}多长时间？",
   "{0} for the ticked players.": "对已勾选的玩家执行{0}。",
   "Remove {0}'s VIP?": "移除 {0} 的 VIP？",
   "{0} loses {1} on every server with VIPCore.": "{0} 将在所有装有 VIPCore 的服务器上失去 {1}。",
@@ -1163,7 +1161,6 @@
   "Search {0}": "搜索 {0}",
   "Send": "发送",
   "Send test": "发送测试",
-  "Server details, Stats, player profiles, Rules, reports and sign in": "服务器详情、统计、玩家资料、规则、举报和登录",
   "Server list": "服务器列表",
   "Server name": "服务器名称",
   "Server pages show their map": "服务器页面显示其地图",
@@ -1945,7 +1942,6 @@
   "End a rule with {0} to fill punishments from it, a step per offence. Staff pick the rule in the panel only": "在规则末尾加上 {0}，即可按它填写处罚，每次违规一步。管理团队只在面板中选择规则",
   "Rule {0} can't be saved. {1}": "规则 {0} 无法保存。{1}",
   "A step is an action and a length, like {0}.": "每一步是一个操作加一个时长，例如 {0}。",
-  "Start with an action, one of {0}.": "以一个操作开头，可选 {0}。",
   "{0} has no length.": "{0} 没有时长。",
   "{0} needs a length, like {1}.": "{0} 需要时长，例如 {1}。",
   "{0} isn't a length. Use {1}.": "{0} 不是时长。请用 {1}。",
@@ -2251,5 +2247,10 @@
   "Last backup failed": "上次备份失败",
   "Couldn't be saved. Try again in a minute.": "无法保存。请一分钟后重试。",
   "Search pages and servers": "搜索页面和服务器",
-  "The page is a panel over it, like Stats": "页面是背景之上的面板，和“统计”页一样"
+  "The page is a panel over it, like Stats": "页面是背景之上的面板，和“统计”页一样",
+  "panel.json can't be read.": "无法读取 panel.json。",
+  "Previous slide": "上一张幻灯片",
+  "Next slide": "下一张幻灯片",
+  "Server details, Stats, Bans, player profiles, reports and sign in": "服务器详情、统计、封禁、玩家资料、举报和登录",
+  "{0} isn't an action. Use {1}.": "{0} 不是操作。请用 {1}。"
 }

@@ -323,8 +323,6 @@
   "{0} {1} players?|zero": "{0} – {1} spēlētāju?",
   "{0} {1}?": "{0} {1}?",
   "{0} for {1}.": "{0} spēlētājam {1}.",
-  "{0} {1}. How long?": "{0} {1}. Uz cik ilgu laiku?",
-  "{0} for how long?": "{0} uz cik ilgu laiku?",
   "{0} for the ticked players.": "{0} atzīmētajiem spēlētājiem.",
   "Remove {0}'s VIP?": "Noņemt VIP spēlētājam {0}?",
   "{0} loses {1} on every server with VIPCore.": "{0} zaudē {1} visos serveros ar VIPCore.",
@@ -1194,7 +1192,6 @@
   "Search {0}": "Meklēt sadaļā {0}",
   "Send": "Sūtīt",
   "Send test": "Sūtīt testu",
-  "Server details, Stats, player profiles, Rules, reports and sign in": "Servera informācija, Statistika, spēlētāju profili, Noteikumi, ziņojumi un pieteikšanās",
   "Server list": "Serveru saraksts",
   "Server name": "Servera nosaukums",
   "Server pages show their map": "Servera lapās redzama to karte",
@@ -2030,7 +2027,6 @@
   "End a rule with {0} to fill punishments from it, a step per offence. Staff pick the rule in the panel only": "Beidz noteikumu ar {0}, lai no tā aizpildītu sodus, viens solis par katru pārkāpumu. Administrācija noteikumu izvēlas tikai panelī",
   "Rule {0} can't be saved. {1}": "{0}. noteikumu nevar saglabāt. {1}",
   "A step is an action and a length, like {0}.": "Solis ir darbība un ilgums, piemēram, {0}.",
-  "Start with an action, one of {0}.": "Sāc ar darbību, vienu no {0}.",
   "{0} has no length.": "{0} nav ilguma.",
   "{0} needs a length, like {1}.": "{0} vajag ilgumu, piemēram, {1}.",
   "{0} isn't a length. Use {1}.": "{0} nav ilgums. Izmanto {1}.",
@@ -2335,5 +2331,10 @@
   "Last backup failed": "Pēdējā kopija neizdevās",
   "Couldn't be saved. Try again in a minute.": "Neizdevās saglabāt. Mēģini vēlreiz pēc minūtes.",
   "Search pages and servers": "Meklēt lapas un serverus",
-  "The page is a panel over it, like Stats": "Lapa ir panelis virs tā, tāpat kā Statistika"
+  "The page is a panel over it, like Stats": "Lapa ir panelis virs tā, tāpat kā Statistika",
+  "panel.json can't be read.": "panel.json nevar nolasīt.",
+  "Previous slide": "Iepriekšējais slaids",
+  "Next slide": "Nākamais slaids",
+  "Server details, Stats, Bans, player profiles, reports and sign in": "Servera informācija, Statistika, Bloķēšanas, spēlētāju profili, ziņojumi un pieteikšanās",
+  "{0} isn't an action. Use {1}.": "{0} nav darbība. Izmanto {1}."
 }

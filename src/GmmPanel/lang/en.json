@@ -318,8 +318,6 @@
   "{0} {1} players?": "{0} {1} players?",
   "{0} {1}?": "{0} {1}?",
   "{0} for {1}.": "{0} for {1}.",
-  "{0} {1}. How long?": "{0} {1}. How long?",
-  "{0} for how long?": "{0} for how long?",
   "{0} for the ticked players.": "{0} for the ticked players.",
   "Remove {0}'s VIP?": "Remove {0}'s VIP?",
   "{0} loses {1} on every server with VIPCore.": "{0} loses {1} on every server with VIPCore.",
@@ -1170,7 +1168,6 @@
   "Search {0}": "Search {0}",
   "Send": "Send",
   "Send test": "Send test",
-  "Server details, Stats, player profiles, Rules, reports and sign in": "Server details, Stats, player profiles, Rules, reports and sign in",
   "Server list": "Server list",
   "Server name": "Server name",
   "Server pages show their map": "Server pages show their map",
@@ -1956,7 +1953,6 @@
   "End a rule with {0} to fill punishments from it, a step per offence. Staff pick the rule in the panel only": "End a rule with {0} to fill punishments from it, a step per offence. Staff pick the rule in the panel only",
   "Rule {0} can't be saved. {1}": "Rule {0} can't be saved. {1}",
   "A step is an action and a length, like {0}.": "A step is an action and a length, like {0}.",
-  "Start with an action, one of {0}.": "Start with an action, one of {0}.",
   "{0} has no length.": "{0} has no length.",
   "{0} needs a length, like {1}.": "{0} needs a length, like {1}.",
   "{0} isn't a length. Use {1}.": "{0} isn't a length. Use {1}.",
@@ -2251,5 +2247,10 @@
   "Last backup failed": "Last backup failed",
   "Couldn't be saved. Try again in a minute.": "Couldn't be saved. Try again in a minute.",
   "Search pages and servers": "Search pages and servers",
-  "The page is a panel over it, like Stats": "The page is a panel over it, like Stats"
+  "The page is a panel over it, like Stats": "The page is a panel over it, like Stats",
+  "panel.json can't be read.": "panel.json can't be read.",
+  "Previous slide": "Previous slide",
+  "Next slide": "Next slide",
+  "Server details, Stats, Bans, player profiles, reports and sign in": "Server details, Stats, Bans, player profiles, reports and sign in",
+  "{0} isn't an action. Use {1}.": "{0} isn't an action. Use {1}."
 }
