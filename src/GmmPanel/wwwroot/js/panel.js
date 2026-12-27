@@ -310,6 +310,19 @@
         });
     }
 
+    // My profile on a narrow window has its sections under the banner, the name and the numbers: a link that names one (Appeal,
+    // the bell) starts at its title, clear of the header (scroll-padding), and the keyboard goes on from there. On a wide window
+    // it's in view already. Not when a refused form's message has the focus, at the top
+    function toSection() {
+        var pick = document.querySelector(".me-body:not([data-tabfor]) .rail-pick"), pane = document.querySelector(".me-body .pane.on");
+        if (!pick || !pane || !pick.offsetParent || document.querySelector("[role=alert][autofocus]")) return;
+        document.querySelectorAll("header details[open]").forEach(function (menu) { menu.open = false; });   // The bell the link was in
+        pick.scrollIntoView();
+        pane.tabIndex = -1;
+        pane.setAttribute("aria-label", pick.querySelector("span").textContent);
+        pane.focus({ preventScroll: true });
+    }
+
     // The sidebar's links: the open section's is lit, and the address names the section, so
     // Back, bookmarks and shared links open it
     function sideLinks(name) {
@@ -1274,7 +1287,10 @@
         var profile = document.getElementById("details-profile");
         var steam = document.getElementById("details-steam");
         var leetify = document.getElementById("details-leetify");
+        var face = document.getElementById("details-face"), letter = document.getElementById("details-letter");
         var staffView = document.getElementById("details-staff");
+        // It didn't load: their letter, as below (the picture stays for the next record)
+        if (face && letter) face.addEventListener("error", function () { face.hidden = true; letter.hidden = false; });
         document.addEventListener("click", function (event) {
             var button = event.target.closest && event.target.closest("[data-details]");
             if (!button) return;
@@ -1282,7 +1298,6 @@
             try { record = JSON.parse(button.dataset.details); } catch (e) { return; }
             title.textContent = record.title || "";
             // Their picture by the name, as on every player card: Steam's, else their first letter
-            var face = document.getElementById("details-face"), letter = document.getElementById("details-letter");
             if (face && letter) {
                 face.hidden = !record.avatar;
                 if (record.avatar) face.src = record.avatar; else face.removeAttribute("src");
@@ -2231,6 +2246,34 @@
         if (open.length) place();
     })();
 
+    // ---------- Steam pictures that don't load ----------
+
+    // Steam's picture host down or blocked: the letter tile players without a picture have, in their own colour (its letter and
+    // tone are on the picture, Avatar.Face), not the browser's broken one. An error doesn't bubble, so it's caught on its way
+    // down, whenever the picture came. One that failed is remembered: a refresh that brings it back shows its tile at once
+    var lostFaces = {};
+    function letterTile(picture) {
+        var face = picture.dataset.face.split(" "), tile = document.createElement("span");
+        lostFaces[picture.src] = true;
+        tile.className = picture.className;
+        tile.classList.add("avatar", "letter");
+        if (face[1]) tile.classList.add(face[1]);
+        tile.textContent = face[0];
+        if (picture.alt) { tile.setAttribute("role", "img"); tile.setAttribute("aria-label", picture.alt); }
+        else tile.setAttribute("aria-hidden", "true");
+        picture.replaceWith(tile);
+    }
+    document.addEventListener("error", function (event) {
+        if (event.target.matches && event.target.matches("img[data-face]")) letterTile(event.target);
+    }, true);
+    function letterTiles() {
+        document.querySelectorAll("img[data-face]").forEach(function (picture) {
+            if (lostFaces[picture.src] || (picture.complete && !picture.naturalWidth)) letterTile(picture);   // Or it failed before this script ran
+        });
+    }
+    document.addEventListener("htmx:afterSwap", letterTiles);
+    letterTiles();
+
     // ---------- Start, and after every refresh ----------
 
     // A server's page drawn before its first report: only how to connect it, no sections
@@ -2300,6 +2343,7 @@
     // After htmx has set up the page (its DOMContentLoaded handler was added first), so a list's load-list is heard
     // A link to a section (#reports from the bell, or ?tab=tickets, which survives Steam's sign-in where a # doesn't) opens it;
     // else the one picked last time. The ?tab= then leaves the address, so a reload opens the section picked since
+    var named = false;   // The address names the section that opens
     function startTab() {
         var query = new URLSearchParams(location.search), asked = query.get("tab");
         var wanted = location.hash.slice(1) || asked || "";
@@ -2308,12 +2352,16 @@
             query.delete("tab");
             window.history.replaceState(window.history.state, "", location.pathname + (query.toString() ? "?" + query : "") + location.hash);
         }
-        if (wanted && body && body.querySelector('.pane[data-pane="' + CSS.escape(wanted) + '"]')) { saveTab(wanted); return wanted; }
+        named = !!(wanted && body && body.querySelector('.pane[data-pane="' + CSS.escape(wanted) + '"]'));
+        if (named) { saveTab(wanted); return wanted; }
         return loadTab() || "";
     }
     document.addEventListener("DOMContentLoaded", function () {
         showTab(startTab());
         document.documentElement.classList.remove("opening");   // Set in appearance.js: the section is picked
+        // Not on a reload or on the way back, which keep where the page was scrolled to
+        var visit = window.performance && performance.getEntriesByType("navigation")[0];
+        if (named && !(visit && /^(reload|back_forward)$/.test(visit.type))) toSection();
     });
     // A #section link on the same page (the bell, a note) switches the section without a reload
     window.addEventListener("hashchange", function () {
@@ -2323,6 +2371,7 @@
         if (!t) return;
         showTab(t);
         if (document.getElementById("staff-side")) window.scrollTo(0, 0);
+        if (named) toSection();
     });
     showArt();
     // Graph marks: a faint line and a label every 6 hours (24 hours: "6 PM"), at each midnight (7 days: the day's name in
@@ -2447,7 +2496,7 @@
     });
 })();
 
-// ---------- The back link at a page's top (a report, a player, a server): to the page you came from ----------
+// ---------- The back link at a page's top (a report, a player, a server, a weapon): to the page you came from ----------
 // Each page notes its address (with its open section) and name as you leave it, for this browser tab only. The next page's
 // back link then goes there, named after it ("‹ Dev Player" from a player's Appeals & reports), not to its fixed default; a page
 // opened from a bookmark or another site keeps the default.

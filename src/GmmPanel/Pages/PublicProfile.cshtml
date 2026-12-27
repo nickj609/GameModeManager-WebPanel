@@ -54,7 +54,7 @@
        server), else the gradient, shorter *@
     <div class="pp-banner @(Model.BannerPattern != null ? "pattern-" + Model.BannerPattern : null)">@if (Model.Banner != null) { <img src="@Model.Banner.Url" alt="" fetchpriority="high"> } else if (Model.BannerMap != null) { <img class="map-banner" src="@Model.BannerMap" alt="" fetchpriority="high"> } else if (Model.BannerUnset && time && Model.Shows("servers") && MapPics.MainMapFor(PlayHistory, Model.SteamId) is { } mainMap) { <img class="map-banner" src="@mainMap" alt="" fetchpriority="high"> }</div>
     <div class="pp-top">
-        @if (Model.Avatar != null) { <img class="pp-avatar" src="@SteamProfile.Full(Model.Avatar)" alt="" width="128" height="128" referrerpolicy="no-referrer"> }
+        @if (Model.Avatar != null) { <img class="pp-avatar" src="@SteamProfile.Full(Model.Avatar)" alt="" data-face="@Avatar.Face(Model.Name, Model.SteamId)" width="128" height="128" referrerpolicy="no-referrer"> }
         else { <span class="pp-avatar letter @(Model.Hidden ? null : Avatar.Tone(Model.SteamId))" aria-hidden="true">@Avatar.Letter(Model.Name)</span> }
         <div class="pp-who">
             @* Hidden: only that it's private, and for staff who may read it, the name with a tag *@

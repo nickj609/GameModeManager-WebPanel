@@ -37,8 +37,8 @@
             else
             {
                 <a class="pod-who" href="@(id != null && profiles ? "/u/" + id : null)" title="@(id != null ? $"{name} · SteamID64 {id}" : name)">
-                    @if (avatar != null) { <img class="pod-face" src="@avatar" alt="" width="64" height="64" referrerpolicy="no-referrer"> }
-                    else { <span class="pod-face avatar letter">@(name.Length > 0 && !name.All(char.IsAsciiDigit) ? char.ToUpperInvariant(name[0]) : '?')</span> }
+                    @if (avatar != null) { <img class="pod-face" src="@avatar" alt="" data-face="@Avatar.Face(name, id)" width="64" height="64" referrerpolicy="no-referrer"> }
+                    else { <span class="pod-face avatar letter @Avatar.Tone(id)">@Avatar.Letter(name)</span> }
                     <b class="pod-name">@name</b>
                 </a>
                 @if (mine) { <span class="you-tag">@T("You")</span> }

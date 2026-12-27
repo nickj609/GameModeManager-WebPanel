@@ -912,8 +912,7 @@ button.quiet.peek-icon:is(:hover, :focus-visible) { color: var(--bad); }
 .bell-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12px; }
 .bell-ticket:not(:has(.bell-claim)) .bell-what { grid-column: 1 / -1; }
 .bell-claim { display: inline-flex; align-items: center; gap: 4px; justify-self: end; max-width: 128px; color: var(--soft); font-size: 12px; font-weight: 600; }
-.bell-claim img, .bell-letter { flex: none; width: 16px; height: 16px; border-radius: 50%; }
-.bell-letter { display: grid; place-items: center; background: var(--row-on); font-size: 12px; line-height: 16px; }
+.bell-claim .bell-letter { flex: none; width: 16px; height: 16px; border-radius: 50%; font-size: 12px; line-height: 16px; }
 .bell-claimer { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- Player (staff): the name and its tag, Actions' fields, Moderate's forms ---------- */

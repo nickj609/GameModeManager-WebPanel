@@ -130,12 +130,12 @@
                     <span class="account-text"><span class="account-name">@me.Name</span>
                     <span class="account-role @access.RoleClass">@T(access.RoleName)</span></span>
 
-                    @if (Frame.Avatar != null) { <img class="avatar" src="@Frame.Avatar" alt="" width="34" height="34" referrerpolicy="no-referrer"> }
+                    @if (Frame.Avatar != null) { <img class="avatar" src="@Frame.Avatar" alt="" data-face="@Avatar.Face(me.Name, me.SteamId)" width="34" height="34" referrerpolicy="no-referrer"> }
                     <svg class="ic caret" aria-hidden="true"><use href="@IconsUrl#i-caret"/></svg>
                 </summary>
                 <div class="account-menu">
                     <div class="profile-card">
-                        @if (Frame.Avatar != null) { <img class="avatar big" src="@SteamProfile.Full(Frame.Avatar)" alt="" width="56" height="56" referrerpolicy="no-referrer"> }
+                        @if (Frame.Avatar != null) { <img class="avatar big" src="@SteamProfile.Full(Frame.Avatar)" alt="" data-face="@Avatar.Face(me.Name, me.SteamId)" width="56" height="56" referrerpolicy="no-referrer"> }
                         <div>
                             <b>@me.Name</b>
                             <span class="role-tag @access.RoleClass">@T(access.RoleName)</span>
@@ -170,7 +170,7 @@
             @if (me != null)
             {
                 <a class="drawer-me" href="/profile" title="@T("My profile")">
-                    @if (Frame.Avatar != null) { <img class="avatar" src="@Frame.Avatar" alt="" width="40" height="40" referrerpolicy="no-referrer"> }
+                    @if (Frame.Avatar != null) { <img class="avatar" src="@Frame.Avatar" alt="" data-face="@Avatar.Face(me.Name, me.SteamId)" width="40" height="40" referrerpolicy="no-referrer"> }
                     <span class="drawer-who"><span class="drawer-name-row"><b>@me.Name</b><span class="role-tag @access.RoleClass">@T(access.RoleName)</span></span><span class="drawer-me-link">@T("My profile")</span></span>
                 </a>
             }

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
 
 namespace GmmPanel.BrowserTests;
 
@@ -15,6 +16,7 @@ public class WeaponPageTests(PanelHost panel)
         {
             IPage page = await panel.OpenAsync(PanelHost.Player);
             await page.GotoAsync("/skins?weapon=9&team=t", new() { WaitUntil = WaitUntilState.NetworkIdle });
+            await Expect(page.Locator(".crumbs .crumb-back .ic")).ToBeVisibleAsync();   // Back to All weapons, as the other pages' back links
             ILocator save = page.Locator(".skin-bar .primary");
             Assert.True(await save.IsDisabledAsync());
             Assert.Equal(1, await page.EvaluateAsync<int>("() => [...document.querySelectorAll('.skin-form :is(button, input:checked + span)')].filter(b => getComputedStyle(b).backgroundColor === getComputedStyle(document.querySelector('.skin-bar .primary')).backgroundColor).length"));

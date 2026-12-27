@@ -1,4 +1,4 @@
 @model (string? Avatar, string Name, string SteamId, bool Hidden)
 @* A player's picture, else the first letter of their name ("?" for someone hidden) *@
-@if (Model.Avatar != null) { <img class="avatar small" src="@Model.Avatar" alt="" width="28" height="28" referrerpolicy="no-referrer"> }
+@if (Model.Avatar != null) { <img class="avatar small" src="@Model.Avatar" alt="" data-face="@Avatar.Face(Model.Name, Model.SteamId)" width="28" height="28" referrerpolicy="no-referrer"> }
 else { <span class="avatar small letter @(Model.Hidden ? null : Avatar.Tone(Model.SteamId))">@(Model.Hidden ? "?" : Avatar.Letter(Model.Name))</span> }

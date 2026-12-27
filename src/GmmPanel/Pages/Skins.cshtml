@@ -7,8 +7,8 @@
     string Link(int weapon, string? team = null) => $"/skins?weapon={weapon}&team={team ?? Model.Side}";
     string List(string? group, string? team = null) => $"/skins?team={team ?? Model.Side}{(group != null ? $"&group={group}" : null)}{(group == SkinsModel.Loadout && Model.Open != null ? $"&set={Model.Open.Id}" : null)}";
 }
+@if (picked != null) { <nav class="crumbs" aria-label="@T("Back")"><a class="crumb-back" href="@List(Model.GroupOf(picked))"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-back"/></svg><span>@T("All weapons")</span></a></nav> }
 <div class="page-title skin-title">
-    @if (picked != null) { <a href="@List(Model.GroupOf(picked))">@T("All weapons")</a> }
     <h1>@(picked?.Title ?? SitePages.Title("skins", T("Skins")))</h1>
     @if (picked == null && Model.Shown != null)
     {

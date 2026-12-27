@@ -23,7 +23,7 @@
 @if (id != null)
 {
     <a class="player" href="@href" title="@name · SteamID64 @id">
-        @if (avatar != null) { <img class="avatar small" src="@avatar" alt="" width="28" height="28" loading="lazy" referrerpolicy="no-referrer"> }
+        @if (avatar != null) { <img class="avatar small" src="@avatar" alt="" data-face="@Avatar.Face(known, id)" width="28" height="28" loading="lazy" referrerpolicy="no-referrer"> }
         else { <span class="avatar small letter @Avatar.Tone(id)">@Avatar.Letter(known)</span> }
         <span class="player-name @(known == null ? "mono" : "")">@name</span>@Format.Flag(country)
     </a>
