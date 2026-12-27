@@ -225,7 +225,10 @@
 :root[data-scenery=""] { --sticky: var(--page-solid); }
 
 @media (max-width: 640px) {
-	:root { --top-height: 54px; --foot-height: 80px; }
+	:root { --top-height: 54px; }
+}
+@media (max-width: 760px) {
+	:root { --foot-height: 97px; }   /* Its two rows */
 }
 /* Big screens: no enlarging the page by itself (that made it outgrow the header and squeezed big text into a narrow
    column). The page widens to 1600 px; the header and footer run the full width, their contents at its edges. Text size is
@@ -528,6 +531,7 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 
 /* ---------- The menu: a button at the right of the bar, a panel that slides in from the right ---------- */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#said { top: 0; }   /* It comes after the footer, where its 1px made every page a pixel taller */
 @starting-style { .drawer[open] { transform: translateX(100%); } }
 .drawer::backdrop { background: rgba(0, 0, 0, 0.3); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
 .drawer-who small { font-size: 12px; }
@@ -824,6 +828,7 @@ a:hover { text-decoration: underline; }
 :root[data-scenery=""].staff .shell { padding-top: var(--top-height); }
 .eyebrow a { color: inherit; text-decoration: none; }
 .eyebrow a:hover { color: var(--title); }
+.page-title { overflow-wrap: break-word; }   /* An owner's title may be one long word */
 .page-title h1 { margin: 2px 0 0; font-family: var(--font-title); font-size: 34px; font-weight: 700; color: var(--title); }
 .page-title p { margin: 8px 0 0; color: var(--warm); }
 .page-title:has(+ .prose) p { max-width: 760px; }
@@ -2071,7 +2076,7 @@ img.face { border-radius: 50%; }
 /* Phones and small tablets: two centred rows, the name and the community's links, then the pages and the language. The links scroll
    sideways when there are more than fit */
 @media (max-width: 760px) {
-	.site-foot { height: auto; flex-wrap: wrap; justify-content: center; align-content: center; row-gap: 0; column-gap: 16px; padding: 16px 16px 12px; }
+	.site-foot { height: auto; min-height: var(--foot-height); flex-wrap: wrap; justify-content: center; align-content: center; row-gap: 0; column-gap: 16px; padding: 16px 16px 12px; }
 	/* Grows a row when the pages or the language need one: rows of 32px pages with no gap between them, each page 40px to
 	   tap (below), so a long word ("Конфиденциальность") wraps to the next line rather than a row 40px down */
 	.foot-brand small { display: none; }
@@ -3151,6 +3156,8 @@ a.stat-tile { text-decoration: none; }
 	.featured > img { inset: 0; width: 100%; }
 	.featured::before { background: linear-gradient(0deg, var(--page-panel) 45%, color-mix(in srgb, var(--page-panel) 40%, transparent)); }
 	.featured-name { font-size: 22px; }
+	/* Over the picture's brightest part, where neither the accent nor the red of "Offline" can be read: white, with the dark close around the letters */
+	.featured:not(.plain) > .featured-who > small { color: var(--text); text-shadow: 0 0 2px rgb(0 0 0 / 0.6), 0 0 6px rgb(0 0 0 / 0.6), 0 1px 3px rgb(0 0 0 / 0.6); }
 }
 @media (max-width: 640px) {
 	.sv { --sv-edge: 16px; --sv-top: 16px; }
@@ -3434,7 +3441,7 @@ a.stat-tile { text-decoration: none; }
 /* ---------- Accessibility (axe, WCAG 2.2 AA: tests/GmmPanel.BrowserTests/AccessibilityTests.cs): one block, kept together ---------- */
 /* A link inside a line of text is underlined: the accent alone is too close to the words around it (1.4.1, 3:1). Links that
    stand on their own (buttons, names, tabs, menus, Missions' hero links) stay as they are */
-main p:not(.hero-links) > a:not([class]), .profile-facts span > a:not([class]) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+main p:not(.hero-links) > a:not([class]), .profile-facts span > a:not([class]), :is(.own-text, .own-card, .rules) a:not([class]) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 /* Hard in words: the red made for text (--bad is a fill, 4.4:1 on a row) */
 .level-hard { color: var(--bad-text); }
 /* A done mission: its icon, title and date fade; the level and points keep their colour, which a fade takes under 4.5:1 */
@@ -3620,12 +3627,16 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 /* Dark in light too, on the same grey as the featured server under it: the logo stands out and the two belong together. The owner's choice */
 :root[data-theme="light"] .home-banner { --hb-base: #222226; --ink: 255 255 255; --text: #eceef1; --title: #f4f5f7; --bright: #fff; --muted: #9a9a9e; --soft: #c8c8cc; --focus: var(--accent); border-bottom: 0; color: var(--text); }
 .home-banner::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 25%, transparent), var(--accent), color-mix(in srgb, var(--accent) 25%, transparent)); }
-.home-banner + .shell { padding-top: 0; }
+body:has(> .home-banner) { display: flow-root; }   /* Its distance from the top is inside the page, not above it, where it made a short one scroll */
+.home-banner + .shell { min-height: calc(100vh - var(--foot-height) - var(--top-height) - var(--hb)); min-height: calc(100dvh - var(--foot-height) - var(--top-height) - var(--hb)); padding-top: 0; }   /* A short page still ends at the bottom of the screen */
 @media (min-width: 641px) { :root:not([data-scenery=""]) .home-banner + .shell { padding-top: 24px; } }   /* A panel over the background keeps its distance from it */
 .hb-logo { position: relative; line-height: 1; }
 .hb-logo .logo-svg svg { height: calc(var(--hb) * 0.3); max-width: min(76vw, 720px); }
 .hb-logo img { display: block; max-width: min(76vw, 720px); max-height: calc(var(--hb) * 0.36); object-fit: contain; }
-.hb-name { color: var(--bright); font: 700 calc(var(--hb) * 0.34)/1 var(--font-title); letter-spacing: 0.08em; white-space: nowrap; }
+/* As large as the banner's height allows, and a long name as large as the window's width does, on two lines where that shows it larger
+   (--name-line and --name-half, how wide it is: SiteTheme) */
+.hb-name { display: block; padding: 0 16px; color: var(--bright); font: 700 max(20px, min(calc(var(--hb) * 0.34), calc((100vw - 48px) / var(--name-line, 6))), min(calc(var(--hb) * 0.24), calc((100vw - 48px) / var(--name-half, 6))))/1 var(--font-title);
+	letter-spacing: 0.08em; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
 .hb-tagline { position: relative; display: flex; align-items: center; gap: 24px; margin: 0; color: var(--soft); font: 600 clamp(12px, calc(var(--hb) * 0.1), 24px)/1.2 var(--font-title); letter-spacing: 0.24em; text-align: center; text-transform: uppercase; }
 .hb-tagline::before, .hb-tagline::after { content: ""; width: calc(var(--hb) * 0.44); height: 2px; background: linear-gradient(90deg, transparent, var(--accent)); }
 .hb-tagline::after { background: linear-gradient(90deg, var(--accent), transparent); }
@@ -3633,6 +3644,7 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
 @media (max-width: 640px) {
 	.hb-tagline { padding: 0 16px; letter-spacing: 0.16em; }
 	.hb-tagline::before, .hb-tagline::after { display: none; }
+	.home-banner + .shell > .frame { min-height: calc(100vh - var(--top-height) - var(--foot-height) - var(--hb)); min-height: calc(100dvh - var(--top-height) - var(--foot-height) - var(--hb)); }
 }
 
 .home-banner.own { padding: 0; background: var(--hb-base); }   /* The owner's picture is the whole banner; an SVG gets the line under it, as it's in the site's colours too */
@@ -3646,10 +3658,6 @@ svg.graph .grid { fill: none; stroke: rgb(var(--ink) / 0.08); stroke-width: 1; v
    only shows inside the band (clip-path), so the page scrolls past it. It's as tall as the window without a phone's address bar
    (100lvh), so it doesn't jump as that comes and goes. Over a picture the words are white in both themes */
 :root[data-scenery=""] .frame:has(.home-band) { overflow: visible; }   /* Out to the window's edges; a plain page has no corners to clip */
-/* It starts below the window, so the first screen is the servers alone; not on a very tall one, where that would leave a hole
-   (one server and its week end at 1160px) */
-.home-above:has(+ .home-band) { min-height: calc(min(100vh, 1160px) - var(--top-height) - 48px - var(--gap-home)); }
-:root:has(.home-banner) .home-above:has(+ .home-band) { min-height: calc(min(100vh, 1160px) - var(--top-height) - var(--hb) - 24px - var(--gap-home)); }
 .home-band { position: relative; clip-path: inset(0); display: grid; align-items: center; min-height: var(--hb); margin: var(--gap-home) calc(50% - 50vw); padding: 12px 24px; color: var(--soft); }
 .home-band.pic { --bright: #fff; --soft: rgb(255 255 255 / 0.86); --focus: var(--accent); --mark: var(--mark-dark); }
 .home-band-back { position: fixed; z-index: -1; inset: 0; height: 100vh; height: 100lvh; overflow: hidden; background: var(--bg-base);
@@ -4274,7 +4282,7 @@ a.pod-who[href]:hover .pod-name { text-decoration: underline; }
 }
 
 /* A page the owner wrote (Own.cshtml): its lines, then its cards, side by side while they fit, their buttons along the bottom */
-.own-text, .own-card { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; color: var(--soft); font-size: 16px; line-height: 24px; }
+.own-text, .own-card { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; color: var(--soft); font-size: 16px; line-height: 24px; overflow-wrap: anywhere; }   /* A pasted address breaks rather than leaving the card */
 .own-text { max-width: 760px; margin-bottom: 24px; }
 .own-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: var(--gap-card); }
 .own-card { padding: 24px; border: 1px solid var(--card-line); border-radius: var(--r-card); background: var(--row); }
@@ -4285,13 +4293,15 @@ a.pod-who[href]:hover .pod-name { text-decoration: underline; }
 .own-card .own-about { margin-top: -8px; color: var(--muted); font-size: 15px; }
 .own-text ul, .own-card ul { display: grid; gap: 4px; margin: 0; padding-left: 20px; }
 .own-text li::marker, .own-card li::marker { color: var(--icon); }
-.own-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.own-links { display: flex; flex-wrap: wrap; gap: 8px; max-width: 100%; }
+.own-links .button { max-width: 100%; white-space: normal; text-align: center; }
 .own-card .own-links:last-child { margin-top: auto; padding-top: 4px; }
 @media (max-width: 640px) { .own-card:not(:only-child) { padding: 16px; } }
 
 /* Rules: each section a title and a hairline (.sec), its rules hairline rows with the number in the accent's condensed
    type. A rule's link sits at its end, shown on hover or focus (always on touch screens); the rule linked to gets the
    accent's tint and stripe, a little wider than the row */
+.rules { overflow-wrap: anywhere; }
 .rules .sec-head > h2 .ic { width: 18px; height: 18px; margin-right: 8px; vertical-align: -2px; color: var(--icon); }
 .rule-list { margin: 0; padding: 0; list-style: none; }
 .rule-list > li { position: relative; isolation: isolate; display: grid; grid-template-columns: 32px minmax(0, 1fr) 24px; align-items: baseline; column-gap: 12px; padding: 12px 0; scroll-margin-top: 96px; color: var(--text); font-size: 16px; line-height: 24px; }
@@ -4466,11 +4476,15 @@ a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-t
 }
 .site-top.nav-drawer .sign-in { margin-left: 0; padding: 0 12px; }
 .site-top.nav-drawer .sign-in::before { content: none; }
-/* The smallest phones: the logo gives way before Sign in and the menu do */
-@media (max-width: 380px) {
-	.site-top > .logo { flex: 0 1 auto; min-width: 0; overflow: hidden; }
-	.site-top .logo-name { display: block; overflow: hidden; text-overflow: ellipsis; }
+/* Where the menu button shows, the logo gives way before Sign in and the menu do: a long name ends in "…", a wide picture is drawn smaller */
+@media (max-width: 1040px) {
+	.site-top > .logo { min-width: 0; }
 }
+.site-top.nav-drawer > .logo { min-width: 0; }
+.site-top .logo-name { display: block; overflow: hidden; line-height: 1.3; text-overflow: ellipsis; }   /* The line has room for a g, which the box would cut */
+.site-top .logo :is(.logo-svg, .logo-img) { min-width: 0; }
+.site-top .logo-svg { max-width: 260px; }
+.site-top .logo-svg svg { max-width: 100%; }
 
 /* A narrow card (Sign in, an error, Access denied): the page header every page has, then its way on 24px under it */
 .frame.narrow .page-title { margin-bottom: var(--gap-section); }

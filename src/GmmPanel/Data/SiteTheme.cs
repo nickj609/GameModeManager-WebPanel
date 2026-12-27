@@ -58,6 +58,17 @@ public sealed class SiteTheme
             ? (name[..dot], name[dot..]) : (name, null);
     }
 
+    // About how wide a name is in the title font, as a multiple of the letters' size: on one line, and the longer of two as
+    // even as its spaces allow
+    private static (double Line, double Half) NameWidth(string name, bool condensed)
+    {
+        int half = name.Length;
+        for (int at = name.IndexOf(' '); at >= 0; at = name.IndexOf(' ', at + 1))
+            half = Math.Min(half, Math.Max(at, name.Length - at - 1));
+        double letter = condensed ? 0.56 : 0.7;
+        return (name.Length * letter, half * letter);
+    }
+
     // The site's pictures in data/branding: the logo (header, and footer unless it has its own), the footer logo and the favicon
     public string? LogoUrl => Url(Look.Logo);
     public string? FooterLogoUrl => Url(Look.FooterLogo);
@@ -140,6 +151,9 @@ public sealed class SiteTheme
         int logo = look.LogoSize;
         if (logo != 31)
             css.Append($"\t--logo-h: {logo}px;\n");
+        // The banner's name follows how wide it is, on one line and on two (.hb-name)
+        var (line, half) = NameWidth(Brand, SiteLook.FontOf(look.Font) == "condensed");
+        css.Append(CultureInfo.InvariantCulture, $"\t--name-line: {line:0.##};\n\t--name-half: {half:0.##};\n");
         // The surface is the dark look's colour; the light look keeps its own pale greys with a faint tint of it (its dark text
         // stays readable), so a site's colour shows in both
         string surface = Use("surface", look.SurfaceColour) ? look.SurfaceColour : "";
