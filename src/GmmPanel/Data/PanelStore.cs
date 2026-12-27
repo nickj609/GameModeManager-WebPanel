@@ -373,6 +373,17 @@ public sealed class PanelStore
         }
     }
 
+    // Whether the panel.json on disk is one the panel can read, looked at now and not up to 2 seconds ago (a backup of it)
+    public bool Reads()
+    {
+        lock (_lock)
+        {
+            _checkedAt = null;
+            _ = Current;
+            return _problem == null;
+        }
+    }
+
     // As the panel starts, before anything else reads panel.json: null when it was read (or a new panel has none yet), else why
     // the panel can't start. One that's in use (a backup, a virus scanner, an editor saving it) is tried again for this long
     public string? CantStart(TimeSpan wait)

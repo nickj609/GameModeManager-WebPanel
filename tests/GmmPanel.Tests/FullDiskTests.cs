@@ -138,6 +138,22 @@ public sealed class FullDiskTests : IAsyncLifetime
         Assert.DoesNotContain(failed, await owner.ReadAsync("/bell"));
     }
 
+    // "Download backup" says it instead of sending a zip that can't be restored
+    [Fact]
+    public async Task ABackupOfABrokenPanelJsonIsNotSent()
+    {
+        PanelApp.Person owner = _app.As(PanelApp.Owner);
+        string file = Path.Combine(_app.Get<PanelStore>().DataDirectory, "panel.json"), settings = File.ReadAllText(file);
+        File.WriteAllText(file, "{");
+        HttpResponseMessage answer = await owner.GetAsync("/site?handler=Backup");
+        Assert.Equal("text/html", answer.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("The backup failed. panel.json can't be read.", WebUtility.HtmlDecode(await answer.Content.ReadAsStringAsync()));
+
+        File.WriteAllText(file, settings);
+        answer = await owner.GetAsync("/site?handler=Backup");
+        Assert.Equal("application/zip", answer.Content.Headers.ContentType?.MediaType);
+    }
+
     // The server has carried it out, so it isn't an error page: staff would send it again
     [Fact]
     public async Task APunishmentThatWorkedSaysSoAndIsSentOnce()

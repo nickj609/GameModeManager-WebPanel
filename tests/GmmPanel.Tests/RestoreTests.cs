@@ -313,6 +313,41 @@ public sealed class RestoreTests : IDisposable
         Assert.Empty(Directory.GetFiles(_dir, "restore-*.zip"));
     }
 
+    // Every kind of picture: also mission icons, which the owner's own game makes (tools/GameArt). One left out of the backup
+    // (as in those from before icons were in them) stays as it is here
+    [Fact]
+    public async Task PicturesComeBack()
+    {
+        Put("panel.json", OldPanel);
+        string[] pictures = ["branding/logo.png", "maps/de_dust2.jpg", "ranks/1.png", "icons/ak47.png", "backgrounds/harbour.webp"];
+        foreach (string picture in pictures)
+            Put(picture, "backed up");
+        MemoryStream backup = Download();
+        foreach (string picture in pictures)
+            File.Delete(Path.Combine(_dir, picture));
+        Assert.Null((await _backup.StageAsync(backup)).Problem);
+        Start();
+        Assert.All(pictures, picture => Assert.Equal("backed up", Read(picture)));
+
+        Put("icons/ak47.png", "later");
+        Assert.Null((await _backup.StageAsync(Zip(("panel.json", NewPanel), ("maps/de_dust2.jpg", "older")))).Problem);
+        Start();
+        Assert.Equal(("later", "older"), (Read("icons/ak47.png"), Read("maps/de_dust2.jpg")));
+    }
+
+    // One in a zip made by hand ran the start out of stack, and each start after it, as the zip still waits
+    [Fact]
+    public async Task AnSvgNestedWithoutEndIsLeftOut()
+    {
+        Put("panel.json", OldPanel);
+        string nested = $"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\">{string.Concat(Enumerable.Repeat("<g>", 100_000))}<path d=\"M0 0h1v1z\"/>{string.Concat(Enumerable.Repeat("</g>", 100_000))}</svg>";
+        Assert.Null((await _backup.StageAsync(Zip(("panel.json", NewPanel), ("branding/logo.svg", nested)))).Problem);
+        Start();
+        Assert.Null(Backup.LastRestore?.Problem);
+        Assert.Equal(NewPanel, Read("panel.json"));
+        Assert.False(File.Exists(Path.Combine(_dir, "branding", "logo.svg")));
+    }
+
     // What this fixes: History saved the players it held over a restore (every 2 minutes, and when the panel stopped). Through
     // History's own methods, so it holds however History keeps them; an old backup's history/ is read in at the next start
     [Fact]

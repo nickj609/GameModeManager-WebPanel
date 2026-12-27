@@ -153,6 +153,32 @@ public sealed class BackupScheduleTests : IDisposable
         Assert.True(Directory.Exists(Path.Combine(Data, "backups")));
     }
 
+    // panel.json broken by a hand edit, or gone, while the panel goes on with the settings it had: a zip with it couldn't be
+    // restored, so the run fails and the last good one stays, even with one kept
+    [Fact]
+    public async Task ABrokenPanelJsonIsNotBackedUp()
+    {
+        _store.Change(data => data.Backups = new BackupPlan { When = "daily", Keep = 1 });
+        var backups = new ScheduledBackups(_store, new Backup(_store), NullLogger<ScheduledBackups>.Instance);
+        string file = Path.Combine(Data, "panel.json"), folder = Path.Combine(Data, "backups"), settings = File.ReadAllText(file);
+        ScheduledBackups.Run good = (await backups.RunAsync(manual: false, Utc(6, 1, 4)))!;
+        Assert.True(good.Ok, good.Problem);
+
+        File.WriteAllText(file, settings[..^3] + ",");
+        ScheduledBackups.Run broken = (await backups.RunAsync(manual: false, Utc(6, 2, 4)))!;
+        Assert.Equal((false, "panel.json can't be read."), (broken.Ok, broken.Problem));
+        Assert.Equal(broken, backups.Failed);   // In panel admins' bell
+        File.Delete(file);
+        Assert.False((await backups.RunAsync(manual: false, Utc(6, 3, 4)))!.Ok);
+        Assert.Equal(new[] { good.File }, Zips(folder));
+
+        File.WriteAllText(file, settings);
+        ScheduledBackups.Run mended = (await backups.RunAsync(manual: false, Utc(6, 4, 4)))!;
+        Assert.True(mended.Ok, mended.Problem);
+        Assert.Null(backups.Failed);
+        Assert.Equal(new[] { mended.File }, Zips(folder));
+    }
+
     [Fact]
     public async Task AScheduledZipIsNeverInABackup()
     {

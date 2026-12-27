@@ -437,7 +437,7 @@ COPY=/root/gmmpanel-backup
 mkdir -p "$COPY"
 sqlite3 "$DATA/panel.db" ".backup '$COPY/panel.db'"   # Whole even while the panel writes
 cp "$DATA/panel.json" "$COPY/"
-for folder in backgrounds maps branding ranks; do
+for folder in backgrounds maps branding ranks icons; do
   if [ -d "$DATA/$folder" ]; then cp -r "$DATA/$folder" "$COPY/"; fi
 done
 rclone sync "$COPY" "panel-backup:gmmpanel/$(date +%a)"   # One copy per weekday: a week to go back

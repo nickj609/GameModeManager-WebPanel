@@ -28,7 +28,7 @@ public sealed class Backup
     // The stores' files from before panel.db: an old backup's are restored (and imported at the next start), never written
     private static readonly string[] OldFiles = { "tickets.json", "notes.json", "users.json", "loadouts.json", "jobs.json", "audit.jsonl" };
     private const string OldHistory = "history/";
-    private static readonly string[] Media = { "branding/", "maps/", "ranks/", "backgrounds/" };
+    private static readonly string[] Media = { "branding/", "maps/", "ranks/", "icons/", "backgrounds/" };
     private const string Secret = "discord.json";
     // Player history, and the hall of fame counted from it: left out together, and kept together by a restore of a backup
     // without them. A month's start from the zip with the play time from here would record a month nobody played
@@ -59,6 +59,11 @@ public sealed class Backup
     public static Outcome? LastRestore { get; private set; }
 
     public bool Pending => File.Exists(Path.Combine(_store.DataDirectory, PendingName));
+
+    // Why a backup made now couldn't be restored, or null: panel.json goes in as it is on disk, and the panel may be running
+    // on the settings it had before an edit broke the file. Asked before "Download backup" and a scheduled run, never for
+    // before-restore-<time>.zip: a restore is one way to mend that file
+    public string? Problem() => _store.Reads() ? null : T("panel.json can't be read.");
 
     // "Download backup": straight to the response as it's made, so the first bytes leave at once and nothing waits whole in a
     // temp file (in Docker /tmp is memory). The response takes asynchronous writes only, and the zip's async calls still end

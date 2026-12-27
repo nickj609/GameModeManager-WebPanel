@@ -237,6 +237,9 @@ public sealed class ScheduledBackups
                 return new Run(started, false, manual, "", 0, bad);
             if (Probe(folder) is string unwritable)
                 return new Run(started, false, manual, "", 0, unwritable);
+            // One that couldn't be restored would push out the last good one
+            if (English(() => _backup.Problem() ?? "") is { Length: > 0 } broken)
+                return new Run(started, false, manual, "", 0, broken);
             Sweep(folder);
             // Named by the panel's clock, to the second; a second later when that name is taken (two runs in one second)
             for (DateTimeOffset stamp = started; name.Length == 0 || File.Exists(file) || File.Exists(temp); stamp = stamp.AddSeconds(1))

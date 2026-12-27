@@ -323,7 +323,7 @@ Everything is in the `data` folder next to the program. Keep it private (`chmod 
 | `discord.json` | The Discord webhook and what to post | Always |
 | `keys/` | Sign-in cookie keys. Losing them only means signing in again. | Always |
 | `logs/` | The panel's own log, one file a day | 14 days |
-| `backgrounds/`, `maps/`, `branding/`, `ranks/` | Your backgrounds, map pictures, logo and rank pictures | Always |
+| `backgrounds/`, `maps/`, `branding/`, `ranks/`, `icons/` | Your backgrounds, map pictures, logo, rank pictures and mission icons | Always |
 | `backups/` | Scheduled backups, when no other folder is set. Never in a backup itself. | The newest 7, or as set |
 | `before-update-<time>.db` | `panel.db` as it was before an update or an old backup changed it, for [going back a version](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Installation#going-back-a-version) | The newest 2, for 30 days |
 | `not-imported-<time>/` | Records an older panel wrote while `panel.db` had its own, after [going back to 1.4.1 or older](https://github.com/nickj609/GameModeManager-WebPanel/wiki/Installation#going-back-to-141-or-older) | 30 days |
@@ -340,7 +340,7 @@ Everything is in the `data` folder next to the program. Keep it private (`chmod 
 | Loadouts | The loadouts players saved on Skins | Until they delete them |
 | Staff notes, tasks, the bell, sign-ins | Notes on players, scheduled tasks, each person's notices, each device signed in | Until removed or ended; notices until a year without using the panel |
 
-Each change to the records is one SQLite transaction and `panel.json` is saved whole, so a crash or power cut mid-save never leaves half of either. Play time is saved every 2 minutes, so a power cut loses 2 minutes of it at most. Don't copy `panel.db` while the panel runs (its newest changes may still be in `panel.db-wal`): download a backup, or stop the panel first. If `panel.json` can't be read, the panel doesn't start until it's fixed, as starting without it would drop every admin and server. A mistake made in it while the panel runs changes nothing: the panel keeps the settings it had, says which line to fix under **Site settings → Status** and in its log, and reads the file again once it's saved.
+Each change to the records is one SQLite transaction and `panel.json` is saved whole, so a crash or power cut mid-save never leaves half of either. Play time is saved every 2 minutes, so a power cut loses 2 minutes of it at most. Don't copy `panel.db` while the panel runs (its newest changes may still be in `panel.db-wal`): download a backup, or stop the panel first. If `panel.json` can't be read, the panel doesn't start until it's fixed, as starting without it would drop every admin and server. A mistake made in it while the panel runs changes nothing: the panel keeps the settings it had, says which line to fix under **Site settings → Status** and in its log, and reads the file again once it's saved. Until then every backup fails, as one with that file couldn't be restored.
 
 Panels before `panel.db` kept the records as files (`audit.jsonl`, `tickets.json`, `history/` ...). The first start reads each one into `panel.db` and deletes it; so does the start after restoring an old backup. A file it can't read isn't imported: it's kept as `<name>.corrupt-<time>.json` (in `history/` for the history), and **Site settings → Status** shows it.
 

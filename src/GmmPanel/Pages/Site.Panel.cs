@@ -62,6 +62,8 @@ public partial class SiteModel
     {
         if (!await StepUp.FreshAsync(HttpContext))
             return LocalRedirect("/signin?ReturnUrl=" + Uri.EscapeDataString("/site#backup"));
+        if (_backup.Problem() is string broken)
+            return Done(F("The backup failed. {0}", broken), failed: true);
         _audit.Write(Admin.Audit, $"backup downloaded (history {history}, pictures {media}, webhook {secrets})", null, true, "");
         var disposition = new Microsoft.Net.Http.Headers.ContentDispositionHeaderValue("attachment");
         disposition.SetHttpFileName($"gmmpanel-backup-{GmmPanel.Data.PanelTime.Now:yyyy-MM-dd}.zip");
