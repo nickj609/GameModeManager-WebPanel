@@ -167,7 +167,7 @@
 	--pop-top: rgb(240 241 245);
 	--pop-low: rgb(240 241 245);
 	--field: #fff;
-	--find: rgb(16 24 40 / 0.051);   /* The tabs' grey (.seg), as they sit side by side */
+	--find: #ecedf0;   /* The tabs' grey (.seg), as they sit side by side */
 	--search: rgb(255 255 255 / 0.96);
 	--option: #f0f1f5;
 	--bar: #eceef3;
@@ -205,8 +205,8 @@
 	--bad: #cf3a30;
 	--bad-text: #b3261e;
 	--off: #7a7a81;
-	--button: rgb(16 24 40 / 0.06);       /* See-through, so it is always a darker tone of what is behind it */
-	--button-hover: rgb(16 24 40 / 0.11);
+	--button: #e2e3e7;       /* Solid, so no pattern shows through: a step darker than a card and a hovered row */
+	--button-hover: #d4d5da;
 	--button-text: #1e1e22;
 	--danger: color-mix(in srgb, var(--bad) 13%, #fff);
 	--danger-text: var(--bad-text);
@@ -317,7 +317,8 @@ select option, select optgroup { background: var(--option); color: var(--text); 
 	select option::checkmark { display: none; }
 	select option:hover, select option:focus-visible { background: rgb(var(--ink) / 0.07); }
 	select option:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-	select option:checked::before { content: ""; position: absolute; left: 0; top: var(--r-row); bottom: var(--r-row); width: 3px; background: var(--mark); }
+	select option:checked::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--mark); }
+	select option:checked { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 }
 main:focus, .pane:focus { outline: none; }
 input[type="file"]::file-selector-button { height: 28px; margin: 0 12px 0 0; padding: 0 12px; vertical-align: top; border: 0; border-radius: var(--r-row); background: var(--button); color: var(--button-text); font: 600 13px var(--font); cursor: pointer; }
@@ -471,8 +472,8 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 	overflow: clip;   /* Clips as hidden does without being a scroll box, so a table's header row can stick to the page */
 }
 .frame.narrow { max-width: 520px; margin-top: 8vh; }
-/* An accent bar down both sides, as the in-game menus have, straight between the corners */
-.frame::before, .frame::after { content: ""; position: absolute; top: var(--r-card); bottom: var(--r-card); width: 4px; background: var(--mark); z-index: 1; }
+/* An accent bar down both sides, as the in-game menus have, from top to bottom: its corners are square (overrides) */
+.frame::before, .frame::after { content: ""; position: absolute; top: 0; bottom: 0; width: 4px; background: var(--mark); z-index: 1; }
 .frame::before { left: 0; }
 .frame::after { right: 0; }
 :root[data-scenery=""] .frame::before, :root[data-scenery=""] .frame::after { content: none; }   /* The panel is the page itself there: no sides */
@@ -495,7 +496,6 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 @media (max-width: 640px) {
 	/* Solid, whatever Panel opacity says: with no background beside it, see-through only washes the page out */
 	.frame { border-radius: 0; min-height: calc(100vh - var(--top-height) - var(--foot-height)); min-height: calc(100dvh - var(--top-height) - var(--foot-height)); --frame-alpha: 1; --frame-blur: none; }
-	.frame::before, .frame::after { top: 0; bottom: 0; }
 	/* No background beside it, so no edges to mark */
 	.frame::before, .frame::after { content: none; }
 	.frame.narrow { margin-top: 0; }
@@ -644,11 +644,11 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 .dlg-actions .dlg-cancel + .dlg-cancel { margin-left: 0; }
 /* The new balance as the store page shows it: the coin pill */
 .receipt > div:last-child dd .ic.coin { width: 18px; height: 18px; }
-/* The bar at a row's or a card's start: the open page, something new, or a state (--edge gives its colour). It runs along the
-   straight of the edge and stops where the corners begin (--edge-in), so it never bends round them, whatever Corner rounding is */
+/* The bar at a row's or a card's start: the open page, something new, or a state (--edge gives its colour). It runs the
+   whole edge, whose corners are square (overrides), so it neither bends round them nor stops short, whatever Corner rounding is */
 :is(.side-link.on, .rail-item.on, .nav-menu-item.on, .drawer-link.on, .switcher-item.on, .bg-option[aria-selected="true"], .notice.new, .toast:is(.ok, .err, .part),
 	.live-row:is(.medal, .you), .board-goal, .rule-warn, .mission-hero, .pf-rank)::before {
-	content: ""; position: absolute; left: 0; top: var(--edge-in, var(--r-row)); bottom: var(--edge-in, var(--r-row)); width: 3px; background: var(--edge, var(--mark)); }
+	content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--edge, var(--mark)); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-10px); } }
 @media (prefers-reduced-motion: reduce) {
 	@keyframes toast-in { from { opacity: 0; } }
@@ -4099,7 +4099,7 @@ a:is(.pf-place, .pf-bench).medal:hover { background: color-mix(in srgb, currentC
 .sort-bar rect.track, .goal-bar rect.track { fill: rgb(var(--ink) / 0.1); }
 
 /* Page 1 opens with the top 3 as cards (_Podium), 2-1-3 with the first raised, as a podium: the picture ringed and the place
-   in the medal's colour, a tint of it from the 3px stripe on top (so 4px corners), then the number in the hero's type */
+   in the medal's colour, a tint of it from the 3px stripe on top (square there, overrides), then the number in the hero's type */
 .podium { display: grid; grid-template-columns: repeat(3, minmax(0, 248px)); justify-content: center; align-items: end; gap: var(--gap-card); margin: 12px 0 var(--gap-section); padding: 0; list-style: none; }
 /* Solid, so the site's pattern on the frame doesn't show through behind the numbers; the medal's tint is the card's colour */
 .pod { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; padding: 24px var(--card-pad) var(--card-pad); border: 1px solid var(--card-line); border-radius: var(--r-row); background: linear-gradient(var(--row), var(--row)), var(--page-solid); text-align: center; overflow: hidden; }
@@ -4500,6 +4500,13 @@ a.staff-row[href]:is(:hover, :focus-visible) .staff-name { color: var(--accent-t
 } /* pages */
 
 @layer overrides {
+
+/* Square where a bar runs along the edge, so it goes from corner to corner in a straight line */
+:is(.side-link.on, .rail-item.on, .nav-menu-item.on, .drawer-link.on, .switcher-item.on, .bg-option[aria-selected="true"], .notice.new, .toast:is(.ok, .err, .part),
+	.live-row:is(.medal, .you), .board-goal, .rule-warn, .mission-hero, .pf-rank) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+:is(.mission-hero, .pf-rank) { border-left: 0; }   /* The bar is its edge there */
+.pod.medal { border-top-left-radius: 0; border-top-right-radius: 0; border-top: 0; }
+.frame { border-radius: 0; }
 
 .servers-table td.acts .button.primary:is(:hover, :focus-visible), .good button.primary:not(:disabled):is(:hover, :focus-visible) { background: var(--accent); color: var(--on-accent); }
 @media (max-width: 900px) {
