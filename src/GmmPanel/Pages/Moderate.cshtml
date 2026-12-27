@@ -107,7 +107,7 @@
                                     {
                                         switch (field)
                                         {
-                                            case "steamid": <label>@T("SteamID64")<input type="text" name="steamid" inputmode="numeric" pattern="7656119[0-9]{10}" maxlength="17" required placeholder="7656119..."></label> break;
+                                            case "steamid": <label>@T("SteamID64")<input type="text" name="steamid" inputmode="numeric" pattern="7656119[0-9]{10}" title="@T("Enter a SteamID64 (17 digits, starting 7656119).")" maxlength="17" required placeholder="7656119..."></label> break;
                                             @* VIP lengths as a number and a unit, or Permanent (panel.js builds them around the field) *@
                                             case "minutes" when list.Id == Vips.ListId: <div class="length-label"><span class="length-title">@T("Length")</span><span class="length-field" data-length-field="minutes" data-length-value="43200"><input type="hidden" name="minutes" value="43200"></span></div> break;
                                             case "minutes": <label>@T("Length")<select name="minutes">

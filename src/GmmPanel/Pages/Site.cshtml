@@ -632,7 +632,7 @@
     </div>
 }
 <form method="post" asp-page-handler="AddAdmin" class="mod-form">
-    <label>@T("SteamID64")<input type="text" name="steamId" inputmode="numeric" pattern="7656119[0-9]{10}" maxlength="17" required placeholder="7656119..."></label>
+    <label>@T("SteamID64")<input type="text" name="steamId" inputmode="numeric" pattern="7656119[0-9]{10}" title="@T("Enter a SteamID64 (17 digits, starting 7656119).")" maxlength="17" required placeholder="7656119..."></label>
     <label>@T("Name")<input type="text" name="name" maxlength="40" required></label>
     <label>@T("Servers")<input type="text" name="servers" maxlength="200" placeholder="@T("Empty for every server")"></label>
     <button type="submit" class="primary">@T("Add", "item")</button>
