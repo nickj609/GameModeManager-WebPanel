@@ -612,7 +612,7 @@ a.server-bar { margin: 0; color: var(--soft); text-decoration: none; }
 /* A server not on the usual version */
 .row .label .ic.link-row-ic { margin-right: 8px; }
 /* Site settings → Social: the icon apart from its name */
-.side-count { margin-left: 8px; white-space: nowrap; }
+.side-count { flex: none; margin-left: 8px; white-space: nowrap; }   /* Whole: a long map name gives way */
 /* Counts: a row of numbers with their labels, no boxes (Points and Rank keep theirs: they hold a bar) */
 .stat-tiles { display: flex; flex-wrap: wrap; gap: 16px 40px; }
 .stat-tiles .stat-tile:not(.rank-bar) { padding: 0; background: none; border: 0; border-radius: 0; }
