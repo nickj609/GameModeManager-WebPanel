@@ -186,7 +186,8 @@ public sealed class HistoryTests : IDisposable
         Assert.Equal(new[] { ("привет", "retake"), ("Hi there", "main"), ("hello", "main") }, rows.Select(l => (l.Text, l.Server)));
         Assert.Equal(new[] { "de_mirage", "de_dust2" }, history.RecentMaps("main", 10).Select(m => m.Map));
         Assert.Equal(8, history.RecentMaps("main", 1)[0].Peak);
-        Assert.Contains(history.MapTotals(), m => m.Map == "de_dust2" && m.Plays == 1 && m.Seconds is >= 1799 and <= 1801);
+        Assert.Contains(history.MapTotals(), m => m.Map == "de_mirage" && m.Plays == 1 && m.Seconds == 600);   // By its two counts
+        Assert.Contains(history.MapTotals(), m => m.Map == "de_dust2" && m.Plays == 1 && m.Seconds == 0);     // No counts from then
 
         Assert.False(Directory.Exists(Old));
         Assert.False(Directory.Exists(Path.Combine(_dir, "imported")));

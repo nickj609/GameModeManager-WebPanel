@@ -68,14 +68,17 @@ public sealed partial class History : IDisposable
         """
         ALTER TABLE history_players ADD COLUMN last_server TEXT NOT NULL DEFAULT '';
         ALTER TABLE history_players ADD COLUMN visit_start INTEGER NOT NULL DEFAULT 0;
-        """
+        """,
+        // 5: how much of a play someone was on for. Plays from before it was kept have none until the start works it out from
+        // the player counts (CountOlderPlays)
+        "ALTER TABLE history_maps ADD COLUMN seconds INTEGER;"
     };
 
     private const string PlayerColumns = "steamid, name, names, first_seen, last_seen, seconds, sessions, servers, server_seconds, week, week_seconds, country, last_server, visit_start";
     private const string WritePlayerSql = $"INSERT OR REPLACE INTO history_players ({PlayerColumns}) VALUES (@steamid, @name, @names, @first, @last, @seconds, @sessions, @servers, @serverSeconds, @week, @weekSeconds, @country, @lastServer, @visitStart)";
     private const string AddCountSql = "INSERT OR REPLACE INTO history_counts (server, at, players, max_players) VALUES (@server, @at, @players, @max)";
     private const string AddChatSql = "INSERT INTO history_chat (server, at, steamid, name, team, text, team_only, find) VALUES (@server, @at, @steamid, @name, @team, @text, @teamOnly, @find)";
-    private const string AddMapSql = "INSERT INTO history_maps (server, map, label, mode, started, ended, peak) VALUES (@server, @map, @label, @mode, @started, @ended, @peak)";
+    private const string AddMapSql = "INSERT INTO history_maps (server, map, label, mode, started, ended, peak, seconds) VALUES (@server, @map, @label, @mode, @started, @ended, @peak, @seconds)";
 
     // lifetime: the panel stopping (an update, a restart) ends the sessions and maps running then, as the host begins to stop,
     // before the links close and while there's still time to write them (Docker stops a container after 10 seconds). time and
@@ -90,6 +93,7 @@ public sealed partial class History : IDisposable
         store.Db.Ensure(Store, Schema);
         store.Db.Import(Store, Store, Import);
         _players = Load();
+        CountOlderPlays();
         GoOnFromBefore();
         _timer = _time.CreateTimer(_ => Tick(), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(2));
         lifetime?.ApplicationStopping.Register(Stop);
@@ -202,7 +206,7 @@ public sealed partial class History : IDisposable
             lock (_lock)
             {
                 var rows = _mapNow.Values.Select(p => p.Row).ToHashSet();
-                return _mapNow.Select(m => (m.Key, m.Value.As(now, null))).Concat(log.Where(m => !rows.Contains(m.Id)).Select(m => (m.Server, m.Play))).ToList();
+                return _mapNow.Select(m => (m.Key, m.Value.As(now, Until(m.Key, now), over: false))).Concat(log.Where(m => !rows.Contains(m.Id)).Select(m => (m.Server, m.Play))).ToList();
             }
         }
         finally
@@ -212,7 +216,8 @@ public sealed partial class History : IDisposable
     }
 
     // Stats' Maps board: every map in the servers' map logs (the newest KeepMaps plays each, and the ones playing now), with
-    // its time played, how many times, its busiest moment and when it last ran. Only plays someone was there for, as TopMaps
+    // its time played, how many times, its busiest moment and when it last ran. Only plays someone was there for, and only
+    // while they were (MapPlay.Seconds), as TopMaps and ModeTimes: a map doesn't win by standing empty through the night
     public sealed record MapTotal(string Map, string Label, long Seconds, int Plays, int Peak, DateTimeOffset Last);
 
     public List<MapTotal> MapTotals()
@@ -220,39 +225,66 @@ public sealed partial class History : IDisposable
         List<MapPlay> plays = AllMaps("ORDER BY id DESC").Select(m => m.Play).Where(p => p.Peak > 0).ToList();
         DateTimeOffset now = _time.GetUtcNow();
         return plays.GroupBy(p => p.Map, StringComparer.OrdinalIgnoreCase)
-            .Select(g => new MapTotal(g.Key, g.First().Label, (long)g.Sum(p => ((p.End ?? now) - p.Start).TotalSeconds), g.Count(), g.Max(p => p.Peak), g.Max(p => p.End ?? now)))
+            .Select(g => new MapTotal(g.Key, g.First().Label, g.Sum(p => p.Seconds ?? 0), g.Count(), g.Max(p => p.Peak), g.Max(p => p.End ?? now)))
             .ToList();
     }
 
-    // The Servers page: the maps these servers played most since a time. Only plays someone was there for, so an empty
-    // server's map doesn't win by standing still
+    // The Servers page: the maps these servers played most since a time. Of a play that was on then already, what came after
+    // is by the server's player counts
     public List<MapTotal> TopMaps(IEnumerable<string> servers, DateTimeOffset since, int count)
     {
         DateTimeOffset now = _time.GetUtcNow();
-        return servers.SelectMany(server => RecentMaps(server, KeepMaps))
-            .Where(p => p.Peak > 0 && (p.End ?? now) > since)
-            .GroupBy(p => p.Map, StringComparer.OrdinalIgnoreCase)
-            .Select(g => new MapTotal(g.Key, g.First().Label, (long)g.Sum(p => ((p.End ?? now) - (p.Start > since ? p.Start : since)).TotalSeconds), g.Count(), g.Max(p => p.Peak), g.Max(p => p.End ?? now)))
+        long Since(string server, MapPlay p) => p.Start >= since || p.Seconds is not > 0 ? p.Seconds ?? 0
+            : Math.Min(p.Seconds.Value, SecondsOn(server, since, p.End ?? now));
+        return servers.SelectMany(server => RecentMaps(server, KeepMaps).Where(p => (p.End ?? now) > since).Select(p => (Play: p, Seconds: Since(server, p))))
+            .Where(p => p.Seconds > 0)
+            .GroupBy(p => p.Play.Map, StringComparer.OrdinalIgnoreCase)
+            .Select(g => new MapTotal(g.Key, g.First().Play.Label, g.Sum(p => p.Seconds), g.Count(), g.Max(p => p.Play.Peak), g.Max(p => p.Play.End ?? now)))
             .OrderByDescending(m => m.Seconds).ThenBy(m => m.Map, StringComparer.OrdinalIgnoreCase).Take(count).ToList();
     }
 
     // How long each mode was played there with someone on, in seconds, by the name players see, from the same newest plays
-    public Dictionary<string, long> ModeTimes(IEnumerable<string> servers)
-    {
-        DateTimeOffset now = _time.GetUtcNow();
-        return servers.SelectMany(server => RecentMaps(server, KeepMaps)).Where(p => p.Peak > 0)
+    public Dictionary<string, long> ModeTimes(IEnumerable<string> servers) =>
+        servers.SelectMany(server => RecentMaps(server, KeepMaps)).Where(p => p.Peak > 0)
             .GroupBy(p => p.Mode, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => (long)g.Sum(p => ((p.End ?? now) - p.Start).TotalSeconds), StringComparer.OrdinalIgnoreCase);
+            .ToDictionary(g => g.Key, g => g.Sum(p => p.Seconds ?? 0), StringComparer.OrdinalIgnoreCase);
+
+    // How long someone was on a server in a stretch, by its player counts: each one with someone on stands for the 5 minutes
+    // until the next (SampleEvery)
+    private long SecondsOn(string server, DateTimeOffset from, DateTimeOffset to) => _store.Db.Read(c => PanelDb.Scalar<long>(c, null,
+        "SELECT COUNT(*) FROM history_counts WHERE server = @server AND at >= @from AND at < @to AND players > 0",
+        ("@server", server), ("@from", from.ToUnixTimeMilliseconds()), ("@to", to.ToUnixTimeMilliseconds()))) * (long)SampleEvery.TotalSeconds;
+
+    // Plays from before their time with someone on was kept (an older panel's, or its backup restored): worked out once, as the
+    // panel starts, from the player counts as SecondsOn does. Without counts from then (Retention) it's 0: how long the play ran
+    // says nothing, as it may have stood empty all night
+    private void CountOlderPlays()
+    {
+        try
+        {
+            int older = 0;
+            _store.Db.Write((c, t) => older = PanelDb.Execute(c, t, """
+                UPDATE history_maps SET seconds = max(0, min(coalesce(ended - started, 0) / 1000, @every *
+                    (SELECT COUNT(*) FROM history_counts AS c WHERE c.server = history_maps.server AND c.at >= started AND c.at < ended AND c.players > 0)))
+                WHERE seconds IS NULL
+                """, ("@every", (long)SampleEvery.TotalSeconds)));
+            if (older > 0)
+                _logger.LogInformation("History: how long someone was on is worked out for {Count} older plays of the map log", older);
+        }
+        catch (SqliteException error)
+        {
+            _logger.LogWarning("History: older maps' play time couldn't be worked out ({Error}). It's tried again at the next start", error.Message);
+        }
     }
 
     private static List<(long Id, string Server, MapPlay Play)> Maps(SqliteConnection c, string rest, params (string Name, object? Value)[] parameters)
     {
-        using SqliteCommand command = PanelDb.Command(c, null, "SELECT map, label, mode, started, ended, peak, id, server FROM history_maps " + rest, parameters);
+        using SqliteCommand command = PanelDb.Command(c, null, "SELECT map, label, mode, started, ended, peak, id, server, seconds FROM history_maps " + rest, parameters);
         using SqliteDataReader row = command.ExecuteReader();
         var plays = new List<(long, string, MapPlay)>();
         while (row.Read())
             plays.Add((row.GetInt64(6), row.GetString(7),
-                new MapPlay(row.GetString(0), row.GetString(1), row.GetString(2), At(row.GetInt64(3)), row.IsDBNull(4) ? null : At(row.GetInt64(4)), row.GetInt32(5))));
+                new MapPlay(row.GetString(0), row.GetString(1), row.GetString(2), At(row.GetInt64(3)), row.IsDBNull(4) ? null : At(row.GetInt64(4)), row.GetInt32(5), row.IsDBNull(8) ? null : row.GetInt64(8))));
         return plays;
     }
 
@@ -879,7 +911,7 @@ public sealed partial class History : IDisposable
             {
                 foreach (string text in File.ReadLines(file))
                     if (Parse<MapPlay>(text) is { Map.Length: > 0 } play && play.Start != default)
-                        Run(add, server, play.Map, play.Label ?? "", play.Mode ?? "", play.Start.ToUnixTimeMilliseconds(), play.End?.ToUnixTimeMilliseconds(), play.Peak);
+                        Run(add, server, play.Map, play.Label ?? "", play.Mode ?? "", play.Start.ToUnixTimeMilliseconds(), play.End?.ToUnixTimeMilliseconds(), play.Peak, play.Seconds);
                 TrimMaps(c, t, server);
             }
         }
