@@ -303,12 +303,31 @@
             if (kept && kept[0] === location.pathname && !box.value) box.value = kept[1];
         } catch (e) { }
     })();
-    // The player page's Actions pop-up closes once what was picked is sent (its toast says how it went)
+    // The player page's Actions pop-up and Who's on's close once what was picked is sent (its toast says how it went)
     document.body.addEventListener("htmx:afterRequest", function (event) {
-        var form = event.target.closest && event.target.closest("#act-dlg form.act-form");
+        var form = event.target.closest && event.target.closest(":is(#act-dlg, #punish-dlg) form.act-form");
         if (form && event.detail.successful && form.closest("dialog").open) form.closest("dialog").close();
     });
-    // ---------- 5. The rule picker (Player's Actions, Moderate's ban forms) ----------
+    // Who's on's Ban and Kick (_DataTable): one pop-up for every row, filled from the button's own form each time it opens
+    document.addEventListener("click", function (event) {
+        var button = event.target.closest && event.target.closest("button[data-punish]"), dialog = document.getElementById("punish-dlg");
+        if (!button || !dialog) return;
+        var row = button.form.elements, form = dialog.querySelector("form"), fields = form.elements, yes = form.querySelector("button[type=submit]");
+        var record = button.closest("dialog"), id = row.steamid.value, who = button.dataset.punish;
+        form.reset();
+        if (fields.rule) fields.rule.dispatchEvent(new Event("change", { bubbles: true }));
+        fields.action.value = row.action.value;
+        fields.where.value = row.where.value;
+        // Emptied first: the rule picker asks again how often they were punished, also for the player it asked about last
+        ["", id].forEach(function (value) { fields.steamid.value = value; fields.steamid.dispatchEvent(new Event("input", { bubbles: true })); });
+        form.querySelectorAll("[data-field]").forEach(function (field) { field.hidden = row.action.value !== "ban"; });
+        document.getElementById("punish-title").textContent = yes.textContent = button.textContent;
+        document.getElementById("punish-who").textContent = who;
+        yes.dataset.factsBase = "person|" + yes.dataset.player + "|" + (who === id ? who : who + " (" + id + ")");
+        if (record) record.close();   // A phone's Details, which has the row's buttons too
+        dialog.showModal();
+    });
+    // ---------- 5. The rule picker (Player's Actions, Moderate's ban forms and Who's on) ----------
     // A rule with punishments (Data/RuleBook.cs) fills its act form: what to do, how long for the player's next offence for it,
     // and the reason. On a player's page each rule's choice carries its step; on Moderate the rule carries its steps, and the
     // SteamID typed asks the panel how many times it punished them for each rule (OnGetOffences). Until there's a SteamID the
@@ -572,7 +591,7 @@
 })();
 
 // ---------- Punishing: a yes that names what it does ----------
-// Punishing (a player's Actions, Moderate's ban, mute and warn forms): the yes names what it does and for how long ("Ban for 1 day?",
+// Punishing (a player's Actions, Moderate's ban, mute and warn forms, Who's on): the yes names what it does and for how long ("Ban for 1 day?",
 // "Ban permanently?"), worked out as it's asked so it holds whatever filled the form (the rule picker, a SteamID's count, a
 // hand-picked length). Under the title, the player, the rule and the reason as the pop-up's lines. And the red tag beside a
 // player's name opens their Linked accounts, scrolled into view on a phone
@@ -581,7 +600,7 @@
     var t = window.GmmText.t;
 
     function punishing(form) {
-        if (form.matches("#act-dlg form.act-form")) return true;
+        if (form.matches(":is(#act-dlg, #punish-dlg) form.act-form")) return true;
         var source = form.elements.source, list = form.elements.list;
         return form.classList.contains("mod-form") && !!source && source.value === "simpleadmin" && !!list && /^(bans|mutes|warns)$/.test(list.value);
     }

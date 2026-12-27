@@ -55,6 +55,25 @@ public class SidebarTests(PanelHost panel)
         await page.Context.CloseAsync();
     }
 
+    // A long map name is cut short, never the number of players beside it
+    [Fact]
+    public async Task The_sidebars_player_count_is_whole()
+    {
+        IPage page = await panel.OpenAsync();
+        await page.GotoAsync("/tasks", new() { WaitUntil = WaitUntilState.NetworkIdle });
+
+        bool whole = await page.EvaluateAsync<bool>("""
+            () => {
+              const count = document.querySelector('#staff-side .side-count'), map = count.previousElementSibling;
+              map.textContent = 'A workshop map with a very long name of its own';
+              return count.scrollWidth <= count.clientWidth + 1 && count.getBoundingClientRect().right <= count.parentElement.getBoundingClientRect().right + 0.5;
+            }
+            """);
+
+        Assert.True(whole);
+        await page.Context.CloseAsync();
+    }
+
     // No scroll bar, the overview first, one link lit and wholly inside the sidebar
     private const string Sidebar = """
         () => {

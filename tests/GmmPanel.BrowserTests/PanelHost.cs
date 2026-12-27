@@ -77,7 +77,7 @@ public sealed partial class PanelHost : IAsyncLifetime
             features["feature:" + feature] = true;
         stored["vipPerks"] = "## Gold | $5 a month | For regulars\nReserved slot | Join when it's full\n[chat] Chat tag | Gold before your name";
         stored["vipLink"] = "https://example.gg/vip";
-        stored["rules"] = "## General\nNo cheating, scripts or macros\nRespect other players\n## Voice\nNo mic spam";
+        stored["rules"] = "## General\nNo cheating, scripts or macros | ban 1w, permanent\nRespect other players\n## Voice\nNo mic spam";
         // The Servers page with everything that's off as the panel comes: the banner, the carousel's three slides, the game
         // modes, the chat commands and Explore
         JsonNode look = stored["site"] ??= new JsonObject();

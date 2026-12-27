@@ -37,19 +37,46 @@ public static partial class RuleBook
         return rules;
     }
 
-    // A rule line's words and its preset: the part after the last "|" when it starts with an action. Problem: it starts with
-    // one but isn't a preset (Site settings won't save it); the line then stays as written
+    // A rule line's words and its preset: the part after the last "|" when it's meant as one (Meant). Problem: it doesn't read
+    // as a preset (Site settings won't save it); the line then stays as written
     public static (string Text, List<Step>? Steps, string? Problem) Split(string line)
     {
         int bar = line.LastIndexOf('|');
         if (bar < 0)
             return (line, null, null);
         string preset = line[(bar + 1)..].Trim();
-        string first = preset.Split(new[] { ' ', ',' }, 2)[0].ToLowerInvariant();
-        if (!Actions.Contains(first))
+        if (!Meant(preset.ToLowerInvariant()))
             return (line, null, null);
         var (steps, problem) = Steps(preset);
         return steps == null ? (line, null, problem) : (line[..bar].TrimEnd(), steps, null);
+    }
+
+    // Whether the words after a rule's "|" are punishments, mistyped ones too: players would read "| bann 1d" on the Rules page,
+    // and staff would have no preset. They start with an action, or with one mistyped: its letters doubled or swapped ("bann",
+    // "wran"), or more loosely when a length or another action follows ("banned 1d", "kik, ban 1d"). Anything else is the
+    // rule's own words ("to everyone", "after 5m", "banana")
+    private static bool Meant(string preset)
+    {
+        string[] steps = preset.Split(',', StringSplitOptions.TrimEntries);
+        if (Actions.Contains(steps[0].Split(' ')[0]) || steps.Length > 1 && steps.All(step => Minutes(step) != null))   // Only lengths: the action is missing
+            return true;
+        Match typed = TypedStep().Match(steps[0]);
+        string word = typed.Groups["word"].Value;
+        bool more = steps.Skip(1).Any(step => Actions.Contains(step.Split(' ')[0]));
+        return typed.Success && Actions.Any(action => SameLetters(word, action)
+            || (more || typed.Groups["rest"].Success) && word.Contains(action)
+            || (more || typed.Groups["length"].Success) && OneLetterOff(word, action));
+    }
+
+    private static bool SameLetters(string word, string action) =>
+        word[0] == action[0] && word.Length <= action.Length + 1 && word.ToHashSet().SetEquals(action);
+
+    // One letter wrong, missing or too many
+    private static bool OneLetterOff(string word, string action)
+    {
+        int same = word.Zip(action).TakeWhile(pair => pair.First == pair.Second).Count();
+        string a = word[same..], b = action[same..];
+        return a.Skip(1).SequenceEqual(b) || b.Skip(1).SequenceEqual(a) || a.Skip(1).SequenceEqual(b.Skip(1));
     }
 
     // "warn, ban 1d, 1w, permanent": the steps, or what's wrong (Site settings says it with the rule's number)
@@ -66,7 +93,7 @@ public static partial class RuleBook
             if (Actions.Contains(words[0]))
                 action = words[at++];
             if (action == null)
-                return (null, F("Start with an action, one of {0}.", string.Join(", ", Actions)));
+                return (null, F("{0} isn't an action. Use {1}.", words[0], string.Join(", ", Actions)));
             string? length = words.ElementAtOrDefault(at);
             if (words.Length > at + 1)
                 return (null, F("A step is an action and a length, like {0}.", "ban 1d"));
@@ -170,6 +197,10 @@ public static partial class RuleBook
 
     [GeneratedRegex(@"^(\d{1,7})(m|h|d|w)$")]
     private static partial Regex LengthWords();
+
+    // A step as someone may type it: a word, then a length ("1d", "1 day", "permanent") or something that starts as one ("1x")
+    [GeneratedRegex(@"^(?<word>\p{L}+)[^\p{L}\d]*(?<rest>(?<length>\d+ ?(?:[mhdw]|min\p{L}*|hours?|days?|weeks?|months?)|perm\p{L}*)|\d+\p{L}*)?$")]
+    private static partial Regex TypedStep();
 
     [GeneratedRegex(@"\[([^\]]*)\]\([^)]*\)")]
     private static partial Regex MarkdownLink();

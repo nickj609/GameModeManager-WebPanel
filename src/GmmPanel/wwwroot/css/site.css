@@ -480,15 +480,6 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
    game's menus; a trail's links in the same colour, brighter on hover */
 .eyebrow { font-size: 13px; color: var(--muted); font-weight: 600; }
 
-/* The PMM menu's centred title */
-.menu-heading {
-	margin: 4px 0 16px;
-	text-align: center;
-	color: var(--title);
-	font-family: var(--font-title);
-	font-size: 24px;
-	font-weight: 700;
-}
 .row select { flex: 1; }
 .row.stack select { flex: 1 1 200px; }
 
@@ -723,7 +714,6 @@ th[aria-sort="ascending"] .th-sort .ic { transform: rotate(180deg); }
 .skin-title > .button { margin-top: 8px; }
 /* Online or Offline, then the muted facts beside it with no divider; its baseline from the word, not the dot, so the facts sit level with it */
 .profile-facts .ind::before { align-self: center; }
-.profile-facts .ind.off { font-weight: 400; }
 .dlg-choice:disabled::before { content: none; }
 @media (max-width: 640px), (pointer: coarse) {
 	body :is(button, a.button).small::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 40px; transform: translateY(-50%); }
@@ -973,6 +963,10 @@ select, input:is([type="text"], [type="url"], [type="number"], [type="time"], [t
 	min-width: 0;
 	max-width: 100%;
 }
+/* One height for what can stand in a row: fields, lists, buttons and link buttons. Small buttons (a list row's own), bare icons
+   and the large ones keep theirs. It weighs nothing (:where), so any rule from here on may set another */
+:where(select, input:is([type="text"], [type="url"], [type="number"], [type="time"], [type="date"], [type="datetime-local"]), .mod-search input) { height: 36px; }
+:where(button:is(:not([class]), .primary, .danger, .dlg-close, .act-open, .error-search), .button):where(:not(.small, .big)) { min-height: 36px; }
 
 /* On/off switch */
 .switch {
@@ -1674,7 +1668,7 @@ img.avatar.huge { width: 96px; height: 96px; border-radius: var(--r-card); box-s
 /* The pickers level (their hints are under them) */
 .uploads .upload .note { margin: 0; }
 .colour span { display: flex; gap: 8px; align-items: center; }
-.colour input[type="color"] { width: 40px; height: 34px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.colour input[type="color"] { width: 40px; height: 36px; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .colour input[type="text"] { width: 110px; font-family: var(--font-mono); }
 img.logo-img { max-height: 40px; max-width: 220px; object-fit: contain; display: block; }
 .logo img.logo-img { max-height: 36px; }
@@ -1732,7 +1726,7 @@ img.avatar.small, .avatar.small { width: 28px; height: 28px; border-radius: var(
 
 /* Audit log: the export bar */
 .audit-export { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
-.audit-export select { width: auto; height: 32px; min-height: 0; padding-top: 0; padding-bottom: 0; line-height: 30px; }   /* A fixed height: no top and bottom padding, or the words sit low and get cut off */
+.audit-export select { width: auto; }
 /* Tasks: what, where (a dropdown that takes several), when (its fields show for the picked choice), and the schedule */
 .task-fields { display: contents; }
 .days { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -2407,7 +2401,7 @@ a.live-name, a.server-name { line-height: 24px; }
 .th-sort, button.addr-copy { position: relative; }
 .th-sort::before, button.addr-copy::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 24px; transform: translateY(-50%); }
 @media (max-width: 640px), (pointer: coarse) {
-	body button:not(.switch):not(.pick):not(.th-sort):not(.addr-copy):not(.copy-id), body .audit-export select { min-height: 36px; }
+	body button:not(.switch):not(.pick):not(.th-sort):not(.addr-copy):not(.copy-id) { min-height: 36px; }
 	body a.button, body .servers-table td.acts .button { min-height: 36px; }
 	body select, body input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) { min-height: 36px; }
 	body .foot-lang select { min-height: 36px; }
@@ -2745,6 +2739,7 @@ button.extra:hover { background: var(--row-on); }
 /* The facts are kept apart by space alone (no " · "); the status sits closer to the fact it goes with */
 .profile-facts .ind { align-items: baseline; margin-right: -8px; font-size: 14px; font-weight: 600; }
 /* Last online: plain grey, quieter than a bold Online */
+.profile-facts .ind.off { font-weight: 400; }
 .profile-facts span > a { margin-left: 2px; }
 /* The font's space is under 3px: a touch more before the server name */
 .stat-tile .tile-note { font-size: 13px; color: var(--muted); }
@@ -2860,7 +2855,8 @@ a.credits-way:hover { color: var(--accent-text); text-decoration: none; }
 /* The amounts in the coin's gold: deeper on light, so they read on its pale card */
 .credits-way b { min-width: 64px; color: #e0b041; font-variant-numeric: tabular-nums; }
 :root[data-theme="light"] .credits-way b { color: #8a6200; }
-:is(.mod-form, .mod-tools, .theme-file, .row, .site-grid, .act-form, .audit-export, .backup-plan) button:is(:not([class]), .primary, .danger, .dlg-close) { height: 36px; box-sizing: border-box; }
+/* A settings row's and a settings pop-up's main buttons are as tall as its fields, small ones too */
+:is(.row, .site-grid) button.small:is(.primary, .danger, .dlg-close) { height: 36px; }
 .stat-tile.bad b { color: var(--bad-text, var(--warn-text)); }
 .stat-tile.warn b { color: var(--warn-text); }
 .stat-tile.caution b { color: var(--caution-text); }
@@ -4549,8 +4545,6 @@ label.tick { position: relative; display: inline-flex; flex-direction: row; curs
 /* The light header's icons and name as soft as its links: a mid grey that darkens on hover, the name the title colour, not black */
 :root[data-theme="light"] .site-top .head-link:not(.on):not(:hover):not(:focus-visible) { color: rgb(var(--ink) / 0.62); }
 :root[data-theme="light"] .site-top .head-link:hover, :root[data-theme="light"] .site-top .head-link:focus-visible { color: var(--title); }
-/* Fields and the buttons beside them: one height (36px) everywhere they share a line */
-:is(.mod-form, .mod-tools, .theme-file, .row, .site-grid, .act-form) :is(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"]), select) { height: 36px; box-sizing: border-box; }
 .stat-tile:not(.rank-bar) small { color: var(--muted); font-weight: 500; }
 a.stat-tile:hover b, a.stat-tile:hover small { color: var(--accent-text); }
 @media (min-width: 861px) {

@@ -226,9 +226,10 @@ else
                             {
                                 // The row's own values for the action's fields: its SteamID, a group's name, an appeal's id
                                 var values = action.Fields.ToDictionary(f => f, f => f == "steamid" ? steamId : row.GetValueOrDefault(f));
-                                // A length the row doesn't have (Ban on a report) is picked beside the button
-                                bool pickLength = values.ContainsKey("minutes") && string.IsNullOrEmpty(values["minutes"]);
-                                if (pickLength) { values.Remove("minutes"); }
+                                // Who's on: a ban's rule, length and reason, and the rule a kick is for, are asked in a pop-up (Moderate, staff.js)
+                                bool punish = Model.Source?.Id == PanelLists.Id && (action.Id == "ban" || action.Id == "kick" && Model.KicksForRules);
+                                if (punish) { values.Remove("reason"); }
+                                if (punish || action.Id == "settime") { values.Remove("minutes"); }
                                 // A VIP's new group is picked the same way, from VIPCore's (a name with the choices' own marks can't be)
                                 var groups = action.Id == "setgroup" ? list!.Groups.Where(g => !g.Contains('|') && !g.Contains('=') && g != row.GetValueOrDefault("group")).ToList() : null;
                                 if (groups != null) { values.Remove("group"); if (groups.Count == 0) { continue; } }
@@ -272,11 +273,9 @@ else
                                         <button type="submit" class="small" data-confirm="@F("For {0}, from now.", who)" data-length-who="@who" data-confirm-title="@T("VIP for how long?")"
                                                 data-ask-length="minutes" data-length-value="43200" data-length-ends="@endsAt" data-confirm-yes="@T("Save")">@label</button>
                                     }
-                                    else if (pickLength)
+                                    else if (punish)
                                     {
-                                        // The question asks how long: its buttons are the lengths (panel.js)
-                                        <button type="submit" class="small @(action.Risky ? "danger" : "")" data-confirm="@F("{0} {1}. How long?", label, steamId != null ? $"{who} ({steamId})" : who)" data-confirm-title="@F("{0} for how long?", label)" data-confirm-danger="@(action.Risky ? "true" : "false")"
-                                                data-confirm-choose="minutes" data-choices="60=@T("1 hour")|1440=@T("1 day")|10080=@T("1 week")|43200=@T("30 days")|0=@T("Permanent")">@label</button>
+                                        <button type="button" class="small danger" data-punish="@who">@label</button>
                                     }
                                     else
                                     {

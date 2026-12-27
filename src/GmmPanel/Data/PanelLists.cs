@@ -50,8 +50,8 @@ public sealed class PanelLists
                 {
                     new DataAction { Id = "message", Label = "Message", Row = true, Flag = PanelPermissions.Need("message"), Fields = new() { "steamid", "where", "text" }, When = new() { ["message"] = "yes" } },
                     new DataAction { Id = "kick", Label = "Kick", Row = true, Flag = PanelPermissions.Need("kick"), Fields = new() { "steamid", "where" } },
-                    // CS2-SimpleAdmin's own (css_addban), where the row's server has it; the length is asked for
-                    new DataAction { Id = "ban", Label = "Ban", Row = true, Flag = "@css/ban", Fields = new() { "steamid", "where", "minutes" }, When = new() { ["ban"] = "yes" } }
+                    // CS2-SimpleAdmin's own (css_addban), where the row's server has it; the rule, length and reason are asked for
+                    new DataAction { Id = "ban", Label = "Ban", Row = true, Flag = "@css/ban", Fields = new() { "steamid", "where", "minutes", "reason" }, When = new() { ["ban"] = "yes" } }
                 }
             },
             new DataList { Id = "chat", Label = "Chat log", Search = true, Flag = PanelPermissions.Need("chat") },

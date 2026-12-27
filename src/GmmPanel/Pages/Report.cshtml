@@ -39,7 +39,7 @@
     }
     @* Someone not on now: their SteamID64, and where it happened *@
     <div class="report-pair if-unlisted">
-        <label>SteamID64<input type="text" name="steamId" id="report-steamid" value="@Model.SteamIdShown" inputmode="numeric" pattern="7656119[0-9]{10}" maxlength="17" placeholder="7656119..." aria-invalid="@(Model.Wrong("player") && other ? "true" : null)" aria-describedby="@(other ? Model.ErrorFor("player") : null)"><small>@T("It's in their Steam profile's address.")</small></label>
+        <label>SteamID64<input type="text" name="steamId" id="report-steamid" value="@Model.SteamIdShown" inputmode="numeric" pattern="7656119[0-9]{10}" title="@T("Enter a SteamID64 (17 digits, starting 7656119).")" maxlength="17" placeholder="7656119..." aria-invalid="@(Model.Wrong("player") && other ? "true" : null)" aria-describedby="@(other ? Model.ErrorFor("player") : null)"><small>@T("It's in their Steam profile's address.")</small></label>
         <label>@T("Server")<select name="server" id="report-server" aria-invalid="@(Model.Wrong("server") ? "true" : null)" aria-describedby="@Model.ErrorFor("server")">
             @foreach (var (server, _) in Model.Reportable) { <option value="@server" selected="@(string.Equals(server, Model.Server, StringComparison.OrdinalIgnoreCase))">@Label(server)</option> }
         </select></label>
