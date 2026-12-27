@@ -274,7 +274,7 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
         Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(page, "class=\"own-card\"").Count);
         Assert.Contains("<strong>this</strong>", page);
         Assert.Matches("<li>One</li> *<li>Two</li>", page);
-        Assert.Matches("class=\"button *\" href=\"https://example.gg/get\" target=\"_blank\" rel=\"noopener noreferrer\">Download<", page);
+        Assert.Matches("class=\"button primary\" href=\"https://example.gg/get\" target=\"_blank\" rel=\"noopener noreferrer\">Download<", page);
         Assert.Matches("class=\"button *\" href=\"/rules\">Rules<", page);
         Assert.Contains("href=\"/our-plugins\"", await visitor.ReadAsync("/bans"));   // In the header of every page
         Assert.Equal("/our-plugins", (await visitor.GetAsync("/pages/" + mine.Id)).Headers.Location?.ToString());
@@ -291,6 +291,24 @@ public sealed class SiteFormTests(PanelApp app) : IClassFixture<PanelApp>
     }
 
     // A banner on any page: the site's, or one of its own that's only kept while the page shows it
+    [Fact]
+    public async Task AppealIsNamedAndTakenOutOfTheFooterUnderPages()
+    {
+        var visitor = app.As(null);
+        Assert.Contains("href=\"/profile?tab=tickets\">Appeal<", await visitor.ReadAsync("/privacy"));
+        async Task SaveItAsync(string label, bool footer)
+        {
+            var form = new PageForm(await Owner.ReadAsync("/site"), "id=\"page-form-appeal\"");
+            await SavedAsync(Owner.PostAsync(form.Action, form.With("label", label).With("footer", footer ? "true" : "false").Body));
+        }
+        await SaveItAsync("Unban me", true);
+        Assert.Contains("href=\"/profile?tab=tickets\">Unban me<", await visitor.ReadAsync("/privacy"));
+        await SaveItAsync("", false);
+        Assert.DoesNotContain("href=\"/profile?tab=tickets\"", await visitor.ReadAsync("/privacy"));
+        await SaveItAsync("", true);
+        Assert.False(app.Get<PanelStore>().Current.Pages.ContainsKey("appeal"));   // All as built in: nothing kept
+    }
+
     [Fact]
     public async Task APageTakesABanner()
     {

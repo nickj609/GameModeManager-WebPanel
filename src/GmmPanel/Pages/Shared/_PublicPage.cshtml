@@ -7,7 +7,7 @@
 }
 <div class="page-title">
     <h1>@SitePages.Title(Model.PageId, T(Model.Heading))</h1>
-    <p>@SitePages.About(Model.PageId, T(Model.Note))@if (Model.NoteLink is { } noteLink) { @(" ")<a href="@noteLink.Href">@T(noteLink.Text)</a> }</p>
+    <p>@Markdown.Inline(SitePages.About(Model.PageId, T(Model.Note)))@if (Model.NoteLink is { } noteLink) { @(" ")<a href="@noteLink.Href">@T(noteLink.Text)</a> }</p>
 </div>
 @if (tabs.Count > 1)
 {

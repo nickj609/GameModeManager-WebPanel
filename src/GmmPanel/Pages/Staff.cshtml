@@ -9,7 +9,7 @@
    search engines *@
 <div class="page-title">
     <h1>@SitePages.Title("staff", T("Staff"))</h1>
-    <p>@SitePages.About("staff", T("Who runs our servers."))</p>
+    <p>@Markdown.Inline(SitePages.About("staff", T("Who runs our servers.")))</p>
 </div>
 @if (Model.Members.Count == 0)
 {

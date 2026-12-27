@@ -18,7 +18,7 @@
 <div class="page-title">
     <h1>@SitePages.Title("vip", T("VIP perks"))</h1>
     @* One description, as every page: the owner's (Site settings → Pages), else the lines before the first tier, else ours *@
-    @if (SitePages.About("vip", "") is { Length: > 0 } about) { <p>@about</p> }
+    @if (SitePages.About("vip", "") is { Length: > 0 } about) { <p>@Markdown.Inline(about)</p> }
     else if (Model.Intro.Count > 0) { @foreach (string line in Model.Intro) { <p>@Markdown.Inline(line)</p> } }
     else { <p>@T("Support the servers and get perks in the game.")</p> }
 </div>

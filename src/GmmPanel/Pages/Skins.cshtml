@@ -20,7 +20,7 @@
         </nav>
     }
 </div>
-@if (picked == null && SitePages.About("skins", T("Pick the weapon skins, knives and gloves you have on our servers.")) is { Length: > 0 } about) { <p class="page-about">@about</p> }
+@if (picked == null && SitePages.About("skins", T("Pick the weapon skins, knives and gloves you have on our servers.")) is { Length: > 0 } about) { <p class="page-about">@Markdown.Inline(about)</p> }
 @if (Model.Sent != null) { ViewData["Toast"] = Model.Sent; ViewData["ToastStay"] = Model.SentPartly; }
 @if (Model.Problem != null) { <div class="banner" role="alert"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-warning"/></svg><span>@T(Model.Problem)</span></div> }
 @* Picks reach the game when they connect, so connecting is the thing to do: the Store's banner, with the way in (on the server

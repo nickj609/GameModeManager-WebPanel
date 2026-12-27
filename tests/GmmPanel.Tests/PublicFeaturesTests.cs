@@ -388,8 +388,12 @@ public sealed class PublicFeaturesTests : IDisposable
         var help = LayoutModel.Helps(data);
         Assert.Equal(new[] { "/rules", "/report", "/profile?tab=tickets", "/staff" }, help.Select(h => h.Href));   // Discord: the Community icon
         Assert.All(help, h => Assert.False(h.External));
-        Assert.True(SitePages.InFooter(data, SitePages.Find("staff")));
-        Assert.True(SitePages.InFooter(data, SitePages.Find("rules")));
+
+        // The owner's own name for one, and one taken out: the others keep their order
+        data.Pages["appeal"] = new PageName { Label = "Unban me" };
+        data.Pages["report"] = new PageName { Footer = false };
+        Assert.Equal(new[] { "/rules", "/profile?tab=tickets", "/staff" }, LayoutModel.Helps(data).Select(h => h.Href));
+        Assert.Equal("Unban me", LayoutModel.Helps(data)[1].Label);
     }
 
     internal static string Repo()

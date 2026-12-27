@@ -34,13 +34,19 @@ public static class SitePages
         new("staff", "Staff", "/staff", "shield", "staff", false, true), new("privacy", "Privacy", "/privacy", "lock", null, false, true)
     };
 
-    // The help links: always in the same place in the footer of every page, in this order (WCAG 3.2.6, consistent help), with
-    // Appeal and Discord between them (LayoutModel.Help). Their own Footer setting doesn't move them
-    public static readonly string[] Help = { "rules", "report", "staff" };
+    // The footer's help links, in this order on every page (WCAG 3.2.6, consistent help), each while its Footer setting is on
+    // (LayoutModel.Helps)
+    public static readonly string[] Help = { "rules", "report", "appeal", "staff" };
+
+    // A link and no page of its own: appeals are on My profile. Its name and its place in the footer are set with the pages'
+    public static readonly Entry Appeal = new("appeal", "Appeal", "/profile?tab=tickets", "appeal", "appeals", false, true);
+
+    // What Site settings lists: every page, and Appeal after Report
+    public static IEnumerable<Entry> Rows(PanelData data) => Of(data).SelectMany(p => p.Id == "report" ? new[] { p, Appeal } : [p]);
 
     public const int MaxSlug = 32;
 
-    public static Entry Find(string id) => All.First(p => p.Id == id);
+    public static Entry Find(string id) => id == Appeal.Id ? Appeal : All.First(p => p.Id == id);
 
     // The panel's pages and then the owner's own (OwnPage), which are named like them and start in the header
     public static IEnumerable<Entry> Of(PanelData data) => data.OwnPages.Count == 0 ? All
@@ -63,12 +69,13 @@ public static class SitePages
     // The page's heading: the owner's, else the name they gave it, else the page's usual one (already translated)
     public static string Title(string id, string usual) => Own(id) is not { } own ? usual : own.Title.Length > 0 ? own.Title : own.Label.Length > 0 ? own.Label : usual;
 
+    // An owner's may have links and bold (Markdown.Inline); a link preview shows its words only
     public static string About(string id, string usual = "") => Own(id) is { About.Length: > 0 } own ? own.About : usual;
 
     private static PageName? Own(string id) => ServerNames.Store?.Current.Pages.GetValueOrDefault(id);
 
     public static bool InHeader(PanelData data, Entry entry) => data.Pages.GetValueOrDefault(entry.Id)?.Header ?? entry.Header;
-    public static bool InFooter(PanelData data, Entry entry) => Help.Contains(entry.Id) || (data.Pages.GetValueOrDefault(entry.Id)?.Footer ?? entry.Footer);
+    public static bool InFooter(PanelData data, Entry entry) => data.Pages.GetValueOrDefault(entry.Id)?.Footer ?? entry.Footer;
 
     // The page an address of this site opens, by either of its names
     public static Entry? At(PanelData data, string url)

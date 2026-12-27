@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
 
 namespace GmmPanel.BrowserTests;
 
@@ -70,6 +71,22 @@ public class SiteLookTests(PanelHost panel)
             await page.GotoAsync("/rules", new() { WaitUntil = WaitUntilState.NetworkIdle });
             Assert.Equal(height, await page.EvaluateAsync<int>("() => document.documentElement.scrollHeight"));
             Assert.Equal(height, await page.EvaluateAsync<double>("() => document.querySelector('.site-foot').getBoundingClientRect().bottom"), 0.5);
+            await page.Context.CloseAsync();
+        });
+    }
+
+    // An owner's description may have a link. A link preview shows its words only
+    [Fact]
+    public async Task A_pages_description_can_have_a_link()
+    {
+        var about = new JsonObject { ["about"] = "Play fair. [Report a player](/report)" };
+        await WithAsync(stored => (stored["pages"] ??= new JsonObject())["rules"] = about, "/rules", "Play fair.", async () =>
+        {
+            IPage page = await panel.OpenAsync();
+            await page.GotoAsync("/rules", new() { WaitUntil = WaitUntilState.NetworkIdle });
+            await Expect(page.Locator(".page-title p")).ToHaveTextAsync("Play fair. Report a player");
+            await Expect(page.Locator(".page-title p a")).ToHaveAttributeAsync("href", "/report");
+            await Expect(page.Locator("meta[name=description]")).ToHaveAttributeAsync("content", "Play fair. Report a player");
             await page.Context.CloseAsync();
         });
     }

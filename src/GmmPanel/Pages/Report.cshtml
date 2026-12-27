@@ -10,7 +10,7 @@
 }
 <div class="page-title">
     <h1>@SitePages.Title("report", T("Report a player"))</h1>
-    <p>@SitePages.About("report", T("Cheating, abuse, griefing? Tell the staff what happened. You'll see their answer on your profile.")) <span class="title-links">@if (Model.HasRules) { <a href="/rules">@SitePages.Title("rules", T("Server rules"))</a> }<a href="/profile?tab=tickets">@T("My profile")</a></span></p>
+    <p>@Markdown.Inline(SitePages.About("report", T("Cheating, abuse, griefing? Tell the staff what happened. You'll see their answer on your profile."))) <span class="title-links">@if (Model.HasRules) { <a href="/rules">@SitePages.Title("rules", T("Server rules"))</a> }<a href="/profile?tab=tickets">@T("My profile")</a></span></p>
 </div>
 @* A refused report: the problem here, taking the focus (a screen reader says it), and a link to its field, where it's said again *@
 @if (Model.Problem != null)

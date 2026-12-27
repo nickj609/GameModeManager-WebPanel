@@ -68,23 +68,13 @@ public sealed class LayoutModel
     public List<(string Href, string Label, string Icon, bool On)> FootPages { get; private set; } = new();
     public string? AdminHref { get; private set; }   // Main's link to the staff pages, for those who have them
     // Help, in the footer of every page in the same place and order (WCAG 3.2.6): Rules, Report, Appeal and Staff, each while
-    // it's there. Discord isn't one: it's already the footer's Community icon, in the same place on every page. External: opens
+    // it's there and the owner has it in the footer. Discord isn't one: it's already the footer's Community icon, in the same place on every page. External: opens
     // in a new tab
     public List<(string Href, string Label, bool External)> Help { get; private set; } = new();
 
-    public static List<(string Href, string Label, bool External)> Helps(PanelData data)
-    {
-        var help = new List<(string, string, bool)>();
-        if (SitePages.On(data, SitePages.Find("rules")))
-            help.Add((SitePages.Href(data, "rules"), SitePages.Label(data, "rules"), false));
-        if (Features.On(data, "reports"))
-            help.Add((SitePages.Href(data, "report"), SitePages.Label(data, "report"), false));
-        if (Features.On(data, "appeals"))
-            help.Add(("/profile?tab=tickets", T("Appeal"), false));
-        if (SitePages.On(data, SitePages.Find("staff")))
-            help.Add((SitePages.Href(data, "staff"), SitePages.Label(data, "staff"), false));
-        return help;
-    }
+    public static List<(string Href, string Label, bool External)> Helps(PanelData data) => SitePages.Help.Select(SitePages.Find)
+        .Where(page => SitePages.On(data, page) && SitePages.InFooter(data, page))
+        .Select(page => (SitePages.Href(data, page.Id), SitePages.Label(data, page.Id), false)).ToList();
     // The phone menu has those two elsewhere: Site settings with the Admin pages, My profile on the card at the top
     public (string Href, string Label, string Icon, bool On) SiteLink { get; private set; }
     // Site settings' categories are in the menu on every page, and on Site settings the page's title lists the open one's
@@ -248,7 +238,7 @@ public sealed class LayoutModel
         Origin = $"{context.Request.Scheme}://{context.Request.Host}";
         var live = _registry.All().Where(v => v.Online && v.Status != null).ToList();
         Banner = shown is { Path: not "/" } ? named : null;
-        Description = view.ViewData["Description"] as string ?? (shown != null && SitePages.About(shown.Id) is { Length: > 0 } about ? about : null)
+        Description = view.ViewData["Description"] as string ?? (shown != null && RuleBook.Plain(SitePages.About(shown.Id)) is { Length: > 0 } about ? about : null)
             ?? (live.Count > 0 ? N(live.Count, "{1} on {0} server right now.", "{1} on {0} servers right now.", N(live.Sum(v => v.Status!.Players), "{0} player", "{0} players")) : T("Our game servers, bans, stats and more."));
         Image = view.ViewData["Image"] as string ?? (_theme.LogoUrl is { } logo && !_theme.LogoIsSvg ? Origin + logo : null);
         Accent = SiteLook.IsColour(data.Site.Accent) ? data.Site.Accent : "#d4801a";

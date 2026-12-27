@@ -416,8 +416,8 @@ input[type="range"] { min-height: 24px; accent-color: var(--slider); }
 .foot-lang { position: relative; display: inline-flex; align-items: center; gap: 8px; padding-left: 24px; color: var(--muted); }
 .foot-lang::before { content: ""; position: absolute; left: 0; top: 50%; height: 16px; transform: translateY(-50%); border-left: 1px solid var(--line); }
 
-/* Plain reading pages (Privacy): lines as long as an own page's, so the next one is easy to find */
-.prose { max-width: 760px; line-height: 1.6; color: var(--text); overflow-wrap: anywhere; }   /* A long link breaks */
+/* Plain reading pages (Privacy): in the middle of the page with their title, and not so wide that the next line is hard to find */
+.prose { max-width: 960px; margin-inline: auto; line-height: 1.6; color: var(--text); overflow-wrap: anywhere; }   /* A long link breaks */
 
 /* The logo: the site name, a domain's ending in the accent colour, or the owner's picture */
 .logo { display: flex; align-items: center; gap: 12px; color: var(--bright); text-decoration: none; line-height: 1; white-space: nowrap; }
@@ -818,7 +818,7 @@ a:hover { text-decoration: underline; }
 .page-title { overflow-wrap: break-word; }   /* An owner's title may be one long word */
 .page-title h1 { margin: 2px 0 0; font-family: var(--font-title); font-size: 34px; font-weight: 700; color: var(--title); }
 .page-title p { margin: 8px 0 0; color: var(--warm); }
-.page-title:has(+ .prose) p { max-width: 760px; }
+.page-title:has(+ .prose) { max-width: 960px; margin-inline: auto; }
 .ind.off { color: var(--muted); }
 
 /* ---------- Sections down the left, like the admin menu ---------- */

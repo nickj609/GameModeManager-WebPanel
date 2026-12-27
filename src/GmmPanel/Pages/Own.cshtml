@@ -7,9 +7,9 @@
 @* A page in the owner's words: its lines, then a card for each "## ", with a line of links as buttons *@
 <div class="page-title">
     <h1>@Model.Title</h1>
-    @if (Model.About.Length > 0) { <p>@Model.About</p> }
+    @if (Model.About.Length > 0) { <p>@Markdown.Inline(Model.About)</p> }
 </div>
-@if (Model.Intro is { } intro) { <div class="own-text">@{ Lines(intro, Model.Cards.Count == 0); }</div> }
+@if (Model.Intro is { } intro) { <div class="own-text">@{ Lines(intro); }</div> }
 @if (Model.Cards.Count > 0)
 {
     <div class="own-cards">
@@ -18,15 +18,15 @@
             <section class="own-card">
                 <h2>@if (card.Icon != null) { <svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-@card.Icon"/></svg> }@card.Title</h2>
                 @if (card.About.Length > 0) { <p class="own-about">@Markdown.Inline(card.About)</p> }
-                @{ Lines(card, Model.Cards.Count == 1); }
+                @{ Lines(card); }
             </section>
         }
     </div>
 }
 @{
-    // The first button stands out only when the page has one card, or none: a button on each of many would be too much
-    void Lines(OwnPage.Card card, bool alone)
+    void Lines(OwnPage.Card card)
     {
+        bool first = Model.Accent;
         for (int i = 0; i < card.Lines.Count; i++)
         {
             var line = card.Lines[i];
@@ -41,8 +41,8 @@
                     @foreach (var (text, href) in line.Links)
                     {
                         bool away = !href.StartsWith('/');
-                        <a class="button @(alone ? "primary" : null)" href="@href" target="@(away ? "_blank" : null)" rel="@(away ? "noopener noreferrer" : null)">@text</a>
-                        alone = false;
+                        <a class="button @(first ? "primary" : null)" href="@href" target="@(away ? "_blank" : null)" rel="@(away ? "noopener noreferrer" : null)">@text</a>
+                        first = false;
                     }
                 </div>
             }

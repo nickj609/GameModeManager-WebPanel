@@ -6,6 +6,7 @@ public sealed class OwnPage
 {
     public string Id { get; set; } = "";     // "own-1a2b3c4d"; the page is at /pages/<Id>, or the address the owner gave it
     public string Text { get; set; } = "";   // Empty hides the page
+    public bool Accent { get; set; } = true;   // The first button in each card has the accent color
     public const string Prefix = "own-";
     public const int Max = 10;
 
@@ -19,7 +20,7 @@ public sealed class OwnPage
             string made = SitePages.SlugOf(SitePages.IsOwn(page.Id) ? page.Id[Prefix.Length..] : page.Id), id = Prefix + (made.Length > 0 ? made : "page"), first = id;
             for (int n = 2; !ids.Add(id); n++)
                 id = $"{first}-{n}";
-            if (SitePages.All.All(p => p.Id != page.Id) && !data.OwnPages.Any(p => p != page && p.Id == page.Id) && data.Pages.Remove(page.Id, out PageName? name))
+            if (SitePages.All.Append(SitePages.Appeal).All(p => p.Id != page.Id) && !data.OwnPages.Any(p => p != page && p.Id == page.Id) && data.Pages.Remove(page.Id, out PageName? name))
                 data.Pages[id] = name;
             page.Id = id;
         }

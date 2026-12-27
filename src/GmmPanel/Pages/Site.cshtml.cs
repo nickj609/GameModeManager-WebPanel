@@ -396,13 +396,13 @@ public partial class SiteModel : PanelPage
 
     // Pages: a page's own name, address, heading and description, where it's linked, and for some what's on it. An empty
     // address follows the name
-    public async Task<IActionResult> OnPostPageAsync(string? id, string? label, string? slug, string? title, string? about, bool header, bool footer, bool newTab, string? text, string? link, string? terms, string? banner, IFormFile? bannerFile, bool background)
+    public async Task<IActionResult> OnPostPageAsync(string? id, string? label, string? slug, string? title, string? about, bool header, bool footer, bool newTab, string? text, string? link, string? terms, string? banner, IFormFile? bannerFile, bool background, bool accentButtons)
     {
         if (!Owner)
             return LocalRedirect("/denied");
         bool adding = id == SitePages.New.Id;
         SitePages.Entry? page = adding ? SitePages.New with { Id = OwnPage.Prefix + Convert.ToHexStringLower(System.Security.Cryptography.RandomNumberGenerator.GetBytes(4)) }
-            : SitePages.Of(_store.Current).FirstOrDefault(p => p.Id == id);
+            : SitePages.Rows(_store.Current).FirstOrDefault(p => p.Id == id);
         if (page == null)
             return Fail(Lang.T("That page isn't there any more."));
         label = (label ?? "").Trim();
@@ -430,7 +430,7 @@ public partial class SiteModel : PanelPage
         if (adding)
             data.OwnPages.Add(new OwnPage { Id = page.Id });
         string address = (slug ?? "").Trim().Trim('/').ToLowerInvariant();
-        if (page.Path == "/" || "/" + address == page.Path)
+        if (page.Path == "/" || page == SitePages.Appeal || "/" + address == page.Path)
             address = "";
         else if (address.Length > 0)
         {
@@ -448,9 +448,9 @@ public partial class SiteModel : PanelPage
         }
         if (Write(page.Id, data, text, link, terms) is { } wrong)
             return Fail(wrong);
+        if (data.OwnPages.FirstOrDefault(p => p.Id == page.Id) is { } its)
+            its.Accent = accentButtons;
         string was = SitePages.Href(data, page.Id);
-        if (SitePages.Help.Contains(page.Id))
-            footer = page.Footer;   // A help link: always in the footer, so there's no box for it
         var own = new PageName { Label = label, Slug = address, Title = title, About = about, Header = header == page.Header ? null : header, Footer = footer == page.Footer ? null : footer, NewTab = newTab, Background = background && SitePages.TakesBackground(page.Id) };
         // The picture just uploaded, else what was picked; its own picture goes once the page shows another or none
         var before = data.Pages.GetValueOrDefault(page.Id);
@@ -469,6 +469,8 @@ public partial class SiteModel : PanelPage
         if (was != now && was != "/")
             foreach (MenuLink to in data.MenuLinks.Where(l => l.Url.StartsWith(was, StringComparison.Ordinal) && (l.Url.Length == was.Length || l.Url[was.Length] is '/' or '?' or '#')))
                 to.Url = now + to.Url[was.Length..];
+        if (page == SitePages.Appeal)
+            return Saved(data, Lang.F("{0} is saved.", label.Length > 0 ? label : Lang.T(page.Label)), $"page {page.Id} {label}", "pages");
         string hidden = page.Feature != null && !Features.On(data, page.Feature) ? " " + Lang.T("It shows once it's on in Features.") : !SitePages.On(data, page) ? " " + Lang.T("It's empty, so it's hidden.") : "";
         return Saved(data, Lang.F("{0} is saved at {1}.", label.Length > 0 ? label : Lang.T(page.Label), SitePages.Href(data, page.Id)) + hidden, $"page {page.Id} {label} {SitePages.Href(data, page.Id)}", "pages");
     }

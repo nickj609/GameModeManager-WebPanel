@@ -20,7 +20,7 @@
 }
 <div class="page-title mode-title">
     <h1>@SitePages.Title("modes", T("Game modes"))</h1>
-    @if (about.Length > 0) { <p>@about</p> }
+    @if (about.Length > 0) { <p>@Markdown.Inline(about)</p> }
     @if (Model.Rows.Count > 1)
     {
         <form class="mode-pick" method="get" action="/modes">

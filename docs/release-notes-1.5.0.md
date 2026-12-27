@@ -5,7 +5,7 @@
 ## Features
 - **Servers page:** an optional wide banner, a carousel (player of the week, leaderboard, missions), your game modes, chat commands, top and new players, and a layout of its own for a single server.
 - **Game modes:** a page for each mode with what it is, the skills it trains, its settings and its commands.
-- **Your own pages**, and a banner or a panel background for any page.
+- **Your own pages**, a banner or a panel background for any page, links in page descriptions, and a Footer switch for each page.
 - **Staff:** an inbox for appeals and reports with claims, appeals sent to the staff of the server that banned, notes per server, punishment presets on rules, and an audit log that says what changed in words.
 - **Store and Skins:** a picture for every store item, agents in the Store, bigger skin cards and clearer loadouts.
 - **Stats:** K/D and HS% boards, podiums, and a hall of fame that shows the current month.

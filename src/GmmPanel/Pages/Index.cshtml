@@ -23,7 +23,7 @@
     <div class="home-intro">
         <div class="page-title">
             <h1>@SitePages.Title("servers", T("Servers"))</h1>
-            @if (SitePages.About("servers", T("Connect to a server from here, or open one to see who's on.")) is { Length: > 0 } about) { <p>@about</p> }
+            @if (SitePages.About("servers", T("Connect to a server from here, or open one to see who's on.")) is { Length: > 0 } about) { <p>@Markdown.Inline(about)</p> }
         </div>
         @* How busy the community is: one line for everyone *@
         <div class="stats-line"><svg class="ic" aria-hidden="true"><use href="@IconsUrl#i-players"/></svg><div class="stats-parts">

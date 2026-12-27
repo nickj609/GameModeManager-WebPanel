@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using GmmPanel.Data;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Routing;
@@ -35,6 +36,27 @@ public sealed class OwnPageTests(PanelApp app) : IClassFixture<PanelApp>, IDispo
         var form = new PageForm(await Owner.ReadAsync("/site"), "id=\"page-form-new\"");
         HttpResponseMessage answer = await Owner.PostAsync(form.Action, form.With("label", label).With("slug", slug).With("text", "How to join us").Body);
         return answer.StatusCode == HttpStatusCode.Redirect ? "" : WebUtility.HtmlDecode(await answer.Content.ReadAsStringAsync());
+    }
+
+    // Accent buttons: on until the owner unticks it, for one card or many
+    [Fact]
+    public async Task TheFirstButtonOfEachCardTakesTheAccentWhenTheOwnerSaysSo()
+    {
+        const string one = "## Donate | Thanks\n[Give](https://example.gg/give) [More](/rules)", two = one + "\n## Shop\n[Buy](https://example.gg/buy)";
+        async Task<int> AccentsAsync() => Regex.Count(await app.As(null).ReadAsync("/one"), "class=\"button primary\" href=\"https://example.gg/(give|buy)\"");
+        async Task SaveItAsync(string text, string? ticked)
+        {
+            var form = new PageForm(await Owner.ReadAsync("/site"), "id=\"page-form-own-one\"");
+            Assert.Equal(HttpStatusCode.Redirect, (await Owner.PostAsync(form.Action, form.With("text", text).With("accentButtons", ticked ?? "false").Body)).StatusCode);
+        }
+        Add("own-one", new PageName { Label = "One", Slug = "one" }, one);
+        Assert.Equal(1, await AccentsAsync());
+        await SaveItAsync(one, null);
+        Assert.Equal(0, await AccentsAsync());
+        await SaveItAsync(two, "true");
+        Assert.Equal(2, await AccentsAsync());
+        await SaveItAsync(two, null);
+        Assert.Equal(0, await AccentsAsync());
     }
 
     // Every address the panel answers: what it maps, each folder and file in wwwroot, and where a sign-in comes back to

@@ -395,7 +395,7 @@
     // A page's dialog, for one in the list and for Add: its name, address, title, where it's linked, its banner and, for some, its text
     async Task PageDialog(SitePages.Entry entry)
     {
-        bool adding = entry.Id == SitePages.New.Id, mine = adding || SitePages.IsOwn(entry.Id);
+        bool adding = entry.Id == SitePages.New.Id, mine = adding || SitePages.IsOwn(entry.Id), page = entry != SitePages.Appeal;   // Appeal is only a link
         var own = Model.Data.Pages.GetValueOrDefault(entry.Id) ?? new PageName();
         bool header = SitePages.InHeader(Model.Data, entry), footer = SitePages.InFooter(Model.Data, entry);
         string name = mine ? entry.Label : T(entry.Label);
@@ -405,21 +405,23 @@
                 <input type="hidden" name="id" value="@entry.Id">
                 @if (mine) { <label>@T("Name")<input type="text" name="label" maxlength="20" required value="@own.Label"></label> }
                 else { <label>@T("Name") <small>@F("Empty for {0}", name)</small><input type="text" name="label" maxlength="20" value="@own.Label" placeholder="@name"></label> }
-                @if (entry.Path != "/")
+                @if (page && entry.Path != "/")
                 {
                     <label>@T("Address") <small>@T("Empty to match the name")</small><input type="text" name="slug" maxlength="@(SitePages.MaxSlug + 1)" value="@(own.Slug == SitePages.SlugOf(own.Label) ? "" : own.Slug)" placeholder="@(adding ? "" : SitePages.Href(Model.Data, entry.Id))" spellcheck="false" autocapitalize="off"></label>
                 }
-                <label class="wide">@T("Title") <small>@T("At the top of the page. Empty to match the name")</small><input type="text" name="title" maxlength="60" value="@own.Title" placeholder="@own.Label"></label>
-                <label class="wide">@T("Description") <small>@T("Under the title and in link previews")</small><textarea name="about" rows="2" maxlength="300">@own.About</textarea></label>
+                @if (page)
+                {
+                    <label class="wide">@T("Title") <small>@T("At the top of the page. Empty to match the name")</small><input type="text" name="title" maxlength="60" value="@own.Title" placeholder="@own.Label"></label>
+                    <label class="wide">@T("Description") <small>@T("Under the title and in link previews. [Links](/report) work.")</small><textarea name="about" rows="2" maxlength="300">@own.About</textarea></label>
+                }
                 <div class="wide checks" role="group" aria-label="@T("Show in")"><span>@T("Show in")</span>
-                    <label class="check"><input type="checkbox" name="header" value="true" checked="@header"> @T("Header")</label>
-                    @* Rules, Report and Staff are help links: always in the footer (WCAG 3.2.6) *@
-                    @if (!SitePages.Help.Contains(entry.Id)) { <label class="check"><input type="checkbox" name="footer" value="true" checked="@footer"> @T("Footer")</label> }
-                    <label class="check"><input type="checkbox" name="newTab" value="true" checked="@own.NewTab"> @T("Open in a new tab")</label>
+                    @if (page) { <label class="check"><input type="checkbox" name="header" value="true" checked="@header"> @T("Header")</label> }
+                    <label class="check"><input type="checkbox" name="footer" value="true" checked="@footer"> @T("Footer")</label>
+                    @if (page) { <label class="check"><input type="checkbox" name="newTab" value="true" checked="@own.NewTab"> @T("Open in a new tab")</label> }
                 </div>
                 @* A banner across the top: the site's, one of the owner's pictures, or one uploaded for this page. The Servers page's
                    is under Appearance *@
-                @if (entry.Path != "/")
+                @if (page && entry.Path != "/")
                 {
                     <label>@T("Banner") <small>@T("Across the top of the page")</small><select name="banner">
                         <option value="none" selected="@(own.Banner.Length == 0)">@T("None")</option>
@@ -432,6 +434,10 @@
                 @if (mine || SitePages.TakesBackground(entry.Id))
                 {
                     <label class="check wide"><input type="checkbox" name="background" value="true" checked="@own.Background"> @T("Background") <small>@T("The page is a panel over it, like Stats")</small></label>
+                }
+                @if (mine)
+                {
+                    <label class="check wide"><input type="checkbox" name="accentButtons" value="true" checked="@(Model.Data.OwnPages.FirstOrDefault(p => p.Id == entry.Id)?.Accent != false)"> @T("Accent buttons") <small>@T("The first button in each card")</small></label>
                 }
                 @if (entry.Id == "rules")
                 {
@@ -490,7 +496,7 @@
         </dialog>
     }
 }
-@foreach (var entry in SitePages.Of(Model.Data))
+@foreach (var entry in SitePages.Rows(Model.Data))
 {
     bool mine = SitePages.IsOwn(entry.Id);   // One the owner wrote: its name is its own, and it can be deleted
     var own = Model.Data.Pages.GetValueOrDefault(entry.Id) ?? new PageName();
