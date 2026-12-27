@@ -27,17 +27,26 @@ public class WeaponPageTests(PanelHost panel)
             // Worn, there's Remove too. Enter in a field saves; it removed the skin when Remove came first
             ILocator remove = page.Locator(".skin-bar button[name=remove]");
             await save.ClickAsync();
-            await Expect(remove).ToBeVisibleAsync();
+            await Expect(page.Locator("#toasts")).ToContainTextAsync("Saved.");
+            await WornAsync();
             Assert.True(await page.EvaluateAsync<bool>("() => document.querySelector('.skin-bar .primary').getBoundingClientRect().left > document.querySelector('.skin-bar [name=remove]').getBoundingClientRect().left"));
             await page.Locator(".skin-form input[name=seed]").FillAsync("321");
-            await page.RunAndWaitForResponseAsync(() => page.Locator(".skin-form input[name=seed]").PressAsync("Enter"), answer => answer.Request.Method == "POST");
-            await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-            await page.GotoAsync("/skins?weapon=9&team=t", new() { WaitUntil = WaitUntilState.NetworkIdle });
-            await Expect(remove).ToBeVisibleAsync();
-            await Expect(page.Locator(".skin-form input[name=seed]")).ToHaveValueAsync("321");
+            IRequest sent = await page.RunAndWaitForRequestAsync(() => page.Locator(".skin-form input[name=seed]").PressAsync("Enter"), request => request.Method == "POST");
+            Assert.Contains("seed=321", sent.PostData);
+            Assert.DoesNotContain("remove=", sent.PostData);
+            await Expect(page.Locator("#toasts")).ToContainTextAsync("Saved.");
+            await WornAsync();
             await remove.ClickAsync();
-            await Expect(remove).ToHaveCountAsync(0);
+            await Expect(page.Locator("#toasts")).ToContainTextAsync("Saved.");
             await page.Context.CloseAsync();
+
+            // Each stand-in server keeps its own picks, where real ones share a database: opened again until the one that has it answers
+            async Task WornAsync()
+            {
+                for (int tries = 0; tries < 20 && await remove.CountAsync() == 0; tries++)
+                    await page.GotoAsync("/skins?weapon=9&team=t", new() { WaitUntil = WaitUntilState.NetworkIdle });
+                await Expect(remove).ToBeVisibleAsync();
+            }
         }
         finally { await SkinsAsync(false); }
     }
